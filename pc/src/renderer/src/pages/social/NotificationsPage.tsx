@@ -4,7 +4,6 @@ import { Button, Loading, PageHeader, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
-import { hasPage } from '@/pages';
 
 type Notice = {
     id: string;
@@ -88,26 +87,26 @@ export function NotificationsPage() {
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
                 <div className="mx-auto max-w-3xl space-y-1.5">
                     {list === null && <Loading id="social.NotificationsPage" like="rows" />}
-                    {shown.length === 0 && list !== null && <p className="py-12 text-center text-sm text-white/45">Поки тихо.</p>}
+                    {shown.length === 0 && list !== null && <p className="py-12 text-center text-sm text-white/65">Поки тихо.</p>}
                     {shown.map((n) => {
                         const target = n.url && !n.url.startsWith('http') ? n.url : null;
-                        const open = hasPage(target);
+                        const open = target !== null && target.startsWith('/');
                         return (
                             <div key={n.id}>
                                 <button
                                     type="button"
                                     disabled={!open}
-                                    onClick={() => open && nav.go(target)}
-                                    className={`flex w-full items-start gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition ${n.read ? 'bg-white/[0.02] ring-white/[0.05]' : 'bg-neon-violet/[0.07] ring-neon-violet/20'} ${open ? 'hover:bg-white/[0.06]' : 'cursor-default'}`}
+                                    onClick={() => target && nav.go(target)}
+                                    className={`flex w-full items-start gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition ${n.read ? 'bg-white/[0.02] ring-white/[0.05]' : 'bg-gc-accent/[0.07] ring-gc-accent/20'} ${open ? 'hover:bg-white/[0.06]' : 'cursor-default'}`}
                                 >
                                     <Avatar user={n.actor ?? { name: 'G' }} size={40} />
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[14px] text-white/90">{n.text}</span>
-                                        {n.excerpt && <span className="mt-0.5 line-clamp-2 block text-[13px] text-white/50">{n.excerpt}</span>}
-                                        <span className="mt-1 block text-[11px] text-white/35">{when(n.created_at)}</span>
+                                        {n.excerpt && <span className="mt-0.5 line-clamp-2 block text-[13px] text-white/65">{n.excerpt}</span>}
+                                        <span className="mt-1 block text-[11px] text-white/65">{when(n.created_at)}</span>
                                     </span>
                                     {n.priority && !n.read && <Star size={14} className="mt-1.5 shrink-0 text-amber-300" aria-label="Від близьких" />}
-                                    {!n.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-neon-violet shadow-[0_0_8px_#a855f7]" />}
+                                    {!n.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-gc-action" />}
                                 </button>
                                 {n.actions && n.actions.length > 0 && <Actions actions={n.actions} onDone={load} />}
                             </div>

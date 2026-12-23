@@ -33,7 +33,7 @@ export function HubPage({ initial }: { initial?: string | null }) {
                         </RailButton>
                     ))}
                     <RailButton label="Знайти спільноту" active={false} onClick={() => nav.go('/communities')}>
-                        <Compass size={20} className="text-neon-violet" />
+                        <Compass size={20} className="text-gc-accent" />
                     </RailButton>
                 </nav>
                 <div className="min-w-0 flex-1 p-4">{space === null ? <Direct conversations={data.data.conversations} /> : <SpaceRooms key={space} space={space} />}</div>
@@ -46,10 +46,10 @@ function RailButton({ label, active, unread = 0, onClick, children }: { label: s
     return (
         <div className="relative flex w-full justify-center">
             <span className={`absolute top-1/2 left-0 w-1 -translate-y-1/2 rounded-r bg-white transition-all ${active ? 'h-8' : 'h-0'}`} />
-            <button type="button" title={label} aria-label={label} aria-pressed={active} onClick={onClick} className={`no-drag relative grid h-[46px] w-[46px] place-items-center overflow-hidden transition-all ${active ? 'rounded-2xl bg-neon-violet/80' : 'rounded-full bg-white/[0.06] hover:rounded-2xl'}`}>
+            <button type="button" title={label} aria-label={label} aria-pressed={active} onClick={onClick} className={`no-drag relative grid h-[46px] w-[46px] place-items-center overflow-hidden transition-all ${active ? 'rounded-2xl bg-gc-accent/80' : 'rounded-full bg-white/[0.06] hover:rounded-2xl'}`}>
                 {children}
             </button>
-            {unread > 0 && <span className="absolute right-2 bottom-0 rounded-full bg-[#f0734a] px-1 text-[10px] font-bold">{unread > 99 ? '99+' : unread}</span>}
+            {unread > 0 && <span className="absolute right-2 bottom-0 rounded-full bg-[#f0734a] px-1 text-[11px] font-bold">{unread > 99 ? '99+' : unread}</span>}
         </div>
     );
 }
@@ -58,8 +58,8 @@ function Direct({ conversations }: { conversations: Conversation[] }) {
     const nav = useNav();
     return (
         <section>
-            <h2 className="mb-2 text-[11px] font-bold tracking-wide text-white/45 uppercase">Особисті повідомлення</h2>
-            {conversations.length === 0 && <p className="text-sm text-white/45">Ще немає бесід.</p>}
+            <h2 className="mb-2 text-[13px] font-bold text-white/65">Особисті повідомлення</h2>
+            {conversations.length === 0 && <p className="text-sm text-white/65">Ще немає бесід.</p>}
             <ul className="space-y-0.5">
                 {conversations.map((c) => (
                     <li key={c.id}>
@@ -67,9 +67,9 @@ function Direct({ conversations }: { conversations: Conversation[] }) {
                             <Avatar user={{ name: c.title, avatar_url: c.avatar_url }} size={34} />
                             <span className="min-w-0 flex-1">
                                 <span className={`block truncate text-sm ${c.unread ? 'font-bold' : 'font-medium'}`}>{c.title}</span>
-                                <span data-private className="block truncate text-xs text-white/45">{c.last_message?.body ?? c.last_message?.preview ?? ''}</span>
+                                <span data-private className="block truncate text-xs text-white/65">{c.last_message?.body ?? c.last_message?.preview ?? ''}</span>
                             </span>
-                            {c.unread > 0 && <span className="rounded-full bg-neon-violet px-1.5 text-[11px] font-bold">{c.unread}</span>}
+                            {c.unread > 0 && <span className="rounded-full bg-gc-action px-1.5 text-[11px] font-bold">{c.unread}</span>}
                         </button>
                     </li>
                 ))}
@@ -90,7 +90,7 @@ function SpaceRooms({ space }: { space: string }) {
             </button>
             {tree.categories.map((category) => (
                 <div key={category.name}>
-                    <h2 className="mb-1 text-[11px] font-bold tracking-wide text-white/45 uppercase">{category.name}</h2>
+                    <h2 className="mb-1 text-[13px] font-bold text-white/65">{category.name}</h2>
                     <ul className="space-y-0.5">
                         {category.rooms.map((room) => {
                             const Icon = ROOM_ICONS[room.type] ?? Hash;
@@ -102,12 +102,12 @@ function SpaceRooms({ space }: { space: string }) {
                             return (
                                 <li key={`${room.type}${room.id ?? room.name}`}>
                                     <button type="button" onClick={open} className="no-drag flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-white/5">
-                                        <Icon size={16} className="shrink-0 text-white/50" />
+                                        <Icon size={16} className="shrink-0 text-white/65" />
                                         <span className="min-w-0 flex-1">
                                             <span className={`block truncate text-sm ${room.unread ? 'font-bold' : ''}`}>{room.name}</span>
-                                            {hint && <span className="block truncate text-xs text-white/45">{hint}</span>}
+                                            {hint && <span className="block truncate text-xs text-white/65">{hint}</span>}
                                         </span>
-                                        {!!room.unread && <span className="rounded-full bg-neon-violet px-1.5 text-[11px] font-bold">{room.unread}</span>}
+                                        {!!room.unread && <span className="rounded-full bg-gc-action px-1.5 text-[11px] font-bold">{room.unread}</span>}
                                     </button>
                                 </li>
                             );

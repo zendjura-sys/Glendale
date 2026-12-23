@@ -49,7 +49,7 @@ export function FamiliesList() {
                                                 {f.tag ? `[${f.tag}] ` : ''}
                                                 {f.name}
                                             </span>
-                                            <span className="block truncate text-xs text-white/50">{f.membership?.status === 'pending' ? 'Заявка на розгляді' : f.membership?.rank_title}</span>
+                                            <span className="block truncate text-xs text-white/65">{f.membership?.status === 'pending' ? 'Заявка на розгляді' : f.membership?.rank_title}</span>
                                         </span>
                                     </button>
                                 ))}
@@ -66,7 +66,7 @@ export function FamiliesList() {
                                 }}
                                 className="relative"
                             >
-                                <Search size={14} className="absolute top-2.5 left-2.5 text-white/40" />
+                                <Search size={14} className="absolute top-2.5 left-2.5 text-white/65" />
                                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Назва чи тег" className="!w-60 pl-8" />
                             </form>
                         }
@@ -80,14 +80,14 @@ export function FamiliesList() {
                                             <span className="flex items-center gap-1.5 truncate font-semibold">
                                                 {f.tag ? `[${f.tag}] ` : ''}
                                                 {f.name}
-                                                {f.is_recruiting && <span className="rounded bg-emerald-400/15 px-1.5 text-[10px] font-medium text-emerald-300">набір</span>}
+                                                {f.is_recruiting && <span className="rounded bg-emerald-400/15 px-1.5 text-[11px] font-medium text-emerald-300">набір</span>}
                                             </span>
-                                            <span className="block truncate text-xs text-white/50">
+                                            <span className="block truncate text-xs text-white/65">
                                                 {f.server?.name} · {f.members_count} учасників
                                             </span>
                                         </span>
                                     </div>
-                                    {f.description && <p className="line-clamp-2 text-xs text-white/55">{f.description}</p>}
+                                    {f.description && <p className="line-clamp-2 text-xs text-white/70">{f.description}</p>}
                                     <div className="flex gap-2">
                                         <Button small onClick={() => nav.go(`/families/${f.slug}`)}>
                                             Відкрити
@@ -132,7 +132,7 @@ export function FamiliesList() {
                                                 {f.tag ? `[${f.tag}] ` : ''}
                                                 {f.name}
                                             </span>
-                                            <span className="block truncate text-[11px] text-white/45">
+                                            <span className="block truncate text-[11px] text-white/65">
                                                 {f.server?.name ?? ''} · {f.members_count} учасн.
                                             </span>
                                         </span>
@@ -141,7 +141,7 @@ export function FamiliesList() {
                         </Card>
                     )}
                     <Card title="Як вступити">
-                        <ol className="list-decimal space-y-2 pl-4 text-sm text-white/60">
+                        <ol className="list-decimal space-y-2 pl-4 text-sm text-white/70">
                             <li>Знайдіть сім’ю на своєму сервері — позначка «набір» означає, що заявки відкриті.</li>
                             <li>Вкажіть нік у грі й статик, за потреби пройдіть тест зі статуту.</li>
                             <li>Після схвалення відкриються звіти, банк, події й голосова кімната сім’ї.</li>
@@ -186,7 +186,7 @@ function ApplyModal({ family, onClose, onDone }: { family: Card; onClose: () => 
                                 <p className="text-sm">{q.q}</p>
                                 {q.options.map((o, j) => (
                                     <label key={j} className="flex items-center gap-2 text-sm text-white/75">
-                                        <input type="radio" className="accent-[#22d3ee]" name={`a${i}`} checked={answers[i] === j} onChange={() => setAnswers({ ...answers, [i]: j })} /> {o}
+                                        <input type="radio" className="accent-gc-accent" name={`a${i}`} checked={answers[i] === j} onChange={() => setAnswers({ ...answers, [i]: j })} /> {o}
                                     </label>
                                 ))}
                             </div>

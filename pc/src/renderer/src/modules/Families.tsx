@@ -32,14 +32,14 @@ export function FamiliesModule({ header }: { header?: ReactNode }) {
     const web = (path: string): void => nav.go(path);
     const w = families[Math.min(index, families.length - 1)];
     return (
-        <NotchedCard title="Сім’ї" subtitle={w ? `${w.member.rank_title} · ${w.member.display}` : 'Ваша сім’я'} glow="violet" header={header} badge={<NotchBadge tone={w?.warns ? 'violet' : 'muted'}>{w?.rating.place ? `#${w.rating.place}` : '—'}</NotchBadge>} badgeWidth={52}>
+        <NotchedCard title="Сім’ї" subtitle={w ? `${w.member.rank_title} · ${w.member.display}` : 'Ваша сім’я'} header={header} badge={<NotchBadge tone={w?.warns ? 'violet' : 'muted'}>{w?.rating.place ? `#${w.rating.place}` : '—'}</NotchBadge>} badgeWidth={52}>
             {!w && (error || data ? <Empty>{error ?? 'Ви ще не в сім’ї. Знайдіть свою на GameCon.'}</Empty> : <Skeleton id="widget.family" like="familyWidget" />)}
             {w && (
                 <div className="space-y-3">
                     {families.length > 1 && (
                         <div className="flex gap-1 overflow-x-auto">
                             {families.map((f, i) => (
-                                <button key={f.family.id} type="button" onClick={() => setIndex(i)} className={`no-drag shrink-0 rounded-full px-3 py-1 text-xs ring-1 ${i === index ? 'bg-neon-violet/20 ring-neon-violet/50' : 'ring-white/10 hover:bg-white/5'}`}>
+                                <button key={f.family.id} type="button" onClick={() => setIndex(i)} className={`no-drag shrink-0 rounded-full px-3 py-1 text-xs ring-1 ${i === index ? 'bg-gc-accent/20 ring-gc-accent/50' : 'ring-white/10 hover:bg-white/5'}`}>
                                     {f.family.tag ? `[${f.family.tag}] ` : ''}
                                     {f.family.name}
                                 </button>
@@ -50,9 +50,9 @@ export function FamiliesModule({ header }: { header?: ReactNode }) {
                         <Avatar user={{ name: w.family.name, avatar_url: w.family.logo_url }} size={40} />
                         <span className="min-w-0 flex-1">
                             <span className="block truncate font-semibold">{w.family.tag ? `[${w.family.tag}] ` : ''}{w.family.name}</span>
-                            <span className="block truncate text-xs text-white/50">Ранг {w.member.rank} · {w.member.rank_title}</span>
+                            <span className="block truncate text-xs text-white/65">Ранг {w.member.rank} · {w.member.rank_title}</span>
                         </span>
-                        <ChevronRight size={14} className="text-white/40" />
+                        <ChevronRight size={14} className="text-white/65" />
                     </button>
                     <div className="grid grid-cols-3 gap-2">
                         <Stat icon={<Wallet size={13} />} label="Баланс" value={money(w.balance)} />
@@ -66,10 +66,10 @@ export function FamiliesModule({ header }: { header?: ReactNode }) {
                     </div>
                     {w.next_event && (
                         <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2.5 ring-1 ring-white/5">
-                            <CalendarClock size={16} className="text-neon-violet" />
+                            <CalendarClock size={16} className="text-gc-accent" />
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm">{w.next_event.title}</span>
-                                <span className="block text-xs text-white/50">
+                                <span className="block text-xs text-white/65">
                                     {w.next_event.type_label} · {new Date(w.next_event.starts_at).toLocaleString('uk-UA', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                                 </span>
                             </span>
@@ -77,7 +77,7 @@ export function FamiliesModule({ header }: { header?: ReactNode }) {
                     )}
                     <SharedCollectionsMini scope="family" id={w.family.id} onOpen={(href) => (/^https?:/.test(href) ? void window.open(href, '_blank') : web(href))} />
                     <div className="flex gap-2">
-                        <button type="button" onClick={() => web(`/families/${w.family.slug ?? w.family.id}?tab=reports`)} className="no-drag flex-1 rounded-lg bg-gradient-to-r from-neon-violet/80 to-neon-blue/80 py-2 text-sm font-semibold">
+                        <button type="button" onClick={() => web(`/families/${w.family.slug ?? w.family.id}?tab=reports`)} className="no-drag flex-1 rounded-lg bg-white/[0.07] py-2 text-sm font-semibold">
                             Здати звіт
                         </button>
                         <button type="button" onClick={() => web(`/families/${w.family.slug ?? w.family.id}?tab=bank`)} className="no-drag flex-1 rounded-lg py-2 text-sm ring-1 ring-white/15 hover:bg-white/5">
@@ -94,11 +94,11 @@ function Stat({ icon, label, value, hint, alert }: { icon?: ReactNode; label: st
     return (
         <div className="rounded-xl bg-white/[0.04] px-2.5 py-2 ring-1 ring-white/5">
             <div className={`truncate text-sm font-bold ${alert ? 'text-rose-300' : ''}`}>{value}</div>
-            <div className="flex items-center gap-1 truncate text-[11px] text-white/45">
+            <div className="flex items-center gap-1 truncate text-[11px] text-white/65">
                 {icon}
                 {label}
             </div>
-            {hint && <div className="truncate text-[10px] text-white/35">{hint}</div>}
+            {hint && <div className="truncate text-[11px] text-white/65">{hint}</div>}
         </div>
     );
 }

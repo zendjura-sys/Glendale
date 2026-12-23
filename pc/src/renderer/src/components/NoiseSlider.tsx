@@ -76,7 +76,7 @@ export function NoiseSlider({
             >
                 <span
                     aria-hidden
-                    className="absolute top-1 bottom-1 left-1 rounded-lg bg-[var(--gc-accent,#6b8afd)]/25 ring-1 ring-[var(--gc-accent,#6b8afd)]/60 transition-transform duration-300 ease-out motion-reduce:transition-none"
+                    className="absolute top-1 bottom-1 left-1 rounded-lg bg-[var(--gc-accent,#7ea2ff)]/25 ring-1 ring-[var(--gc-accent,#7ea2ff)]/60 transition-transform duration-300 ease-out motion-reduce:transition-none"
                     style={{
                         width: 'calc((100% - 0.5rem) / 4)',
                         transform: `translateX(${index * 100}%)`,
@@ -104,7 +104,7 @@ export function NoiseSlider({
                                 'relative z-10 flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] transition-colors disabled:opacity-35',
                                 i === index
                                     ? 'text-white'
-                                    : 'text-white/55 hover:text-white/80',
+                                    : 'text-white/70 hover:text-white/80',
                             ].join(' ')}
                         >
                             <Icon size={16} />
@@ -113,7 +113,7 @@ export function NoiseSlider({
                     );
                 })}
             </div>
-            <p className="text-[11px] text-white/45">{current.hint()}</p>
+            <p className="text-[11px] text-white/65">{current.hint()}</p>
         </div>
     );
 }

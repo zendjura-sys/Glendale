@@ -14,7 +14,7 @@ const COLORS = [
     '#ff4d4f',
     '#ffd84d',
     '#4dff88',
-    '#6b8afd',
+    '#7ea2ff',
     '#ffffff',
     '#111111',
 ];
@@ -216,7 +216,7 @@ export function ScreenshotEditor({
     return (
         <Modal title="Редактор скріншота" onClose={onClose} wide>
             <div className="space-y-3">
-                <p className="text-sm text-white/55">Розмийте чи замалюйте ніки й особисте, додайте стрілки чи підпис, обріжте зайве.</p>
+                <p className="text-sm text-white/70">Розмийте чи замалюйте ніки й особисте, додайте стрілки чи підпис, обріжте зайве.</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                     {tools.map((t) => (
                         <button
@@ -225,7 +225,7 @@ export function ScreenshotEditor({
                             onClick={() => setTool(t.key)}
                             aria-pressed={tool === t.key}
                             className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm transition ${tool === t.key
-                                    ? 'bg-[#22d3ee] text-black'
+                                    ? 'bg-gc-action text-white'
                                     : 'bg-white/[0.06] text-white/75 hover:bg-white/10'}`}
                         >
                             <t.icon className="size-4" />
@@ -306,7 +306,7 @@ export function ScreenshotEditor({
                         type="button"
                         onClick={save}
                         disabled={!image}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#22d3ee] px-4 text-sm font-medium text-black"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gc-action px-4 text-sm font-medium text-white"
                     >
                         <Check className="size-4" />
                         {'Готово'}

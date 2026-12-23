@@ -13,15 +13,15 @@ export function PlayerBar({ hidden = false }: { hidden?: boolean }) {
     const pct = p.duration ? (p.time / p.duration) * 100 : 0;
     const btn = 'grid h-10 w-10 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white';
     return (
-        <div className="relative border-t border-white/[0.06] bg-black/30 px-4 py-2.5 backdrop-blur-xl">
+        <div className="pc-panel relative mr-3 mb-3 rounded-[20px] px-4 py-2.5">
             {queue && (
-                <div className="absolute right-4 bottom-[calc(100%+8px)] z-40 max-h-80 w-80 overflow-y-auto rounded-2xl bg-[#11141f]/95 p-2 shadow-2xl ring-1 ring-white/10">
-                    <p className="px-2 py-1 text-xs text-white/45">Черга · {p.queue.length}</p>
+                <div className="absolute right-4 bottom-[calc(100%+8px)] z-40 max-h-80 w-80 overflow-y-auto rounded-2xl bg-gc-pop p-2 shadow-2xl ring-1 ring-white/10">
+                    <p className="px-2 py-1 text-xs text-white/65">Черга · {p.queue.length}</p>
                     {p.queue.map((q, i) => (
-                        <button key={`${q.key}-${i}`} type="button" onClick={() => player.jump(i)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${i === p.index ? 'bg-neon-cyan/15 text-white' : 'text-white/70 hover:bg-white/5'}`}>
-                            <span className="w-5 text-xs text-white/35">{i + 1}</span>
+                        <button key={`${q.key}-${i}`} type="button" onClick={() => player.jump(i)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${i === p.index ? 'bg-gc-accent/15 text-white' : 'text-white/70 hover:bg-white/5'}`}>
+                            <span className="w-5 text-xs text-white/65">{i + 1}</span>
                             <span className="min-w-0 flex-1 truncate">{q.title}</span>
-                            <span className="text-xs text-white/35">{q.artist}</span>
+                            <span className="text-xs text-white/65">{q.artist}</span>
                         </button>
                     ))}
                 </div>
@@ -31,12 +31,12 @@ export function PlayerBar({ hidden = false }: { hidden?: boolean }) {
                     <Cover src={t.cover_url} className="h-12 w-12 shrink-0 rounded-lg" fallback={<Music size={18} />} />
                     <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold">{t.title}</span>
-                        <span className="block truncate text-xs text-white/50">{t.artist}</span>
+                        <span className="block truncate text-xs text-white/65">{t.artist}</span>
                     </span>
                 </div>
                 <div className="flex flex-col items-center gap-1">
                     <div className="flex items-center gap-1">
-                        <button type="button" aria-label="Перемішати" title="Перемішати" onClick={() => player.shuffle()} className={`${btn} ${p.shuffle ? '!text-neon-cyan' : ''}`}>
+                        <button type="button" aria-label="Перемішати" title="Перемішати" onClick={() => player.shuffle()} className={`${btn} ${p.shuffle ? '!text-gc-accent' : ''}`}>
                             <Shuffle size={16} />
                         </button>
                         <button type="button" aria-label="Попередній" onClick={() => player.prev()} className={btn}>
@@ -48,11 +48,11 @@ export function PlayerBar({ hidden = false }: { hidden?: boolean }) {
                         <button type="button" aria-label="Наступний" onClick={() => player.next()} className={btn}>
                             <SkipForward size={18} />
                         </button>
-                        <button type="button" aria-label="Повтор" title="Повтор" onClick={() => player.repeat()} className={`${btn} ${p.repeat !== 'off' ? '!text-neon-cyan' : ''}`}>
+                        <button type="button" aria-label="Повтор" title="Повтор" onClick={() => player.repeat()} className={`${btn} ${p.repeat !== 'off' ? '!text-gc-accent' : ''}`}>
                             {p.repeat === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}
                         </button>
                     </div>
-                    <div className="flex w-full items-center gap-2 text-[11px] text-white/45">
+                    <div className="flex w-full items-center gap-2 text-[11px] text-white/65">
                         <span className="w-9 text-right">{mmss(p.time)}</span>
                         <div
                             className="group relative h-1.5 flex-1 cursor-pointer rounded-full bg-white/10"
@@ -61,19 +61,19 @@ export function PlayerBar({ hidden = false }: { hidden?: boolean }) {
                                 player.seek(((e.clientX - r.left) / r.width) * p.duration);
                             }}
                         >
-                            <div className="h-full rounded-full bg-gradient-to-r from-neon-cyan to-neon-violet" style={{ width: `${pct}%` }} />
+                            <div className="h-full rounded-full bg-gc-action" style={{ width: `${pct}%` }} />
                         </div>
                         <span className="w-9">{mmss(p.duration)}</span>
                     </div>
                 </div>
                 <div className="flex items-center justify-end gap-2">
-                    <button type="button" aria-label="Черга" title="Черга" onClick={() => setQueue((v) => !v)} className={`${btn} ${queue ? '!text-neon-cyan' : ''}`}>
+                    <button type="button" aria-label="Черга" title="Черга" onClick={() => setQueue((v) => !v)} className={`${btn} ${queue ? '!text-gc-accent' : ''}`}>
                         <ListMusic size={17} />
                     </button>
                     <button type="button" aria-label="Звук" onClick={() => player.volume(p.volume ? 0 : 0.8)} className={btn}>
                         {p.volume ? <Volume2 size={17} /> : <VolumeX size={17} />}
                     </button>
-                    <input type="range" min={0} max={1} step={0.01} value={p.volume} onChange={(e) => player.volume(Number(e.target.value))} className="w-28 accent-[#22d3ee]" aria-label="Гучність" />
+                    <input type="range" min={0} max={1} step={0.01} value={p.volume} onChange={(e) => player.volume(Number(e.target.value))} className="w-28 accent-gc-accent" aria-label="Гучність" />
                 </div>
             </div>
         </div>

@@ -49,20 +49,20 @@ const secs = (n: number | null): string => (n ? `${Math.floor(n / 60)}:${String(
 
 function Thumb({ m, onOpen, big }: { m: Moment; onOpen: () => void; big?: boolean }) {
     return (
-        <button type="button" onClick={onOpen} className="group relative block w-full overflow-hidden rounded-2xl text-left ring-1 ring-white/10 transition hover:ring-neon-cyan/40">
+        <button type="button" onClick={onOpen} className="group relative block w-full overflow-hidden rounded-2xl text-left ring-1 ring-white/10 transition hover:ring-gc-accent/40">
             <Cover src={m.thumbnail} className={`w-full ${big ? 'aspect-video' : 'aspect-video'}`} fallback={<Film size={big ? 40 : 26} />} />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
             <span className="absolute top-1/2 left-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 backdrop-blur transition group-hover:opacity-100">
                 <Play size={20} fill="currentColor" />
             </span>
-            <span className="absolute top-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur">{m.provider_label}</span>
-            {m.duration ? <span className="absolute top-2 right-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] backdrop-blur">{secs(m.duration)}</span> : null}
+            <span className="absolute top-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold backdrop-blur">{m.provider_label}</span>
+            {m.duration ? <span className="absolute top-2 right-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] backdrop-blur">{secs(m.duration)}</span> : null}
             <div className="absolute inset-x-0 bottom-0 p-2.5">
                 <p className={`truncate font-semibold ${big ? 'text-lg' : 'text-sm'}`}>{m.title ?? 'Без назви'}</p>
                 <div className="mt-1 flex items-center gap-1.5 text-[11px] text-white/65">
                     <Avatar user={m.user} size={16} />
                     <span className="truncate">{m.user.name}</span>
-                    {m.game && <span className="truncate text-white/45">· {m.game.name}</span>}
+                    {m.game && <span className="truncate text-white/65">· {m.game.name}</span>}
                     <span className={`ml-auto flex items-center gap-0.5 ${m.liked ? 'text-rose-300' : ''}`}>
                         <Heart size={11} fill={m.liked ? 'currentColor' : 'none'} /> {m.likes}
                     </span>
@@ -117,7 +117,7 @@ export function MomentsPage() {
                                             key={g.slug}
                                             type="button"
                                             onClick={() => (setGame(g.slug), setPage(1))}
-                                            className={`h-8 rounded-lg px-3 text-sm ring-1 ${game === g.slug ? 'bg-white/10 ring-white/25' : 'text-white/60 ring-white/10 hover:bg-white/5'}`}
+                                            className={`h-8 rounded-lg px-3 text-sm ring-1 ${game === g.slug ? 'bg-white/10 ring-white/25' : 'text-white/70 ring-white/10 hover:bg-white/5'}`}
                                         >
                                             {g.name}
                                         </button>
@@ -128,9 +128,9 @@ export function MomentsPage() {
                                 <GameVote<Moment> board={d.vote ?? null} onPick={(slug) => (setGame(slug), setPage(1))} render={(m) => <Thumb m={m} onOpen={() => setOpen(m)} />} />
                             ) : d.moments.length === 0 ? (
                                 <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
-                                    <Clapperboard size={36} className="mb-3 text-white/25" />
+                                    <Clapperboard size={36} className="mb-3 text-white/65" />
                                     <p className="font-semibold">{tab === 'friends' ? 'Друзі ще не ділилися кліпами' : 'Кліпів поки немає'}</p>
-                                    <p className="mt-1 max-w-sm text-sm text-white/45">
+                                    <p className="mt-1 max-w-sm text-sm text-white/65">
                                         Ейс, кумедний баг чи епічна погоня — додайте посилання з YouTube, Twitch, Medal або завантажте відео прямо з ПК.
                                     </p>
                                     <div className="mt-4">
@@ -172,7 +172,7 @@ export function MomentsPage() {
                             </span>
                         }
                     >
-                        {!cow?.winner && !cow?.leader && <p className="text-sm text-white/50">Ставте лайки кліпам — найпопулярніший за тиждень стане «Кліпом тижня» і потрапить в архів.</p>}
+                        {!cow?.winner && !cow?.leader && <p className="text-sm text-white/65">Ставте лайки кліпам — найпопулярніший за тиждень стане «Кліпом тижня» і потрапить в архів.</p>}
                         {cow?.winner && (
                             <div className="mb-3">
                                 <p className="mb-1.5 flex items-center gap-1 text-xs text-amber-300">
@@ -183,7 +183,7 @@ export function MomentsPage() {
                         )}
                         {cow?.leader && (
                             <div>
-                                <p className="mb-1.5 text-xs text-white/50">Лідирує цього тижня · {cow.leader.likes} ♥</p>
+                                <p className="mb-1.5 text-xs text-white/65">Лідирує цього тижня · {cow.leader.likes} ♥</p>
                                 <Thumb m={cow.leader.moment} onOpen={() => setOpen(cow.leader!.moment)} />
                             </div>
                         )}
@@ -196,7 +196,7 @@ export function MomentsPage() {
                                         <Cover src={h.moment.thumbnail} className="h-12 w-20 shrink-0 rounded-lg" fallback={<Film size={14} />} />
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate text-sm">{h.moment.title ?? 'Без назви'}</span>
-                                            <span className="block text-[11px] text-white/45">тиждень з {when(h.week, false)}</span>
+                                            <span className="block text-[11px] text-white/65">тиждень з {when(h.week, false)}</span>
                                         </span>
                                     </button>
                                 ))}
@@ -224,7 +224,7 @@ function Viewer({ m, onClose, onChanged }: { m: Moment; onClose: () => void; onC
                 ) : m.player ? (
                     <iframe src={m.player} title={m.title ?? 'clip'} allow="autoplay; fullscreen" allowFullScreen className="h-full w-full" />
                 ) : (
-                    <div className="grid h-full place-items-center text-sm text-white/50">Відео ще обробляється.</div>
+                    <div className="grid h-full place-items-center text-sm text-white/65">Відео ще обробляється.</div>
                 )}
             </div>
             <div className="mt-3 flex items-center gap-3">
@@ -233,7 +233,7 @@ function Viewer({ m, onClose, onChanged }: { m: Moment; onClose: () => void; onC
                 </button>
                 <div className="min-w-0 flex-1">
                     <p className="font-semibold">{m.user.name}</p>
-                    <p className="text-xs text-white/45">{[m.game?.name, m.server?.name, when(m.created_at)].filter(Boolean).join(' · ')}</p>
+                    <p className="text-xs text-white/65">{[m.game?.name, m.server?.name, when(m.created_at)].filter(Boolean).join(' · ')}</p>
                 </div>
                 <Button
                     tone={liked ? 'primary' : 'ghost'}
@@ -309,14 +309,14 @@ function AddMoment({ games, onClose, onDone }: { games: Game[]; onClose: () => v
                 {mode === 'link' ? (
                     <Field label="Посилання" hint="YouTube, Twitch чи Medal">
                         <div className="relative">
-                            <Link2 size={15} className="absolute top-3 left-3 text-white/40" />
+                            <Link2 size={15} className="absolute top-3 left-3 text-white/65" />
                             <Input value={f.url} placeholder="https://youtu.be/…" onChange={(e) => setF({ ...f, url: e.target.value })} className="pl-9" />
                         </div>
                     </Field>
                 ) : (
                     <>
                         {!src ? (
-                            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-white/15 py-10 text-sm text-white/55 hover:bg-white/[0.03]">
+                            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-white/15 py-10 text-sm text-white/70 hover:bg-white/[0.03]">
                                 <Upload size={26} />
                                 Оберіть відео (MP4, WebM, MOV, MKV — до 300 МБ)
                                 <input type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska" hidden onChange={(e) => pick(e.target.files?.[0] ?? null)} />
@@ -366,7 +366,7 @@ function AddMoment({ games, onClose, onDone }: { games: Game[]; onClose: () => v
                                         />
                                     </Field>
                                 </div>
-                                <p className={`text-xs ${length > MAX_CLIP ? 'text-rose-300' : 'text-white/50'}`}>
+                                <p className={`text-xs ${length > MAX_CLIP ? 'text-rose-300' : 'text-white/65'}`}>
                                     Кліп: {length.toFixed(1)} с (до {MAX_CLIP} с). Обріжемо на сервері — повне відео не зберігається.
                                 </p>
                             </>

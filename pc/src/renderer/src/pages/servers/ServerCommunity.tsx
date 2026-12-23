@@ -51,20 +51,20 @@ export function ServerCommunityTab({ slug }: { slug: string }) {
             <ServerPlayerTools slug={slug} whitelist={d.whitelist} quests={d.quests} backstory={d.backstory} characters={d.characters} played={d.played} reload={page.reload} />
             {d.petitions && (
                 <Card title="Петиції власнику" actions={<Button small tone="primary" onClick={() => setForm('petition')}><Megaphone size={14} /> Подати</Button>}>
-                    {d.petitions.items.length === 0 && <p className="text-sm text-white/45">Петицій ще немає — запропонуйте першу.</p>}
+                    {d.petitions.items.length === 0 && <p className="text-sm text-white/65">Петицій ще немає — запропонуйте першу.</p>}
                     {d.petitions.items.map((p) => (
                         <div key={p.id} className="flex gap-3 border-t border-white/5 py-2.5 first:border-0">
-                            <button type="button" disabled={p.status !== 'open'} onClick={() => void post(`/petitions/${p.id}/vote`, {})} className={`flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-lg text-xs ${p.voted ? 'bg-neon-violet/30' : 'bg-white/5'}`}>
+                            <button type="button" disabled={p.status !== 'open'} onClick={() => void post(`/petitions/${p.id}/vote`, {})} className={`flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-lg text-xs ${p.voted ? 'bg-gc-accent/30' : 'bg-white/5'}`}>
                                 <ThumbsUp size={14} />
                                 {p.votes}
                             </button>
                             <div className="min-w-0 flex-1">
                                 <p className="font-semibold">{p.title}</p>
-                                <p className="text-[11px] text-white/45">{d.petitions!.statuses[p.status]} · {p.author.name}</p>
+                                <p className="text-[11px] text-white/65">{d.petitions!.statuses[p.status]} · {p.author.name}</p>
                                 <p className="mt-1 text-sm text-white/70">{p.body}</p>
-                                {p.answer && <p className="mt-1.5 rounded-lg bg-neon-violet/10 px-3 py-2 text-sm">Відповідь власника: {p.answer}</p>}
+                                {p.answer && <p className="mt-1.5 rounded-lg bg-gc-accent/10 px-3 py-2 text-sm">Відповідь власника: {p.answer}</p>}
                                 {d.can_manage && p.status === 'open' && (
-                                    <button type="button" className="mt-1 text-xs text-neon-cyan" onClick={() => setAnswer({ id: p.id, status: 'accepted', text: '' })}>
+                                    <button type="button" className="mt-1 text-xs text-gc-accent" onClick={() => setAnswer({ id: p.id, status: 'accepted', text: '' })}>
                                         Відповісти офіційно
                                     </button>
                                 )}
@@ -75,7 +75,7 @@ export function ServerCommunityTab({ slug }: { slug: string }) {
             )}
             {d.bugs && (
                 <Card title={`Баг-репорти · нових ${d.bugs.counts.new}`} actions={<Button small tone="primary" onClick={() => setForm('bug')}><Bug size={14} /> Повідомити</Button>}>
-                    {d.bugs.items.length === 0 && <p className="text-sm text-white/45">{d.can_manage ? 'Черга порожня.' : 'Ваші звіти з’являться тут разом зі статусом.'}</p>}
+                    {d.bugs.items.length === 0 && <p className="text-sm text-white/65">{d.can_manage ? 'Черга порожня.' : 'Ваші звіти з’являться тут разом зі статусом.'}</p>}
                     {d.bugs.items.map((b) => (
                         <div key={b.id} className="border-t border-white/5 py-2.5 first:border-0">
                             <div className="flex items-center gap-2">
@@ -83,9 +83,9 @@ export function ServerCommunityTab({ slug }: { slug: string }) {
                                 <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px]">{d.bugs!.statuses[b.status]}</span>
                             </div>
                             <p className="text-sm text-white/70">{b.body}</p>
-                            <p className="text-[11px] text-white/45">{[b.author.name, b.coords].filter(Boolean).join(' · ')}</p>
+                            <p className="text-[11px] text-white/65">{[b.author.name, b.coords].filter(Boolean).join(' · ')}</p>
                             {b.image_url && <img src={b.image_url} alt="" className="mt-1.5 max-h-40 rounded-lg" />}
-                            {b.owner_note && <p className="mt-1 text-sm text-neon-cyan">Власник: {b.owner_note}</p>}
+                            {b.owner_note && <p className="mt-1 text-sm text-gc-accent">Власник: {b.owner_note}</p>}
                             {d.can_manage && (
                                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                                     {Object.entries(d.bugs!.statuses).filter(([k]) => k !== b.status).map(([k, label]) => (
@@ -99,10 +99,10 @@ export function ServerCommunityTab({ slug }: { slug: string }) {
             )}
             {d.chronicle && (
                 <Card title="Історія сервера" actions={<Button small onClick={() => setForm('chronicle')}><History size={14} /> {d.can_manage ? 'Додати' : 'Запропонувати'}</Button>}>
-                    {d.chronicle.items.length === 0 && <p className="text-sm text-white/45">Історія сервера ще не написана.</p>}
+                    {d.chronicle.items.length === 0 && <p className="text-sm text-white/65">Історія сервера ще не написана.</p>}
                     {d.chronicle.items.map((e) => (
-                        <div key={e.id} className="border-l-2 border-neon-violet/50 py-1.5 pl-3">
-                            <p className="text-[11px] text-white/45">{when(e.happened_on, false)} · {d.chronicle!.kinds[e.kind]}{e.status === 'pending' && ' · на перевірці'}</p>
+                        <div key={e.id} className="border-l-2 border-gc-accent/50 py-1.5 pl-3">
+                            <p className="text-[11px] text-white/65">{when(e.happened_on, false)} · {d.chronicle!.kinds[e.kind]}{e.status === 'pending' && ' · на перевірці'}</p>
                             <p className="font-semibold">{e.title}</p>
                             {e.body && <p className="text-sm text-white/70">{e.body}</p>}
                             {e.top.length > 0 && <p className="text-xs text-amber-200">{e.top.map((f, i) => `${i + 1}. ${f.name}`).join('  ')}</p>}
@@ -122,20 +122,20 @@ export function ServerCommunityTab({ slug }: { slug: string }) {
                         {d.admin_rating.months.map((m) => (
                             <div key={m.month} className="flex flex-1 flex-col items-center gap-1">
                                 <span className="text-xs font-semibold">{m.avg ?? '—'}</span>
-                                <span className="w-full rounded-t bg-neon-violet/60" style={{ height: `${((m.avg ?? 0) / 5) * 56 + 2}px` }} />
-                                <span className="text-[10px] text-white/45">{m.month.slice(5)}</span>
+                                <span className="w-full rounded-t bg-gc-accent/60" style={{ height: `${((m.avg ?? 0) / 5) * 56 + 2}px` }} />
+                                <span className="text-[11px] text-white/65">{m.month.slice(5)}</span>
                             </div>
                         ))}
                     </div>
                     {d.admin_rating.can_rate ? (
                         <div className="mt-3 flex items-center gap-1">
-                            <ShieldCheck size={15} className="mr-1 text-white/50" />
+                            <ShieldCheck size={15} className="mr-1 text-white/65" />
                             {[1, 2, 3, 4, 5].map((n) => (
                                 <button key={n} type="button" disabled={busy} onClick={() => void post('/admin-rating', { score: n }, 'Оцінку за цей місяць збережено.')} className={`text-2xl ${n <= (d.admin_rating!.mine?.score ?? 0) ? 'text-amber-300' : 'text-white/20'}`}>★</button>
                             ))}
                         </div>
                     ) : (
-                        !d.can_manage && <p className="mt-2 text-xs text-white/45">Оцінити можна, поставивши «граю тут».</p>
+                        !d.can_manage && <p className="mt-2 text-xs text-white/65">Оцінити можна, поставивши «граю тут».</p>
                     )}
                     {d.admin_rating.comments.map((c, i) => (
                         <p key={i} className="mt-1.5 text-sm text-white/70"><span className="text-amber-300">{'★'.repeat(c.score)}</span> {c.comment} — {c.name}</p>
@@ -211,16 +211,16 @@ export function ServerSeekPage() {
             />
             <Tabs tabs={[{ id: '', label: 'Усі' }, ...Object.entries(d.kinds).map(([k, v]) => ({ id: k, label: v }))]} value={kind} onChange={setKind} />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                {list.length === 0 && <p className="py-10 text-center text-sm text-white/45">Оголошень поки немає.</p>}
+                {list.length === 0 && <p className="py-10 text-center text-sm text-white/65">Оголошень поки немає.</p>}
                 <Masonry>
                     {list.map((p) => (
                         <Card key={p.id} title={p.title}>
-                            <p className="text-[11px] text-white/45">{d.kinds[p.kind]} · {p.author.name} · {when(p.created_at)}{p.status === 'closed' && ' · закрито'}</p>
+                            <p className="text-[11px] text-white/65">{d.kinds[p.kind]} · {p.author.name} · {when(p.created_at)}{p.status === 'closed' && ' · закрито'}</p>
                             <p className="mt-1 text-sm text-white/75">{p.body}</p>
-                            <p className="mt-1 text-xs text-white/45">Контакт: {p.contact.name}</p>
+                            <p className="mt-1 text-xs text-white/65">Контакт: {p.contact.name}</p>
                             {p.replies.map((r) => (
                                 <button key={r.id} type="button" onClick={() => r.server && nav.go(`/servers/${r.server.slug}`)} className="mt-1.5 block w-full rounded-lg bg-white/5 px-3 py-1.5 text-left text-sm">
-                                    <b className="text-neon-cyan">{r.server?.name}</b> — {r.body}
+                                    <b className="text-gc-accent">{r.server?.name}</b> — {r.body}
                                 </button>
                             ))}
                             <div className="mt-2 flex gap-2">

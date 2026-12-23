@@ -39,7 +39,7 @@ export function CameraPicker({ room }: { room: Room | null }) {
                 <div className="absolute bottom-full left-1/2 z-50 mb-3 max-h-56 w-56 -translate-x-1/2 overflow-auto rounded-xl bg-zinc-900 p-2 text-sm shadow-xl ring-1 ring-white/10">
                     {devices?.map((device, i) => (
                         <button key={device.deviceId} type="button" disabled={busy}
-                            className="block w-full truncate rounded-lg px-3 py-2 text-left hover:bg-white/10 aria-pressed:text-neon-cyan"
+                            className="block w-full truncate rounded-lg px-3 py-2 text-left hover:bg-white/10 aria-pressed:text-gc-accent"
                             aria-pressed={room?.getActiveDevice('videoinput') === device.deviceId}
                             onClick={() => void choose(device.deviceId)}>
                             {device.label || 'Камера ' + (i + 1)}

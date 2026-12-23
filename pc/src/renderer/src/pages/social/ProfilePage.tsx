@@ -70,9 +70,9 @@ export function ProfilePage({ username }: { username: string }) {
     return (
         <div className="h-full overflow-y-auto">
             {/* Обкладинка з кнопками навігації поверх. */}
-            <div className="relative h-52 bg-gradient-to-br from-neon-blue/30 via-neon-violet/25 to-neon-cyan/20">
+            <div className="relative h-52 bg-white/[0.07]">
                 {(u.cover_url || u.skin_image) && <img src={u.cover_url || u.skin_image || ''} alt="" className="h-full w-full object-cover" />}
-                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0c0f17] to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#262a45] to-transparent" />
                 <div className="absolute top-4 left-5 flex gap-2">
                     <button
                         type="button"
@@ -94,12 +94,12 @@ export function ProfilePage({ username }: { username: string }) {
             </div>
             <div className="mx-auto -mt-16 max-w-[1180px] px-5 pb-8">
                 <div className="relative flex items-end gap-5">
-                    <span className="rounded-full ring-4 ring-[#0c0f17]">
+                    <span className="rounded-full ring-4 ring-[#262a45]">
                         <Avatar user={u} size={120} dot={u.is_online ? 'online' : null} />
                     </span>
                     <div className="min-w-0 flex-1 pb-2">
                         <h1 className="truncate text-2xl font-bold">{u.name}</h1>
-                        <p className="truncate text-sm text-white/55">
+                        <p className="truncate text-sm text-white/70">
                             @{u.username}
                             {u.gender === 'female' ? ' · Стать: жіноча' : u.gender === 'male' ? ' · Стать: чоловіча' : ''}
                             {u.status ? ` · ${u.status}` : ''}
@@ -143,7 +143,7 @@ export function ProfilePage({ username }: { username: string }) {
                     {d.friendsSince && <StatTile label="Друзі з" value={when(d.friendsSince, false)} />}
                 </div>
                 {!d.canSeeContent ? (
-                    <p className="py-12 text-center text-sm text-white/45">Сторінка закрита — бачать лише друзі.</p>
+                    <p className="py-12 text-center text-sm text-white/65">Сторінка закрита — бачать лише друзі.</p>
                 ) : (
                     <div className="mt-5 grid grid-cols-[300px_minmax(0,1fr)] gap-5 max-[1000px]:grid-cols-1">
                         <aside className="space-y-4">
@@ -159,7 +159,7 @@ export function ProfilePage({ username }: { username: string }) {
                                                 className="flex flex-col items-center gap-1 rounded-xl p-1 hover:bg-white/5"
                                             >
                                                 <Avatar user={f} size={44} dot={f.is_online ? 'online' : null} />
-                                                <span className="w-full truncate text-center text-[11px] text-white/60">{f.first_name ?? f.name}</span>
+                                                <span className="w-full truncate text-center text-[11px] text-white/70">{f.first_name ?? f.name}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -195,7 +195,7 @@ export function ProfilePage({ username }: { username: string }) {
                             {(mine || d.canPost) && (
                                 <Composer wall={mine ? undefined : u.username} onPosted={() => void page.reload()} placeholder={mine ? 'Що нового?' : `Написати на стіні ${u.first_name ?? u.name}`} />
                             )}
-                            {d.posts.data.length === 0 && <p className="py-8 text-center text-sm text-white/45">Записів ще немає.</p>}
+                            {d.posts.data.length === 0 && <p className="py-8 text-center text-sm text-white/65">Записів ще немає.</p>}
                             {d.posts.data.map((p) => (
                                 <PostCard key={p.id} post={p} onDeleted={() => void page.reload()} />
                             ))}

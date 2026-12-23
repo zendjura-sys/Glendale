@@ -33,7 +33,7 @@ export function WaitingList({ onClose }: { onClose: () => void }) {
         <Modal title="Чекаю" onClose={onClose} wide>
             {!page.data && <Loading id="cinema.WaitingList" like="actions" error={page.error} />}
             {page.data && page.data.items.length === 0 && (
-                <p className="py-8 text-center text-sm text-white/50">Поки нічого не чекаєте. На сторінці фільму натисніть «Чекати» — нагадаємо в день виходу.</p>
+                <p className="py-8 text-center text-sm text-white/65">Поки нічого не чекаєте. На сторінці фільму натисніть «Чекати» — нагадаємо в день виходу.</p>
             )}
             <div className="space-y-2">
                 {page.data?.items.map((i) => (
@@ -46,10 +46,10 @@ export function WaitingList({ onClose }: { onClose: () => void }) {
                         <Cover src={i.cover} className="h-20 w-14 shrink-0 rounded-lg" fallback={<Clapperboard size={18} />} />
                         <div className="min-w-0 flex-1">
                             <p className="truncate font-semibold">{i.title}</p>
-                            <p className="truncate text-xs text-white/50">{[i.type, i.label].filter(Boolean).join(' · ')}</p>
-                            {i.friends > 0 && <p className="mt-1 text-xs font-medium text-neon-cyan">Друзів теж чекають: {i.friends}</p>}
+                            <p className="truncate text-xs text-white/65">{[i.type, i.label].filter(Boolean).join(' · ')}</p>
+                            {i.friends > 0 && <p className="mt-1 text-xs font-medium text-gc-accent">Друзів теж чекають: {i.friends}</p>}
                         </div>
-                        <span className={`shrink-0 text-sm font-bold ${i.days === 0 ? 'text-neon-cyan' : 'text-white/60'}`}>{countdown(i.days)}</span>
+                        <span className={`shrink-0 text-sm font-bold ${i.days === 0 ? 'text-gc-accent' : 'text-white/70'}`}>{countdown(i.days)}</span>
                     </button>
                 ))}
             </div>
@@ -71,14 +71,14 @@ export function WaitingButton({ slug, state, onChange }: { slug: string; state: 
         <>
             <Button onClick={() => setOpen(true)}>
                 <Hourglass size={14} /> {state.mine ? 'Чекаю' : 'Чекати'}
-                {state.friends > 0 && <span className="text-white/50">· {state.friends}</span>}
+                {state.friends > 0 && <span className="text-white/65">· {state.friends}</span>}
             </Button>
             {open && (
                 <Modal title="Чекаю вихід" onClose={() => setOpen(false)}>
-                    <p className="mb-3 text-sm text-white/55">Нагадаємо в день виходу й покажемо, хто з друзів теж чекав.</p>
-                    <label className="mb-1 block text-xs text-white/50">Що чекаєте (наприклад, «2 сезон»)</label>
+                    <p className="mb-3 text-sm text-white/70">Нагадаємо в день виходу й покажемо, хто з друзів теж чекав.</p>
+                    <label className="mb-1 block text-xs text-white/65">Що чекаєте (наприклад, «2 сезон»)</label>
                     <Input value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} />
-                    <label className="mt-3 mb-1 flex items-center gap-1 text-xs text-white/50">
+                    <label className="mt-3 mb-1 flex items-center gap-1 text-xs text-white/65">
                         <CalendarClock size={12} /> Дата виходу (необов’язково)
                     </label>
                     <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />

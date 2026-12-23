@@ -1,15 +1,20 @@
+import { Minus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MeProvider } from './lib/me';
 import { NavProvider } from './lib/nav';
-import { AuthView } from './views/Auth';
-import { DockView } from './views/Dock';
-import { UnifiedView } from './views/Unified';
-import { WidgetView } from './views/Widget';
-import { StudioView } from './studio/Studio';
-import { CallView } from './views/Call';
-import { ChatOverlayView, QuickReplyView } from './views/ChatOverlay';
-import { HudView } from './views/Hud';
-import { ReplayView } from './views/Replay';
+import { lazyPage } from './lib/lazy-page';
+
+// Кожне вікно (віджет, показники, студія) читає лише свій код, а не всю програму.
+const AuthView = lazyPage(() => import('./views/Auth'), 'AuthView');
+const DockView = lazyPage(() => import('./views/Dock'), 'DockView');
+const UnifiedView = lazyPage(() => import('./views/Unified'), 'UnifiedView');
+const WidgetView = lazyPage(() => import('./views/Widget'), 'WidgetView');
+const StudioView = lazyPage(() => import('./studio/Studio'), 'StudioView');
+const CallView = lazyPage(() => import('./views/Call'), 'CallView');
+const ChatOverlayView = lazyPage(() => import('./views/ChatOverlay'), 'ChatOverlayView');
+const QuickReplyView = lazyPage(() => import('./views/ChatOverlay'), 'QuickReplyView');
+const HudView = lazyPage(() => import('./views/Hud'), 'HudView');
+const ReplayView = lazyPage(() => import('./views/Replay'), 'ReplayView');
 
 /** Кожне вікно знає свою роль з адреси: «/» — єдине вікно, «/widget/<id>» — віджет, «/dock» — пігулка. */
 export default function App() {
@@ -28,9 +33,16 @@ export default function App() {
     if (route === '/dock') return <DockView />;
     if (!signedIn) {
         return route === '/' ? (
-            <div className="h-full overflow-hidden rounded-[22px] bg-obsidian-solid/85 ring-1 ring-white/10 backdrop-blur-2xl">
-                <div className="drag h-10" />
-                <AuthView />
+            <div className="h-full overflow-hidden rounded-[22px] pc-window">
+                <div className="drag flex h-12 items-center justify-end gap-0.5 px-2">
+                    <button type="button" aria-label="Згорнути" onClick={() => void window.gamecon.window.minimize()} className="pc-winbtn no-drag">
+                        <Minus size={15} strokeWidth={1.75} />
+                    </button>
+                    <button type="button" aria-label="Закрити" onClick={() => void window.gamecon.window.close()} className="pc-winbtn pc-winbtn--close no-drag">
+                        <X size={16} strokeWidth={1.75} />
+                    </button>
+                </div>
+                <div className="h-[calc(100%-48px)]"><AuthView /></div>
             </div>
         ) : null;
     }

@@ -1,5 +1,5 @@
-import logo from '@/assets/gcid/gcid-logo-dark.png';
-import shield from '@/assets/gcid/gcid-shield.png';
+import logo from '@/assets/gcid/gcid-logo-dark.webp';
+import shield from '@/assets/gcid/gcid-shield.webp';
 
 /** Лого GC ID — готовий значок (щит + напис), як на сайті; для темної теми — світлий градієнт. */
 export function GcIdLogo({ size = 28, className = '' }: { size?: number; className?: string }) {

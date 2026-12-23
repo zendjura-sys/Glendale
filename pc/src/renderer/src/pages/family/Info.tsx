@@ -35,8 +35,8 @@ export function FamilyCharter({ slug, shell }: FamilyTabProps) {
                     <Button onClick={() => setEditing(true)}>Редагувати статут</Button>
                 </div>
             )}
-            <Card>{d.text ? <Markdown text={d.text} /> : <p className="text-sm text-white/45">Статут ще не написано.</p>}</Card>
-            {d.quiz.length > 0 && <p className="text-xs text-white/45">Новачки проходять тест зі статуту ({d.quiz.length} питань, прохідний бал {d.pass}%) під час вступу.</p>}
+            <Card>{d.text ? <Markdown text={d.text} /> : <p className="text-sm text-white/65">Статут ще не написано.</p>}</Card>
+            {d.quiz.length > 0 && <p className="text-xs text-white/65">Новачки проходять тест зі статуту ({d.quiz.length} питань, прохідний бал {d.pass}%) під час вступу.</p>}
             {editing && d.edit && <CharterEditor slug={slug} edit={d.edit} onClose={() => setEditing(false)} onDone={async () => (setEditing(false), await page.reload())} />}
         </div>
     );
@@ -69,13 +69,13 @@ function CharterEditor({ slug, edit, onClose, onDone }: { slug: string; edit: { 
                     <div key={i} className="space-y-1.5 rounded-xl bg-white/[0.03] p-3">
                         <div className="flex gap-2">
                             <Input value={q.q} placeholder="Питання" onChange={(e) => upd(i, { q: e.target.value })} />
-                            <button type="button" onClick={() => setQuiz((x) => x.filter((_, j) => j !== i))} aria-label="Видалити питання" className="text-white/50 hover:text-rose-300">
+                            <button type="button" onClick={() => setQuiz((x) => x.filter((_, j) => j !== i))} aria-label="Видалити питання" className="text-white/65 hover:text-rose-300">
                                 <Trash2 size={15} />
                             </button>
                         </div>
                         {q.options.map((o, j) => (
                             <div key={j} className="flex items-center gap-2">
-                                <input type="radio" className="accent-[#22d3ee]" checked={q.correct === j} onChange={() => upd(i, { correct: j })} title="Правильна відповідь" />
+                                <input type="radio" className="accent-gc-accent" checked={q.correct === j} onChange={() => upd(i, { correct: j })} title="Правильна відповідь" />
                                 <Input value={o} placeholder={`Варіант ${j + 1}`} onChange={(e) => upd(i, { options: q.options.map((x, k) => (k === j ? e.target.value : x)) })} />
                             </div>
                         ))}
@@ -90,7 +90,7 @@ function CharterEditor({ slug, edit, onClose, onDone }: { slug: string; edit: { 
                     <Button small onClick={() => setQuiz((x) => [...x, { q: '', options: ['', ''], correct: 0 }])}>
                         <Plus size={13} /> Питання
                     </Button>
-                    <span className="text-sm text-white/60">Прохідний бал, %</span>
+                    <span className="text-sm text-white/70">Прохідний бал, %</span>
                     <Input type="number" min={50} max={100} value={pass} onChange={(e) => setPass(e.target.value)} className="!w-24" />
                 </div>
                 <div className="flex justify-end gap-2">
@@ -117,7 +117,7 @@ export function FamilyWiki({ slug }: FamilyTabProps) {
     return (
         <div className="grid grid-cols-[240px_1fr] gap-4">
             <Card title="Сторінки" actions={d.can_edit && <Button small onClick={() => setEdit({ slug: null, title: '', body: '' })}>+ Нова</Button>}>
-                {d.pages.length === 0 && <p className="text-sm text-white/45">Порожньо.</p>}
+                {d.pages.length === 0 && <p className="text-sm text-white/65">Порожньо.</p>}
                 {d.pages.map((p) => (
                     <button key={p.slug} type="button" onClick={() => setCurrent(p.slug)} className={`block w-full truncate rounded-lg px-2 py-1.5 text-left text-sm ${p.slug === (d.page?.slug ?? current) ? 'bg-white/10' : 'hover:bg-white/5'}`}>
                         {p.title}
@@ -143,12 +143,12 @@ export function FamilyWiki({ slug }: FamilyTabProps) {
                 {d.page ? (
                     <>
                         <Markdown text={d.page.body ?? ''} />
-                        <p className="mt-4 text-[11px] text-white/35">
+                        <p className="mt-4 text-[11px] text-white/65">
                             Оновлено {when(d.page.updated_at)} {d.page.editor ? `· ${d.page.editor}` : ''}
                         </p>
                     </>
                 ) : (
-                    <p className="text-sm text-white/45">Оберіть сторінку ліворуч.</p>
+                    <p className="text-sm text-white/65">Оберіть сторінку ліворуч.</p>
                 )}
             </Card>
             {edit && (
@@ -205,14 +205,14 @@ export function FamilyRelations({ slug }: FamilyTabProps) {
                 </Card>
             )}
             <Card title="Стосунки">
-                {d.relations.length === 0 && <p className="text-sm text-white/45">Ні союзів, ні воєн.</p>}
+                {d.relations.length === 0 && <p className="text-sm text-white/65">Ні союзів, ні воєн.</p>}
                 {d.relations.map((r) => (
                     <div key={r.id} className="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
                         <span className={`w-16 font-semibold ${r.type === 'war' ? 'text-rose-300' : 'text-emerald-300'}`}>{r.type === 'war' ? 'Війна' : 'Союз'}</span>
                         <span className="min-w-0 flex-1">
                             {r.family.tag ? `[${r.family.tag}] ` : ''}
                             {r.family.name}
-                            <span className="block text-xs text-white/45">
+                            <span className="block text-xs text-white/65">
                                 {r.status === 'pending' ? (r.incoming ? 'Пропонують вам' : 'Чекаємо відповіді') : r.status === 'active' ? `з ${when(r.started_at, false)}` : `завершено ${when(r.ended_at, false)}`}
                                 {r.note ? ` · ${r.note}` : ''}
                             </span>
@@ -252,8 +252,8 @@ export function FamilyHistory({ slug }: FamilyTabProps) {
                 <ol className="relative space-y-3 border-l border-white/10 pl-4">
                     {d.events.map((e, i) => (
                         <li key={i} className="text-sm">
-                            <span className="absolute -left-1 mt-1.5 h-2 w-2 rounded-full bg-neon-violet" />
-                            <span className="text-white/40">{when(e.at, false)}</span> — {e.text}
+                            <span className="absolute -left-1 mt-1.5 h-2 w-2 rounded-full bg-gc-action" />
+                            <span className="text-white/65">{when(e.at, false)}</span> — {e.text}
                         </li>
                     ))}
                 </ol>
@@ -275,7 +275,7 @@ export function FamilyHistory({ slug }: FamilyTabProps) {
                                     {a.done ? '🏆 ' : ''}
                                     {a.title}
                                 </span>
-                                <span className="text-white/45">
+                                <span className="text-white/65">
                                     {a.progress}/{a.target}
                                 </span>
                             </div>
@@ -315,12 +315,12 @@ export function FamilyAudit({ slug }: FamilyTabProps) {
         >
             {d.logs.data.map((l) => (
                 <div key={l.id} className="flex gap-3 border-b border-white/5 py-2 text-sm last:border-0">
-                    <span className="w-28 shrink-0 text-white/40">{when(l.created_at)}</span>
+                    <span className="w-28 shrink-0 text-white/65">{when(l.created_at)}</span>
                     <span className="min-w-0 flex-1">
                         <b>{l.actor ?? 'Система'}</b> — {l.action_label}
                         {l.target ? ` → ${l.target}` : ''}
                         {l.details && Object.keys(l.details).length > 0 && (
-                            <span className="block truncate text-xs text-white/40">
+                            <span className="block truncate text-xs text-white/65">
                                 {Object.entries(l.details)
                                     .filter(([, v]) => v !== null && typeof v !== 'object')
                                     .map(([k, v]) => `${k}: ${String(v)}`)
@@ -373,21 +373,21 @@ export function FamilyShifts({ slug, shell }: FamilyTabProps) {
                     </Button>
                 )}
             </div>
-            {d.shifts.length === 0 && <p className="py-10 text-center text-sm text-white/45">На цей тиждень змін немає.</p>}
+            {d.shifts.length === 0 && <p className="py-10 text-center text-sm text-white/65">На цей тиждень змін немає.</p>}
             {d.shifts.map((s) => (
                 <Card key={s.id}>
                     <div className="flex items-start gap-3 text-sm">
-                        <div className="w-32 shrink-0 text-white/60">
+                        <div className="w-32 shrink-0 text-white/70">
                             {when(s.starts_at)}
                             <br />— {new Date(s.ends_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}
                         </div>
                         <div className="min-w-0 flex-1">
                             <div className="font-semibold">{s.title}</div>
-                            {s.note && <p className="text-white/55">{s.note}</p>}
-                            <p className="text-white/60">Відповідальний: {s.member?.display ?? 'вільно'}</p>
-                            {s.partners.length > 0 && <p className="text-xs text-white/45">Разом: {s.partners.map((p) => `${p.display}${p.status === 'pending' ? ' (чекає)' : ''}`).join(', ')}</p>}
+                            {s.note && <p className="text-white/70">{s.note}</p>}
+                            <p className="text-white/70">Відповідальний: {s.member?.display ?? 'вільно'}</p>
+                            {s.partners.length > 0 && <p className="text-xs text-white/65">Разом: {s.partners.map((p) => `${p.display}${p.status === 'pending' ? ' (чекає)' : ''}`).join(', ')}</p>}
                             {s.goal && (
-                                <p className={`text-xs ${s.goal.done ? 'text-emerald-300' : s.goal.missed ? 'text-rose-300' : 'text-white/55'}`}>
+                                <p className={`text-xs ${s.goal.done ? 'text-emerald-300' : s.goal.missed ? 'text-rose-300' : 'text-white/70'}`}>
                                     Ціль: {s.goal.label} — {s.goal.progress}/{s.goal.count}
                                 </p>
                             )}

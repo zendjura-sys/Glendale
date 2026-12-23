@@ -83,7 +83,7 @@ export function LiveComments({ frame, slug, season, episode }: { frame: RefObjec
                             >
                                 {i.body}
                             </button>
-                            <span className="text-xs text-white/35 tabular-nums">{clock(i.at)}</span>
+                            <span className="text-xs text-white/65 tabular-nums">{clock(i.at)}</span>
                         </div>
                     );
                 })}
@@ -95,7 +95,7 @@ export function LiveComments({ frame, slug, season, episode }: { frame: RefObjec
                 {enabled && (
                     <form className="flex min-w-60 flex-1 items-center gap-2" onSubmit={(e) => (e.preventDefault(), void send())}>
                         <Input value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder={`Реакція на ${clock(time)}`} className="flex-1" />
-                        <label className="inline-flex items-center gap-1 text-xs text-white/55">
+                        <label className="inline-flex items-center gap-1 text-xs text-white/70">
                             <input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} /> Спойлер
                         </label>
                         <Button type="submit" small disabled={!text.trim()}>

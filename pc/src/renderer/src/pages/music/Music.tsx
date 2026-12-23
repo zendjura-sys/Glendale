@@ -52,7 +52,7 @@ export function TrackList({ tracks, numbered = true }: { tracks: Track[]; number
             (e: Error) => toast(e.message, 'error'),
         );
     };
-    if (!tracks.length) return <p className="py-6 text-center text-sm text-white/45">Треків немає.</p>;
+    if (!tracks.length) return <p className="py-6 text-center text-sm text-white/65">Треків немає.</p>;
     return (
         <div>
             {tracks.map((t, i) => {
@@ -61,30 +61,30 @@ export function TrackList({ tracks, numbered = true }: { tracks: Track[]; number
                 return (
                     <div
                         key={`${t.key}-${i}`}
-                        className={`group grid grid-cols-[36px_44px_minmax(0,1fr)_minmax(0,0.7fr)_60px_76px] items-center gap-3 rounded-xl px-2 py-1.5 ${now ? 'bg-neon-cyan/[0.08]' : 'hover:bg-white/[0.05]'}`}
+                        className={`group grid grid-cols-[36px_44px_minmax(0,1fr)_minmax(0,0.7fr)_60px_76px] items-center gap-3 rounded-xl px-2 py-1.5 ${now ? 'bg-gc-accent/[0.08]' : 'hover:bg-white/[0.05]'}`}
                     >
-                        <button type="button" onClick={() => (now ? player.toggle() : player.play(tracks, i))} className="grid h-8 w-8 place-items-center text-sm text-white/45" aria-label="Грати">
-                            {now && p.playing ? <Pause size={15} className="text-neon-cyan" /> : <span className="group-hover:hidden">{numbered ? i + 1 : <Play size={14} />}</span>}
+                        <button type="button" onClick={() => (now ? player.toggle() : player.play(tracks, i))} className="grid h-8 w-8 place-items-center text-sm text-white/65" aria-label="Грати">
+                            {now && p.playing ? <Pause size={15} className="text-gc-accent" /> : <span className="group-hover:hidden">{numbered ? i + 1 : <Play size={14} />}</span>}
                             {!(now && p.playing) && <Play size={15} className="hidden text-white group-hover:block" />}
                         </button>
                         <Cover src={t.cover_url} className="h-11 w-11 rounded-md" fallback={<MusicIcon size={15} />} />
                         <span className="min-w-0">
-                            <span className={`block truncate text-sm font-medium ${now ? 'text-neon-cyan' : ''}`}>{t.title}</span>
-                            <span className="block truncate text-xs text-white/50">{t.artist}</span>
+                            <span className={`block truncate text-sm font-medium ${now ? 'text-gc-accent' : ''}`}>{t.title}</span>
+                            <span className="block truncate text-xs text-white/65">{t.artist}</span>
                         </span>
-                        <span className="truncate text-xs text-white/40">{t.album}</span>
-                        <span className="text-right text-xs text-white/40">{t.duration ? mmss(t.duration) : ''}</span>
+                        <span className="truncate text-xs text-white/65">{t.album}</span>
+                        <span className="text-right text-xs text-white/65">{t.duration ? mmss(t.duration) : ''}</span>
                         <span className="flex justify-end gap-0.5 opacity-60 group-hover:opacity-100">
                             <button
                                 type="button"
                                 onClick={() => void like(t)}
                                 aria-label="Улюблене"
-                                className={`grid h-8 w-8 place-items-center rounded-lg hover:bg-white/10 ${liked ? 'text-rose-400' : 'text-white/50'}`}
+                                className={`grid h-8 w-8 place-items-center rounded-lg hover:bg-white/10 ${liked ? 'text-rose-400' : 'text-white/65'}`}
                             >
                                 <Heart size={15} fill={liked ? 'currentColor' : 'none'} />
                             </button>
                             {!t.in_library && (
-                                <button type="button" onClick={() => void add(t)} aria-label="У медіатеку" className="grid h-8 w-8 place-items-center rounded-lg text-white/50 hover:bg-white/10">
+                                <button type="button" onClick={() => void add(t)} aria-label="У медіатеку" className="grid h-8 w-8 place-items-center rounded-lg text-white/65 hover:bg-white/10">
                                     <Plus size={16} />
                                 </button>
                             )}
@@ -113,7 +113,7 @@ function TileCard({ t, onOpen }: { t: Tile; onOpen: () => void }) {
                 {t.kind === 'station' && <Radio size={18} className="absolute top-3 left-3 text-white/80" />}
             </div>
             <p className="mt-2 truncate text-sm font-semibold">{tileTitle(t)}</p>
-            {tileSub(t) && <p className="truncate text-xs text-white/50">{tileSub(t)}</p>}
+            {tileSub(t) && <p className="truncate text-xs text-white/65">{tileSub(t)}</p>}
         </button>
     );
 }
@@ -156,7 +156,7 @@ export function MusicPage() {
                 subtitle="Слухайте, збирайте й діліться"
                 actions={
                     <form onSubmit={(e) => (e.preventDefault(), setQuery(q.trim()), setTab('search'))} className="relative">
-                        <Search size={15} className="absolute top-3 left-3 text-white/40" />
+                        <Search size={15} className="absolute top-3 left-3 text-white/65" />
                         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Трек, виконавець, альбом" className="!w-72 pl-9" />
                     </form>
                 }
@@ -236,7 +236,7 @@ function RadioTab({ open }: { open: (t: Tile) => void }) {
                 type="button"
                 onClick={() => open(d.my_station)}
                 className="flex w-full items-center gap-5 rounded-3xl p-6 text-left ring-1 ring-white/10 transition hover:brightness-110"
-                style={{ background: `linear-gradient(120deg, ${(d.my_station.colors ?? ['#2f7bff', '#22d3ee']).join(', ')})` }}
+                style={{ background: `linear-gradient(120deg, ${(d.my_station.colors ?? ['#2f7bff', '#7ea2ff']).join(', ')})` }}
             >
                 <span className="grid h-16 w-16 place-items-center rounded-full bg-white text-black">
                     <Play size={26} fill="currentColor" className="ml-1" />
@@ -304,7 +304,7 @@ function Library() {
         <div className="space-y-4">
             <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
                 {SECTIONS.map(([k, v]) => (
-                    <button key={k} type="button" onClick={() => setSection(k)} className={`rounded-xl text-left ring-1 transition ${section === k ? 'ring-neon-cyan/50' : 'ring-transparent'}`}>
+                    <button key={k} type="button" onClick={() => setSection(k)} className={`rounded-xl text-left ring-1 transition ${section === k ? 'ring-gc-accent/50' : 'ring-transparent'}`}>
                         <StatTile label={v} value={c[k] ?? 0} accent={section === k} />
                     </button>
                 ))}
@@ -337,7 +337,7 @@ function Library() {
 
 function SearchTab({ q }: { q: string }) {
     const page = useSite<{ tracks: Track[] }>(q ? `/music/search?q=${encodeURIComponent(q)}&scope=all` : null);
-    if (!q) return <p className="py-12 text-center text-sm text-white/45">Введіть назву треку чи виконавця вгорі.</p>;
+    if (!q) return <p className="py-12 text-center text-sm text-white/65">Введіть назву треку чи виконавця вгорі.</p>;
     if (!page.data) return <Loading id="music.SearchTab" like="tracks" error={page.error} />;
     return (
         <Card title={`Знайдено: ${page.data.tracks.length}`}>
@@ -381,7 +381,7 @@ export function MusicCollection({ path }: { path: string }) {
                     <div className="min-w-0">
                         <h1 className="truncate text-4xl font-black">{title}</h1>
                         <p className="mt-1 text-sm text-white/65">{sub}</p>
-                        {d.playlist?.description && <p className="mt-1 text-sm text-white/55">{d.playlist.description}</p>}
+                        {d.playlist?.description && <p className="mt-1 text-sm text-white/70">{d.playlist.description}</p>}
                         <div className="mt-4 flex gap-2">
                             <Button tone="primary" disabled={!tracks.length} onClick={() => player.play(tracks)}>
                                 <Play size={15} fill="currentColor" /> Слухати

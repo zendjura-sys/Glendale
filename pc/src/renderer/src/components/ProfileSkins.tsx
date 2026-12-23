@@ -47,14 +47,14 @@ export function ProfileSkinPicker() {
     ] as const;
     return (
         <div>
-            <p className="mb-2 text-xs text-white/40">Кольори сторінки, візерунок і живий банер. Ваш рівень: {data.level}</p>
+            <p className="mb-2 text-xs text-white/65">Кольори сторінки, візерунок і живий банер. Ваш рівень: {data.level}</p>
             <div role="radiogroup" aria-label="Скін профілю" className="grid grid-cols-4 gap-1.5">
                 <button
                     type="button"
                     role="radio"
                     aria-checked={data.selected === null}
                     onClick={() => pick(null)}
-                    className={`h-20 rounded-xl px-2.5 py-2 text-left text-xs ring-1 ${data.selected === null ? 'bg-[#6b8afd]/20 ring-[#6b8afd]/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
+                    className={`h-20 rounded-xl px-2.5 py-2 text-left text-xs ring-1 ${data.selected === null ? 'bg-gc-accent/20 ring-gc-accent/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
                 >
                     Без скіна
                 </button>
@@ -77,7 +77,7 @@ export function ProfileSkinPicker() {
                             {s.name}
                             {s.track !== null ? ' ♪' : ''}
                         </span>
-                        {s.locked && <span className="relative text-[10px] text-white/80">{skinLockHint(s)}</span>}
+                        {s.locked && <span className="relative text-[11px] text-white/80">{skinLockHint(s)}</span>}
                     </button>
                 ))}
             </div>
@@ -85,7 +85,7 @@ export function ProfileSkinPicker() {
                 <div className="mt-3 space-y-1.5">
                     {toggles.map(([key, label, on]) => (
                         <label key={key} className="flex cursor-pointer items-center gap-2.5 text-sm">
-                            <input type="checkbox" checked={on} onChange={(e) => setMusic(key, e.target.checked)} className="accent-[#22d3ee]" />
+                            <input type="checkbox" checked={on} onChange={(e) => setMusic(key, e.target.checked)} className="accent-gc-accent" />
                             {label}
                         </label>
                     ))}

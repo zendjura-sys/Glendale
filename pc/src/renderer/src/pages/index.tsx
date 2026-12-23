@@ -1,35 +1,55 @@
 import type { ReactNode } from 'react';
-import { FamiliesList } from './family/FamiliesList';
-import { FamilyPage } from './family/FamilyPage';
-import { MessagesPage } from './messages/MessagesPage';
-import { HubPage } from './hub/HubPage';
-import { FeedPage } from './social/FeedPage';
-import { DiscussionsPage } from './discussions/DiscussionsPage';
-import { GamePage, GamesList } from './games/Games';
-import { CinemaList, MovieView } from './cinema/Cinema';
-import { EventsPage } from './events/Events';
-import { PartyBoard, PartyPage } from './party/Party';
-import { PartyHub } from './party/PartyHub';
-import { ArticleEditor, ArticleView, ArticlesList } from './articles/Articles';
-import { MomentsPage } from './moments/Moments';
-import { AlbumPage, PhotosPage } from './photos/Photos';
-import { PhonePage } from './phone/Phone';
-import { PeoplePage } from './people/People';
-import { LiveCastList, LiveCastView } from './live/LiveCast';
-import { GameCastList, GameCastView } from './live/GameCast';
-import { RecordingView } from './live/Recordings';
-import { ServerSeekPage } from './servers/ServerCommunity';
-import { ServerManagePage } from './servers/ServerOwner';
-import { ServerPage, ServersList } from './servers/Servers';
-import { MusicCollection, MusicPage } from './music/Music';
-import { ClanPage, ClansList } from './groups/Clans';
-import { CommunitiesList, CommunityPage } from './groups/Communities';
-import { FriendsPage } from './social/FriendsPage';
-import { NotificationsPage } from './social/NotificationsPage';
-import { ProfilePage } from './social/ProfilePage';
-import { PcPage } from './pc/PcPage';
-import { DraftReportPage } from './pc/DraftReport';
-import { CapsulesPage, MyWeekPage } from './recaps/Recaps';
+import { lazyPage } from '@/lib/lazy-page';
+
+// Кожна сторінка — окремий файл: вікно відкривається швидше й не тримає в пам'яті те, чого не відкривали.
+const FamiliesList = lazyPage(() => import('./family/FamiliesList'), 'FamiliesList');
+const FamilyPage = lazyPage(() => import('./family/FamilyPage'), 'FamilyPage');
+const MessagesPage = lazyPage(() => import('./messages/MessagesPage'), 'MessagesPage');
+const HubPage = lazyPage(() => import('./hub/HubPage'), 'HubPage');
+const FeedPage = lazyPage(() => import('./social/FeedPage'), 'FeedPage');
+const DiscussionsPage = lazyPage(() => import('./discussions/DiscussionsPage'), 'DiscussionsPage');
+const GamePage = lazyPage(() => import('./games/Games'), 'GamePage');
+const GamesList = lazyPage(() => import('./games/Games'), 'GamesList');
+const CinemaList = lazyPage(() => import('./cinema/Cinema'), 'CinemaList');
+const MovieView = lazyPage(() => import('./cinema/Cinema'), 'MovieView');
+const EventsPage = lazyPage(() => import('./events/Events'), 'EventsPage');
+const PartyBoard = lazyPage(() => import('./party/Party'), 'PartyBoard');
+const PartyPage = lazyPage(() => import('./party/Party'), 'PartyPage');
+const PartyHub = lazyPage(() => import('./party/PartyHub'), 'PartyHub');
+const ArticleEditor = lazyPage(() => import('./articles/Articles'), 'ArticleEditor');
+const ArticleView = lazyPage(() => import('./articles/Articles'), 'ArticleView');
+const ArticlesList = lazyPage(() => import('./articles/Articles'), 'ArticlesList');
+const MomentsPage = lazyPage(() => import('./moments/Moments'), 'MomentsPage');
+const AlbumPage = lazyPage(() => import('./photos/Photos'), 'AlbumPage');
+const PhotosPage = lazyPage(() => import('./photos/Photos'), 'PhotosPage');
+const PhonePage = lazyPage(() => import('./phone/Phone'), 'PhonePage');
+const PeoplePage = lazyPage(() => import('./people/People'), 'PeoplePage');
+const LiveCastList = lazyPage(() => import('./live/LiveCast'), 'LiveCastList');
+const LiveCastView = lazyPage(() => import('./live/LiveCast'), 'LiveCastView');
+const GameCastList = lazyPage(() => import('./live/GameCast'), 'GameCastList');
+const GameCastView = lazyPage(() => import('./live/GameCast'), 'GameCastView');
+const RecordingView = lazyPage(() => import('./live/Recordings'), 'RecordingView');
+const ServerSeekPage = lazyPage(() => import('./servers/ServerCommunity'), 'ServerSeekPage');
+const ServerManagePage = lazyPage(() => import('./servers/ServerOwner'), 'ServerManagePage');
+const ServerPage = lazyPage(() => import('./servers/Servers'), 'ServerPage');
+const ServersList = lazyPage(() => import('./servers/Servers'), 'ServersList');
+const MusicCollection = lazyPage(() => import('./music/Music'), 'MusicCollection');
+const MusicPage = lazyPage(() => import('./music/Music'), 'MusicPage');
+const ClanPage = lazyPage(() => import('./groups/Clans'), 'ClanPage');
+const ClansList = lazyPage(() => import('./groups/Clans'), 'ClansList');
+const CommunitiesList = lazyPage(() => import('./groups/Communities'), 'CommunitiesList');
+const CommunityPage = lazyPage(() => import('./groups/Communities'), 'CommunityPage');
+const FriendsPage = lazyPage(() => import('./social/FriendsPage'), 'FriendsPage');
+const NotificationsPage = lazyPage(() => import('./social/NotificationsPage'), 'NotificationsPage');
+const ProfilePage = lazyPage(() => import('./social/ProfilePage'), 'ProfilePage');
+const PcPage = lazyPage(() => import('./pc/PcPage'), 'PcPage');
+const DraftReportPage = lazyPage(() => import('./pc/DraftReport'), 'DraftReportPage');
+const PostPage = lazyPage(() => import('./social/PostPage'), 'PostPage');
+const SavedPage = lazyPage(() => import('./social/SavedPage'), 'SavedPage');
+const QuestsPage = lazyPage(() => import('./quests/QuestsPage'), 'QuestsPage');
+const OnSitePage = lazyPage(() => import('./OnSite'), 'OnSitePage');
+const CapsulesPage = lazyPage(() => import('./recaps/Recaps'), 'CapsulesPage');
+const MyWeekPage = lazyPage(() => import('./recaps/Recaps'), 'MyWeekPage');
 
 /**
  * Сторінки програми за шляхом (як адреси сайту): /families, /families/<slug> … Кожен розділ
@@ -78,6 +98,9 @@ export function resolvePage(path: string): ReactNode | null {
     if ((m = p.match(/^\/clans\/([^/]+)$/)) && m[1] !== 'create') return <ClanPage key={m[1]} slug={m[1]} />;
     if (p === '/communities') return <CommunitiesList />;
     if ((m = p.match(/^\/c\/([^/]+)/))) return <CommunityPage key={m[1]} slug={m[1]} />;
+    if ((m = p.match(/^\/posts\/(\d+)$/))) return <PostPage key={m[1]} id={Number(m[1])} />;
+    if (p === '/saved') return <SavedPage />;
+    if (p === '/quests') return <QuestsPage />;
     if (p === '/friends') return <FriendsPage />;
     if (p === '/notifications') return <NotificationsPage />;
     if (p === '/my-week') return <MyWeekPage />;
@@ -95,6 +118,9 @@ export function resolvePage(path: string): ReactNode | null {
     if ((m = p.match(/^\/(?:families|f)\/([^/]+)/))) return <FamilyPage key={path} slug={m[1]} initialTab={tab} />;
     return null;
 }
+
+/** Сторінка для вікна програми: рідна, а якщо такої ще немає, картка з кнопкою «Відкрити на сайті». */
+export const pageFor = (path: string): ReactNode | null => (path === '/' ? null : (resolvePage(path) ?? <OnSitePage key={path} path={path} />));
 
 /** Чи є в програмі сторінка для цього шляху (інакше посилання не робимо клікабельним). */
 export const hasPage = (path: string | null | undefined): path is string => !!path && resolvePage(path) !== null;

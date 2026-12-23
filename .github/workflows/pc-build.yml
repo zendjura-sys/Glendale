@@ -62,6 +62,10 @@ jobs:
         run: |
           if (-not $env:CSC_LINK) { Remove-Item Env:CSC_LINK; Remove-Item Env:CSC_KEY_PASSWORD; Write-Host 'Сертифіката немає — збірка без підпису.' }
           npx electron-builder --win squirrel --publish never
+          # Без цих файлів програма встановиться, але не запуститься.
+          foreach ($f in 'index.js', '*.node', 'GameConCamera.dll') {
+            if (-not (Test-Path "dist/win-unpacked/resources/app.asar.unpacked/native/$f")) { throw "У пакеті немає native/$f" }
+          }
       # Людям потрібен один файл — установник (він же оновлює програму, див. автооновлення в main/index.ts);
       # nupkg і RELEASES не викладаємо. GitHub усе одно пакує артефакт у zip — усередині лише .exe.
       - uses: actions/upload-artifact@v4
@@ -70,3 +74,57 @@ jobs:
           path: pc/dist/squirrel-windows/*.exe
           if-no-files-found: error
           retention-days: 30
+
+  # Пробна версія для Linux: збирається лише вручну, на сайт не викладається.
+  linux-trial:
+    if: github.repository == 'zendjura-sys/Glendale' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: pc/package-lock.json
+      - run: npm ci
+      - run: npm run dist:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameCon-Linux
+          path: |
+            pc/dist/*.AppImage
+            pc/dist/*.deb
+          if-no-files-found: error
+          retention-days: 14
+
+  # Пробна версія для Mac: без підпису Apple перший запуск лише через «Відкрити» в контекстному меню.
+  mac-trial:
+    if: github.repository == 'zendjura-sys/Glendale' && github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: pc/package-lock.json
+      - run: npm ci
+      - run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameCon-Mac
+          path: |
+            pc/dist/*.dmg
+            pc/dist/*.zip
+          if-no-files-found: error
+          retention-days: 14

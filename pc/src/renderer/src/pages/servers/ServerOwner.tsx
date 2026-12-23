@@ -63,29 +63,29 @@ export function ServerPlayerTools({
         <>
             {whitelist && (
                 <Card title="Вайтлист" actions={whitelist.open && (!whitelist.mine || whitelist.mine.status === 'rejected') && <Button small tone="primary" onClick={() => setApply({ name: '', answers: whitelist.questions.map(() => '') })}><ClipboardCheck size={14} /> Подати заявку</Button>}>
-                    <p className="text-xs text-white/50">Ваш GC ID — {whitelist.gc_id}. Сервер перевіряє за ним, чи вас прийнято.</p>
+                    <p className="text-xs text-white/65">Ваш GC ID — {whitelist.gc_id}. Сервер перевіряє за ним, чи вас прийнято.</p>
                     {whitelist.mine && (
                         <p className="mt-2 text-sm">
                             <span className="font-semibold">{whitelist.mine.character_name}</span> · <span className={whitelist.mine.status === 'approved' ? 'text-emerald-300' : whitelist.mine.status === 'rejected' ? 'text-rose-300' : 'text-amber-200'}>{STATUS[whitelist.mine.status]}</span>
-                            {whitelist.mine.note && <span className="block text-white/60">{whitelist.mine.note}</span>}
+                            {whitelist.mine.note && <span className="block text-white/70">{whitelist.mine.note}</span>}
                         </p>
                     )}
-                    {!whitelist.open && <p className="mt-2 text-sm text-white/45">Сервер зараз не приймає заявок у вайтлист.</p>}
+                    {!whitelist.open && <p className="mt-2 text-sm text-white/65">Сервер зараз не приймає заявок у вайтлист.</p>}
                 </Card>
             )}
             {quests && (
                 <Card title="Квести сервера">
-                    {quests.length === 0 && <p className="text-sm text-white/45">Власник ще не додав квестів.</p>}
+                    {quests.length === 0 && <p className="text-sm text-white/65">Власник ще не додав квестів.</p>}
                     {quests.map((q) => (
                         <div key={q.id} className="border-t border-white/5 py-2.5 first:border-0">
                             <div className="flex items-center gap-2">
-                                {q.completed ? <Check size={15} className="text-emerald-300" /> : <Target size={15} className="text-neon-violet" />}
+                                {q.completed ? <Check size={15} className="text-emerald-300" /> : <Target size={15} className="text-gc-accent" />}
                                 <span className="flex-1 font-semibold">{q.title}</span>
-                                <span className="text-xs text-white/60">{q.progress}/{q.target}</span>
+                                <span className="text-xs text-white/70">{q.progress}/{q.target}</span>
                             </div>
                             {q.description && <p className="text-sm text-white/65">{q.description}</p>}
-                            <p className="text-[11px] text-white/45">+{q.xp} XP{q.reward ? ` · нагорода: ${q.reward}` : ''} · {HINT[q.kind]}</p>
-                            {q.target > 1 && <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-neon-violet" style={{ width: `${Math.min(100, (q.progress / q.target) * 100)}%` }} /></div>}
+                            <p className="text-[11px] text-white/65">+{q.xp} XP{q.reward ? ` · нагорода: ${q.reward}` : ''} · {HINT[q.kind]}</p>
+                            {q.target > 1 && <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gc-action" style={{ width: `${Math.min(100, (q.progress / q.target) * 100)}%` }} /></div>}
                             {q.kind === 'code' && !q.completed && played && (
                                 <div className="mt-1.5 flex gap-2">
                                     <Input value={codes[q.id] ?? ''} maxLength={40} placeholder="Код з гри" onChange={(e) => setCodes({ ...codes, [q.id]: e.target.value })} />
@@ -98,7 +98,7 @@ export function ServerPlayerTools({
             )}
             {backstory && (
                 <Card title="ШІ-квента персонажа">
-                    <p className="text-xs text-white/50">ШІ напише чернетку біографії з урахуванням сервера — ви правите й зберігаєте в персонажа.</p>
+                    <p className="text-xs text-white/65">ШІ напише чернетку біографії з урахуванням сервера — ви правите й зберігаєте в персонажа.</p>
                     <div className="mt-2 grid grid-cols-3 gap-2">
                         <Field label="Ім’я"><Input value={story.name} maxLength={60} onChange={(e) => setStory({ ...story, name: e.target.value })} /></Field>
                         <Field label="Вік"><Input value={story.age} maxLength={3} onChange={(e) => setStory({ ...story, age: e.target.value.replace(/\D/g, '') })} /></Field>
@@ -118,7 +118,7 @@ export function ServerPlayerTools({
                                     <Button tone="primary" disabled={busy} onClick={() => void run('POST', `${base}/backstory/save`, { character_id: character, ...draft }, 'Квенту збережено в персонажа.')}>Зберегти в персонажа</Button>
                                 </div>
                             ) : (
-                                <p className="text-xs text-white/50">Щоб зберегти квенту, спершу створіть персонажа.</p>
+                                <p className="text-xs text-white/65">Щоб зберегти квенту, спершу створіть персонажа.</p>
                             )}
                         </div>
                     )}
@@ -185,9 +185,9 @@ export function ServerManagePage({ slug }: { slug: string }) {
                                     </div>
                                 </Card>
                                 <Card title="Перегляди за 30 днів">
-                                    <p className="text-xs text-white/55">{d.analytics.totals.views ?? 0} переглядів · попередні 30 днів: {d.analytics.previous_views} · голосів {d.analytics.totals.votes ?? 0} · грають {d.analytics.totals.playing ?? 0}</p>
+                                    <p className="text-xs text-white/70">{d.analytics.totals.views ?? 0} переглядів · попередні 30 днів: {d.analytics.previous_views} · голосів {d.analytics.totals.votes ?? 0} · грають {d.analytics.totals.playing ?? 0}</p>
                                     <div className="mt-2 flex h-28 items-end gap-0.5">
-                                        {d.analytics.days.map((x) => <div key={x.date} title={`${x.date}: ${x.views}`} className="flex-1 rounded-t bg-neon-violet/70" style={{ height: `${Math.max(2, (x.views / max) * 100)}%` }} />)}
+                                        {d.analytics.days.map((x) => <div key={x.date} title={`${x.date}: ${x.views}`} className="flex-1 rounded-t bg-gc-accent/70" style={{ height: `${Math.max(2, (x.views / max) * 100)}%` }} />)}
                                     </div>
                                 </Card>
                             </>
@@ -200,15 +200,15 @@ export function ServerManagePage({ slug }: { slug: string }) {
                                         Приймати заявки
                                     </label>
                                     {d.whitelist.questions.map((q, i) => <p key={i} className="text-sm text-white/70">{i + 1}. {q}</p>)}
-                                    <p className="mt-2 text-xs text-white/45">Сервер перевіряє гравця: GET /api/oauth/server/whitelist/{'{GC ID}'} з ключами застосунку.</p>
+                                    <p className="mt-2 text-xs text-white/65">Сервер перевіряє гравця: GET /api/oauth/server/whitelist/{'{GC ID}'} з ключами застосунку.</p>
                                 </Card>
-                                {d.whitelist.apps.length === 0 && <Card><p className="text-sm text-white/45">Заявок поки немає.</p></Card>}
+                                {d.whitelist.apps.length === 0 && <Card><p className="text-sm text-white/65">Заявок поки немає.</p></Card>}
                                 {d.whitelist.apps.map((a) => (
                                     <Card key={a.id} title={a.character_name}>
-                                        <p className="text-xs text-white/50">{a.user.name} · GC {a.user.id}</p>
+                                        <p className="text-xs text-white/65">{a.user.name} · GC {a.user.id}</p>
                                         {a.answers.map((qa, i) => (
                                             <div key={i} className="mt-1.5">
-                                                <p className="text-xs text-white/50">{qa.q}</p>
+                                                <p className="text-xs text-white/65">{qa.q}</p>
                                                 <p className="text-sm whitespace-pre-line text-white/80">{qa.a}</p>
                                             </div>
                                         ))}
@@ -227,11 +227,11 @@ export function ServerManagePage({ slug }: { slug: string }) {
                         {tab === 'quests' && d.quests && (
                             <>
                                 <Card title="Квести" actions={<Button small tone="primary" onClick={() => setQuest({ title: '', description: '', kind: 'streak', target: '3', code: '', xp: '20', reward: '' })}><Plus size={14} /> Новий квест</Button>}>
-                                    <p className="text-xs text-white/50">«Днів поспіль» рахується з онлайну, який шле сервер. Квести «підтверджує сервер» і нагороди — через OAuth API.</p>
+                                    <p className="text-xs text-white/65">«Днів поспіль» рахується з онлайну, який шле сервер. Квести «підтверджує сервер» і нагороди — через OAuth API.</p>
                                 </Card>
                                 {d.quests.map((q) => (
                                     <Card key={q.id} title={q.title} className={q.active ? '' : 'opacity-60'}>
-                                        <p className="text-xs text-white/50">{d.kinds[q.kind]} · ID {q.id} · +{q.xp} XP{q.reward ? ` · ${q.reward}` : ''}</p>
+                                        <p className="text-xs text-white/65">{d.kinds[q.kind]} · ID {q.id} · +{q.xp} XP{q.reward ? ` · ${q.reward}` : ''}</p>
                                         <p className="text-sm text-white/70">Учасників: {q.players} · Виконали: {q.done} · Нагород до видачі: {q.unrewarded}</p>
                                         <Button small onClick={() => void post(`/quests/${q.id}/toggle`, { active: !q.active }, q.active ? 'Квест вимкнено.' : 'Квест увімкнено.')}>{q.active ? 'Вимкнути' : 'Увімкнути'}</Button>
                                     </Card>
@@ -331,29 +331,29 @@ export function ServerStatusCard({ slug, uptime, ping, card, reload }: { slug: s
             {uptime && (
                 <>
                     <p className="text-sm">
-                        <span className={uptime.is_up === null ? 'text-white/55' : uptime.is_up ? 'text-emerald-300' : 'text-rose-300'}>● {uptime.is_up === null ? 'Стан ще невідомий' : uptime.is_up ? 'Працює' : 'Не працює'}</span>
+                        <span className={uptime.is_up === null ? 'text-white/70' : uptime.is_up ? 'text-emerald-300' : 'text-rose-300'}>● {uptime.is_up === null ? 'Стан ще невідомий' : uptime.is_up ? 'Працює' : 'Не працює'}</span>
                         {uptime.percent !== null && <span className="text-white/70"> · аптайм 30 днів {uptime.percent}%</span>}
-                        <span className="text-white/50"> · падінь за 7 днів: {uptime.downs_7d}</span>
+                        <span className="text-white/65"> · падінь за 7 днів: {uptime.downs_7d}</span>
                     </p>
                     {uptime.events.slice(0, 5).map((e) => (
-                        <p key={e.at} className={`text-xs ${e.up ? 'text-white/50' : 'text-rose-300/80'}`}>{when(e.at)} · {e.up ? `піднявся · працював ${dur(e.minutes)}` : `впав · лежав ${dur(e.minutes)}`}</p>
+                        <p key={e.at} className={`text-xs ${e.up ? 'text-white/65' : 'text-rose-300/80'}`}>{when(e.at)} · {e.up ? `піднявся · працював ${dur(e.minutes)}` : `впав · лежав ${dur(e.minutes)}`}</p>
                     ))}
                 </>
             )}
             {ping && (
                 <div className="mt-2">
                     <p className="text-sm text-white/75">{ping.reports === 0 ? 'Ще немає замірів пінгу.' : `Пінг гравців: медіана ${ping.median} мс · у 90% до ${ping.p90} мс · втрати ${ping.loss}% · гравців ${ping.players}`}</p>
-                    {ping.mine && <p className="text-xs text-white/50">Ваш пінг: {ping.mine.ping} мс, втрати {ping.mine.loss}%</p>}
+                    {ping.mine && <p className="text-xs text-white/65">Ваш пінг: {ping.mine.ping} мс, втрати {ping.mine.loss}%</p>}
                     {ping.daily && (
                         <div className="mt-2 flex h-16 items-end gap-1" title="Звіт власнику: середній пінг по днях">
-                            {ping.daily.map((d) => <div key={d.date} title={`${d.date}: ${d.ping ?? '—'} мс, ${d.loss ?? 0}%`} className={`flex-1 rounded-t ${(d.loss ?? 0) > 5 ? 'bg-rose-400/70' : 'bg-neon-violet/70'}`} style={{ height: `${d.ping ? Math.max(4, (d.ping / max) * 100) : 2}%` }} />)}
+                            {ping.daily.map((d) => <div key={d.date} title={`${d.date}: ${d.ping ?? '—'} мс, ${d.loss ?? 0}%`} className={`flex-1 rounded-t ${(d.loss ?? 0) > 5 ? 'bg-rose-400/70' : 'bg-gc-accent/70'}`} style={{ height: `${d.ping ? Math.max(4, (d.ping / max) * 100) : 2}%` }} />)}
                         </div>
                     )}
                 </div>
             )}
             {card && (
                 <div className="mt-2 space-y-1">
-                    <p className="text-xs text-white/50">Картка для сайту й Discord (онлайн, аптайм, черга):</p>
+                    <p className="text-xs text-white/65">Картка для сайту й Discord (онлайн, аптайм, черга):</p>
                     <code className="block rounded bg-black/30 px-2 py-1 text-[11px] break-all">{card.json}</code>
                     <code className="block rounded bg-black/30 px-2 py-1 text-[11px] break-all">{`<iframe src="${card.embed}" width="420" height="96" style="border:0"></iframe>`}</code>
                 </div>

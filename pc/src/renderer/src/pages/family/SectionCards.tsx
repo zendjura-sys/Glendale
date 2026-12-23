@@ -60,7 +60,7 @@ export function SectionCards({ cards, open, onOpen, children }: { cards: Section
                                 </span>
                                 <span className="pc-family-card__note">{[c.value, c.note].filter(Boolean).join(' · ')}</span>
                             </span>
-                            <button type="button" className="pc-neon-close" aria-label="Закрити розділ" title="Закрити розділ" onClick={() => onOpen(null)}>
+                            <button type="button" className="pc-close" aria-label="Закрити розділ" title="Закрити розділ" onClick={() => onOpen(null)}>
                                 <X size={22} />
                             </button>
                         </div>

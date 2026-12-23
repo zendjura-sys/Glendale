@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { apiPath, money } from '@/components/kit';
 import { ago } from '@/lib/api';
 import { mmss } from '@/lib/player';
-import { hasPage, resolvePage } from '@/pages';
+import { hasPage, pageFor, resolvePage } from '@/pages';
 
 /** Назва компонента сторінки й її пропси для шляху. */
 const page = (path: string): { name: string; props: Record<string, unknown> } | null => {
@@ -23,6 +23,8 @@ describe('resolvePage — адреси сайту → сторінки прог�
         ['/notifications', 'NotificationsPage'],
         ['/messages', 'MessagesPage'],
         ['/hub', 'HubPage'],
+        ['/quests', 'QuestsPage'],
+        ['/posts/26', 'PostPage'],
     ])('%s → %s', (path, name) => expect(page(path)?.name).toBe(name));
 
     it('параметри зі шляху', () => {
@@ -36,6 +38,11 @@ describe('resolvePage — адреси сайту → сторінки прог�
         expect(page('/families/alpha?tab=events')).toMatchObject({ name: 'FamilyPage', props: { slug: 'alpha', initialTab: 'events' } });
         expect(page('/articles/new')).toMatchObject({ name: 'ArticleEditor', props: { slug: null } });
         expect(page('/articles/guide/edit')).toMatchObject({ name: 'ArticleEditor', props: { slug: 'guide' } });
+    });
+
+    it('сторінки, якої ще немає, вікно не ховає, а пропонує сайт', () => {
+        expect(((pageFor('/tournaments/3') as ReactElement).type as { name: string }).name).toBe('OnSitePage');
+        expect(pageFor('/')).toBeNull();
     });
 
     it('службові адреси сайту — не сторінки програми', () => {

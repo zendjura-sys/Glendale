@@ -79,7 +79,7 @@ export function CinemaImport({ onClose }: { onClose: () => void }) {
                         </button>
                     ))}
                 </div>
-                <p className="text-xs text-white/50">{meta.hint}</p>
+                <p className="text-xs text-white/65">{meta.hint}</p>
                 {source === 'shikimori' ? (
                     <Input value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Нік на Shikimori" />
                 ) : (
@@ -112,7 +112,7 @@ export function CinemaImport({ onClose }: { onClose: () => void }) {
                                         }}
                                     />
                                     <span className="flex-1 truncate">{r.title}</span>
-                                    <span className="text-xs text-white/50">{r.current ? 'Уже у ваших списках' : (STATUS[r.status] ?? r.status)}</span>
+                                    <span className="text-xs text-white/65">{r.current ? 'Уже у ваших списках' : (STATUS[r.status] ?? r.status)}</span>
                                 </label>
                             ))}
                         </div>

@@ -27,17 +27,17 @@ function MonthCard({ month }: { month: Month }) {
             <div className="grid gap-3 min-[820px]:grid-cols-2">
                 {month.cinema && (
                     <div className="rounded-xl bg-white/[0.04] p-3">
-                        <p className="text-sm text-white/55">Кіно</p>
+                        <p className="text-sm text-white/70">Кіно</p>
                         <p className="text-xl font-bold text-white">{month.cinema.watched} переглянуто</p>
-                        <p className="text-sm text-white/55">≈ {month.cinema.hours} год</p>
+                        <p className="text-sm text-white/70">≈ {month.cinema.hours} год</p>
                         {chips(month.cinema.genres)}
                     </div>
                 )}
                 {month.music && (
                     <div className="rounded-xl bg-white/[0.04] p-3">
-                        <p className="text-sm text-white/55">Музика</p>
+                        <p className="text-sm text-white/70">Музика</p>
                         <p className="text-xl font-bold text-white">{month.music.plays} прослуховувань</p>
-                        <p className="text-sm text-white/55">
+                        <p className="text-sm text-white/70">
                             ≈ {month.music.hours} год{month.music.top_artist ? ` · найчастіше — ${month.music.top_artist}` : ''}
                         </p>
                         {chips(month.music.genres)}
@@ -72,7 +72,7 @@ function BalanceCard() {
         return (
             <Card title="Баланс гри й життя">
                 <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm text-white/55">Облік часу в грі вимкнено.</p>
+                    <p className="text-sm text-white/70">Облік часу в грі вимкнено.</p>
                     <Button disabled={busy} onClick={() => save({ enabled: true })}>
                         Увімкнути
                     </Button>
@@ -86,19 +86,19 @@ function BalanceCard() {
         <Card title="Баланс гри й життя">
             <p className="text-2xl font-bold text-white">
                 {hm(b.minutes)}
-                {b.goal_hours !== null && <span className="ml-2 text-sm font-normal text-white/55">з {b.goal_hours} год</span>}
+                {b.goal_hours !== null && <span className="ml-2 text-sm font-normal text-white/70">з {b.goal_hours} год</span>}
             </p>
             {b.percent !== null && (
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.08]">
                     <div className={`h-full rounded-full ${b.percent >= 100 ? 'bg-amber-400' : 'bg-emerald-400'}`} style={{ width: `${Math.min(100, b.percent)}%` }} />
                 </div>
             )}
-            {b.previous > 0 && <p className="mt-1.5 text-xs text-white/50">{diff <= 0 ? `На ${hm(-diff)} менше` : `На ${hm(diff)} більше`}, ніж минулого тижня</p>}
+            {b.previous > 0 && <p className="mt-1.5 text-xs text-white/65">{diff <= 0 ? `На ${hm(-diff)} менше` : `На ${hm(diff)} більше`}, ніж минулого тижня</p>}
             <div className="mt-4 flex h-20 items-end gap-1.5">
                 {b.days.map((d) => (
                     <div key={d.day} className="flex flex-1 flex-col items-center gap-1" title={hm(d.minutes)}>
                         <div className="w-full rounded-md bg-sky-400/70" style={{ height: `${Math.max(3, (d.minutes / max) * 64)}px` }} />
-                        <span className="text-[10px] text-white/45">{new Date(d.day).toLocaleDateString('uk-UA', { weekday: 'short' })}</span>
+                        <span className="text-[11px] text-white/65">{new Date(d.day).toLocaleDateString('uk-UA', { weekday: 'short' })}</span>
                     </div>
                 ))}
             </div>
@@ -106,7 +106,7 @@ function BalanceCard() {
                 {b.games.map((g) => (
                     <li key={g.label} className="flex gap-3 text-sm">
                         <span className="flex-1 truncate text-white/85">{g.label}</span>
-                        <span className="text-white/50">{hm(g.minutes)}</span>
+                        <span className="text-white/65">{hm(g.minutes)}</span>
                     </li>
                 ))}
             </ul>
@@ -131,7 +131,7 @@ function BalanceCard() {
                     <input type="checkbox" checked={b.remind} disabled={busy || b.goal_hours === null} onChange={(e) => save({ remind: e.target.checked })} />
                     М’яке нагадування
                 </label>
-                <button type="button" className="ml-auto text-xs text-white/45 hover:text-white/70" onClick={() => save({ enabled: false })}>
+                <button type="button" className="ml-auto text-xs text-white/65 hover:text-white/70" onClick={() => save({ enabled: false })}>
                     Не рахувати час
                 </button>
             </div>
@@ -157,13 +157,13 @@ export function MyWeekPage() {
                         <StatTile label="Записів" value={w.posts} />
                     </div>
                     <Card title="Ігри тижня">
-                        {w.games.length === 0 && <p className="text-sm text-white/45">Цього тижня ігор не було.</p>}
+                        {w.games.length === 0 && <p className="text-sm text-white/65">Цього тижня ігор не було.</p>}
                         <ol className="space-y-1.5">
                             {w.games.map((g, i) => (
                                 <li key={g.name} className="flex gap-3 text-sm">
-                                    <span className="w-5 text-white/40">{i + 1}</span>
+                                    <span className="w-5 text-white/65">{i + 1}</span>
                                     <span className="flex-1 text-white/85">{g.name}</span>
-                                    <span className="text-white/45">{g.days} дн.</span>
+                                    <span className="text-white/65">{g.days} дн.</span>
                                 </li>
                             ))}
                         </ol>
@@ -248,11 +248,11 @@ export function CapsulesPage() {
                 </Card>
                 <Card title="Відкриті для мене">
                     {data.waiting > 0 && <p className="mb-2 text-sm text-amber-300">Ще закритих для вас: {data.waiting}. Відкриються в свій день.</p>}
-                    {data.received.length === 0 && <p className="text-sm text-white/45">Поки жодна капсула не відкрилася.</p>}
+                    {data.received.length === 0 && <p className="text-sm text-white/65">Поки жодна капсула не відкрилася.</p>}
                     <div className="space-y-2">
                         {data.received.map((c) => (
                             <div key={c.id} className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
-                                <div className="mb-1 flex text-[13px] text-white/60">
+                                <div className="mb-1 flex text-[13px] text-white/70">
                                     <span className="flex-1 font-semibold">{c.author?.name}</span>
                                     {when(c.open_at, false)}
                                 </div>
@@ -262,17 +262,17 @@ export function CapsulesPage() {
                     </div>
                 </Card>
                 <Card title="Мої капсули">
-                    {data.sent.length === 0 && <p className="text-sm text-white/45">Ви ще не закривали капсул.</p>}
+                    {data.sent.length === 0 && <p className="text-sm text-white/65">Ви ще не закривали капсул.</p>}
                     <div className="space-y-1">
                         {data.sent.map((c) => (
                             <div key={c.id} className="flex items-center gap-3 py-1.5 text-sm">
-                                {c.opened ? <Mail size={16} className="text-emerald-300" /> : <Hourglass size={16} className="text-white/45" />}
+                                {c.opened ? <Mail size={16} className="text-emerald-300" /> : <Hourglass size={16} className="text-white/65" />}
                                 <span className="min-w-0 flex-1 truncate text-white/85">
                                     {c.to_type === 'self' ? 'Собі' : c.to} · {c.body}
                                 </span>
-                                <span className="text-white/45">{c.opened ? 'Відкрита' : `Відкриється ${when(c.open_at, false)}`}</span>
+                                <span className="text-white/65">{c.opened ? 'Відкрита' : `Відкриється ${when(c.open_at, false)}`}</span>
                                 {!c.opened && (
-                                    <button type="button" aria-label="Видалити капсулу" className="text-white/45 hover:text-red-300" onClick={() => void run('DELETE', `/capsules/${c.id}`, undefined, 'Капсулу видалено.', reload)}>
+                                    <button type="button" aria-label="Видалити капсулу" className="text-white/65 hover:text-red-300" onClick={() => void run('DELETE', `/capsules/${c.id}`, undefined, 'Капсулу видалено.', reload)}>
                                         <Trash2 size={15} />
                                     </button>
                                 )}

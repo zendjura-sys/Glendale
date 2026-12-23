@@ -46,14 +46,14 @@ export function IncomingCalls() {
     return (
         <div className="pointer-events-none absolute right-5 bottom-24 z-[60] flex w-[340px] flex-col gap-2">
             {shown.map((c) => (
-                <div key={c.id} className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-[#121827]/95 p-3 shadow-2xl ring-1 ring-emerald-400/40 backdrop-blur-xl">
+                <div key={c.id} className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-gc-pop p-3 shadow-2xl ring-1 ring-emerald-400/40 backdrop-blur-xl">
                     <span className="relative">
                         <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/30" />
                         <Avatar user={c.caller ?? { name: '?' }} size={44} />
                     </span>
                     <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{c.caller?.name ?? 'Хтось'}</p>
-                        <p className="truncate text-xs text-white/55">{c.group ? `дзвонить у «${c.title ?? 'групу'}»` : 'дзвонить вам…'}</p>
+                        <p className="truncate text-xs text-white/70">{c.group ? `дзвонить у «${c.title ?? 'групу'}»` : 'дзвонить вам…'}</p>
                     </div>
                     <button
                         type="button"

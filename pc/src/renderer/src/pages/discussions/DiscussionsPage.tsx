@@ -18,16 +18,16 @@ export function DiscussionsPage({ open }: { open?: number }) {
                         <Card title={<span className="flex items-center gap-2"><Flame size={15} className="text-orange-400" /> Найкращі теми</span>}>
                             {(top.data?.discussions.data ?? []).slice(0, 6).map((d, i) => (
                                 <div key={d.id} className="flex gap-2.5 py-1.5 text-sm">
-                                    <span className="w-4 text-white/35">{i + 1}</span>
+                                    <span className="w-4 text-white/65">{i + 1}</span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate">{d.title}</span>
-                                        <span className="text-xs text-white/40">{d.category_label} · ♥ {d.likes_count} · {d.replies_count} відп.</span>
+                                        <span className="text-xs text-white/65">{d.category_label} · ♥ {d.likes_count} · {d.replies_count} відп.</span>
                                     </span>
                                 </div>
                             ))}
-                            {top.data?.discussions.data.length === 0 && <p className="text-sm text-white/45">Поки порожньо.</p>}
+                            {top.data?.discussions.data.length === 0 && <p className="text-sm text-white/65">Поки порожньо.</p>}
                         </Card>
-                        <Card title={<span className="flex items-center gap-2"><MessageSquare size={15} className="text-neon-cyan" /> Як тут заведено</span>}>
+                        <Card title={<span className="flex items-center gap-2"><MessageSquare size={15} className="text-gc-accent" /> Як тут заведено</span>}>
                             <ul className="space-y-1.5 text-sm text-white/65">
                                 <li>• Обирайте розділ — так тему знайдуть ті, кому цікаво.</li>
                                 <li>• Сюжетні подробиці — з позначкою «Спойлер».</li>

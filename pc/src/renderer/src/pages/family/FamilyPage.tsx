@@ -75,12 +75,12 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
             <PageHeader
                 title={
                     <span className="flex items-center gap-2">
-                        {family.tag && <span className="text-[#818cf8]">[{family.tag}]</span>} {family.name}
-                        {family.verified && <BadgeCheck size={17} className="text-[#818cf8]" aria-label="Верифіковано" />}
+                        {family.tag && <span className="text-gc-accent">[{family.tag}]</span>} {family.name}
+                        {family.verified && <BadgeCheck size={17} className="text-gc-accent" aria-label="Верифіковано" />}
                     </span>
                 }
                 subtitle={[d.me ? `${d.me.rank_title} · ${d.me.display}` : null, family.server?.name, `${family.members_count} учасників`].filter(Boolean).join(' · ')}
-                image={family.logo_url ? <Avatar user={{ name: family.name, avatar_url: family.logo_url }} size={40} /> : <span className="grid h-10 w-10 place-items-center rounded-xl bg-neon-violet/20"><Crown size={18} /></span>}
+                image={family.logo_url ? <Avatar user={{ name: family.name, avatar_url: family.logo_url }} size={40} /> : <span className="grid h-10 w-10 place-items-center rounded-xl bg-gc-accent/20"><Crown size={18} /></span>}
                 actions={
                     <div className="flex gap-2">
                         {d.me && (

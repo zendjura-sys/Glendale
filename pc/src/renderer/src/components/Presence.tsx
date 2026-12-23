@@ -43,7 +43,7 @@ export function PresencePicker() {
                         type="button"
                         aria-pressed={presence === p.key}
                         onClick={() => save(p.key, except)}
-                        className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ring-1 transition ${presence === p.key ? 'bg-[#6b8afd]/20 text-white ring-[#6b8afd]/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
+                        className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ring-1 transition ${presence === p.key ? 'bg-gc-accent/20 text-white ring-gc-accent/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
                     >
                         <span data-presence={p.key} className={`gc-presence h-2.5 w-2.5 shrink-0 rounded-full ${p.dot}`} />
                         {p.label}
@@ -52,7 +52,7 @@ export function PresencePicker() {
             </div>
             {presence === 'invisible' && (
                 <div role="radiogroup" aria-label="Однаково бачать онлайн" className="mt-2 rounded-xl bg-white/[0.04] p-2.5 ring-1 ring-white/10">
-                    <p className="mb-1.5 flex items-center gap-1.5 text-xs text-white/55">
+                    <p className="mb-1.5 flex items-center gap-1.5 text-xs text-white/70">
                         <Eye size={13} /> Однаково бачать онлайн
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -63,13 +63,13 @@ export function PresencePicker() {
                                 role="radio"
                                 aria-checked={except === o.key}
                                 onClick={() => save(presence, o.key)}
-                                className={`rounded-full px-3 py-1 text-xs transition ${except === o.key ? 'bg-[#6b8afd]/25 text-white' : 'text-white/60 hover:text-white'}`}
+                                className={`rounded-full px-3 py-1 text-xs transition ${except === o.key ? 'bg-gc-accent/25 text-white' : 'text-white/70 hover:text-white'}`}
                             >
                                 {o.label}
                             </button>
                         ))}
                     </div>
-                    <p className="mt-1.5 text-[11px] text-white/40">Для всіх інших ви не в мережі. Близьких друзів обирають у сторіз.</p>
+                    <p className="mt-1.5 text-[11px] text-white/65">Для всіх інших ви не в мережі. Близьких друзів обирають у сторіз.</p>
                 </div>
             )}
             {error && <p className="mt-1.5 text-xs text-rose-300">{error}</p>}

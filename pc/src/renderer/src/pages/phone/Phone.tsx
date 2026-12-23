@@ -86,8 +86,8 @@ export function PhonePage() {
             <div className="grid min-h-0 flex-1 grid-cols-[340px_minmax(0,1fr)_320px] gap-5 overflow-y-auto p-5 max-[1300px]:grid-cols-[340px_minmax(0,1fr)] max-[900px]:grid-cols-1">
                 {/* Мій номер + набір. */}
                 <div className="space-y-4">
-                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-neon-cyan/20 via-neon-violet/15 to-transparent p-5 ring-1 ring-white/10">
-                        <p className="text-xs text-white/55">Мій номер</p>
+                    <div className="relative overflow-hidden rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/10">
+                        <p className="text-xs text-white/70">Мій номер</p>
                         {d.phone ? (
                             <>
                                 <p className="mt-1 text-2xl font-black tracking-wide tabular-nums">{d.phone.number}</p>
@@ -101,7 +101,7 @@ export function PhonePage() {
                         ) : (
                             <>
                                 <p className="mt-1 text-lg font-bold">Номера ще немає</p>
-                                <p className="mt-1 mb-3 text-sm text-white/55">Отримайте випадковий безкоштовно — з шансом на рідкісний «гарний» номер.</p>
+                                <p className="mt-1 mb-3 text-sm text-white/70">Отримайте випадковий безкоштовно — з шансом на рідкісний «гарний» номер.</p>
                                 <Button tone="primary" disabled={!!d.nextRandomAt && new Date(d.nextRandomAt) > new Date()} onClick={() => void random()}>
                                     <Dices size={15} /> Отримати номер
                                 </Button>
@@ -114,7 +114,7 @@ export function PhonePage() {
                                 value={dial}
                                 onChange={(e) => setDial(e.target.value.slice(0, 20))}
                                 placeholder="Номер абонента"
-                                className="h-12 w-full rounded-xl bg-white/[0.05] px-4 text-center text-xl tracking-wider tabular-nums ring-1 ring-white/10 outline-none focus:ring-neon-cyan/50"
+                                className="h-12 w-full rounded-xl bg-white/[0.05] px-4 text-center text-xl tracking-wider tabular-nums ring-1 ring-white/10 outline-none focus:ring-gc-accent/50"
                             />
                         </div>
                         {found && (
@@ -122,7 +122,7 @@ export function PhonePage() {
                                 <Avatar user={found.user} size={32} />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-semibold">{found.user.name}</p>
-                                    <p className="text-xs text-white/50">{TIER[found.phone.tier]?.label}</p>
+                                    <p className="text-xs text-white/65">{TIER[found.phone.tier]?.label}</p>
                                 </div>
                             </div>
                         )}
@@ -169,7 +169,7 @@ export function PhonePage() {
                                     <Avatar user={o.from} size={32} />
                                     <div className="min-w-0 flex-1">
                                         <p className="font-semibold tabular-nums">{o.phone.number}</p>
-                                        <p className="text-xs text-white/50">від {o.from.name}</p>
+                                        <p className="text-xs text-white/65">від {o.from.name}</p>
                                     </div>
                                     <Button small tone="primary" onClick={() => void run('POST', `/phone/offers/${o.id}/accept`, undefined, `Тепер ваш номер — ${o.phone.number}.`, page.reload)}>
                                         Прийняти
@@ -182,7 +182,7 @@ export function PhonePage() {
                         </Card>
                     )}
                     <Card title="Останні дзвінки">
-                        {d.history.length === 0 && <p className="py-6 text-center text-sm text-white/45">Дзвінків ще не було. Наберіть номер друга або знайдіть його в «Друзях».</p>}
+                        {d.history.length === 0 && <p className="py-6 text-center text-sm text-white/65">Дзвінків ще не було. Наберіть номер друга або знайдіть його в «Друзях».</p>}
                         <div className="divide-y divide-white/[0.06]">
                             {d.history.map((h) => {
                                 const Icon = h.direction === 'out' ? PhoneOutgoing : h.direction === 'in' ? PhoneIncoming : PhoneMissed;
@@ -196,12 +196,12 @@ export function PhonePage() {
                                         <Avatar user={h.user} size={36} />
                                         <div className="min-w-0 flex-1">
                                             <p className={`truncate font-semibold ${h.direction === 'missed' ? 'text-rose-300' : ''}`}>{h.user.name}</p>
-                                            <p className="flex items-center gap-1 text-xs text-white/45">
+                                            <p className="flex items-center gap-1 text-xs text-white/65">
                                                 <Icon size={12} /> {h.phone?.number ?? (h.direction === 'out' ? 'Вихідний' : h.direction === 'in' ? 'Вхідний' : 'Пропущений')}
                                                 {h.seconds ? ` · ${Math.floor(h.seconds / 60)}:${String(h.seconds % 60).padStart(2, '0')}` : ''}
                                             </p>
                                         </div>
-                                        <span className="text-xs text-white/40">{when(h.at)}</span>
+                                        <span className="text-xs text-white/65">{when(h.at)}</span>
                                     </button>
                                 );
                             })}
@@ -377,18 +377,18 @@ function NumberPicker({ d }: { d: Page }) {
             {check && (
                 <div className={`mb-3 rounded-xl p-3 ring-1 ${check.available ? 'bg-emerald-400/10 ring-emerald-400/30' : 'bg-rose-400/10 ring-rose-400/30'}`}>
                     <p className="font-bold tabular-nums">{check.number}</p>
-                    <p className="text-xs text-white/60">
+                    <p className="text-xs text-white/70">
                         {TIER[check.tier]?.label} · {check.available ? uah(check.price) : (check.reason ?? 'Зайнятий')}
-                        {check.available && check.price < check.full_price && <span className="ml-1 text-white/35 line-through">{uah(check.full_price)}</span>}
+                        {check.available && check.price < check.full_price && <span className="ml-1 text-white/65 line-through">{uah(check.full_price)}</span>}
                     </p>
                     {check.available && (
-                        <a href="https://gamecon.online/phone" target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm text-neon-cyan hover:underline">
+                        <a href="https://gamecon.online/phone" target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm text-gc-accent hover:underline">
                             Купити
                         </a>
                     )}
                 </div>
             )}
-            <p className="mb-1.5 text-xs text-white/45">Ідеї за рівнем{d.isPlus ? ` · −${d.discount}% з GameCon+` : ''}</p>
+            <p className="mb-1.5 text-xs text-white/65">Ідеї за рівнем{d.isPlus ? ` · −${d.discount}% з GameCon+` : ''}</p>
             <div className="mb-2 flex flex-wrap gap-1">
                 {Object.entries(d.prices).map(([t, p]) => (
                     <button
@@ -397,7 +397,7 @@ function NumberPicker({ d }: { d: Page }) {
                         onClick={() => void suggest(t)}
                         className={`rounded-lg px-2 py-1 text-xs ring-1 ${tier === t ? 'bg-white/10 ring-white/25' : 'ring-white/10 hover:bg-white/5'}`}
                     >
-                        <span className={TIER[t]?.tone}>{TIER[t]?.label ?? t}</span> <span className="text-white/45">{uah(p.price)}</span>
+                        <span className={TIER[t]?.tone}>{TIER[t]?.label ?? t}</span> <span className="text-white/65">{uah(p.price)}</span>
                     </button>
                 ))}
             </div>
@@ -405,11 +405,11 @@ function NumberPicker({ d }: { d: Page }) {
                 {ideas.slice(0, 6).map((c) => (
                     <button key={c.number} type="button" onClick={() => choose(c)} className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-white/5">
                         <span className="font-semibold tabular-nums">{c.number}</span>
-                        <Search size={12} className="text-white/35" />
+                        <Search size={12} className="text-white/65" />
                     </button>
                 ))}
             </div>
-            <p className="mt-2 text-[11px] text-white/35">
+            <p className="mt-2 text-[11px] text-white/65">
                 Випадковий номер (код {d.codes.random}) — безкоштовно раз на {d.cooldownDays} дн.; шанс на золотий — {d.chances.gold}%.
             </p>
         </Card>

@@ -52,13 +52,13 @@ export function ColorVisionPicker() {
                         role="radio"
                         aria-checked={mode === m.key}
                         onClick={() => pick(m.key)}
-                        className={`rounded-xl px-3 py-2 text-left text-sm ring-1 transition ${mode === m.key ? 'bg-[#6b8afd]/20 text-white ring-[#6b8afd]/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
+                        className={`rounded-xl px-3 py-2 text-left text-sm ring-1 transition ${mode === m.key ? 'bg-gc-accent/20 text-white ring-gc-accent/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
                     >
                         {m.label}
                     </button>
                 ))}
             </div>
-            <p className="mt-1.5 text-xs text-white/40">{active?.hint || 'Статуси й позначки — не лише кольором, а й значком.'}</p>
+            <p className="mt-1.5 text-xs text-white/65">{active?.hint || 'Статуси й позначки — не лише кольором, а й значком.'}</p>
         </div>
     );
 }

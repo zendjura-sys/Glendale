@@ -92,6 +92,13 @@ export function parseVdf(text: string): Vdf {
     return block();
 }
 
+/** Де шукати Steam на Linux і Mac. */
+export function steamFolders(platform: string, home: string): string[] {
+    if (platform === 'darwin') return [`${home}/Library/Application Support/Steam`];
+    // Звичайне встановлення, посилання Valve, Flatpak.
+    return platform === 'linux' ? [`${home}/.local/share/Steam`, `${home}/.steam/steam`, `${home}/.var/app/com.valvesoftware.Steam/.local/share/Steam`] : [];
+}
+
 /** Теки бібліотек Steam з libraryfolders.vdf. */
 export function steamLibraries(vdf: string): string[] {
     const root = parseVdf(vdf);

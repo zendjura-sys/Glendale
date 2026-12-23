@@ -39,7 +39,7 @@ function pick(item: Record<string, unknown>, keys: string[]): string | null {
  * Модуль розділу GameCon (сім'ї, спільноти, клани, сервери, ігри, музика, кіно, події, завдання…):
  * живий список із API розділу. Розділ, вимкнений у налаштуваннях людини чи режимі, сюди не потрапляє.
  */
-export function SectionModule({ title, subtitle, endpoint, webPath, header, glow = 'blue' }: { title: string; subtitle?: string; endpoint: string; webPath: string; header?: ReactNode; glow?: 'cyan' | 'violet' | 'blue' }) {
+export function SectionModule({ title, subtitle, endpoint, webPath, header }: { title: string; subtitle?: string; endpoint: string; webPath: string; header?: ReactNode }) {
     const { data, error } = useLive<unknown>(endpoint, 60_000, [endpoint]);
     const rows: Row[] = findList(data).map((item, i) => ({
         id: String(item.id ?? item.slug ?? i),
@@ -59,7 +59,7 @@ export function SectionModule({ title, subtitle, endpoint, webPath, header, glow
         else if (hasPage(webPath)) nav.go(webPath);
     };
     return (
-        <NotchedCard title={title} subtitle={subtitle} glow={glow} header={header} badge={<NotchBadge tone={rows.length ? 'cyan' : 'muted'}>{rows.length}</NotchBadge>} badgeWidth={44}>
+        <NotchedCard title={title} subtitle={subtitle} header={header} badge={<NotchBadge tone={rows.length ? 'cyan' : 'muted'}>{rows.length}</NotchBadge>} badgeWidth={44}>
             {rows.length > 0 ? null : error || data ? <Empty>{error ?? 'Тут поки порожньо.'}</Empty> : <Skeleton id={`widget${webPath}`} like="rows" />}
             <ul className="space-y-1">
                 {rows.slice(0, 40).map((r) => (
@@ -68,9 +68,9 @@ export function SectionModule({ title, subtitle, endpoint, webPath, header, glow
                             {r.image ? <img src={r.image} alt="" draggable={false} className="h-9 w-9 shrink-0 rounded-lg object-cover" /> : <Avatar user={{ name: r.title }} size={36} />}
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-semibold">{r.title}</span>
-                                {r.subtitle && <span className="block truncate text-xs text-white/45">{r.subtitle}</span>}
+                                {r.subtitle && <span className="block truncate text-xs text-white/65">{r.subtitle}</span>}
                             </span>
-                            <ExternalLink size={13} className="shrink-0 text-white/0 group-hover:text-white/40" />
+                            <ExternalLink size={13} className="shrink-0 text-white/0 group-hover:text-white/65" />
                         </button>
                     </li>
                 ))}

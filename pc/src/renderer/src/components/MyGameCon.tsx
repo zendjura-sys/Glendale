@@ -86,7 +86,7 @@ export function MyGameCon() {
         };
     }, [state, value]);
 
-    if (!state || !value) return message ? <p data-no-skeleton className="text-xs text-white/40">{message}</p> : <Skeleton id="settings.MyGameCon" like="panels" />;
+    if (!state || !value) return message ? <p data-no-skeleton className="text-xs text-white/65">{message}</p> : <Skeleton id="settings.MyGameCon" like="panels" />;
 
     const direct = state.goals.filter((g) => value.goals.includes(g.id)).flatMap((g) => g.modules);
     const auto = value.mode === 'custom' ? base.modules.filter((m) => !direct.includes(m)) : [];
@@ -137,7 +137,7 @@ export function MyGameCon() {
                             setTab(key);
                             if (key === 'custom' && value.goals.length > 0) setValue({ ...value, mode: 'custom' });
                         }}
-                        className={`h-8 rounded-full px-3.5 text-sm font-semibold ${tab === key ? 'bg-[#6b8afd] text-white' : 'text-white/60 hover:text-white'}`}
+                        className={`h-8 rounded-full px-3.5 text-sm font-semibold ${tab === key ? 'bg-gc-action text-white' : 'text-white/70 hover:text-white'}`}
                     >
                         {label}
                     </button>
@@ -152,7 +152,7 @@ export function MyGameCon() {
                 </div>
             ) : (
                 <>
-                    <p className="text-xs text-white/50">Для чого тобі GameCon? Обери одне чи кілька — потрібне до них додасться саме.</p>
+                    <p className="text-xs text-white/65">Для чого тобі GameCon? Обери одне чи кілька — потрібне до них додасться саме.</p>
                     <div className="grid grid-cols-2 gap-1.5">
                         {state.goals.map((g) => (
                             <Option
@@ -165,8 +165,8 @@ export function MyGameCon() {
                         ))}
                     </div>
                     {auto.length > 0 && (
-                        <p className="flex items-center gap-1.5 text-xs text-white/50">
-                            <Sparkles size={13} className="text-[#8fa5ff]" /> Додано автоматично: {auto.map((m) => state.module_names[m] ?? m).join(', ')}
+                        <p className="flex items-center gap-1.5 text-xs text-white/65">
+                            <Sparkles size={13} className="text-gc-accent" /> Додано автоматично: {auto.map((m) => state.module_names[m] ?? m).join(', ')}
                         </p>
                     )}
                 </>
@@ -174,9 +174,9 @@ export function MyGameCon() {
 
             <details className="group rounded-xl bg-white/[0.04] p-3">
                 <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold">
-                    <Plus size={15} className="text-[#8fa5ff] transition-transform group-open:rotate-45" /> Додаткові функції
-                    {value.extra.length > 0 && <span className="rounded-full bg-[#6b8afd]/20 px-2 text-xs text-[#8fa5ff] tabular-nums">{value.extra.length}</span>}
-                    <span className="ml-auto text-xs font-normal text-white/40">разом з обраним режимом</span>
+                    <Plus size={15} className="text-gc-accent transition-transform group-open:rotate-45" /> Додаткові функції
+                    {value.extra.length > 0 && <span className="rounded-full bg-gc-accent/20 px-2 text-xs text-gc-accent tabular-nums">{value.extra.length}</span>}
+                    <span className="ml-auto text-xs font-normal text-white/65">разом з обраним режимом</span>
                 </summary>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {options.map((o) => {
@@ -190,7 +190,7 @@ export function MyGameCon() {
                                 title={o.included ? 'Уже є в обраному режимі' : undefined}
                                 onClick={() => setValue({ ...value, extra: toggle(value.extra, o.key) })}
                                 className={`inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs ring-1 ${
-                                    o.included ? 'cursor-default text-white/35 ring-white/10' : on ? 'bg-[#6b8afd]/20 text-white ring-[#6b8afd]' : 'text-white/70 ring-white/15 hover:text-white'
+                                    o.included ? 'cursor-default text-white/65 ring-white/10' : on ? 'bg-gc-accent/20 text-white ring-gc-accent' : 'text-white/70 ring-white/15 hover:text-white'
                                 }`}
                             >
                                 {on && <Check size={12} />}
@@ -202,10 +202,10 @@ export function MyGameCon() {
             </details>
 
             <div className="flex items-center gap-3">
-                <button type="button" disabled={!canApply} onClick={() => void apply()} className="h-9 rounded-full bg-[#6b8afd] px-4 text-sm font-semibold text-white disabled:opacity-40">
+                <button type="button" disabled={!canApply} onClick={() => void apply()} className="h-9 rounded-full bg-gc-action px-4 text-sm font-semibold text-white disabled:opacity-40">
                     {busy ? 'Зберігаю…' : 'Застосувати'}
                 </button>
-                {message && <span className="text-xs text-white/50">{message}</span>}
+                {message && <span className="text-xs text-white/65">{message}</span>}
             </div>
         </div>
     );
@@ -217,13 +217,13 @@ function Option({ on, title, subtitle, onClick }: { on: boolean; title: string; 
             type="button"
             aria-pressed={on}
             onClick={onClick}
-            className={`flex items-start gap-2 rounded-xl p-2.5 text-left ring-1 ${on ? 'bg-[#6b8afd]/15 ring-[#6b8afd]' : 'ring-white/5 hover:bg-white/5'}`}
+            className={`flex items-start gap-2 rounded-xl p-2.5 text-left ring-1 ${on ? 'bg-gc-accent/15 ring-gc-accent' : 'ring-white/5 hover:bg-white/5'}`}
         >
             <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{title}</span>
-                {subtitle && <span className="block text-[11px] leading-snug text-white/45">{subtitle}</span>}
+                {subtitle && <span className="block text-[11px] leading-snug text-white/65">{subtitle}</span>}
             </span>
-            {on && <Check size={15} className="mt-0.5 shrink-0 text-[#8fa5ff]" />}
+            {on && <Check size={15} className="mt-0.5 shrink-0 text-gc-accent" />}
         </button>
     );
 }
@@ -263,20 +263,20 @@ export function MoreInGameCon({ compact = false }: { compact?: boolean }) {
     return (
         <div className={compact ? '' : 'rounded-xl bg-white/[0.04] p-3'}>
             <h4 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
-                <Sparkles size={14} className="text-[#8fa5ff]" /> Ще в GameCon
+                <Sparkles size={14} className="text-gc-accent" /> Ще в GameCon
             </h4>
             <div className="space-y-1">
                 {items.slice(0, 8).map((item) => (
                     <div key={item.key} className="flex items-center gap-2">
                         <span className="min-w-0 flex-1">
                             <span className="block text-sm">{item.name}</span>
-                            {item.description && <span className="block truncate text-[11px] text-white/40">{item.description}</span>}
+                            {item.description && <span className="block truncate text-[11px] text-white/65">{item.description}</span>}
                         </span>
                         <button
                             type="button"
                             disabled={busy !== null}
                             onClick={() => void add(item.key)}
-                            className="h-7 rounded-full px-3 text-xs font-semibold text-[#8fa5ff] hover:bg-[#6b8afd]/15 disabled:opacity-40"
+                            className="h-7 rounded-full px-3 text-xs font-semibold text-gc-accent hover:bg-gc-accent/15 disabled:opacity-40"
                         >
                             {busy === item.key ? '…' : 'Додати'}
                         </button>
@@ -324,9 +324,9 @@ export function ModeSwitchPanel({ onDone }: { onDone?: () => void }): React.JSX.
         <div className="space-y-2">
             <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold">Режим</h3>
-                {source && <span className="truncate text-xs text-white/45">{source}</span>}
+                {source && <span className="truncate text-xs text-white/65">{source}</span>}
                 {s.source === 'manual' && (
-                    <button type="button" disabled={busy} onClick={() => void run('DELETE')} className="ml-auto text-xs text-neon-cyan hover:underline">
+                    <button type="button" disabled={busy} onClick={() => void run('DELETE')} className="ml-auto text-xs text-gc-accent hover:underline">
                         За правилами
                     </button>
                 )}
@@ -342,15 +342,15 @@ export function ModeSwitchPanel({ onDone }: { onDone?: () => void }): React.JSX.
                         disabled={busy}
                         aria-pressed={active}
                         onClick={() => (active ? onDone?.() : void run('POST', m.id))}
-                        className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left ring-1 ${active ? 'bg-neon-cyan/15 ring-neon-cyan/40' : 'ring-white/5 hover:bg-white/5'}`}
+                        className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left ring-1 ${active ? 'bg-gc-accent/15 ring-gc-accent/40' : 'ring-white/5 hover:bg-white/5'}`}
                     >
                         <span className="min-w-0 flex-1">
                             <span className="block text-sm font-medium">{m.name}</span>
-                            <span className="block text-[11px] text-white/45">
+                            <span className="block text-[11px] text-white/65">
                                 {[active ? `Зараз · розділів: ${m.modules}` : change.length ? change.join(' · ') : 'Ті самі розділи', ...extra].join(' · ')}
                             </span>
                         </span>
-                        {active && <Check size={15} className="mt-0.5 text-neon-cyan" />}
+                        {active && <Check size={15} className="mt-0.5 text-gc-accent" />}
                     </button>
                 );
             })}
@@ -401,12 +401,12 @@ export function ModeContext(): React.JSX.Element | null {
                     <Sparkles size={15} className="mt-0.5 text-amber-300" />
                     <div className="min-w-0 flex-1">
                         <p className="font-medium">Схоже, вам більше підійде режим «{state.hint.name}»</p>
-                        <p className="text-xs text-white/50">У ньому вже є: {state.hint.covers.join(', ')}</p>
+                        <p className="text-xs text-white/65">У ньому вже є: {state.hint.covers.join(', ')}</p>
                         <div className="mt-1.5 flex gap-3 text-xs">
-                            <button type="button" className="text-neon-cyan hover:underline" onClick={() => void send('POST', '/switch', { mode: state.hint!.mode })}>
+                            <button type="button" className="text-gc-accent hover:underline" onClick={() => void send('POST', '/switch', { mode: state.hint!.mode })}>
                                 Перейти на «{state.hint.name}»
                             </button>
-                            <button type="button" className="text-white/50 hover:text-white" onClick={() => void send('POST', '/hint/dismiss', {})}>
+                            <button type="button" className="text-white/65 hover:text-white" onClick={() => void send('POST', '/hint/dismiss', {})}>
                                 Не зараз
                             </button>
                         </div>
@@ -415,7 +415,7 @@ export function ModeContext(): React.JSX.Element | null {
             )}
             <div>
                 <h3 className="text-sm font-semibold">Режим за обставинами</h3>
-                <p className="text-xs text-white/40">Перше правило, що підходить, вмикає свій режим. «У грі» — коли програма бачить гру. Вручну з доку — на 3 години.</p>
+                <p className="text-xs text-white/65">Перше правило, що підходить, вмикає свій режим. «У грі» — коли програма бачить гру. Вручну з доку — на 3 години.</p>
             </div>
             {rules.map((r, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-1.5 rounded-xl p-2 ring-1 ring-white/5">
@@ -435,7 +435,7 @@ export function ModeContext(): React.JSX.Element | null {
                                         type="button"
                                         aria-pressed={on}
                                         onClick={() => set(i, { days: on ? r.days.filter((x) => x !== k + 1) : [...r.days, k + 1].sort() })}
-                                        className={`h-6 w-6 rounded-md text-[10px] ${on ? 'bg-neon-cyan/25 text-white' : 'bg-white/5 text-white/45'}`}
+                                        className={`h-6 w-6 rounded-md text-[11px] ${on ? 'bg-gc-accent/25 text-white' : 'bg-white/5 text-white/65'}`}
                                     >
                                         {d}
                                     </button>
@@ -443,7 +443,7 @@ export function ModeContext(): React.JSX.Element | null {
                             })}
                         </>
                     )}
-                    <span className="text-white/40">→</span>
+                    <span className="text-white/65">→</span>
                     <select className={select} value={pick(r.mode)} onChange={(e) => set(i, { mode: e.target.value })}>
                         {modes.map((m) => (
                             <option key={m.id} value={m.id}>
@@ -451,7 +451,7 @@ export function ModeContext(): React.JSX.Element | null {
                             </option>
                         ))}
                     </select>
-                    <button type="button" aria-label="Прибрати правило" className="ml-auto text-xs text-white/40 hover:text-white" onClick={() => setRules(rules.filter((_, j) => j !== i))}>
+                    <button type="button" aria-label="Прибрати правило" className="ml-auto text-xs text-white/65 hover:text-white" onClick={() => setRules(rules.filter((_, j) => j !== i))}>
                         Прибрати
                     </button>
                 </div>
@@ -459,16 +459,16 @@ export function ModeContext(): React.JSX.Element | null {
             <div className="flex flex-wrap gap-2 text-xs">
                 {rules.length < 6 && (
                     <>
-                        <button type="button" className="flex items-center gap-1 text-neon-cyan" onClick={() => setRules([...rules, { when: 'game', mode: pick('gamer'), days: [1, 2, 3, 4, 5, 6, 7], from: '09:00', to: '18:00' }])}>
+                        <button type="button" className="flex items-center gap-1 text-gc-accent" onClick={() => setRules([...rules, { when: 'game', mode: pick('gamer'), days: [1, 2, 3, 4, 5, 6, 7], from: '09:00', to: '18:00' }])}>
                             <Plus size={13} /> У грі
                         </button>
-                        <button type="button" className="flex items-center gap-1 text-neon-cyan" onClick={() => setRules([...rules, { when: 'time', mode: pick('minimal'), days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' }])}>
+                        <button type="button" className="flex items-center gap-1 text-gc-accent" onClick={() => setRules([...rules, { when: 'time', mode: pick('minimal'), days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' }])}>
                             <Plus size={13} /> У години
                         </button>
                     </>
                 )}
                 {dirty && (
-                    <button type="button" className="ml-auto rounded-lg bg-neon-cyan/20 px-3 py-1 font-semibold ring-1 ring-neon-cyan/40" onClick={() => void send('PUT', '/rules', { rules })}>
+                    <button type="button" className="ml-auto rounded-lg bg-gc-accent/20 px-3 py-1 font-semibold ring-1 ring-gc-accent/40" onClick={() => void send('PUT', '/rules', { rules })}>
                         Зберегти правила
                     </button>
                 )}
@@ -497,7 +497,7 @@ export function ModeContext(): React.JSX.Element | null {
             </label>
             <button
                 type="button"
-                className="text-xs text-neon-cyan hover:underline"
+                className="text-xs text-gc-accent hover:underline"
                 onClick={() =>
                     void api<{ url: string }>('GET', `${PATH}/share`).then((r) => {
                         void navigator.clipboard.writeText(r.url);

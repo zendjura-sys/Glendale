@@ -21,10 +21,10 @@ export function ActivityModule({ header }: { header?: ReactNode }) {
         <NotchedCard
             title="Сповіщення"
             subtitle="Живі події"
-            glow="violet"
+           
             header={header}
             badge={
-                <button type="button" onClick={() => void readAll()} title="Прочитати все" className={`no-drag grid h-full w-full place-items-center rounded-full ring-1 ${unread ? 'bg-neon-violet/20 text-neon-violet ring-neon-violet/50' : 'bg-white/5 text-white/50 ring-white/15'}`}>
+                <button type="button" onClick={() => void readAll()} title="Прочитати все" className={`no-drag grid h-full w-full place-items-center rounded-full ring-1 ${unread ? 'bg-gc-accent/20 text-gc-accent ring-gc-accent/50' : 'bg-white/5 text-white/65 ring-white/15'}`}>
                     {unread ? <BellRing size={15} strokeWidth={1.6} /> : <Bell size={15} strokeWidth={1.6} />}
                 </button>
             }
@@ -39,7 +39,7 @@ export function ActivityModule({ header }: { header?: ReactNode }) {
                             <span data-selectable className="block text-[13px] leading-snug text-white/85">
                                 {n.text}
                             </span>
-                            {n.created_at && <span className="text-[11px] text-white/40">{ago(n.created_at)}</span>}
+                            {n.created_at && <span className="text-[11px] text-white/65">{ago(n.created_at)}</span>}
                         </span>
                     </li>
                 ))}

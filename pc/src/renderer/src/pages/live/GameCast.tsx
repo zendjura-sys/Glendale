@@ -56,23 +56,23 @@ function ShowTile({ s, onOpen, mine }: { s: ShowCard; onOpen: () => void; mine?:
                         <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" /> НАЖИВО
                     </span>
                 ) : (
-                    <span className="flex items-center gap-1 text-white/55">
+                    <span className="flex items-center gap-1 text-white/70">
                         <CalendarClock size={12} /> {s.scheduled_at ? when(s.scheduled_at) : 'Скоро'}
                     </span>
                 )}
-                {mine && <span className="rounded-md bg-neon-violet/20 px-1.5 py-0.5 text-neon-violet">Ваш ефір</span>}
+                {mine && <span className="rounded-md bg-gc-accent/20 px-1.5 py-0.5 text-gc-accent">Ваш ефір</span>}
                 {live && (
-                    <span className="ml-auto flex items-center gap-1 text-white/55">
+                    <span className="ml-auto flex items-center gap-1 text-white/70">
                         <Users size={12} /> {s.listeners}
                     </span>
                 )}
             </div>
             <p className="line-clamp-2 font-bold">{s.title}</p>
-            {s.topic && !s.topics.includes(s.topic) && <p className="mt-1 line-clamp-2 text-sm text-white/55">{s.topic}</p>}
+            {s.topic && !s.topics.includes(s.topic) && <p className="mt-1 line-clamp-2 text-sm text-white/70">{s.topic}</p>}
             {s.topics.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1">
                     {s.topics.map((t) => (
-                        <span key={t} className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-white/60">
+                        <span key={t} className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-white/70">
                             #{t}
                         </span>
                     ))}
@@ -82,7 +82,7 @@ function ShowTile({ s, onOpen, mine }: { s: ShowCard; onOpen: () => void; mine?:
                 {[...(s.host ? [s.host] : []), ...s.stage.filter((u) => u.id !== s.host?.id)].slice(0, 5).map((u) => (
                     <Avatar key={u.id} user={u} size={26} />
                 ))}
-                <span className="ml-2 truncate text-xs text-white/50">{s.host?.name}</span>
+                <span className="ml-2 truncate text-xs text-white/65">{s.host?.name}</span>
             </div>
         </button>
     );
@@ -124,9 +124,9 @@ export function GameCastList() {
                     {tab === 'live' && !d && <Loading id="live.GameCastList" like="listPanels" error={page.error} />}
                     {tab === 'live' && d && d.live.length + d.upcoming.length === 0 && (
                         <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
-                            <Radio size={36} className="mb-3 text-white/25" />
+                            <Radio size={36} className="mb-3 text-white/65" />
                             <p className="font-semibold">Ефірів поки немає</p>
-                            <p className="mt-1 max-w-sm text-sm text-white/45">Зберіть друзів на сцену й поговоріть про гру, патч чи турнір — слухачі піднімуть руку, щоб поставити питання.</p>
+                            <p className="mt-1 max-w-sm text-sm text-white/65">Зберіть друзів на сцену й поговоріть про гру, патч чи турнір — слухачі піднімуть руку, щоб поставити питання.</p>
                             <div className="mt-4">
                                 <Button tone="primary" onClick={() => setCreate(true)}>
                                     <Plus size={15} /> Створити ефір
@@ -157,7 +157,7 @@ export function GameCastList() {
                         </Card>
                     )}
                     <Card title="Як це працює">
-                        <ul className="space-y-2 text-sm text-white/60">
+                        <ul className="space-y-2 text-sm text-white/70">
                             <li>• На сцені — ведучий і співведучі, їх чують усі.</li>
                             <li>• Слухач піднімає руку — ведучий дає слово на хвилину.</li>
                             <li>• Вподобання й подарунки підтримують тих, хто говорить.</li>
@@ -345,16 +345,16 @@ export function GameCastView({ id }: { id: number }) {
                 <Avatar user={p} size={big ? 84 : 60} />
             </div>
             <p className="mt-2 max-w-[120px] truncate text-sm font-semibold">{p.name}</p>
-            <p className="text-[11px] text-white/45">{p.role === 'host' ? 'Ведучий' : p.role === 'speaker' ? 'Співведучий' : `Гість · ${p.seconds_left ?? 0} с`}</p>
+            <p className="text-[11px] text-white/65">{p.role === 'host' ? 'Ведучий' : p.role === 'speaker' ? 'Співведучий' : `Гість · ${p.seconds_left ?? 0} с`}</p>
             <button
                 type="button"
                 onClick={() => void act('POST', `/like/${p.id}`)}
-                className={`mt-1 flex items-center gap-1 text-xs ${p.liked ? 'text-rose-300' : 'text-white/45 hover:text-rose-200'}`}
+                className={`mt-1 flex items-center gap-1 text-xs ${p.liked ? 'text-rose-300' : 'text-white/65 hover:text-rose-200'}`}
             >
                 <Heart size={11} fill={p.liked ? 'currentColor' : 'none'} /> {p.likes ?? 0}
             </button>
             {state.can_manage && p.role === 'guest' && (
-                <button type="button" onClick={() => void act('DELETE', `/floor/${p.id}`)} className="mt-1 text-[11px] text-white/40 hover:text-rose-300">
+                <button type="button" onClick={() => void act('DELETE', `/floor/${p.id}`)} className="mt-1 text-[11px] text-white/65 hover:text-rose-300">
                     Забрати слово
                 </button>
             )}
@@ -389,12 +389,12 @@ export function GameCastView({ id }: { id: number }) {
             />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0 space-y-4">
-                    <div className="rounded-3xl bg-gradient-to-b from-neon-violet/15 via-white/[0.03] to-transparent p-6 ring-1 ring-white/10">
+                    <div className="rounded-3xl bg-white/[0.07] p-6 ring-1 ring-white/10">
                         {s.topic && !s.topics.includes(s.topic) && <p className="mb-5 text-center text-white/65">{s.topic}</p>}
                         <div className="flex flex-wrap justify-center gap-8">{state.stage.map((p) => seat(p, true))}</div>
                         {state.guests.length > 0 && (
                             <>
-                                <p className="mt-6 mb-3 text-center text-xs tracking-wide text-white/40 uppercase">Слово гостям</p>
+                                <p className="mt-6 mb-3 text-center text-xs text-white/65">Слово гостям</p>
                                 <div className="flex flex-wrap justify-center gap-6">{state.guests.map((p) => seat(p, false))}</div>
                             </>
                         )}
@@ -414,16 +414,16 @@ export function GameCastView({ id }: { id: number }) {
                                     {deaf ? <VolumeX size={15} /> : <Volume2 size={15} />} {deaf ? 'Звук вимкнено' : 'Звук'}
                                 </Button>
                             )}
-                            {!live && <p className="text-sm text-white/50">{s.status === 'ended' ? 'Цей ефір уже завершився.' : 'Щойно ведучий почне — звук увімкнеться тут сам.'}</p>}
+                            {!live && <p className="text-sm text-white/65">{s.status === 'ended' ? 'Цей ефір уже завершився.' : 'Щойно ведучий почне — звук увімкнеться тут сам.'}</p>}
                         </div>
                     </div>
                     <Card title={`Слухачі · ${state.listeners_count}`}>
-                        {state.listeners.length === 0 && <p className="text-sm text-white/45">Поки тихо — поділіться ефіром з друзями.</p>}
+                        {state.listeners.length === 0 && <p className="text-sm text-white/65">Поки тихо — поділіться ефіром з друзями.</p>}
                         <div className="flex flex-wrap gap-3">
                             {state.listeners.map((u) => (
                                 <div key={u.id} className="flex w-16 flex-col items-center text-center">
                                     <Avatar user={u} size={40} />
-                                    <span className="mt-1 w-full truncate text-[11px] text-white/60">{u.first_name ?? u.name}</span>
+                                    <span className="mt-1 w-full truncate text-[11px] text-white/70">{u.first_name ?? u.name}</span>
                                 </div>
                             ))}
                         </div>
@@ -442,7 +442,7 @@ export function GameCastView({ id }: { id: number }) {
                                 </span>
                             }
                         >
-                            {state.hands.length === 0 && <p className="text-sm text-white/45">Ніхто не просить слова.</p>}
+                            {state.hands.length === 0 && <p className="text-sm text-white/65">Ніхто не просить слова.</p>}
                             {state.hands.map((u) => (
                                 <div key={u.id} className="flex items-center gap-2 py-1">
                                     <Avatar user={u} size={28} />
@@ -452,7 +452,7 @@ export function GameCastView({ id }: { id: number }) {
                                     </Button>
                                 </div>
                             ))}
-                            <p className="mt-2 text-[11px] text-white/40">Гість говорить {s.question_seconds} с, потім мікрофон вимкнеться сам.</p>
+                            <p className="mt-2 text-[11px] text-white/65">Гість говорить {s.question_seconds} с, потім мікрофон вимкнеться сам.</p>
                         </Card>
                     )}
                     {s.topics.length > 0 && (

@@ -30,10 +30,10 @@ function ArticleTile({ a, big, onOpen }: { a: ArticleCard; big?: boolean; onOpen
         >
             <Cover src={a.cover} className={`w-full ${big ? 'aspect-[16/8]' : 'aspect-[16/9]'}`} fallback={<BookOpen size={big ? 40 : 26} />} />
             <div className="flex flex-1 flex-col p-3.5">
-                {a.game && <span className="mb-1 text-[11px] font-semibold text-neon-cyan">{a.game.name}</span>}
+                {a.game && <span className="mb-1 text-[11px] font-semibold text-gc-accent">{a.game.name}</span>}
                 <p className={`font-bold leading-snug ${big ? 'text-2xl' : 'line-clamp-2'}`}>{a.title}</p>
-                {a.excerpt && <p className={`mt-1 text-sm text-white/55 ${big ? 'line-clamp-3' : 'line-clamp-2'}`}>{a.excerpt}</p>}
-                <div className="mt-auto flex items-center gap-2 pt-3 text-xs text-white/45">
+                {a.excerpt && <p className={`mt-1 text-sm text-white/70 ${big ? 'line-clamp-3' : 'line-clamp-2'}`}>{a.excerpt}</p>}
+                <div className="mt-auto flex items-center gap-2 pt-3 text-xs text-white/65">
                     <Avatar user={a.user} size={20} />
                     <span className="truncate">{a.user.name}</span>
                     <span className="ml-auto flex shrink-0 items-center gap-2">
@@ -81,9 +81,9 @@ export function ArticlesList() {
                 {!d && <Loading id="articles.ArticlesList" like="covers" error={data.error} />}
                 {d && list.length === 0 && (
                     <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
-                        <BookOpen size={36} className="mb-3 text-white/25" />
+                        <BookOpen size={36} className="mb-3 text-white/65" />
                         <p className="font-semibold">{tab === 'all' ? 'Статей ще немає' : 'Чернеток немає'}</p>
-                        <p className="mt-1 max-w-sm text-sm text-white/45">Поділіться гайдом, оглядом гри чи історією вашої сім’ї — статтю побачать усі, хто грає в ту ж гру.</p>
+                        <p className="mt-1 max-w-sm text-sm text-white/65">Поділіться гайдом, оглядом гри чи історією вашої сім’ї — статтю побачать усі, хто грає в ту ж гру.</p>
                         <div className="mt-4">
                             <Button tone="primary" onClick={() => nav.go('/articles/new')}>
                                 <PenLine size={15} /> Написати першою
@@ -122,7 +122,7 @@ export function ArticlesList() {
 type ShowPage = { article: ArticleCard & { html: string; toc: { id: string; text: string; level: number }[] }; can_edit: boolean; can_delete: boolean; more: ArticleCard[] };
 
 const PROSE =
-    'text-[15px] leading-relaxed text-white/80 [&_a]:text-neon-cyan [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-neon-violet/60 [&_blockquote]:pl-4 [&_blockquote]:text-white/65 [&_code]:rounded [&_code]:bg-white/10 [&_code]:px-1 [&_h2]:mt-7 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h3]:mt-5 [&_h3]:mb-1.5 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-white [&_img]:my-4 [&_img]:rounded-xl [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-black/40 [&_pre]:p-3 [&_strong]:text-white [&_ul]:list-disc [&_ul]:pl-6';
+    'text-[15px] leading-relaxed text-white/80 [&_a]:text-gc-accent [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-gc-accent/60 [&_blockquote]:pl-4 [&_blockquote]:text-white/65 [&_code]:rounded [&_code]:bg-white/10 [&_code]:px-1 [&_h2]:mt-7 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h3]:mt-5 [&_h3]:mb-1.5 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-white [&_img]:my-4 [&_img]:rounded-xl [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-black/40 [&_pre]:p-3 [&_strong]:text-white [&_ul]:list-disc [&_ul]:pl-6';
 
 /** Стаття: обкладинка, зміст, текст, інші статті автора й обговорення. */
 export function ArticleView({ slug }: { slug: string }) {
@@ -136,7 +136,7 @@ export function ArticleView({ slug }: { slug: string }) {
         <div className="h-full overflow-y-auto">
             <div className="relative">
                 <Cover src={a.cover} className="h-72 w-full" fallback={<BookOpen size={48} />} />
-                <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-[#0c0f17]/40 to-[#0c0f17]" />
+                <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-[#262a45]/40 to-[#262a45]" />
                 <div className="absolute inset-x-0 top-0">
                     <PageHeader
                         title=""
@@ -157,7 +157,7 @@ export function ArticleView({ slug }: { slug: string }) {
                     />
                 </div>
                 <div className="absolute inset-x-0 bottom-0 mx-auto max-w-[1180px] px-5 pb-5">
-                    {a.game && <span className="text-sm font-semibold text-neon-cyan">{a.game.name}</span>}
+                    {a.game && <span className="text-sm font-semibold text-gc-accent">{a.game.name}</span>}
                     <h1 className="mt-1 text-4xl leading-tight font-black">{a.title}</h1>
                 </div>
             </div>
@@ -169,7 +169,7 @@ export function ArticleView({ slug }: { slug: string }) {
                         </button>
                         <div className="flex-1">
                             <p className="font-semibold">{a.user.name}</p>
-                            <p className="text-xs text-white/45">
+                            <p className="text-xs text-white/65">
                                 {when(a.published_at, false)} · {a.reading_minutes} хв читання · {a.views_count} переглядів
                             </p>
                         </div>
@@ -190,7 +190,7 @@ export function ArticleView({ slug }: { slug: string }) {
                                         key={t.id}
                                         type="button"
                                         onClick={() => body.current?.querySelector(`#${CSS.escape(t.id)}`)?.scrollIntoView({ behavior: 'smooth' })}
-                                        className={`block w-full truncate rounded-md px-2 py-1 text-left text-sm text-white/60 hover:bg-white/5 hover:text-white ${t.level > 2 ? 'pl-5 text-xs' : ''}`}
+                                        className={`block w-full truncate rounded-md px-2 py-1 text-left text-sm text-white/70 hover:bg-white/5 hover:text-white ${t.level > 2 ? 'pl-5 text-xs' : ''}`}
                                     >
                                         {t.text}
                                     </button>
@@ -270,7 +270,7 @@ function EditorForm({ initial }: { initial: (ArticleCard & { body: string }) | n
             setBusy(false);
         }
     };
-    const tool = 'grid size-9 place-items-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white';
+    const tool = 'grid size-9 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white';
     const words = f.body.trim() ? f.body.trim().split(/\s+/).length : 0;
     return (
         <div className="flex h-full flex-col">
@@ -295,7 +295,7 @@ function EditorForm({ initial }: { initial: (ArticleCard & { body: string }) | n
                         maxLength={140}
                         placeholder="Заголовок"
                         onChange={(e) => setF({ ...f, title: e.target.value })}
-                        className="bg-transparent text-3xl font-black outline-none placeholder:text-white/25"
+                        className="bg-transparent text-3xl font-black outline-none placeholder:text-white/55"
                     />
                     <div className="flex items-center gap-0.5 rounded-xl bg-white/[0.04] p-1 ring-1 ring-white/10">
                         <button type="button" title="Підзаголовок" className={tool} onClick={() => wrap('\n## ', '\n', 'Підзаголовок')}>
@@ -320,19 +320,19 @@ function EditorForm({ initial }: { initial: (ArticleCard & { body: string }) | n
                             <ImagePlus size={16} />
                             <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && void insertImage(e.target.files[0])} />
                         </label>
-                        <span className="ml-auto pr-2 text-xs text-white/35">Markdown</span>
+                        <span className="ml-auto pr-2 text-xs text-white/65">Markdown</span>
                     </div>
                     <textarea
                         ref={area}
                         value={f.body}
                         onChange={(e) => setF({ ...f, body: e.target.value })}
                         placeholder="Почніть писати… Підзаголовки (##) потраплять у зміст статті."
-                        className="min-h-[420px] flex-1 resize-none rounded-2xl bg-white/[0.03] p-4 font-mono text-[14px] leading-relaxed ring-1 ring-white/10 outline-none focus:ring-neon-cyan/40"
+                        className="min-h-[420px] flex-1 resize-none rounded-2xl bg-white/[0.03] p-4 font-mono text-[14px] leading-relaxed ring-1 ring-white/10 outline-none focus:ring-gc-accent/40"
                     />
                 </div>
                 <aside className="space-y-4">
                     <Card title="Обкладинка">
-                        <label className="block cursor-pointer overflow-hidden rounded-xl ring-1 ring-white/10 hover:ring-neon-cyan/40">
+                        <label className="block cursor-pointer overflow-hidden rounded-xl ring-1 ring-white/10 hover:ring-gc-accent/40">
                             <Cover
                                 src={coverPreview}
                                 className="aspect-[16/9] w-full"
@@ -356,7 +356,7 @@ function EditorForm({ initial }: { initial: (ArticleCard & { body: string }) | n
                         </Card>
                     )}
                     <Card title="Порада">
-                        <p className="text-sm text-white/55">Додайте 2–3 підзаголовки — у статті зʼявиться зміст, а читачам буде легше знайти потрібне.</p>
+                        <p className="text-sm text-white/70">Додайте 2–3 підзаголовки — у статті зʼявиться зміст, а читачам буде легше знайти потрібне.</p>
                     </Card>
                 </aside>
             </div>

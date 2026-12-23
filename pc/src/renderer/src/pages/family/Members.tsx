@@ -34,13 +34,13 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
                                 <div className="font-semibold">
                                     {a.display}
                                 </div>
-                                {a.note && <p className="text-white/60">{a.note}</p>}
+                                {a.note && <p className="text-white/70">{a.note}</p>}
                                 {a.answers.map((x, i) => (
-                                    <p key={i} className="text-xs text-white/50">
+                                    <p key={i} className="text-xs text-white/65">
                                         <b className="text-white/70">{x.question}</b> {x.answer}
                                     </p>
                                 ))}
-                                <p className="text-[11px] text-white/35">{when(a.applied_at)}</p>
+                                <p className="text-[11px] text-white/65">{when(a.applied_at)}</p>
                             </div>
                             <Button small tone="ok" disabled={busy} onClick={() => void run('POST', `/f/${slug}/members/${a.id}/accept`, {}, `${a.display} у сім’ї!`, done)}>
                                 <UserCheck size={13} /> Прийняти
@@ -65,7 +65,7 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
                 actions={
                     <div className="flex items-center gap-2">
                         <div className="relative">
-                            <Search size={14} className="absolute top-2.5 left-2.5 text-white/40" />
+                            <Search size={14} className="absolute top-2.5 left-2.5 text-white/65" />
                             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Нік, статик…" className="!w-52 pl-8" />
                         </div>
                         {shell.can['ranks.manage'] && (
@@ -84,20 +84,20 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
                                 <div className="truncate font-medium">
                                     {m.display} {m.is_owner && <span className="text-amber-300">★</span>}
                                 </div>
-                                <div className="truncate text-xs text-white/45">
+                                <div className="truncate text-xs text-white/65">
                                     {m.rank} · {m.rank_title}
                                     {m.duties ? ` · ${m.duties}` : ''}
                                     {m.newbie && <span className="text-emerald-300"> · новачок {m.newbie.xp}/{m.newbie.need_xp} XP</span>}
-                                    {(m.mentees ?? 0) > 0 && <span className="text-neon-violet"> · наставник{(m.mentees ?? 0) > 1 ? ` ×${m.mentees}` : ''}</span>}
+                                    {(m.mentees ?? 0) > 0 && <span className="text-gc-accent"> · наставник{(m.mentees ?? 0) > 1 ? ` ×${m.mentees}` : ''}</span>}
                                 </div>
                             </div>
-                            {m.balance !== undefined && <span className="w-28 text-right text-white/60">{money(m.balance)}</span>}
+                            {m.balance !== undefined && <span className="w-28 text-right text-white/70">{money(m.balance)}</span>}
                             {(m.warns ?? 0) > 0 && (
                                 <span className="text-xs text-rose-300">
                                     {m.warns}/{page.data!.warn_limit} варн
                                 </span>
                             )}
-                            <span className="w-28 text-right text-[11px] text-white/35">{m.is_online ? 'у мережі' : m.last_seen_at ? when(m.last_seen_at) : ''}</span>
+                            <span className="w-28 text-right text-[11px] text-white/65">{m.is_online ? 'у мережі' : m.last_seen_at ? when(m.last_seen_at) : ''}</span>
                             {canManage && m.manageable && (
                                 <Button small onClick={() => setEdit(m)}>
                                     Керувати
@@ -189,7 +189,7 @@ function RanksEditor({ slug, page, titles, onClose, onDone }: { slug: string; pa
             <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                     <thead>
-                        <tr className="text-white/50">
+                        <tr className="text-white/65">
                             <th className="py-1 text-left font-normal">Право</th>
                             {Array.from({ length: 9 }, (_, i) => (
                                 <th key={i} className="w-8 font-normal">
@@ -204,7 +204,7 @@ function RanksEditor({ slug, page, titles, onClose, onDone }: { slug: string; pa
                                 <td className="py-1.5 pr-2 text-white/75">{label}</td>
                                 {Array.from({ length: 9 }, (_, i) => (
                                     <td key={i} className="text-center">
-                                        <input type="checkbox" className="accent-[#22d3ee]" checked={(matrix[key] ?? []).includes(i + 1)} onChange={() => toggle(key, i + 1)} />
+                                        <input type="checkbox" className="accent-gc-accent" checked={(matrix[key] ?? []).includes(i + 1)} onChange={() => toggle(key, i + 1)} />
                                     </td>
                                 ))}
                             </tr>

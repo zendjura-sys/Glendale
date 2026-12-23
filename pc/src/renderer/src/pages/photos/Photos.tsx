@@ -108,7 +108,7 @@ function PhotoSortActions({ reload }: { reload: () => Promise<unknown> }) {
             </Button>
             {suggestions.length > 0 && (
                 <Modal title="Перемістити зі своїх альбомів?" onClose={() => setSuggestions([])}>
-                    <p className="mb-3 text-sm text-white/55">Свої альбоми ШІ не чіпає. Позначте фото, які варто перенести до запропонованих альбомів.</p>
+                    <p className="mb-3 text-sm text-white/70">Свої альбоми ШІ не чіпає. Позначте фото, які варто перенести до запропонованих альбомів.</p>
                     <ul className="max-h-80 space-y-2 overflow-y-auto">
                         {suggestions.map((x) => (
                             <li key={x.photo_id}>
@@ -189,15 +189,15 @@ function PhotoInsightsActions({ duplicates, map, reload }: { duplicates: boolean
             )}
             {groups && (
                 <Modal title="Дублікати й схожі фото" onClose={() => setGroups(null)}>
-                    <p className="mb-3 text-sm text-white/55">Позначено найкраще фото в кожній групі. Нічого не видаляємо без вас — приберіть зайві самі.</p>
+                    <p className="mb-3 text-sm text-white/70">Позначено найкраще фото в кожній групі. Нічого не видаляємо без вас — приберіть зайві самі.</p>
                     <div className="max-h-[60vh] space-y-3 overflow-y-auto">
                         {groups.map((g) => (
                             <div key={g.best} className="flex flex-wrap gap-2">
                                 {g.photos.map((p) => (
-                                    <div key={p.id} className={`relative overflow-hidden rounded-xl ring-2 ${p.id === g.best ? 'ring-indigo-400' : 'ring-transparent'}`}>
+                                    <div key={p.id} className={`relative overflow-hidden rounded-xl ring-2 ${p.id === g.best ? 'ring-gc-accent' : 'ring-transparent'}`}>
                                         <img src={p.url} alt="" className="size-24 object-cover" />
                                         {p.id === g.best ? (
-                                            <span className="absolute bottom-1 left-1 rounded-md bg-indigo-500 px-1.5 text-[11px] font-semibold">Найкраще</span>
+                                            <span className="absolute bottom-1 left-1 rounded-md bg-gc-action px-1.5 text-[11px] font-semibold">Найкраще</span>
                                         ) : (
                                             <button type="button" title="Видалити" className="absolute right-1 top-1 rounded-lg bg-black/60 p-1 hover:bg-red-500/80" onClick={() => void remove(p.id)}>
                                                 <Trash2 size={13} />
@@ -212,8 +212,8 @@ function PhotoInsightsActions({ duplicates, map, reload }: { duplicates: boolean
             )}
             {places && (
                 <Modal title="Карта спогадів" onClose={() => setPlaces(null)}>
-                    <p className="mb-3 text-sm text-white/55">Лише для вас: місце й дата беруться з фото, які ви завантажили.</p>
-                    {places.length === 0 && <p className="text-sm text-white/45">Поки немає фото з місцем. Увімкніть геомітки в камері телефона.</p>}
+                    <p className="mb-3 text-sm text-white/70">Лише для вас: місце й дата беруться з фото, які ви завантажили.</p>
+                    {places.length === 0 && <p className="text-sm text-white/65">Поки немає фото з місцем. Увімкніть геомітки в камері телефона.</p>}
                     <ul className="max-h-[60vh] space-y-3 overflow-y-auto">
                         {places.map((p) => (
                             <li key={`${p.lat},${p.lng}`} className="rounded-xl bg-white/[0.04] p-2.5">
@@ -221,7 +221,7 @@ function PhotoInsightsActions({ duplicates, map, reload }: { duplicates: boolean
                                     <b>
                                         {p.count} фото{p.from ? ` · ${p.from === p.to ? p.from : `${p.from} — ${p.to}`}` : ''}
                                     </b>
-                                    <button type="button" className="text-indigo-300 hover:underline" onClick={() => void window.open(`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=12/${p.lat}/${p.lng}`, '_blank')}>
+                                    <button type="button" className="text-gc-accent hover:underline" onClick={() => void window.open(`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=12/${p.lat}/${p.lng}`, '_blank')}>
                                         Відкрити на карті
                                     </button>
                                 </div>
@@ -269,7 +269,7 @@ export function PhotosPage({ username }: { username: string | null }) {
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
                 <h2 className="mb-3 text-lg font-bold">Альбоми</h2>
                 {d.albums.length === 0 ? (
-                    <p className="mb-6 text-sm text-white/45">Альбомів ще немає.</p>
+                    <p className="mb-6 text-sm text-white/65">Альбомів ще немає.</p>
                 ) : (
                     <div className="mb-7 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
                         {d.albums.map((a) => {
@@ -278,13 +278,13 @@ export function PhotosPage({ username }: { username: string | null }) {
                                 <button key={a.id} type="button" onClick={() => nav.go(`/albums/${a.id}`)} className="group text-left">
                                     <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/10 transition group-hover:-translate-y-0.5 group-hover:ring-white/25">
                                         <Cover src={a.cover_url} className="aspect-[4/3] w-full" fallback={<Images size={30} />} />
-                                        <span className="absolute top-2 right-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] backdrop-blur">
+                                        <span className="absolute top-2 right-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] backdrop-blur">
                                             <P.icon size={10} /> {P.label}
                                         </span>
                                         <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold backdrop-blur">{a.photos_count} фото</span>
                                     </div>
                                     <p className="mt-2 truncate font-semibold">{a.title}</p>
-                                    <p className="truncate text-xs text-white/45">{a.description ?? `оновлено ${when(a.updated_at, false)}`}</p>
+                                    <p className="truncate text-xs text-white/65">{a.description ?? `оновлено ${when(a.updated_at, false)}`}</p>
                                 </button>
                             );
                         })}
@@ -293,9 +293,9 @@ export function PhotosPage({ username }: { username: string | null }) {
                 <h2 className="mb-3 text-lg font-bold">Усі фото</h2>
                 {d.photos.data.length === 0 ? (
                     <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-14 text-center">
-                        <ImagePlus size={34} className="mb-3 text-white/25" />
+                        <ImagePlus size={34} className="mb-3 text-white/65" />
                         <p className="font-semibold">Фото ще немає</p>
-                        <p className="mt-1 max-w-sm text-sm text-white/45">Створіть альбом — «Мій сетап», «Скріни з гри» чи «Зустріч сім’ї» — і завантажте до 30 фото за раз.</p>
+                        <p className="mt-1 max-w-sm text-sm text-white/65">Створіть альбом — «Мій сетап», «Скріни з гри» чи «Зустріч сім’ї» — і завантажте до 30 фото за раз.</p>
                     </div>
                 ) : (
                     <Grid photos={d.photos.data} onOpen={setOpen} />
@@ -403,7 +403,7 @@ export function AlbumPage({ id }: { id: number }) {
                 actions={
                     <div className="flex gap-2">
                         {can.upload && (
-                            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-neon-cyan to-neon-violet px-4 text-sm font-semibold text-black">
+                            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gc-action px-4 text-sm font-semibold text-white">
                                 <Upload size={15} /> {uploading ? `Завантажуємо ${uploading}…` : 'Додати фото'}
                                 <input
                                     type="file"
@@ -432,9 +432,9 @@ export function AlbumPage({ id }: { id: number }) {
                 <div className="min-w-0">
                     {photos.data.length === 0 ? (
                         <div className="grid place-items-center rounded-2xl border border-dashed border-white/15 py-20 text-center">
-                            <ImagePlus size={36} className="mb-3 text-white/25" />
+                            <ImagePlus size={36} className="mb-3 text-white/65" />
                             <p className="font-semibold">Альбом порожній</p>
-                            <p className="mt-1 text-sm text-white/45">{can.upload ? `Перетягніть сюди фото або натисніть «Додати фото» — до ${limits.upload} за раз.` : 'Тут поки нічого немає.'}</p>
+                            <p className="mt-1 text-sm text-white/65">{can.upload ? `Перетягніть сюди фото або натисніть «Додати фото» — до ${limits.upload} за раз.` : 'Тут поки нічого немає.'}</p>
                         </div>
                     ) : (
                         <Grid photos={photos.data} onOpen={setOpen} />
@@ -455,7 +455,7 @@ export function AlbumPage({ id }: { id: number }) {
                     <Card>
                         <Cover src={a.cover_url} className="mb-3 aspect-[4/3] w-full rounded-xl" fallback={<Images size={28} />} />
                         {a.description && <p className="mb-2 text-sm text-white/65">{a.description}</p>}
-                        <p className="text-xs text-white/45">Оновлено {when(a.updated_at)}</p>
+                        <p className="text-xs text-white/65">Оновлено {when(a.updated_at)}</p>
                     </Card>
                     <div className="grid grid-cols-2 gap-2">
                         <StatTile label="Фото" value={a.photos_count} accent />
@@ -548,12 +548,12 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
                     </button>
                 )}
             </div>
-            <aside className="flex min-h-0 flex-col border-l border-white/10 bg-[#0f121b]" onClick={(e) => e.stopPropagation()}>
+            <aside className="flex min-h-0 flex-col border-l border-white/10 bg-gc-pop" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center gap-3 border-b border-white/10 p-4">
                     {p?.user && <Avatar user={p.user} size={36} />}
                     <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{p?.user?.name ?? p?.album.owner.name}</p>
-                        <p className="truncate text-xs text-white/45">{p ? `${p.album.title} · ${p.position}/${p.album.photos_count} · ${when(p.created_at)}` : ''}</p>
+                        <p className="truncate text-xs text-white/65">{p ? `${p.album.title} · ${p.position}/${p.album.photos_count} · ${when(p.created_at)}` : ''}</p>
                     </div>
                     <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-lg hover:bg-white/10">
                         <X size={18} />
@@ -609,7 +609,7 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
                         </div>
                         {p.tags.length > 0 && (
                             <div>
-                                <p className="mb-1.5 text-xs text-white/45">На фото</p>
+                                <p className="mb-1.5 text-xs text-white/65">На фото</p>
                                 <div className="flex flex-wrap gap-1.5">
                                     {p.tags.map((u) => (
                                         <span key={u.id} className="flex items-center gap-1.5 rounded-full bg-white/[0.06] py-0.5 pr-2.5 pl-0.5 text-xs">
@@ -620,18 +620,18 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
                             </div>
                         )}
                         <div>
-                            <p className="mb-2 text-xs text-white/45">Коментарі · {p.comments_count}</p>
+                            <p className="mb-2 text-xs text-white/65">Коментарі · {p.comments_count}</p>
                             <div className="space-y-2.5">
                                 {d.comments.map((c) => (
                                     <div key={c.id} className="flex gap-2">
                                         <Avatar user={c.user} size={28} />
                                         <div className="min-w-0 flex-1 rounded-xl bg-white/[0.05] px-3 py-1.5 text-sm">
-                                            <b className="text-xs">{c.user.name}</b> <span className="text-[10px] text-white/40">{when(c.created_at)}</span>
+                                            <b className="text-xs">{c.user.name}</b> <span className="text-[11px] text-white/65">{when(c.created_at)}</span>
                                             <p className="whitespace-pre-wrap text-white/80">{c.body}</p>
                                         </div>
                                     </div>
                                 ))}
-                                {d.comments.length === 0 && <p className="text-sm text-white/40">Будьте першим, хто прокоментує.</p>}
+                                {d.comments.length === 0 && <p className="text-sm text-white/65">Будьте першим, хто прокоментує.</p>}
                             </div>
                         </div>
                     </div>

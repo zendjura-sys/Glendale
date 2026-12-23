@@ -1,29 +1,13 @@
 import { CameraPicker } from '@/components/CameraPicker';
 import { Mic, MicOff, MonitorUp, Phone, PhoneOff, Video, VideoOff } from 'lucide-react';
 import { type Participant, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/kit';
 import { Avatar } from '@/components/ui';
+import type { CallState } from '@/components/ConversationCall';
 import { api, type User } from '@/lib/api';
 
-export type CallState = { id: number; status: string; started_by: number; caller: User | null; joined?: User[]; invited?: number[] } | null;
-
 const uid = (p: Participant): number => Number(p.identity.replace(/^u/, '')) || 0;
-
-/** Стан дзвінка в бесіді: опитує сервер, щоб показати вхідний дзвінок у відкритому чаті. */
-export function useConversationCall(conversationId: number): { call: CallState; refresh: () => Promise<void> } {
-    const [call, setCall] = useState<CallState>(null);
-    const refresh = useCallback(async () => {
-        const r = await api<{ call: CallState }>('GET', `/api/v1/messages/${conversationId}/call`).catch(() => null);
-        if (r) setCall(r.call);
-    }, [conversationId]);
-    useEffect(() => {
-        void refresh();
-        const t = window.setInterval(() => void refresh(), 4000);
-        return () => window.clearInterval(t);
-    }, [refresh]);
-    return { call, refresh };
-}
 
 /**
  * Дзвінок 1:1 чи груповий у бесіді (LiveKit): голос, камера, демонстрація екрана, хто говорить.
@@ -143,9 +127,9 @@ export function DirectCall({
     const secs = started ? Math.floor((Date.now() - started) / 1000) : 0;
     const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     const btn = (on: boolean, danger = false): string =>
-        `grid size-12 place-items-center rounded-full transition ${danger ? 'bg-rose-500 hover:bg-rose-400' : on ? 'bg-white/15 hover:bg-white/25' : 'bg-white/5 text-white/50 ring-1 ring-white/15 hover:bg-white/10'}`;
+        `grid size-12 place-items-center rounded-full transition ${danger ? 'bg-rose-500 hover:bg-rose-400' : on ? 'bg-white/15 hover:bg-white/25' : 'bg-white/5 text-white/65 ring-1 ring-white/15 hover:bg-white/10'}`;
     return (
-        <div className="absolute inset-0 z-30 flex flex-col bg-[#0b0e16]/95 backdrop-blur-xl">
+        <div className="absolute inset-0 z-30 flex flex-col bg-gc-pop backdrop-blur-xl">
             <div className="relative min-h-0 flex-1 p-4">
                 <div ref={media} className={`grid h-full gap-3 ${videos > 1 ? 'grid-cols-2' : 'grid-cols-1'} ${videos ? '' : 'hidden'}`} />
                 {!videos && (
@@ -155,7 +139,7 @@ export function DirectCall({
                                 <Avatar user={peer ?? { name: title }} size={112} />
                             </div>
                             <p className="mt-4 text-2xl font-bold">{title}</p>
-                            <p className="mt-1 text-sm text-white/55">{status === 'connecting' ? 'Підключаємося…' : others === 0 ? 'Дзвонимо…' : clock}</p>
+                            <p className="mt-1 text-sm text-white/70">{status === 'connecting' ? 'Підключаємося…' : others === 0 ? 'Дзвонимо…' : clock}</p>
                         </div>
                     </div>
                 )}
@@ -175,24 +159,6 @@ export function DirectCall({
                     <PhoneOff size={20} />
                 </button>
             </div>
-        </div>
-    );
-}
-
-/** Смуга вхідного дзвінка над чатом: «Прийняти» / «Відхилити». */
-export function IncomingCall({ call, onAccept, onDecline }: { call: NonNullable<CallState>; onAccept: () => void; onDecline: () => void }) {
-    return (
-        <div className="flex items-center gap-3 border-b border-emerald-400/20 bg-emerald-400/10 px-4 py-2.5">
-            {call.caller && <Avatar user={call.caller} size={32} />}
-            <span className="flex-1 text-sm">
-                <b>{call.caller?.name ?? 'Хтось'}</b> дзвонить…
-            </span>
-            <button type="button" onClick={onAccept} className="flex h-9 items-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-sm font-semibold hover:bg-emerald-400">
-                <Phone size={15} /> Прийняти
-            </button>
-            <button type="button" onClick={onDecline} className="flex h-9 items-center gap-1.5 rounded-xl bg-rose-500/80 px-3 text-sm font-semibold hover:bg-rose-500">
-                <PhoneOff size={15} /> Відхилити
-            </button>
         </div>
     );
 }

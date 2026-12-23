@@ -669,6 +669,7 @@ async function detectHardware(): Promise<void> {
 
 /** Бібліотека ігор → GameCon (друзі бачать, у кого гра є; на сайті й у телефоні — той самий список). */
 async function syncLibrary(games: LibraryItem[]): Promise<void> {
+    // На Linux і Mac бачимо лише Steam: неповний список не має затирати повний із Windows.
     if (!session.signedIn || process.platform !== 'win32') return;
     await session.request('PUT', '/api/v1/site/pc/library', { games: games.slice(0, 400) });
 }
@@ -776,3 +777,5 @@ app.whenReady().then(() => {
 app.on('will-quit', () => globalShortcut.unregisterAll());
 // Програма живе в треї — закриття всіх вікон не завершує її.
 app.on('window-all-closed', () => undefined);
+// Mac: клік по значку в доку повертає вікно.
+app.on('activate', () => windows?.setMode('unified'));

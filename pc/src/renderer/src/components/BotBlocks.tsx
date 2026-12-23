@@ -16,7 +16,7 @@ export type BotRow = { type: number; components: BotButton[] };
 
 const plain = (value: string): string => value.replace(/\*\*|__|`/g, '');
 const hex = (color?: number | null): string | undefined => (color == null ? undefined : `#${color.toString(16).padStart(6, '0')}`);
-const styles: Record<number, string> = { 1: 'bg-indigo-500', 3: 'bg-emerald-600', 4: 'bg-rose-600' };
+const styles: Record<number, string> = { 1: 'bg-gc-action', 3: 'bg-emerald-600', 4: 'bg-rose-600' };
 
 /** Картки бота (embeds). */
 export function BotEmbeds({ embeds }: { embeds: BotEmbed[] }) {
@@ -26,7 +26,7 @@ export function BotEmbeds({ embeds }: { embeds: BotEmbed[] }) {
                 <div key={i} className="mt-1 rounded-md border-l-[3px] bg-black/25 px-2.5 py-1.5" style={{ borderColor: hex(e.color) ?? 'rgba(255,255,255,.2)' }}>
                     {e.title &&
                         (e.url ? (
-                            <a href={e.url} target="_blank" rel="noreferrer" className="font-semibold text-indigo-300 hover:underline">
+                            <a href={e.url} target="_blank" rel="noreferrer" className="font-semibold text-gc-accent hover:underline">
                                 {e.title}
                             </a>
                         ) : (
@@ -44,7 +44,7 @@ export function BotEmbeds({ embeds }: { embeds: BotEmbed[] }) {
                         </div>
                     )}
                     {e.image?.url && <img src={e.image.url} alt="" className="mt-1.5 max-h-48 rounded" />}
-                    {e.footer?.text && <p className="mt-1 text-[11px] text-white/45">{e.footer.text}</p>}
+                    {e.footer?.text && <p className="mt-1 text-[11px] text-white/65">{e.footer.text}</p>}
                 </div>
             ))}
         </>

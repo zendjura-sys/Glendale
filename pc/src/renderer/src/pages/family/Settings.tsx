@@ -68,9 +68,9 @@ export function FamilySettings({ slug, reloadShell }: FamilyTabProps) {
                 </div>
                 <div className="mt-3 flex items-center gap-4">
                     <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" className="accent-[#22d3ee]" checked={p.is_recruiting} onChange={(e) => setProfile({ ...p, is_recruiting: e.target.checked })} /> Відкритий набір
+                        <input type="checkbox" className="accent-gc-accent" checked={p.is_recruiting} onChange={(e) => setProfile({ ...p, is_recruiting: e.target.checked })} /> Відкритий набір
                     </label>
-                    <label className="text-sm text-white/60">
+                    <label className="text-sm text-white/70">
                         Лого: <input type="file" accept="image/*" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} className="text-xs" />
                     </label>
                     <div className="flex-1" />
@@ -95,11 +95,11 @@ export function FamilySettings({ slug, reloadShell }: FamilyTabProps) {
                             {Object.entries(s[g.key] as Record<string, unknown>).map(([k, v]) =>
                                 typeof v === 'boolean' ? (
                                     <label key={k} className="flex items-center gap-2 text-sm">
-                                        <input type="checkbox" className="accent-[#22d3ee]" checked={v} onChange={(e) => set(g.key, k, e.target.checked)} /> {LABELS[k] ?? k}
+                                        <input type="checkbox" className="accent-gc-accent" checked={v} onChange={(e) => set(g.key, k, e.target.checked)} /> {LABELS[k] ?? k}
                                     </label>
                                 ) : k === 'escalation' ? (
                                     <Field key={k} label="На ліміті варнів">
-                                        <select value={String(v)} onChange={(e) => set(g.key, k, e.target.value)} className="w-full rounded-lg bg-white/[0.05] px-3 py-2 text-sm ring-1 ring-white/10 [&>option]:bg-[#11141f]">
+                                        <select value={String(v)} onChange={(e) => set(g.key, k, e.target.value)} className="w-full rounded-lg bg-white/[0.05] px-3 py-2 text-sm ring-1 ring-white/10 [&>option]:bg-gc-pop">
                                             <option value="demote">Понизити в ранзі</option>
                                             <option value="kick">Виключити</option>
                                         </select>

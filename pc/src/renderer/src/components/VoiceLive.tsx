@@ -97,7 +97,7 @@ export function CaptionsBar({ captions }: { captions: Caption[] }) {
         <div className="mx-3 mb-1 rounded-lg bg-black/70 px-3 py-1.5 text-[13px]">
             {captions.slice(-2).map((c) => (
                 <p key={c.id} className="truncate">
-                    <b className="text-neon-cyan">{c.user.name}:</b> {c.text}
+                    <b className="text-gc-accent">{c.user.name}:</b> {c.text}
                 </p>
             ))}
         </div>
@@ -140,7 +140,7 @@ export function VoiceLivePanel({
     return (
         <div className="mx-3 mb-2 max-h-72 space-y-2 overflow-y-auto rounded-xl bg-white/[0.04] p-3 text-sm">
             {live?.quiet && (
-                <p className="flex items-center gap-1.5 text-xs text-neon-cyan">
+                <p className="flex items-center gap-1.5 text-xs text-gc-accent">
                     <Radio size={13} /> Тиха кімната: лише рація
                 </p>
             )}
@@ -166,14 +166,14 @@ export function VoiceLivePanel({
             )}
             {people.length > 0 && (
                 <div className="space-y-1">
-                    <p className="flex items-center gap-1 text-xs text-white/50">
+                    <p className="flex items-center gap-1 text-xs text-white/65">
                         <SlidersHorizontal size={12} /> Гучність учасників
                     </p>
                     {people.map((p) => (
                         <label key={p.identity} className="flex items-center gap-2 text-xs">
                             <span className="w-24 truncate">{p.name}</span>
                             <input type="range" min={0} max={200} step={10} value={settings.volumes[p.identity.replace(/^u/, '')] ?? 100} onChange={(e) => onVolume(p.identity, Number(e.target.value))} className="flex-1" />
-                            <span className="w-9 text-right text-white/50">{settings.volumes[p.identity.replace(/^u/, '')] ?? 100}%</span>
+                            <span className="w-9 text-right text-white/65">{settings.volumes[p.identity.replace(/^u/, '')] ?? 100}%</span>
                         </label>
                     ))}
                 </div>

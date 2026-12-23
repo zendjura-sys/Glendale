@@ -13,10 +13,10 @@ export function ChatOverlayCard({ value: s, onChange }: { value: ChatOverlaySett
     const set = (patch: Partial<ChatOverlaySettings>): void => onChange({ ...s, ...patch });
     const check = (key: 'on' | 'hideText' | 'quietFocus' | 'quietStreamer', label: string, hint?: string) => (
         <label className="flex cursor-pointer items-start gap-3 py-1.5">
-            <input type="checkbox" checked={s[key]} onChange={(e) => set({ [key]: e.target.checked })} className="mt-1 accent-[#22d3ee]" />
+            <input type="checkbox" checked={s[key]} onChange={(e) => set({ [key]: e.target.checked })} className="mt-1 accent-gc-accent" />
             <span>
                 <span className="block text-sm">{label}</span>
-                {hint && <span className="block text-xs text-white/50">{hint}</span>}
+                {hint && <span className="block text-xs text-white/65">{hint}</span>}
             </span>
         </label>
     );
@@ -36,7 +36,7 @@ export function ChatOverlayCard({ value: s, onChange }: { value: ChatOverlaySett
             {check('on', 'Показувати нові повідомлення в грі', 'Самі зникають, мишу й клавіатуру не займають. Відповісти: Ctrl+Shift+Y.')}
             {s.on && (
                 <>
-                    <p className="mt-2 mb-1.5 text-xs text-white/60">З яких чатів</p>
+                    <p className="mt-2 mb-1.5 text-xs text-white/70">З яких чатів</p>
                     <div className="flex flex-wrap gap-1.5">
                         {KINDS.map(([k, label]) => (
                             <button
@@ -44,7 +44,7 @@ export function ChatOverlayCard({ value: s, onChange }: { value: ChatOverlaySett
                                 type="button"
                                 aria-pressed={s.kinds.includes(k)}
                                 onClick={() => set({ kinds: s.kinds.includes(k) ? s.kinds.filter((x) => x !== k) : [...s.kinds, k] })}
-                                className={`h-8 rounded-xl px-3 text-[13px] ring-1 ${s.kinds.includes(k) ? 'bg-neon-cyan/15 text-neon-cyan ring-neon-cyan/40' : 'text-white/60 ring-white/10'}`}
+                                className={`h-8 rounded-xl px-3 text-[13px] ring-1 ${s.kinds.includes(k) ? 'bg-gc-accent/15 text-gc-accent ring-gc-accent/40' : 'text-white/70 ring-white/10'}`}
                             >
                                 {label}
                             </button>
@@ -67,7 +67,7 @@ export function ChatOverlayCard({ value: s, onChange }: { value: ChatOverlaySett
                     </div>
                     <label className="mt-2 flex items-center gap-2 text-xs text-white/65">
                         Видимість {Math.round(s.opacity * 100)}%
-                        <input type="range" min={30} max={100} value={Math.round(s.opacity * 100)} onChange={(e) => set({ opacity: Number(e.target.value) / 100 })} className="flex-1 accent-[#22d3ee]" />
+                        <input type="range" min={30} max={100} value={Math.round(s.opacity * 100)} onChange={(e) => set({ opacity: Number(e.target.value) / 100 })} className="flex-1 accent-gc-accent" />
                     </label>
                     <div className="mt-2">
                         {check('hideText', 'Не показувати текст', 'Лише від кого прийшло.')}
@@ -76,7 +76,7 @@ export function ChatOverlayCard({ value: s, onChange }: { value: ChatOverlaySett
                     </div>
                 </>
             )}
-            <p className="mt-3 rounded-xl bg-white/[0.04] p-3 text-xs leading-relaxed text-white/60">
+            <p className="mt-3 rounded-xl bg-white/[0.04] p-3 text-xs leading-relaxed text-white/70">
                 Працює, коли гра йде у вікні без рамки. В ексклюзивному повноекранному режимі Windows не показує інші вікна поверх гри: перемкніть режим екрана в налаштуваннях гри. GameCon нічого не вставляє в гру й не
                 читає її пам’ять, це звичайне вікно Windows. Приглушені чати й заблоковані люди не з’являються, а текст зникаючих повідомлень не показуємо.
             </p>

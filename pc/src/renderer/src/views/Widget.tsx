@@ -25,5 +25,5 @@ export function WidgetView({ id }: { id: string }) {
             </IconButton>
         </div>
     );
-    return <div className="h-full p-1.5 drop-shadow-[0_18px_40px_rgba(0,0,0,0.55)] [&>div>div>div:first-child]:drag">{module.render(controls)}</div>;
+    return <div className="pc-widget h-full p-1.5 [&>div>div:first-child]:drag">{module.render(controls)}</div>;
 }

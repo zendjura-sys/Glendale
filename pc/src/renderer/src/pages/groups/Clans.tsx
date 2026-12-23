@@ -27,10 +27,10 @@ export function ClansList() {
             <Avatar user={{ name: c.display_name, avatar_url: c.logo_url }} size={48} />
             <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">
-                    {c.tag ? <span className="text-neon-cyan">[{c.tag}] </span> : null}
+                    {c.tag ? <span className="text-gc-accent">[{c.tag}] </span> : null}
                     {c.name}
                 </span>
-                <span className="block truncate text-xs text-white/50">
+                <span className="block truncate text-xs text-white/65">
                     {c.type_label}
                     {c.game ? ` · ${c.game.name}` : ''} · {c.members_count} учасників
                 </span>
@@ -64,7 +64,7 @@ export function ClansList() {
                                     ))}
                                 </Select>
                                 <div className="relative">
-                                    <Search size={15} className="absolute top-3 left-3 text-white/40" />
+                                    <Search size={15} className="absolute top-3 left-3 text-white/65" />
                                     <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Назва, тег чи гра" className="!w-60 pl-9" />
                                 </div>
                             </form>
@@ -83,7 +83,7 @@ export function ClansList() {
                         <Card title="Типи">
                             <div className="flex flex-wrap gap-1.5">
                                 {Object.entries(page.data.types).map(([k, v]) => (
-                                    <button key={k} type="button" onClick={() => setType(type === k ? '' : k)} className={`h-8 rounded-lg px-2.5 text-xs ring-1 ${type === k ? 'bg-white/10 ring-white/25' : 'text-white/60 ring-white/10 hover:bg-white/5'}`}>
+                                    <button key={k} type="button" onClick={() => setType(type === k ? '' : k)} className={`h-8 rounded-lg px-2.5 text-xs ring-1 ${type === k ? 'bg-white/10 ring-white/25' : 'text-white/70 ring-white/10 hover:bg-white/5'}`}>
                                         {v}
                                     </button>
                                 ))}
@@ -92,7 +92,7 @@ export function ClansList() {
                     )}
                     <LeagueAside />
                     <Card title="Навіщо клан">
-                        <ul className="space-y-2 text-sm text-white/60">
+                        <ul className="space-y-2 text-sm text-white/70">
                             <li>• Спільний чат і голосова кімната для команди.</li>
                             <li>• Події з реєстрацією та турнірні сітки.</li>
                             <li>• Скарбниця, ранги й «Гравець місяця».</li>
@@ -176,13 +176,13 @@ export function ClanPage({ slug }: { slug: string }) {
             <PageHeader
                 title={
                     <span>
-                        {c.tag && <span className="text-[#818cf8]">[{c.tag}] </span>}
+                        {c.tag && <span className="text-gc-accent">[{c.tag}] </span>}
                         {c.name}
-                        {c.verified && <BadgeCheck size={17} className="ml-1.5 inline text-[#818cf8]" aria-label="Верифіковано" />}
+                        {c.verified && <BadgeCheck size={17} className="ml-1.5 inline text-gc-accent" aria-label="Верифіковано" />}
                     </span>
                 }
                 subtitle={[c.type_label, c.game?.name, `${c.members_count} учасників`, d.me ? `${d.me.rank_title}` : null].filter(Boolean).join(' · ')}
-                image={c.logo_url ? <Avatar user={{ name: c.name, avatar_url: c.logo_url }} size={42} /> : <span className="grid h-10 w-10 place-items-center rounded-xl bg-neon-cyan/15"><Shield size={18} /></span>}
+                image={c.logo_url ? <Avatar user={{ name: c.name, avatar_url: c.logo_url }} size={42} /> : <span className="grid h-10 w-10 place-items-center rounded-xl bg-gc-accent/15"><Shield size={18} /></span>}
                 actions={
                     <div className="flex gap-2">
                         {d.follow && (
@@ -235,10 +235,10 @@ export function ClanPage({ slug }: { slug: string }) {
                     <Card title="Рейтинг учасників">
                         {d.rating.map((m, i) => (
                             <div key={m.id} className="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
-                                <span className={`w-6 ${i < 3 ? 'text-amber-300' : 'text-white/40'}`}>{i + 1}</span>
+                                <span className={`w-6 ${i < 3 ? 'text-amber-300' : 'text-white/65'}`}>{i + 1}</span>
                                 <Avatar user={m.user} size={28} />
                                 <span className="flex-1">{m.nickname ?? m.user?.name}</span>
-                                <span className="text-white/55">{m.events ?? 0} заходів</span>
+                                <span className="text-white/70">{m.events ?? 0} заходів</span>
                                 <span className="w-32 text-right">{money(m.contributed, c.currency)}</span>
                             </div>
                         ))}
@@ -282,12 +282,12 @@ export function ClanPage({ slug }: { slug: string }) {
                             {d.mvp && (
                                 <Card title={`MVP місяця`}>
                                     {d.mvp.winner && <p className="mb-2 text-sm">🏆 {d.mvp.winner.user.name}</p>}
-                                    {!d.mvp.winner && d.mvp.leaders.length === 0 && <p className="text-sm text-white/45">Цього місяця ще ніхто не голосував. Голосуйте за найкращого гравця в складі.</p>}
+                                    {!d.mvp.winner && d.mvp.leaders.length === 0 && <p className="text-sm text-white/65">Цього місяця ще ніхто не голосував. Голосуйте за найкращого гравця в складі.</p>}
                                     {d.mvp.leaders.map((l) => (
                                         <div key={l.user.id} className="flex items-center gap-2 py-1 text-sm">
                                             <Avatar user={l.user} size={26} />
                                             <span className="flex-1">{l.user.name}</span>
-                                            <span className="text-white/50">{l.votes}</span>
+                                            <span className="text-white/65">{l.votes}</span>
                                             <Button small tone={d.mvp?.my_vote === l.user.id ? 'primary' : 'ghost'} onClick={() => void run('POST', `${base}/mvp`, { user_id: l.user.id }, 'Голос зараховано.', reload)}>
                                                 Голос
                                             </Button>
@@ -298,7 +298,7 @@ export function ClanPage({ slug }: { slug: string }) {
                             {d.allies.length > 0 && (
                                 <Card title="Союзники">
                                     {d.allies.map((a) => (
-                                        <button key={a.slug} type="button" onClick={() => nav.go(`/clans/${a.slug}`)} className="block py-1 text-sm text-neon-cyan hover:underline">
+                                        <button key={a.slug} type="button" onClick={() => nav.go(`/clans/${a.slug}`)} className="block py-1 text-sm text-gc-accent hover:underline">
                                             {a.name}
                                         </button>
                                     ))}
@@ -310,7 +310,7 @@ export function ClanPage({ slug }: { slug: string }) {
                                         {d.members.slice(0, 12).map((m) => (
                                             <button key={m.id} type="button" title={m.nickname ?? m.user?.name} onClick={() => m.user?.username && nav.go(`/u/${m.user.username}`)} className="flex flex-col items-center gap-1">
                                                 <Avatar user={m.user} size={40} dot={m.user?.is_online ? 'online' : null} />
-                                                <span className="w-full truncate text-center text-[11px] text-white/55">{m.nickname ?? m.user?.first_name}</span>
+                                                <span className="w-full truncate text-center text-[11px] text-white/70">{m.nickname ?? m.user?.first_name}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -323,9 +323,9 @@ export function ClanPage({ slug }: { slug: string }) {
                                     ) : (
                                         d.events.slice(0, 3).map((e) => (
                                             <div key={e.id} className="flex items-center gap-3 py-1.5 text-sm">
-                                                <span className="w-24 shrink-0 text-white/50">{when(e.starts_at)}</span>
+                                                <span className="w-24 shrink-0 text-white/65">{when(e.starts_at)}</span>
                                                 <span className="min-w-0 flex-1 truncate">{e.title}</span>
-                                                <span className="text-xs text-neon-cyan">{e.going_count} іде</span>
+                                                <span className="text-xs text-gc-accent">{e.going_count} іде</span>
                                             </div>
                                         ))
                                     )}
@@ -339,7 +339,7 @@ export function ClanPage({ slug }: { slug: string }) {
                                         d.news.slice(0, 2).map((n) => (
                                             <div key={n.id} className="mb-2 last:mb-0">
                                                 <p className="text-sm font-semibold">{n.title}</p>
-                                                <p className="line-clamp-2 text-sm text-white/60">{n.body}</p>
+                                                <p className="line-clamp-2 text-sm text-white/70">{n.body}</p>
                                             </div>
                                         ))
                                     )}
@@ -348,7 +348,7 @@ export function ClanPage({ slug }: { slug: string }) {
                         </Masonry>
                         {/* Можливості клану — плитки з переходом у вкладки (замість порожнечі знизу). */}
                         <div>
-                            <h3 className="mb-2 px-1 text-xs font-semibold tracking-wide text-white/45 uppercase">Можливості клану</h3>
+                            <h3 className="mb-2 px-1 text-[13px] font-semibold text-white/65">Можливості клану</h3>
                             <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
                                 {Object.entries(d.features).map(([k, f]) => {
                                     const on = has(k);
@@ -359,21 +359,21 @@ export function ClanPage({ slug }: { slug: string }) {
                                             type="button"
                                             disabled={!on || (!target && k !== 'chat')}
                                             onClick={() => (k === 'chat' && c.conversation_id ? nav.go(`/messages/${c.conversation_id}`) : target && setTab(target))}
-                                            className={`group rounded-2xl p-4 text-left ring-1 transition ${on ? 'bg-gradient-to-br from-white/[0.05] to-white/[0.02] ring-white/[0.08] hover:ring-neon-cyan/40' : 'bg-white/[0.015] opacity-50 ring-white/[0.04]'}`}
+                                            className={`group rounded-2xl p-4 text-left ring-1 transition ${on ? 'bg-gradient-to-br from-white/[0.05] to-white/[0.02] ring-white/[0.08] hover:ring-gc-accent/40' : 'bg-white/[0.03] opacity-70 ring-white/[0.06]'}`}
                                         >
                                             <span className="flex items-center gap-2 text-sm font-semibold">
-                                                <span className={`h-2 w-2 rounded-full ${on ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-white/25'}`} />
+                                                <span className={`h-2 w-2 rounded-full ${on ? 'bg-emerald-400' : 'bg-white/25'}`} />
                                                 {f.label}
                                             </span>
-                                            <span className="mt-1 block text-xs text-white/50">{f.text}</span>
-                                            {!on && can['settings.manage'] && <span className="mt-2 block text-[11px] text-white/40">Вимкнено — увімкніть у налаштуваннях</span>}
+                                            <span className="mt-1 block text-xs text-white/65">{f.text}</span>
+                                            {!on && can['settings.manage'] && <span className="mt-2 block text-[11px] text-white/65">Вимкнено — увімкніть у налаштуваннях</span>}
                                         </button>
                                     );
                                 })}
                             </div>
                         </div>
                     </div>
-                )    </div>
+                    </div>
                 )}
             </div>
             {joining && (
@@ -431,7 +431,7 @@ function ClanNews({ d, base, reload, can }: Sub) {
                         <TextArea value={f.body} rows={4} maxLength={5000} placeholder="Текст" onChange={(e) => setF({ ...f, body: e.target.value })} />
                         <div className="flex items-center gap-3">
                             <label className="flex items-center gap-2 text-sm">
-                                <input type="checkbox" className="accent-[#22d3ee]" checked={f.is_pinned} onChange={(e) => setF({ ...f, is_pinned: e.target.checked })} /> Закріпити
+                                <input type="checkbox" className="accent-gc-accent" checked={f.is_pinned} onChange={(e) => setF({ ...f, is_pinned: e.target.checked })} /> Закріпити
                             </label>
                             <div className="flex-1" />
                             <Button tone="primary" disabled={busy || !f.title || !f.body} onClick={() => void run('POST', `${base}/news`, f, 'Опубліковано.', async () => (setF({ title: '', body: '', is_pinned: false }), await reload()))}>
@@ -441,7 +441,7 @@ function ClanNews({ d, base, reload, can }: Sub) {
                     </div>
                 </Card>
             )}
-            {d.news.length === 0 && <p className="py-8 text-center text-sm text-white/45">Новин поки немає.</p>}
+            {d.news.length === 0 && <p className="py-8 text-center text-sm text-white/65">Новин поки немає.</p>}
             {d.news.map((n) => (
                 <Card
                     key={n.id}
@@ -455,7 +455,7 @@ function ClanNews({ d, base, reload, can }: Sub) {
                     }
                 >
                     <p className="text-sm whitespace-pre-wrap text-white/80">{n.body}</p>
-                    <p className="mt-2 text-xs text-white/40">
+                    <p className="mt-2 text-xs text-white/65">
                         {n.user?.name} · {when(n.created_at)}
                     </p>
                 </Card>
@@ -475,7 +475,7 @@ function ClanEvents({ d, base, reload, can }: Sub) {
                         <Input value={f.title} maxLength={120} placeholder="Назва (рейд, турнір…)" onChange={(e) => setF({ ...f, title: e.target.value })} />
                         <Input type="datetime-local" value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} />
                         <label className="flex items-center gap-1.5 text-sm">
-                            <input type="checkbox" className="accent-[#22d3ee]" checked={f.weekly} onChange={(e) => setF({ ...f, weekly: e.target.checked })} /> Щотижня
+                            <input type="checkbox" className="accent-gc-accent" checked={f.weekly} onChange={(e) => setF({ ...f, weekly: e.target.checked })} /> Щотижня
                         </label>
                         <Button tone="primary" disabled={busy || !f.title || !f.starts_at} onClick={() => void run('POST', `${base}/events`, { ...f, starts_at: new Date(f.starts_at).toISOString(), description: f.description || null }, 'Захід створено.', reload)}>
                             Створити
@@ -484,13 +484,13 @@ function ClanEvents({ d, base, reload, can }: Sub) {
                     <TextArea className="mt-2" value={f.description} maxLength={1000} placeholder="Опис (необовʼязково)" onChange={(e) => setF({ ...f, description: e.target.value })} />
                 </Card>
             )}
-            {d.events.length === 0 && <p className="py-8 text-center text-sm text-white/45">Заходів не заплановано.</p>}
+            {d.events.length === 0 && <p className="py-8 text-center text-sm text-white/65">Заходів не заплановано.</p>}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3">
                 {d.events.map((e) => (
                     <Card key={e.id}>
                         {e.cover_url && <img src={e.cover_url} alt="" className="mb-3 h-32 w-full rounded-xl object-cover" />}
                         <p className="font-semibold">{e.title}</p>
-                        <p className="text-sm text-white/55">
+                        <p className="text-sm text-white/70">
                             {when(e.starts_at)}
                             {e.repeat ? ' · щотижня' : ''} · іде {e.going_count}
                         </p>
@@ -526,9 +526,9 @@ function ClanMembers({ d, base, reload, can }: Sub) {
                             <Avatar user={a.user} size={34} />
                             <div className="min-w-0 flex-1 text-sm">
                                 <b>{a.nickname ?? a.user?.name}</b>
-                                {a.note && <p className="text-white/60">{a.note}</p>}
+                                {a.note && <p className="text-white/70">{a.note}</p>}
                                 {a.answers?.map((x, i) => (
-                                    <p key={i} className="text-xs text-white/50">
+                                    <p key={i} className="text-xs text-white/65">
                                         <b className="text-white/70">{d.clan.questions[i]}</b> {x}
                                     </p>
                                 ))}
@@ -552,13 +552,13 @@ function ClanMembers({ d, base, reload, can }: Sub) {
                         <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium">
                                 {m.nickname ?? m.user?.name} {m.is_owner && <span className="text-amber-300">★</span>}
-                                {m.away && <span className="ml-1 text-xs text-white/35">давно не заходив</span>}
+                                {m.away && <span className="ml-1 text-xs text-white/65">давно не заходив</span>}
                             </span>
-                            <span className="text-xs text-white/45">
+                            <span className="text-xs text-white/65">
                                 {m.rank} · {m.rank_title}
                             </span>
                         </span>
-                        <span className="w-32 text-right text-white/55">{money(m.contributed, d.clan.currency)}</span>
+                        <span className="w-32 text-right text-white/70">{money(m.contributed, d.clan.currency)}</span>
                         {can['members.manage'] && !m.is_owner && m.id !== d.me?.id && (
                             <>
                                 <Select value={m.rank} onChange={(e) => act(m, 'rank', { rank: Number(e.target.value) }, 'Ранг змінено.')} className="!h-8 !w-40 !py-0 text-[13px]">
@@ -610,14 +610,14 @@ function ClanShifts({ d, base, reload, can }: Sub) {
                     </div>
                 </Card>
             )}
-            {d.shifts.length === 0 && <p className="py-8 text-center text-sm text-white/45">Змін на найближчі два тижні немає.</p>}
+            {d.shifts.length === 0 && <p className="py-8 text-center text-sm text-white/65">Змін на найближчі два тижні немає.</p>}
             {d.shifts.map((s) => (
                 <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-white/[0.035] px-4 py-3 text-sm ring-1 ring-white/[0.07]">
-                    <span className="w-40 text-white/60">
+                    <span className="w-40 text-white/70">
                         {when(s.starts_at)} — {new Date(s.ends_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}
                     </span>
                     <span className="flex-1 font-medium">{s.title}</span>
-                    <span className="text-white/60">{s.user?.name ?? 'вільна'}</span>
+                    <span className="text-white/70">{s.user?.name ?? 'вільна'}</span>
                     {!s.user && (
                         <Button small tone="ok" onClick={() => void run('POST', `${base}/shifts/${s.id}`, { action: 'claim' }, 'Зміна ваша.', reload)}>
                             Взяти
@@ -673,16 +673,16 @@ function ClanTreasury({ d, base, reload, can }: Sub) {
                 )}
             </Masonry>
             <Card title="Рух скарбниці">
-                {d.contributions.length === 0 && <p className="text-sm text-white/45">Поки порожньо.</p>}
+                {d.contributions.length === 0 && <p className="text-sm text-white/65">Поки порожньо.</p>}
                 {d.contributions.map((x) => (
                     <div key={x.id} className="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
-                        <span className="w-28 text-white/40">{when(x.created_at)}</span>
+                        <span className="w-28 text-white/65">{when(x.created_at)}</span>
                         <span className="flex-1">
                             {x.user?.name}
                             {x.comment ? ` · ${x.comment}` : ''}
                         </span>
                         <span className={x.amount >= 0 ? 'text-emerald-300' : 'text-rose-300'}>{money(x.amount, cur)}</span>
-                        <span className="w-24 text-right text-xs text-white/45">{x.status === 'pending' ? 'чекає' : x.status === 'approved' ? 'зараховано' : x.status}</span>
+                        <span className="w-24 text-right text-xs text-white/65">{x.status === 'pending' ? 'чекає' : x.status === 'approved' ? 'зараховано' : x.status}</span>
                         {can['treasury.manage'] && x.status === 'pending' && (
                             <>
                                 <Button small tone="ok" onClick={() => void run('POST', `${base}/contributions/${x.id}`, { approve: true }, 'Зараховано.', reload)}>
@@ -727,7 +727,7 @@ function ClanSettings({ d, base, reload }: { d: Clan; base: string; reload: () =
                             </Select>
                         </Field>
                         <label className="flex items-center gap-2 text-sm">
-                            <input type="checkbox" className="accent-[#22d3ee]" checked={s.is_recruiting} onChange={(e) => setS({ ...s, is_recruiting: e.target.checked })} /> Відкритий набір
+                            <input type="checkbox" className="accent-gc-accent" checked={s.is_recruiting} onChange={(e) => setS({ ...s, is_recruiting: e.target.checked })} /> Відкритий набір
                         </label>
                         <Field label="Валюта скарбниці">
                             <Input value={s.currency} maxLength={24} onChange={(e) => setS({ ...s, currency: e.target.value })} />
@@ -742,10 +742,10 @@ function ClanSettings({ d, base, reload }: { d: Clan; base: string; reload: () =
                 <Card title="Функції">
                     {Object.entries(d.features).map(([k, v]) => (
                         <label key={k} className="flex items-start gap-2 py-1 text-sm">
-                            <input type="checkbox" className="mt-1 accent-[#22d3ee]" checked={features.includes(k)} onChange={(e) => setFeatures((f) => (e.target.checked ? [...f, k] : f.filter((x) => x !== k)))} />
+                            <input type="checkbox" className="mt-1 accent-gc-accent" checked={features.includes(k)} onChange={(e) => setFeatures((f) => (e.target.checked ? [...f, k] : f.filter((x) => x !== k)))} />
                             <span>
                                 {v.label}
-                                <span className="block text-xs text-white/45">{v.text}</span>
+                                <span className="block text-xs text-white/65">{v.text}</span>
                             </span>
                         </label>
                     ))}
@@ -753,7 +753,7 @@ function ClanSettings({ d, base, reload }: { d: Clan; base: string; reload: () =
                 <Card title="Ранги">
                     {[1, 2, 3, 4, 5].map((r) => (
                         <div key={r} className="mb-1.5 flex items-center gap-2 text-sm">
-                            <span className="w-5 text-white/45">{r}</span>
+                            <span className="w-5 text-white/65">{r}</span>
                             <Input value={titles[r] ?? ''} maxLength={24} onChange={(e) => setTitles({ ...titles, [r]: e.target.value })} />
                         </div>
                     ))}
@@ -764,8 +764,8 @@ function ClanSettings({ d, base, reload }: { d: Clan; base: string; reload: () =
                             <div key={k} className="flex items-center gap-2 py-1 text-sm">
                                 <span className="flex-1 text-white/75">{label}</span>
                                 {[1, 2, 3, 4].map((r) => (
-                                    <label key={r} className="flex items-center gap-0.5 text-xs text-white/45">
-                                        <input type="checkbox" className="accent-[#22d3ee]" checked={(matrix[k] ?? []).includes(r)} onChange={(e) => setMatrix((m) => ({ ...m, [k]: e.target.checked ? [...(m[k] ?? []), r] : (m[k] ?? []).filter((x) => x !== r) }))} />
+                                    <label key={r} className="flex items-center gap-0.5 text-xs text-white/65">
+                                        <input type="checkbox" className="accent-gc-accent" checked={(matrix[k] ?? []).includes(r)} onChange={(e) => setMatrix((m) => ({ ...m, [k]: e.target.checked ? [...(m[k] ?? []), r] : (m[k] ?? []).filter((x) => x !== r) }))} />
                                         {r}
                                     </label>
                                 ))}
@@ -796,7 +796,7 @@ function ClanSettings({ d, base, reload }: { d: Clan; base: string; reload: () =
 /** Порожній стан з підказкою й дією (замість порожнього місця). */
 function Hint({ text, action, onAction }: { text: string; action?: string; onAction?: () => void }) {
     return (
-        <div className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-3 text-sm text-white/50">
+        <div className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-3 text-sm text-white/65">
             <span className="flex-1">{text}</span>
             {action && (
                 <Button small tone="primary" onClick={onAction}>

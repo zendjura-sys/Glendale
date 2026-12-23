@@ -87,10 +87,10 @@ export function VoiceModule({ header, owner }: { header?: ReactNode; /** Лиш�
     };
 
     return (
-        <NotchedCard title="Голосові кімнати" subtitle="Сім’ї, клани й спільноти" glow="cyan" header={header} badge={<NotchBadge tone={live ? 'cyan' : 'muted'}>{live}</NotchBadge>} badgeWidth={44}>
+        <NotchedCard title="Голосові кімнати" subtitle="Сім’ї, клани й спільноти" header={header} badge={<NotchBadge tone={live ? 'cyan' : 'muted'}>{live}</NotchBadge>} badgeWidth={44}>
             {call && (
-                <div className="mb-3 flex items-center gap-2 rounded-xl bg-neon-cyan/10 px-3 py-2 ring-1 ring-neon-cyan/40">
-                    <PhoneCall size={15} className="text-neon-cyan" />
+                <div className="mb-3 flex items-center gap-2 rounded-xl bg-gc-accent/10 px-3 py-2 ring-1 ring-gc-accent/40">
+                    <PhoneCall size={15} className="text-gc-accent" />
                     <span className="min-w-0 flex-1 truncate text-sm">
                         {call.room.name} · {call.room.owner.title}
                     </span>
@@ -99,22 +99,22 @@ export function VoiceModule({ header, owner }: { header?: ReactNode; /** Лиш�
                 </div>
             )}
             {groups === null && (error ? <Empty>{error}</Empty> : <Skeleton id="widget.voice" like="rooms" />)}
-            {groups && groups.length > 0 && groups.every((g) => !g.enabled) && <p className="mb-2 rounded-lg bg-white/[0.04] px-3 py-2 text-xs text-white/50">Голос на сервері ще не налаштовано — кімнати видно, зайти поки не можна.</p>}
+            {groups && groups.length > 0 && groups.every((g) => !g.enabled) && <p className="mb-2 rounded-lg bg-white/[0.04] px-3 py-2 text-xs text-white/65">Голос на сервері ще не налаштовано — кімнати видно, зайти поки не можна.</p>}
             {groups?.length === 0 && <Empty>Голосові кімнати є в сім’ях, кланах і спільнотах. Вступіть у групу — і заходьте поговорити.</Empty>}
             <div className="space-y-3">
                 {groups?.map((g) => (
                     <section key={`${g.type}:${g.id}`}>
-                        <h3 className="mb-1 truncate px-1 text-[11px] font-semibold tracking-wide text-white/45 uppercase">{g.title}</h3>
+                        <h3 className="mb-1 truncate px-1 text-[13px] font-semibold text-white/70">{g.title}</h3>
                         <ul className="space-y-1">
                             {g.rooms.map((r) => {
                                 const here = call?.room.id === r.id;
                                 return (
-                                    <li key={r.id} className={`rounded-xl px-2 py-1.5 ${here ? 'bg-white/[0.06] ring-1 ring-neon-cyan/30' : 'hover:bg-white/[0.04]'}`}>
+                                    <li key={r.id} className={`rounded-xl px-2 py-1.5 ${here ? 'bg-white/[0.06] ring-1 ring-gc-accent/30' : 'hover:bg-white/[0.04]'}`}>
                                         <button type="button" disabled={r.locked || !g.enabled} onClick={() => join(g, r)} className="no-drag flex w-full items-center gap-2 text-left disabled:opacity-50">
-                                            {r.stage ? <Radio size={14} className="text-neon-violet" /> : <Mic size={14} className="text-white/50" />}
+                                            {r.stage ? <Radio size={14} className="text-gc-accent" /> : <Mic size={14} className="text-white/65" />}
                                             <span className="min-w-0 flex-1 truncate text-sm">{r.name}</span>
-                                            {r.locked && <Lock size={12} className="text-white/40" />}
-                                            {r.count > 0 && <span className="text-xs text-neon-cyan">{r.count}</span>}
+                                            {r.locked && <Lock size={12} className="text-white/65" />}
+                                            {r.count > 0 && <span className="text-xs text-gc-accent">{r.count}</span>}
                                         </button>
                                         {r.participants.length > 0 && (
                                             <div className="mt-1 flex flex-wrap gap-1 pl-6">

@@ -23,7 +23,7 @@ export type Extras = {
 };
 
 const base = (id: number): string => `/api/v1/site/livecast/${id}`;
-const field = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-neon-cyan/50';
+const field = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-gc-accent/50';
 
 export function GoalBars({ goals }: { goals: Goal[] }): React.JSX.Element | null {
     if (!goals.length) return null;
@@ -33,13 +33,13 @@ export function GoalBars({ goals }: { goals: Goal[] }): React.JSX.Element | null
                 <div key={g.kind} className="rounded-xl bg-white/[0.04] px-3 py-2 ring-1 ring-white/10">
                     <div className="flex justify-between text-xs font-semibold">
                         <span className="text-white/80">{g.label}</span>
-                        <span className={g.done ? 'text-emerald-300' : 'text-white/60'}>
+                        <span className={g.done ? 'text-emerald-300' : 'text-white/70'}>
                             {g.value} / {g.target}
                         </span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
                         <div
-                            className={`h-full rounded-full ${g.done ? 'bg-emerald-400' : 'bg-neon-cyan'}`}
+                            className={`h-full rounded-full ${g.done ? 'bg-emerald-400' : 'bg-gc-action'}`}
                             style={{ width: `${Math.min(100, Math.round((g.value / Math.max(1, g.target)) * 100))}%` }}
                         />
                     </div>
@@ -58,9 +58,9 @@ export function PollBox({ id, poll, host, onState }: { id: number; poll: Poll; h
     return (
         <div className="space-y-1.5 rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
             <p className="flex items-center gap-2 text-sm font-semibold">
-                <Vote size={14} className="text-neon-cyan" />
+                <Vote size={14} className="text-gc-accent" />
                 <span className="flex-1 truncate">{poll.question}</span>
-                <span className="text-xs text-white/45">{poll.open ? `${poll.total} голосів` : 'Завершено'}</span>
+                <span className="text-xs text-white/65">{poll.open ? `${poll.total} голосів` : 'Завершено'}</span>
             </p>
             {poll.options.map((o, i) => {
                 const pct = poll.total ? Math.round((o.votes / poll.total) * 100) : 0;
@@ -70,13 +70,13 @@ export function PollBox({ id, poll, host, onState }: { id: number; poll: Poll; h
                         type="button"
                         disabled={!poll.open || poll.mine !== null || host}
                         onClick={() => call('POST', '/poll/vote', { option: i })}
-                        className={`relative h-8 w-full overflow-hidden rounded-lg bg-white/[0.05] px-2 text-left text-sm enabled:hover:bg-white/10 ${poll.mine === i ? 'ring-1 ring-neon-cyan' : ''}`}
+                        className={`relative h-8 w-full overflow-hidden rounded-lg bg-white/[0.05] px-2 text-left text-sm enabled:hover:bg-white/10 ${poll.mine === i ? 'ring-1 ring-gc-accent' : ''}`}
                     >
-                        <span className="absolute inset-y-0 left-0 bg-neon-cyan/20" style={{ width: `${pct}%` }} />
+                        <span className="absolute inset-y-0 left-0 bg-gc-accent/20" style={{ width: `${pct}%` }} />
                         <span className="relative flex items-center gap-1.5">
                             {!poll.open && poll.winner === o.label && <Trophy size={12} className="text-emerald-300" />}
                             <span className="flex-1 truncate">{o.label}</span>
-                            <span className="text-white/60">{pct}%</span>
+                            <span className="text-white/70">{pct}%</span>
                         </span>
                     </button>
                 );
@@ -106,8 +106,8 @@ export function ViewerExtras({ id, state, onState }: { id: number; state: Extras
             {live && state.poll && <PollBox id={id} poll={state.poll} host={false} onState={onState} />}
             {live && state.features?.guests && state.guests && (
                 <div className="flex items-center gap-2 text-sm">
-                    <Mic size={14} className="text-neon-cyan" />
-                    {state.guests.on_air.length > 0 && <span className="text-white/60">В ефірі: {state.guests.on_air.map((g) => g.user.name).join(', ')}</span>}
+                    <Mic size={14} className="text-gc-accent" />
+                    {state.guests.on_air.length > 0 && <span className="text-white/70">В ефірі: {state.guests.on_air.map((g) => g.user.name).join(', ')}</span>}
                     <span className="ml-auto" />
                     {mine === 'on_air' ? (
                         <Button small tone="ghost" onClick={() => guest('DELETE')}>
@@ -128,7 +128,7 @@ export function ViewerExtras({ id, state, onState }: { id: number; state: Extras
                 <button
                     type="button"
                     onClick={() => nav.go(`/livecast/${state.raid?.id}`)}
-                    className="flex w-full items-center gap-2 rounded-xl bg-neon-violet/15 p-3 text-left text-sm ring-1 ring-neon-violet/40"
+                    className="flex w-full items-center gap-2 rounded-xl bg-gc-accent/15 p-3 text-left text-sm ring-1 ring-gc-accent/40"
                 >
                     <Rocket size={16} /> Рейд! Ефір продовжується у {state.raid.host?.name ?? state.raid.title} — перейти
                 </button>
@@ -171,8 +171,8 @@ export function HostExtras({ id, onRaid }: { id: number; onRaid: (target: number
     const rows = goals ?? (state.goals ?? []).map((g) => ({ kind: g.kind, target: g.target }));
 
     return (
-        <div className="space-y-2 overflow-y-auto rounded-2xl bg-obsidian p-3 text-sm ring-1 ring-white/10">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-white/50 uppercase">
+        <div className="space-y-2 overflow-y-auto rounded-2xl bg-gc-glass p-3 text-sm ring-1 ring-white/10">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-white/65">
                 <Target size={12} /> Цілі ефіру
                 <button
                     type="button"
@@ -181,7 +181,7 @@ export function HostExtras({ id, onRaid }: { id: number; onRaid: (target: number
                         void navigator.clipboard.writeText(widget);
                         toast('Посилання на віджет скопійовано');
                     }}
-                    className="ml-auto flex items-center gap-1 normal-case text-neon-cyan"
+                    className="ml-auto flex items-center gap-1 normal-case text-gc-accent"
                 >
                     <Copy size={12} /> Віджет
                 </button>
@@ -203,7 +203,7 @@ export function HostExtras({ id, onRaid }: { id: number; onRaid: (target: number
                         value={r.target}
                         onChange={(e) => setGoals(rows.map((x, j) => (j === i ? { ...x, target: Number(e.target.value) } : x)))}
                     />
-                    <button type="button" aria-label="Прибрати" onClick={() => setGoals(rows.filter((_, j) => j !== i))} className="text-white/50 hover:text-white">
+                    <button type="button" aria-label="Прибрати" onClick={() => setGoals(rows.filter((_, j) => j !== i))} className="text-white/65 hover:text-white">
                         <X size={14} />
                     </button>
                 </div>
@@ -223,7 +223,7 @@ export function HostExtras({ id, onRaid }: { id: number; onRaid: (target: number
 
             {state.features?.poll && (
                 <>
-                    <div className="flex items-center gap-2 pt-1 text-xs font-semibold tracking-wide text-white/50 uppercase">
+                    <div className="flex items-center gap-2 pt-1 text-[13px] font-semibold text-white/65">
                         <Vote size={12} /> «Ставка ефіру»
                     </div>
                     {state.poll ? (
@@ -257,19 +257,19 @@ export function HostExtras({ id, onRaid }: { id: number; onRaid: (target: number
 
             {state.features?.guests && state.guests && (
                 <>
-                    <div className="flex items-center gap-2 pt-1 text-xs font-semibold tracking-wide text-white/50 uppercase">
+                    <div className="flex items-center gap-2 pt-1 text-[13px] font-semibold text-white/65">
                         <Mic size={12} /> Гості в ефірі
                     </div>
                     {state.guests.on_air.map((g) => (
                         <div key={g.user.id} className="flex items-center gap-2">
                             <Avatar user={g.user} size={22} />
                             <span className="flex-1 truncate text-emerald-200">{g.user.name}</span>
-                            <button type="button" aria-label="Прибрати з ефіру" onClick={() => void call('DELETE', `/guests/${g.user.id}`)} className="text-white/50 hover:text-white">
+                            <button type="button" aria-label="Прибрати з ефіру" onClick={() => void call('DELETE', `/guests/${g.user.id}`)} className="text-white/65 hover:text-white">
                                 <X size={14} />
                             </button>
                         </div>
                     ))}
-                    {state.guests.queue.length === 0 && <p className="text-xs text-white/40">Поки ніхто не проситься в ефір.</p>}
+                    {state.guests.queue.length === 0 && <p className="text-xs text-white/65">Поки ніхто не проситься в ефір.</p>}
                     {state.guests.queue.map((g) => (
                         <div key={g.user.id} className="flex items-center gap-2">
                             <Avatar user={g.user} size={22} />
@@ -286,7 +286,7 @@ export function HostExtras({ id, onRaid }: { id: number; onRaid: (target: number
 
             {state.features?.raid && (
                 <>
-                    <div className="flex items-center gap-2 pt-1 text-xs font-semibold tracking-wide text-white/50 uppercase">
+                    <div className="flex items-center gap-2 pt-1 text-[13px] font-semibold text-white/65">
                         <Rocket size={12} /> Рейд
                     </div>
                     {targets === null ? (
@@ -303,7 +303,7 @@ export function HostExtras({ id, onRaid }: { id: number; onRaid: (target: number
                             Обрати, кого рейдити
                         </Button>
                     ) : targets.length === 0 ? (
-                        <p className="text-xs text-white/40">Зараз більше ніхто не в ефірі.</p>
+                        <p className="text-xs text-white/65">Зараз більше ніхто не в ефірі.</p>
                     ) : (
                         targets.map((t) => (
                             <div key={t.id} className="flex items-center gap-2">
@@ -356,10 +356,10 @@ export function StreamSummary({ id, onClose }: { id: number; onClose: () => void
         ['нових підписників', s.subscribers],
     ];
     return (
-        <div className="space-y-3 rounded-2xl bg-obsidian p-4 ring-1 ring-white/10">
+        <div className="space-y-3 rounded-2xl bg-gc-glass p-4 ring-1 ring-white/10">
             <div className="flex items-center">
                 <p className="flex-1 font-semibold">Підсумок ефіру</p>
-                <button type="button" aria-label="Закрити" onClick={onClose} className="text-white/50 hover:text-white">
+                <button type="button" aria-label="Закрити" onClick={onClose} className="text-white/65 hover:text-white">
                     <X size={16} />
                 </button>
             </div>
@@ -367,7 +367,7 @@ export function StreamSummary({ id, onClose }: { id: number; onClose: () => void
                 {stats.map(([label, n]) => (
                     <div key={label} className="rounded-xl bg-white/[0.04] px-3 py-2">
                         <p className="text-lg font-bold">{n}</p>
-                        <p className="text-xs text-white/50">{label}</p>
+                        <p className="text-xs text-white/65">{label}</p>
                     </div>
                 ))}
             </div>
@@ -416,10 +416,10 @@ export function ScheduleCard(): React.JSX.Element {
                     <div key={s.id} className="flex items-center gap-2">
                         <Avatar user={s.host} size={24} />
                         <span className="min-w-0 flex-1 truncate">
-                            {s.title} <span className="text-white/45">· {when(s.starts_at)}</span>
+                            {s.title} <span className="text-white/65">· {when(s.starts_at)}</span>
                         </span>
                         {mineIds.has(s.id) && (
-                            <button type="button" aria-label="Скасувати" onClick={() => call('DELETE', `/${s.id}`)} className="text-white/50 hover:text-white">
+                            <button type="button" aria-label="Скасувати" onClick={() => call('DELETE', `/${s.id}`)} className="text-white/65 hover:text-white">
                                 <Trash2 size={14} />
                             </button>
                         )}
@@ -440,7 +440,7 @@ export function ScheduleCard(): React.JSX.Element {
                     <Button small tone="primary" type="submit">
                         <CalendarClock size={14} /> Запланувати
                     </Button>
-                    <p className="text-xs text-white/40">За годину до старту — анонс у стрічці, друзям — сповіщення.</p>
+                    <p className="text-xs text-white/65">За годину до старту — анонс у стрічці, друзям — сповіщення.</p>
                 </form>
             </div>
         </Card>

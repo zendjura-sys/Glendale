@@ -48,6 +48,16 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
     const [p, setP] = useState(post);
     const [comments, setComments] = useState<Comment[] | null>(null);
     const [reply, setReply] = useState('');
+    const save = async (): Promise<void> => {
+        const before = !!p.saved;
+        setP((x) => ({ ...x, saved: !before }));
+        try {
+            await api('POST', '/api/v1/site/saved', { kind: 'post', id: p.id });
+        } catch (e) {
+            setP((x) => ({ ...x, saved: before }));
+            toast((e as Error).message, 'error');
+        }
+    };
     const [zoom, setZoom] = useState<string | null>(null);
     const [spoiler, setSpoiler] = useState(!!post.spoiler);
     const like = async (): Promise<void> => {
@@ -91,7 +101,7 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                     <Avatar user={p.author} size={40} dot={p.author.is_online ? 'online' : null} />
                     <span className="min-w-0">
                         <span className="block truncate font-semibold hover:underline">{p.author.name}</span>
-                        <span className="block truncate text-xs text-white/45">
+                        <span className="block truncate text-xs text-white/65">
                             {when(p.created_at)}
                             {p.family ? ` · [${p.family.tag}] ${p.family.name}` : ''}
                             {p.is_pinned ? ' · закріплено' : ''}
@@ -99,7 +109,7 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                     </span>
                 </button>
                 {p.author.id === me?.id && (
-                    <button type="button" onClick={() => void remove()} aria-label="Видалити" title="Видалити" className="grid h-9 w-9 place-items-center rounded-xl text-white/45 hover:bg-white/10 hover:text-rose-300">
+                    <button type="button" onClick={() => void remove()} aria-label="Видалити" title="Видалити" className="grid h-9 w-9 place-items-center rounded-xl text-white/65 hover:bg-white/10 hover:text-rose-300">
                         <Trash2 size={16} />
                     </button>
                 )}
@@ -123,8 +133,8 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                             const pct = p.poll!.total ? Math.round((o.votes / p.poll!.total) * 100) : 0;
                             const show = p.poll!.voted !== null;
                             return (
-                                <button key={o.id} type="button" disabled={show} onClick={() => void vote(o.id)} className={`relative block w-full overflow-hidden rounded-lg bg-white/[0.04] px-3 py-2 text-left text-sm ring-1 ${p.poll!.voted === o.id ? 'ring-neon-cyan/50' : 'ring-transparent hover:ring-white/15'}`}>
-                                    {show && <span className="absolute inset-y-0 left-0 bg-neon-cyan/15" style={{ width: `${pct}%` }} />}
+                                <button key={o.id} type="button" disabled={show} onClick={() => void vote(o.id)} className={`relative block w-full overflow-hidden rounded-lg bg-white/[0.04] px-3 py-2 text-left text-sm ring-1 ${p.poll!.voted === o.id ? 'ring-gc-accent/50' : 'ring-transparent hover:ring-white/15'}`}>
+                                    {show && <span className="absolute inset-y-0 left-0 bg-gc-accent/15" style={{ width: `${pct}%` }} />}
                                     <span className="relative flex">
                                         <span className="flex-1">{o.label}</span>
                                         {show && `${pct}%`}
@@ -132,7 +142,7 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                                 </button>
                             );
                         })}
-                        <p className="text-[11px] text-white/40">{p.poll.total} голосів</p>
+                        <p className="text-[11px] text-white/65">{p.poll.total} голосів</p>
                     </div>
                 )}
                 {p.link && (
@@ -140,28 +150,37 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                         {p.link.image && <img src={p.link.image} alt="" className="h-16 w-24 rounded-lg object-cover" />}
                         <span className="min-w-0">
                             <span className="block truncate text-sm font-semibold">{p.link.title ?? p.link.url}</span>
-                            {p.link.description && <span className="line-clamp-2 text-xs text-white/50">{p.link.description}</span>}
+                            {p.link.description && <span className="line-clamp-2 text-xs text-white/65">{p.link.description}</span>}
                         </span>
                     </div>
                 )}
             </div>
             <footer className="mt-3 flex items-center gap-1 text-sm">
-                <button type="button" onClick={() => void like()} className={`flex h-9 items-center gap-1.5 rounded-xl px-3 transition hover:bg-white/[0.07] ${p.liked ? 'text-rose-300' : 'text-white/60'}`}>
+                <button type="button" onClick={() => void like()} className={`flex h-9 items-center gap-1.5 rounded-xl px-3 transition hover:bg-white/[0.07] ${p.liked ? 'text-rose-300' : 'text-white/70'}`}>
                     <Heart size={17} fill={p.liked ? 'currentColor' : 'none'} /> {p.likes_count}
                 </button>
                 {p.comments_enabled !== false && (
-                    <button type="button" onClick={() => void loadComments()} className="flex h-9 items-center gap-1.5 rounded-xl px-3 text-white/60 transition hover:bg-white/[0.07]">
+                    <button type="button" onClick={() => void loadComments()} className="flex h-9 items-center gap-1.5 rounded-xl px-3 text-white/70 transition hover:bg-white/[0.07]">
                         <MessageCircle size={17} /> {p.comments_count}
                     </button>
                 )}
                 {me?.plugins?.listen_posts && p.body && (
-                    <button type="button" onClick={() => listen(p.body ?? '')} title="Слухати (ще раз — зупинити)" aria-label="Слухати" className="flex h-9 items-center rounded-xl px-3 text-white/60 transition hover:bg-white/[0.07]">
+                    <button type="button" onClick={() => listen(p.body ?? '')} title="Слухати (ще раз — зупинити)" aria-label="Слухати" className="flex h-9 items-center rounded-xl px-3 text-white/70 transition hover:bg-white/[0.07]">
                         <Volume2 size={17} />
                     </button>
                 )}
                 <div className="flex-1" />
-                {p.views_count ? <span className="text-xs text-white/35">{p.views_count} переглядів</span> : null}
-                {p.saved && <Bookmark size={15} className="text-neon-cyan" />}
+                {p.views_count ? <span className="text-xs text-white/65">{p.views_count} переглядів</span> : null}
+                <button
+                    type="button"
+                    onClick={() => void save()}
+                    aria-pressed={!!p.saved}
+                    aria-label={p.saved ? 'Прибрати зі збереженого' : 'Зберегти'}
+                    title={p.saved ? 'Прибрати зі збереженого' : 'Зберегти'}
+                    className={`grid h-9 w-9 place-items-center rounded-xl transition hover:bg-white/[0.07] ${p.saved ? 'text-gc-accent' : 'text-white/70'}`}
+                >
+                    <Bookmark size={17} fill={p.saved ? 'currentColor' : 'none'} />
+                </button>
             </footer>
             {comments && (
                 <div className="mt-2 space-y-2.5 border-t border-white/5 pt-3">
@@ -169,7 +188,7 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                         <div key={c.id} className="flex gap-2.5 text-sm">
                             <Avatar user={c.user} size={30} />
                             <div className="min-w-0 flex-1 rounded-xl bg-white/[0.04] px-3 py-2">
-                                <span className="font-semibold">{c.user.name}</span> <span className="text-xs text-white/35">{when(c.created_at)}</span>
+                                <span className="font-semibold">{c.user.name}</span> <span className="text-xs text-white/65">{when(c.created_at)}</span>
                                 <p className="break-words whitespace-pre-wrap text-white/80">{c.body}</p>
                             </div>
                         </div>
@@ -180,9 +199,9 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                             onChange={(e) => setReply(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && void comment()}
                             placeholder="Коментар…"
-                            className="h-10 min-w-0 flex-1 rounded-xl bg-white/[0.05] px-3 text-sm outline-none ring-1 ring-white/10 focus:ring-neon-cyan/50"
+                            className="h-10 min-w-0 flex-1 rounded-xl bg-white/[0.05] px-3 text-sm outline-none ring-1 ring-white/10 focus:ring-gc-accent/50"
                         />
-                        <button type="button" onClick={() => void comment()} aria-label="Надіслати" className="grid h-10 w-10 place-items-center rounded-xl bg-neon-violet/70 hover:bg-neon-violet">
+                        <button type="button" onClick={() => void comment()} aria-label="Надіслати" className="grid h-10 w-10 place-items-center rounded-xl bg-gc-action hover:brightness-110">
                             <Send size={16} />
                         </button>
                     </div>
@@ -283,8 +302,8 @@ export function Composer({ wall, community, asCommunity, onPosted, placeholder =
                         <option value="private">Лише я</option>
                     </Select>
                 )}
-                <label className="flex items-center gap-1.5 text-[13px] text-white/60">
-                    <input type="checkbox" className="accent-[#22d3ee]" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} /> Спойлер
+                <label className="flex items-center gap-1.5 text-[13px] text-white/70">
+                    <input type="checkbox" className="accent-gc-accent" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} /> Спойлер
                 </label>
                 <div className="flex-1" />
                 <Button tone="primary" disabled={busy || (!text.trim() && !files.length)} onClick={() => void post()}>

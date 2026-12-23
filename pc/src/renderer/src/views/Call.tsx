@@ -262,12 +262,12 @@ export function CallView() {
 
     const people = state?.participants ?? [];
     return (
-        <div className="flex h-full flex-col overflow-hidden rounded-[22px] bg-obsidian-solid/90 ring-1 ring-white/10 backdrop-blur-2xl">
+        <div className="flex h-full flex-col overflow-hidden rounded-[22px] pc-window">
             <header className="drag flex h-12 shrink-0 items-center gap-2 pr-1 pl-4">
                 <span className={`h-2 w-2 rounded-full ${status === 'live' ? 'bg-emerald-400' : status === 'connecting' ? 'bg-amber-300 motion-safe:animate-pulse' : 'bg-white/30'}`} />
                 <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{target?.name ?? 'Голосова кімната'}</div>
-                    <div className="truncate text-[11px] text-white/45">{target ? `${target.owner.title}${state?.stage ? ' · сцена' : ''}` : 'Оберіть кімнату в модулі «Голосові кімнати»'}</div>
+                    <div className="truncate text-[11px] text-white/65">{target ? `${target.owner.title}${state?.stage ? ' · сцена' : ''}` : 'Оберіть кімнату в модулі «Голосові кімнати»'}</div>
                 </div>
                 <IconButton label="Згорнути" onClick={() => void window.gamecon.window.minimize()}>
                     <Minus size={14} />
@@ -299,7 +299,7 @@ export function CallView() {
                         const talking = speaking.includes(p.id);
                         return (
                             <li key={p.id} className="flex flex-col items-center gap-1.5 rounded-xl bg-white/[0.03] px-1 py-2.5">
-                                <span className={`rounded-full p-0.5 transition ${talking ? 'shadow-[0_0_0_2px_#22d3ee,0_0_16px_rgba(34,211,238,0.6)]' : ''}`}>
+                                <span className={`rounded-full p-0.5 transition ${talking ? 'shadow-[0_0_0_2px_#7ea2ff,0_0_16px_rgba(34,211,238,0.6)]' : ''}`}>
                                     <Avatar user={p} size={44} />
                                 </span>
                                 <span className="flex max-w-full items-center gap-1 truncate text-xs">
@@ -406,7 +406,7 @@ function VideoTile({ tile, name, focused, onFocus }: { tile: Tile; name: string;
             <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-white/90">
                 {tile.screen && <MonitorUp size={11} />}
                 {name}
-                {tile.screen && <span className="ml-1 rounded bg-rose-500 px-1 text-[9px] font-bold">LIVE</span>}
+                {tile.screen && <span className="ml-1 rounded bg-rose-500 px-1 text-[11px] font-bold">LIVE</span>}
             </span>
             <Maximize2 size={14} className="absolute top-1.5 right-1.5 text-white/70 opacity-0 transition group-hover:opacity-100" />
         </button>

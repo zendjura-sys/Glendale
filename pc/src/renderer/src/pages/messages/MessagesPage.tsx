@@ -3,11 +3,14 @@ import { type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEff
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { CARD_KINDS, type CardKind, type ChatCard, ChatCardBlock, ChatCardPicker } from '@/components/ChatCards';
-import { DirectCall, IncomingCall, useConversationCall } from '@/components/DirectCall';
+import { IncomingCall, useConversationCall } from '@/components/ConversationCall';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { type ChatGame, ChatSearch, EmojiText, GameCard, GamePicker, SmartReplies, StreakFlame } from '@/components/ChatFun';
+import { lazyPage } from '@/lib/lazy-page';
+
+const DirectCall = lazyPage(() => import('@/components/DirectCall'), 'DirectCall');
 
 type Conversation = { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; members_count?: number; unread: number; is_muted: boolean; pinned?: boolean; last_message?: { body?: string | null; preview?: string | null; is_own?: boolean; created_at?: string } | null };
 type Attachment = { id: number; type: string; url: string | null; width: number | null; height: number | null; name: string | null; mime: string | null; size: number | null; duration: number | null };
@@ -78,7 +81,7 @@ export function MessagesPage({ initial, answer }: { initial?: number; answer?: n
                 <aside className="flex min-h-0 flex-col rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.07]">
                     <div className="flex gap-2 p-3">
                         <div className="relative flex-1">
-                            <Search size={15} className="absolute top-3 left-3 text-white/40" />
+                            <Search size={15} className="absolute top-3 left-3 text-white/65" />
                             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Пошук бесід" className="pl-9" />
                         </div>
                         <button type="button" onClick={() => setCreating(true)} aria-label="Новий чат" title="Новий чат" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 ring-white/10 hover:bg-white/10">
@@ -89,20 +92,20 @@ export function MessagesPage({ initial, answer }: { initial?: number; answer?: n
                         {list === null && <Loading id="messages.MessagesPage" like="chats" />}
                         {shown.map((c) => (
                             <li key={c.id}>
-                                <button type="button" onClick={() => setOpen(c.id)} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${open === c.id ? 'bg-white/10 ring-1 ring-neon-cyan/30' : 'hover:bg-white/[0.05]'}`}>
+                                <button type="button" onClick={() => setOpen(c.id)} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${open === c.id ? 'bg-white/10 ring-1 ring-gc-accent/30' : 'hover:bg-white/[0.05]'}`}>
                                     <Avatar user={{ name: c.title, avatar_url: c.avatar_url ?? c.peer?.avatar_url }} size={42} dot={c.peer?.is_online ? 'online' : null} />
                                     <span className="min-w-0 flex-1">
                                         <span className="flex items-center gap-1.5">
                                             <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{c.title}</span>
-                                            {c.is_muted && <BellOff size={12} className="text-white/35" />}
-                                            <span className="text-[11px] text-white/35">{c.last_message?.created_at ? when(c.last_message.created_at) : ''}</span>
+                                            {c.is_muted && <BellOff size={12} className="text-white/65" />}
+                                            <span className="text-[11px] text-white/65">{c.last_message?.created_at ? when(c.last_message.created_at) : ''}</span>
                                         </span>
                                         <span className="flex items-center gap-2">
-                                            <span data-private className="min-w-0 flex-1 truncate text-[13px] text-white/50">
+                                            <span data-private className="min-w-0 flex-1 truncate text-[13px] text-white/65">
                                                 {c.last_message?.is_own ? 'Ви: ' : ''}
                                                 {c.last_message?.preview ?? c.last_message?.body ?? ''}
                                             </span>
-                                            {c.unread > 0 && <span className="rounded-full bg-neon-violet px-1.5 text-[11px] font-bold">{c.unread}</span>}
+                                            {c.unread > 0 && <span className="rounded-full bg-gc-action px-1.5 text-[11px] font-bold">{c.unread}</span>}
                                         </span>
                                     </span>
                                 </button>
@@ -111,7 +114,7 @@ export function MessagesPage({ initial, answer }: { initial?: number; answer?: n
                     </ul>
                 </aside>
                 <section className="relative min-h-0 rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.07]">
-                    {open ? <Chat key={open} id={open} onChanged={load} answer={open === initial ? answer : undefined} /> : <div className="grid h-full place-items-center text-sm text-white/45">Оберіть бесіду ліворуч</div>}
+                    {open ? <Chat key={open} id={open} onChanged={load} answer={open === initial ? answer : undefined} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть бесіду ліворуч</div>}
                 </section>
             </div>
             {creating && (
@@ -287,7 +290,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                 <Avatar user={{ name: c.title, avatar_url: c.avatar_url ?? c.peer?.avatar_url }} size={40} dot={c.peer?.is_online ? 'online' : null} />
                 <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{c.title}</div>
-                    <div className="truncate text-xs text-white/45">{c.peer ? (c.peer.is_online ? 'у мережі' : 'не в мережі') : `${c.members_count} учасників`}</div>
+                    <div className="truncate text-xs text-white/65">{c.peer ? (c.peer.is_online ? 'у мережі' : 'не в мережі') : `${c.members_count} учасників`}</div>
                 </div>
                 {call && !inCall && !call.invited?.includes(me?.id ?? -1) ? (
                     <Button small tone="primary" onClick={() => setInCall({ mode: 'join', callId: call.id })}>
@@ -325,8 +328,8 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
             )}
             {inCall && <DirectCall conversationId={id} callId={inCall.callId} mode={inCall.mode} video={inCall.video} title={c.title} peer={c.peer} onEnd={() => (setInCall(null), void refreshCall(), void load())} />}
             {c.pins.length > 0 && (
-                <div className="flex items-center gap-2 border-b border-white/5 bg-neon-violet/[0.06] px-4 py-2 text-sm">
-                    <Pin size={14} className="text-neon-violet" />
+                <div className="flex items-center gap-2 border-b border-white/5 bg-gc-accent/[0.06] px-4 py-2 text-sm">
+                    <Pin size={14} className="text-gc-accent" />
                     <span className="truncate">{c.pins[c.pins.length - 1].body ?? c.pins[c.pins.length - 1].preview}</span>
                 </div>
             )}
@@ -346,22 +349,22 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                     </div>
                 )}
                 {grouped.map((m, i) => {
-                    if (m.type === 'system') return <p key={m.id} className="py-2 text-center text-xs text-white/40">{m.body ?? m.preview}</p>;
+                    if (m.type === 'system') return <p key={m.id} className="py-2 text-center text-xs text-white/65">{m.body ?? m.preview}</p>;
                     const mine = m.user?.id === me?.id;
                     const head = grouped[i - 1]?.user?.id !== m.user?.id;
                     return (
                         <div key={m.id} className={`group flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${head ? 'pt-2' : ''}`}>
                             <span className="w-8 shrink-0">{!mine && head && <Avatar user={m.user} size={32} />}</span>
                             <div className={`flex max-w-[68%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                                {!mine && head && c.type !== 'direct' && <span className="mb-0.5 px-1 text-xs text-neon-cyan">{m.user?.name}</span>}
-                                <div className={`rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${m.sticker ? 'bg-transparent p-0' : mine ? 'bg-gradient-to-br from-neon-blue/80 to-neon-violet/70' : 'bg-white/[0.08]'}`}>
+                                {!mine && head && c.type !== 'direct' && <span className="mb-0.5 px-1 text-xs text-gc-accent">{m.user?.name}</span>}
+                                <div className={`rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${m.sticker ? 'bg-transparent p-0' : mine ? 'bg-white/[0.07]' : 'bg-white/[0.08]'}`}>
                                     {m.reply_to && (
                                         <div className="mb-1.5 border-l-2 border-white/40 pl-2 text-xs text-white/70">
                                             <b>{m.reply_to.author}</b> {m.reply_to.deleted ? 'видалене повідомлення' : (m.reply_to.body ?? m.reply_to.preview)}
                                         </div>
                                     )}
                                     {m.sticker && <img src={m.sticker.url} alt={m.sticker.emoji ?? ''} className="h-32 w-32 object-contain" />}
-                                    {m.sticker?.group && <span className="block text-[10px] text-neon-cyan">{m.sticker.group.name}</span>}
+                                    {m.sticker?.group && <span className="block text-[11px] text-gc-accent">{m.sticker.group.name}</span>}
                                     {m.type === 'game' && m.game && <GameCard conversationId={id} messageId={m.id} game={m.game} me={me?.id ?? 0} />}
                                     {m.attachments.map((a) =>
                                         a.type === 'image' && a.url ? (
@@ -375,9 +378,9 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                                 <FileText size={18} />
                                                 <span className="min-w-0">
                                                     <span className="block truncate text-sm">{a.name}</span>
-                                                    <span className="text-[11px] text-white/50">{size(a.size)}</span>
+                                                    <span className="text-[11px] text-white/65">{size(a.size)}</span>
                                                 </span>
-                                                <Download size={15} className="text-white/60" />
+                                                <Download size={15} className="text-white/70" />
                                             </button>
                                         ) : null,
                                     )}
@@ -389,8 +392,8 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                             </p>
                                         </ScamGate>
                                     )}
-                                    {!m.body && !m.sticker && !m.card && m.attachments.length === 0 && <p className="text-white/60">{m.preview}</p>}
-                                    <span className="mt-0.5 block text-right text-[10px] text-white/45">
+                                    {!m.body && !m.sticker && !m.card && m.attachments.length === 0 && <p className="text-white/70">{m.preview}</p>}
+                                    <span className="mt-0.5 block text-right text-[11px] text-white/65">
                                         {m.edited_at ? 'змінено · ' : ''}
                                         {new Date(m.created_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}
                                     </span>
@@ -398,7 +401,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                 {m.reactions.length > 0 && (
                                     <div className="mt-1 flex gap-1">
                                         {m.reactions.map((r) => (
-                                            <button key={r.emoji} type="button" onClick={() => void react(m, r.emoji)} className={`rounded-full px-2 py-0.5 text-xs ring-1 ${r.user_ids.includes(me?.id ?? -1) ? 'bg-neon-cyan/15 ring-neon-cyan/50' : 'bg-white/[0.05] ring-white/10'}`}>
+                                            <button key={r.emoji} type="button" onClick={() => void react(m, r.emoji)} className={`rounded-full px-2 py-0.5 text-xs ring-1 ${r.user_ids.includes(me?.id ?? -1) ? 'bg-gc-accent/15 ring-gc-accent/50' : 'bg-white/[0.05] ring-white/10'}`}>
                                                 {r.emoji} {r.count}
                                             </button>
                                         ))}
@@ -436,9 +439,9 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                 <div className="border-t border-white/5 p-3">
                     {(reply || editing) && (
                         <div className="mb-2 flex items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2 text-sm">
-                            {editing ? <Pencil size={14} className="text-neon-cyan" /> : <CornerUpLeft size={14} className="text-neon-cyan" />}
+                            {editing ? <Pencil size={14} className="text-gc-accent" /> : <CornerUpLeft size={14} className="text-gc-accent" />}
                             <span className="min-w-0 flex-1 truncate text-white/70">{editing ? 'Редагування' : `Відповідь ${reply?.user?.name ?? ''}: ${reply?.body ?? reply?.preview ?? ''}`}</span>
-                            <button type="button" aria-label="Скасувати" onClick={() => (setReply(null), setEditing(null), editing && setText(''))} className="text-white/50 hover:text-white">
+                            <button type="button" aria-label="Скасувати" onClick={() => (setReply(null), setEditing(null), editing && setText(''))} className="text-white/65 hover:text-white">
                                 <X size={15} />
                             </button>
                         </div>
@@ -449,11 +452,11 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                 <span key={i} className="relative flex items-center gap-2 rounded-xl bg-white/[0.05] p-1.5 pr-7 text-xs">
                                     {f.type.startsWith('image/') ? <img src={URL.createObjectURL(f)} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <FileText size={18} />}
                                     <span className="max-w-32 truncate">{f.name}</span>
-                                    <button type="button" aria-label="Прибрати" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} className="absolute top-1 right-1 text-white/50 hover:text-white">
+                                    <button type="button" aria-label="Прибрати" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} className="absolute top-1 right-1 text-white/65 hover:text-white">
                                         <X size={13} />
                                     </button>
                                     {canEdit && f.type.startsWith('image/') && (
-                                        <button type="button" aria-label="Редагувати скріншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setShotEdit(i)} className="absolute right-1 bottom-1 text-white/50 hover:text-white">
+                                        <button type="button" aria-label="Редагувати скріншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setShotEdit(i)} className="absolute right-1 bottom-1 text-white/65 hover:text-white">
                                             <PenLine size={13} />
                                         </button>
                                     )}
@@ -477,7 +480,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                 .filter((p) => !p.locked)
                                 .map((p) => (
                                     <div key={p.id} className="mb-2">
-                                        <p className="mb-1 text-xs text-white/45">{p.name}</p>
+                                        <p className="mb-1 text-xs text-white/65">{p.name}</p>
                                         <div className="flex flex-wrap gap-1">
                                             {p.stickers.map((s) => (
                                                 <button key={s.id} type="button" onClick={() => (setShowStickers(false), void send({ sticker_id: s.id }))} className="rounded-lg p-1 hover:bg-white/10">
@@ -502,7 +505,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                             />
                         )}
                         {cardMenu && !cardKind && (
-                            <div className="absolute bottom-2 left-12 z-10 w-40 rounded-xl bg-[#171a22] p-1 shadow-xl ring-1 ring-white/10">
+                            <div className="absolute bottom-2 left-12 z-10 w-40 rounded-xl bg-gc-pop p-1 shadow-xl ring-1 ring-white/10">
                                 {cardKinds.map((k) => (
                                     <button
                                         key={k.kind}
@@ -541,15 +544,15 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                             }}
                             rows={Math.min(6, Math.max(1, text.split('\n').length))}
                             placeholder="Повідомлення… (Enter — надіслати, Shift+Enter — новий рядок)"
-                            className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl bg-white/[0.06] px-4 py-2.5 text-[14px] outline-none ring-1 ring-white/10 placeholder:text-white/30 focus:ring-neon-cyan/50"
+                            className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl bg-white/[0.06] px-4 py-2.5 text-[14px] outline-none ring-1 ring-white/10 placeholder:text-white/55 focus:ring-gc-accent/50"
                         />
-                        <button type="button" disabled={sending} onClick={() => void send()} aria-label="Надіслати" title="Надіслати" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-neon-cyan to-neon-violet text-obsidian-solid disabled:opacity-40">
+                        <button type="button" disabled={sending} onClick={() => void send()} aria-label="Надіслати" title="Надіслати" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gc-action text-white disabled:opacity-40">
                             {editing ? <Check size={19} /> : <SendHorizontal size={19} />}
                         </button>
                     </div>
                 </div>
             ) : (
-                <p className="border-t border-white/5 p-4 text-center text-sm text-white/45">У цій бесіді писати не можна.</p>
+                <p className="border-t border-white/5 p-4 text-center text-sm text-white/65">У цій бесіді писати не можна.</p>
             )}
             {searching && <ChatSearch conversationId={id} onClose={() => setSearching(false)} />}
             {picking && <GamePicker conversationId={id} onSent={() => void load()} onClose={() => setPicking(false)} />}
@@ -564,7 +567,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
 
 function MsgAction({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
     return (
-        <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-8 w-8 place-items-center rounded-lg text-white/55 hover:bg-white/10 hover:text-white">
+        <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-8 w-8 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white">
             {children}
         </button>
     );
@@ -586,7 +589,7 @@ function Reacts({ onPick }: { onPick: (emoji: string) => void }) {
                 <Smile size={15} />
             </MsgAction>
             {open && (
-                <span className="absolute bottom-9 left-1/2 z-20 flex -translate-x-1/2 gap-0.5 rounded-full bg-[#141826] px-1.5 py-1 shadow-xl ring-1 ring-white/10">
+                <span className="absolute bottom-9 left-1/2 z-20 flex -translate-x-1/2 gap-0.5 rounded-full bg-gc-pop px-1.5 py-1 shadow-xl ring-1 ring-white/10">
                     {EMOJI.map((e) => (
                         <button key={e} type="button" onClick={() => (setOpen(false), onPick(e))} className="rounded-full px-1 text-lg hover:scale-125">
                             {e}
@@ -635,7 +638,7 @@ function SmartAudio({ src }: { src: string }) {
     useEffect(() => {
         if (!src.startsWith('http')) void window.gamecon.blob(src.startsWith('/api/') ? src : `/api/v1${src}`).then(setUrl);
     }, [src]);
-    return url ? <audio controls src={url} className="my-1 h-9" /> : <span className="text-xs text-white/50">Голосове…</span>;
+    return url ? <audio controls src={url} className="my-1 h-9" /> : <span className="text-xs text-white/65">Голосове…</span>;
 }
 
 /** Повідомлення, схоже на шахрайство: розмите з поясненням, відкривається на вимогу. */
@@ -650,7 +653,7 @@ function ScamGate({ warning, children }: { warning: string | null; children: Rea
             <div aria-hidden className="pointer-events-none blur-sm select-none">
                 {children}
             </div>
-            <button type="button" onClick={() => setShown(true)} className="text-xs text-white/60 underline hover:text-white">
+            <button type="button" onClick={() => setShown(true)} className="text-xs text-white/70 underline hover:text-white">
                 Однаково показати
             </button>
         </div>

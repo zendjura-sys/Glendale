@@ -2,30 +2,58 @@
 /* Єдиний шар токенів руху й ахроматичного скла — копія resources/css/foundation.css (тест стежить, щоб не розійшлись). */
 @import './foundation.css';
 
-/* «Лобі v2» — Графіт + Індиго (docs/plans/lobby-v2-redesign.md). Старі імена (obsidian, neon-*)
-   лишилися для сумісності, але ведуть у нову палітру. */
-@theme {
-    --color-obsidian: rgb(19 22 29 / 0.92);
-    --color-obsidian-solid: #13161d;
-    --color-graphite-app: #0b0d11;
-    --color-graphite-card: #13161d;
-    --color-graphite-elevated: #1a1e27;
-    --color-graphite-hover: #202531;
-    --color-graphite-input: #0f1218;
-    --color-indigo-accent: #6366f1;
-    --color-neon-cyan: #818cf8;
-    --color-neon-violet: #818cf8;
-    --color-neon-blue: #6366f1;
-    --font-sans: 'Onest', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+/* Geologica, як на сайті. Шрифт лежить у програмі: без інтернету вигляд той самий. */
+@font-face {
+    font-family: 'Geologica';
+    src: url('../assets/fonts/cyrillic-ext.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range:
+        U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+    font-family: 'Geologica';
+    src: url('../assets/fonts/cyrillic.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: 'Geologica';
+    src: url('../assets/fonts/latin-ext.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+        U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+        U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: 'Geologica';
+    src: url('../assets/fonts/latin.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+        U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Кольори сайту (DESIGN.md v6): дія завжди синя, поверхні — скло на м'якому синьо-фіолетовому тлі. */
+@theme {
+    --color-gc-action: #2f5df0;
+    --color-gc-accent: #a3bbff;
+    --color-gc-glass: rgb(43 47 74 / 0.92);
+    --color-gc-pop: #2b2f4a;
+    --font-sans: 'Geologica', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+}
 html,
 body,
 #root {
     height: 100%;
     margin: 0;
     background: transparent;
-    color: #f3f4f6;
+    color: #f4f6fc;
     font-family: var(--font-sans);
     font-feature-settings: 'tnum' 0;
     /* Інтерфейс — не сторінка: текст не виділяється, крім постів, повідомлень і полів. */
@@ -47,6 +75,161 @@ textarea,
 .drag button,
 .drag input {
     -webkit-app-region: no-drag;
+}
+
+/* ── Вікно: перелив і скляні панелі, як на сайті (resources/css/glass-shell.css) ── */
+.pc-window {
+    background:
+        radial-gradient(46% 58% at 90% 24%, #42387a, transparent),
+        radial-gradient(40% 46% at 62% 4%, #244e6a, transparent),
+        radial-gradient(34% 52% at 8% 50%, #254969, transparent),
+        radial-gradient(44% 48% at 24% 96%, #3d3470, transparent),
+        radial-gradient(36% 40% at 70% 78%, #254969, transparent),
+        #20263d;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.pc-panel {
+    background: rgb(52 56 86 / 0.62);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+}
+.pc-card {
+    border-radius: 20px;
+    background: rgb(255 255 255 / 0.075);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.11);
+}
+/* Віджет стоїть на робочому столі, а не на нашому тлі, тож він щільний. */
+.pc-widget .pc-card {
+    background: var(--color-gc-glass);
+}
+
+/* Бічна рейка: значки на місці, при наведенні чи з клавіатури відкриваються назви. */
+.pc-rail {
+    position: absolute;
+    inset: 80px auto 12px 12px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    width: 68px;
+    padding: 8px 0;
+    overflow: hidden;
+    border-radius: 20px;
+    transition:
+        width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s,
+        background-color 0.2s ease;
+}
+.pc-rail:is(:hover, :has(:focus-visible)) {
+    width: 236px;
+    background: var(--color-gc-pop);
+    transition-delay: 0.12s;
+}
+.pc-rail__list {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    padding: 6px 0;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(transparent, #000 10px calc(100% - 16px), transparent);
+}
+.pc-rail__item {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    width: 212px;
+    height: 44px;
+    margin-inline: 12px;
+    border-radius: 13px;
+    text-align: left;
+    font-size: 14.5px;
+    font-weight: 500;
+}
+.pc-rail__item::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 44px;
+    border-radius: inherit;
+    transition: width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s;
+}
+.pc-rail:is(:hover, :has(:focus-visible)) .pc-rail__item::before {
+    width: 100%;
+    transition-delay: 0.12s;
+}
+.pc-rail__item:hover::before {
+    background: rgb(255 255 255 / 0.08);
+}
+.pc-rail__item[aria-current='page']::before {
+    background: rgb(255 255 255 / 0.16);
+}
+.pc-rail__item:focus-visible {
+    outline: 2px solid var(--color-gc-accent);
+    outline-offset: -2px;
+}
+.pc-rail__icon {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+}
+.pc-rail__label {
+    position: relative;
+    min-width: 0;
+    padding: 0 10px 0 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.16s ease;
+}
+.pc-rail:is(:hover, :has(:focus-visible)) .pc-rail__label {
+    opacity: 1;
+    transition-delay: 0.16s;
+}
+.pc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px 0 11px;
+    border-radius: 9999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.pc-pill:hover {
+    background: rgb(255 255 255 / 0.08);
+}
+.pc-pill[aria-current='page'] {
+    color: #1a2040;
+    background: #fff;
+}
+/* Кнопки вікна Windows тримаються правого краю шапки. */
+.pc-winbtn {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 36px;
+    border-radius: 11px;
+    color: rgb(255 255 255 / 0.75);
+}
+.pc-winbtn:hover {
+    color: #fff;
+    background: rgb(255 255 255 / 0.12);
+}
+.pc-winbtn--close:hover {
+    background: #c42b1c;
+}
+@media (prefers-reduced-motion: reduce) {
+    .pc-rail,
+    .pc-rail * ,
+    .pc-rail__item::before {
+        transition: none !important;
+    }
 }
 
 /* Ультратонкі скролбари, що проявляються під курсором. */
@@ -131,18 +314,17 @@ textarea,
     aspect-ratio: 1;
 }
 .pc-family-card:not(.pc-family-card--open):hover {
-    transform: translateY(-2px);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), 0 10px 26px rgb(0 0 0 / 0.35);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
 }
 .pc-family-card:not(.pc-family-card--open):active {
     transform: scale(0.98);
 }
 .pc-family-card:focus-visible {
-    outline: 2px solid #8fa5ff;
+    outline: 2px solid var(--color-gc-accent);
     outline-offset: 2px;
 }
 .pc-family-card.is-hot {
-    box-shadow: inset 0 0 0 1.5px rgb(143 165 255 / 0.7), 0 0 18px rgb(143 165 255 / 0.25);
+    box-shadow: inset 0 0 0 1.5px var(--color-gc-accent);
 }
 .pc-family-card__art {
     position: absolute;
@@ -207,7 +389,7 @@ textarea,
     transition: opacity 0.25s ease;
 }
 .pc-family-card.is-hot .pc-family-card__value {
-    background: #6b8afd;
+    background: var(--color-gc-action);
 }
 /* Квадратик 1:1, куди текст не влазить, — лише картинка. */
 @container (max-width: 112px) {
@@ -242,37 +424,21 @@ textarea,
     padding: 14px;
     animation: pc-fade-in 0.25s ease 0.12s both;
 }
-/* Неоновий × — лише сам значок: світиться, дихає, при наведенні довертається. */
-.pc-neon-close {
+/* Закрити розділ. */
+.pc-close {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 12px;
+    right: 12px;
     display: grid;
     place-items: center;
     width: 38px;
     height: 38px;
+    border-radius: 9999px;
     color: #fff;
-    animation: pc-neon-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    background: rgb(10 12 24 / 0.55);
 }
-.pc-neon-close > svg {
-    stroke-width: 2.6;
-    filter: drop-shadow(0 0 3px #8fa5ff) drop-shadow(0 0 8px #8fa5ff);
-    animation: pc-neon-breathe 2.4s ease-in-out 0.5s infinite;
-}
-.pc-neon-close:hover {
-    transform: rotate(90deg) scale(1.12);
-}
-.pc-neon-close:active {
-    transform: rotate(90deg) scale(0.92);
-}
-@keyframes pc-neon-in {
-    from { opacity: 0; transform: rotate(-180deg) scale(0.4); }
-    to { opacity: 1; transform: none; }
-}
-@keyframes pc-neon-breathe {
-    0%, 100% { filter: drop-shadow(0 0 3px #8fa5ff) drop-shadow(0 0 8px #8fa5ff); }
-    50% { filter: drop-shadow(0 0 5px #8fa5ff) drop-shadow(0 0 16px #8fa5ff); }
+.pc-close:hover {
+    background: rgb(10 12 24 / 0.8);
 }
 @keyframes pc-card-in {
     from { opacity: 0; transform: scale(0.96); }
@@ -280,31 +446,9 @@ textarea,
 @keyframes pc-fade-in {
     from { opacity: 0; }
 }
-/* Інші значки ×, ›, ‹, ✓, ←, → у кнопках — теж неонові, без кілець. */
-button > svg:is(.lucide-x, .lucide-check, .lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left) {
-    filter: drop-shadow(0 0 2px rgb(143 165 255 / 0.55));
-    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.2s ease;
-}
-button:hover > svg:is(.lucide-x, .lucide-check, .lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left) {
-    filter: drop-shadow(0 0 3px #8fa5ff) drop-shadow(0 0 8px rgb(143 165 255 / 0.7));
-}
-button:hover > svg.lucide-x {
-    transform: rotate(90deg);
-}
-.pc-neon-close:hover > svg.lucide-x {
-    transform: none;
-}
-button:hover > svg:is(.lucide-chevron-right, .lucide-arrow-right) {
-    transform: translateX(2px);
-}
-button:hover > svg:is(.lucide-chevron-left, .lucide-arrow-left) {
-    transform: translateX(-2px);
-}
 @media (prefers-reduced-motion: reduce) {
     .pc-family-card,
-    .pc-family-card__body,
-    .pc-neon-close,
-    .pc-neon-close > svg {
+    .pc-family-card__body {
         animation: none;
         transition: none;
     }

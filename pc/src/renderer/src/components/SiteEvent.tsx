@@ -23,7 +23,7 @@ export const EVENT_THEMES: Record<string, string[]> = {
     easter: ['#4d7c0f', '#facc15'],
     independence: ['#0057b7', '#ffd700'],
     halloween: ['#431407', '#f97316', '#7e22ce'],
-    anniversary: ['#6b8afd', '#ec4899', '#facc15'],
+    anniversary: ['#7ea2ff', '#ec4899', '#facc15'],
 };
 
 const METRICS: Record<string, string> = {
@@ -76,7 +76,7 @@ export function SiteEventCard() {
                 <span className="flex-1 truncate text-sm font-semibold">{event.title}</span>
                 <span className="text-xs text-white/80">Ще {daysLeft(event.ends_at)} дн.</span>
             </div>
-            <div className="space-y-2 bg-obsidian-solid/80 p-4">
+            <div className="space-y-2 bg-gc-pop p-4">
                 {event.tasks.map((t) => (
                     <div key={t.metric}>
                         <div className="flex justify-between text-xs text-white/70">
@@ -86,12 +86,12 @@ export function SiteEventCard() {
                             </span>
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
-                            <div className="h-full rounded-full bg-[#6b8afd]" style={{ width: `${Math.min(100, (t.done / Math.max(1, t.target)) * 100)}%` }} />
+                            <div className="h-full rounded-full bg-gc-action" style={{ width: `${Math.min(100, (t.done / Math.max(1, t.target)) * 100)}%` }} />
                         </div>
                     </div>
                 ))}
                 <div className="flex items-center gap-2 pt-1">
-                    <Gift size={15} className="text-[#6b8afd]" />
+                    <Gift size={15} className="text-gc-accent" />
                     <span className="flex-1 truncate text-xs text-white/70">
                         {event.reward.map((r) => r.name).join(', ')}
                         {event.badge_until && ` · до ${new Date(event.badge_until).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' })}`}
@@ -100,7 +100,7 @@ export function SiteEventCard() {
                         type="button"
                         disabled={!event.complete || event.claimed || busy}
                         onClick={claim}
-                        className="rounded-lg bg-[#6b8afd] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+                        className="rounded-lg bg-gc-action px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
                     >
                         {event.claimed ? 'Отримано' : 'Забрати'}
                     </button>

@@ -19,7 +19,7 @@ export function FeedModule({ header }: { header?: ReactNode }) {
         window.gamecon.sync.emit('feed');
     };
     return (
-        <NotchedCard title="Новини" subtitle="Друзі й спільноти" glow="cyan" header={header} badge={<NotchBadge tone={fresh ? 'cyan' : 'muted'}>{fresh ? `+${fresh}` : '0'}</NotchBadge>} badgeWidth={54}>
+        <NotchedCard title="Новини" subtitle="Друзі й спільноти" header={header} badge={<NotchBadge tone={fresh ? 'cyan' : 'muted'}>{fresh ? `+${fresh}` : '0'}</NotchBadge>} badgeWidth={54}>
             {!data ? error ? <Empty>{error}</Empty> : <Skeleton id="widget.feed" like="notes" /> : posts.length === 0 ? <Empty>Поки тихо — підпишіться на друзів чи спільноти.</Empty> : null}
             <div className="space-y-2">
                 {posts.slice(0, 20).map((post) => {
@@ -30,7 +30,7 @@ export function FeedModule({ header }: { header?: ReactNode }) {
                                 <Avatar user={post.author} size={32} />
                                 <div className="min-w-0">
                                     <div className="truncate text-sm font-semibold">{post.author.name}</div>
-                                    <div className="text-[11px] text-white/40">{ago(post.created_at)}</div>
+                                    <div className="text-[11px] text-white/65">{ago(post.created_at)}</div>
                                 </div>
                             </div>
                             {post.body && (
@@ -39,8 +39,8 @@ export function FeedModule({ header }: { header?: ReactNode }) {
                                 </p>
                             )}
                             {image && <img src={image.url} alt="" draggable={false} className="mt-2 max-h-48 w-full rounded-lg object-cover" />}
-                            <div className="mt-2 flex gap-4 text-xs text-white/50">
-                                <button type="button" onClick={() => void like(post)} className={`no-drag flex items-center gap-1.5 hover:text-white ${post.liked ? 'text-neon-violet' : ''}`}>
+                            <div className="mt-2 flex gap-4 text-xs text-white/65">
+                                <button type="button" onClick={() => void like(post)} className={`no-drag flex items-center gap-1.5 hover:text-white ${post.liked ? 'text-gc-accent' : ''}`}>
                                     <Heart size={14} strokeWidth={1.6} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes_count}
                                 </button>
                                 <span className="flex items-center gap-1.5">

@@ -147,13 +147,13 @@ export function PartyHub() {
                 )}
                 {on('party_trainings') && (
                     <Card title="Тренування">
-                        {(h.trainings ?? []).length === 0 && <p className="text-sm text-white/50">Щотижневе тренування з друзями: серія росте, коли приходять усі.</p>}
+                        {(h.trainings ?? []).length === 0 && <p className="text-sm text-white/65">Щотижневе тренування з друзями: серія росте, коли приходять усі.</p>}
                         {(h.trainings ?? []).map((t) => (
                             <div key={t.id} className="flex items-center gap-3 py-1.5">
                                 <Dumbbell size={16} />
                                 <div className="flex-1">
                                     <p className="text-sm font-semibold">{t.title}</p>
-                                    <p className="text-xs text-white/50">
+                                    <p className="text-xs text-white/65">
                                         {t.day_label} · {t.time} · 🔥 {t.streak}
                                     </p>
                                 </div>
@@ -168,7 +168,7 @@ export function PartyHub() {
                 )}
                 {on('friend_challenges') && (
                     <Card title="Виклики друзям">
-                        {(h.challenges ?? []).length === 0 && <p className="text-sm text-white/50">Змагайтеся з друзями: хто більше виграє за тиждень.</p>}
+                        {(h.challenges ?? []).length === 0 && <p className="text-sm text-white/65">Змагайтеся з друзями: хто більше виграє за тиждень.</p>}
                         {(h.challenges ?? []).map((c) => (
                             <div key={c.id} className="py-1.5">
                                 <p className="flex items-center gap-2 text-sm font-semibold">
@@ -196,10 +196,10 @@ export function PartyHub() {
                 )}
                 {on('tactic_board') && (
                     <Card title="Дошки тактик">
-                        {(h.boards ?? []).length === 0 && <p className="text-sm text-white/50">Малюйте розкидки й заходи на карті разом із паті.</p>}
+                        {(h.boards ?? []).length === 0 && <p className="text-sm text-white/65">Малюйте розкидки й заходи на карті разом із паті.</p>}
                         {(h.boards ?? []).map((b) => (
                             <button key={b.id} type="button" className="flex w-full items-center gap-2 py-1.5 text-left text-sm hover:text-white" onClick={() => window.open(`${SITE}/party/boards/${b.id}`)}>
-                                <Map size={14} /> {b.title} <span className="text-white/40">{b.map_label}</span>
+                                <Map size={14} /> {b.title} <span className="text-white/65">{b.map_label}</span>
                             </button>
                         ))}
                     </Card>
@@ -208,10 +208,10 @@ export function PartyHub() {
                     <Card title="Гравці поруч">
                         {h.nearby?.mine ? (
                             <>
-                                {h.nearby.people.length === 0 && <p className="text-sm text-white/50">Поки нікого з {h.nearby.mine.city}.</p>}
+                                {h.nearby.people.length === 0 && <p className="text-sm text-white/65">Поки нікого з {h.nearby.mine.city}.</p>}
                                 {h.nearby.people.map((p) => (
                                     <button key={p.id} type="button" className="flex w-full items-center gap-2 py-1 text-left text-sm" onClick={() => nav.go(`/u/${p.username}`)}>
-                                        <Avatar user={p} size={24} /> {p.name} <span className="text-white/40">{[p.city, p.server].filter(Boolean).join(' · ')}</span>
+                                        <Avatar user={p} size={24} /> {p.name} <span className="text-white/65">{[p.city, p.server].filter(Boolean).join(' · ')}</span>
                                     </button>
                                 ))}
                                 <Button onClick={() => void run('DELETE', '/party/nearby', undefined, 'Вимкнено.', page.reload)}>Вимкнути</Button>
@@ -234,7 +234,7 @@ export function PartyHub() {
                             <div key={a.platform} className="flex items-center gap-2 py-1 text-sm">
                                 <IdCard size={14} />
                                 <span className="flex-1">
-                                    {a.value} <span className="text-white/40">{a.name}</span>
+                                    {a.value} <span className="text-white/65">{a.name}</span>
                                 </span>
                                 <Button onClick={() => void run('DELETE', `/settings/game-accounts/${a.platform}`, undefined, 'Видалено.', page.reload)}>Видалити</Button>
                             </div>
@@ -316,7 +316,7 @@ export function PartyExtrasCard({ id }: { id: number }) {
             </div>
             {x.review && x.review.mates.length > 0 && (
                 <div className="mt-3 space-y-1.5">
-                    <p className="text-xs text-white/50">Як зіграли разом?</p>
+                    <p className="text-xs text-white/65">Як зіграли разом?</p>
                     {x.review.mates.map((m) => (
                         <div key={m.id} className="flex flex-wrap items-center gap-1.5 text-sm">
                             <span className="flex-1">{m.name}</span>

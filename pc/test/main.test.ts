@@ -25,6 +25,7 @@ import {
     replayPlan,
     replyTargets,
     riotGames,
+    steamFolders,
     steamLibraries,
     steamManifest,
     titleKey,
@@ -118,6 +119,12 @@ describe('бібліотека ігор ПК', () => {
         const acf = '"AppState"\n{\n\t"appid"\t\t"730"\n\t"name"\t\t"Counter-Strike 2"\n\t"LastPlayed"\t\t"1700000000"\n}';
         expect(steamManifest(acf)).toEqual({ launcher: 'steam', key: '730', title: 'Counter-Strike 2', last_played_at: new Date(1700000000000).toISOString() });
         expect(steamManifest('"AppState" { "appid" "228980" "name" "Steamworks Common Redistributables" }')).toBeNull();
+    });
+
+    it('Steam на Linux і Mac шукаємо в домашній теці', () => {
+        expect(steamFolders('linux', '/home/o')).toContain('/home/o/.local/share/Steam');
+        expect(steamFolders('darwin', '/Users/o')).toEqual(['/Users/o/Library/Application Support/Steam']);
+        expect(steamFolders('win32', 'C:')).toEqual([]);
     });
     it('Epic, Riot, Battle.net', () => {
         expect(epicManifest(JSON.stringify({ AppName: 'Fortnite', DisplayName: 'Fortnite', LaunchExecutable: 'x.exe' }))).toEqual({ launcher: 'epic', key: 'Fortnite', title: 'Fortnite' });

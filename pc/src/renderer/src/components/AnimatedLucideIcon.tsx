@@ -1,6 +1,6 @@
 import {
     Bell, CalendarDays, Clapperboard, Crown, Gamepad2, Image, MessageSquare, Music,
-    Newspaper, Phone, Search, Server, Shield, Swords, Target, UserRound, Users, UsersRound,
+    Newspaper, Phone, Search, Server, Shield, Swords, Target, UserRound, Users,
     type LucideIcon,
 } from 'lucide-react';
 import { ModuleIcon } from '@/components/gc/module-icon';
@@ -10,7 +10,7 @@ const names = new Map<LucideIcon, string>([
     [Crown, 'crown'], [Gamepad2, 'gamepad-2'], [Image, 'image'], [MessageSquare, 'message-circle'],
     [Music, 'music'], [Newspaper, 'newspaper'], [Phone, 'phone'], [Search, 'search'],
     [Server, 'server'], [Shield, 'shield'], [Swords, 'swords'], [Target, 'target'],
-    [UserRound, 'user-round'], [Users, 'users-round'], [UsersRound, 'users-round'],
+    [UserRound, 'user-round'], [Users, 'users-round'],
 ]);
 
 export function AnimatedLucideIcon({ icon, active, size = 20, className }: {

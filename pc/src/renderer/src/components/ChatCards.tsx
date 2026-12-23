@@ -22,12 +22,12 @@ export function ChatCardBlock({ card }: { card: ChatCard }) {
                 fallback={<Icon size={18} strokeWidth={1.6} />}
             />
             <div className="min-w-0 flex-1">
-                {card.hint && <p className="truncate text-[11px] text-white/50">{card.hint}</p>}
+                {card.hint && <p className="truncate text-[11px] text-white/65">{card.hint}</p>}
                 <p className="truncate text-[13px] font-semibold">{card.title}</p>
                 {!!card.tags?.length && (
                     <div className="mt-1 flex flex-wrap gap-1">
                         {card.tags.map((t) => (
-                            <span key={t} className="rounded-full bg-white/10 px-1.5 text-[10px] text-white/70">
+                            <span key={t} className="rounded-full bg-white/10 px-1.5 text-[11px] text-white/70">
                                 {t}
                             </span>
                         ))}
@@ -36,7 +36,7 @@ export function ChatCardBlock({ card }: { card: ChatCard }) {
                 <button
                     type="button"
                     onClick={() => nav.go(card.href)}
-                    className="no-drag mt-1.5 inline-flex items-center gap-1 rounded-full bg-neon-violet/80 px-2.5 py-0.5 text-[11px] font-semibold"
+                    className="no-drag mt-1.5 inline-flex items-center gap-1 rounded-full bg-gc-accent/80 px-2.5 py-0.5 text-[11px] font-semibold"
                 >
                     Відкрити <ArrowUpRight size={12} strokeWidth={1.8} />
                 </button>
@@ -74,18 +74,18 @@ export function ChatCardPicker({ kind, onPick, onClose }: { kind: CardKind; onPi
     }, [kind, q]);
     const label = CARD_KINDS.find((k) => k.kind === kind)?.label ?? '';
     return (
-        <div className="absolute inset-x-0 bottom-12 z-10 rounded-2xl bg-[#171a22] p-2 shadow-xl ring-1 ring-white/10">
+        <div className="absolute inset-x-0 bottom-12 z-10 rounded-2xl bg-gc-pop p-2 shadow-xl ring-1 ring-white/10">
             <div className="mb-1.5 flex items-center gap-2">
-                <Search size={14} className="text-white/45" />
+                <Search size={14} className="text-white/65" />
                 <input
                     autoFocus
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     onKeyDown={(e) => e.key === 'Escape' && onClose()}
                     placeholder={`Пошук: ${label.toLowerCase()}`}
-                    className="no-drag min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/35"
+                    className="no-drag min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/55"
                 />
-                <button type="button" onClick={onClose} className="no-drag text-xs text-white/50 hover:text-white">
+                <button type="button" onClick={onClose} className="no-drag text-xs text-white/65 hover:text-white">
                     Закрити
                 </button>
             </div>
@@ -96,13 +96,13 @@ export function ChatCardPicker({ kind, onPick, onClose }: { kind: CardKind; onPi
                             <Cover src={c.image} className="h-9 w-9 shrink-0 rounded-md" />
                             <span className="min-w-0">
                                 <span className="block truncate text-[13px] font-semibold">{c.title}</span>
-                                <span className="block truncate text-[11px] text-white/45">{c.hint}</span>
+                                <span className="block truncate text-[11px] text-white/65">{c.hint}</span>
                             </span>
                         </button>
                     </li>
                 ))}
-                {hits !== null && hits.length === 0 && <li className="px-1.5 py-2 text-xs text-white/45">{q.trim().length < 2 ? 'Введіть назву — хоча б дві літери.' : 'Нічого не знайшли.'}</li>}
-                {hits === null && <li className="px-1.5 py-2 text-xs text-white/45">Шукаємо…</li>}
+                {hits !== null && hits.length === 0 && <li className="px-1.5 py-2 text-xs text-white/65">{q.trim().length < 2 ? 'Введіть назву — хоча б дві літери.' : 'Нічого не знайшли.'}</li>}
+                {hits === null && <li className="px-1.5 py-2 text-xs text-white/65">Шукаємо…</li>}
             </ul>
         </div>
     );

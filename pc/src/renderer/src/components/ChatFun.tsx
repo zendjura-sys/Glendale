@@ -61,7 +61,7 @@ export function GameCard({ conversationId, messageId, game: initial, me }: { con
                             onClick={() => void move({ cell: i })}
                             className="grid aspect-square place-items-center rounded-lg bg-white/10 text-xl font-extrabold enabled:hover:bg-white/20"
                         >
-                            <span className={cell === 'x' ? 'text-neon-blue' : 'text-rose-300'}>{cell === '-' ? '' : cell.toUpperCase()}</span>
+                            <span className={cell === 'x' ? 'text-gc-accent' : 'text-rose-300'}>{cell === '-' ? '' : cell.toUpperCase()}</span>
                         </button>
                     ))}
                 </div>
@@ -72,7 +72,7 @@ export function GameCard({ conversationId, messageId, game: initial, me }: { con
     const mine = game.answers?.find((a) => a.user_id === me);
     return (
         <div className="w-64">
-            <p className="text-xs font-semibold text-white/60">{game.kind === 'guess' ? 'Вгадай гру' : 'Вікторина'}</p>
+            <p className="text-xs font-semibold text-white/70">{game.kind === 'guess' ? 'Вгадай гру' : 'Вікторина'}</p>
             {game.image && <img src={game.image} alt="" className="my-1.5 h-28 w-full rounded-lg object-cover" />}
             <p className="mb-1.5 font-medium">{game.question}</p>
             {game.options?.map((o, i) => (
@@ -111,7 +111,7 @@ export function StreakFlame({ conversationId }: { conversationId: number }) {
     }, [conversationId]);
     if (!s || s.count < 1) return null;
     return (
-        <span title={s.at_risk ? 'Напишіть сьогодні, щоб не втратити серію' : `Серія: ${s.count} дн. поспіль (рекорд ${s.best})`} className={`flex items-center gap-0.5 text-sm font-extrabold ${s.at_risk ? 'text-white/40' : 'text-orange-400'}`}>
+        <span title={s.at_risk ? 'Напишіть сьогодні, щоб не втратити серію' : `Серія: ${s.count} дн. поспіль (рекорд ${s.best})`} className={`flex items-center gap-0.5 text-sm font-extrabold ${s.at_risk ? 'text-white/65' : 'text-orange-400'}`}>
             <Flame size={16} /> {s.count}
         </span>
     );
@@ -132,7 +132,7 @@ export function SmartReplies({ conversationId, lastId, onPick }: { conversationI
         <div className="mb-2 flex flex-wrap gap-1.5">
             {replies.map((r) => (
                 <button key={r} type="button" onClick={() => (setReplies([]), onPick(r))} className="flex items-center gap-1 rounded-full bg-white/[0.07] px-3 py-1 text-xs hover:bg-white/15">
-                    <Sparkles size={12} className="text-neon-cyan" /> {r}
+                    <Sparkles size={12} className="text-gc-accent" /> {r}
                 </button>
             ))}
         </div>
@@ -153,19 +153,19 @@ export function ChatSearch({ conversationId, onClose }: { conversationId: number
     return (
         <Modal title="Пошук у чаті" onClose={onClose}>
             <label className="flex items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-2">
-                <Search size={15} className="text-white/50" />
+                <Search size={15} className="text-white/65" />
                 <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Слово з повідомлення чи голосового" className="flex-1 bg-transparent text-sm outline-none" />
             </label>
             <div className="mt-2 max-h-80 space-y-1 overflow-y-auto">
                 {found.map((m) => (
                     <div key={m.id} className="rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
                         <p className="line-clamp-2">{m.body ?? (m.attachments.some((a) => a.type === 'voice') ? 'Голосове' : '')}</p>
-                        <p className="text-[11px] text-white/45">
+                        <p className="text-[11px] text-white/65">
                             {m.user?.name} · {new Date(m.created_at).toLocaleString('uk-UA')}
                         </p>
                     </div>
                 ))}
-                {q.trim().length >= 2 && found.length === 0 && <p className="p-3 text-center text-sm text-white/45">Нічого не знайдено</p>}
+                {q.trim().length >= 2 && found.length === 0 && <p className="p-3 text-center text-sm text-white/65">Нічого не знайдено</p>}
             </div>
         </Modal>
     );

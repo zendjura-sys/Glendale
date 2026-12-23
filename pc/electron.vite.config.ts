@@ -16,5 +16,7 @@ export default defineConfig({
     renderer: {
         resolve: rendererResolve,
         plugins: [react(), tailwindcss()],
+        // Стиснутий код читається й розбирається швидше: electron-vite сам цього не вмикає.
+        build: { minify: true },
     },
 });

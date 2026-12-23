@@ -46,7 +46,7 @@ export function NowPlaying({ onTab }: { onTab: (tab: 'library' | 'search' | 'cha
                 <div className="mt-4 flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-lg font-bold">{t?.title ?? 'Нічого не грає'}</p>
-                        <p className="truncate text-sm text-white/55">{t ? t.artist : 'Оберіть трек, мікс чи станцію'}</p>
+                        <p className="truncate text-sm text-white/70">{t ? t.artist : 'Оберіть трек, мікс чи станцію'}</p>
                     </div>
                     {t && (
                         <button type="button" aria-label="Улюблене" onClick={() => void like()} className={`${round} ${(liked[t.id] ?? t.favorite) ? '!text-rose-400' : ''}`}>
@@ -61,14 +61,14 @@ export function NowPlaying({ onTab }: { onTab: (tab: 'library' | 'search' | 'cha
                         player.seek(((e.clientX - r.left) / r.width) * p.duration);
                     }}
                 >
-                    <div className="h-full rounded-full bg-gradient-to-r from-neon-cyan to-neon-violet" style={{ width: `${pct}%` }} />
+                    <div className="h-full rounded-full bg-gc-action" style={{ width: `${pct}%` }} />
                 </div>
-                <div className="mt-1 flex justify-between text-[11px] text-white/45">
+                <div className="mt-1 flex justify-between text-[11px] text-white/65">
                     <span>{mmss(p.time)}</span>
                     <span>{mmss(p.duration)}</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between">
-                    <button type="button" aria-label="Перемішати" onClick={() => player.shuffle()} className={`${round} ${p.shuffle ? '!text-neon-cyan' : ''}`}>
+                    <button type="button" aria-label="Перемішати" onClick={() => player.shuffle()} className={`${round} ${p.shuffle ? '!text-gc-accent' : ''}`}>
                         <Shuffle size={18} />
                     </button>
                     <button type="button" aria-label="Попередній" onClick={() => player.prev()} className={round}>
@@ -80,33 +80,33 @@ export function NowPlaying({ onTab }: { onTab: (tab: 'library' | 'search' | 'cha
                     <button type="button" aria-label="Наступний" onClick={() => player.next()} className={round}>
                         <SkipForward size={22} />
                     </button>
-                    <button type="button" aria-label="Повтор" onClick={() => player.repeat()} className={`${round} ${p.repeat !== 'off' ? '!text-neon-cyan' : ''}`}>
+                    <button type="button" aria-label="Повтор" onClick={() => player.repeat()} className={`${round} ${p.repeat !== 'off' ? '!text-gc-accent' : ''}`}>
                         {p.repeat === 'one' ? <Repeat1 size={18} /> : <Repeat size={18} />}
                     </button>
                 </div>
                 <div className="mt-2 flex items-center gap-2">
-                    <button type="button" aria-label="Звук" onClick={() => player.volume(p.volume ? 0 : 0.8)} className="text-white/60 hover:text-white">
+                    <button type="button" aria-label="Звук" onClick={() => player.volume(p.volume ? 0 : 0.8)} className="text-white/70 hover:text-white">
                         {p.volume ? <Volume2 size={17} /> : <VolumeX size={17} />}
                     </button>
-                    <input type="range" min={0} max={1} step={0.01} value={p.volume} onChange={(e) => player.volume(Number(e.target.value))} className="flex-1 accent-[#22d3ee]" aria-label="Гучність" />
+                    <input type="range" min={0} max={1} step={0.01} value={p.volume} onChange={(e) => player.volume(Number(e.target.value))} className="flex-1 accent-gc-accent" aria-label="Гучність" />
                 </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
                 {actions.map((a) => (
-                    <button key={a.label} type="button" onClick={a.run} className="flex items-center gap-2.5 rounded-2xl bg-white/[0.04] px-3 py-3 text-left ring-1 ring-white/[0.07] transition hover:bg-white/[0.07] hover:ring-neon-cyan/30">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-neon-cyan/25 to-neon-violet/25">
+                    <button key={a.label} type="button" onClick={a.run} className="flex items-center gap-2.5 rounded-2xl bg-white/[0.04] px-3 py-3 text-left ring-1 ring-white/[0.07] transition hover:bg-white/[0.07] hover:ring-gc-accent/30">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.07]">
                             <a.icon size={17} />
                         </span>
                         <span className="min-w-0">
                             <span className="block truncate text-sm font-semibold">{a.label}</span>
-                            <span className="block truncate text-[11px] text-white/45">{a.hint}</span>
+                            <span className="block truncate text-[11px] text-white/65">{a.hint}</span>
                         </span>
                     </button>
                 ))}
             </div>
             {p.queue.length > 0 && (
                 <div className="min-h-0 rounded-2xl bg-white/[0.035] p-3 ring-1 ring-white/[0.07]">
-                    <p className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wide text-white/45 uppercase">
+                    <p className="mb-1 flex items-center gap-1.5 px-1 text-[13px] font-semibold text-white/65">
                         <ListMusic size={13} /> Далі в черзі
                     </p>
                     {p.queue.slice(p.index + 1, p.index + 8).map((q, i) => (
@@ -114,11 +114,11 @@ export function NowPlaying({ onTab }: { onTab: (tab: 'library' | 'search' | 'cha
                             <Cover src={q.cover_url} className="h-9 w-9 shrink-0 rounded-md" fallback={<Music size={13} />} />
                             <span className="min-w-0">
                                 <span className="block truncate text-[13px]">{q.title}</span>
-                                <span className="block truncate text-[11px] text-white/45">{q.artist}</span>
+                                <span className="block truncate text-[11px] text-white/65">{q.artist}</span>
                             </span>
                         </button>
                     ))}
-                    {p.index + 1 >= p.queue.length && <p className="px-1 py-2 text-xs text-white/40">Це останній трек у черзі.</p>}
+                    {p.index + 1 >= p.queue.length && <p className="px-1 py-2 text-xs text-white/65">Це останній трек у черзі.</p>}
                 </div>
             )}
         </aside>
