@@ -317,8 +317,39 @@ class CardsScreen extends StatefulWidget {
 class _CardsScreenState extends _SiteScreenState<CardsScreen> {
   String? collection;
 
+  /// Спершу — власні картки: у каталозі їх десятки тисяч, решта вантажиться частинами.
+  bool mine = true;
+  bool loadingMore = false;
+
+  String _query([Object? after]) => Uri(queryParameters: {
+        'have': mine ? 'owned' : 'all',
+        'theme': ?collection,
+        if (after != null) 'after': '$after',
+      }).query;
+
   @override
-  String get path => '/cards';
+  String get path => '/cards?${_query()}';
+
+  void _filter(VoidCallback change) {
+    setState(change);
+    load();
+  }
+
+  Future<void> _more() async {
+    final before = data;
+    if (before == null || loadingMore) return;
+    setState(() => loadingMore = true);
+    try {
+      final got = await api.get(Api.site('/cards/list?${_query(before['next'])}'));
+      // Поки вантажили, фільтр чи альбом змінилися — ця сторінка вже не від нього.
+      if (mounted && identical(data, before)) {
+        setState(() => data = {...before, 'cards': [...maps(before['cards']), ...maps(got['cards'])], 'next': got['next']});
+      }
+    } catch (e) {
+      if (mounted) toast(context, e, kind: ToastKind.error);
+    }
+    if (mounted) setState(() => loadingMore = false);
+  }
 
   Future<void> _reveal(Future<Map<String, dynamic>> request, String key) async {
     setState(() => busy = key);
@@ -351,7 +382,7 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Center(child: SizedBox(width: 150, height: 210, child: CollectibleCard(card: c))),
         const SizedBox(height: 14),
-        GhostButton(
+        if (copies > 0) GhostButton(
           label: c['showcase'] == true ? tr('Прибрати з вітрини профілю') : tr('Показати на вітрині профілю'),
           icon: LucideIcons.star,
           onPressed: () {
@@ -379,7 +410,7 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
     final next = DateTime.tryParse(text(d['next_pack_at']) ?? '')?.toLocal();
     final ready = next == null || next.isBefore(DateTime.now());
     final collections = maps(d['collections']);
-    final cards = [for (final c in maps(d['cards'])) if (collection == null || text(c['theme']) == collection) c];
+    final cards = maps(d['cards']);
     final drops = maps(d['drops']);
 
     return ScreenScroll(onRefresh: load, children: [
@@ -388,7 +419,7 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: _stat(tr('Карток'), '${maps(d['cards']).length}')),
+            Expanded(child: _stat(tr('Карток'), '${compact(d['owned'])} / ${compact(d['total'])}')),
             Expanded(child: _stat(tr('Кристали'), compact(d['shards']))),
             Expanded(child: _stat(tr('Дублікати'), '${intOf(d['duplicates'])}')),
           ]),
@@ -408,7 +439,7 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
           Glass(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
-              Icon(text(drop['source']) == 'play' ? LucideIcons.gamepad2 : LucideIcons.film, size: 18, color: primary),
+              Icon(text(drop['source']) == 'game' ? LucideIcons.gamepad2 : LucideIcons.film, size: 18, color: primary),
               const SizedBox(width: 10),
               Expanded(child: Text(text(drop['title']) ?? '', style: body(13.5, weight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
               PrimaryButton(
@@ -429,18 +460,24 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
         SizedBox(
           height: 36,
           child: ListView(scrollDirection: Axis.horizontal, children: [
-            SelectPill(label: tr('Усі'), selected: collection == null, onTap: () => setState(() => collection = null)),
+            SelectPill(label: tr('Усі'), selected: collection == null, onTap: () => _filter(() => collection = null)),
             for (final c in collections) ...[
               const SizedBox(width: 6),
               SelectPill(
                 label: '${text(c['name'])} ${intOf(c['owned'])}/${intOf(c['total'])}',
                 selected: collection == text(c['name']),
-                onTap: () => setState(() => collection = text(c['name'])),
+                onTap: () => _filter(() => collection = text(c['name'])),
               ),
             ],
           ]),
         ),
       ],
+      const SizedBox(height: 12),
+      Segmented(
+        options: [SegmentOption('mine', tr('Мої картки')), SegmentOption('all', tr('Усі картки'))],
+        selected: mine ? 'mine' : 'all',
+        onSelect: (v) => _filter(() => mine = v == 'mine'),
+      ),
       const SizedBox(height: 12),
       if (cards.isEmpty)
         QuietEmpty(icon: LucideIcons.layers, text: tr('Тут з’являться ваші картки: відкривайте набори й дивіться, грайте, пишіть.'))
@@ -450,8 +487,15 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 130, childAspectRatio: cellAspect(context, 5 / 7), mainAxisSpacing: 10, crossAxisSpacing: 10),
           itemCount: cards.length,
-          itemBuilder: (_, i) => CollectibleCard(card: cards[i], onTap: () => _details(cards[i])),
+          itemBuilder: (_, i) => Opacity(
+            opacity: intOf(cards[i]['copies']) > 0 ? 1 : 0.45,
+            child: CollectibleCard(card: cards[i], onTap: () => _details(cards[i])),
+          ),
         ),
+      if (cards.isNotEmpty && d['next'] != null) ...[
+        const SizedBox(height: 12),
+        GhostButton(label: tr('Показати ще'), icon: LucideIcons.chevronDown, onPressed: loadingMore ? null : _more),
+      ],
     ]);
   }
 

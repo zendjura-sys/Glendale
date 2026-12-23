@@ -1447,6 +1447,7 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/site/level')->assertOk();
         $this->withToken($token)->getJson('/api/v1/site/rewards')->assertOk();
         $this->withToken($token)->getJson('/api/v1/site/cards')->assertOk();
+        $this->withToken($token)->getJson('/api/v1/site/cards/list?have=owned')->assertOk()->assertJsonStructure(['cards', 'next']);
         $this->withToken($token)->getJson('/api/v1/site/cards/chance?crystals=0')->assertOk();
         $this->withToken($token)->getJson('/api/v1/site/season-events')->assertOk();
     }

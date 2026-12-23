@@ -4,10 +4,11 @@ namespace App\Console\Commands;
 
 use App\Services\Ai\AiAssistant;
 use App\Services\Ai\AiClient;
+use App\Services\Cards\CardCatalog;
 use App\Services\Cards\CardCollection;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /** ІІ розкладає картки без набору за темами (пачками по 30). Набір, заданий вручну, не чіпає. */
 class CardsAiThemes extends Command
@@ -16,7 +17,7 @@ class CardsAiThemes extends Command
 
     protected $description = 'Розкласти колекційні картки за тематичними наборами за допомогою ІІ';
 
-    public function handle(AiAssistant $ai, CardCollection $cards): int
+    public function handle(AiAssistant $ai, CardCatalog $catalog): int
     {
         if (! app(AiClient::class)->configured()) {
             $this->warn('ІІ не підключено в адмінці — набори не створено.');
@@ -25,8 +26,7 @@ class CardsAiThemes extends Command
         }
         $done = 0;
         for ($b = 0; $b < (int) $this->option('batches'); $b++) {
-            $tagged = DB::table('card_themes')->pluck('card_key')->flip();
-            $batch = $cards->catalog()->reject(fn ($c) => $tagged->has($c['key']))->take(30)->values();
+            $batch = $catalog->query()->whereNull('c.theme')->orderBy('c.position')->limit(30)->get()->map(fn (stdClass $row) => $catalog->present($row));
             if ($batch->isEmpty()) {
                 break;
             }
@@ -41,7 +41,7 @@ class CardsAiThemes extends Command
                 DB::table('card_themes')->updateOrInsert(['card_key' => $key], ['theme' => $theme, 'source' => 'ai', 'updated_at' => now(), 'created_at' => now()]);
                 $done++;
             }
-            Cache::forget('cards.catalog');
+            $catalog->themed($result);
         }
         $this->info("Розкладено карток: {$done}");
 

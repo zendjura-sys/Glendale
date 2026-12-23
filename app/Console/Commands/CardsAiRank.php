@@ -5,8 +5,8 @@ namespace App\Console\Commands;
 use App\Models\CardCharacter;
 use App\Services\Ai\AiAssistant;
 use App\Services\Ai\AiClient;
+use App\Services\Cards\CardCatalog;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 
 /** ІІ ставить ранг персонажам без рангу (пачками по 20). Ранг, заданий персоналом вручну, не чіпає. */
 class CardsAiRank extends Command
@@ -39,7 +39,7 @@ class CardsAiRank extends Command
                 }
             }
         }
-        Cache::forget('cards.catalog');
+        app(CardCatalog::class)->changed();
         $this->info("Оцінено персонажів: {$done}");
 
         return self::SUCCESS;

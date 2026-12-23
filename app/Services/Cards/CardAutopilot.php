@@ -148,7 +148,7 @@ class CardAutopilot
             Artisan::call('cards:ai-themes', ['--batches' => 1]);
             $done['themed'] = 1;
         }
-        Cache::forget('cards.catalog');
+        app(CardCatalog::class)->changed();
         Cache::put('cards.autopilot.last', ['at' => now()->toIso8601String(), ...$done], now()->addWeek());
         Log::info('cards: autopilot run', $done);
 

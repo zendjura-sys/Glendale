@@ -1671,6 +1671,7 @@ Route::prefix('v1')->group(function () {
             Route::post('rewards/claim', [LoginRewardController::class, 'claim'])->middleware(['module:quests', 'throttle:10,1']);
             Route::prefix('cards')->middleware('module:quests')->group(function () {
                 Route::get('/', [CardController::class, 'index']);
+                Route::get('list', [CardController::class, 'list'])->middleware('throttle:120,1');
                 Route::post('open', [CardController::class, 'open'])->middleware('throttle:10,1');
                 Route::post('dust', [CardController::class, 'dust'])->middleware('throttle:10,1');
                 Route::get('chance', [CardController::class, 'chance'])->middleware('throttle:120,1');

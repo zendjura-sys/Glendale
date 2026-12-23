@@ -12,11 +12,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     GameCardArt,
     kindLabel,
-    RANKS,
     RARITY,
     rarityLabel,
 } from '@/components/cards/game-card';
@@ -38,6 +37,12 @@ type OwnedCard = CardData & {
 
 type Props = {
     cards: OwnedCard[];
+    /** Звідки вантажити далі; null — картки скінчилися. */
+    next: number | null;
+    total: number;
+    owned: number;
+    top: OwnedCard[];
+    kinds: CardKind[];
     sets: { kind: CardKind; name: string; total: number; owned: number }[];
     shards: number;
     packs_opened: number;
@@ -50,7 +55,7 @@ type Props = {
         name: string;
         total: number;
         owned: number;
-        cover: CardData | null;
+        cover: (CardData & { copies: number }) | null;
     }[];
     friends?: UserCard[];
 };
@@ -73,8 +78,89 @@ function useLeft(until: string | null): string | null {
     });
 }
 
+type AlbumPage = { cards: OwnedCard[]; next: number | null };
+type AlbumFilter = {
+    theme: string | null;
+    kind: CardKind | null;
+    set: string | null;
+    have: 'missing' | null;
+};
+
+const PAGE = 60;
+const PAGE_MAX = 300;
+
+/**
+ * Картки альбому посторінково: у каталозі десятки тисяч карток, разом їх не завантажуємо.
+ * Після дії (створити, розщепити, вітрина) сервер дає нові props — перечитуємо вже відкрите.
+ */
+function useAlbum(first: OwnedCard[], next: number | null, f: AlbumFilter) {
+    const [page, setPage] = useState<AlbumPage>({ cards: first, next });
+    const [loading, setLoading] = useState(false);
+    const shown = useRef(first.length);
+    const request = useRef(0);
+    const { theme, kind, set, have } = f;
+
+    const load = useCallback(
+        async (after: number | null, limit: number) => {
+            const id = ++request.current;
+            const query = new URLSearchParams({ limit: String(limit) });
+            for (const [key, value] of Object.entries({
+                theme,
+                kind,
+                set,
+                have,
+                after,
+            }))
+                if (value !== null) query.set(key, String(value));
+            setLoading(true);
+            try {
+                const got = await api<AlbumPage>('GET', `/cards/list?${query}`);
+                // Відповідь на попередній фільтр прийшла пізніше — вона вже не потрібна.
+                if (id !== request.current) return;
+                setPage((old) => {
+                    const cards =
+                        after === null
+                            ? got.cards
+                            : [...old.cards, ...got.cards];
+                    shown.current = cards.length;
+
+                    return { cards, next: got.next };
+                });
+            } catch {
+                if (id === request.current)
+                    toast.error(tr('Не вдалося завантажити картки.'));
+            } finally {
+                if (id === request.current) setLoading(false);
+            }
+        },
+        [theme, kind, set, have],
+    );
+
+    const key = JSON.stringify([theme, kind, set, have]);
+    const last = useRef({ key, first });
+    useEffect(() => {
+        const was = last.current;
+        last.current = { key, first };
+        if (was.key !== key) void load(null, PAGE);
+        else if (was.first !== first)
+            void load(null, Math.min(PAGE_MAX, Math.max(PAGE, shown.current)));
+    }, [key, first, load]);
+
+    return {
+        list: page.cards,
+        more: page.next !== null,
+        loading,
+        loadMore: () => void load(page.next, PAGE),
+    };
+}
+
 export default function CardsAlbum({
     cards,
+    next,
+    total,
+    owned,
+    top: topOwned,
+    kinds,
     sets,
     shards,
     next_pack_at,
@@ -92,7 +178,6 @@ export default function CardsAlbum({
     const [theme, setTheme] = useState<string | null>(null);
     const [kind, setKind] = useState<CardKind | null>(null);
     const [set, setSet] = useState<string | null>(null);
-    const kinds = Array.from(new Set(cards.map((c) => c.kind)));
     const craftOf = (r: Rarity) => ranks.find((x) => x.rank === r)?.craft ?? 0;
     const [onlyMissing, setOnlyMissing] = useState(false);
     const [picked, setPicked] = useState<OwnedCard | null>(null);
@@ -129,35 +214,18 @@ export default function CardsAlbum({
     };
     const [busy, setBusy] = useState(false);
     const left = useLeft(next_pack_at);
-    const owned = cards.filter((c) => c.copies > 0).length;
-    // Три найрідкісніші картки людини — віялом у шапці.
-    const topOwned = useMemo(
-        () =>
-            cards
-                .filter((c) => c.copies > 0)
-                .sort(
-                    (a, b) => RANKS.indexOf(b.rarity) - RANKS.indexOf(a.rarity),
-                )
-                .slice(0, 3),
-        [cards],
-    );
     const best = topOwned[0] ?? null;
     const heroOrder =
         topOwned.length === 3
             ? [topOwned[1], topOwned[0], topOwned[2]]
             : topOwned;
 
-    const list = useMemo(
-        () =>
-            cards.filter(
-                (c) =>
-                    (!theme || c.theme === theme) &&
-                    (!kind || c.kind === kind) &&
-                    (!set || c.set === set) &&
-                    (!onlyMissing || c.copies === 0),
-            ),
-        [cards, theme, kind, set, onlyMissing],
-    );
+    const { list, more, loading, loadMore } = useAlbum(cards, next, {
+        theme,
+        kind,
+        set,
+        have: onlyMissing ? 'missing' : null,
+    });
 
     const post = (url: string, after?: () => void) => {
         setBusy(true);
@@ -173,7 +241,7 @@ export default function CardsAlbum({
     };
 
     const current = picked
-        ? (cards.find((c) => c.key === picked.key) ?? picked)
+        ? (list.find((c) => c.key === picked.key) ?? picked)
         : null;
 
     return (
@@ -230,12 +298,7 @@ export default function CardsAlbum({
                                                 2 *
                                                 Math.PI *
                                                 19 *
-                                                (1 -
-                                                    owned /
-                                                        Math.max(
-                                                            1,
-                                                            cards.length,
-                                                        ))
+                                                (1 - owned / Math.max(1, total))
                                             }
                                         />
                                     </svg>
@@ -244,7 +307,7 @@ export default function CardsAlbum({
                                             {owned}
                                             <span className="text-sm text-white/55">
                                                 {' '}
-                                                / {cards.length}
+                                                / {total}
                                             </span>
                                         </div>
                                         <div className="text-xs text-white/60">
@@ -447,13 +510,7 @@ export default function CardsAlbum({
                                         {col.cover && (
                                             <GameCardArt
                                                 card={col.cover}
-                                                locked={
-                                                    !cards.find(
-                                                        (c) =>
-                                                            c.key ===
-                                                            col.cover?.key,
-                                                    )?.copies
-                                                }
+                                                locked={!col.cover.copies}
                                                 className="w-16 shrink-0"
                                             />
                                         )}
@@ -569,6 +626,24 @@ export default function CardsAlbum({
                                 </button>
                             ))}
                         </div>
+                        {list.length === 0 && !loading && (
+                            <p className="gc-solid rounded-xl p-5 text-sm text-white/60">
+                                {tr('За цими умовами карток немає.')}
+                            </p>
+                        )}
+                        {more && (
+                            <div className="flex justify-center">
+                                <Button
+                                    variant="secondary"
+                                    disabled={loading}
+                                    onClick={loadMore}
+                                >
+                                    {loading
+                                        ? tr('Завантаження…')
+                                        : tr('Показати ще')}
+                                </Button>
+                            </div>
+                        )}
                     </>
                 )}
 
@@ -650,7 +725,14 @@ export default function CardsAlbum({
                                             shards < craftOf(current.rarity)
                                         }
                                         onClick={() =>
-                                            post(`/cards/${current.key}/craft`)
+                                            post(
+                                                `/cards/${current.key}/craft`,
+                                                () =>
+                                                    setPicked({
+                                                        ...current,
+                                                        copies: 1,
+                                                    }),
+                                            )
                                         }
                                     >
                                         <Wand2 className="size-4" />

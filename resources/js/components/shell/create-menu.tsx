@@ -83,7 +83,7 @@ export function CreateMenu() {
                 {links.map((l) => (
                     <DropdownMenuItem key={l.href} asChild className={row}>
                         <Link href={l.href}>
-                            <Text {...l} />
+                            <Text icon={l.icon} title={l.title} hint={l.hint} />
                         </Link>
                     </DropdownMenuItem>
                 ))}

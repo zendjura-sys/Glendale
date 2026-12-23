@@ -6,6 +6,7 @@ use App\Models\Game;
 use App\Models\Movie;
 use App\Models\User;
 use App\Notifications\CardEarned;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -21,7 +22,7 @@ class CardDrops
 
     public const EPISODES_STEP = 10;
 
-    public function __construct(private readonly CardCollection $cards) {}
+    public function __construct(private readonly CardCollection $cards, private readonly CardCatalog $catalog) {}
 
     private function grant(User $user, string $ref, string $source, string $title, ?int $movieId = null, ?int $gameId = null): void
     {
@@ -68,7 +69,7 @@ class CardDrops
     /** Гра з автоматичного статусу «Граю в…»: раз на тиждень за кожну гру з карткою. */
     public function playing(User $user, int $gameId): void
     {
-        if (! $this->cards->catalog()->has('g'.$gameId)) {
+        if (! $this->catalog->query()->where('c.card_key', 'g'.$gameId)->exists()) {
             return;
         }
         $game = Game::query()->find($gameId, ['id', 'name']);
@@ -102,19 +103,18 @@ class CardDrops
             if ($drop->opened_at) {
                 throw ValidationException::withMessages(['drop' => 'Цю картку вже відкрито.']);
             }
-            $catalog = $this->cards->catalog();
-            $pool = match (true) {
-                // Гра: картка самої гри й персонажі цієї гри.
-                $drop->game_id !== null => $catalog->filter(fn ($c) => $c['key'] === 'g'.$drop->game_id || ($c['game_id'] ?? null) === (int) $drop->game_id),
-                $drop->movie_id !== null => $catalog->where('movie_id', $drop->movie_id),
-                default => collect(),
-            };
-            // У тайтлу ще немає персонажів — картка з усіх персонажів кіно (або з усього каталогу).
-            if ($pool->isEmpty()) {
-                $pool = $catalog->where('kind', '!=', 'game');
-            }
-            if ($pool->isEmpty()) {
-                $pool = $catalog;
+            // Гра: картка самої гри й персонажі цієї гри; тайтл — його персонажі. У тайтлу ще немає персонажів —
+            // картка з усіх персонажів кіно, а як і їх немає — з усього каталогу.
+            $pools = [
+                $drop->game_id !== null ? fn (Builder $q) => $q->where('c.game_id', $drop->game_id) : fn (Builder $q) => $q->where('c.movie_id', (int) $drop->movie_id),
+                fn (Builder $q) => $q->where('c.kind', '!=', 'game'),
+            ];
+            $pool = null;
+            foreach ($pools as $candidate) {
+                if ($candidate($this->catalog->query())->exists()) {
+                    $pool = $candidate;
+                    break;
+                }
             }
             $this->cards->spendCrystals($user, $crystals);
             $card = $this->cards->give($user, $this->cards->draw($pool, $crystals));

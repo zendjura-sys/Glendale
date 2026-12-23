@@ -25,10 +25,29 @@ class CardController extends Controller
         $user = $request->user();
 
         return Inertia::render('cards/index', [
-            ...$this->cards->album($user),
+            ...$this->cards->album($user, $this->filter($request)),
             'drops' => $this->drops->pending($user),
             'friends' => Inertia::defer(fn () => User::query()->whereIn('id', app(FriendshipService::class)->friendIds($user))
                 ->orderBy('first_name')->limit(200)->get()->map(fn (User $u) => $u->toCard())->values()),
+        ]);
+    }
+
+    /** Наступні картки альбому з фільтрами (каталог — десятки тисяч, усі разом не віддаємо). */
+    public function list(Request $request): JsonResponse
+    {
+        return response()->json($this->cards->page($request->user(), $this->filter($request)));
+    }
+
+    /** @return array{theme?: string|null, kind?: string|null, set?: string|null, have?: string|null, after?: int|null, limit?: int|null} */
+    private function filter(Request $request): array
+    {
+        return $request->validate([
+            'theme' => ['nullable', 'string', 'max:40'],
+            'kind' => ['nullable', 'in:game,anime,movie,serial'],
+            'set' => ['nullable', 'string', 'max:255'],
+            'have' => ['nullable', 'in:all,owned,missing'],
+            'after' => ['nullable', 'integer', 'min:0'],
+            'limit' => ['nullable', 'integer', 'between:1,'.CardCollection::PAGE_MAX],
         ]);
     }
 

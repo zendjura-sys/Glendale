@@ -7,6 +7,7 @@ use App\Models\Game;
 use App\Models\Movie;
 use App\Services\Ai\AiAssistant;
 use App\Services\Cards\CardAutopilot;
+use App\Services\Cards\CardCatalog;
 use App\Services\Cinema\Metadata\ShikimoriProvider;
 use App\Services\Cinema\Metadata\TmdbProvider;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,7 +38,7 @@ class GenerateTitleCards implements ShouldQueue
         } catch (Throwable $e) {
             Log::warning('cards: title generation failed', ['movie' => $this->movieId, 'game' => $this->gameId, 'error' => $e->getMessage()]);
         }
-        Cache::forget('cards.catalog');
+        app(CardCatalog::class)->changed();
     }
 
     private function movie(): void

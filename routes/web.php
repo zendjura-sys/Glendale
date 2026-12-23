@@ -1434,6 +1434,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     // Колекційні картки ігор: альбом, щоденний набір, уламки, вітрина.
     Route::prefix('cards')->name('cards.')->middleware('module:quests')->group(function () {
         Route::get('/', [CardController::class, 'index'])->name('index');
+        Route::get('list', [CardController::class, 'list'])->middleware('throttle:120,1')->name('list');
         Route::post('open', [CardController::class, 'open'])->middleware('throttle:10,1')->name('open');
         Route::post('dust', [CardController::class, 'dust'])->middleware('throttle:10,1')->name('dust');
         Route::get('chance', [CardController::class, 'chance'])->middleware('throttle:120,1')->name('chance');

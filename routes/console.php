@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\RefreshCardCatalog;
 use App\Models\AppLoginRequest;
 use App\Models\SpamBlock;
 use App\Services\Account\AccountDeletion;
@@ -112,6 +113,7 @@ Schedule::command('stories:prune')->hourly()->withoutOverlapping(30);
 // Запити «Увійти через застосунок» старші за 30 днів (до того — для аудиту).
 Schedule::command('model:prune', ['--model' => [AppLoginRequest::class, SpamBlock::class]])->dailyAt('04:20')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 // Рідкість бейджів («є у 2% людей»).
+Schedule::job(new RefreshCardCatalog)->hourlyAt(43);
 Schedule::command('cards:autopilot')->everyThirtyMinutes()->withoutOverlapping(30)->runInBackground();
 Schedule::command('levels:sync')->hourlyAt(23)->withoutOverlapping(30)->runInBackground();
 Schedule::command('achievements:rarity')->dailyAt('05:10')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();

@@ -4,10 +4,10 @@ namespace App\Console\Commands;
 
 use App\Models\CardCharacter;
 use App\Models\Movie;
+use App\Services\Cards\CardCatalog;
 use App\Services\Cinema\Metadata\ShikimoriProvider;
 use App\Services\Cinema\Metadata\TmdbProvider;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Персонажі для колекційних карток: аніме — з Shikimori, фільми й серіали — з TMDB (ключ з адмінки).
@@ -37,7 +37,7 @@ class CardsCharacters extends Command
                 $added++;
             }
         }
-        Cache::forget('cards.catalog');
+        app(CardCatalog::class)->changed();
         $this->info("Персонажів додано або оновлено: {$added}");
 
         return self::SUCCESS;

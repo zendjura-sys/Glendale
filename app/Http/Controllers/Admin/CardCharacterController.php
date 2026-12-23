@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CardCharacter;
 use App\Models\Movie;
 use App\Services\Cards\CardAutopilot;
+use App\Services\Cards\CardCatalog;
 use App\Services\Cards\CardCollection;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\RedirectResponse;
@@ -57,7 +58,7 @@ class CardCharacterController extends Controller
             'role' => ['required', 'in:main,supporting'],
         ]);
         $c = CardCharacter::query()->create([...$data, 'source' => 'manual', 'source_id' => (string) Str::uuid(), 'popularity' => $data['role'] === 'main' ? 100 : 40]);
-        Cache::forget('cards.catalog');
+        app(CardCatalog::class)->changed();
         Log::info('admin: card character added', ['admin' => $request->user()->id, 'character' => $c->id]);
 
         return back()->with('success', 'Персонажа додано.');
@@ -67,7 +68,7 @@ class CardCharacterController extends Controller
     {
         // Приховуємо, а не видаляємо: картки, які вже є в людей, лишаються в їхніх альбомах.
         $character->update(['is_hidden' => ! $character->is_hidden]);
-        Cache::forget('cards.catalog');
+        app(CardCatalog::class)->applied($character);
         Log::info('admin: card character '.($character->is_hidden ? 'hidden' : 'shown'), ['admin' => $request->user()->id, 'character' => $character->id]);
 
         return back();
@@ -78,7 +79,7 @@ class CardCharacterController extends Controller
     {
         $data = $request->validate(['rank' => ['nullable', Rule::in(CardCollection::RARITIES)]]);
         $character->update(['manual_rank' => $data['rank'] ?? null]);
-        Cache::forget('cards.catalog');
+        app(CardCatalog::class)->applied($character);
         Log::info('admin: card character rank', ['admin' => $request->user()->id, 'character' => $character->id, 'rank' => $data['rank'] ?? null]);
 
         return back();
