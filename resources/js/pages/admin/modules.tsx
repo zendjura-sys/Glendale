@@ -242,7 +242,7 @@ function MaintenanceRow({
         <button
             type="button"
             onClick={() => setEditing(true)}
-            className="relative mt-3 inline-flex items-center gap-1.5 text-xs text-white/45 hover:text-white"
+            className="relative mt-1 inline-flex min-h-9 items-center gap-1.5 text-xs text-white/45 hover:text-white"
         >
             <Wrench className="size-3.5" />
             {tr('Техроботи в розділі')}

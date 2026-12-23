@@ -195,7 +195,7 @@ function PackCard({
                         <StickerIcon className="size-5 text-white/30" />
                     )}
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 grow basis-52">
                     <div className="flex flex-wrap items-center gap-2">
                         <h2 className="font-display text-base font-bold text-white">
                             {pack.name}

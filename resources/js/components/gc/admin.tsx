@@ -98,7 +98,8 @@ export function Toggle({
             disabled={disabled}
             onClick={() => onChange(!checked)}
             className={cn(
-                'relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-40',
+                // Перемикач лишається 44×24, а натискати можна на 44×44.
+                "relative h-6 w-11 shrink-0 rounded-full transition after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] disabled:cursor-not-allowed disabled:opacity-40",
                 checked ? 'bg-sky-500' : 'bg-white/10',
             )}
         >

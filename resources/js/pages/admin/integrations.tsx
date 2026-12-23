@@ -93,14 +93,14 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                 />
             </div>
 
-            <section className="gc-solid relative overflow-hidden rounded-3xl p-6">
+            <section className="gc-solid relative overflow-hidden rounded-3xl p-4 sm:p-6">
                 <div className="pointer-events-none absolute -top-24 -right-20 size-80 rounded-full bg-spotify/10 blur-3xl" />
                 <header className="relative mb-6 flex flex-wrap items-center gap-4">
                     <span className="flex size-12 items-center justify-center rounded-2xl bg-spotify/10 ring-spotify/30">
                         <SpotifyLogo className="size-7" />
                     </span>
-                    <div className="min-w-0 flex-1">
-                        <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
+                    <div className="min-w-0 grow basis-52">
+                        <h2 className="flex flex-wrap items-center gap-2 font-display text-lg font-semibold text-white">
                             Spotify
                             {spotify.configured ? (
                                 <Pill tone="green">
@@ -182,7 +182,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => setReveal(!reveal)}
-                                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1.5 text-white/40 hover:text-white"
+                                    className="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-2.5 text-white/40 hover:text-white"
                                     aria-label={tr('Показати секрет')}
                                 >
                                     {reveal ? (

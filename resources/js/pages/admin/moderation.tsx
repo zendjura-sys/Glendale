@@ -438,7 +438,7 @@ export default function AdminModeration({
                                             { preserveScroll: true },
                                         )
                                     }
-                                    className="text-sm text-sky-400 hover:text-white"
+                                    className="min-h-9 px-2 text-sm text-sky-400 hover:text-white"
                                 >
                                     {tr('Зняти мут')}
                                 </button>

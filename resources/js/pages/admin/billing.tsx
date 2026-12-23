@@ -295,7 +295,7 @@ function OrdersList({ orders }: { orders: Props['orders'] }) {
                             <code className="font-mono text-xs text-(--gc-text-2)">
                                 {o.code}
                             </code>
-                            <span className="min-w-0 flex-1 truncate text-(--gc-text)">
+                            <span className="min-w-0 grow basis-44 truncate text-(--gc-text)">
                                 {labels[o.product] ?? o.product}
                                 <Link
                                     href={`/${o.user.username}`}
@@ -329,7 +329,7 @@ function OrdersList({ orders }: { orders: Props['orders'] }) {
                                 <button
                                     type="button"
                                     title={tr('Повернути кошти на картку')}
-                                    className="text-(--gc-text-2) transition hover:text-(--gc-text)"
+                                    className="-m-1 grid size-9 place-items-center rounded-lg text-(--gc-text-2) transition hover:text-(--gc-text)"
                                     onClick={() => {
                                         if (
                                             window.confirm(
@@ -469,7 +469,7 @@ function ProductsForm({ products }: { products: Product[] }) {
             className="gc-solid @container min-w-0 rounded-2xl p-4 sm:p-5"
         >
             <div className="flex flex-wrap items-center gap-3">
-                <h2 className="flex-1 font-display text-lg font-bold text-(--gc-text)">
+                <h2 className="grow basis-40 font-display text-lg font-bold text-(--gc-text)">
                     {tr('Тарифи')}
                 </h2>
                 <button
@@ -933,7 +933,7 @@ function GooglePayForm({
             className="gc-solid space-y-3 rounded-2xl p-3.5"
         >
             <div className="flex items-center gap-3">
-                <h2 className="flex-1 font-display text-lg font-bold text-(--gc-text)">
+                <h2 className="grow basis-40 font-display text-lg font-bold text-(--gc-text)">
                     Google Pay
                 </h2>
                 <Pill tone={settings.ready ? 'green' : 'default'}>
@@ -1070,7 +1070,7 @@ function LegacySection({
                                 key={p.id}
                                 className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"
                             >
-                                <span className="min-w-0 flex-1 text-(--gc-text)">
+                                <span className="min-w-0 grow basis-48 text-(--gc-text)">
                                     {PRODUCT_LABELS()[p.product] ?? p.product}
                                     {p.user && (
                                         <span className="ml-1.5 text-(--gc-text-2)">
@@ -1087,7 +1087,7 @@ function LegacySection({
                                     <button
                                         type="button"
                                         title={tr('Повернути на баланс')}
-                                        className="text-(--gc-text-2) transition hover:text-(--gc-text)"
+                                        className="-m-1 grid size-9 place-items-center rounded-lg text-(--gc-text-2) transition hover:text-(--gc-text)"
                                         onClick={() => {
                                             if (
                                                 window.confirm(
@@ -1129,7 +1129,7 @@ function LegacySection({
                                         key={t.id}
                                         className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs"
                                     >
-                                        <span className="min-w-0 flex-1 text-(--gc-text)">
+                                        <span className="min-w-0 grow basis-48 text-(--gc-text)">
                                             {t.user.name} ·{' '}
                                             {formatText(t.description)}
                                         </span>

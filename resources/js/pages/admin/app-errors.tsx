@@ -203,8 +203,8 @@ export default function AppErrors({
                                         ? tr('Падіння')
                                         : tr('Помилка')}
                                 </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="font-mono text-sm break-words text-white">
+                                <div className="min-w-0 grow basis-60">
+                                    <p className="font-mono text-sm [overflow-wrap:anywhere] text-white">
                                         {g.message}
                                     </p>
                                     <p className="mt-1.5 text-xs text-white/50">
@@ -243,7 +243,7 @@ export default function AppErrors({
                                         ))}
                                     </div>
                                 </div>
-                                <div className="flex shrink-0 gap-2">
+                                <div className="flex flex-wrap gap-2">
                                     {g.stack && (
                                         <button
                                             type="button"

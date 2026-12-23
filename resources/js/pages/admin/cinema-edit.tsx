@@ -690,7 +690,7 @@ export default function AdminCinemaEdit({
                                                     { preserveScroll: true },
                                                 )
                                             }
-                                            className="text-white/40 hover:text-white"
+                                            className="-m-1 grid size-9 shrink-0 place-items-center rounded-lg text-white/40 hover:text-white"
                                             title={
                                                 s.is_hidden
                                                     ? tr('Показувати глядачам')
@@ -707,7 +707,7 @@ export default function AdminCinemaEdit({
                                             href={s.link}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="text-white/40 hover:text-white"
+                                            className="-m-1 grid size-9 shrink-0 place-items-center rounded-lg text-white/40 hover:text-white"
                                             title={tr('Відкрити плеєр')}
                                         >
                                             <ExternalLink className="size-4" />
@@ -720,7 +720,7 @@ export default function AdminCinemaEdit({
                                                     { preserveScroll: true },
                                                 )
                                             }
-                                            className="text-red-400/70 hover:text-red-400"
+                                            className="-m-1 grid size-9 shrink-0 place-items-center rounded-lg text-red-400/70 hover:text-red-400"
                                             title={tr('Видалити')}
                                         >
                                             <Trash2 className="size-4" />

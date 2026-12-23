@@ -180,7 +180,7 @@ export default function AdminGames({
                                 ),
                             )
                         }
-                        className="text-xs text-white/55 hover:text-white"
+                        className="min-h-9 px-2 text-xs text-white/55 hover:text-white"
                     >
                         {tr('Увімкнути все')}
                     </button>

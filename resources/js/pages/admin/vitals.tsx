@@ -5,6 +5,7 @@ import {
     MousePointerClick,
     Timer,
 } from 'lucide-react';
+import { StackedTable } from '@/components/admin/stacked-table';
 import { PageHeader } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
@@ -230,7 +231,7 @@ export default function Vitals({ days, device, report }: Props) {
                     text={tr('Вони з’являться, щойно люди відкриють сайт.')}
                 />
             ) : (
-                <div className="gc-solid overflow-x-auto rounded-2xl">
+                <StackedTable className="gc-stack-table--inset gc-solid rounded-2xl">
                     <table className="w-full min-w-[640px] text-sm">
                         <thead>
                             <tr className="text-left text-xs text-white/45">
@@ -276,7 +277,7 @@ export default function Vitals({ days, device, report }: Props) {
                             ))}
                         </tbody>
                     </table>
-                </div>
+                </StackedTable>
             )}
         </>
     );

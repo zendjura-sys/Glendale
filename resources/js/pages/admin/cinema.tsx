@@ -320,7 +320,7 @@ function AutoImportPanel({
                                         toggleIn('kodik_types', t.key)
                                     }
                                     className={cn(
-                                        'rounded-control px-3 py-1 text-xs transition',
+                                        'min-h-9 rounded-control px-3 py-1 text-xs transition',
                                         data.kodik_types.includes(t.key)
                                             ? 'bg-gc-indigo/20 text-white'
                                             : 'text-white/55 hover:text-white',
@@ -366,7 +366,7 @@ function AutoImportPanel({
                                             )
                                         }
                                         className={cn(
-                                            'rounded-control px-3 py-1 text-xs transition',
+                                            'min-h-9 rounded-control px-3 py-1 text-xs transition',
                                             data.videoseed_lists.includes(key)
                                                 ? 'bg-gc-indigo/20 text-white'
                                                 : 'text-white/55 hover:text-white',

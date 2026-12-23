@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Play, Plus, Split, Square, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
+import { StackedTable } from '@/components/admin/stacked-table';
 import { PageHeader } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
 import { timeAgo } from '@/lib/format';
@@ -128,7 +129,7 @@ function NewExperiment({ slots, modes }: { slots: Slot[]; modes: Option[] }) {
                                     )
                                 }
                                 className={cn(
-                                    'rounded-full px-3 py-1 text-sm disabled:opacity-40',
+                                    'min-h-9 rounded-control px-3 text-sm disabled:opacity-40',
                                     on
                                         ? 'bg-primary/25 text-white'
                                         : 'bg-white/[0.05] text-white/60',
@@ -223,7 +224,7 @@ function ExperimentCard({ item, slot }: { item: Item; slot?: Slot }) {
                             <button
                                 type="button"
                                 onClick={() => act('start')}
-                                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm text-emerald-300 hover:bg-white/[0.06]"
+                                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-sm text-emerald-300 hover:bg-white/[0.06]"
                             >
                                 <Play className="size-4" />
                                 {tr('Запустити')}
@@ -238,7 +239,7 @@ function ExperimentCard({ item, slot }: { item: Item; slot?: Slot }) {
                                             { preserveScroll: true },
                                         );
                                 }}
-                                className="rounded-lg p-1.5 text-rose-300 hover:bg-rose-500/10"
+                                className="rounded-lg p-2.5 text-rose-300 hover:bg-rose-500/10"
                             >
                                 <Trash2 className="size-4" />
                             </button>
@@ -257,7 +258,7 @@ function ExperimentCard({ item, slot }: { item: Item; slot?: Slot }) {
                                 )
                                     act('finish');
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm text-white/70 hover:bg-white/[0.06]"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-sm text-white/70 hover:bg-white/[0.06]"
                         >
                             <Square className="size-4" />
                             {tr('Зупинити')}
@@ -266,7 +267,7 @@ function ExperimentCard({ item, slot }: { item: Item; slot?: Slot }) {
                 </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <StackedTable>
                 <table className="w-full min-w-[28rem] text-sm">
                     <thead>
                         <tr className="text-left text-xs text-white/45">
@@ -364,7 +365,7 @@ function ExperimentCard({ item, slot }: { item: Item; slot?: Slot }) {
                         })}
                     </tbody>
                 </table>
-            </div>
+            </StackedTable>
         </li>
     );
 }

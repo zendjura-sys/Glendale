@@ -38,7 +38,7 @@ function RankPicker({
                     onClick={() => toggle(r)}
                     aria-label={tr('Ранг {r}', { r })}
                     className={cn(
-                        'size-7 rounded-lg text-xs font-semibold transition',
+                        'size-9 rounded-lg text-xs font-semibold transition sm:size-7',
                         on.includes(r)
                             ? 'bg-[var(--gc-accent-strong)] text-white'
                             : 'gc-solid-2 text-white/40 hover:bg-white/10',

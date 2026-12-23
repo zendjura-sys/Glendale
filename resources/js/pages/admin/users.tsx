@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { StackedTable } from '@/components/admin/stacked-table';
 import {
     PageHeader,
     Pagination,
@@ -237,7 +238,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
             )}
 
             <div className="gc-solid overflow-hidden rounded-2xl">
-                <div className="overflow-x-auto">
+                <StackedTable className="gc-stack-table--inset">
                     <table className="w-full min-w-[860px] text-sm">
                         <thead>
                             <tr className="text-left text-xs text-white/35">
@@ -257,7 +258,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                                         aria-label={tr(
                                             'Вибрати всіх на сторінці',
                                         )}
-                                        className="size-4 accent-gc-indigo"
+                                        className="size-5 accent-gc-indigo"
                                     />
                                 </th>
                                 <th className="px-3 py-3 font-medium">
@@ -312,7 +313,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                                                         )
                                                     }
                                                     aria-label={tr('Вибрати')}
-                                                    className="size-4 accent-gc-indigo"
+                                                    className="size-5 accent-gc-indigo"
                                                 />
                                             )}
                                         </td>
@@ -529,7 +530,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                             })}
                         </tbody>
                     </table>
-                </div>
+                </StackedTable>
                 {users.data.length === 0 && (
                     <div className="px-6 py-14 text-center text-sm text-white/40">
                         {tr('Нікого не знайдено')}

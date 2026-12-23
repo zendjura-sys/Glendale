@@ -342,7 +342,7 @@ export default function AdminCardCharacters({
                             {c.is_hidden && <Pill>{tr('Приховано')}</Pill>}
                             <select
                                 aria-label={tr('Ранг вручну')}
-                                className="rounded-lg bg-white/10 px-1.5 py-1 text-xs text-white"
+                                className="h-9 rounded-lg bg-white/10 px-2 text-xs text-white"
                                 value={c.manual_rank ?? ''}
                                 onChange={(e) =>
                                     router.post(

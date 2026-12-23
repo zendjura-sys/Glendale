@@ -9,6 +9,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { StackedTable } from '@/components/admin/stacked-table';
 import { PageHeader } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
 import { Input } from '@/components/ui/input';
@@ -480,8 +481,7 @@ export default function Banners({ banners, placements, tones }: Props) {
                                     <Trash2 className="size-4" />
                                 </button>
                             </div>
-                            <div
-                                className="overflow-x-auto"
+                            <StackedTable
                                 tabIndex={0}
                                 role="region"
                                 aria-label={b.name}
@@ -613,7 +613,7 @@ export default function Banners({ banners, placements, tones }: Props) {
                                         ))}
                                     </tbody>
                                 </table>
-                            </div>
+                            </StackedTable>
                         </section>
                     ))}
                 </div>

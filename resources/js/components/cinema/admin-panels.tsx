@@ -124,7 +124,7 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
                                     type="button"
                                     disabled={i === 0}
                                     onClick={() => move(i, -1)}
-                                    className="text-white/40 hover:text-white disabled:opacity-20"
+                                    className="-m-1 grid size-8 place-items-center rounded-lg text-white/40 hover:text-white disabled:opacity-20"
                                     title={tr('Вище')}
                                 >
                                     <ArrowUp className="size-4" />
@@ -133,7 +133,7 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
                                     type="button"
                                     disabled={i === order.length - 1}
                                     onClick={() => move(i, 1)}
-                                    className="text-white/40 hover:text-white disabled:opacity-20"
+                                    className="-m-1 grid size-8 place-items-center rounded-lg text-white/40 hover:text-white disabled:opacity-20"
                                     title={tr('Нижче')}
                                 >
                                     <ArrowDown className="size-4" />

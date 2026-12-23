@@ -85,14 +85,14 @@ export function ModerationQueue({ items }: { items: QueueItem[] }) {
                             >
                                 <span
                                     className={cn(
-                                        'w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold',
+                                        'w-20 shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold sm:w-24',
                                         LEVEL_CLASS[item.level],
                                     )}
                                 >
                                     {levelLabel(item.level)}
                                 </span>
                                 <Icon className="size-4 shrink-0 text-white/45" />
-                                <span className="min-w-0 flex-1 truncate text-sm text-white/85">
+                                <span className="min-w-0 flex-1 text-sm break-words text-white/85 sm:truncate">
                                     <span className="text-white/45">
                                         {kindLabel(item.kind)} ·{' '}
                                     </span>

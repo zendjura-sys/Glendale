@@ -289,7 +289,7 @@ export default function AdminPlus({
                                     <button
                                         type="button"
                                         title={tr('Зняти')}
-                                        className="text-(--gc-text-2) transition hover:text-red-400"
+                                        className="-m-1 grid size-9 place-items-center rounded-lg text-(--gc-text-2) transition hover:text-red-400"
                                         onClick={() => {
                                             if (
                                                 window.confirm(
@@ -374,7 +374,7 @@ export default function AdminPlus({
                                 <button
                                     type="button"
                                     title={tr('Видалити')}
-                                    className="ml-auto text-(--gc-text-2) transition hover:text-red-400"
+                                    className="-my-1 -mr-1 ml-auto grid size-9 place-items-center rounded-lg text-(--gc-text-2) transition hover:text-red-400"
                                     onClick={() =>
                                         router.delete(
                                             `/admin/plus/codes/${c.id}`,

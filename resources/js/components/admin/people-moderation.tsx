@@ -506,7 +506,7 @@ export function Newcomers({ items }: { items: NewcomerItem[] }) {
                     >
                         <Link
                             href={`/${u.username}`}
-                            className="flex min-w-0 flex-1 items-center gap-2.5"
+                            className="flex min-w-0 grow basis-48 items-center gap-2.5"
                         >
                             <UserAvatar user={u} size="sm" />
                             <span className="min-w-0">

@@ -216,7 +216,7 @@ function IncidentRow({
                     type="button"
                     onClick={remove}
                     aria-label={tr('Видалити')}
-                    className="rounded-lg p-1.5 text-white/40 hover:text-red-400"
+                    className="rounded-lg p-2.5 text-white/40 hover:text-red-400"
                 >
                     <Trash2 className="size-4" />
                 </button>
