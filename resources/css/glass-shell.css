@@ -9,6 +9,7 @@
 .gc-rail-veil,
 .gc-quick,
 .gc-create,
+.gc-getapp,
 .gc-nearby,
 .gc-wordmark__line {
     display: none;
@@ -354,18 +355,13 @@
         display: none;
     }
     @media (min-width: 1180px) {
-        .gc-quick:not([data-many]) .gc-quick__label,
+        .gc-quick .gc-quick__label,
         .gc-quick__item[aria-current='page'] .gc-quick__label {
             display: inline;
         }
-        .gc-quick:not([data-many]) .gc-quick__item,
+        .gc-quick .gc-quick__item,
         .gc-quick__item[aria-current='page'] {
             padding: 0 16px 0 13px;
-        }
-    }
-    @media (min-width: 1560px) {
-        .gc-quick .gc-quick__label {
-            display: inline;
         }
     }
     .gc-quick__edit {
@@ -380,6 +376,37 @@
     .gc-quick__edit:is(:hover, [data-state='open']) {
         color: var(--shell-ink);
         background: var(--shell-hover);
+    }
+    /* Завантажити додаток: значок системи завжди видно, підпис з'являється, коли є місце. */
+    .gc-getapp {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-width: 48px;
+        height: 48px;
+        border-radius: 9999px;
+        font-size: 14.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--shell-ink);
+        background: var(--shell-hover);
+        box-shadow: inset 0 0 0 1px var(--shell-edge);
+        transition: background-color 0.18s var(--shell-ease);
+    }
+    .gc-getapp:hover {
+        background: var(--shell-active);
+    }
+    .gc-getapp__label {
+        display: none;
+    }
+    @media (min-width: 1480px) {
+        .gc-getapp {
+            padding: 0 18px 0 15px;
+        }
+        .gc-getapp__label {
+            display: inline;
+        }
     }
     .gc-create {
         display: inline-flex;
@@ -607,6 +634,7 @@
         .gc-rail__item,
         .gc-quick__item,
         .gc-quick__edit,
+        .gc-getapp,
         .gc-create
     ):focus-visible {
         outline: 2px solid var(--gc-accent);

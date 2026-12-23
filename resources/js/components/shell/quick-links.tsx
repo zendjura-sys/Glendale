@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 import { header as saveHeader } from '@/routes/navigation';
 
 /**
- * Кнопки швидкого переходу в шапці (ПК і планшет): типово програма, чати й музика.
+ * Кнопки швидкого переходу в шапці (ПК і планшет): до трьох, типово чати, музика й друзі.
  * Свій набір людина збирає тут само, у меню праворуч, або в «Налаштування → Навігація».
  */
 export function QuickLinks() {
@@ -59,7 +59,6 @@ export function QuickLinks() {
             aria-label={tr('Швидкі кнопки')}
             className="gc-quick"
             data-tour="header-nav"
-            data-many={shown.length > 3 || undefined}
         >
             {shown.map((item) => {
                 const active = isActive(item.href, item.key);

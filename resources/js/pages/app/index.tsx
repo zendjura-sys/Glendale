@@ -18,7 +18,8 @@ import {
 import type { StoreKey } from '@/components/app-promo/store-buttons';
 import { InstallGuides } from '@/components/app-promo/install-guides';
 import type { DownloadFile } from '@/components/app-promo/install-guides';
-import { useAppLabel } from '@/lib/app-platforms';
+import { currentDevice, useAppLabel } from '@/lib/app-platforms';
+import type { Device } from '@/lib/app-platforms';
 import { tr } from '@/lib/i18n';
 
 type Props = {
@@ -27,21 +28,6 @@ type Props = {
     screens: string[];
     files: Partial<Record<StoreKey, DownloadFile>>;
 };
-
-type Device = 'android' | 'ios' | 'windows' | 'macos' | 'linux' | 'other';
-
-/** Яка платформа в людини: першою покажемо кнопку її магазину чи файлу. */
-function platform(): Device {
-    if (typeof navigator === 'undefined') return 'other';
-    const ua = navigator.userAgent;
-    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
-    if (/Android/i.test(ua)) return 'android';
-    if (/Windows/i.test(ua)) return 'windows';
-    if (/Macintosh|Mac OS X/i.test(ua)) return 'macos';
-    if (/Linux|X11/i.test(ua)) return 'linux';
-
-    return 'other';
-}
 
 /** Що підходить платформі найкраще — у порядку переваги. */
 const PREFERRED: Record<Device, StoreKey[]> = {
@@ -224,7 +210,7 @@ const FEATURES = [
 /** Сторінка застосунку: магазини, де він є, пряме завантаження, QR для телефона й знімки екранів. */
 export default function AppDownload({ links, version, screens, files }: Props) {
     const [device, setDevice] = useState<Device>('other');
-    useEffect(() => setDevice(platform()), []);
+    useEffect(() => setDevice(currentDevice()), []);
 
     // Магазин чи файл для платформи людини — першим у своїй групі й з яскравішою гранню.
     const preferred = PREFERRED[device].find((k) => links[k]) ?? null;

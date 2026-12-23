@@ -296,7 +296,7 @@ function MenuOrderSettings() {
     );
 }
 
-/** Кнопки швидкого переходу в шапці на ПК і планшеті: програма, чати, музика чи свій набір. */
+/** Кнопки швидкого переходу в шапці на ПК і планшеті: чати, музика, друзі чи свій набір. */
 function HeaderSettings() {
     const saved = usePage().props.auth.user.header_tabs;
     const { all } = useQuickLinks();
@@ -329,7 +329,7 @@ function HeaderSettings() {
         <SettingsCard
             title={tr('Шапка (ПК і планшет)')}
             description={tr(
-                'Кнопки швидкого переходу вгорі сторінки, до шести. Решта розділів завжди в бічному меню.',
+                'Кнопки швидкого переходу вгорі сторінки, до трьох. Решта розділів завжди в бічному меню.',
             )}
         >
             <h3 className="mb-1 text-[13px] font-semibold text-white/50">

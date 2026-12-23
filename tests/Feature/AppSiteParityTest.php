@@ -112,13 +112,13 @@ class AppSiteParityTest extends TestCase
     public function test_header_buttons_have_defaults_and_can_be_chosen(): void
     {
         $user = User::factory()->create();
-        $this->withToken($this->app_token($user))->getJson('/api/v1/me')->assertJsonPath('user.header_tabs', ['app', 'messages', 'music']);
-        $this->actingAs($user)->put('/settings/navigation/header', ['header' => ['photos', 'app', 'communities']])->assertRedirect();
-        $this->assertSame(['photos', 'app', 'communities'], $user->fresh()->pref('header_tabs'));
+        $this->withToken($this->app_token($user))->getJson('/api/v1/me')->assertJsonPath('user.header_tabs', ['messages', 'music', 'friends']);
+        $this->actingAs($user)->put('/settings/navigation/header', ['header' => ['photos', 'games', 'communities']])->assertRedirect();
+        $this->assertSame(['photos', 'games', 'communities'], $user->fresh()->pref('header_tabs'));
         $this->actingAs($user)->put('/settings/navigation/header', ['header' => ['hack']])->assertSessionHasErrors('header.0');
-        $this->actingAs($user)->put('/settings/navigation/header', ['header' => ['app', 'feed', 'messages', 'music', 'photos', 'games', 'events']])->assertSessionHasErrors('header');
+        $this->actingAs($user)->put('/settings/navigation/header', ['header' => ['feed', 'messages', 'music', 'photos']])->assertSessionHasErrors('header');
         $this->withToken($this->app_token($user))->putJson('/api/v1/site/settings/navigation/header', ['header' => []])->assertSuccessful();
-        $this->withToken($this->app_token($user))->getJson('/api/v1/me')->assertJsonPath('user.header_tabs', ['app', 'messages', 'music']);
+        $this->withToken($this->app_token($user))->getJson('/api/v1/me')->assertJsonPath('user.header_tabs', ['messages', 'music', 'friends']);
     }
 
     public function test_app_and_site_rate_game_guides(): void

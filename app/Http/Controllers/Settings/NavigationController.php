@@ -111,13 +111,10 @@ class NavigationController extends Controller
     }
 
     /** Скільки кнопок швидкого переходу вміщає шапка на ПК і планшеті (решта розділів у бічному меню). */
-    public const MAX_HEADER = 6;
+    public const MAX_HEADER = 3;
 
-    /** Сторінка завантаження програми: не розділ, тож доступна в кожному режимі. */
-    public const APP_LINK = 'app';
-
-    /** Кнопки шапки, поки людина не вибрала свої: програма, чати, музика. */
-    public const DEFAULT_HEADER = [self::APP_LINK, 'messages', 'music'];
+    /** Кнопки шапки, поки людина не вибрала свої: чати, музика, друзі. */
+    public const DEFAULT_HEADER = ['messages', 'music', 'friends'];
 
     /**
      * Кнопки шапки на ПК і планшеті та їх порядок. Порожній список повертає типові.
@@ -126,7 +123,7 @@ class NavigationController extends Controller
     {
         $data = $request->validate([
             'header' => ['present', 'array', 'max:'.self::MAX_HEADER],
-            'header.*' => ['string', 'distinct', Rule::in([self::APP_LINK, ...array_column($this->modules->navigation(), 'key')])],
+            'header.*' => ['string', 'distinct', Rule::in(array_column($this->modules->navigation(), 'key'))],
         ], [
             'header.max' => 'У шапці поміщається не більше '.self::MAX_HEADER.' кнопок.',
             'header.*.in' => 'Цей розділ недоступний.',
@@ -147,8 +144,11 @@ class NavigationController extends Controller
     public static function headerTabs(User $user, array $modules): array
     {
         $saved = $user->pref('header_tabs');
-        $tabs = is_array($saved) && $saved !== [] ? array_filter($saved, 'is_string') : self::DEFAULT_HEADER;
+        $tabs = is_array($saved) ? array_values(array_intersect(array_filter($saved, 'is_string'), $modules)) : [];
+        if ($tabs === []) {
+            $tabs = array_values(array_intersect(self::DEFAULT_HEADER, $modules));
+        }
 
-        return array_slice(array_values(array_intersect($tabs, [self::APP_LINK, ...$modules])), 0, self::MAX_HEADER);
+        return array_slice($tabs, 0, self::MAX_HEADER);
     }
 }

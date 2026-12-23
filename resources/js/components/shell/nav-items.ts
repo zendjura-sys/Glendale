@@ -60,24 +60,13 @@ export function useNavItems(): NavItem[] {
         }));
 }
 
-/** Сторінка завантаження програми: не розділ режиму, тож додається до кнопок шапки окремо. */
-export const APP_LINK = 'app';
 /** Скільки кнопок уміщається в шапці (стільки ж дозволяє сервер). */
-export const MAX_QUICK = 6;
+export const MAX_QUICK = 3;
 
 /** Усе, що можна закріпити в шапці, і те, що закріплено зараз. */
 export function useQuickLinks(): { all: NavItem[]; chosen: NavItem[] } {
     const saved = usePage().props.auth.user.header_tabs ?? [];
-    const all = [
-        {
-            key: APP_LINK,
-            href: '/app',
-            icon: 'monitor-down',
-            label: tr('Програма'),
-            badge: 0,
-        },
-        ...useNavItems().filter((i) => i.key !== 'cards'),
-    ];
+    const all = useNavItems().filter((i) => i.key !== 'cards');
 
     return {
         all,

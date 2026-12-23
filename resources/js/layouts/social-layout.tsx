@@ -6,6 +6,7 @@ import {
     LiveDock,
 } from '@/components/gc/live-dock';
 import { CreateMenu } from '@/components/shell/create-menu';
+import { DownloadApp } from '@/components/shell/download-app';
 import { useIsActive, useNavItems } from '@/components/shell/nav-items';
 import { QuickLinks } from '@/components/shell/quick-links';
 import { SideRail } from '@/components/shell/side-rail';
@@ -234,8 +235,8 @@ export function UserMenu({ rail = false }: { rail?: boolean } = {}) {
 }
 
 /**
- * Шапка. ПК і планшет: плаваюча скляна панель із назвою, пошуком, кнопками швидкого переходу,
- * сповіщеннями й «Створити». Телефон: логотип, пошук, «+», сповіщення й аватар.
+ * Шапка. ПК і планшет: плаваюча скляна панель із назвою, пошуком, завантаженням додатка,
+ * трьома кнопками швидкого переходу, сповіщеннями й «Створити». Телефон: логотип, пошук, «+», сповіщення й аватар.
  */
 function Topbar() {
     const { modules } = usePage().props;
@@ -258,6 +259,7 @@ function Topbar() {
                 </Link>
                 <QuickSearch className="gc-lobby-search min-w-0" />
                 <div className="gc-lobby-top__end">
+                    <DownloadApp />
                     <QuickLinks />
                     {modules.includes('feed') && (
                         <CreateButton className="gc-header-create" />
