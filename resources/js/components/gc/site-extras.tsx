@@ -466,12 +466,10 @@ export function WhatsNewButton({
                 aria-label={tr('Що нового')}
                 title={tr('Що нового')}
                 className={cn(
-                    'gc-icon-button relative size-10 items-center justify-center rounded-xl transition',
-                    labeled
-                        ? 'gc-about-news flex w-auto gap-2 px-2'
-                        : unseen
-                          ? 'flex'
-                          : 'hidden sm:flex',
+                    'relative',
+                    !labeled &&
+                        'gc-icon-button size-10 items-center justify-center rounded-xl transition',
+                    !labeled && (unseen ? 'flex' : 'hidden sm:flex'),
                 )}
             >
                 <ModuleIcon name="sparkles" animated size={19} />
@@ -479,7 +477,7 @@ export function WhatsNewButton({
                 {unseen && (
                     <span
                         aria-hidden
-                        className="absolute top-2 right-2 size-2 rounded-full bg-primary"
+                        className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary"
                     />
                 )}
             </button>

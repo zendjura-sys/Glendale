@@ -1,6 +1,7 @@
 import { formatText } from '@/components/gc/inline-format';
 import { SiteTour } from '@/components/onboarding/site-tour';
 import {
+    CreateButton,
     ComposeSheet,
     LiveDock,
     WIDGET_SECTIONS,
@@ -247,6 +248,8 @@ export function UserMenu() {
 
 /** Шапка на всю ширину: матове скло, логотип, пошук і кнопки — як у класичній соцмережі. */
 function Topbar() {
+    const { modules } = usePage().props;
+
     return (
         <header className="gc-lobby-top">
             {/* Тонка шапка: лого, пошук (⌘K) і особисте. Розділи — у живому доку знизу. */}
@@ -267,6 +270,9 @@ function Topbar() {
                     <span className="hidden md:block">
                         <WhatsNewButton />
                     </span>
+                    {modules.includes('feed') && (
+                        <CreateButton className="gc-header-create" />
+                    )}
                     <NotificationsMenu />
                     <span>
                         <UserMenu />

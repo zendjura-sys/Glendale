@@ -1168,7 +1168,7 @@ export function AppLinksCard({
     return (
         <form
             onSubmit={submit}
-            className="gc-solid grid min-w-0 gap-5 rounded-2xl p-4 text-(--gc-text) sm:p-5"
+            className="gc-solid mb-3.5 grid min-w-0 gap-5 rounded-2xl p-4 text-(--gc-text) sm:p-5"
         >
             <header className="flex items-start gap-3">
                 <span className="gc-solid-2 grid size-11 shrink-0 place-items-center rounded-xl">

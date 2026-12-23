@@ -77,22 +77,6 @@
     gap: 12px;
     border-radius: 12px;
 }
-.gc-tool-btn,
-.gc-web-tools > button {
-    width: 38px;
-    height: 38px;
-    border: 0 !important;
-    box-shadow: none !important;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    background: rgb(0 0 0 / 46%);
-    color: white;
-}
-.gc-tool-btn:hover,
-.gc-web-tools > button:hover {
-    background: rgb(0 0 0 / 66%);
-}
 .gc-space-tabs,
 .gc-chat-filter {
     display: flex;
@@ -264,150 +248,6 @@
     .gc-space-tabs a[aria-current] {
         order: -1;
     }
-    .gc-web-cover {
-        mask-image: linear-gradient(#000 0 69%, transparent 100%);
-        height: 268px;
-    }
-    .gc-web-cover img {
-        opacity: 0.9;
-    }
-    .gc-web-cover > div {
-        background: linear-gradient(transparent, #050611b8 69%, transparent);
-    }
-    .gc-web-identity {
-        min-height: 248px;
-        position: relative;
-        align-items: flex-end;
-        gap: 10px;
-        padding: 12px 60px 76px 14px;
-    }
-    .gc-web-identity .gc-web-tools {
-        position: absolute;
-        top: 10px;
-        right: 10px;
-    }
-    .gc-web-presence {
-        position: absolute;
-        left: 16px;
-        bottom: 46px;
-        color: var(--gc-text);
-    }
-    .gc-web-presence > span:first-child {
-        display: none;
-    }
-    .gc-web-identity button[disabled],
-    .gc-web-identity button:has(> span.truncate) {
-        position: absolute;
-        left: 12px;
-        bottom: 12px;
-        max-width: calc(100% - 24px);
-    }
-    .gc-web-identity h1 {
-        font-size: 17px;
-    }
-    .gc-pocket {
-        display: grid;
-        gap: 10px;
-        min-width: 0;
-        width: 100%;
-    }
-    .gc-pocket-slides {
-        display: flex;
-        gap: 10px;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-    }
-    .gc-pocket-slides:empty,
-    .gc-pocket-quick:empty {
-        display: none;
-    }
-    .gc-pocket-slides a {
-        display: flex;
-        flex-direction: column;
-        align-items: start;
-        justify-content: center;
-        gap: 8px;
-        flex: 0 0 92%;
-        scroll-snap-align: start;
-        background-size: cover;
-        background-position: center;
-        border-radius: 20px;
-        min-height: 155px;
-        padding: 20px;
-        color: white;
-    }
-    .gc-pocket-slides a:only-child {
-        flex-basis: 100%;
-    }
-    .gc-pocket-slides strong {
-        font-size: 22px;
-    }
-    .gc-pocket-slides a > span:last-child {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 13px;
-        background: #fff;
-        color: #101219;
-        border-radius: 24px;
-        font-weight: 600;
-        font-size: 13px;
-    }
-    .gc-pocket-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
-        gap: 6px;
-        min-height: 0;
-        overflow: hidden;
-    }
-    .gc-pocket-grid > a,
-    .gc-pocket-grid > button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-direction: column;
-        gap: 7px;
-        min-height: 65px;
-        min-width: 0;
-        padding: 7px 3px;
-        background: var(--gc-tile);
-        border-radius: 16px;
-        font-weight: 600;
-        font-size: 11px;
-    }
-    .gc-pocket-grid span {
-        max-width: 100%;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-    }
-    .gc-pocket-quick {
-        display: flex;
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-    .gc-pocket-quick > * {
-        flex: 1 0 57px;
-    }
-    .gc-pocket-quick > button {
-        position: sticky;
-        right: 0;
-        background: var(--gc-floating);
-    }
-    .gc-pocket-expand {
-        display: grid;
-        grid-template-rows: 0fr;
-        transition: grid-template-rows 0.26s ease;
-    }
-    .gc-pocket-expand[data-open='true'] {
-        grid-template-rows: 1fr;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .gc-pocket-expand {
-        transition: none;
-    }
 }
 @media (max-width: 767px) {
     .gc-live-dock .gc-dock-row {
@@ -419,23 +259,6 @@
         height: auto;
         font-size: 11px;
     }
-    html:root.gc-vk[data-theme]
-        .gc-web-profile:has(.gc-web-cover)
-        .gc-web-identity
-        :is(h1, p) {
-        color: #fff !important;
-    }
-    .gc-web-profile .gc-web-cover > div {
-        background: linear-gradient(transparent, #050611bb 70%, transparent);
-    }
-    .gc-web-presence {
-        font-weight: 600;
-    }
-}
-
-.gc-dock-sheet .gc-about-news {
-    width: auto;
-    color: var(--gc-text);
 }
 
 .gc-spoiler {

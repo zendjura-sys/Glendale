@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowRight, ChevronUp, Info, LayoutGrid, PenLine } from 'lucide-react';
+import { ArrowRight, ChevronDown, LifeBuoy, Settings } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { WhatsNewButton } from '@/components/gc/site-extras';
@@ -124,27 +124,42 @@ export function PlacementSettings() {
     );
 }
 function Tiles({ items, close }: { items: NavEntry[]; close?: () => void }) {
-    return (
-        <>
-            {items.map((i) => (
-                <Link key={i.key} href={i.href} onClick={close} title={i.label}>
-                    <ModuleIcon name={i.icon} size={20} />
-                    <span>{MOBILE_LABEL[i.key] ?? i.label}</span>
-                </Link>
-            ))}
-        </>
-    );
+    return items.map((i) => (
+        <Link
+            key={i.key}
+            href={i.href}
+            onClick={close}
+            title={i.label}
+            data-line={lineOf(i.key)}
+        >
+            <span className="gc-bullet" aria-hidden>
+                <ModuleIcon name={i.icon} size={20} />
+            </span>
+            <span>{MOBILE_LABEL[i.key] ?? i.label}</span>
+        </Link>
+    ));
 }
+/** Лобі на телефоні: виділені розділи смугою, решта — рівною сіткою по чотири в одній панелі. */
 export function MobileSections() {
     const { sections } = useSections();
     const [open, setOpen] = useState(false);
-    const more = sections.filter((i) => i.zone === 'more');
+    const top = sections.filter((i) => i.zone === 'carousel');
+    const list = [
+        ...sections.filter((i) => i.zone === 'quick'),
+        ...sections.filter((i) => i.zone === 'more'),
+    ];
+    // Закритою панель показує повні ряди — тоді продовження стає рівно під ними.
+    const quickCount = sections.filter((i) => i.zone === 'quick').length;
+    const shown = Math.max(4, Math.ceil(quickCount / 4) * 4);
+    const more = list.slice(shown);
+
+    if (!top.length && !list.length) return null;
+
     return (
-        <div className="gc-pocket md:hidden">
-            <div className="gc-pocket-slides">
-                {sections
-                    .filter((i) => i.zone === 'carousel')
-                    .map((i) => (
+        <div className="gc-sections gc-sections--lobby">
+            {top.length > 0 && (
+                <div className="gc-sections__slides">
+                    {top.map((i) => (
                         <Link
                             key={i.key}
                             href={i.href}
@@ -154,87 +169,67 @@ export function MobileSections() {
                                 <ModuleIcon name={i.icon} size={20} />
                             </span>
                             <strong>{i.label}</strong>
-                            <span>
-                                {tr('Перейти')} <ArrowRight size={15} />
-                            </span>
+                            <ArrowRight size={18} aria-hidden />
                         </Link>
                     ))}
-            </div>
-            <div className="gc-pocket-grid gc-pocket-quick">
-                <Tiles items={sections.filter((i) => i.zone === 'quick')} />
-                {more.length > 0 && (
-                    <button
-                        type="button"
-                        aria-expanded={open}
-                        aria-controls="pocket-more"
-                        onClick={() => setOpen(!open)}
-                    >
-                        {open ? (
-                            <ChevronUp size={20} />
-                        ) : (
-                            <LayoutGrid size={20} />
-                        )}
-                        <span>{open ? tr('Згорнути') : tr('Більше')}</span>
-                    </button>
-                )}
-            </div>
-            <div
-                className="gc-pocket-expand"
-                id="pocket-more"
-                inert={!open}
-                data-open={open}
-            >
-                <div className="gc-pocket-grid">
-                    <Tiles items={more} />
                 </div>
-            </div>
+            )}
+            {list.length > 0 && (
+                <nav className="gc-sections__panel" aria-label={tr('Розділи')}>
+                    <div className="gc-sections__head">
+                        {tr('Розділи')}
+                        {more.length > 0 && (
+                            <button
+                                type="button"
+                                aria-expanded={open}
+                                aria-controls="pocket-more"
+                                onClick={() => setOpen(!open)}
+                            >
+                                {open ? tr('Згорнути') : tr('Усі')}
+                                <ChevronDown size={16} aria-hidden />
+                            </button>
+                        )}
+                    </div>
+                    <div className="gc-sections__grid">
+                        <Tiles items={list.slice(0, shown)} />
+                    </div>
+                    <div
+                        className="gc-sections__more"
+                        id="pocket-more"
+                        inert={!open}
+                        data-open={open}
+                    >
+                        <div className="gc-sections__grid">
+                            <Tiles items={more} />
+                        </div>
+                    </div>
+                </nav>
+            )}
         </div>
     );
 }
-export function PocketMenu({
-    close,
-    create,
-}: {
-    close: () => void;
-    create: () => void;
-}) {
+/** «Меню» нижньої панелі: усі розділи, яких немає в самій панелі, і рядок про сайт. */
+export function PocketMenu({ close }: { close: () => void }) {
     const { sections } = useSections();
-    const { modules } = usePage().props;
-    const [about, setAbout] = useState(false);
     return (
-        <div className="space-y-4 p-4">
-            {modules.includes('feed') && (
-                <button
-                    className="flex items-center gap-3 py-2"
-                    onClick={() => {
-                        close();
-                        create();
-                    }}
-                >
-                    <PenLine size={18} />
-                    {tr('Створити запис')}
-                </button>
-            )}
-            <div className="gc-pocket-grid">
-                <Tiles
-                    items={sections.filter((i) => i.zone === 'more')}
-                    close={close}
-                />
-            </div>
-            <button
-                className="flex w-full items-center gap-3 py-2"
-                aria-expanded={about}
-                onClick={() => setAbout(!about)}
-            >
-                <Info size={18} />
-                {tr('Про GameCon')}
-            </button>
-            {about && (
-                <div className="flex items-center gap-3">
-                    <WhatsNewButton labeled />
-                    <Link href="/help">{tr('Довідка')}</Link>
+        <div className="gc-sections">
+            <nav className="gc-sections__panel" aria-label={tr('Розділи')}>
+                <div className="gc-sections__head">{tr('Усі розділи')}</div>
+                <div className="gc-sections__grid">
+                    <Tiles items={sections} close={close} />
                 </div>
-            )}
+            </nav>
+            <div className="gc-sections__foot">
+                <Link href="/settings/appearance" onClick={close}>
+                    <Settings size={17} aria-hidden />
+                    {tr('Вигляд')}
+                </Link>
+                <Link href="/help" onClick={close}>
+                    <LifeBuoy size={17} aria-hidden />
+                    {tr('Довідка')}
+                </Link>
+                <WhatsNewButton labeled />
+            </div>
         </div>
     );
 }

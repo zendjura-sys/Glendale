@@ -85,16 +85,6 @@
     );
 }
 
-/* Обкладинка профілю на ПК: у світлій темі фото вкриває світла поволока, і чорнильний текст читається. */
-@media (min-width: 640px) {
-    :root[data-theme='light'] .gc-web-cover > div {
-        background: linear-gradient(
-            color-mix(in srgb, var(--gc-surface-card) 62%, transparent),
-            color-mix(in srgb, var(--gc-surface-card) 84%, transparent) 55%,
-            var(--gc-surface-card)
-        );
-    }
-}
 /*
  * Поле чи жолоб bg-black/10…30 на світлій картці ставав сірою плямою з білим текстом.
  * Удень це легкий чорнильний відтінок із чорнильним текстом. На фото й темних підкладках — як було.

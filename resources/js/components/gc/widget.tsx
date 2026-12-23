@@ -2,7 +2,6 @@ import { Link } from '@inertiajs/react';
 import { Group, Header, Placeholder } from '@vkontakte/vkui';
 import type { LucideIcon } from 'lucide-react';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
 
 type Props = PropsWithChildren<{
@@ -22,11 +21,11 @@ export function Widget({
     className,
     children,
 }: Props) {
-    return (
+    const group = (
         <Group
             mode="card"
             separator="hide"
-            className={cn('gc-vk-group', className)}
+            className="gc-vk-group"
             header={
                 <Header
                     size="m"
@@ -57,6 +56,9 @@ export function Widget({
             <div className="px-3 pb-3 sm:px-3.5 sm:pb-3.5">{children}</div>
         </Group>
     );
+
+    // Відступи з className — на обгортці: власні поля Group скинуто (.gc-vk-group), і блоки злипалися б.
+    return className ? <div className={className}>{group}</div> : group;
 }
 
 export function WidgetSkeleton({ rows = 3 }: { rows?: number }) {

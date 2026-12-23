@@ -662,7 +662,7 @@ export default function Feed({
     const grid = (
         <>
             <LiveBlock full>
-                <div className="gc-lobby-hero-block">
+                <div className="gc-lobby-hero-block grid gap-4">
                     <LobbyHero rail={rail} events={tomorrow ?? []} />
                     <MobileSections />
                     <div className="flex flex-wrap items-center gap-2">

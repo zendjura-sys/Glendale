@@ -59,8 +59,6 @@ import {
     Pin,
     Ban,
     CalendarDays,
-    HeartHandshake,
-    Newspaper,
     Camera,
     Cake,
     QrCode,
@@ -79,8 +77,10 @@ import {
     Video,
     X,
     Settings,
+    SlidersHorizontal,
     Coins,
     Link2,
+    Flag,
     Gamepad2,
     ChevronDown,
 } from 'lucide-react';
@@ -90,7 +90,7 @@ import { PhoneBadge } from '@/components/phone/phone-badge';
 import { PostCard } from '@/components/gc/post-card';
 import { PostComposer } from '@/components/gc/post-composer';
 import { PostSkeleton } from '@/components/gc/post-skeleton';
-import { ReportPersonButton } from '@/components/gc/report-person';
+import { ReportPersonDialog } from '@/components/gc/report-person';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { PlusBadge, plusNameProps } from '@/components/gc/plus';
@@ -292,94 +292,61 @@ function ProfileBentoStats({
     const cells: {
         key: string;
         label: string;
-        icon: typeof PenLine;
         value: number;
         href?: string;
     }[] = [
         {
             key: 'posts',
             label: tr('Записи'),
-            icon: Newspaper,
             value: stats?.posts ?? 0,
             href: '#wall',
         },
         {
             key: 'friends',
             label: tr('Друзі'),
-            icon: UsersRound,
             value: stats?.friends ?? 0,
             href: isSelf ? '/friends' : undefined,
         },
         {
             key: 'photos',
             label: tr('Фото'),
-            icon: ImageIcon,
             value: stats?.photos ?? 0,
             href: photosHref ?? undefined,
         },
         {
             key: 'audio',
             label: tr('Аудіо'),
-            icon: Music2,
             value: audio?.tracks ?? 0,
             href: audio?.href,
         },
     ];
 
     return (
-        <nav
-            aria-label={tr('Розділи профілю')}
-            className="mb-3 grid grid-cols-4 gap-1.5 px-4"
-        >
+        <nav aria-label={tr('Розділи профілю')} className="gc-ph-stats">
             {cells.map((t) => {
-                const Icon = t.icon;
                 const body = (
                     <>
-                        <span className="text-sm font-bold text-white tabular-nums">
-                            {compactNumber(t.value)}
-                        </span>
-                        <span className="mt-0.5 flex max-w-full items-center gap-1 text-[11px] text-white/50">
-                            <Icon className="size-3 shrink-0 opacity-80" />
-                            <span className="truncate">{t.label}</span>
-                        </span>
+                        <strong>{compactNumber(t.value)}</strong>
+                        <span>{t.label}</span>
                     </>
                 );
-                const cls =
-                    'flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] px-1 py-2 transition';
 
-                if (!t.href) {
-                    return (
-                        <span key={t.key} className={cls}>
-                            {body}
-                        </span>
-                    );
-                }
+                if (!t.href) return <span key={t.key}>{body}</span>;
 
                 return t.href.startsWith('#') ? (
-                    <a
-                        key={t.key}
-                        href={t.href}
-                        className={cn(cls, 'hover:bg-white/[0.06]')}
-                    >
+                    <a key={t.key} href={t.href}>
                         {body}
                     </a>
                 ) : (
-                    <Link
-                        key={t.key}
-                        href={t.href}
-                        className={cn(cls, 'hover:bg-white/[0.06]')}
-                    >
+                    <Link key={t.key} href={t.href}>
                         {body}
                     </Link>
                 );
             })}
             {(stats?.thanks ?? 0) > 0 && (
-                <span className="col-span-4 flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-[11px] text-white/60">
-                    <HeartHandshake className="size-3.5 text-rose-300" />
-                    {tr('Подяки')}{' '}
-                    <span className="font-semibold text-white tabular-nums">
-                        {compactNumber(stats.thanks ?? 0)}
-                    </span>
+                <span>
+                    <strong>{compactNumber(stats.thanks ?? 0)}</strong>
+                    <span>{tr('Подяки')}</span>
                 </span>
             )}
         </nav>
@@ -515,6 +482,7 @@ export default function ProfileShow({
     const duelsOn = usePlugin('duels');
     const videoCoverOn = usePlugin('plus_video_cover');
     const [statusOpen, setStatusOpen] = useState(false);
+    const [reportOpen, setReportOpen] = useState(false);
     const [toolsOpen, setToolsOpen] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const reduce = useReducedMotion();
@@ -555,14 +523,23 @@ export default function ProfileShow({
         <>
             <Head title={profile.name} />
 
-            {/* Bento-картка профілю: без обкладинки/банера, компактна ієрархія. */}
-            <section className="gc-web-profile gc-solid relative isolate overflow-hidden rounded-2xl">
-                {/* Картинка скіна профілю: фон картки, знизу плавно йде в колір картки. */}
-                {(profile.skin_image || profile.cover_url) && (
-                    <div
-                        aria-hidden
-                        className="gc-web-cover pointer-events-none absolute inset-0 -z-20"
-                    >
+            {/* Шапка профілю: чиста обкладинка, під нею — аватар, ім’я й дії. Тексту на фото немає. */}
+            <section className="gc-web-profile gc-ph gc-solid">
+                <div className="gc-ph-cover" aria-hidden>
+                    {profile.cover_video_url && !reduce ? (
+                        <video
+                            src={profile.cover_video_url}
+                            poster={
+                                profile.skin_image ||
+                                profile.cover_url ||
+                                undefined
+                            }
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                        />
+                    ) : profile.skin_image || profile.cover_url ? (
                         <img
                             src={
                                 profile.skin_image ||
@@ -570,27 +547,29 @@ export default function ProfileShow({
                                 undefined
                             }
                             alt=""
-                            className="size-full object-cover opacity-60"
+                            onError={(e) => {
+                                e.currentTarget.hidden = true;
+                            }}
                         />
-                        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/40 to-[var(--gc-surface-card)]" />
-                    </div>
-                )}
-                {profile.accent && (
-                    <div
-                        aria-hidden
-                        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-56 opacity-20 blur-3xl"
-                        style={{
-                            backgroundImage: `radial-gradient(circle at 20% 30%, ${profile.accent[0]} 0%, transparent 55%), radial-gradient(circle at 80% 40%, ${profile.accent[1]} 0%, transparent 55%), radial-gradient(circle at 50% 90%, ${profile.accent[2]} 0%, transparent 60%)`,
-                        }}
-                    />
-                )}
-                {/* Візерунок скіна профілю чи теми GameCon+ — тонко поверх кольорової шапки. */}
-                {profile.pattern && (
-                    <div
-                        aria-hidden
-                        className={`profile-pattern profile-pattern-${profile.pattern} h-56 [mask-image:linear-gradient(to_bottom,black,transparent)]`}
-                    />
-                )}
+                    ) : (
+                        <div
+                            className="gc-ph-cover__empty"
+                            style={
+                                profile.accent
+                                    ? {
+                                          backgroundImage: `linear-gradient(120deg, ${profile.accent.join(', ')})`,
+                                      }
+                                    : undefined
+                            }
+                        />
+                    )}
+                    {/* Візерунок скіна профілю чи теми GameCon+ — тонко поверх обкладинки. */}
+                    {profile.pattern && (
+                        <div
+                            className={`profile-pattern profile-pattern-${profile.pattern}`}
+                        />
+                    )}
+                </div>
                 {profile.header_fx === 'rim' && (
                     <div
                         aria-hidden
@@ -601,75 +580,172 @@ export default function ProfileShow({
                     />
                 )}
 
-                {/* 1. Компактна шапка: аватар + ім’я + статус + шестерня */}
-                <div className="gc-web-identity flex items-center gap-3.5 p-4">
-                    <div className="shrink-0">
-                        <div
-                            className={cn(
-                                'group relative isolate w-fit rounded-full',
-                                !profile.plus?.frame && 'glow-ring',
-                            )}
-                        >
-                            <UserAvatar
-                                user={profile}
-                                size="xl"
-                                ring={!profile.plus?.frame}
-                                className="!size-[76px] !text-2xl"
-                            />
-                            {isSelf && (
-                                <Uploader
-                                    field="avatar"
-                                    url="/me/avatar"
-                                    className="absolute inset-[4px] flex items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100"
-                                >
-                                    <Camera className="size-5" />
-                                </Uploader>
-                            )}
-                        </div>
+                {/* Дії сторінки — одним рядом у куті обкладинки. */}
+                <div className="gc-ph-tools" data-on-dark>
+                    {profile.skin_track?.url && (
+                        <SkinMusic
+                            key={profile.skin_track.url}
+                            track={profile.skin_track}
+                        />
+                    )}
+                    <Link
+                        href={`/${profile.username}/card`}
+                        aria-label="Game Card"
+                        title="Game Card"
+                    >
+                        <QrCode size={18} />
+                    </Link>
+                    {(isSelf || !guest) && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                aria-label={tr('Меню профілю')}
+                            >
+                                <Ellipsis size={20} />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="end"
+                                className="gc-web-pop min-w-60 rounded-2xl p-2"
+                            >
+                                {isSelf ? (
+                                    <>
+                                        <DropdownMenuItem asChild>
+                                            <Link href="/settings/profile">
+                                                <PenLine />
+                                                {tr('Редагувати профіль')}
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
+                                            <Link href="/settings/appearance">
+                                                <Settings />
+                                                {tr('Налаштування')}
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        {modules.includes('quests') && (
+                                            <DropdownMenuItem asChild>
+                                                <Link href="/season">
+                                                    <Ticket />
+                                                    {tr('Сезонний пропуск')}
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        )}
+                                        <DropdownMenuItem
+                                            onSelect={() => {
+                                                setToolsOpen(!toolsOpen);
+                                                if (!toolsOpen)
+                                                    requestAnimationFrame(() =>
+                                                        document
+                                                            .getElementById(
+                                                                'profile-tools',
+                                                            )
+                                                            ?.scrollIntoView({
+                                                                block: 'nearest',
+                                                            }),
+                                                    );
+                                            }}
+                                        >
+                                            <SlidersHorizontal />
+                                            {tr('Інструменти сторінки')}
+                                        </DropdownMenuItem>
+                                    </>
+                                ) : (
+                                    <>
+                                        {duelsOn && (
+                                            <DropdownMenuItem asChild>
+                                                <Link
+                                                    href={`/duels?to=${profile.username}`}
+                                                >
+                                                    <Swords />
+                                                    {tr('Викликати на дуель')}
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        )}
+                                        <DropdownMenuItem
+                                            onSelect={() =>
+                                                router.post(
+                                                    `/block/${profile.username}`,
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                        >
+                                            <Ban />
+                                            {blocked
+                                                ? tr('Зняти обмеження')
+                                                : tr('Обмежити')}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            onSelect={() => setReportOpen(true)}
+                                        >
+                                            <Flag />
+                                            {tr('Поскаржитися')}
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                </div>
+                {!guest && !isSelf && (
+                    <ReportPersonDialog
+                        username={profile.username}
+                        name={profile.name}
+                        open={reportOpen}
+                        onOpenChange={setReportOpen}
+                    />
+                )}
+
+                <div className="gc-ph-body">
+                    <div className="gc-ph-avatar group">
+                        <UserAvatar
+                            user={profile}
+                            size="xl"
+                            className="!size-full !text-3xl"
+                        />
+                        {isSelf && (
+                            <Uploader
+                                field="avatar"
+                                url="/me/avatar"
+                                className="absolute inset-0 flex items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition group-hover:opacity-100 focus-within:opacity-100"
+                            >
+                                <Camera className="size-5" />
+                            </Uploader>
+                        )}
                     </div>
-                    <div className="min-w-0 flex-1">
+
+                    <div className="gc-ph-who">
                         <div className="flex min-w-0 items-center gap-1.5">
                             <h1
-                                className={cn(
-                                    'truncate text-lg font-bold text-white',
-                                    nameProps.className,
-                                )}
+                                className={cn('truncate', nameProps.className)}
                                 style={nameProps.style}
                             >
                                 {profile.alias || profile.name}
                             </h1>
-                            {liveOn && stream?.live && <LiveBadge />}
                             {profile.is_verified && (
                                 <VerifiedBadge
                                     kind={profile.verified_kind}
-                                    className="size-4 shrink-0"
+                                    className="size-[18px] shrink-0"
                                 />
                             )}
                             {profile.plus && (
                                 <Link
                                     href="/plus"
                                     title="GameCon+"
-                                    className="shrink-0"
+                                    className="inline-flex shrink-0"
                                 >
-                                    <PlusBadge className="size-5" />
+                                    <PlusBadge className="size-[15px]" />
                                 </Link>
                             )}
+                            {liveOn && stream?.live && <LiveBadge />}
                         </div>
-                        <p className="truncate text-xs text-white/50">
-                            @{profile.username}
-                            <span className="gc-web-presence">
-                                <span className="text-white/30"> · </span>
-                                {profile.is_online ? (
-                                    <span className="text-emerald-400/90">
-                                        {tr('онлайн')}
-                                    </span>
-                                ) : (
-                                    lastSeen(
-                                        profile.last_seen_at,
-                                        profile.gender,
-                                    )
-                                )}
-                            </span>
+                        <p className="gc-ph-handle">
+                            @{profile.username} ·{' '}
+                            {profile.is_online ? (
+                                <span className="gc-ph-online">
+                                    {tr('онлайн')}
+                                </span>
+                            ) : (
+                                lastSeen(profile.last_seen_at, profile.gender)
+                            )}
                         </p>
                         {statusOn &&
                             (isSelf ||
@@ -681,30 +757,19 @@ export default function ProfileShow({
                                         if (isSelf) setStatusOpen(true);
                                     }}
                                     disabled={!isSelf}
-                                    className={cn(
-                                        'mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.05] px-2.5 py-0.5 text-[11px] text-white/75',
-                                        isSelf
-                                            ? 'transition hover:bg-white/[0.09]'
-                                            : 'cursor-default',
-                                    )}
+                                    className="gc-ph-status"
                                 >
                                     <span aria-hidden>
                                         {profile.status_emoji || '😊'}
                                     </span>
-                                    <span className="truncate">
+                                    <span className="min-w-0 truncate">
                                         {profile.status ||
                                             (isSelf
                                                 ? tr('Встановити статус')
                                                 : '')}
+                                        {profile.status_until &&
+                                            ` · ${statusUntilLabel(profile.status_until)}`}
                                     </span>
-                                    {profile.status_until && (
-                                        <span className="shrink-0 text-white/40">
-                                            ·{' '}
-                                            {statusUntilLabel(
-                                                profile.status_until,
-                                            )}
-                                        </span>
-                                    )}
                                 </button>
                             )}
                         {isSelf && statusOn && (
@@ -715,87 +780,70 @@ export default function ProfileShow({
                             />
                         )}
                     </div>
-                    {(profile.skin_track?.url || isSelf) && (
-                        <div className="gc-web-tools flex shrink-0 flex-col items-center gap-1.5 self-start sm:flex-row">
-                            {profile.skin_track?.url && (
-                                <SkinMusic
-                                    key={profile.skin_track.url}
-                                    track={profile.skin_track}
+
+                    <div
+                        className={cn(
+                            'gc-ph-actions',
+                            !isSelf && 'gc-ph-actions--wide',
+                        )}
+                    >
+                        {isSelf ? (
+                            <Link
+                                href="/settings/profile"
+                                className="gc-ph-btn"
+                            >
+                                <PenLine className="size-4" />
+                                {tr('Редагувати')}
+                            </Link>
+                        ) : guest ? (
+                            <Link
+                                href="/register"
+                                className="gc-ph-btn gc-ph-btn--main"
+                            >
+                                <UserPlus className="size-4" />
+                                {tr('Приєднатися')}
+                            </Link>
+                        ) : (
+                            <>
+                                <FriendButton
+                                    username={profile.username}
+                                    relation={relation}
                                 />
-                            )}
-                            {isSelf && (
-                                <>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger
-                                            className="gc-tool-btn"
-                                            aria-label={tr('Меню профілю')}
-                                        >
-                                            <Settings size={18} />
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent
-                                            align="end"
-                                            className="gc-web-pop min-w-56 rounded-2xl p-2"
-                                        >
-                                            <DropdownMenuItem asChild>
-                                                <Link href="/settings/profile">
-                                                    <PenLine />
-                                                    {tr('Редагувати профіль')}
-                                                </Link>
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem asChild>
-                                                <Link href="/settings/appearance">
-                                                    <Settings />
-                                                    {tr('Налаштування')}
-                                                </Link>
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem
-                                                onSelect={() => {
-                                                    setToolsOpen(!toolsOpen);
-                                                    if (!toolsOpen)
-                                                        requestAnimationFrame(
-                                                            () =>
-                                                                document
-                                                                    .getElementById(
-                                                                        'profile-tools',
-                                                                    )
-                                                                    ?.scrollIntoView(
-                                                                        {
-                                                                            block: 'nearest',
-                                                                        },
-                                                                    ),
-                                                        );
-                                                }}
-                                            >
-                                                <Ellipsis />
-                                                {tr('Інструменти сторінки')}
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                    {modules.includes('quests') && (
-                                        <Link
-                                            className="gc-tool-btn"
-                                            href="/season"
-                                            aria-label={tr('Сезонний пропуск')}
-                                            title={tr('Сезонний пропуск')}
-                                        >
-                                            <Ticket size={18} />
-                                        </Link>
-                                    )}
+                                {modules.includes('messages') && canMessage && (
                                     <Link
-                                        className="gc-tool-btn"
-                                        href={`/${profile.username}/card`}
-                                        aria-label="Game Card"
-                                        title="Game Card"
+                                        href={`/messages/with/${profile.username}${
+                                            relation === 'friends' &&
+                                            birthdayToday
+                                                ? `?text=${encodeURIComponent(tr('З днем народження!'))}`
+                                                : ''
+                                        }`}
+                                        className="gc-ph-btn"
                                     >
-                                        <QrCode size={18} />
+                                        {relation === 'friends' &&
+                                        birthdayToday ? (
+                                            <>
+                                                <Cake className="size-4" />
+                                                {tr('Привітати')}
+                                            </>
+                                        ) : (
+                                            <>
+                                                <MessageCircle className="size-4" />
+                                                {tr('Написати')}
+                                            </>
+                                        )}
                                     </Link>
-                                </>
-                            )}
-                        </div>
-                    )}
+                                )}
+                                {profile.has_tiers && (
+                                    <SupportAuthorButton
+                                        username={profile.username}
+                                        name={profile.name}
+                                    />
+                                )}
+                            </>
+                        )}
+                    </div>
                 </div>
 
-                {/* 2. Сітка лічильників */}
                 <ProfileBentoStats
                     stats={safeStats}
                     audio={audio}
@@ -803,96 +851,8 @@ export default function ProfileShow({
                     photosHref={photosHref}
                 />
 
-                {/* 3. Кнопки дій в один ряд + додаткові дії без втрати функцій */}
-                {!isSelf && (
-                    <div className="mb-3 grid grid-cols-2 gap-2 px-4">
-                        <Link
-                            href={`/${profile.username}/card`}
-                            className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] text-xs font-medium text-white transition hover:bg-white/[0.10]"
-                        >
-                            <QrCode className="size-3.5" /> Game Card
-                        </Link>
-                        {guest ? (
-                            <Link
-                                href="/register"
-                                className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90"
-                            >
-                                <UserPlus className="size-3.5" />
-                                {tr('Приєднатися')}
-                            </Link>
-                        ) : (
-                            <div className="[&_a]:h-9 [&_a]:w-full [&_a]:rounded-xl [&_a]:text-xs [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:text-xs">
-                                <FriendButton
-                                    username={profile.username}
-                                    relation={relation}
-                                />
-                            </div>
-                        )}
-                    </div>
-                )}
-                {!guest && !isSelf && (
-                    <div className="mb-3 flex flex-wrap items-center gap-1.5 px-4">
-                        {profile.has_tiers && (
-                            <SupportAuthorButton
-                                username={profile.username}
-                                name={profile.name}
-                            />
-                        )}
-                        {modules.includes('messages') && canMessage && (
-                            <Link
-                                href={`/messages/with/${profile.username}`}
-                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.05] px-2.5 text-[11px] font-medium text-white/80 transition hover:bg-white/[0.10]"
-                            >
-                                <MessageCircle className="size-3.5" />{' '}
-                                {tr('Написати')}
-                            </Link>
-                        )}
-                        {duelsOn && (
-                            <Link
-                                href={`/duels?to=${profile.username}`}
-                                aria-label={tr('Викликати на дуель')}
-                                title={tr('Викликати на дуель')}
-                                className="inline-flex size-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.05] text-white/80 transition hover:bg-white/[0.10]"
-                            >
-                                <Swords className="size-3.5" />
-                            </Link>
-                        )}
-                        {modules.includes('messages') &&
-                            canMessage &&
-                            relation === 'friends' &&
-                            birthdayToday && (
-                                <Link
-                                    href={`/messages/with/${profile.username}?text=${encodeURIComponent(tr('З днем народження!'))}`}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-2.5 text-[11px] font-semibold text-gc-ink transition hover:bg-white/90"
-                                >
-                                    <Cake className="size-3.5" />{' '}
-                                    {tr('Привітати')}
-                                </Link>
-                            )}
-                        <button
-                            type="button"
-                            onClick={() =>
-                                router.post(
-                                    `/block/${profile.username}`,
-                                    {},
-                                    { preserveScroll: true },
-                                )
-                            }
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.05] px-2.5 text-[11px] font-medium text-white/70 transition hover:bg-white/[0.10]"
-                        >
-                            <Ban className="size-3.5" />
-                            {blocked ? tr('Зняти обмеження') : tr('Обмежити')}
-                        </button>
-                        <ReportPersonButton
-                            username={profile.username}
-                            name={profile.name}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.05] px-2.5 text-[11px] font-medium text-white/70 transition hover:bg-white/[0.10]"
-                        />
-                    </div>
-                )}
-
-                {/* 4. Ролі / ранг + ігри / соцмережі — два рівні ряди */}
-                <div className="mb-3 space-y-2 px-4">
+                {/* 4. Ролі / ранг + ігри / соцмережі — рівні ряди, на телефоні з перенесенням */}
+                <div className="gc-ph-chips">
                     <div className="flex flex-wrap items-center gap-1.5">
                         <CosmeticBadge
                             cosmetics={profile.cosmetics}
@@ -933,7 +893,7 @@ export default function ProfileShow({
                             ) : null}
                         </Deferred>
                     </div>
-                    <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto">
+                    <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
                         <ErrorBoundary fallback={null}>
                             <Deferred
                                 data="tieredBadges"
@@ -1148,12 +1108,12 @@ export default function ProfileShow({
                     profile.website ||
                     profile.joined_at ||
                     (profile.languages?.length ?? 0) > 0) && (
-                    <div className="mx-4 mb-4">
+                    <div className="gc-ph-details">
                         <button
                             type="button"
                             onClick={() => setDetailsOpen((v) => !v)}
                             aria-expanded={detailsOpen}
-                            className="flex w-full items-center justify-between rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2 text-xs text-white/60 transition hover:bg-white/[0.04]"
+                            className="gc-ph-details__row"
                         >
                             <span className="flex min-w-0 items-center gap-1.5 truncate">
                                 {profile.city && (
@@ -1212,7 +1172,7 @@ export default function ProfileShow({
                                     }
                                     className="overflow-hidden"
                                 >
-                                    <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 text-[12px] text-white/65">
+                                    <div className="grid grid-cols-2 gap-3 pt-1 pb-3 text-[13px] text-[var(--gc-text-2)]">
                                         {(profile.gender === 'male' ||
                                             profile.gender === 'female') && (
                                             <span>

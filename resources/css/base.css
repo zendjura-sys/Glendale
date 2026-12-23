@@ -37,6 +37,7 @@
 @import './base/28-small-features.css';
 @import './base/29-color-vision.css';
 @import './base/30-phone-shell.css';
+@import './base/31-profile-menu.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

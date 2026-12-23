@@ -785,15 +785,6 @@ html:root[data-theme] .auth-form .sheen-pill--primary {
 }
 
 /* ---------- Профіль: кнопки, показники, вкладки ---------- */
-html:root:root:root[data-skin='gamecon'][data-theme] .gc-tool-btn {
-    border: 0;
-    background: var(--gc-l2) !important;
-    color: var(--gc-text) !important;
-    box-shadow: none;
-}
-html:root:root:root[data-skin='gamecon'][data-theme] .gc-tool-btn:hover {
-    background: var(--gc-l3) !important;
-}
 html:root:root[data-skin='gamecon'][data-theme] .auth-tile {
     border-radius: 14px;
 }
@@ -832,14 +823,6 @@ html:root:root[data-theme] .sheen-pill--primary {
     color: #fff !important;
     box-shadow: none;
 }
-html:root:root[data-skin='gamecon'][data-theme]
-    .gc-pocket-grid
-    > :is(a, button) {
-    border: 0 !important;
-    background: var(--gc-l1) !important;
-    box-shadow: var(--gc-card-shadow) !important;
-}
-
 /* ---------- Плитки розділів сім’ї, клану, спільноти ---------- */
 :root[data-skin] .gc-family-tiles {
     gap: 12px;
@@ -1020,21 +1003,6 @@ a.gc-family-card:hover .gc-family-card__mark,
 }
 :root[data-skin] .gc-family-hero .gc-family-hero__bars span.is-on {
     background: var(--line);
-}
-
-/* Карусель розділів на телефоні: суцільна картка кольору лінії. */
-html:root:root[data-theme] .gc-pocket-slides a {
-    border: 0;
-    background: color-mix(in oklab, var(--line) 16%, var(--gc-l1));
-    color: var(--gc-text);
-}
-html:root[data-theme] .gc-pocket-slides a > span:last-child {
-    background: var(--line);
-    color: var(--line-on);
-}
-.gc-pocket-slides .gc-bullet {
-    width: 40px;
-    height: 40px;
 }
 
 /* ---------- Дрібний ритм: один відступ і один радіус усюди ---------- */

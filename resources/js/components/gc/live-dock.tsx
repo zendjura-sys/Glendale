@@ -200,7 +200,9 @@ export function ComposeSheet() {
 }
 
 /** «+» у центрі капсули: новий допис. */
-function CreateButton() {
+export function CreateButton({
+    className = 'gc-dock-create',
+}: { className?: string } = {}) {
     return (
         <button
             type="button"
@@ -208,7 +210,7 @@ function CreateButton() {
             title={tr('Новий допис')}
             onClick={openComposer}
             data-tour="create"
-            className="gc-dock-create"
+            className={className}
         >
             <Plus className="size-6" strokeWidth={2.25} />
         </button>
@@ -381,10 +383,7 @@ export function LiveDock({
                             {header ? (
                                 <MenuHub onClose={close} />
                             ) : (
-                                <PocketMenu
-                                    close={close}
-                                    create={openComposer}
-                                />
+                                <PocketMenu close={close} />
                             )}
                         </m.div>
                     </>
