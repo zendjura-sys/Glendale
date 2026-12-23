@@ -2,7 +2,7 @@
 // Знімки: SHOTS=1 flutter test test/community_forum_test.dart --update-goldens
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/community_forum.dart';

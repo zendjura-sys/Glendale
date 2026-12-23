@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/glass_theme.dart';
 
 import 'arctic_fit_text.dart';

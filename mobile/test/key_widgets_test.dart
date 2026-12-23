@@ -1,6 +1,6 @@
 // Ключові віджети без мережі: картка з вирізом (лобі, дописи, події), статус «Грає в…» і
 // «Приєднатися до гри». Перевіряємо поведінку й розкладку, а не пікселі (знімки — notched_card_shot_test).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/core/widgets/notched_card.dart';

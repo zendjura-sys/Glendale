@@ -3,7 +3,7 @@
 // Без SHOTS тест пропускається (знімки залежать від шрифтів і не порівнюються в CI).
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/core/widgets/notched_card.dart';

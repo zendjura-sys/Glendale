@@ -6,7 +6,7 @@ import 'dart:ui';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
@@ -518,9 +518,12 @@ class Push {
     try {
       final settings = await FirebaseMessaging.instance.requestPermission();
       if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+      // register()/onRegistered дають інший ідентифікатор (FID): перейдемо, коли сервер навчиться слати на нього.
+      // ignore: deprecated_member_use
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) await _register(token);
       await _refresh?.cancel();
+      // ignore: deprecated_member_use
       _refresh = FirebaseMessaging.instance.onTokenRefresh.listen(_register);
     } catch (e) {
       _registeredFor = null;

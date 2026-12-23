@@ -1,7 +1,7 @@
 // Вхід на сайт через застосунок: екран «Запит на вхід» (API — підмінений MockClient) і розбір посилань.
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/api.dart';
 import 'package:gamecon/app_login.dart';

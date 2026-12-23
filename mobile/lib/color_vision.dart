@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Режим для дальтоників (App\Support\ColorVision): `none`, `protanopia`, `deuteranopia`, `tritanopia`.
 /// Береться з `me.prefs.color_vision`; від нього залежать `green` і `danger` у theme.dart,

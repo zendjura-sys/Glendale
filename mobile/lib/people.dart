@@ -3,7 +3,7 @@ import 'core/widgets/notched_card.dart';
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 

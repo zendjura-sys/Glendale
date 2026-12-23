@@ -4,8 +4,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
@@ -70,7 +69,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Map<String, dynamic>? replyTo;
   Map<String, dynamic>? editing;
   final images = <XFile>[];
-  final files = <PlatformFile>[];
+  final files = <PickedFile>[];
   bool sending = false;
   int lastRead = 0;
 
@@ -262,7 +261,7 @@ class _ChatScreenState extends State<ChatScreen> {
         if (extra == null) for (final image in images) await http.MultipartFile.fromPath('images[]', image.path, filename: image.name),
         if (extra == null)
           for (final file in files)
-            if (file.path != null) await http.MultipartFile.fromPath('files[]', file.path!, filename: file.name),
+            await http.MultipartFile.fromPath('files[]', file.path, filename: file.name),
       ];
       final Map<String, dynamic> data;
       try {
@@ -277,7 +276,7 @@ class _ChatScreenState extends State<ChatScreen> {
           files: [
             for (final image in images) (field: 'images[]', path: image.path, name: image.name),
             for (final file in files)
-              if (file.path != null) (field: 'files[]', path: file.path!, name: file.name),
+              (field: 'files[]', path: file.path, name: file.name),
           ],
           label: value.isEmpty ? tr('Вкладення') : value,
         );
@@ -545,7 +544,7 @@ class _ChatScreenState extends State<ChatScreen> {
         if (picked.isNotEmpty) setState(() => images.addAll(picked.take(10 - images.length - files.length)));
       case 'file':
         final result = await MediaPick.files(allowMultiple: true);
-        if (result != null) setState(() => files.addAll(result.files.take(10 - images.length - files.length)));
+        if (result.isNotEmpty) setState(() => files.addAll(result.take(10 - images.length - files.length)));
       case 'once':
         final picked = await MediaPick.image(imageQuality: 88);
         if (picked != null) await _sendOnce(picked);

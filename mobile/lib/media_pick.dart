@@ -6,6 +6,9 @@ import 'package:image_picker/image_picker.dart';
 
 export 'package:image_picker/image_picker.dart' show CameraDevice, ImageSource, XFile;
 
+/// Вибраний файл: шлях до копії в кеші застосунку й назва, яку бачить людина.
+typedef PickedFile = ({String path, String name});
+
 /// Вибір фото, відео й файлів для всього застосунку. У звичайному вікні — image_picker і
 /// file_picker; в ігровому оверлеї (окремий рушій без Activity) — системний вибір через
 /// [GcOverlayPicker], а панель оверлею на цей час ховається, щоб вибір було видно поверх гри.
@@ -57,8 +60,16 @@ class MediaPick {
   }
 
   /// Файли (документи, аудіо, архіви). Фільтр розширень в оверлеї перевіряємо самі.
-  static Future<FilePickerResult?> files({FileType type = FileType.any, List<String>? allowedExtensions, bool allowMultiple = false}) async {
-    if (!overlay) return FilePicker.platform.pickFiles(type: type, allowedExtensions: allowedExtensions, allowMultiple: allowMultiple);
+  static Future<List<PickedFile>> files({FileType type = FileType.any, List<String>? allowedExtensions, bool allowMultiple = false}) async {
+    if (!overlay) {
+      final picked = allowMultiple
+          ? await FilePicker.pickFiles(type: type, allowedExtensions: allowedExtensions)
+          : [?await FilePicker.pickFile(type: type, allowedExtensions: allowedExtensions)];
+      return [
+        for (final f in picked)
+          if (f.path case final path?) (path: path, name: f.name),
+      ];
+    }
     final kind = switch (type) {
       FileType.image => 'image',
       FileType.video => 'video',
@@ -67,16 +78,15 @@ class MediaPick {
     };
     final picked = await _overlay(kind, multiple: allowMultiple);
     final allowed = allowedExtensions?.map((e) => e.toLowerCase()).toSet();
-    final files = [
+    return [
       for (final f in picked)
-        if (allowed == null || allowed.contains(f.name.split('.').last.toLowerCase())) PlatformFile(path: f.path, name: f.name, size: await f.length()),
+        if (allowed == null || allowed.contains(f.name.split('.').last.toLowerCase())) (path: f.path, name: f.name),
     ];
-    return files.isEmpty ? null : FilePickerResult(files);
   }
 
   /// Зберегти файл: у застосунку — системний діалог, в оверлеї — одразу в «Завантаження/GameCon».
-  static Future<String?> saveFile({required String fileName, required Uint8List bytes}) {
+  static Future<String?> saveFile({required String fileName, required Uint8List bytes}) async {
     if (overlay) return GcOverlayPicker.save(fileName, bytes);
-    return FilePicker.platform.saveFile(fileName: fileName, bytes: bytes);
+    return (await FilePicker.saveFile(fileName: fileName, bytes: bytes))?.toString();
   }
 }

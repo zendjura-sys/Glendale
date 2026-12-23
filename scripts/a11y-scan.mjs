@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 
 const NAME_ATTRS = ['aria-label', 'aria-labelledby', 'title'];
 const BUTTONS = new Set([

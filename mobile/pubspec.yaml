@@ -34,32 +34,29 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  go_router: ^16.2.0
+  go_router: ^18.2.1
   http: ^1.5.0
   shared_preferences: ^2.5.3
   # Струс телефона → баг-репорт (№286).
-  sensors_plus: ^6.1.1
+  sensors_plus: ^7.1.1
   # Озвучення тривог у машині й навушниках (№263).
   flutter_tts: ^4.2.3
   # Ігровий оверлей поверх ігор (#17).
-  flutter_overlay_window: ^0.5.0
+  flutter_overlay_window: ^1.0.2
   # Вибір фото й файлів з оверлею (там немає Activity для image_picker).
   gc_overlay_picker:
     path: packages/gc_overlay_picker
-  cached_network_image: ^3.4.1
-  google_sign_in: 6.2.2
+  cached_network_image: ^4.1.2
+  google_sign_in: ^7.2.0
   url_launcher: ^6.3.2
-  app_links: ^6.4.1
+  app_links: ^7.2.2
   just_audio: ^0.10.4
   image_picker: ^1.2.0
-  file_picker: ^10.3.2
-  firebase_core: ^4.15.0
-  firebase_messaging: ^16.7.0
-  flutter_local_notifications: ^22.3.1
-  lucide_icons_flutter: ^3.1.21
+  file_picker: ^13.6.3
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
+  flutter_local_notifications: ^23.2.0
+  lucide_icons_flutter: ^4.0.5
   audio_service: ^0.18.19
   audio_session: ^0.2.4
   record: ^7.1.1
@@ -69,19 +66,20 @@ dependencies:
   flutter_webrtc: ^1.6.2
   flutter_background: ^1.3.1
   video_player: ^2.14.1
-  home_widget: ^0.10.0
+  home_widget: ^0.11.0
   # «Поділитися рядками» пісні: картка-картинка в системне меню Android.
-  share_plus: ^12.0.2
+  share_plus: ^13.3.1
   # GameCon+ у застосунку — лише через Google Play Billing (Billing Library 8: in_app_purchase_android 0.5.4).
   # Сервер перевіряє кожну покупку.
   in_app_purchase: ^3.3.1
   in_app_purchase_android: ^0.5.4
   # «Сканувати QR для входу»: вхід на сайт через застосунок (QR із https://gamecon.online/app-login/{id}).
-  mobile_scanner: 7.4.2
+  mobile_scanner: ^7.5.1
   # QR для ввімкнення 2FA (otpauth:// з секретного ключа, як на сайті).
   qr_flutter: ^4.1.0
   google_fonts: ^9.0.0
   connectivity_plus: ^7.3.1
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Знаки підписок GameCon+, Клан+, Гільдія+ і Dev Pro: ті самі контури, що на сайті
 // (resources/js/components/gc/subscription-mark.tsx). Колір — кольору «лінії» сайту під тему.

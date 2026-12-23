@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
@@ -410,7 +410,7 @@ class _UploadTrack extends StatefulWidget {
 }
 
 class _UploadTrackState extends State<_UploadTrack> {
-  PlatformFile? audio;
+  PickedFile? audio;
   XFile? cover;
 
   /// Обкладинка з каталогу (якщо свою не обрали) — сервер завантажить її за посиланням.
@@ -435,7 +435,7 @@ class _UploadTrackState extends State<_UploadTrack> {
 
   Future<void> _pick() async {
     final result = await MediaPick.files(type: FileType.custom, allowedExtensions: widget.formats);
-    final file = result?.files.single;
+    final file = result.firstOrNull;
     if (file == null) return;
     setState(() {
       audio = file;
@@ -464,7 +464,7 @@ class _UploadTrackState extends State<_UploadTrack> {
     try {
       final api = AppScope.read(context).session.api;
       final parts = [
-        await http.MultipartFile.fromPath('audio', file!.path!, filename: file.name),
+        await http.MultipartFile.fromPath('audio', file!.path, filename: file.name),
         if (cover != null) await http.MultipartFile.fromPath('cover', cover!.path, filename: cover!.name),
       ];
       await api.upload(Api.site('/music/tracks'), {

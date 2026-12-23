@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The artwork occupies the trailing half. Keep the leading text readable
 /// even with large system fonts or a custom community cover.

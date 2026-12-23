@@ -2,7 +2,7 @@
 // «Грає на: …» (API — підмінений MockClient).
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/connect.dart';
 import 'package:gamecon/state.dart';

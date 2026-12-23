@@ -264,7 +264,7 @@ class _CommentsThreadState extends State<CommentsThread> {
                         onTap: () => _like(comment),
                         child: Row(
                           children: [
-                            Icon(comment['liked'] == true ? LucideIcons.heart600 : LucideIcons.heart, size: 15, color: comment['liked'] == true ? const Color(0xFFFB7185) : faint),
+                            Icon(comment['liked'] == true ? LucideIcons600.heart : LucideIcons.heart, size: 15, color: comment['liked'] == true ? const Color(0xFFFB7185) : faint),
                             if (intOf(comment['likes_count']) > 0) ...[const SizedBox(width: 3), Text(compact(comment['likes_count']), style: body(11.5, color: muted))],
                           ],
                         ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'glass_theme.dart';
 
 // Дизайн-система «Лобі» (графіт і один акцент індиго, як на сайті — DESIGN.md): токени застосунку.

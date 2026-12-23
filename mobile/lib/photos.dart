@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
@@ -809,7 +810,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
                           ),
                           IconButton(tooltip: photo['liked'] == true ? tr('Прибрати вподобання') : tr('Подобається'), 
                             onPressed: _like,
-                            icon: Icon(photo['liked'] == true ? LucideIcons.heart600 : LucideIcons.heart, color: photo['liked'] == true ? const Color(0xFFFB7185) : soft),
+                            icon: Icon(photo['liked'] == true ? LucideIcons600.heart : LucideIcons.heart, color: photo['liked'] == true ? const Color(0xFFFB7185) : soft),
                           ),
                           Text(compact(photo['likes_count']), style: body(13, color: soft)),
                           const SizedBox(width: 10),

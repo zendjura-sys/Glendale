@@ -1,6 +1,6 @@
 import 'ui/flat_glass.dart';
 import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 

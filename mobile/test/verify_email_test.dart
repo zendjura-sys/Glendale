@@ -1,6 +1,6 @@
 // Реєстрація з увімкненим підтвердженням пошти: застосунок не викидає на вхід,
 // а показує екран «Підтвердіть пошту» з повторним листом і виходом.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/state.dart';
 import 'package:gamecon/theme.dart';

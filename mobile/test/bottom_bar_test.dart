@@ -2,7 +2,7 @@
 // розділи музики — пігулками зверху в контенті (`MusicNav`).
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/account.dart';
 import 'package:gamecon/chrome.dart';

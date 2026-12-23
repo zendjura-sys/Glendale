@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter, TileMode;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/glass_theme.dart';
 import 'i18n.dart';

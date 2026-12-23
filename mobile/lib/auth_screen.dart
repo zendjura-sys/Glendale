@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'ui/flat_glass.dart';
 import 'ui/gc_id_auth_shell.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -553,19 +553,21 @@ class _AuthScreenState extends State<AuthScreen> {
         minAge: (regProfile?['min_age'] as num?)?.toInt() ?? 13,
       );
 
+  /// initialize() можна викликати лише раз за запуск застосунку.
+  static Future<void>? _googleReady;
+
   Future<void> _google() async {
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      final google = GoogleSignIn(serverClientId: googleWebClientId);
-      final account = await google.signIn();
-      if (account == null) return;
-      final idToken = (await account.authentication).idToken;
+      final google = GoogleSignIn.instance;
+      await (_googleReady ??= google.initialize(serverClientId: googleWebClientId));
+      final idToken = (await google.authenticate()).authentication.idToken;
       if (idToken == null) throw ApiException(tr('Google не повернув токен.'));
       await _run(() => widget.session.api.post('/api/v1/auth/google', {'google_token': idToken, 'device': 'GameCon Flutter'}));
-    } on PlatformException catch (e) {
+    } on GoogleSignInException catch (e) {
       final message = await _googleFailure(e);
       if (mounted) setState(() => error = message);
     } catch (e) {
@@ -575,20 +577,16 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  Future<String?> _googleFailure(PlatformException error) async {
-    final raw = '${error.code} ${error.message}';
-    if (raw.contains('canceled') || raw.contains('12501') || raw.contains('sign_in_cancelled')) {
-      return null;
-    }
-    // Код Google Play Services з «ApiException: 10: …»; у релізі R8 скорочує назву класу («w3: 10: »).
-    final code = RegExp(r'(?:^|\s)(\d+):').firstMatch(error.message ?? '')?.group(1);
-    if (code == '10') {
-      // DEVELOPER_ERROR: підпис застосунку не зареєстровано у Firebase — показуємо, який саме.
+  Future<String?> _googleFailure(GoogleSignInException error) async {
+    final raw = error.description ?? '';
+    // Непідписана у Firebase збірка: Google закриває вікно з [28444] і видає це за скасування.
+    if (raw.contains('28444') || error.code == GoogleSignInExceptionCode.clientConfigurationError) {
       final sha1 = await _signingSha1();
-      return tr('Google не приймає вхід у цій збірці (код 10). Увійдіть поштою або через Discord.{v}', {'v': sha1 == null ? '' : '\nПідпис: $sha1'});
+      return tr('Google не приймає вхід у цій збірці. Увійдіть поштою або через Discord.{v}', {'v': sha1 == null ? '' : '\nПідпис: $sha1'});
     }
+    if (error.code == GoogleSignInExceptionCode.canceled) return null;
     // Без коду Google показуємо сирий текст помилки — інакше причину не видно.
-    return tr('Не вдалося увійти через Google{v}. Спробуйте пошту або Discord.{v2}', {'v': code == null ? '' : ' (код $code)', 'v2': code == null ? '\n${error.code}: ${error.message ?? ''}' : ''});
+    return tr('Не вдалося увійти через Google. Спробуйте пошту або Discord.{v}', {'v': '\n${error.code.name}: $raw'});
   }
 
   Future<String?> _signingSha1() async {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../theme.dart' show palette;
 import '../../theme/arctic_glass_theme.dart';

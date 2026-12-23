@@ -2,7 +2,7 @@
 // Знімки: SHOTS=1 flutter test test/group_features_test.dart --update-goldens
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/group_features.dart';

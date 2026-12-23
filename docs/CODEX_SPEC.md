@@ -52,7 +52,7 @@
 
 ### 2.2. Сайт (JS/TS)
 
-- **React 19** + **TypeScript 5.7**, **Inertia 3** (`@inertiajs/react`, `@inertiajs/vite`).
+- **React 19** + **TypeScript 7**, **Inertia 3** (`@inertiajs/react`, `@inertiajs/vite`).
 - **Node.js 26 LTS** (CI і сервер; підійде й 22.18+ чи 24.11+ — `engines` у `package.json`).
 - Збирач — **Vite 8** через **Vite+** (`vite-plus`, команда `vp`): `vp dev`, `vp build`, `vp check`
   (лінт і формат). Плагіни у `vite.config.ts`: `laravel-vite-plugin`, Inertia, `@vitejs/plugin-react`,

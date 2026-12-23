@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('посилання сайту → шлях', () {
     expect(siteLinkPath(Uri.parse('https://gamecon.online/u/tonny')), '/u/tonny');
     expect(siteLinkPath(Uri.parse('https://www.gamecon.online/posts/5?comment=7')), '/posts/5?comment=7');

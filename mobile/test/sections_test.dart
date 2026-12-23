@@ -2,7 +2,7 @@
 // шле той самий вибір, що й сайт; «Ще в GameCon» додає розділ; схований режимом розділ пропонує «Додати».
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/sections.dart';
 import 'package:gamecon/state.dart';

@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
@@ -274,7 +274,7 @@ class _CategorySoundsCardState extends State<CategorySoundsCard> {
               ? null
               : () async {
                   final picked = await MediaPick.files(type: FileType.custom, allowedExtensions: ['mp3', 'ogg', 'wav', 'm4a']);
-                  final path = picked?.files.single.path;
+                  final path = picked.firstOrNull?.path;
                   if (path == null) return;
                   if (await File(path).length() > 300 * 1024) {
                     if (context.mounted) toast(context, tr('Файл завеликий: до 300 КБ.'));

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart' show body;
 import '../core/widgets/arctic_glass/arctic_pressable.dart';

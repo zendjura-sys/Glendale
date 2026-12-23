@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Каскадна поява: проявлення + підйом на 14 px + масштаб 0.98 → 1 (easeOutQuart).
 /// Елементи, що з'явилися в одному кадрі, йдуть один за одним з кроком 35 мс; уже показані
