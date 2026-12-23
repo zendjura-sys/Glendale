@@ -199,8 +199,9 @@
 }
 
 /* Слабкі середовища без backdrop-filter — суцільна напівматова поверхня. */
-@supports not
-((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
     .gs-optical,
     .gs-bento.gs-blur {
         background: var(--glass-solid-fallback);

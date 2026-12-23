@@ -272,19 +272,18 @@ export default function AdminSeasons({
                                                     value={cost}
                                                     onChange={(e) =>
                                                         setLevels(
-                                                            levels.map(
-                                                                (n, j) =>
-                                                                    j === i
-                                                                        ? Math.max(
+                                                            levels.map((n, j) =>
+                                                                j === i
+                                                                    ? Math.max(
+                                                                          1,
+                                                                          Number(
+                                                                              e
+                                                                                  .target
+                                                                                  .value,
+                                                                          ) ||
                                                                               1,
-                                                                              Number(
-                                                                                  e
-                                                                                      .target
-                                                                                      .value,
-                                                                              ) ||
-                                                                                  1,
-                                                                          )
-                                                                        : n,
+                                                                      )
+                                                                    : n,
                                                             ),
                                                         )
                                                     }
@@ -335,40 +334,37 @@ export default function AdminSeasons({
                                                                     '— без нагороди',
                                                                 )}
                                                             </option>
-                                                            {TYPES.map(
-                                                                (type) =>
-                                                                    catalog[
-                                                                        type
-                                                                    ]
-                                                                        ?.length ? (
-                                                                        <optgroup
-                                                                            key={
-                                                                                type
-                                                                            }
-                                                                            label={rewardKind(
-                                                                                type,
-                                                                            )}
-                                                                        >
-                                                                            {catalog[
-                                                                                type
-                                                                            ].map(
-                                                                                (
-                                                                                    r,
-                                                                                ) => (
-                                                                                    <option
-                                                                                        key={
-                                                                                            r.value
-                                                                                        }
-                                                                                        value={`${type}:${r.value}`}
-                                                                                    >
-                                                                                        {
-                                                                                            r.name
-                                                                                        }
-                                                                                    </option>
-                                                                                ),
-                                                                            )}
-                                                                        </optgroup>
-                                                                    ) : null,
+                                                            {TYPES.map((type) =>
+                                                                catalog[type]
+                                                                    ?.length ? (
+                                                                    <optgroup
+                                                                        key={
+                                                                            type
+                                                                        }
+                                                                        label={rewardKind(
+                                                                            type,
+                                                                        )}
+                                                                    >
+                                                                        {catalog[
+                                                                            type
+                                                                        ].map(
+                                                                            (
+                                                                                r,
+                                                                            ) => (
+                                                                                <option
+                                                                                    key={
+                                                                                        r.value
+                                                                                    }
+                                                                                    value={`${type}:${r.value}`}
+                                                                                >
+                                                                                    {
+                                                                                        r.name
+                                                                                    }
+                                                                                </option>
+                                                                            ),
+                                                                        )}
+                                                                    </optgroup>
+                                                                ) : null,
                                                             )}
                                                         </select>
                                                         <InputError

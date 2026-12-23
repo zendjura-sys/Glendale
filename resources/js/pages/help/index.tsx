@@ -26,9 +26,7 @@ type Props = {
 };
 
 const norm = (s: string) =>
-    plainText(s)
-        .toLocaleLowerCase()
-        .replace(/[’'ʼ]/g, '’');
+    plainText(s).toLocaleLowerCase().replace(/[’'ʼ]/g, '’');
 
 /** Головна довідки: пошук по статтях (у браузері), популярне й розділи. */
 export default function HelpIndex({ categories, popular }: Props) {

@@ -387,7 +387,6 @@ class Sdk {
     private open = false;
     private chatOpen = false;
     private conv: number | null = null;
-    private busy = false;
     private handlers: Record<string, ((d?: unknown) => void)[]> = {};
     private timers: number[] = [];
     private device: { user_code: string; uri: string } | null = null;
@@ -713,7 +712,6 @@ class Sdk {
     }
     /** Гравець у бою: «крапля» й капсула ледь помітні, панелі закриваються. */
     setBusy(on: boolean): void {
-        this.busy = on;
         if (this.o.hideWhenBusy) this.vp.dataset.busy = on ? '1' : '0';
         if (on) {
             this.open = false;

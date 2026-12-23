@@ -67,10 +67,7 @@ function AndroidCarousel({
     const cards = form.data.cards;
     const [query, setQuery] = useState('');
     const normalize = (text: string) =>
-        text
-            .toLocaleLowerCase()
-            .replace(/[’'ʼ]/g, '')
-            .trim();
+        text.toLocaleLowerCase().replace(/[’'ʼ]/g, '').trim();
     const term = normalize(query);
     const available = Object.keys(choices).filter(
         (key) => !cards.includes(key),
