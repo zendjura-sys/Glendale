@@ -1044,6 +1044,7 @@ class IntegrationController extends Controller
                     'Номери телефону (за бажанням): Play Console → Монетизація → Продукти → Разові продукти — створіть phone_regular, phone_bronze, phone_silver, phone_gold, phone_platinum, phone_diamond з ціною рівня й увімкніть «Продавати номери» нижче.',
                     'Google Cloud Console (проєкт, пов’язаний із Play Console): увімкніть Google Play Android Developer API, створіть сервісний акаунт і ключ JSON.',
                     'Play Console → Користувачі й дозволи → запросіть email сервісного акаунта з правами «Перегляд фінансових даних» і «Керування замовленнями й підписками». Можна використати акаунт Firebase — тоді поле ключа лишіть порожнім.',
+                    'Відгуки (Адмінка → Відгуки Google Play): у тому ж вікні дозволів додайте сервісному акаунту право «Відповіді на відгуки». Перемикачі покупок для цього вмикати не треба.',
                     'Real-time developer notifications: створіть тему Pub/Sub, дайте google-play-developer-notifications@system.gserviceaccount.com роль Publisher, push-підписку на адресу '.app(GooglePlay::class)->rtdnUrl().' і вкажіть тему в Play Console → Монетизація → Налаштування монетизації.',
                     'Увімкніть перемикач нижче й натисніть «Перевірити». Купувати можна лише у версії застосунку з Google Play (для тестів — ліцензовані тестувальники).',
                 ],
