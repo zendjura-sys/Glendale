@@ -1,18 +1,27 @@
-import { CalendarHeart, History, Inbox, MailOpen } from 'lucide-react';
+import {
+    CalendarHeart,
+    History,
+    Inbox,
+    MailOpen,
+    MoonStar,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { SettingsSwitch } from '@/layouts/settings/layout';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 
 type Smart = {
     notify_digest: boolean;
     missed_you: boolean;
     memories_notify: boolean;
     my_week: boolean;
+    day_recap: boolean;
 };
 
-/** Розумні сповіщення: зведення раз на день, «Що пропустили», «Цього дня», «Мій тиждень». */
+/** Розумні сповіщення: зведення раз на день, «Що пропустили», «Цього дня», «Мій тиждень», «Підсумок дня». */
 export function SmartNotifySettings() {
+    const dayOn = usePlugin('day_recap');
     const [data, setData] = useState<Smart | null>(null);
     useEffect(() => {
         void api<Smart>('GET', '/settings/notify-smart').then(setData, () =>
@@ -66,6 +75,17 @@ export function SmartNotifySettings() {
                 checked={data.my_week}
                 onChange={(on) => set('my_week', on)}
             />
+            {dayOn && (
+                <SettingsSwitch
+                    icon={<MoonStar />}
+                    label={tr('Підсумок дня')}
+                    hint={tr(
+                        'Після 19:00 у лобі коротка картка: друзі, сім’я, повідомлення, серія й плани на завтра.',
+                    )}
+                    checked={data.day_recap}
+                    onChange={(on) => set('day_recap', on)}
+                />
+            )}
         </div>
     );
 }
