@@ -398,7 +398,8 @@ class SpotifyClient
     private function http(): PendingRequest
     {
         return Http::withOptions([
-            'curl' => [\CURLOPT_IPRESOLVE => \CURL_IPRESOLVE_V4],
+            // Не через 'curl' => CURLOPT_IPRESOLVE: Guzzle 7.10+ відхиляє такий запит винятком.
+            'force_ip_resolve' => 'v4',
         ])->acceptJson()->timeout(10);
     }
 

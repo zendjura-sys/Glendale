@@ -55,7 +55,7 @@ return [
         'stack' => [
             'driver' => 'stack',
             'channels' => explode(',', (string) env('LOG_STACK', 'single')),
-            'ignore_exceptions' => false,
+            'ignore_exceptions' => true,
         ],
 
         'single' => [
@@ -65,7 +65,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Журнал недоступний (права, місце на диску) — сайт працює далі, а не падає на записі в журнал.
         'daily' => [
+            'driver' => 'stack',
+            'channels' => ['daily-file'],
+            'ignore_exceptions' => true,
+        ],
+
+        'daily-file' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),

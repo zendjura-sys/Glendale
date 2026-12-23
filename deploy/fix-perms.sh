@@ -29,7 +29,9 @@ mkdir -p \
     bootstrap/cache
 
 # Спільний запис деплою й PHP-FPM / черги.
-chown -R "$OWNER":www-data storage bootstrap/cache
+# Шаблони Blade — окремо нижче: навіть на мить чужий власник дає 500 на живому сайті.
+find storage bootstrap/cache \( -path storage/framework/views -o -path storage/framework/views-cli \) -prune \
+    -o -exec chown -h "$OWNER":www-data {} +
 chmod -R ug+rwX storage bootstrap/cache
 find storage bootstrap/cache -type d -exec chmod 2775 {} \;
 

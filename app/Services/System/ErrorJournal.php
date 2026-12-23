@@ -46,9 +46,13 @@ class ErrorJournal
             $fingerprint = sha1($e::class.'|'.$file.'|'.$e->getLine());
             $request = app()->runningInConsole() ? null : request();
             $now = now();
+            // Де сталося востаннє: одна помилка (як-от «забракло пам'яті») приходить із різних сторінок і команд.
+            $where = $request ? Str::limit($request->fullUrl(), 500, '') : self::command();
             $updated = DB::table('error_logs')->where('fingerprint', $fingerprint)->update([
                 'count' => DB::raw('count + 1'),
                 'last_seen_at' => $now,
+                'url' => $where,
+                'method' => $request?->method(),
                 'message' => Str::limit($e->getMessage(), 2000),
                 // Повторилася після «вирішено» — знову відкрита.
                 'resolved_at' => null,
@@ -60,7 +64,7 @@ class ErrorJournal
                     'message' => Str::limit($e->getMessage(), 2000),
                     'file' => Str::limit($file, 300, ''),
                     'line' => $e->getLine(),
-                    'url' => $request ? Str::limit($request->fullUrl(), 500, '') : 'console',
+                    'url' => $where,
                     'method' => $request?->method(),
                     'user_id' => $request?->user()?->id,
                     'count' => 1,
@@ -69,9 +73,17 @@ class ErrorJournal
                 ]);
                 // Нова група помилок — алерт адміністраторам у Telegram.
                 if ($inserted > 0) {
-                    app(AdminAlerts::class)->newError($e::class, $e->getMessage(), $file, $e->getLine(), $request ? $request->fullUrl() : 'console');
+                    app(AdminAlerts::class)->newError($e::class, $e->getMessage(), $file, $e->getLine(), $where);
                 }
             }
         }, report: false);
+    }
+
+    /** «console: cinema:sync» — лише назва команди: в аргументах можуть бути паролі. */
+    private static function command(): string
+    {
+        $name = $_SERVER['argv'][1] ?? null;
+
+        return is_string($name) && preg_match('/^[a-z0-9:_-]{1,80}$/i', $name) === 1 ? 'console: '.$name : 'console';
     }
 }

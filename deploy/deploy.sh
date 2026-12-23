@@ -12,7 +12,7 @@ REVISION="$(git rev-parse --short "$REF") $(git log -1 --format=%s "$REF")"
 
 echo "→ Синхронізація $REVISION"
 # Агент має писати в дерево коду (інакше rsync code 23 на файлах від monsory).
-"${SSH[@]}" 'sudo chown -R "$(id -un)":www-data /var/www/gamecon && sudo chmod -R ug+rwX /var/www/gamecon && sudo chmod 640 /var/www/gamecon/.env 2>/dev/null || true'
+"${SSH[@]}" 'sudo find /var/www/gamecon \( -path /var/www/gamecon/storage -o -path /var/www/gamecon/bootstrap/cache \) -prune -o -exec chown -h "$(id -un)":www-data {} + && sudo find /var/www/gamecon -path /var/www/gamecon/storage -prune -o ! -type l -exec chmod ug+rwX {} + && sudo chmod 640 /var/www/gamecon/.env 2>/dev/null || true'
 
 TMP="$(mktemp -d)"
 chmod 2775 "$TMP"

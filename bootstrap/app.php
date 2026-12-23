@@ -37,6 +37,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
+// Журнали й кеш пишуть різні користувачі системи (сайт, черга, деплой): нові файли — із записом для групи,
+// інакше журнал, який першим створив деплой, закритий для сайту («Permission denied» на кожному записі).
+umask(0002);
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',

@@ -40,7 +40,7 @@ class TrustLevel
 
         return (int) Cache::remember("trust:{$user->id}", 600, function () use ($user) {
             $days = (int) $user->created_at?->diffInDays(now());
-            $activity = Post::query()->where('user_id', $user->id)->count()
+            $activity = Post::query()->where('author_id', $user->id)->count()
                 + Message::query()->where('user_id', $user->id)->limit(50)->count();
             if ($days >= 30 && $activity >= 30) {
                 return self::REGULAR;

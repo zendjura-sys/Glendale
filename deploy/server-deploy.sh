@@ -60,7 +60,12 @@ git -C "$SRC" log -1 --format='%h %s' > "$SRC/REVISION"
 rsync -a --delete "${CODE_EXCLUDES[@]}" --exclude='/public/build/assets/' "$SRC/" "$APP/"
 mkdir -p "$APP/public/build/assets"
 rsync -a "$SRC/public/build/assets/" "$APP/public/build/assets/"
-chown -R "$OWNER":www-data "$APP"
+# Лише код: storage і bootstrap/cache доглядає fix-perms.sh. Змінити там власника на живому сайті — значить
+# забрати в нього журнали й шаблони («Permission denied», «touch(): Utime failed» на кожній сторінці).
+own_code() {
+    find "$APP" \( -path "$APP/storage" -o -path "$APP/bootstrap/cache" \) -prune -o -exec chown -h "$OWNER":www-data {} +
+}
+own_code
 
 cd "$APP"
 apply() {
@@ -68,7 +73,7 @@ apply() {
         sudo -u "$OWNER" env PREBUILT=1 GAMECON_APP="$APP" INSTALL_LIBRETRANSLATE="${INSTALL_LIBRETRANSLATE:-}" bash deploy/remote.sh || return 1
     else
         PREBUILT=1 GAMECON_APP="$APP" bash deploy/remote.sh || return 1
-        chown -R "$OWNER":www-data "$APP"
+        own_code
     fi
     # Після chown знову виставляємо права (views → www-data): інакше Blade падає на touch().
     bash "$APP/deploy/fix-perms.sh" "$APP"

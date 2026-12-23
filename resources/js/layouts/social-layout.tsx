@@ -244,7 +244,11 @@ function Topbar() {
     return (
         <header className="gc-lobby-top">
             <div className="gc-lobby-top__bar">
-                <Link href="/feed" className="gc-wordmark" aria-label="GameCon">
+                <Link
+                    href="/feed"
+                    className="gc-wordmark"
+                    aria-label={`GameCon ${tr('де свої поруч')}`}
+                >
                     <img
                         className="size-8"
                         src="/images/brand/logo-mark.webp"
