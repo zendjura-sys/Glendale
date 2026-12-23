@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { SiteBackground } from '@/components/backgrounds/site-background';
 import { PaletteSync } from '@/components/gc/palette-sync';
@@ -7,6 +8,7 @@ import { Seasonal } from '@/components/gc/seasonal';
 import { SiteFooter } from '@/components/gc/site-footer';
 import { GuestHeader } from '@/components/guest/guest-header';
 import { GcIdLogo } from '@/components/gc/gc-id';
+import { authGreeting } from '@/lib/greeting';
 import { tr } from '@/lib/i18n';
 import { blurSwap } from '@/lib/motion';
 
@@ -31,7 +33,7 @@ function useMode(): Mode {
 }
 
 /** Заголовок лівої половини: що відбувається на цій сторінці. */
-function hero(mode: Mode): { title: string; text: string } {
+function hero(mode: Mode, greeting: string): { title: string; text: string } {
     if (mode === 'register') {
         return {
             title: tr('Один GC ID — увесь GameCon'),
@@ -50,7 +52,7 @@ function hero(mode: Mode): { title: string; text: string } {
     }
     if (mode === 'login') {
         return {
-            title: tr('З поверненням!'),
+            title: greeting,
             text: tr(
                 'Увійдіть з GC ID — і продовжимо з того місця, де ви зупинилися.',
             ),
@@ -88,10 +90,16 @@ export default function AuthLayout({
     children: ReactNode;
 }) {
     const mode = useMode();
+    // Раз на відкриття сторінки: заголовок не змінюється, поки людина вводить пароль.
+    const [greeting] = useState(() => {
+        const now = new Date();
+
+        return authGreeting(now.getHours(), Math.floor(now.getTime() / 1000));
+    });
     const component = usePage().component;
     const reduce = useReducedMotion();
     const fade = blurSwap(reduce);
-    const intro = hero(mode);
+    const intro = hero(mode, greeting);
 
     // Той самий фон, шапка й футер, що на головній — переходи між ними без стрибків.
     return (

@@ -27,9 +27,25 @@ use App\Support\Settings\SiteSettings;
 use App\Support\Skins;
 use App\Support\TeenMode;
 use App\Support\TrustLevel;
+use Closure;
 
 class AccountPresenter
 {
+    /**
+     * Додаткова картка профілю. Її збій — у журнал, а не «Server Error» замість входу:
+     * 23.12.2026 хибний запит рівня довіри не пускав у застосунок усіх, крім команди сайту.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $value
+     * @param  T|null  $default
+     * @return T|null
+     */
+    private static function extra(Closure $value, mixed $default = null): mixed
+    {
+        return rescue($value, $default);
+    }
+
     /**
      * Повний профіль власника токена.
      *
@@ -124,12 +140,12 @@ class AccountPresenter
             // Застосунок ховає мат зірочками сам, якщо людина це ввімкнула.
             'profanity_mask' => TeenMode::hidesProfanity($user) ? app(ContentFilter::class)->clientPattern() : null,
             'teen_mode' => TeenMode::state($user),
-            'trust' => TrustLevel::state($user),
+            'trust' => self::extra(fn () => TrustLevel::state($user)),
             // Активний збій зі сторінки статусу — застосунок показує банер.
-            'incident' => StatusPageController::banner(),
-            'streak' => app(Streaks::class)->state($user),
-            'memories' => MemoriesController::count($user),
-            'event_frame' => MemoriesController::frameState($user),
+            'incident' => self::extra(fn () => StatusPageController::banner()),
+            'streak' => self::extra(fn () => app(Streaks::class)->state($user)),
+            'memories' => self::extra(fn () => MemoriesController::count($user), 0),
+            'event_frame' => self::extra(fn () => MemoriesController::frameState($user)),
             'home_widgets' => MemoriesController::widgets($user),
             'home_layout' => MemoriesController::layout($user),
             'lobby_categories' => MemoriesController::categories($user),
@@ -138,7 +154,7 @@ class AccountPresenter
             'tour_pending' => NewcomerController::tourPending($user),
             'accent' => is_string($user->pref('accent')) ? $user->pref('accent') : null,
             // Мапа тривог: лише для людей з України (IP, профіль чи обрана область).
-            'air_alerts' => app(AirAlertService::class)->isAvailableFor(request(), $user),
+            'air_alerts' => self::extra(fn () => app(AirAlertService::class)->isAvailableFor(request(), $user), false),
             // «Показувати, що я слухаю»: одне налаштування для сайту й застосунку.
             'show_listening' => $user->showsListening(),
             'morning_digest' => $user->wantsDigest(),

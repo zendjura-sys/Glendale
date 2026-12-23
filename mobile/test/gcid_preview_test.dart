@@ -54,7 +54,8 @@ void main() {
     final session = Session(await SharedPreferences.getInstance());
     final key = await pump(tester, AuthScreen(session: session));
     expect(find.bySemanticsLabel('GC ID Protect'), findsOneWidget);
-    expect(find.text('Ваше лобі чекає'), findsOneWidget);
+    // Привітання — за часом доби, без імені: збережених акаунтів немає.
+    expect(find.textContaining(RegExp(r'^(Доброго|Добрий|Нічна|Ще одна|Готові)')), findsOneWidget);
     expect(find.text('Соцмережа, де свої поруч'), findsNothing);
     final forgot = tester.getCenter(find.text('Забули пароль?'));
     final recovery = tester.getCenter(find.text('Інші способи'));

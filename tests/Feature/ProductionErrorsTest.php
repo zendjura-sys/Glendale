@@ -46,6 +46,22 @@ class ProductionErrorsTest extends TestCase
         $this->assertSame(TrustLevel::MEMBER, TrustLevel::of($user));
     }
 
+    public function test_ordinary_account_can_sign_in_to_the_app(): void
+    {
+        // Команду сайту рівень довіри оминає, тому вхід перевіряємо саме звичайною людиною.
+        $user = User::factory()->create(['password' => 'secret-pass-1']);
+        $login = fn (string $agent) => $this->withHeader('User-Agent', $agent)
+            ->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'secret-pass-1', 'device' => 'GameCon Flutter']);
+        $login('GameCon/1.0 (Flutter)')->assertOk()->assertJsonPath('user.trust.level', TrustLevel::NEWCOMER);
+
+        // Пошта не працює, а пристрій новий: лист не дійде, але вхід відкритий.
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+        app('mail.manager')->forgetMailers();
+        $this->serverVariables = ['REMOTE_ADDR' => '203.0.113.9'];
+        $login('Mozilla/5.0 (Windows NT 10.0) Firefox/140.0')->assertOk();
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $user->id]);
+    }
+
     public function test_tests_reject_unknown_columns_like_mariadb(): void
     {
         $this->expectException(QueryException::class);

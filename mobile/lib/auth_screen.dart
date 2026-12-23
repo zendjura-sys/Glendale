@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'account_store.dart';
+import 'auth_greeting.dart';
 import 'password_reset.dart';
 import 'accounts.dart';
 import 'api.dart';
@@ -37,6 +38,18 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
+  /// Обране раз на відкриття екрана: під час набору заголовок не стрибає, а після зміни мови — перекладається.
+  final _openedAt = DateTime.now();
+
+  String _greeting() {
+    final saved = widget.session.accounts;
+    return authGreeting(
+      now: _openedAt,
+      seed: _openedAt.millisecondsSinceEpoch ~/ 1000,
+      name: saved.isEmpty || widget.session.addingAccount ? null : saved.first.name.split(' ').first,
+    );
+  }
+
   final email = TextEditingController();
   bool remember = true;
   bool backup = false;
@@ -370,7 +383,7 @@ class _AuthScreenState extends State<AuthScreen> {
         ],
       ] else if (ticket == null) ...[
         Text(
-          register ? tr('Реєстрація GC ID') : tr('Ваше лобі чекає'),
+          register ? tr('Реєстрація GC ID') : _greeting(),
           textAlign: TextAlign.center,
           style: display(25, color: ink),
         ),

@@ -309,6 +309,8 @@ class Api {
         if (message != null && RegExp(r'^The route .+ could not be found\.?$').hasMatch(message)) {
           return tr('Цей розділ запрацює після оновлення сайту. Спробуйте пізніше.');
         }
+        // Збій на сервері: «Server Error» людині нічого не каже.
+        if (message == 'Server Error') return tr('На сервері стався збій. Ми вже знаємо про нього — спробуйте за кілька хвилин.');
         if (message != null) return message;
       }
     } catch (_) {}
