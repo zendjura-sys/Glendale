@@ -54,10 +54,10 @@ class _ReviewTileState extends State<ReviewTile> {
         padding: const EdgeInsets.all(14),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (widget.showMovie && movie.isNotEmpty) ...[
-            GestureDetector(
+            TapLabel(text(movie['title']) ?? tr('Фільм'), child: GestureDetector(
               onTap: () => context.push('/cinema/${movie['slug']}'),
               child: SizedBox(width: 56, height: 84, child: NetImage(text(movie['poster']), radius: 10)),
-            ),
+            )),
             const SizedBox(width: 12),
           ],
           Expanded(

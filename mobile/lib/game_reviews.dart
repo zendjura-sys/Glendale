@@ -170,7 +170,7 @@ class TrailersScreen extends StatelessWidget {
                 child: Glass(
                   padding: EdgeInsets.zero,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    GestureDetector(
+                    TapLabel(tr('Трейлер'), child: GestureDetector(
                       onTap: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${maps(g['videos']).first['id']}'), mode: LaunchMode.externalApplication),
                       child: AspectRatio(
                         aspectRatio: 16 / 9,
@@ -189,7 +189,7 @@ class TrailersScreen extends StatelessWidget {
                           ),
                         ]),
                       ),
-                    ),
+                    )),
                     ListTile(
                       onTap: () => context.push('/games/${g['slug']}'),
                       title: Text(text(g['name']) ?? '', style: body(15, weight: FontWeight.w600)),

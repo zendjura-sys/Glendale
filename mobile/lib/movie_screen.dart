@@ -685,8 +685,8 @@ class _MovieScreenState extends State<MovieScreen> {
                 child: Stack(fit: StackFit.expand, children: [
                   NetImage(text(movie['poster']) ?? text(movie['backdrop'])),
                   PosterBadges(movie: movie),
-                  Positioned(left: 10, top: 36, child: _GlassIcon(icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/cinema'))),
-                  Positioned(right: 10, top: 36, child: _GlassIcon(icon: LucideIcons.ellipsis, onTap: _menu)),
+                  Positioned(left: 10, top: 36, child: _GlassIcon(label: tr('Назад'), icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/cinema'))),
+                  Positioned(right: 10, top: 36, child: _GlassIcon(label: tr('Меню'), icon: LucideIcons.ellipsis, onTap: _menu)),
                 ]),
               ),
             ),
@@ -746,8 +746,8 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(left: 12, top: 12, child: _GlassIcon(icon: LucideIcons.arrowLeft, onTap: onBack)),
-        Positioned(right: 12, top: 12, child: _GlassIcon(icon: LucideIcons.ellipsis, onTap: onMenu)),
+        Positioned(left: 12, top: 12, child: _GlassIcon(label: tr('Назад'), icon: LucideIcons.arrowLeft, onTap: onBack)),
+        Positioned(right: 12, top: 12, child: _GlassIcon(label: tr('Меню'), icon: LucideIcons.ellipsis, onTap: onMenu)),
       ]),
     );
   }
@@ -755,7 +755,8 @@ class _Hero extends StatelessWidget {
 
 /// Напівпрозора кнопка-квадрат поверх обкладинки (назад, меню).
 class _GlassIcon extends StatelessWidget {
-  const _GlassIcon({required this.icon, required this.onTap});
+  const _GlassIcon({required this.label, required this.icon, required this.onTap});
+  final String label;
   final IconData icon;
   final VoidCallback onTap;
 
@@ -767,7 +768,7 @@ class _GlassIcon extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
-        child: SizedBox(width: 46, height: 46, child: Icon(icon, size: 21, color: fg.withValues(alpha: 0.9))),
+        child: SizedBox(width: 48, height: 48, child: Icon(icon, semanticLabel: label, size: 21, color: fg.withValues(alpha: 0.9))),
       ),
     );
   }
@@ -942,10 +943,10 @@ class _RatingBlock extends StatelessWidget {
         Row(children: [
           for (var i = 1; i <= 10; i++)
             Expanded(
-              child: GestureDetector(
+              child: TapLabel(tr('Оцінка {n} з 10', {'n': i}), selected: mine == i, child: GestureDetector(
                 onTap: () => onRate(i),
                 child: Icon(mine >= i ? LucideIcons.star600 : LucideIcons.star, color: mine >= i ? gold : faint, size: 26),
-              ),
+              )),
             ),
         ]),
       ]),
@@ -1135,7 +1136,7 @@ class _PageBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
       child: Row(children: [
-        IconButton(onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: ink)),
+        IconButton(tooltip: tr('Назад'), onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: ink)),
         const SizedBox(width: 4),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1162,7 +1163,7 @@ class _Hint extends StatelessWidget {
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: fg.withValues(alpha: 0.03)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Text(text, style: body(13.5, color: muted).copyWith(height: 1.45))),
-        IconButton(onPressed: onClose, icon: Icon(LucideIcons.circleX, color: muted, size: 22)),
+        IconButton(tooltip: tr('Закрити'), onPressed: onClose, icon: Icon(LucideIcons.circleX, color: muted, size: 22)),
       ]),
     );
   }
@@ -2113,7 +2114,7 @@ class _SeekBarState extends State<_SeekBar> {
                   thumbShape: RoundSliderThumbShape(enabledThumbRadius: dragging == null ? 6 : 9),
                   overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
                 ),
-                child: Slider(
+                child: ControlLabel(tr('Позиція відтворення'), child: Slider(
                   value: value,
                   max: max,
                   onChangeStart: duration > 0
@@ -2129,7 +2130,7 @@ class _SeekBarState extends State<_SeekBar> {
                           setState(() => dragging = null);
                         }
                       : null,
-                ),
+                )),
               ),
             ),
             if (dragging != null) Padding(padding: const EdgeInsets.only(right: 8), child: Text(clock(dragging!), style: body(13, color: Colors.white, weight: FontWeight.w700))),
@@ -2203,7 +2204,7 @@ class _PlayerIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: onTap,
-      tooltip: tooltip,
+      tooltip: tooltip ?? iconName(icon),
       iconSize: size,
       icon: Icon(icon, color: onTap == null ? fg.withValues(alpha: 0.30) : Colors.white),
     );
@@ -2321,7 +2322,7 @@ class _AssistBar extends StatelessWidget {
             Material(
               color: Colors.black.withValues(alpha: 0.55),
               shape: const CircleBorder(),
-              child: IconButton(onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: Colors.white)),
+              child: IconButton(tooltip: tr('Назад'), onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: Colors.white)),
             ),
             const SizedBox(width: 8),
             Container(
@@ -2351,7 +2352,7 @@ class _NativeFallback extends StatelessWidget {
           child: Material(
             color: Colors.black.withValues(alpha: 0.55),
             shape: const CircleBorder(),
-            child: IconButton(onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: Colors.white)),
+            child: IconButton(tooltip: tr('Назад'), onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: Colors.white)),
           ),
         ),
       ),

@@ -307,10 +307,10 @@ class _CinemaHeroState extends State<CinemaHero> {
               const SizedBox(height: 14),
               Row(children: [
                 for (var i = 0; i < movies.length; i++)
-                  GestureDetector(
+                  TapLabel(text(movies[i]['title']) ?? '${i + 1}', selected: i == index, child: GestureDetector(
                     onTap: () => setState(() => index = i),
                     child: AnimatedContainer(duration: const Duration(milliseconds: 220), margin: const EdgeInsets.only(right: 5), width: i == index ? 22 : 8, height: 8, decoration: BoxDecoration(color: i == index ? cinemaAccent : Colors.white38, borderRadius: BorderRadius.circular(4))),
-                  ),
+                  )),
               ]),
             ],
           ]),
@@ -919,7 +919,7 @@ class _FilterScreenState extends State<_FilterScreen> {
         backgroundColor: abyss,
         surfaceTintColor: Colors.transparent,
         title: Text(tr('Сортування й фільтр'), style: display(20)),
-        leading: IconButton(icon: NeonIcon(LucideIcons.arrowLeft), onPressed: () => Navigator.pop(context)),
+        leading: IconButton(tooltip: tr('Назад'), icon: NeonIcon(LucideIcons.arrowLeft), onPressed: () => Navigator.pop(context)),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
         _section(tr('Сортування'), [for (final s in widget.sorts) AnimaxChip(label: s.$2, selected: sort == s.$1, onTap: () => setState(() => sort = s.$1))]),
@@ -1057,7 +1057,7 @@ class _CinemaSearchBarState extends State<CinemaSearchBar> {
         ),
       ),
       const SizedBox(width: 10),
-      GestureDetector(
+      TapLabel(tr('Фільтри'), child: GestureDetector(
         onTap: widget.onFilter,
         child: Container(
           width: 52,
@@ -1065,7 +1065,7 @@ class _CinemaSearchBarState extends State<CinemaSearchBar> {
           decoration: BoxDecoration(color: widget.filterActive ? cinemaAccent : cinemaAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
           child: Icon(LucideIcons.slidersHorizontal, color: widget.filterActive ? Colors.white : cinemaAccent),
         ),
-      ),
+      )),
     ]);
   }
 }

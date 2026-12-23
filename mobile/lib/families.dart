@@ -614,7 +614,7 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
             ),
             const SizedBox(height: 10),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              GestureDetector(
+              TapLabel(tr('Вибрати логотип'), child: GestureDetector(
                 onTap: () async {
                   final picked = await MediaPick.image(maxWidth: 1000, imageQuality: 90);
                   if (picked != null) setState(() => logo = picked);
@@ -629,7 +629,7 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
                         )
                       : ClipRRect(borderRadius: BorderRadius.circular(18), child: Image(image: XFileImage(logo!), fit: BoxFit.cover)),
                 ),
-              ),
+              )),
               SizedBox(width: 12),
               Expanded(
                 child: Column(children: [
@@ -1604,7 +1604,7 @@ class ReportCard extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               itemCount: paths.length,
               separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (_, i) => GestureDetector(onTap: () => openAuthImages(context, paths, i), child: SizedBox(width: 64, height: 64, child: AuthImage(path: paths[i]))),
+              itemBuilder: (_, i) => TapLabel(tr('Відкрити скріншот'), child: GestureDetector(onTap: () => openAuthImages(context, paths, i), child: SizedBox(width: 64, height: 64, child: AuthImage(path: paths[i])))),
             ),
           ),
         ],
@@ -1969,15 +1969,15 @@ class _ReportFormState extends State<_ReportForm> {
                   Positioned(
                     right: 2,
                     top: 2,
-                    child: GestureDetector(
+                    child: TapLabel(tr('Прибрати'), child: GestureDetector(
                       onTap: () => setState(() => proofs.removeAt(i)),
                       child: Container(decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(LucideIcons.x, size: 16)),
-                    ),
+                    )),
                   ),
                 ]),
               ),
             if (saved.length + proofs.length < maxProofs)
-              GestureDetector(
+              TapLabel(tr('Додати скріншот'), child: GestureDetector(
                 onTap: () async {
                   final picked = await MediaPick.images(imageQuality: 90);
                   if (picked.isNotEmpty) setState(() => proofs.addAll(picked.take(maxProofs - saved.length - proofs.length)));
@@ -1988,7 +1988,7 @@ class _ReportFormState extends State<_ReportForm> {
                   decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
                   child: Icon(LucideIcons.imagePlus, color: muted),
                 ),
-              ),
+              )),
           ]),
         ),
         const SizedBox(height: 16),
@@ -2043,9 +2043,9 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget step(IconData icon, VoidCallback? onPressed) => SizedBox.square(
-          dimension: 34,
-          child: IconButton(padding: EdgeInsets.zero, onPressed: onPressed, icon: Icon(icon, size: 18), style: IconButton.styleFrom(backgroundColor: fg.withValues(alpha: 0.05))),
+    Widget step(String tooltip, IconData icon, VoidCallback? onPressed) => SizedBox.square(
+          dimension: 40,
+          child: IconButton(tooltip: tooltip, padding: EdgeInsets.zero, onPressed: onPressed, icon: Icon(icon, size: 18), style: IconButton.styleFrom(backgroundColor: fg.withValues(alpha: 0.05))),
         );
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
@@ -2055,9 +2055,9 @@ class _Stepper extends StatelessWidget {
         const SizedBox(height: 4),
         Row(children: [
           Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('$value', style: display(20)))),
-          step(LucideIcons.minus, value > min ? () => onChanged(value - 1) : null),
+          step(tr('Менше: {name}', {'name': label}), LucideIcons.minus, value > min ? () => onChanged(value - 1) : null),
           const SizedBox(width: 6),
-          step(LucideIcons.plus, value < max ? () => onChanged(value + 1) : null),
+          step(tr('Більше: {name}', {'name': label}), LucideIcons.plus, value < max ? () => onChanged(value + 1) : null),
         ]),
         if (hint != null) ...[const SizedBox(height: 2), Text(hint!, maxLines: 1, softWrap: false, overflow: TextOverflow.fade, style: body(11, color: faint))],
       ]),

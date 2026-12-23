@@ -79,7 +79,7 @@ class NewcomerWeekCard extends StatelessWidget {
                   ],
                 ),
               ),
-              RoundIcon(icon: LucideIcons.x, size: 28, onTap: onHide),
+              RoundIcon(tooltip: tr('Сховати'), icon: LucideIcons.x, size: 28, onTap: onHide),
             ],
           ),
           const SizedBox(height: 10),

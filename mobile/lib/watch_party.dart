@@ -313,7 +313,7 @@ class _WatchPartyScreenState extends State<WatchPartyScreen> {
       onRefresh: _poll,
       children: [
         Row(children: [
-          IconButton(onPressed: () => context.canPop() ? context.pop() : context.go('/cinema'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
+          IconButton(tooltip: tr('Назад'), onPressed: () => context.canPop() ? context.pop() : context.go('/cinema'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               FitText(title, style: body(16, weight: FontWeight.w700)),
@@ -476,7 +476,7 @@ class _WatchPartyScreenState extends State<WatchPartyScreen> {
                     decoration: InputDecoration(hintText: tr('Повідомлення'), counterText: '', isDense: true),
                   )),
                 ),
-                IconButton(onPressed: _say, icon: Icon(LucideIcons.send, color: primary)),
+                IconButton(tooltip: tr('Надіслати'), onPressed: _say, icon: Icon(LucideIcons.send, color: primary)),
               ]),
             ],
           ]),

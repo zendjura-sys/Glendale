@@ -132,7 +132,7 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: Text(tr('Анкета вайтлисту'), style: body(14, weight: FontWeight.w700))),
-            Switch(value: d['open'] == true, onChanged: (v) => post('/whitelist/settings', {'open': v, 'questions': questions}, v ? tr('Заявки відкрито.') : tr('Заявки закрито.'))),
+            ControlLabel(tr('Анкета вайтлисту'), child: Switch(value: d['open'] == true, onChanged: (v) => post('/whitelist/settings', {'open': v, 'questions': questions}, v ? tr('Заявки відкрито.') : tr('Заявки закрито.')))),
           ]),
           for (var i = 0; i < questions.length; i++) Text('${i + 1}. ${questions[i]}', style: body(12.5, color: soft)),
           Align(

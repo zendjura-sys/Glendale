@@ -902,10 +902,10 @@ class _SocialSettingsScreenState extends State<SocialSettingsScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        Checkbox(
+                        ControlLabel(tr(_blockLabels[key] ?? key), child: Checkbox(
                           value: blocks.contains(key),
                           onChanged: !blocks.contains(key) && blocks.length >= max ? null : (v) => setState(() => v == true ? blocks.add(key) : blocks.remove(key)),
-                        ),
+                        )),
                         Expanded(child: Text(tr(_blockLabels[key] ?? key), style: body(14))),
                         if (blocks.contains(key))
                           Segmented(

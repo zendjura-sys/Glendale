@@ -117,10 +117,10 @@ class GcIdConsent extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: Row(
             children: [
-              Checkbox(
+              ControlLabel(tr('Я приймаю правила й політику приватності GameCon'), child: Checkbox(
                 value: terms,
                 onChanged: (v) => onTerms(v ?? false),
-              ),
+              )),
               Expanded(
                 child: Text(tr('Я приймаю правила й політику приватності GameCon'), style: body(13.5, color: color)),
               ),

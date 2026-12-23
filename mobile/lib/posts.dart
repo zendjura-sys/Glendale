@@ -405,7 +405,7 @@ class _PostCardState extends State<PostCard> {
                     ],
                   ),
                 ),
-                IconButton(
+                IconButton(tooltip: tr('Дії з дописом'), 
                   onPressed: _menu,
                   icon: Icon(LucideIcons.ellipsis, color: muted),
                   visualDensity: VisualDensity.compact,
@@ -634,10 +634,10 @@ class MediaGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.length > 3) return _MediaCarousel(items: items, onOpen: (i) => _open(context, i));
     final shown = items.take(4).toList();
-    Widget tile(int i, {double? height}) => GestureDetector(
+    Widget tile(int i, {double? height}) => TapLabel(tr('Відкрити фото {n}', {'n': i + 1}), child: GestureDetector(
       onTap: () => _open(context, i),
       child: MediaThumb(item: shown[i], height: height),
-    );
+    ));
     if (preview && shown.length == 1 && !isVideo(shown.first)) {
       final width = intOf(shown.first['width']);
       final height = intOf(shown.first['height']);
@@ -648,10 +648,10 @@ class MediaGrid extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             child: AspectRatio(
               aspectRatio: width > 0 && height > 0 ? width / height : 4 / 3,
-              child: GestureDetector(
+              child: TapLabel(tr('Відкрити фото'), child: GestureDetector(
                 onTap: () => _open(context, 0),
                 child: NetImage(text(shown.first['url']), fit: BoxFit.contain),
-              ),
+              )),
             ),
           ),
         ),
@@ -750,10 +750,10 @@ class _MediaCarouselState extends State<_MediaCarousel> {
                 PageView.builder(
                   itemCount: items.length,
                   onPageChanged: (i) => setState(() => current = i),
-                  itemBuilder: (_, i) => GestureDetector(
+                  itemBuilder: (_, i) => TapLabel(tr('Відкрити фото {n}', {'n': i + 1}), child: GestureDetector(
                     onTap: () => widget.onOpen(i),
                     child: MediaThumb(item: items[i], height: double.infinity),
-                  ),
+                  )),
                 ),
                 Positioned(
                   top: 10,
@@ -830,7 +830,7 @@ class _PostVideoViewState extends State<PostVideoView> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-      body: GestureDetector(
+      body: TapLabel(controller.value.isPlaying ? tr('Пауза') : tr('Відтворити'), child: GestureDetector(
         onTap: () => controller.value.isPlaying ? controller.pause() : controller.play(),
         child: Center(
           child: !ready
@@ -844,7 +844,7 @@ class _PostVideoViewState extends State<PostVideoView> {
                   ],
                 ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -970,7 +970,7 @@ class MusicAttachment extends StatelessWidget {
               if (spotify) const Padding(padding: EdgeInsets.only(right: 6), child: SpotifyMark(size: 18)),
               if (!spotify && intOf(track['duration']) > 0) Text(duration(track['duration']), style: body(12, color: muted)),
               if (onRemove != null)
-                IconButton(
+                IconButton(tooltip: tr('Прибрати'), 
                   onPressed: onRemove,
                   icon: NeonIcon(LucideIcons.x, color: muted, size: 20),
                 ),
@@ -1169,10 +1169,10 @@ class _CommentsThreadState extends State<CommentsThread> {
                   Expanded(
                     child: Text(tr('Відповідь {v}', {'v': text(mapOf(replyTo!['user'])['first_name']) ?? ''}), style: body(12, color: muted)),
                   ),
-                  GestureDetector(
+                  TapLabel(tr('Скасувати'), child: GestureDetector(
                     onTap: () => setState(() => replyTo = null),
                     child: Icon(LucideIcons.x, size: 16, color: muted),
-                  ),
+                  )),
                 ],
               ),
             ),
@@ -1286,10 +1286,10 @@ class _CommentsThreadState extends State<CommentsThread> {
                                 onChanged: (thanked, _) => setState(() => comment['thanked'] = thanked),
                               ),
                             if (comment['can_delete'] == true)
-                              GestureDetector(
+                              TapLabel(tr('Видалити'), child: GestureDetector(
                                 onTap: () => _remove(comment),
                                 child: Icon(LucideIcons.trash2, size: 15, color: faint),
-                              ),
+                              )),
                           ],
                         ),
                       ),
@@ -1602,14 +1602,14 @@ class _ComposerState extends State<Composer> {
         Positioned(
           right: 6,
           top: 6,
-          child: GestureDetector(
+          child: TapLabel(tr('Прибрати'), child: GestureDetector(
             onTap: onRemove,
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
               child: const Icon(LucideIcons.x, size: 14, color: Colors.white),
             ),
-          ),
+          )),
         ),
       ],
     );

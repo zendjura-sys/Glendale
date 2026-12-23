@@ -170,7 +170,7 @@ void main() {
             expect(find.byType(SettingsScreen), findsOneWidget);
             expect(router.state.uri.path, light ? '/profile/edit' : '/settings');
             expect(find.text('Основне'), light ? findsOneWidget : findsNothing);
-            expect(find.text('МОЯ СТОРІНКА'), light ? findsNothing : findsOneWidget);
+            expect(find.text('Моя сторінка'), light ? findsNothing : findsOneWidget);
             expect(find.byKey(profileKey), findsNothing);
             await capture(light ? 'profile-edit' : 'profile-settings');
             router.pop();

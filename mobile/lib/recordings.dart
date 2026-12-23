@@ -246,7 +246,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
                 children: [
                   Text(tr('Тривалість, с'), style: body(13, color: muted)),
                   Expanded(
-                    child: Slider.adaptive(value: value, min: 5, max: maxClip.toDouble(), divisions: (maxClip - 5) ~/ 5, onChanged: (v) => length.value = v),
+                    child: ControlLabel(tr('Тривалість, с'), child: Slider.adaptive(value: value, min: 5, max: maxClip.toDouble(), divisions: (maxClip - 5) ~/ 5, onChanged: (v) => length.value = v)),
                   ),
                   Text('${value.round()}', style: body(13, weight: FontWeight.w700)),
                 ],

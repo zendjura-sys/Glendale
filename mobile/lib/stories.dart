@@ -115,7 +115,7 @@ class StoriesStripState extends State<StoriesStrip> {
                 onTap: ownIndex >= 0 ? () => _open(ownIndex) : _compose,
                 badge: ownIndex < 0
                     ? null
-                    : GestureDetector(
+                    : TapLabel(tr('Нова історія'), child: GestureDetector(
                         onTap: _compose,
                         child: Container(
                           width: 24,
@@ -123,7 +123,7 @@ class StoriesStripState extends State<StoriesStrip> {
                           decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)),
                           child: Icon(LucideIcons.plus, size: 15, color: badgeForeground(ink)),
                         ),
-                      ),
+                      )),
                 child: ownIndex >= 0
                     ? _Ring(seen: list[ownIndex]['all_seen'] == true, child: _cover(list[ownIndex]))
                     : _Ring(seen: true, none: true, child: Center(child: Icon(LucideIcons.plus, size: 28, color: ink))),
@@ -704,8 +704,8 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                       Text(ago(current['created_at']), style: body(12, color: fgSoft)),
                     ]),
                   ),
-                  if (own) IconButton(onPressed: _delete, icon: const Icon(LucideIcons.trash2, color: Colors.white)),
-                  IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: NeonIcon(LucideIcons.x, color: Colors.white, size: 26)),
+                  if (own) IconButton(tooltip: tr('Видалити'), onPressed: _delete, icon: const Icon(LucideIcons.trash2, color: Colors.white)),
+                  IconButton(tooltip: tr('Закрити'), onPressed: () => Navigator.of(context).maybePop(), icon: NeonIcon(LucideIcons.x, color: Colors.white, size: 26)),
                 ]),
               ),
               if (current['poll'] is Map)
@@ -777,7 +777,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                           ),
                         )),
                       ),
-                      IconButton(onPressed: _reply, icon: const Icon(LucideIcons.send, color: Colors.white)),
+                      IconButton(tooltip: tr('Надіслати'), onPressed: _reply, icon: const Icon(LucideIcons.send, color: Colors.white)),
                     ]),
                   ]),
           ),

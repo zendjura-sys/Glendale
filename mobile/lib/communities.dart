@@ -1031,7 +1031,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     crossAxisSpacing: 4,
                     children: [
                       for (final photo in maps(photos['items']))
-                        GestureDetector(onTap: () => context.push(_albumPath(text(photo['href']))), child: NetImage(text(photo['url']), radius: 10)),
+                        TapLabel(tr('Відкрити фото'), child: GestureDetector(onTap: () => context.push(_albumPath(text(photo['href']))), child: NetImage(text(photo['url']), radius: 10))),
                     ],
                   ),
               ]),
@@ -1290,7 +1290,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                           IconButton(tooltip: tr('Відхилити'), onPressed: () => _act(() => api.delete(Api.site('/c/${widget.slug}/members/${member['username']}/request'))), icon: const Icon(LucideIcons.circleX, color: dangerSoft)),
                         ])
                       : admin && member['role'] != 'owner' && intOf(member['id']) != AppScope.of(context).session.myId
-                          ? IconButton(onPressed: () => _memberMenu(member), icon: Icon(LucideIcons.ellipsis, color: muted))
+                          ? IconButton(tooltip: tr('Дії з учасником'), onPressed: () => _memberMenu(member), icon: Icon(LucideIcons.ellipsis, color: muted))
                           : null,
                 ),
                 if (tab == 'requests') _RequestAnswers(answers: maps(member['answers'])),

@@ -303,10 +303,10 @@ class GameScreen extends StatelessWidget {
   void _showImage(BuildContext context, String url) {
     showDialog<void>(
       context: context,
-      builder: (dialog) => GestureDetector(
+      builder: (dialog) => TapLabel(tr('Закрити'), child: GestureDetector(
         onTap: () => Navigator.pop(dialog),
         child: InteractiveViewer(child: Center(child: NetImage(url.replaceFirst('t_screenshot_big', 't_1080p'), fit: BoxFit.contain))),
-      ),
+      )),
     );
   }
 
@@ -439,7 +439,7 @@ class GameScreen extends StatelessWidget {
                       for (final v in videos)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: GestureDetector(
+                          child: TapLabel(tr('Відео'), child: GestureDetector(
                             onTap: () => _open('https://www.youtube.com/watch?v=${v['id']}'),
                             child: Stack(alignment: Alignment.center, children: [
                               NetImage('https://i.ytimg.com/vi/${v['id']}/hqdefault.jpg', width: 200, height: 120, radius: 14),
@@ -450,12 +450,12 @@ class GameScreen extends StatelessWidget {
                                 child: const Icon(LucideIcons.play, color: Colors.white),
                               ),
                             ]),
-                          ),
+                          )),
                         ),
                       for (final shot in shots)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: GestureDetector(onTap: () => _showImage(context, shot), child: NetImage(shot, width: 200, height: 120, radius: 14)),
+                          child: TapLabel(tr('Знімок гри'), child: GestureDetector(onTap: () => _showImage(context, shot), child: NetImage(shot, width: 200, height: 120, radius: 14))),
                         ),
                     ],
                   ),

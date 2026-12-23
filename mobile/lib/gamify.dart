@@ -757,10 +757,10 @@ class _SteamImportScreenState extends _SiteScreenState<SteamImportScreen> {
                 Text(g['current'] != null ? tr('Уже в беклозі') : tr('{n} год', {'n': intOf(g['hours'])}), style: body(11.5, color: muted)),
               ]),
             ),
-            Checkbox(
+            ControlLabel(text(g['name']) ?? text(g['title']) ?? '', child: Checkbox(
               value: picked.contains(text(g['slug'])),
               onChanged: g['current'] != null ? null : (v) => setState(() => v == true ? picked.add(text(g['slug'])!) : picked.remove(text(g['slug']))),
-            ),
+            )),
           ]),
         ),
         const SizedBox(height: 6),

@@ -385,7 +385,7 @@ class PhotoGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4),
       itemCount: photos.length,
-      itemBuilder: (_, i) => GestureDetector(onTap: () => onOpen(i), child: NetImage(text(photos[i]['url']), radius: 10)),
+      itemBuilder: (_, i) => TapLabel(tr('Відкрити фото'), child: GestureDetector(onTap: () => onOpen(i), child: NetImage(text(photos[i]['url']), radius: 10))),
     );
   }
 }
@@ -609,7 +609,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
               Avatar(url: text(owner['avatar_url']), name: text(owner['name']) ?? '?', size: 28, square: owner['type'] == 'community'),
               const SizedBox(width: 8),
               Expanded(child: FitText(text(owner['name']) ?? '', style: body(13, color: muted))),
-              if (can['manage'] == true) IconButton(onPressed: _menu, icon: Icon(LucideIcons.ellipsis, color: muted)),
+              if (can['manage'] == true) IconButton(tooltip: tr('Дії з альбомом'), onPressed: _menu, icon: Icon(LucideIcons.ellipsis, color: muted)),
             ]),
             const SizedBox(height: 10),
             Text(text(album['title']) ?? '', style: display(20)),
@@ -765,7 +765,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
       appBar: ArcticGlassAppBar(
         title: photo.isEmpty ? '' : tr('{v} з {v2}', {'v': photo['position'], 'v2': album['photos_count']}),
         actions: [
-          if (can['edit'] == true || can['delete'] == true || can['cover'] == true) IconButton(onPressed: _menu, icon: const Icon(LucideIcons.ellipsisVertical)),
+          if (can['edit'] == true || can['delete'] == true || can['cover'] == true) IconButton(tooltip: tr('Дії з фото'), onPressed: _menu, icon: const Icon(LucideIcons.ellipsisVertical)),
         ],
       ),
       body: data == null
@@ -781,8 +781,8 @@ class _PhotoScreenState extends State<PhotoScreen> {
                   },
                   child: Stack(children: [
                     Positioned.fill(child: InteractiveViewer(maxScale: 4, child: Center(child: NetImage(text(photo['url']), fit: BoxFit.contain)))),
-                    if (prev != null) Positioned(left: 4, top: 0, bottom: 0, child: Center(child: IconButton(onPressed: () => _go(prev), icon: NeonIcon(LucideIcons.chevronLeft, size: 34, color: fgSoft)))),
-                    if (next != null) Positioned(right: 4, top: 0, bottom: 0, child: Center(child: IconButton(onPressed: () => _go(next), icon: NeonIcon(LucideIcons.chevronRight, size: 34, color: fgSoft)))),
+                    if (prev != null) Positioned(left: 4, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: tr('Попереднє'), onPressed: () => _go(prev), icon: NeonIcon(LucideIcons.chevronLeft, size: 34, color: fgSoft)))),
+                    if (next != null) Positioned(right: 4, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: tr('Наступне'), onPressed: () => _go(next), icon: NeonIcon(LucideIcons.chevronRight, size: 34, color: fgSoft)))),
                   ]),
                 ),
               ),
@@ -807,7 +807,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
                               FitText('${album['title']} · ${ago(photo['created_at'])}', style: body(12, color: muted)),
                             ]),
                           ),
-                          IconButton(
+                          IconButton(tooltip: photo['liked'] == true ? tr('Прибрати вподобання') : tr('Подобається'), 
                             onPressed: _like,
                             icon: Icon(photo['liked'] == true ? LucideIcons.heart600 : LucideIcons.heart, color: photo['liked'] == true ? const Color(0xFFFB7185) : soft),
                           ),

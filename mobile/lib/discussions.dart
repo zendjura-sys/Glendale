@@ -417,7 +417,7 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
                       if (replyTo != null)
                         Row(children: [
                           Expanded(child: Text(tr('Відповідь для {name}', {'name': text(mapOf(replyTo!['user'])['name']) ?? ''}), style: body(12.5, color: muted))),
-                          IconButton(onPressed: () => setState(() => replyTo = null), icon: NeonIcon(LucideIcons.x, size: 16)),
+                          IconButton(tooltip: tr('Скасувати'), onPressed: () => setState(() => replyTo = null), icon: NeonIcon(LucideIcons.x, size: 16)),
                         ]),
                       EmbedChips(embeds: replyEmbeds, onRemove: (e) => setState(() => replyEmbeds.remove(e))),
                       Row(children: [
@@ -430,7 +430,7 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
                           },
                         ),
                         Expanded(child: GlassTextField(child: TextField(controller: input, minLines: 1, maxLines: 4, style: body(14), decoration: InputDecoration(hintText: tr('Ваша відповідь…'))))),
-                        IconButton(
+                        IconButton(tooltip: tr('Надіслати'), 
                           icon: const Icon(LucideIcons.sendHorizontal),
                           onPressed: () async {
                             final textBody = input.text.trim();

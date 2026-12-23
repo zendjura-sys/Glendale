@@ -338,7 +338,7 @@ class _FullPlayerState extends State<FullPlayer> {
   Widget _lyricsArea() {
     final current = lyrics;
     if (current == null) {
-      if (lyricsLoading) return const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70));
+      if (lyricsLoading) return const _LyricsLoading();
       return const NoLyrics(color: Colors.white70);
     }
     final track = player.current!;
@@ -531,7 +531,7 @@ class _ProgressState extends State<_Progress> {
             overlayShape: SliderComponentShape.noOverlay,
             trackShape: const RoundedRectSliderTrackShape(),
           ),
-          child: Slider(
+          child: ControlLabel(tr('Позиція відтворення'), child: Slider(
             value: total <= 0 ? 0 : position.clamp(0, total),
             max: total <= 0 ? 1 : total,
             semanticFormatterCallback: (v) => duration(v.round()),
@@ -540,7 +540,7 @@ class _ProgressState extends State<_Progress> {
               player.seek(Duration(milliseconds: (v * 1000).round()));
               setState(() => drag = null);
             },
-          ),
+          )),
         ),
       ),
       const SizedBox(height: 4),
@@ -669,7 +669,7 @@ class _Volume extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
-      GestureDetector(onTap: () => player.setVolume(0), child: const Icon(LucideIcons.volume, size: 16, color: Colors.white60)),
+      TapLabel(tr('Без звуку'), child: GestureDetector(onTap: () => player.setVolume(0), child: const Icon(LucideIcons.volume, size: 16, color: Colors.white60))),
       Expanded(
         child: SliderTheme(
           data: SliderThemeData(
@@ -681,11 +681,11 @@ class _Volume extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Slider(value: player.volume, semanticFormatterCallback: (v) => tr('Гучність {v}%', {'v': (v * 100).round()}), onChanged: player.setVolume),
+            child: ControlLabel(tr('Гучність'), child: Slider(value: player.volume, semanticFormatterCallback: (v) => tr('Гучність {v}%', {'v': (v * 100).round()}), onChanged: player.setVolume)),
           ),
         ),
       ),
-      GestureDetector(onTap: () => player.setVolume(1), child: const Icon(LucideIcons.volume2, size: 18, color: Colors.white60)),
+      TapLabel(tr('Повна гучність'), child: GestureDetector(onTap: () => player.setVolume(1), child: const Icon(LucideIcons.volume2, size: 18, color: Colors.white60))),
     ]);
   }
 }
@@ -1086,7 +1086,7 @@ class _LyricsViewState extends State<_LyricsView> {
                 padding: EdgeInsets.symmetric(horizontal: text == null ? 8 : 11),
                 decoration: BoxDecoration(color: on ? Colors.white.withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  busy ? SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: on ? Colors.black87 : Colors.white)) : Icon(icon, size: 16, color: on ? Colors.black87 : Colors.white),
+                  Icon(busy ? LucideIcons.ellipsis : icon, size: 16, color: on ? Colors.black87 : Colors.white),
                   if (text != null) ...[const SizedBox(width: 6), Text(text, style: body(13, color: on ? Colors.black87 : Colors.white, weight: FontWeight.w600))],
                 ]),
               ),
@@ -1278,3 +1278,24 @@ class _SkipGlyph extends CustomPainter {
   bool shouldRepaint(_SkipGlyph old) => old.forward != forward;
 }
 
+
+/// Поки вантажиться текст пісні: рядки-заготовки замість кружка, що крутиться.
+class _LyricsLoading extends StatelessWidget {
+  const _LyricsLoading();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: tr('Завантаження'),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final part in const [0.72, 0.9, 0.55, 0.82, 0.64])
+            FractionallySizedBox(
+              widthFactor: part,
+              child: Container(
+                height: 18,
+                margin: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(9)),
+              ),
+            ),
+        ]),
+      );
+}

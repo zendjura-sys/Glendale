@@ -243,7 +243,7 @@ class _CinemaTopScreenState extends State<CinemaTopScreen> {
         backgroundColor: abyss,
         surfaceTintColor: Colors.transparent,
         title: Text(widget.title, style: display(20)),
-        leading: IconButton(icon: NeonIcon(LucideIcons.arrowLeft), onPressed: () => Navigator.pop(context)),
+        leading: IconButton(tooltip: tr('Назад'), icon: NeonIcon(LucideIcons.arrowLeft), onPressed: () => Navigator.pop(context)),
       ),
       body: widget.grid
           ? ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [AnimaxGrid(movies: widget.movies)])
@@ -755,7 +755,7 @@ class _CinemaScheduleScreenState extends State<CinemaScheduleScreen> {
                               child: const Icon(LucideIcons.play, size: 15, color: Colors.black),
                             ),
                           ),
-                          Positioned.fill(child: Material(color: Colors.transparent, child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () => context.push('/cinema/${m['slug']}')))),
+                          Positioned.fill(child: Material(color: Colors.transparent, child: TapLabel(text(m['title']) ?? tr('Фільм'), child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () => context.push('/cinema/${m['slug']}'))))),
                         ]),
                       ),
                       const SizedBox(width: 14),

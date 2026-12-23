@@ -939,7 +939,7 @@ class _AlertPlacePickerPageState extends State<AlertPlacePickerPage> {
     final searching = query.text.trim().length >= 2;
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
+        leading: IconButton(tooltip: parent == null ? tr('Закрити') : tr('Назад'), 
           icon: Icon(parent == null ? LucideIcons.x : LucideIcons.chevronLeft, color: primary),
           onPressed: () => Navigator.of(context).pop(),
         ),

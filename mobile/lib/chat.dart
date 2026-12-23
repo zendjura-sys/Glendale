@@ -1419,7 +1419,7 @@ class _ChatScreenState extends State<ChatScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 6, 8),
               child: Row(children: [
-                IconButton(onPressed: () => context.canPop() ? context.pop() : context.go('/messages'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
+                IconButton(tooltip: tr('Назад'), onPressed: () => context.canPop() ? context.pop() : context.go('/messages'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
                 Expanded(
                   child: GestureDetector(
                     onTap: () => group ? _showMembers() : (peer != null ? context.push('/u/${peer['username']}') : null),
@@ -1635,7 +1635,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     FitText(banner.$2, style: body(12.5, color: muted)),
                   ]),
                 ),
-                IconButton(
+                IconButton(tooltip: tr('Скасувати'), 
                   visualDensity: VisualDensity.compact,
                   onPressed: () => setState(() {
                     final wasEditing = editing != null;
@@ -1657,7 +1657,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   for (var i = 0; i < images.length; i++)
                     _Pending(
                       onRemove: () => setState(() => images.removeAt(i)),
-                      child: GestureDetector(
+                      child: TapLabel(tr('Редагувати фото'), child: GestureDetector(
                         // Тап по фото — редактор скріншота: розмити ніки, стрілки, текст, обрізка.
                         onTap: AppScope.read(context).session.pluginOn('screenshot_editor')
                             ? () async {
@@ -1666,7 +1666,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               }
                             : null,
                         child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image(image: XFileImage(images[i]), width: 56, height: 56, fit: BoxFit.cover)),
-                      ),
+                      )),
                     ),
                   for (var i = 0; i < files.length; i++)
                     _Pending(
@@ -1812,7 +1812,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 if (aiWriter) AiWriterButton(input: input),
                 if (editing == null)
-                  IconButton(
+                  IconButton(tooltip: tr('Стікери'), 
                     visualDensity: VisualDensity.compact,
                     onPressed: _stickers,
                     icon: Icon(LucideIcons.smile, size: 20, color: muted),
@@ -1940,10 +1940,10 @@ class _Pending extends StatelessWidget {
         Positioned(
           right: 2,
           top: 2,
-          child: GestureDetector(
+          child: TapLabel(tr('Прибрати'), child: GestureDetector(
             onTap: onRemove,
             child: Container(decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(LucideIcons.x, size: 14)),
-          ),
+          )),
         ),
       ]),
     );
@@ -2826,7 +2826,7 @@ class _VoiceClipState extends State<_VoiceClip> {
       padding: const EdgeInsets.only(bottom: 4),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisSize: MainAxisSize.min, children: [
-        GestureDetector(
+        TapLabel(playing ? tr('Пауза') : tr('Відтворити'), child: GestureDetector(
           onTap: _toggle,
           child: Container(
             width: 36,
@@ -2834,7 +2834,7 @@ class _VoiceClipState extends State<_VoiceClip> {
             decoration: BoxDecoration(color: widget.own ? fg.withValues(alpha: 0.24) : primary, shape: BoxShape.circle),
             child: Icon(playing ? LucideIcons.pause : LucideIcons.play, color: Colors.white, size: 22),
           ),
-        ),
+        )),
         const SizedBox(width: 8),
         SizedBox(
           width: 130,
@@ -3005,7 +3005,7 @@ class _StickerPickerState extends State<_StickerPicker> {
                   crossAxisSpacing: 8,
                   children: [
                     for (final sticker in maps(pack['stickers']))
-                      InkWell(borderRadius: BorderRadius.circular(12), onTap: () => widget.onSticker(sticker), child: StickerView(text(sticker['url']))),
+                      TapLabel(tr('Стікер'), child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () => widget.onSticker(sticker), child: StickerView(text(sticker['url'])))),
                   ],
                 ),
         ),
@@ -3175,7 +3175,7 @@ class _GroupInfoState extends State<_GroupInfo> {
           onPressed: () => _restrict(member),
           icon: Icon(LucideIcons.gavel, color: muted, size: 18),
         ),
-      if (canRemove) IconButton(onPressed: () => _remove(member), icon: Icon(LucideIcons.userRoundMinus, color: muted, size: 20)),
+      if (canRemove) IconButton(tooltip: tr('Видалити учасника'), onPressed: () => _remove(member), icon: Icon(LucideIcons.userRoundMinus, color: muted, size: 20)),
     ]);
   }
 

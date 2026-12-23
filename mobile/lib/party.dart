@@ -321,7 +321,7 @@ class _PartyFormState extends State<_PartyForm> {
                 style: body(16, weight: FontWeight.w700),
               ),
             ),
-            RoundIcon(icon: LucideIcons.plus, onTap: slots < 20 ? () => setState(() => slots++) : null),
+            RoundIcon(tooltip: tr('Більше'), icon: LucideIcons.plus, onTap: slots < 20 ? () => setState(() => slots++) : null),
           ],
         ),
         const SizedBox(height: 10),

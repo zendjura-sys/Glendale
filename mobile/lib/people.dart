@@ -1166,7 +1166,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisSpacing: 4,
                   children: [
                     for (var i = 0; i < photos.length; i++)
-                      GestureDetector(
+                      TapLabel(tr('Відкрити фото'), child: GestureDetector(
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             fullscreenDialog: true,
@@ -1174,7 +1174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                         child: NetImage(text(photos[i]['url']), radius: 10),
-                      ),
+                      )),
                   ],
                 ),
               ],

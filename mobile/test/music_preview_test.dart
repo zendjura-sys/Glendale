@@ -219,6 +219,8 @@ void main() {
             expect(find.text('Hip-Hop · Soundtrack · So: станція'),findsOneWidget);
           }
           expect(find.text(expected), findsWidgets);
+          // TalkBack: кожне натискання на екрані має назву.
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           if (name == 'home') {
             final card = find.byType(MusicNowPlaying);
             Finder control(String label) => find.descendant(of: card, matching: find.byTooltip(label));

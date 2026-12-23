@@ -307,7 +307,7 @@ class _BackgroundPickerState extends State<BackgroundPicker> {
                         if (p == 'none') Center(child: Icon(LucideIcons.ban, size: 18, color: muted)),
                         if (local == null && p == current && currentVideo == null)
                           Positioned(top: 5, right: 5, child: Icon(LucideIcons.circleCheck, size: 18, color: ink)),
-                        if (busy == p) const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+                        if (busy == p) const Center(child: Icon(LucideIcons.loader, size: 18, color: Colors.white)),
                       ]),
                     ),
                     const SizedBox(height: 4),
@@ -399,7 +399,7 @@ class _VideoTile extends StatelessWidget {
                 Center(child: Icon(LucideIcons.clapperboard, size: 20, color: Colors.white.withValues(alpha: 0.5))),
               if (locked) Positioned(top: 6, right: 6, child: Icon(LucideIcons.lock, size: 14, color: Colors.white.withValues(alpha: 0.85))),
               if (active) Positioned(top: 6, right: 6, child: Icon(LucideIcons.circleCheck, size: 18, color: primary)),
-              if (busy) const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+              if (busy) const Center(child: Icon(LucideIcons.loader, size: 18, color: Colors.white)),
             ]),
           ),
           const SizedBox(height: 4),

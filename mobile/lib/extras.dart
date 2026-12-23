@@ -297,7 +297,7 @@ class _MomentCard extends StatelessWidget {
                 icon: Icon(LucideIcons.heart, size: 18, color: moment['liked'] == true ? pink : muted),
                 label: Text(compact(moment['likes']), style: body(13, color: moment['liked'] == true ? pink : muted, weight: FontWeight.w600)),
               ),
-              if (onDelete != null) IconButton(onPressed: onDelete, icon: Icon(LucideIcons.trash2, size: 18, color: faint)),
+              if (onDelete != null) IconButton(tooltip: tr('Видалити'), onPressed: onDelete, icon: Icon(LucideIcons.trash2, size: 18, color: faint)),
             ]),
           ]),
         ),
@@ -958,14 +958,14 @@ class _TopTenScreenState extends State<TopTenScreen> with _SitePage {
                     Positioned(
                       right: 4,
                       top: 4,
-                      child: GestureDetector(
+                      child: TapLabel(tr('Прибрати'), child: GestureDetector(
                         onTap: () => _remove(movies[i]),
                         child: Container(
                           padding: const EdgeInsets.all(4),
                           decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
                           child: const Icon(LucideIcons.x, size: 14, color: Colors.white),
                         ),
-                      ),
+                      )),
                     ),
                 ]),
             ],
