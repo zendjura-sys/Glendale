@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccessRecovery;
 use App\Models\SupportMessage;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\Ai\AiException;
+use App\Services\Auth\AccessRecoveries;
 use App\Services\Support\ReplyDraft;
 use App\Services\Support\SupportDesk;
 use App\Support\Plugins\Plugins;
@@ -107,6 +109,7 @@ class SupportController extends Controller
                 'tickets' => SupportTicket::query()->where('user_id', $ticket->user_id)->count(),
             ],
             'staff' => User::query()->whereIn('role', [User::ROLE_ADMIN, User::ROLE_MODERATOR])->orderBy('name')->limit(50)->get()->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->values()->all(),
+            'access' => ($access = app(AccessRecoveries::class)->forTicket($ticket)) ? [...$access, 'can_decide' => $request->user()->isAdmin()] : null,
             'templates' => self::TEMPLATES,
             'ai_draft' => app(Plugins::class)->on('support_draft'),
             'categories' => SupportTicket::CATEGORIES,
@@ -166,6 +169,17 @@ class SupportController extends Controller
             $ticket->forceFill($data)->save();
         });
         Log::info('admin: support ticket updated', ['ticket' => $ticket->id, 'changes' => $data, 'by' => $request->user()->id]);
+
+        return back();
+    }
+
+    /** Прохання повернути доступ вирішує лише адміністратор. */
+    public function access(Request $request, SupportTicket $ticket, AccessRecoveries $recoveries): RedirectResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        $data = $request->validate(['approve' => ['required', 'boolean']]);
+        $recovery = AccessRecovery::query()->where('ticket_id', $ticket->id)->firstOrFail();
+        $data['approve'] ? $recoveries->approve($recovery, $request->user()) : $recoveries->reject($recovery, $request->user());
 
         return back();
     }

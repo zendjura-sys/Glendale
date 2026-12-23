@@ -53,6 +53,19 @@ class SupportDesk
         return $ticket;
     }
 
+    /** Звернення від імені людини, що не може увійти: ставимо в чергу, але автором повідомлення не вказуємо нікого. */
+    public function openForGuest(User $user, string $subject, string $body): SupportTicket
+    {
+        $ticket = SupportTicket::query()->create([
+            'user_id' => $user->id, 'category' => 'account', 'subject' => $subject, 'priority' => 'high', 'last_reply_at' => now(),
+        ]);
+        $this->message($ticket, null, "Надіслано без входу в акаунт.\n\n".$body, [], false, false);
+        $admins = User::query()->where('role', User::ROLE_ADMIN)->limit(20)->get();
+        Notification::send($admins, new AccountNotice('support_staff', $user, 'Прохання повернути доступ #'.$ticket->id, Str::limit($body, 120), '/admin/support/'.$ticket->id));
+
+        return $ticket;
+    }
+
     /**
      * @param  list<UploadedFile>  $files
      */

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ProtectAuthForms;
 use Laravel\Fortify\Features;
 
 // Only explicit release certificates may authenticate Android passkeys.
@@ -111,7 +112,7 @@ return [
     |
     */
 
-    'middleware' => ['web', 'throttle:auth-forms'],
+    'middleware' => ['web', 'throttle:auth-forms', ProtectAuthForms::class],
 
     /*
     |--------------------------------------------------------------------------

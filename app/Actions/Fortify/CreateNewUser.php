@@ -6,8 +6,10 @@ use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use App\Services\Antispam\FraudGuard;
+use App\Services\Antispam\HumanCheck;
 use App\Services\Auth\GcId;
 use App\Services\CommunityService;
+use App\Services\System\AdminAlerts;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -75,6 +77,9 @@ class CreateNewUser implements CreatesNewUsers
         $user->mergePref(['onboarded' => false]);
         app(CommunityService::class)->autoJoin($user);
         RateLimiter::hit($key, 3600);
+        if (app(HumanCheck::class)->registered()) {
+            app(AdminAlerts::class)->send('health', 'Сплеск реєстрацій', 'Понад '.HumanCheck::SURGE.' нових акаунтів за 10 хвилин. Перевірку браузера посилено автоматично.', 'signup-surge', 3600, url('/admin/antispam'));
+        }
         app(FraudGuard::class)->flagEvasion($user, request()->ip());
 
         return $user;

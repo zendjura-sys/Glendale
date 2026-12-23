@@ -43,6 +43,7 @@ export default function AdminSupportTicket({
     ticket,
     messages,
     requester,
+    access,
     staff,
     templates,
     categories,
@@ -51,6 +52,7 @@ export default function AdminSupportTicket({
     ticket: TicketCard & { url: string | null; rating_comment: string | null };
     messages: TicketMessage[];
     requester: Requester;
+    access: Access | null;
     staff: { id: number; name: string }[];
     templates: string[];
     categories: Record<string, string>;
@@ -332,6 +334,9 @@ export default function AdminSupportTicket({
                             )}
                         </dl>
                     </div>
+                    {access && (
+                        <AccessCard ticket={ticket.id} access={access} />
+                    )}
                     <div className="gc-solid space-y-3 rounded-2xl p-4 text-sm">
                         <label className="block">
                             <span className="mb-1 block text-xs text-white/45">
@@ -439,5 +444,103 @@ export default function AdminSupportTicket({
                 </aside>
             </div>
         </>
+    );
+}
+
+type Access = {
+    status: 'pending' | 'approved' | 'sent' | 'done' | 'rejected' | 'cancelled';
+    contact_email: string;
+    release_at: string | null;
+    last_login: string | null;
+    can_decide: boolean;
+};
+
+const ACCESS_STATUS: Record<Access['status'], string> = {
+    pending: 'Чекає рішення',
+    approved: 'Схвалено, триває очікування',
+    sent: 'Посилання надіслано',
+    done: 'Доступ повернуто',
+    rejected: 'Відхилено',
+    cancelled: 'Скасовано власником',
+};
+
+/** Прохання повернути доступ: на що дивитися й рішення адміністратора. */
+function AccessCard({ ticket, access }: { ticket: number; access: Access }) {
+    const [busy, setBusy] = useState(false);
+    const decide = (approve: boolean) => {
+        const question = approve
+            ? tr(
+                  'Схвалити? За 72 години на {email} надійде посилання для нового пароля.',
+                  { email: access.contact_email },
+              )
+            : tr('Відхилити запит?');
+        if (!window.confirm(question)) return;
+        router.post(
+            `/admin/support/${ticket}/access`,
+            { approve },
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+            },
+        );
+    };
+
+    return (
+        <section className="gc-solid space-y-3 rounded-2xl p-4 text-sm">
+            <h2 className="font-semibold text-white">
+                {tr('Повернення доступу')}
+            </h2>
+            <dl className="space-y-1.5 text-xs">
+                {[
+                    [tr('Стан'), tr(ACCESS_STATUS[access.status])],
+                    [tr('Нова пошта'), access.contact_email],
+                    [
+                        tr('Останній вхід'),
+                        access.last_login
+                            ? formatDate(access.last_login)
+                            : tr('Немає'),
+                    ],
+                    ...(access.release_at
+                        ? [
+                              [
+                                  tr('Посилання піде'),
+                                  formatDate(access.release_at),
+                              ],
+                          ]
+                        : []),
+                ].map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-2">
+                        <dt className="text-white/55">{label}</dt>
+                        <dd className="truncate text-white/85">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+            {access.status === 'pending' &&
+                (access.can_decide ? (
+                    <div className="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => decide(true)}
+                            className="btn-glow h-10 rounded-xl text-sm font-semibold disabled:opacity-50"
+                        >
+                            {tr('Схвалити')}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => decide(false)}
+                            className="gc-solid-2 h-10 rounded-xl text-sm text-white/85 disabled:opacity-50"
+                        >
+                            {tr('Відхилити')}
+                        </button>
+                    </div>
+                ) : (
+                    <p className="text-xs text-white/60">
+                        {tr('Рішення ухвалює адміністратор.')}
+                    </p>
+                ))}
+        </section>
     );
 }

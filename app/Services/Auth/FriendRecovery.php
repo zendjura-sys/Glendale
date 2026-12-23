@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +26,12 @@ class FriendRecovery
     public const MAX = 5;
 
     public const TTL_MINUTES = 60;
+
+    /** Стільки разів можна помилитися з кодами одного запиту. */
+    public const MAX_TRIES = 8;
+
+    /** Стільки запитів на акаунт за добу: друзів не засипають сповіщеннями. */
+    public const PER_DAY = 3;
 
     public function __construct(private readonly FriendshipService $friends) {}
 
@@ -91,6 +98,9 @@ class FriendRecovery
         }
         $ids = $this->contactIds($user);
         if (count($ids) < self::MIN) {
+            return null;
+        }
+        if (DB::table('recovery_requests')->where('user_id', $user->id)->where('created_at', '>=', now()->subDay())->count() >= self::PER_DAY) {
             return null;
         }
         DB::table('recovery_requests')->where('user_id', $user->id)->where('status', 'pending')->update(['status' => 'replaced', 'updated_at' => now()]);
@@ -161,14 +171,22 @@ class FriendRecovery
     {
         $row = DB::table('recovery_requests')->where('token', hash('sha256', $token))->first();
         if ($row === null || $row->status !== 'pending' || now()->gte($row->expires_at)) {
-            throw ValidationException::withMessages(['codes' => 'Запит застарів — почніть відновлення ще раз.']);
+            // Невідомий запит відповідає так само: чи є в акаунта довірені друзі, не розкриваємо.
+            throw ValidationException::withMessages(['codes' => 'Коди не підходять або запит застарів. Перевірте їх чи почніть спочатку.']);
+        }
+        $tries = 'recovery-tries:'.$row->id;
+        if (RateLimiter::tooManyAttempts($tries, self::MAX_TRIES)) {
+            DB::table('recovery_requests')->where('id', $row->id)->update(['status' => 'blocked', 'updated_at' => now()]);
+            throw ValidationException::withMessages(['codes' => 'Забагато помилок. Почніть відновлення спочатку.']);
         }
         $expected = array_map('strval', array_values((array) json_decode(Crypt::decryptString((string) $row->codes), true)));
         $given = array_values(array_unique(array_filter(array_map(fn ($c) => preg_replace('/\D/', '', (string) $c), $codes))));
         $matched = count(array_intersect($given, $expected));
         $needed = min(self::MIN, count($expected));
         if ($matched < $needed) {
-            throw ValidationException::withMessages(['codes' => "Потрібно {$needed} правильних коди від друзів, збігається {$matched}."]);
+            // Скільки саме кодів збіглося, не кажемо: інакше їх можна підбирати по одному.
+            RateLimiter::hit($tries, self::TTL_MINUTES * 60);
+            throw ValidationException::withMessages(['codes' => 'Коди не підходять або запит застарів. Перевірте їх чи почніть спочатку.']);
         }
         $user = User::query()->findOrFail((int) $row->user_id);
         DB::table('recovery_requests')->where('id', $row->id)->update(['status' => 'used', 'used_at' => now(), 'updated_at' => now()]);

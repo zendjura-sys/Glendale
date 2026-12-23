@@ -6,6 +6,7 @@ use App\Services\Account\AccountDeletion;
 use App\Services\Account\DataExporter;
 use App\Services\Analytics\ActivityMetrics;
 use App\Services\Analytics\PageAnalytics;
+use App\Services\Auth\AccessRecoveries;
 use App\Services\Billing\AuthorSubscriptions;
 use App\Services\Broadcasts\LiveCastExtras;
 use App\Services\Cinema\MovieNights;
@@ -40,6 +41,8 @@ Schedule::command('servers:sync')->everyTenMinutes()->withoutOverlapping(30)->ru
 Schedule::command('servers:sync --discover --icons')->dailyAt('05:30')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
 Schedule::command('site-events:calendar')->dailyAt('00:20')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 
+// Доступ через підтримку: минули 72 години — надсилаємо посилання на новий пароль.
+Schedule::call(fn () => app(AccessRecoveries::class)->release())->name('access-recoveries')->hourly()->withoutOverlapping(10);
 Schedule::command('families:tick')->everyFifteenMinutes()->withoutOverlapping(30);
 Schedule::command('bots:tick')->everyMinute()->withoutOverlapping(5);
 Schedule::command('party:tick')->everyFiveMinutes()->withoutOverlapping(10);

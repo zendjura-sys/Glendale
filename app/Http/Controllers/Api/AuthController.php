@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Actions\Fortify\CreateNewUser;
 use App\Models\AppLoginRequest;
 use App\Models\User;
+use App\Services\Antispam\LoginGuard;
 use App\Services\Antispam\PlayIntegrity;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Auth\ApiTokens;
@@ -87,9 +88,12 @@ class AuthController extends ApiController
             'password' => ['required', 'string'],
         ]);
 
+        $guard = app(LoginGuard::class);
+        $guard->ensureAllowed($request->ip());
         $user = User::query()->where('email', mb_strtolower($data['email']))->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
+            $guard->failed($data['email'], $request->ip());
             if ($user) {
                 app(AccountSecurity::class)->logLogin($user, 'app', false, $request);
             }

@@ -57,7 +57,7 @@ void main() {
     expect(find.text('Твоє лобі чекає'), findsOneWidget);
     expect(find.text('Соцмережа, де свої поруч'), findsNothing);
     final forgot = tester.getCenter(find.text('Забули пароль?'));
-    final recovery = tester.getCenter(find.text('Відновити через друзів'));
+    final recovery = tester.getCenter(find.text('Інші способи'));
     expect(forgot.dy, closeTo(recovery.dy, 1));
     expect(forgot.dx, lessThan(recovery.dx));
     expect(forgot.dy, greaterThan(tester.getBottomLeft(find.text('Увійти')).dy));
@@ -82,7 +82,7 @@ void main() {
     final session = Session(await SharedPreferences.getInstance());
     final key = await pump(tester, AuthScreen(session: session), size: const Size(960, 1920));
     final first = tester.getRect(find.text('Забули пароль?'));
-    final second = tester.getRect(find.text('Відновити через друзів'));
+    final second = tester.getRect(find.text('Інші способи'));
     expect(first.center.dy, closeTo(second.center.dy, 1));
     expect(first.right, lessThan(second.left));
     expect(second.right, lessThan(320));

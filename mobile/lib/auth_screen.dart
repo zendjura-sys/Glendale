@@ -455,7 +455,7 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Row(children: [
             _recoveryLink(tr('Забули пароль?'), '/forgot-password', 41),
             Container(width: 1, height: 14, color: ink.withValues(alpha: .32)),
-            _recoveryLink(tr('Відновити через друзів'), '/account-recovery', 59),
+            _recoveryLink(tr('Інші способи'), '/account-recovery', 59),
           ]),
         )
       else

@@ -6,6 +6,8 @@
  */
 return [
     'min_form_seconds' => 3,
+    // Непомітна задача для браузера у формах гостя (HumanCheck).
+    'human_check' => (bool) env('HUMAN_CHECK', true),
     'disposable_domains' => [
         'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'guerrillamail.org', 'sharklasers.com',
         '10minutemail.com', '10minutemail.net', 'temp-mail.org', 'tempmail.com', 'tempmail.net', 'tempmailo.com',

@@ -7,6 +7,7 @@ import {
 } from '@/components/auth/auth-field';
 import { AppLoginButton } from '@/components/auth/app-login';
 import { SocialLogin } from '@/components/auth/social-login';
+import { HumanCheck } from '@/components/auth/human-check';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -14,15 +15,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
-import { request } from '@/routes/password';
 import { tr } from '@/lib/i18n';
 
 type Props = {
     status?: string;
-    canResetPassword: boolean;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({ status }: Props) {
     const registrationOpen = usePage().props.site?.registration_open !== false;
     return (
         <>
@@ -46,6 +45,7 @@ export default function Login({ status, canResetPassword }: Props) {
             >
                 {({ processing, errors }) => (
                     <>
+                        <HumanCheck />
                         <div className="grid gap-6">
                             <div className="grid gap-1.5">
                                 <AuthField
@@ -91,23 +91,11 @@ export default function Login({ status, canResetPassword }: Props) {
                                 >
                                     {tr('Запам’ятати мене')}
                                 </Label>
-                                {canResetPassword && (
-                                    <TextLink
-                                        href={request()}
-                                        className="ml-auto text-xs text-white/70"
-                                    >
-                                        {tr('Забули пароль?')}
-                                    </TextLink>
-                                )}
                                 <TextLink
                                     href="/account-recovery"
-                                    className={
-                                        canResetPassword
-                                            ? 'text-xs text-white/50'
-                                            : 'ml-auto text-xs text-white/50'
-                                    }
+                                    className="ml-auto text-xs text-white/70"
                                 >
-                                    {tr('Через друзів')}
+                                    {tr('Не можу увійти')}
                                 </TextLink>
                             </div>
 

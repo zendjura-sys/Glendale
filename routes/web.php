@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccessRecoveryController;
 use App\Http\Controllers\AccountSwitchController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AiController;
@@ -86,6 +87,7 @@ use App\Http\Controllers\GuildRaidController;
 use App\Http\Controllers\HallOfFameController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HubController;
+use App\Http\Controllers\HumanCheckController;
 use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\InviteLinkController;
 use App\Http\Controllers\LegalController;
@@ -189,6 +191,7 @@ use App\Http\Controllers\WebPushController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\WrappedController;
 use App\Http\Middleware\OpenFamilySectionInCard;
+use App\Http\Middleware\ProtectAuthForms;
 use App\Models\PlaylistShare;
 use App\Models\VoiceRoom;
 use App\Services\Bots\BotTemplates;
@@ -301,7 +304,13 @@ Route::get('r/{code}', [ReferralController::class, 'visit'])->where('code', '[a-
 // GC ID: завершення реєстрації після входу через Google чи Discord (нік, ім’я, дата народження, правила).
 // Відновлення акаунта через довірених друзів (гість): нік чи пошта → коди друзів → новий пароль.
 Route::get('account-recovery', [SecurityCenterController::class, 'recoveryPage'])->name('recovery.friends');
-Route::post('account-recovery', [SecurityCenterController::class, 'startRecovery'])->middleware('throttle:5,1')->name('recovery.friends.start');
+Route::post('account-recovery', [SecurityCenterController::class, 'startRecovery'])->middleware(['throttle:5,1', ProtectAuthForms::class])->name('recovery.friends.start');
+// Через підтримку: прохання → рішення адміністратора → 72 години → посилання на пароль. Власник може скасувати.
+Route::post('account-recovery/support', [AccessRecoveryController::class, 'store'])->middleware(['throttle:5,10', ProtectAuthForms::class])->name('recovery.support');
+Route::get('account-recovery/support/{recovery}/open', [AccessRecoveryController::class, 'open'])->whereNumber('recovery')->middleware(['signed', 'throttle:20,1'])->name('recovery.support.open');
+Route::get('account-recovery/support/{recovery}/cancel', [AccessRecoveryController::class, 'confirmCancel'])->whereNumber('recovery')->middleware(['signed', 'throttle:20,1'])->name('recovery.support.cancel');
+Route::post('account-recovery/support/{recovery}/cancel', [AccessRecoveryController::class, 'cancel'])->whereNumber('recovery')->middleware(['signed', 'throttle:20,1']);
+Route::get('human-check', HumanCheckController::class)->middleware('throttle:60,1')->name('human-check');
 Route::post('account-recovery/{token}', [SecurityCenterController::class, 'verifyRecovery'])->middleware('throttle:10,1')->name('recovery.friends.verify');
 // «Це не я» з листа про новий вхід — підписане посилання, працює без входу.
 Route::get('security/not-me/{user}', [SecurityCenterController::class, 'notMeSigned'])->middleware(['signed', 'throttle:10,1'])->name('security.not-me.signed');
@@ -668,6 +677,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::post('{ticket}/reply', 'reply')->whereNumber('ticket')->middleware('throttle:60,1')->name('reply');
         Route::post('{ticket}/draft', 'draft')->whereNumber('ticket')->middleware('throttle:10,1')->name('draft');
         Route::patch('{ticket}', 'update')->whereNumber('ticket')->name('update');
+        Route::post('{ticket}/access', 'access')->whereNumber('ticket')->middleware('throttle:20,1')->name('access');
     });
     Route::get('settings/subscriptions', [AuthorSubscriptionController::class, 'settings'])->name('author-subscriptions.settings');
     Route::put('settings/subscriptions/tiers', [AuthorSubscriptionController::class, 'saveTiers'])->middleware('throttle:20,1')->name('author-subscriptions.tiers');

@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -87,7 +88,7 @@ class SecurityCenterController extends Controller
     /** Гостьова сторінка відновлення: ввести нік чи пошту, потім коди друзів. */
     public function recoveryPage(Request $request): Response
     {
-        return Inertia::render('auth/friend-recovery', ['token' => $request->string('token')->toString() ?: null]);
+        return Inertia::render('auth/recovery', ['status' => $request->session()->get('status')]);
     }
 
     public function startRecovery(Request $request): JsonResponse
@@ -96,10 +97,9 @@ class SecurityCenterController extends Controller
         $token = $this->recovery->start($data['login'], $request->ip());
 
         return response()->json([
-            'token' => $token,
-            'message' => $token !== null
-                ? 'Запит надіслано вашим довіреним друзям. Попросіть їх відкрити сповіщення й продиктувати коди.'
-                : 'Якщо в акаунта є довірені друзі, ми надіслали їм запит. Інакше скористайтеся відновленням через пошту.',
+            // Відповідь однакова для всіх: є такий акаунт чи ні, з друзями чи без.
+            'token' => $token ?? Str::random(48),
+            'message' => 'Якщо в акаунта є довірені друзі, вони вже отримали запит. Зателефонуйте їм і введіть коди.',
         ]);
     }
 

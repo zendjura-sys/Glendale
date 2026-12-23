@@ -19,6 +19,8 @@ use App\Models\Post;
 use App\Models\PostAttachment;
 use App\Models\User;
 use App\Services\Accounts\AccountSwitcher;
+use App\Services\Antispam\LoginGuard;
+use App\Services\Auth\AccessRecoveries;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Communities\CommunityPermissions;
 use App\Services\Communities\CommunityPoints;
@@ -50,6 +52,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Translation\Loader;
@@ -228,8 +231,16 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         Event::listen(Failed::class, function (Failed $event) {
+            $email = $event->credentials['email'] ?? null;
+            app(LoginGuard::class)->failed(is_string($email) ? $email : null, request()->ip());
             if ($event->user instanceof User) {
                 app(AccountSecurity::class)->logLogin($event->user, 'password', false);
+            }
+        });
+        Event::listen(PasswordReset::class, function (PasswordReset $event) {
+            if ($event->user instanceof User) {
+                app(LoginGuard::class)->succeeded((string) $event->user->email);
+                app(AccessRecoveries::class)->completed($event->user);
             }
         });
         // Запрошений підтвердив пошту — запрошувач бачить прогрес до нагороди.

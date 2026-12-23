@@ -12,6 +12,7 @@ import {
     GcIdUsername,
 } from '@/components/auth/gcid-fields';
 import { SocialLogin } from '@/components/auth/social-login';
+import { HumanCheck } from '@/components/auth/human-check';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Label } from '@/components/ui/label';
@@ -50,6 +51,7 @@ export default function Register({ passwordRules }: Props) {
                         />
                         {/* Коли відкрили форму: надто швидке надсилання — ознака бота (№229). */}
                         <input type="hidden" name="form_ts" value={startedAt} />
+                        <HumanCheck />
                         <div className="grid gap-4">
                             <GcIdNames errors={errors} />
                             <GcIdUsername errors={errors} />
