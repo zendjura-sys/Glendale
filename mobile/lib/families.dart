@@ -861,6 +861,12 @@ class _FamilyScreenState extends State<FamilyScreen> {
     if (sent == true) load();
   }
 
+  /// Після закриття оновлюємо завжди: у чернетці могли прибрати кадр.
+  Future<void> _openDraft(Map<String, dynamic> draft) async {
+    await showReportSheet(context, widget.slug, draft: draft);
+    if (mounted) load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final page = data;
@@ -894,7 +900,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final ctx = FamilyContext(slug: widget.slug, data: page, can: can, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api, open: (section, extra) => load(to: section, extra: extra));
 
     final List<Widget> sectionBody = switch (section) {
-      'reports' => reportsTab(ctx, onReport: _report),
+      'reports' => reportsTab(ctx, onReport: _report, onDraft: _openDraft),
       'queue' => [QueueTab(ctx: ctx)],
       'bank' => [BankTab(ctx: ctx)],
       'warehouse' => [WarehouseTab(ctx: ctx)],
@@ -1449,12 +1455,14 @@ final reportStatus = {
   'rejected': (tr('Відхилено'), dangerSoft),
 };
 
-List<Widget> reportsTab(FamilyContext ctx, {required VoidCallback onReport}) {
+List<Widget> reportsTab(FamilyContext ctx, {required VoidCallback onReport, required void Function(Map<String, dynamic> draft) onDraft}) {
+  final drafts = maps(ctx.data['drafts']);
   final listing = Listing.parse(ctx.data['reports']);
   final status = text(ctx.data['status']) ?? '';
   return [
     PrimaryButton(label: tr('Подати звіт'), icon: LucideIcons.filePlus, onPressed: onReport),
     SizedBox(height: 12),
+    if (drafts.isNotEmpty) ...[ReportDraftsCard(drafts: drafts, slug: ctx.slug, onOpen: onDraft, reload: ctx.reload), const SizedBox(height: 12)],
     Glass(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         CardTitle(tr('Мої звіти'), icon: LucideIcons.fileText, caps: false),
@@ -1483,6 +1491,64 @@ List<Widget> reportsTab(FamilyContext ctx, {required VoidCallback onReport}) {
       ]),
     ),
   ];
+}
+
+/// Чернетки звітів: кадри з програми для ПК або сайту. Бачить лише автор, поки не надішле.
+class ReportDraftsCard extends StatelessWidget {
+  const ReportDraftsCard({required this.drafts, required this.slug, required this.onOpen, required this.reload, super.key});
+  final List<Map<String, dynamic>> drafts;
+  final String slug;
+  final void Function(Map<String, dynamic> draft) onOpen;
+  final Future<void> Function() reload;
+
+  Future<void> _delete(BuildContext context, Map<String, dynamic> d) async {
+    if (!await confirm(context, tr('Видалити чернетку разом із кадрами?'), action: tr('Видалити'), danger: true) || !context.mounted) return;
+    final ok = await attempt(context, () => AppScope.read(context).session.api.delete(familyPath(slug, 'reports/drafts/${d['id']}')), success: tr('Чернетку видалено.'));
+    if (ok) await reload();
+  }
+
+  @override
+  Widget build(BuildContext context) => Glass(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          CardTitle(tr('Чернетки'), icon: LucideIcons.filePenLine, caps: false),
+          const SizedBox(height: 4),
+          Text(tr('Їх бачите лише ви. Звітом чернетка стане, коли ви її надішлете.'), style: body(12.5, color: muted)),
+          for (final d in drafts)
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => onOpen(d),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 72,
+                      height: 48,
+                      child: maps(d['shots']).isEmpty
+                          ? ColoredBox(color: raised, child: Icon(LucideIcons.image, size: 18, color: muted))
+                          : AuthImage(path: sitePathOf('${maps(d['shots']).first['url']}')),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(text(d['type_label']) ?? '', style: body(14, weight: FontWeight.w700)),
+                      Text(
+                        d['expired'] == true
+                            ? tr('Термін подання минув, оновіть дату')
+                            : [fullDate(d['event_date']), tr('Кадрів: {v}', {'v': maps(d['shots']).length}), if (d['source'] == 'pc') tr('з ПК')].join(' · '),
+                        maxLines: 2,
+                        style: body(12.5, color: d['expired'] == true ? gold : muted),
+                      ),
+                    ]),
+                  ),
+                  RoundIcon(icon: LucideIcons.trash2, tooltip: tr('Видалити чернетку'), size: 44, onTap: () => _delete(context, d)),
+                ]),
+              ),
+            ),
+        ]),
+      );
 }
 
 String reportSummary(Map<String, dynamic> r) {
@@ -1555,20 +1621,21 @@ class ReportCard extends StatelessWidget {
 
 // ───────────────────────── Форма звіту ─────────────────────────
 
-Future<bool?> showReportSheet(BuildContext context, String slug) {
+Future<bool?> showReportSheet(BuildContext context, String slug, {Map<String, dynamic>? draft}) {
   return AppScope.read(context).player.coverWhile(
         () => showGcSheet<bool>(
           context,
-          title: tr('Подати звіт'),
+          title: draft == null ? tr('Подати звіт') : tr('Чернетка звіту'),
           height: MediaQuery.sizeOf(context).height * 0.9,
-          builder: (sheet) => _ReportForm(slug: slug, onDone: () => Navigator.pop(sheet, true)),
+          builder: (sheet) => _ReportForm(slug: slug, draft: draft, onDone: () => Navigator.pop(sheet, true)),
         ),
       );
 }
 
 class _ReportForm extends StatefulWidget {
-  const _ReportForm({required this.slug, required this.onDone});
+  const _ReportForm({required this.slug, required this.onDone, this.draft});
   final String slug;
+  final Map<String, dynamic>? draft;
   final VoidCallback onDone;
 
   @override
@@ -1591,17 +1658,23 @@ class _ReportFormState extends State<_ReportForm> {
   final proofs = <XFile>[];
   bool busy = false;
 
+  /// Кадри, що вже лежать у чернетці на сервері.
+  late List<Map<String, dynamic>> saved = maps(widget.draft?['shots']);
+
   @override
   void initState() {
     super.initState();
     date = DateTime.now();
+    final draft = widget.draft;
+    if (draft != null) _fill({...mapOf(draft['data']), 'type': draft['type'], 'description': draft['description']});
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final data = await AppScope.read(context).session.api.get(familyPath(widget.slug, 'reports'));
         if (!mounted) return;
         setState(() {
           page = data;
-          date = DateTime.tryParse(text(mapOf(data['config'])['today']) ?? '') ?? date;
+          final draftDate = widget.draft?['expired'] == true ? null : text(widget.draft?['event_date']);
+          date = DateTime.tryParse(draftDate ?? text(mapOf(data['config'])['today']) ?? '') ?? date;
         });
       } catch (e) {
         if (mounted) toast(context, e);
@@ -1620,8 +1693,11 @@ class _ReportFormState extends State<_ReportForm> {
 
   /// Шаблон заповнює форму; дата й скріншоти лишаються поточні.
   void _apply(Map<String, dynamic> t, Map<String, dynamic> types) {
-    setState(() {
-      if (types.containsKey(t['type'])) type = '${t['type']}';
+    setState(() => _fill({...t, if (!types.containsKey(t['type'])) 'type': type}));
+  }
+
+  void _fill(Map<String, dynamic> t) {
+      type = text(t['type']) ?? type;
       forWhom = text(t['for']) ?? forWhom;
       beneficiary = t['beneficiary_id'] == null ? beneficiary : intOf(t['beneficiary_id']);
       wins = intOf(t['wins'], 0);
@@ -1633,7 +1709,50 @@ class _ReportFormState extends State<_ReportForm> {
       count = intOf(t['count'], 1);
       amount.text = t['amount'] == null ? '' : '${t['amount']}';
       description.text = text(t['description']) ?? '';
-    });
+  }
+
+  /// Поля звіту: однакові для подання й для чернетки.
+  Map<String, String> _fields() {
+    final fields = <String, String>{
+      'type': type,
+      'for': forWhom,
+      if (forWhom == 'friend' && beneficiary != null) 'beneficiary_id': '$beneficiary',
+      'event_date': _iso(date),
+      if (description.text.trim().isNotEmpty) 'description': description.text.trim(),
+      if (type == 'bizwar') ...{'wins': '$wins', 'losses': '$losses'},
+      if (type == 'contract') ...{'tier': tier, 'count': '$count'},
+      if (type == 'investment') 'amount': amount.text.trim().replaceAll(' ', ''),
+    };
+    if (type == 'bizwar') {
+      for (final (i, h) in (hours.toList()..sort()).indexed) {
+        fields['hours[$i]'] = '$h';
+      }
+    }
+    return fields;
+  }
+
+  Future<List<http.MultipartFile>> _files() async => [for (final p in proofs) await http.MultipartFile.fromPath('proofs[]', p.path, filename: p.name)];
+
+  /// Зберегти, не надсилаючи: чернетка чекає тут, на сайті й у програмі для ПК.
+  Future<void> _saveDraft() async {
+    final api = AppScope.read(context).session.api;
+    final id = widget.draft?['id'];
+    setState(() => busy = true);
+    try {
+      await api.upload(familyPath(widget.slug, 'reports/drafts${id == null ? '' : '/$id'}'), {..._fields(), 'description': description.text.trim(), if (hours.isEmpty) 'hours': ''}, await _files());
+      if (mounted) toast(context, tr('Чернетку збережено. Звіт ще не надіслано.'));
+      widget.onDone();
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _removeSaved(Map<String, dynamic> shot) async {
+    final path = familyPath(widget.slug, 'reports/drafts/${widget.draft!['id']}/shots/${shot['id']}');
+    final ok = await attempt(context, () => AppScope.read(context).session.api.delete(path));
+    if (ok && mounted) setState(() => saved = saved.where((s) => s['id'] != shot['id']).toList());
   }
 
   Future<void> _reloadPage() async {
@@ -1667,30 +1786,15 @@ class _ReportFormState extends State<_ReportForm> {
 
   Future<void> _submit() async {
     final config = mapOf(page?['config']);
-    if (config['require_proof'] == true && proofs.isEmpty) {
+    if (config['require_proof'] == true && proofs.isEmpty && saved.isEmpty) {
       toast(context, tr('Додайте хоча б один скріншот.'));
       return;
     }
     final api = AppScope.read(context).session.api;
     setState(() => busy = true);
     try {
-      final fields = <String, String>{
-        'type': type,
-        'for': forWhom,
-        if (forWhom == 'friend' && beneficiary != null) 'beneficiary_id': '$beneficiary',
-        'event_date': _iso(date),
-        if (description.text.trim().isNotEmpty) 'description': description.text.trim(),
-        if (type == 'bizwar') ...{'wins': '$wins', 'losses': '$losses'},
-        if (type == 'contract') ...{'tier': tier, 'count': '$count'},
-        if (type == 'investment') 'amount': amount.text.trim().replaceAll(' ', ''),
-      };
-      if (type == 'bizwar') {
-        var i = 0;
-        for (final h in hours.toList()..sort()) {
-          fields['hours[${i++}]'] = '$h';
-        }
-      }
-      final files = [for (final p in proofs) await http.MultipartFile.fromPath('proofs[]', p.path, filename: p.name)];
+      final fields = {..._fields(), if (widget.draft != null) 'draft_id': '${widget.draft!['id']}'};
+      final files = await _files();
       final Map<String, dynamic> result;
       try {
         result = await api.upload(familyPath(widget.slug, 'reports'), fields, files);
@@ -1833,12 +1937,30 @@ class _ReportFormState extends State<_ReportForm> {
         Row(children: [
           Text(tr('Скріншоти {v}', {'v': config['require_proof'] == true ? '(обов’язково)' : ''}), style: body(13, color: muted)),
           const Spacer(),
-          Text('${proofs.length}/$maxProofs', style: body(12, color: faint)),
+          Text('${saved.length + proofs.length}/$maxProofs', style: body(12, color: faint)),
         ]),
         const SizedBox(height: 6),
         SizedBox(
           height: 76,
           child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final s in saved)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Stack(children: [
+                  ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 72, height: 72, child: AuthImage(path: sitePathOf('${s['url']}')))),
+                  Positioned(
+                    right: 2,
+                    top: 2,
+                    child: Tooltip(
+                      message: tr('Прибрати кадр'),
+                      child: GestureDetector(
+                        onTap: () => _removeSaved(s),
+                        child: Container(decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(LucideIcons.x, size: 16, color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
             for (var i = 0; i < proofs.length; i++)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
@@ -1854,11 +1976,11 @@ class _ReportFormState extends State<_ReportForm> {
                   ),
                 ]),
               ),
-            if (proofs.length < maxProofs)
+            if (saved.length + proofs.length < maxProofs)
               GestureDetector(
                 onTap: () async {
                   final picked = await MediaPick.images(imageQuality: 90);
-                  if (picked.isNotEmpty) setState(() => proofs.addAll(picked.take(maxProofs - proofs.length)));
+                  if (picked.isNotEmpty) setState(() => proofs.addAll(picked.take(maxProofs - saved.length - proofs.length)));
                 },
                 child: Container(
                   width: 72,
@@ -1876,6 +1998,10 @@ class _ReportFormState extends State<_ReportForm> {
           busy: busy,
           onPressed: (forWhom == 'friend' && beneficiary == null) || (type == 'bizwar' && wins + losses == 0) ? null : _submit,
         ),
+        if (data['drafts'] is List) ...[
+          const SizedBox(height: 8),
+          GhostButton(label: tr('Зберегти чернетку'), icon: LucideIcons.filePenLine, onPressed: busy ? null : _saveDraft),
+        ],
       ],
     );
   }

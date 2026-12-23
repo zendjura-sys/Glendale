@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'server_community.dart';
+import 'server_partner.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -38,6 +39,7 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
           if (whitelist != null) SegmentOption('whitelist', tr('Заявки'), icon: LucideIcons.clipboardCheck, count: (whitelist['pending'] as num?)?.toInt()),
           if (quests != null) SegmentOption('quests', tr('Квести'), icon: LucideIcons.target),
           SegmentOption('community', tr('Спільнота'), icon: LucideIcons.users),
+          if (data['partnership'] is Map) SegmentOption('partnership', tr('Партнерство'), icon: LucideIcons.handshake),
         ];
         final active = tabs.any((t) => t.id == tab) ? tab : 'overview';
 
@@ -57,6 +59,7 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
           if (active == 'overview') ..._overview(data, whitelist, quests),
           if (active == 'whitelist' && whitelist != null) ..._whitelist(whitelist, post),
           if (active == 'quests' && quests != null) ..._quests(quests, mapOf(data['kinds']), post),
+          if (active == 'partnership') PartnershipPanel(slug: widget.slug, data: mapOf(data['partnership']), reload: reload),
           if (active == 'community') ServerCommunityPanel(slug: widget.slug),
         ]);
       },
