@@ -183,6 +183,7 @@ export function ComposeSheet() {
                     />
                     <m.div
                         role="dialog"
+                        aria-modal="true"
                         aria-label={tr('Новий допис')}
                         initial={reduce ? false : { y: 16, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -358,6 +359,7 @@ export function LiveDock({
                         />
                         <m.div
                             role="dialog"
+                            aria-modal="true"
                             aria-label={tr('Меню')}
                             initial={
                                 reduce
@@ -403,6 +405,7 @@ export function LiveDock({
                         />
                         <m.div
                             role="dialog"
+                            aria-modal="true"
                             aria-label={tr('Режим')}
                             initial={reduce ? false : { y: 24, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}

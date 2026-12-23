@@ -341,6 +341,7 @@ export function MessageBubble({
                 )}
             >
                 <div
+                    data-on-dark={own && !bare ? '' : undefined}
                     className={cn(
                         'relative min-w-0 transition-shadow duration-500',
                         bare

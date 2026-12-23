@@ -20,11 +20,11 @@ html:root:root .gc-bubble-out .opacity-75 {
 }
 
 /* ---------- Плаваюча панель (меню скріпки): суцільна, з тінню, як решта меню ---------- */
-html:root:root:root[data-skin='gamecon'][data-theme] .gc-float-panel {
-    background: var(--popover) !important;
+.gc-float-panel {
+    background: var(--popover);
     box-shadow:
         0 0 0 1px var(--gc-hairline),
-        var(--gc-float-shadow) !important;
+        var(--gc-float-shadow);
 }
 
 /* ---------- Знак на кольорі лінії (меню скріпки) або тихий, якщо це не розділ ---------- */

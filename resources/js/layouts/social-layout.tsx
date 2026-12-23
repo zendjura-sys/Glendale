@@ -112,14 +112,13 @@ export function UserMenu() {
                 onOpenChange={setStatusOpen}
             />
             <DropdownMenu>
-                <DropdownMenuTrigger
-                    aria-label={tr('{name}: меню облікового запису', {
-                        name: user.first_name,
-                    })}
-                    className="gc-profile-capsule"
-                >
+                <DropdownMenuTrigger className="gc-profile-capsule">
                     <span className="hidden pl-2 text-[14px] font-semibold lg:block">
                         {user.first_name}
+                    </span>
+                    <span className="sr-only lg:hidden">{user.first_name}</span>
+                    <span className="sr-only">
+                        {tr('меню облікового запису')}
                     </span>
                     <span aria-hidden className="contents">
                         <UserAvatar user={user} size="sm" showOnline={false} />
@@ -129,20 +128,29 @@ export function UserMenu() {
                     align="end"
                     className="gc-web-pop w-64 rounded-2xl p-1.5"
                 >
-                    <Link
-                        href={`/${user.username}`}
-                        className="flex items-center gap-3 rounded-xl p-2.5 hover:bg-white/5"
+                    <DropdownMenuItem
+                        asChild
+                        className="rounded-xl p-2.5 focus:bg-white/[0.06]"
                     >
-                        <UserAvatar user={user} size="md" showOnline={false} />
-                        <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold">
-                                {user.name}
+                        <Link
+                            href={`/${user.username}`}
+                            className="flex items-center gap-3 rounded-xl p-2.5 hover:bg-white/5"
+                        >
+                            <UserAvatar
+                                user={user}
+                                size="md"
+                                showOnline={false}
+                            />
+                            <span className="min-w-0">
+                                <span className="block truncate text-sm font-semibold">
+                                    {user.name}
+                                </span>
+                                <span className="block truncate text-xs text-white/45">
+                                    {tr('Відкрити профіль')}
+                                </span>
                             </span>
-                            <span className="block truncate text-xs text-white/45">
-                                {tr('Відкрити профіль')}
-                            </span>
-                        </span>
-                    </Link>
+                        </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-white/5" />
                     {statusOn && (
                         <DropdownMenuItem

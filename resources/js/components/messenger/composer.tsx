@@ -116,9 +116,20 @@ function useOutsideClose(
         const onClick = (event: MouseEvent) => {
             if (!ref.current?.contains(event.target as Node)) close();
         };
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            const inside = ref.current?.contains(document.activeElement);
+            close();
+            // Фокус повертається на кнопку, що відкрила панель (перша в обгортці).
+            if (inside) ref.current?.querySelector('button')?.focus();
+        };
         window.addEventListener('mousedown', onClick);
+        window.addEventListener('keydown', onKey);
 
-        return () => window.removeEventListener('mousedown', onClick);
+        return () => {
+            window.removeEventListener('mousedown', onClick);
+            window.removeEventListener('keydown', onKey);
+        };
     }, [open, ref, close]);
 }
 
@@ -882,7 +893,7 @@ export function Composer({
                                 />
                             </button>
                             {attachOpen && (
-                                <div className="glass-strong gc-float-panel absolute bottom-12 left-0 z-30 w-60 animate-rise rounded-2xl p-1.5">
+                                <div className="gc-float-panel absolute bottom-12 left-0 z-30 w-60 animate-rise rounded-2xl p-1.5">
                                     {[
                                         {
                                             label: tr('Фото'),
@@ -1175,6 +1186,7 @@ export function Composer({
                                         'flex size-7 items-center justify-center rounded-full text-white/55 transition hover:text-white',
                                         emojiOpen && 'text-gc-gold',
                                     )}
+                                    aria-expanded={emojiOpen}
                                     aria-label={tr('Емодзі та стікери')}
                                     title={tr('Емодзі та стікери')}
                                 >
