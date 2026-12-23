@@ -579,7 +579,7 @@ class _AlbumState extends State<_Album> {
 
 /// Вхідні анонімні питання: відповідь іде карткою в стрічку.
 Future<void> showQuestionsInbox(BuildContext context) {
-  return showGcSheet(context, title: tr('Анонімні питання'), subtitle: tr('Хто питав, не бачить ніхто. Відповідь з’явиться карткою у твоїй стрічці.'), builder: (_) => const _Inbox());
+  return showGcSheet(context, title: tr('Анонімні питання'), subtitle: tr('Хто питав, не бачить ніхто. Відповідь з’явиться карткою у вашій стрічці.'), builder: (_) => const _Inbox());
 }
 
 class _Inbox extends StatefulWidget {

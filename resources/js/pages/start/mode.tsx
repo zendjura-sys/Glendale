@@ -70,7 +70,7 @@ export default function StartMode({
 
     return (
         <>
-            <Head title={tr('Яким буде твій GameCon?')} />
+            <Head title={tr('Яким буде ваш GameCon?')} />
             <PaletteSync />
             <SiteBackground />
 
@@ -93,14 +93,14 @@ export default function StartMode({
                         {...rise(2)}
                         className="mt-3 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[1.05] font-bold tracking-tight text-balance text-white"
                     >
-                        {tr('Яким буде твій GameCon?')}
+                        {tr('Яким буде ваш GameCon?')}
                     </m.h1>
                     <m.p
                         {...rise(3)}
                         className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-pretty text-white/65 sm:text-base"
                     >
                         {tr(
-                            'Обери готовий режим або збери свій — і ми покажемо лише те, що тобі цікаво. Нічого не видаляється, і змінити можна будь-коли.',
+                            'Оберіть готовий режим або зберіть свій — і ми покажемо лише те, що вам цікаво. Нічого не видаляється, і змінити можна будь-коли.',
                         )}
                     </m.p>
                 </header>

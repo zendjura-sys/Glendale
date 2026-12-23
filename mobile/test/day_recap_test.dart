@@ -64,7 +64,7 @@ void main() {
   testWidgets('екран: розділи, а без новин і у вимкненому — пояснення', (tester) async {
     await tester.pumpWidget(_wrap(DayRecapView(day: _day, onOpen: (_) {})));
     expect(find.text('Друзі'), findsOneWidget);
-    expect(find.text('Твій день'), findsOneWidget);
+    expect(find.text('Ваш день'), findsOneWidget);
     expect(find.text('Серія: 7 днів'), findsOneWidget);
     expect(find.text('Найкраща: 12'), findsOneWidget);
 

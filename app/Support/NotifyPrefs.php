@@ -142,6 +142,12 @@ class NotifyPrefs
         return $type === null || self::enabled($user, $type);
     }
 
+    /** Види, що турбують і в тихі години: тривога, нагадування про подію, новий вхід в акаунт. */
+    public static function loud(string $kind): bool
+    {
+        return str_starts_with($kind, 'air_alert') || in_array($kind, ['event_reminder', 'new_login'], true);
+    }
+
     /** Розділ виду сповіщення (для вимкнення розділу цілком) або null, якщо вид загальний. */
     public static function section(string $kind): ?string
     {
@@ -187,16 +193,14 @@ class NotifyPrefs
 
     /**
      * Канали Laravel. Пошта й push ідуть слідом за записом у дзвіночок і дивляться свої перемикачі.
+     * Тихі години дзвіночок не чіпають: сповіщення чекає там без звуку, push і листа (див. loud()).
      *
      * @return list<string>
      */
-    public static function channels(object $notifiable, ?string $kind = null, bool $honorQuiet = true): array
+    public static function channels(object $notifiable, ?string $kind = null): array
     {
         if (! $notifiable instanceof User) {
             return ['database'];
-        }
-        if ($honorQuiet && $notifiable->inQuietHours()) {
-            return [];
         }
         if ($kind !== null && ! self::allowsKind($notifiable, $kind)) {
             return [];

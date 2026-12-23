@@ -23,7 +23,7 @@ class EventReminder extends Notification
      */
     public function via(object $notifiable): array
     {
-        return NotifyPrefs::channels($notifiable, 'event_reminder', honorQuiet: false);
+        return NotifyPrefs::channels($notifiable, 'event_reminder');
     }
 
     /**

@@ -39,7 +39,7 @@ type Home = {
     stations: StationCard[];
 };
 
-/** Велика картка «Найкраще для тебе»: підпис над нею й обкладинка 3:4. */
+/** Велика картка «Найкраще для вас»: підпис над нею й обкладинка 3:4. */
 function TopPick({ item }: { item: StationCard | MixCard }) {
     const station = item.kind === 'station';
     const { title, subtitle } = station
@@ -62,7 +62,7 @@ function TopPick({ item }: { item: StationCard | MixCard }) {
     return (
         <div className="min-w-0">
             <p className="am-footnote mb-1.5 text-[var(--am-label2)]">
-                {station ? tr('Твоя станція') : tr('Створено для тебе')}
+                {station ? tr('Ваша станція') : tr('Створено для вас')}
             </p>
             {station ? (
                 <button
@@ -109,7 +109,7 @@ export default function MusicHome({ home }: { home: Home }) {
                     {greeting(auth.user.first_name || auth.user.name)}
                 </h1>
                 <p className="am-subhead mt-1 text-[var(--am-label2)]">
-                    {tr('Твоя музика, мікси й станції — усе в одному місці')}
+                    {tr('Ваша музика, мікси й станції — усе в одному місці')}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                     {podcastsOn && (
@@ -124,7 +124,7 @@ export default function MusicHome({ home }: { home: Home }) {
                 </div>
             </header>
 
-            <SectionHeader title={tr('Найкраще для тебе')} />
+            <SectionHeader title={tr('Найкраще для вас')} />
             <Shelf className="[--am-tile:min(70vw,280px)]">
                 {home.top_picks.map((item) => (
                     <TopPick key={item.key} item={item} />
@@ -161,7 +161,7 @@ export default function MusicHome({ home }: { home: Home }) {
                     <p className="am-headline">{tr('Почни слухати')}</p>
                     <p className="am-subhead mt-1 text-[var(--am-label2)]">
                         {tr(
-                            'Тут з’являться нещодавно прослухані треки, а мікси й станції підлаштуються під твій смак.',
+                            'Тут з’являться нещодавно прослухані треки, а мікси й станції підлаштуються під ваш смак.',
                         )}
                     </p>
                     <Link
@@ -176,7 +176,7 @@ export default function MusicHome({ home }: { home: Home }) {
             {home.made_for_you.length > 0 && (
                 <>
                     <SectionHeader
-                        title={tr('Створено для тебе')}
+                        title={tr('Створено для вас')}
                         subtitle={tr('Оновлюється щопонеділка')}
                     />
                     <Shelf>
@@ -208,7 +208,7 @@ export default function MusicHome({ home }: { home: Home }) {
                     <SectionHeader
                         title={tr('Replay {year}', { year: home.replay.year })}
                         href="/music/replay"
-                        subtitle={tr('Твої найчастіші пісні року')}
+                        subtitle={tr('Ваші найчастіші пісні року')}
                     />
                     <SongColumns tracks={home.replay.tracks} />
                 </>
@@ -264,7 +264,7 @@ export default function MusicHome({ home }: { home: Home }) {
             {home.stations.length > 0 && (
                 <>
                     <SectionHeader
-                        title={tr('Станції для тебе')}
+                        title={tr('Станції для вас')}
                         href="/music/radio"
                     />
                     <Shelf>

@@ -72,11 +72,11 @@ class PlayerCards
     public function pull(User $user): PlayerCard
     {
         if ($this->quota($user)['available'] < 1) {
-            throw ValidationException::withMessages(['card' => 'Нова картка — за активність: напиши запис чи коментар.']);
+            throw ValidationException::withMessages(['card' => 'Нова картка — за активність: напишіть запис чи коментар.']);
         }
         $pool = $this->pool($user);
         if ($pool === []) {
-            throw ValidationException::withMessages(['card' => 'Поки нема гравців для карток — додай друзів.']);
+            throw ValidationException::withMessages(['card' => 'Поки нема гравців для карток — додайте друзів.']);
         }
         $subject = $pool[array_rand($pool)];
         $rarity = $this->roll();
@@ -141,7 +141,7 @@ class PlayerCards
         $give = PlayerCard::query()->where('owner_id', $from->id)->findOrFail($giveId);
         $want = PlayerCard::query()->findOrFail($wantId);
         if ($want->owner_id === $from->id) {
-            throw ValidationException::withMessages(['want' => 'Це вже твоя картка.']);
+            throw ValidationException::withMessages(['want' => 'Це вже ваша картка.']);
         }
 
         return PlayerCardTrade::query()->create(['from_id' => $from->id, 'to_id' => $want->owner_id, 'give_card_id' => $give->id, 'want_card_id' => $want->id, 'status' => 'pending']);

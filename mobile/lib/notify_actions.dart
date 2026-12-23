@@ -35,7 +35,7 @@ class ActionNotifications {
   ActionNotifications(this.local);
   final FlutterLocalNotificationsPlugin local;
 
-  static int idFor(Map<String, dynamic> data) => 'act-${data['id'] ?? data['url']}'.hashCode & 0x7fffffff;
+  static int idFor(Map<String, dynamic> data) => 'act-${data['tag'] ?? data['id'] ?? data['url']}'.hashCode & 0x7fffffff;
 
   static List<Map<String, dynamic>> actionsOf(Map<String, dynamic> data) {
     try {
@@ -53,7 +53,7 @@ class ActionNotifications {
       id: idFor(data),
       title: text(data['title']) ?? 'GameCon',
       body: text(data['body']),
-      payload: jsonEncode({'url': text(data['url']), 'id': text(data['id']), 'actions': actions}),
+      payload: jsonEncode({'url': text(data['url']), 'id': text(data['id']), 'tag': text(data['tag']), 'actions': actions}),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           channel?.id ?? 'activity',
@@ -64,6 +64,7 @@ class ActionNotifications {
           icon: 'ic_notification',
           color: primary,
           silent: silent,
+          tag: text(data['tag']),
           styleInformation: BigTextStyleInformation(text(data['body']) ?? ''),
           actions: [
             for (final a in actions)
@@ -119,8 +120,8 @@ class ActionNotifications {
       id: idFor(payload),
       title: 'GameCon',
       body: done,
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails('activity', 'GameCon', importance: Importance.low, priority: Priority.low, icon: 'ic_notification', timeoutAfter: 6000, silent: true),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails('activity', 'GameCon', tag: text(payload['tag']), importance: Importance.low, priority: Priority.low, icon: 'ic_notification', timeoutAfter: 6000, silent: true),
       ),
     );
     return true;

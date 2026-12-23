@@ -10,17 +10,17 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
-/** ІІ розкладає картки без набору за темами (пачками по 30). Набір, заданий вручну, не чіпає. */
+/** ШІ розкладає картки без набору за темами (пачками по 30). Набір, заданий вручну, не чіпає. */
 class CardsAiThemes extends Command
 {
     protected $signature = 'cards:ai-themes {--batches=5}';
 
-    protected $description = 'Розкласти колекційні картки за тематичними наборами за допомогою ІІ';
+    protected $description = 'Розкласти колекційні картки за тематичними наборами за допомогою ШІ';
 
     public function handle(AiAssistant $ai, CardCatalog $catalog): int
     {
         if (! app(AiClient::class)->configured()) {
-            $this->warn('ІІ не підключено в адмінці — набори не створено.');
+            $this->warn('ШІ не підключено в адмінці — набори не створено.');
 
             return self::SUCCESS;
         }

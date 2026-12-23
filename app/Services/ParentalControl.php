@@ -124,7 +124,7 @@ class ParentalControl
                 return;
             }
         }
-        throw ValidationException::withMessages(['parent_pin' => $pin ? 'Невірний батьківський PIN.' : 'Потрібен батьківський PIN — попросіть батьків.']);
+        throw ValidationException::withMessages(['parent_pin' => $pin ? 'Неправильний батьківський PIN.' : 'Потрібен батьківський PIN — попросіть батьків.']);
     }
 
     /** @return list<string> */

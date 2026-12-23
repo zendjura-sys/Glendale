@@ -1,0 +1,1448 @@
+{
+    "GameCon+ для сім’ї": {
+        "en": "GameCon+ for the family",
+        "de": "GameCon+ für die Familie",
+        "es": "GameCon+ para la familia",
+        "it": "GameCon+ per la famiglia",
+        "pl": "GameCon+ dla rodziny",
+        "ja": "ファミリー向けGameCon+",
+        "ko": "패밀리용 GameCon+",
+        "zh": "家庭版 GameCon+"
+    },
+    "{h} год": {
+        "en": "{h} h",
+        "de": "{h} Std.",
+        "es": "{h} h",
+        "it": "{h} h",
+        "pl": "{h} godz.",
+        "ja": "{h}時間",
+        "ko": "{h}시간",
+        "zh": "{h} 小时"
+    },
+    "{h} год {m} хв": {
+        "en": "{h} h {m} min",
+        "de": "{h} Std. {m} Min.",
+        "es": "{h} h {m} min",
+        "it": "{h} h {m} min",
+        "pl": "{h} godz. {m} min",
+        "ja": "{h}時間{m}分",
+        "ko": "{h}시간 {m}분",
+        "zh": "{h} 小时 {m} 分钟"
+    },
+    "{n} всього": {
+        "en": "{n} total"
+    },
+    "{n} год": {
+        "en": "{n} h",
+        "de": "{n} Std.",
+        "es": "{n} h",
+        "it": "{n} h",
+        "pl": "{n} godz.",
+        "ja": "{n}時間",
+        "ko": "{n}시간",
+        "zh": "{n} 小时"
+    },
+    "{n} дн.": {
+        "en": "{n} d",
+        "de": "{n} T.",
+        "es": "{n} d",
+        "it": "{n} g",
+        "pl": "{n} dni",
+        "ja": "{n}日",
+        "ko": "{n}일",
+        "zh": "{n} 天"
+    },
+    "{n} серія": {
+        "en": "Episode {n}"
+    },
+    "{n} тижн. поспіль": {
+        "en": "{n} weeks in a row"
+    },
+    "{n} у голосових": {
+        "en": "{n} in voice"
+    },
+    "Ігри {name}": {
+        "en": "{name}’s games"
+    },
+    "Ігровий вечір": {
+        "en": "Game night"
+    },
+    "Ім’я персонажа": {
+        "en": "Character name"
+    },
+    "Інвентар": {
+        "en": "Inventory",
+        "de": "Inventar",
+        "es": "Inventario",
+        "it": "Inventario",
+        "pl": "Ekwipunek",
+        "ja": "インベントリ",
+        "ko": "인벤토리",
+        "zh": "物品栏"
+    },
+    "Історії": {
+        "en": "Stories",
+        "de": "Storys",
+        "es": "Historias",
+        "it": "Storie",
+        "pl": "Relacje",
+        "ja": "ストーリーズ",
+        "ko": "스토리",
+        "zh": "快拍"
+    },
+    "Автопродовження": {
+        "en": "Auto-renewal"
+    },
+    "Анкета вступу": {
+        "en": "Join form"
+    },
+    "Архів записів": {
+        "en": "Post archive"
+    },
+    "Бандероль": {
+        "en": "Banner"
+    },
+    "Банка": {
+        "en": "Donation jar",
+        "de": "Spendentopf",
+        "es": "Hucha",
+        "it": "Salvadanaio",
+        "pl": "Skarbonka",
+        "ja": "募金箱",
+        "ko": "모금함",
+        "zh": "募捐罐"
+    },
+    "Без списку": {
+        "en": "Unlisted"
+    },
+    "Безпека дітей": {
+        "en": "Child safety"
+    },
+    "Боєць": {
+        "en": "Fighter"
+    },
+    "Буду": {
+        "en": "I’ll be there",
+        "de": "Ich bin dabei",
+        "es": "Voy",
+        "it": "Ci sarò",
+        "pl": "Będę",
+        "ja": "参加する",
+        "ko": "참석",
+        "zh": "我会去"
+    },
+    "Будь-яка": {
+        "en": "Any"
+    },
+    "Будь-яка платформа": {
+        "en": "Any platform"
+    },
+    "В {w} · Н {d} · П {l}": {
+        "en": "W {w} · D {d} · L {l}"
+    },
+    "В ефірі": {
+        "en": "Live"
+    },
+    "Ваш голос": {
+        "en": "Your vote",
+        "de": "Deine Stimme",
+        "es": "Tu voto",
+        "it": "Il tuo voto",
+        "pl": "Twój głos",
+        "ja": "あなたの投票",
+        "ko": "내 투표",
+        "zh": "你的投票"
+    },
+    "Ваш номер у GameCon": {
+        "en": "Your GameCon number"
+    },
+    "Ваша станція": {
+        "en": "Your station"
+    },
+    "Ваші бали: {n}": {
+        "en": "Your points: {n}"
+    },
+    "Вдягнути": {
+        "en": "Equip",
+        "de": "Anlegen",
+        "es": "Equipar",
+        "it": "Indossa",
+        "pl": "Załóż",
+        "ja": "装備する",
+        "ko": "착용",
+        "zh": "装备"
+    },
+    "Взяти": {
+        "en": "Take"
+    },
+    "Ви підписані": {
+        "en": "You’re subscribed"
+    },
+    "Видалити зміну?": {
+        "en": "Delete shift?"
+    },
+    "Видалити новину?": {
+        "en": "Delete news item?"
+    },
+    "Видано": {
+        "en": "Issued"
+    },
+    "Вийти зі шоу": {
+        "en": "Leave the show"
+    },
+    "Виклик": {
+        "en": "Challenge"
+    },
+    "Викликати": {
+        "en": "Call"
+    },
+    "Виключити": {
+        "en": "Remove"
+    },
+    "Виконавець": {
+        "en": "Artist",
+        "de": "Künstler",
+        "es": "Artista",
+        "it": "Artista",
+        "pl": "Wykonawca",
+        "ja": "アーティスト",
+        "ko": "아티스트",
+        "zh": "艺人"
+    },
+    "Виконавці": {
+        "en": "Artists",
+        "de": "Künstler",
+        "es": "Artistas",
+        "it": "Artisti",
+        "pl": "Wykonawcy",
+        "ja": "アーティスト",
+        "ko": "아티스트",
+        "zh": "艺人"
+    },
+    "Виходить": {
+        "en": "Releases"
+    },
+    "Виходить сьогодні": {
+        "en": "Out today"
+    },
+    "Власник:": {
+        "en": "Owner:"
+    },
+    "Внести рахунок": {
+        "en": "Enter score"
+    },
+    "Вподобань": {
+        "en": "Likes"
+    },
+    "Вхід у гру за кодом": {
+        "en": "Join the game with a code"
+    },
+    "Вхід через застосунок": {
+        "en": "Log in with the app"
+    },
+    "Відблиск": {
+        "en": "Shine"
+    },
+    "Відеофон": {
+        "en": "Video background"
+    },
+    "Відкрити набір ({n})": {
+        "en": "Open pack ({n})"
+    },
+    "Відмовитися": {
+        "en": "Decline"
+    },
+    "Відповісти в гілці": {
+        "en": "Reply in thread",
+        "de": "Im Thread antworten",
+        "es": "Responder en el hilo",
+        "it": "Rispondi nel thread",
+        "pl": "Odpowiedz w wątku",
+        "ja": "スレッドで返信",
+        "ko": "스레드에 답장",
+        "zh": "在话题中回复"
+    },
+    "Вільна": {
+        "en": "Free"
+    },
+    "Вільна зміна": {
+        "en": "Open shift"
+    },
+    "Година": {
+        "en": "Hour",
+        "de": "Stunde",
+        "es": "Hora",
+        "it": "Ora",
+        "pl": "Godzina",
+        "ja": "時",
+        "ko": "시",
+        "zh": "小时"
+    },
+    "Головна": {
+        "en": "Home",
+        "de": "Startseite",
+        "es": "Inicio",
+        "it": "Home",
+        "pl": "Główna",
+        "ja": "ホーム",
+        "ko": "홈",
+        "zh": "首页"
+    },
+    "Головне": {
+        "en": "Highlights"
+    },
+    "Голосування": {
+        "en": "Voting",
+        "de": "Abstimmung",
+        "es": "Votación",
+        "it": "Votazione",
+        "pl": "Głosowanie",
+        "ja": "投票",
+        "ko": "투표",
+        "zh": "投票"
+    },
+    "Голосувати": {
+        "en": "Vote",
+        "de": "Abstimmen",
+        "es": "Votar",
+        "it": "Vota",
+        "pl": "Głosuj",
+        "ja": "投票する",
+        "ko": "투표하기",
+        "zh": "投票"
+    },
+    "Граю": {
+        "en": "Playing"
+    },
+    "Граю в…": {
+        "en": "Playing…"
+    },
+    "Грає": {
+        "en": "Playing"
+    },
+    "Гілка": {
+        "en": "Thread"
+    },
+    "Далі в черзі": {
+        "en": "Next in queue"
+    },
+    "Дата події": {
+        "en": "Event date"
+    },
+    "Дзеркально": {
+        "en": "Mirrored"
+    },
+    "Дивитись": {
+        "en": "Watch"
+    },
+    "Дивитися": {
+        "en": "Watch"
+    },
+    "Дивитися «{title}»": {
+        "en": "Watch “{title}”"
+    },
+    "Дисципліна": {
+        "en": "Game discipline"
+    },
+    "До каталогу": {
+        "en": "To catalog"
+    },
+    "До кланів": {
+        "en": "To clans"
+    },
+    "До спільноти": {
+        "en": "To the community"
+    },
+    "До стрічки": {
+        "en": "To feed"
+    },
+    "До сімей": {
+        "en": "To families"
+    },
+    "Доба": {
+        "en": "24 hours"
+    },
+    "Добірка": {
+        "en": "Collection"
+    },
+    "Добірки": {
+        "en": "Collections"
+    },
+    "Додати до запису": {
+        "en": "Add to post"
+    },
+    "Додати роль": {
+        "en": "Add role"
+    },
+    "Друзям": {
+        "en": "Friends"
+    },
+    "Журнал": {
+        "en": "Log",
+        "de": "Protokoll",
+        "es": "Registro",
+        "it": "Registro",
+        "pl": "Dziennik",
+        "ja": "ログ",
+        "ko": "기록",
+        "zh": "日志"
+    },
+    "Завантажити для": {
+        "en": "Download for"
+    },
+    "Завантажити музику": {
+        "en": "Upload music"
+    },
+    "Завдання": {
+        "en": "Tasks",
+        "de": "Aufgaben",
+        "es": "Tareas",
+        "it": "Compiti",
+        "pl": "Zadania",
+        "ja": "タスク",
+        "ko": "과제",
+        "zh": "任务"
+    },
+    "Завдання дня": {
+        "en": "Daily tasks",
+        "de": "Tagesaufgaben",
+        "es": "Tareas del día",
+        "it": "Compiti del giorno",
+        "pl": "Zadania dnia",
+        "ja": "今日のタスク",
+        "ko": "오늘의 과제",
+        "zh": "每日任务"
+    },
+    "Завдання тижня": {
+        "en": "Weekly tasks",
+        "de": "Wochenaufgaben",
+        "es": "Tareas de la semana",
+        "it": "Compiti della settimana",
+        "pl": "Zadania tygodnia",
+        "ja": "今週のタスク",
+        "ko": "이번 주 과제",
+        "zh": "每周任务"
+    },
+    "Загинув": {
+        "en": "Died"
+    },
+    "Зайти": {
+        "en": "Join"
+    },
+    "Зайти в голосову": {
+        "en": "Join voice"
+    },
+    "Закрити оголошення": {
+        "en": "Close announcement"
+    },
+    "Закріпити": {
+        "en": "Pin"
+    },
+    "Заняття": {
+        "en": "Activity"
+    },
+    "Запис": {
+        "en": "Post",
+        "de": "Beitrag",
+        "es": "Publicación",
+        "it": "Post",
+        "pl": "Wpis",
+        "ja": "投稿",
+        "ko": "게시글",
+        "zh": "帖子"
+    },
+    "Запис {name}": {
+        "en": "{name}’s post"
+    },
+    "Зараз": {
+        "en": "Now"
+    },
+    "Зараз в ефірі": {
+        "en": "Live now"
+    },
+    "Зараз не в ефірі": {
+        "en": "Not live right now"
+    },
+    "Зарахувати": {
+        "en": "Count it"
+    },
+    "Зберегти анкету": {
+        "en": "Save form"
+    },
+    "Звичайна": {
+        "en": "Regular"
+    },
+    "Звичайний": {
+        "en": "Regular"
+    },
+    "Змінити тір-лист": {
+        "en": "Edit tier list"
+    },
+    "Значки": {
+        "en": "Badges"
+    },
+    "Значок": {
+        "en": "Badge"
+    },
+    "Зникне за добу": {
+        "en": "Disappears in 24 hours"
+    },
+    "Зіграно": {
+        "en": "Played"
+    },
+    "КАБ": {
+        "en": "Guided bomb",
+        "de": "Gleitbombe",
+        "es": "Bomba guiada",
+        "it": "Bomba guidata",
+        "pl": "Bomba kierowana",
+        "ja": "誘導爆弾",
+        "ko": "유도 폭탄",
+        "zh": "制导炸弹"
+    },
+    "Картка": {
+        "en": "Card"
+    },
+    "Катка": {
+        "en": "Match",
+        "de": "Match",
+        "es": "Partida",
+        "it": "Partita",
+        "pl": "Mecz",
+        "ja": "試合",
+        "ko": "한 판",
+        "zh": "开一局"
+    },
+    "Кого кличемо": {
+        "en": "Who are we inviting"
+    },
+    "Колекційні картки": {
+        "en": "Collectible cards"
+    },
+    "Колір ніку": {
+        "en": "Nickname color"
+    },
+    "Кому": {
+        "en": "To"
+    },
+    "Конфіги й приціли": {
+        "en": "Configs and crosshairs"
+    },
+    "Кімнати": {
+        "en": "Rooms",
+        "de": "Räume",
+        "es": "Salas",
+        "it": "Stanze",
+        "pl": "Pokoje",
+        "ja": "ルーム",
+        "ko": "방",
+        "zh": "房间"
+    },
+    "Легенда": {
+        "en": "Legend"
+    },
+    "Ліворуч": {
+        "en": "Left"
+    },
+    "Ліга кланів": {
+        "en": "Clan league"
+    },
+    "Магазин оформлення": {
+        "en": "Customization shop"
+    },
+    "Мапа тривог": {
+        "en": "Alert map"
+    },
+    "Матчів ще не було.": {
+        "en": "No matches yet."
+    },
+    "Медіатека": {
+        "en": "Library",
+        "de": "Mediathek",
+        "es": "Biblioteca",
+        "it": "Libreria",
+        "pl": "Biblioteka",
+        "ja": "ライブラリ",
+        "ko": "보관함",
+        "zh": "资料库"
+    },
+    "Мемогенератор": {
+        "en": "Meme maker",
+        "de": "Meme-Generator",
+        "es": "Generador de memes",
+        "it": "Generatore di meme",
+        "pl": "Generator memów",
+        "ja": "ミームメーカー",
+        "ko": "밈 생성기",
+        "zh": "表情包生成器"
+    },
+    "Меню адмінки": {
+        "en": "Admin menu"
+    },
+    "Можливо, ви знайомі": {
+        "en": "People you may know"
+    },
+    "Моменти": {
+        "en": "Moments",
+        "de": "Momente",
+        "es": "Momentos",
+        "it": "Momenti",
+        "pl": "Momenty",
+        "ja": "モーメント",
+        "ko": "모먼트",
+        "zh": "瞬间"
+    },
+    "Мій GameCon+": {
+        "en": "My GameCon+",
+        "de": "Mein GameCon+",
+        "es": "Mi GameCon+",
+        "it": "Il mio GameCon+",
+        "pl": "Mój GameCon+",
+        "ja": "マイGameCon+",
+        "ko": "내 GameCon+",
+        "zh": "我的 GameCon+"
+    },
+    "Мій голос": {
+        "en": "My vote",
+        "de": "Meine Stimme",
+        "es": "Mi voto",
+        "it": "Il mio voto",
+        "pl": "Mój głos",
+        "ja": "自分の投票",
+        "ko": "내 투표",
+        "zh": "我的投票"
+    },
+    "На балансі: {sum}": {
+        "en": "Balance: {sum}"
+    },
+    "На вибір": {
+        "en": "Your choice"
+    },
+    "На двох": {
+        "en": "For two"
+    },
+    "Набір відкрито": {
+        "en": "Recruiting",
+        "de": "Offen",
+        "es": "Abierto",
+        "it": "Aperto",
+        "pl": "Rekrutacja",
+        "ja": "募集中",
+        "ko": "모집 중",
+        "zh": "招募中"
+    },
+    "Нагороди": {
+        "en": "Awards",
+        "de": "Auszeichnungen",
+        "es": "Premios",
+        "it": "Premi",
+        "pl": "Nagrody",
+        "ja": "アワード",
+        "ko": "보상",
+        "zh": "奖励"
+    },
+    "Надіслати лист ще раз": {
+        "en": "Resend email"
+    },
+    "Наживо": {
+        "en": "Live"
+    },
+    "Немає з’єднання.": {
+        "en": "No connection."
+    },
+    "Нова зміна": {
+        "en": "New shift"
+    },
+    "Нова ціль": {
+        "en": "New goal"
+    },
+    "Нова історія": {
+        "en": "New story"
+    },
+    "Новачок": {
+        "en": "Rookie"
+    },
+    "Нове повідомлення": {
+        "en": "New message",
+        "de": "Neue Nachricht",
+        "es": "Mensaje nuevo",
+        "it": "Nuovo messaggio",
+        "pl": "Nowa wiadomość",
+        "ja": "新しいメッセージ",
+        "ko": "새 메시지",
+        "zh": "新消息"
+    },
+    "Новий допис": {
+        "en": "New post"
+    },
+    "Новий плейлист…": {
+        "en": "New playlist…"
+    },
+    "Новини моїх ігор": {
+        "en": "News about my games"
+    },
+    "Нотатка лише для вас": {
+        "en": "Private note, only you can see it"
+    },
+    "Обов’язкове": {
+        "en": "Required"
+    },
+    "Один раз": {
+        "en": "One time"
+    },
+    "Одним вікном": {
+        "en": "One window"
+    },
+    "Одразу публікувати": {
+        "en": "Publish right away"
+    },
+    "Окремими вікнами": {
+        "en": "Separate windows"
+    },
+    "Опустити руку": {
+        "en": "Lower hand"
+    },
+    "Оскарження блокування": {
+        "en": "Ban appeal"
+    },
+    "Основне": {
+        "en": "Basics"
+    },
+    "Оферта": {
+        "en": "Terms of sale",
+        "de": "Verkaufsbedingungen",
+        "es": "Condiciones de venta",
+        "it": "Condizioni di vendita",
+        "pl": "Warunki sprzedaży",
+        "ja": "販売規約",
+        "ko": "판매 약관",
+        "zh": "销售条款"
+    },
+    "Очікують": {
+        "en": "Pending"
+    },
+    "Палітра команд": {
+        "en": "Command palette"
+    },
+    "Паті": {
+        "en": "Party",
+        "de": "Party",
+        "es": "Grupo",
+        "it": "Party",
+        "pl": "Drużyna",
+        "ja": "パーティー",
+        "ko": "파티",
+        "zh": "组队"
+    },
+    "Перевірити": {
+        "en": "Check"
+    },
+    "Перегляд": {
+        "en": "Preview"
+    },
+    "Переглянуто": {
+        "en": "Watched"
+    },
+    "Передати роль діджея": {
+        "en": "Hand over DJ role"
+    },
+    "Перемога": {
+        "en": "Win"
+    },
+    "Перемоги": {
+        "en": "Wins"
+    },
+    "Перемотати": {
+        "en": "Seek"
+    },
+    "Перенести: {status}": {
+        "en": "Move to: {status}"
+    },
+    "Персонажі RP": {
+        "en": "RP characters"
+    },
+    "Питання {n}": {
+        "en": "Question {n}"
+    },
+    "Питання {n} з {total}": {
+        "en": "Question {n} of {total}"
+    },
+    "Повернення коштів": {
+        "en": "Refund"
+    },
+    "Повернено": {
+        "en": "Refunded"
+    },
+    "Повернути": {
+        "en": "Return"
+    },
+    "Повернути на стіну": {
+        "en": "Put back on the wall"
+    },
+    "Повідомлення": {
+        "en": "Messages",
+        "de": "Nachrichten",
+        "es": "Mensajes",
+        "it": "Messaggi",
+        "pl": "Wiadomości",
+        "ja": "メッセージ",
+        "ko": "메시지",
+        "zh": "消息"
+    },
+    "Повітряна тривога": {
+        "en": "Air raid alert"
+    },
+    "Подарувати": {
+        "en": "Give as a gift",
+        "de": "Verschenken",
+        "es": "Regalar",
+        "it": "Regala",
+        "pl": "Podaruj",
+        "ja": "プレゼントする",
+        "ko": "선물하기",
+        "zh": "赠送"
+    },
+    "Подати заявку": {
+        "en": "Apply"
+    },
+    "Подзвонити": {
+        "en": "Call"
+    },
+    "Поділитися на стіні": {
+        "en": "Share on wall"
+    },
+    "Події": {
+        "en": "Events",
+        "de": "Events",
+        "es": "Eventos",
+        "it": "Eventi",
+        "pl": "Wydarzenia",
+        "ja": "イベント",
+        "ko": "이벤트",
+        "zh": "活动"
+    },
+    "Показувати вітрину": {
+        "en": "Show showcase"
+    },
+    "Поки вас не було": {
+        "en": "While you were away",
+        "de": "Während du weg warst",
+        "es": "Mientras no estabas",
+        "it": "Mentre non c’eri",
+        "pl": "Gdy cię nie było",
+        "ja": "不在の間に",
+        "ko": "자리를 비운 사이",
+        "zh": "你不在的时候"
+    },
+    "Поки нікого": {
+        "en": "No one yet"
+    },
+    "Поки порожньо": {
+        "en": "Nothing here yet"
+    },
+    "Покласти": {
+        "en": "Deposit"
+    },
+    "Покласти слухавку": {
+        "en": "Hang up"
+    },
+    "Покликати": {
+        "en": "Invite",
+        "de": "Einladen",
+        "es": "Invitar",
+        "it": "Invita",
+        "pl": "Zaproś",
+        "ja": "誘う",
+        "ko": "초대",
+        "zh": "邀请"
+    },
+    "Покликати в паті": {
+        "en": "Invite to party",
+        "de": "In die Party einladen",
+        "es": "Invitar al grupo",
+        "it": "Invita nel party",
+        "pl": "Zaproś do drużyny",
+        "ja": "パーティーに招待",
+        "ko": "파티에 초대",
+        "zh": "邀请组队"
+    },
+    "Поповнити": {
+        "en": "Top up"
+    },
+    "Поразка": {
+        "en": "Loss"
+    },
+    "Поразки": {
+        "en": "Losses"
+    },
+    "Поруч": {
+        "en": "Nearby"
+    },
+    "Посерійний режим": {
+        "en": "Burst mode"
+    },
+    "Поскаржитися": {
+        "en": "Report"
+    },
+    "Початок": {
+        "en": "Start",
+        "de": "Beginn",
+        "es": "Inicio",
+        "it": "Inizio",
+        "pl": "Początek",
+        "ja": "開始",
+        "ko": "시작",
+        "zh": "开始"
+    },
+    "Початок (Київ)": {
+        "en": "Starts (Kyiv)"
+    },
+    "Пошта": {
+        "en": "Email"
+    },
+    "Пошук паті": {
+        "en": "Find a party",
+        "de": "Party finden",
+        "es": "Buscar grupo",
+        "it": "Cerca un party",
+        "pl": "Szukaj drużyny",
+        "ja": "パーティーを探す",
+        "ko": "파티 찾기",
+        "zh": "寻找队伍"
+    },
+    "Право": {
+        "en": "Permission"
+    },
+    "Праворуч": {
+        "en": "Right"
+    },
+    "Прибрати": {
+        "en": "Remove",
+        "de": "Entfernen",
+        "es": "Quitar",
+        "it": "Rimuovi",
+        "pl": "Usuń",
+        "ja": "削除",
+        "ko": "제거",
+        "zh": "移除"
+    },
+    "Прибрати варіант": {
+        "en": "Remove option"
+    },
+    "Прибрати з кімнати": {
+        "en": "Remove from room",
+        "de": "Aus dem Raum entfernen",
+        "es": "Sacar de la sala",
+        "it": "Rimuovi dalla stanza",
+        "pl": "Usuń z pokoju",
+        "ja": "ルームから外す",
+        "ko": "방에서 내보내기",
+        "zh": "移出房间"
+    },
+    "Прибрати з профілю": {
+        "en": "Remove from profile"
+    },
+    "Прибрати з улюбленого": {
+        "en": "Remove from favorites"
+    },
+    "Прибрати картку": {
+        "en": "Remove card"
+    },
+    "Прибрати питання": {
+        "en": "Remove question"
+    },
+    "Прибрати фото": {
+        "en": "Remove photo"
+    },
+    "Приватний канал": {
+        "en": "Private channel"
+    },
+    "Промокод": {
+        "en": "Promo code",
+        "de": "Gutscheincode",
+        "es": "Código promocional",
+        "it": "Codice promozionale",
+        "pl": "Kod promocyjny",
+        "ja": "プロモコード",
+        "ko": "프로모션 코드",
+        "zh": "优惠码"
+    },
+    "Просування сервера": {
+        "en": "Server promotion",
+        "de": "Server bewerben",
+        "es": "Promoción del servidor",
+        "it": "Promozione del server",
+        "pl": "Promocja serwera",
+        "ja": "サーバーの宣伝",
+        "ko": "서버 홍보",
+        "zh": "服务器推广"
+    },
+    "Профі": {
+        "en": "Pro"
+    },
+    "Прочитано": {
+        "en": "Read"
+    },
+    "Північ": {
+        "en": "North"
+    },
+    "Підключення": {
+        "en": "Connection",
+        "de": "Verbindung",
+        "es": "Conexión",
+        "it": "Connessione",
+        "pl": "Połączenie",
+        "ja": "接続",
+        "ko": "연결",
+        "zh": "连接"
+    },
+    "Підлітковий режим": {
+        "en": "Teen mode"
+    },
+    "Підняти руку": {
+        "en": "Raise hand"
+    },
+    "Підсумки {year}": {
+        "en": "{year} recap"
+    },
+    "Підтримати сім’ю": {
+        "en": "Support the family"
+    },
+    "Піду": {
+        "en": "I’m going",
+        "de": "Ich gehe hin",
+        "es": "Iré",
+        "it": "Ci vado",
+        "pl": "Idę",
+        "ja": "行く",
+        "ko": "갈게요",
+        "zh": "我要去"
+    },
+    "Радіостанції": {
+        "en": "Radio stations",
+        "de": "Radiosender",
+        "es": "Emisoras",
+        "it": "Stazioni radio",
+        "pl": "Stacje radiowe",
+        "ja": "ラジオ局",
+        "ko": "라디오 방송국",
+        "zh": "电台"
+    },
+    "Рандом": {
+        "en": "Random"
+    },
+    "Рахунок": {
+        "en": "Score",
+        "de": "Spielstand",
+        "es": "Marcador",
+        "it": "Punteggio",
+        "pl": "Wynik",
+        "ja": "スコア",
+        "ko": "점수",
+        "zh": "比分"
+    },
+    "Реактивний Shahed": {
+        "en": "Jet-powered Shahed"
+    },
+    "Редагувати персонажа": {
+        "en": "Edit character"
+    },
+    "Реклама": {
+        "en": "Ads",
+        "de": "Werbung",
+        "es": "Publicidad",
+        "it": "Pubblicità",
+        "pl": "Reklama",
+        "ja": "広告",
+        "ko": "광고",
+        "zh": "广告"
+    },
+    "Рецензії": {
+        "en": "Reviews"
+    },
+    "Роздачі й знижки": {
+        "en": "Giveaways and deals"
+    },
+    "Розробникам": {
+        "en": "Developers"
+    },
+    "Ролі": {
+        "en": "Roles"
+    },
+    "Ростуть": {
+        "en": "Growing"
+    },
+    "Сайт станції": {
+        "en": "Station website"
+    },
+    "Своє ім’я": {
+        "en": "Your own name"
+    },
+    "Свій": {
+        "en": "Custom"
+    },
+    "Свій колір": {
+        "en": "Custom color"
+    },
+    "Світла": {
+        "en": "Light"
+    },
+    "Сезон {number}": {
+        "en": "Season {number}"
+    },
+    "Сезонний пропуск": {
+        "en": "Season pass",
+        "de": "Season Pass",
+        "es": "Pase de temporada",
+        "it": "Pass stagionale",
+        "pl": "Karnet sezonowy",
+        "ja": "シーズンパス",
+        "ko": "시즌 패스",
+        "zh": "赛季通行证"
+    },
+    "Сервер (необов’язково)": {
+        "en": "Server (optional)"
+    },
+    "Серія": {
+        "en": "Episode"
+    },
+    "Серія {episode}": {
+        "en": "Episode {episode}"
+    },
+    "Синхронізація тексту": {
+        "en": "Lyrics sync"
+    },
+    "Склад": {
+        "en": "Members",
+        "de": "Mitglieder",
+        "es": "Miembros",
+        "it": "Membri",
+        "pl": "Skład",
+        "ja": "メンバー",
+        "ko": "구성원",
+        "zh": "成员"
+    },
+    "Скриншот-доказ": {
+        "en": "Screenshot as proof"
+    },
+    "Скриншоти": {
+        "en": "Screenshots"
+    },
+    "Слухати все": {
+        "en": "Play all"
+    },
+    "Слухає найчастіше": {
+        "en": "Listens to most"
+    },
+    "Слухаємо разом": {
+        "en": "Listening together"
+    },
+    "Списати": {
+        "en": "Deduct"
+    },
+    "Списку «Кіно»": {
+        "en": "“Movies” list"
+    },
+    "Списку «Рейд»": {
+        "en": "“Raid” list"
+    },
+    "Списку «Робота»": {
+        "en": "“Work” list"
+    },
+    "Спір": {
+        "en": "Dispute"
+    },
+    "Станція «{name}»": {
+        "en": "“{name}” station"
+    },
+    "Статут": {
+        "en": "Charter"
+    },
+    "Статут від помічника": {
+        "en": "Charter by the assistant"
+    },
+    "Створити застосунок": {
+        "en": "Create app"
+    },
+    "Стежити": {
+        "en": "Follow",
+        "de": "Folgen",
+        "es": "Seguir",
+        "it": "Segui",
+        "pl": "Obserwuj",
+        "ja": "フォローする",
+        "ko": "팔로우",
+        "zh": "关注"
+    },
+    "Стежу": {
+        "en": "Following",
+        "de": "Folge ich",
+        "es": "Siguiendo",
+        "it": "Seguiti",
+        "pl": "Obserwuję",
+        "ja": "フォロー中",
+        "ko": "팔로잉",
+        "zh": "已关注"
+    },
+    "Стрім": {
+        "en": "Stream",
+        "de": "Stream",
+        "es": "Directo",
+        "it": "Live",
+        "pl": "Stream",
+        "ja": "配信",
+        "ko": "방송",
+        "zh": "直播"
+    },
+    "Стрічка": {
+        "en": "Feed",
+        "de": "Feed",
+        "es": "Muro",
+        "it": "Bacheca",
+        "pl": "Tablica",
+        "ja": "フィード",
+        "ko": "피드",
+        "zh": "动态"
+    },
+    "Сховати": {
+        "en": "Hide"
+    },
+    "Твій {year} у GameCon": {
+        "en": "Your {year} on GameCon"
+    },
+    "Тематика": {
+        "en": "Topic"
+    },
+    "Токен бота": {
+        "en": "Bot token"
+    },
+    "Триває": {
+        "en": "In progress"
+    },
+    "Тривога": {
+        "en": "Alert",
+        "de": "Alarm",
+        "es": "Alerta",
+        "it": "Allarme",
+        "pl": "Alarm",
+        "ja": "警報",
+        "ko": "경보",
+        "zh": "警报"
+    },
+    "Тривоги немає": {
+        "en": "No alert"
+    },
+    "Турніри": {
+        "en": "Tournaments",
+        "de": "Turniere",
+        "es": "Torneos",
+        "it": "Tornei",
+        "pl": "Turnieje",
+        "ja": "トーナメント",
+        "ko": "토너먼트",
+        "zh": "锦标赛"
+    },
+    "Тільки мені": {
+        "en": "Only me"
+    },
+    "Тір-листи": {
+        "en": "Tier lists"
+    },
+    "У GameCon з": {
+        "en": "On GameCon since"
+    },
+    "У спільне вікно": {
+        "en": "To shared window"
+    },
+    "У чергу": {
+        "en": "Add to queue"
+    },
+    "Увійти через GameCon": {
+        "en": "Log in with GameCon",
+        "de": "Mit GameCon anmelden",
+        "es": "Entrar con GameCon",
+        "it": "Accedi con GameCon",
+        "pl": "Zaloguj się przez GameCon",
+        "ja": "GameConでログイン",
+        "ko": "GameCon으로 로그인",
+        "zh": "用 GameCon 登录"
+    },
+    "Усе": {
+        "en": "All"
+    },
+    "Усього": {
+        "en": "Total"
+    },
+    "Усім": {
+        "en": "Everyone"
+    },
+    "Фокус": {
+        "en": "Focus",
+        "de": "Fokus",
+        "es": "Concentración",
+        "it": "Concentrazione",
+        "pl": "Skupienie",
+        "ja": "集中",
+        "ko": "집중",
+        "zh": "专注"
+    },
+    "Фінал": {
+        "en": "Final"
+    },
+    "Хто заходив": {
+        "en": "Visitors"
+    },
+    "Ціль": {
+        "en": "Goal",
+        "de": "Ziel",
+        "es": "Meta",
+        "it": "Obiettivo",
+        "pl": "Cel",
+        "ja": "目標",
+        "ko": "목표",
+        "zh": "目标"
+    },
+    "Ціль не визначена": {
+        "en": "Target unknown"
+    },
+    "Челендж": {
+        "en": "Challenge",
+        "de": "Challenge",
+        "es": "Reto",
+        "it": "Sfida",
+        "pl": "Wyzwanie",
+        "ja": "チャレンジ",
+        "ko": "챌린지",
+        "zh": "挑战"
+    },
+    "Чіл": {
+        "en": "Chill",
+        "de": "Entspannt",
+        "es": "Relax",
+        "it": "Relax",
+        "pl": "Luz",
+        "ja": "まったり",
+        "ko": "느긋하게",
+        "zh": "休闲"
+    },
+    "Шукаю паті": {
+        "en": "Looking for a party"
+    },
+    "Що подивитися?": {
+        "en": "What to watch?"
+    },
+    "Що показувати": {
+        "en": "What to show"
+    },
+    "Щільність скла": {
+        "en": "Glass opacity"
+    },
+    "Щільність скла: {n}%": {
+        "en": "Glass opacity: {n}%"
+    },
+    "Я буду": {
+        "en": "I’ll be there",
+        "de": "Ich bin dabei",
+        "es": "Voy",
+        "it": "Ci sarò",
+        "pl": "Będę",
+        "ja": "参加する",
+        "ko": "참석할게요",
+        "zh": "我会去"
+    },
+    "або поштою": {
+        "en": "or by email"
+    },
+    "автопродовження": {
+        "en": "auto-renewal"
+    },
+    "входу": {
+        "en": "sign-in"
+    },
+    "год": {
+        "en": "h",
+        "de": "Std.",
+        "es": "h",
+        "it": "h",
+        "pl": "godz.",
+        "ja": "時間",
+        "ko": "시간",
+        "zh": "小时"
+    },
+    "голос": {
+        "en": "vote",
+        "de": "Stimme",
+        "es": "voto",
+        "it": "voto",
+        "pl": "głos",
+        "ja": "票",
+        "ko": "표",
+        "zh": "票"
+    },
+    "голоси": {
+        "en": "votes",
+        "de": "Stimmen",
+        "es": "votos",
+        "it": "voti",
+        "pl": "głosy",
+        "ja": "票",
+        "ko": "표",
+        "zh": "票"
+    },
+    "дн.": {
+        "en": "d"
+    },
+    "до {date}": {
+        "en": "until {date}"
+    },
+    "до {time}": {
+        "en": "until {time}"
+    },
+    "запрошено": {
+        "en": "invited"
+    },
+    "моментів": {
+        "en": "moments"
+    },
+    "набір відкрито": {
+        "en": "recruiting",
+        "de": "offen",
+        "es": "abierto",
+        "it": "aperto",
+        "pl": "rekrutacja",
+        "ja": "募集中",
+        "ko": "모집 중",
+        "zh": "招募中"
+    },
+    "областях": {
+        "en": "regions"
+    },
+    "переглянуто": {
+        "en": "watched"
+    },
+    "пости": {
+        "en": "posts"
+    },
+    "прослуховування": {
+        "en": "plays"
+    },
+    "прослуховувань": {
+        "en": "plays"
+    },
+    "с": {
+        "en": "s",
+        "de": "s",
+        "es": "s",
+        "it": "s",
+        "pl": "s",
+        "ja": "秒",
+        "ko": "초",
+        "zh": "秒"
+    },
+    "тиж.": {
+        "en": "wk"
+    },
+    "ще {n} хв": {
+        "en": "{n} more min"
+    }
+}

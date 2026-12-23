@@ -28,7 +28,7 @@ class DonatikClient
     {
         $res = $this->http()->get($this->baseUrl.'/donations');
         if ($res->status() === 401) {
-            return ['ok' => false, 'message' => 'Невірний токен Donatik'];
+            return ['ok' => false, 'message' => 'Неправильний токен Donatik'];
         }
         // 200 / порожній список / 500 на поганому форматі — токен прийнято сервером інакше, ніж 401.
         if ($res->successful()) {

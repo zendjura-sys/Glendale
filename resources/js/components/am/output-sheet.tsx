@@ -106,7 +106,7 @@ export function OutputSheet({
             if (name === 'NotFoundError') {
                 toast.message(
                     tr(
-                        'Поруч немає пристроїв для трансляції. Перевір, що телевізор чи колонка в тій самій мережі Wi-Fi.',
+                        'Поруч немає пристроїв для трансляції. Перевірте, що телевізор чи колонка в тій самій мережі Wi-Fi.',
                     ),
                 );
             } else if (name !== 'AbortError' && name !== 'NotAllowedError') {

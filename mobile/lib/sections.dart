@@ -194,7 +194,7 @@ class _SectionsPickerState extends State<SectionsPicker> {
               onTap: () => setState(() => mode = '${p['id']}'),
             )
         else ...[
-          Text(tr('Для чого тобі GameCon? Обери одне чи кілька — потрібне до них додасться саме.'), style: body(13, color: soft)),
+          Text(tr('Для чого вам GameCon? Оберіть одне чи кілька — потрібне до них додасться саме.'), style: body(13, color: soft)),
           const SizedBox(height: 10),
           for (final g in maps(d['goals']).where((e)=>e['id']!='cinema'))
             _option(

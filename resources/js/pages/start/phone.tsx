@@ -41,7 +41,7 @@ export default function StartPhone(props: PickerProps) {
 
     return (
         <>
-            <Head title={tr('Твій номер у GameCon')} />
+            <Head title={tr('Ваш номер у GameCon')} />
             <PaletteSync />
             <SiteBackground />
             <BillingHost />
@@ -65,14 +65,14 @@ export default function StartPhone(props: PickerProps) {
                         {...rise(2)}
                         className="mt-3 font-display text-[clamp(2rem,5vw,3.2rem)] leading-[1.05] font-bold tracking-tight text-balance text-white"
                     >
-                        {tr('Твій номер у GameCon')}
+                        {tr('Ваш номер у GameCon')}
                     </m.h1>
                     <m.p
                         {...rise(3)}
                         className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-pretty text-white/65 sm:text-base"
                     >
                         {tr(
-                            'Внутрішній номер, як у грі: за ним тобі можуть подзвонити чи написати, а рідкісний номер видно в профілі. Він не пов’язаний зі справжнім телефоном.',
+                            'Внутрішній номер, як у грі: за ним вам можуть подзвонити чи написати, а рідкісний номер видно в профілі. Він не пов’язаний зі справжнім телефоном.',
                         )}
                     </m.p>
                 </header>

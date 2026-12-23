@@ -94,7 +94,7 @@ export default function AdminRoles({
             <PageHeader
                 title={tr('Ролі')}
                 description={tr(
-                    'Плашки з титулами біля ніка, як ролі сервера Discord, але для всього GameCon. Автоматичні ролі видаються й забираються самі.',
+                    'Плашки з титулами біля ніка — видно всюди на GameCon. Автоматичні ролі видаються й забираються самі.',
                 )}
                 actions={
                     <button

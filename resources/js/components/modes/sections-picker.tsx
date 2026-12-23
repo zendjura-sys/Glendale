@@ -192,7 +192,7 @@ export function SectionsPicker({
                 <div className="grid gap-3">
                     <p className="text-center text-sm text-white/60">
                         {tr(
-                            'Для чого тобі GameCon? Обери одне чи кілька — потрібне до них додасться саме.',
+                            'Для чого вам GameCon? Оберіть одне чи кілька — потрібне до них додасться саме.',
                         )}
                     </p>
                     <div

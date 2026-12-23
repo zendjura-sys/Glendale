@@ -106,20 +106,20 @@ class _HomeTab extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(tr('Почни слухати'), style: body(16, weight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text(tr('Тут з’являться нещодавно прослухані треки, а мікси й станції підлаштуються під твій смак.'), style: body(13.5, color: muted)),
+                Text(tr('Тут з’являться нещодавно прослухані треки, а мікси й станції підлаштуються під ваш смак.'), style: body(13.5, color: muted)),
               ]),
             ),
           ),
         if (picks.isNotEmpty) ...[
-          SectionHeader(tr('Найкраще для тебе')),
+          SectionHeader(tr('Найкраще для вас')),
           Shelf(children: [for (final item in picks) _TopPick(item: item, width: (wide * 0.43).clamp(148.0, 232.0))]),
         ],
         if (mixes.isNotEmpty) ...[
-          SectionHeader(tr('Створено для тебе'), subtitle: tr('Оновлюється щопонеділка')),
+          SectionHeader(tr('Створено для вас'), subtitle: tr('Оновлюється щопонеділка')),
           Shelf(children: [for (final mix in mixes) MixTile(mix: mix)]),
         ],
         if (replayTracks.isNotEmpty) ...[
-          SectionHeader(tr('Replay {year}', {'year': replay['year']}), subtitle: tr('Твої найчастіші пісні року'), onMore: () => context.push('/music/replay')),
+          SectionHeader(tr('Replay {year}', {'year': replay['year']}), subtitle: tr('Ваші найчастіші пісні року'), onMore: () => context.push('/music/replay')),
           SongColumns(tracks: replayTracks, ranked: true),
         ],
         if (friends.isNotEmpty) ...[
@@ -146,7 +146,7 @@ class _HomeTab extends StatelessWidget {
           ]),
         ],
         if (stations.isNotEmpty) ...[
-          SectionHeader(tr('Станції для тебе'), onMore: () => context.go('/music/radio')),
+          SectionHeader(tr('Станції для вас'), onMore: () => context.go('/music/radio')),
           Shelf(children: [for (final s in stations) StationTile(station: s)]),
         ],
       ]);
@@ -154,7 +154,7 @@ class _HomeTab extends StatelessWidget {
   }
 }
 
-/// Велика картка «Найкраще для тебе»: підпис над нею й обкладинка 4:5.
+/// Велика картка «Найкраще для вас»: підпис над нею й обкладинка 4:5.
 class _TopPick extends StatelessWidget {
   const _TopPick({required this.item, required this.width});
   final Map<String, dynamic> item;
@@ -168,7 +168,7 @@ class _TopPick extends StatelessWidget {
     return SizedBox(
       width: width,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(station ? tr('Твоя станція') : tr('Створено для тебе'), style: body(12.5, color: muted, weight: FontWeight.w500)),
+        Text(station ? tr('Ваша станція') : tr('Створено для вас'), style: body(12.5, color: muted, weight: FontWeight.w500)),
         const SizedBox(height: 6),
         GestureDetector(
           onTap: () => station ? startStation(context, text(item['key']) ?? 'me', label: title) : openMusic(context, text(item['href'])),
@@ -276,7 +276,7 @@ class _RadioTab extends StatelessWidget {
           Shelf(children: [StationTile(station: friends)]),
         ],
         if (groups.isNotEmpty) ...[
-          SectionHeader(tr('Станції твоїх груп'), subtitle: tr('Що слухають у твоїх сім’ях, кланах і спільнотах')),
+          SectionHeader(tr('Станції ваших груп'), subtitle: tr('Що слухають у ваших сім’ях, кланах і спільнотах')),
           Shelf(children: [for (final s in groups) StationTile(station: s)]),
         ],
         if (genres.isNotEmpty) ...[

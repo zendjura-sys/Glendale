@@ -83,11 +83,11 @@ void main() {
       await tester.tap(find.text('Підтвердити вхід'));
       await tester.pump();
       await tester.pump();
-      expect(find.text('Невірне число. Спробуйте ще раз.'), findsOneWidget);
+      expect(find.text('Неправильне число. Спробуйте ще раз.'), findsOneWidget);
       expect(find.text('Хтось намагається увійти у ваш акаунт'), findsOneWidget);
     }, () => MockClient((request) async {
           if (request.method == 'GET') return _json(_request());
-          return _json({'message': 'Невірне число. Спробуйте ще раз.'}, 422);
+          return _json({'message': 'Неправильне число. Спробуйте ще раз.'}, 422);
         }));
   });
 

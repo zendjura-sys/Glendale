@@ -74,7 +74,7 @@ class CardCharacterController extends Controller
         return back();
     }
 
-    /** Ранг вручну (перекриває оцінку ІІ); порожньо — знову за ІІ чи популярністю. */
+    /** Ранг вручну (перекриває оцінку ШІ); порожньо — знову за ШІ чи популярністю. */
     public function rank(Request $request, CardCharacter $character): RedirectResponse
     {
         $data = $request->validate(['rank' => ['nullable', Rule::in(CardCollection::RARITIES)]]);
@@ -101,7 +101,7 @@ class CardCharacterController extends Controller
         return back()->with('success', trim(Artisan::output()));
     }
 
-    /** Налаштування автопілота карток (тихі години, поріг онлайну, бюджет ІІ). */
+    /** Налаштування автопілота карток (тихі години, поріг онлайну, бюджет ШІ). */
     public function autopilot(Request $request): RedirectResponse
     {
         $data = $request->validate([

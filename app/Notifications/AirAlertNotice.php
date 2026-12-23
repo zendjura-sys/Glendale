@@ -44,7 +44,7 @@ class AirAlertNotice extends Notification
      */
     public function via(object $notifiable): array
     {
-        return NotifyPrefs::channels($notifiable, 'air_alert', honorQuiet: false);
+        return NotifyPrefs::channels($notifiable, 'air_alert');
     }
 
     /**

@@ -28,6 +28,7 @@ use App\Services\Support\SupportDesk;
 use App\Services\System\AdminAlerts;
 use App\Services\System\SiteHealth;
 use App\Services\Uploads\ResumableUploads;
+use App\Support\Mail\ActivityMailer;
 use App\Support\Plugins\Plugins;
 use App\Support\RecentSearches;
 use Illuminate\Foundation\Inspiring;
@@ -101,6 +102,8 @@ Schedule::command('digest:weekly')->weeklyOn(0, '17:47')->timezone('Europe/Kyiv'
 // Білінг: донати Donatello → поповнення; автопродовження GameCon+ з рахунку.
 Schedule::command('billing:tick')->hourly()->withoutOverlapping(30);
 // Нагадування про підписки: перед списанням, перед кінцем і коли строк минув (по одному на подію).
+// Непрочитане — одним листом «Поки вас не було» замість листа на кожне сповіщення.
+Schedule::call(fn () => app(ActivityMailer::class)->run())->name('mail:activity')->everyTenMinutes()->withoutOverlapping(20);
 Schedule::call(fn () => app(Subscriptions::class)->remind())->name('billing:remind')->dailyAt('11:20')->timezone('Europe/Kyiv')->withoutOverlapping(60);
 Schedule::command('posts:publish')->everyMinute()->withoutOverlapping(5);
 Schedule::command('messages:tick')->everyMinute()->withoutOverlapping(5);

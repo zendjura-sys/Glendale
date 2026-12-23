@@ -129,7 +129,7 @@ function ReadyToggle() {
                               .join(' · ')
                         : friends > 0
                           ? tr('Готові друзі: {count}', { count: friends })
-                          : tr('Друзі побачать, що ти вільний')}
+                          : tr('Друзі побачать, що ви вільні')}
                 </span>
             </span>
             <span className={cn('gc-switch', mine && 'is-on')} aria-hidden>
@@ -957,7 +957,7 @@ export function useNowBlocks({
                             : ''}
                     </span>
                     <span className="gc-now-tile__title line-clamp-2">
-                        {tr('У тебе: {name}', { name: asset.name })}
+                        {tr('У вас: {name}', { name: asset.name })}
                     </span>
                     <span className="mt-auto flex items-center justify-end gap-2 text-sm text-[var(--gc-text-2)]">
                         <span className="gc-now-tile__cta">

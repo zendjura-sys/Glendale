@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\ConversationParticipant;
 use App\Models\PushDevice;
 use App\Models\User;
 use App\Models\WebPushSubscription;
@@ -15,8 +16,10 @@ use App\Support\I18n\Translations;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Надсилає одне push-сповіщення на всі пристрої користувача. Йде через чергу,
@@ -58,6 +61,10 @@ class SendPushNotification implements ShouldQueue
             return;
         }
 
+        if ($this->alreadyRead()) {
+            return;
+        }
+
         // Заголовок і текст — мовою отримувача.
         $user = User::query()->find($this->userId);
         $locale = $user instanceof User ? app(Locales::class)->forUser($user) : app(Locales::class)->fallback();
@@ -74,6 +81,10 @@ class SendPushNotification implements ShouldQueue
 
         PushDevice::query()->where('user_id', $this->userId)->latest('id')->limit(10)->get()
             ->each(function (PushDevice $device) use ($fcm, $title, $body) {
+                // «Прибрати зі шторки» розуміє лише застосунок, що сам малює сповіщення.
+                if ($this->kind() === 'read' && ! ($device->local_render && $device->platform === 'android')) {
+                    return;
+                }
                 // Тривогу data-повідомленням — лише застосунку, що вміє її малювати (alert_render), іншим — звичайний пуш.
                 $alert = str_starts_with((string) ($this->data['kind'] ?? ''), 'air_alert');
                 $actions = isset($this->data['actions']);
@@ -82,11 +93,17 @@ class SendPushNotification implements ShouldQueue
                 // Канали звуків за категоріями є лише в новому застосунку; старому — загальний канал.
                 $channel = in_array($this->channel, NotifySounds::CHANNELS, true) && ! $device->action_render ? PushNotifier::CHANNEL_ACTIVITY : $this->channel;
                 $result = $fcm->send($device->token, $title, $body, $this->data, $channel, $this->tag, $local, $this->ttl);
+                if ($result === FcmClient::SENT && $this->tag !== null) {
+                    Cache::put(PushNotifier::shownKey($this->userId, $this->tag), true, now()->addDays(2));
+                }
                 match ($result) {
                     FcmClient::GONE => $device->delete(),
                     FcmClient::SENT => $device->forceFill(['last_used_at' => now()])->saveQuietly(),
                     default => null,
                 };
+                if ($this->kind() === 'read') {
+                    return;
+                }
                 PushStats::hit('app', match ($result) {
                     FcmClient::SENT => 'sent',
                     FcmClient::GONE => 'gone',
@@ -98,13 +115,17 @@ class SendPushNotification implements ShouldQueue
     /** Те саме сповіщення в браузери, де людина ввімкнула сповіщення сайту. */
     private function toBrowsers(WebPush $web, string $title, string $body): void
     {
+        // Програма для ПК уже показує нові повідомлення — браузер на комп’ютері не повторює.
+        $pc = ($this->data['type'] ?? null) === 'message' && Cache::has(PushNotifier::pcKey($this->userId));
         WebPushSubscription::query()->where('user_id', $this->userId)->latest('id')->limit(10)->get()
+            ->reject(fn (WebPushSubscription $s) => $pc && $s->user_agent !== null && preg_match('/Android|iPhone|iPad|Mobile/i', $s->user_agent) !== 1)
             ->each(function (WebPushSubscription $subscription) use ($web, $title, $body) {
                 $result = $web->send($subscription, [
                     'title' => $title,
                     'body' => $body,
                     'url' => $this->data['url'] ?? '/notifications',
                     'tag' => $this->tag,
+                    'type' => $this->data['type'] ?? null,
                 ], $this->tag);
                 match ($result) {
                     WebPush::GONE => $subscription->delete(),
@@ -117,6 +138,20 @@ class SendPushNotification implements ShouldQueue
                     default => 'failed',
                 }, $this->kind());
             });
+    }
+
+    /** Людина вже прочитала це на сайті чи в програмі, поки сповіщення чекало. */
+    private function alreadyRead(): bool
+    {
+        $id = $this->data['id'] ?? null;
+
+        return match ($this->data['type'] ?? null) {
+            'notification' => is_string($id) && DatabaseNotification::query()->whereKey($id)->whereNotNull('read_at')->exists(),
+            'message' => ConversationParticipant::query()
+                ->where('conversation_id', (int) ($this->data['conversation_id'] ?? 0))->where('user_id', $this->userId)
+                ->where('last_read_message_id', '>=', (int) ($this->data['message_id'] ?? 0))->exists(),
+            default => false,
+        };
     }
 
     private function kind(): string

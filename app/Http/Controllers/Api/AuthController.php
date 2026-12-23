@@ -98,7 +98,7 @@ class AuthController extends ApiController
                 app(AccountSecurity::class)->logLogin($user, 'app', false, $request);
             }
             throw ValidationException::withMessages([
-                'email' => 'Невірна пошта або пароль.',
+                'email' => 'Неправильна пошта або пароль.',
             ]);
         }
 
@@ -219,7 +219,7 @@ class AuthController extends ApiController
             : $this->verifyCode($user, (string) ($data['code'] ?? ''));
 
         if (! $valid) {
-            throw ValidationException::withMessages(['code' => 'Невірний код.']);
+            throw ValidationException::withMessages(['code' => 'Неправильний код.']);
         }
 
         $this->tokens->forgetTicket($data['ticket']);

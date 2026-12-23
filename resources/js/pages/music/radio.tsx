@@ -95,7 +95,7 @@ export default function MusicRadio({ data }: { data: Data }) {
                     className="group block w-full text-left sm:max-w-md"
                 >
                     <p className="am-caption text-[var(--am-label2)]">
-                        {tr('Твоя станція')}
+                        {tr('Ваша станція')}
                     </p>
                     <p className="am-title2 font-normal">{mine.title}</p>
                     <p className="am-subhead mb-2 text-[var(--am-label2)]">
@@ -180,9 +180,9 @@ export default function MusicRadio({ data }: { data: Data }) {
             {(data.group_stations ?? []).length > 0 && (
                 <>
                     <SectionHeader
-                        title={tr('Станції твоїх груп')}
+                        title={tr('Станції ваших груп')}
                         subtitle={tr(
-                            'Що слухають у твоїх сім’ях, кланах і спільнотах',
+                            'Що слухають у ваших сім’ях, кланах і спільнотах',
                         )}
                     />
                     <Shelf>

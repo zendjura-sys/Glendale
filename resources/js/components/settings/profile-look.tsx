@@ -37,7 +37,7 @@ export type SeenProps = {
     languageOptions: { code: string; native: string }[];
 };
 
-/** «Як тебе бачать»: мови, «шукаю групу», «хто заходив». */
+/** «Як вас бачать»: мови, «шукаю групу», «хто заходив». */
 export function HowSeen(props: SeenProps) {
     const groupOn = usePlugin('looking_for_group');
     const visitorsOn = usePlugin('profile_visitors');
@@ -58,7 +58,7 @@ export function HowSeen(props: SeenProps) {
             {(groupOn || visitorsOn || languagesOn) && (
                 <SettingsCard
                     list
-                    title={tr('Як тебе бачать')}
+                    title={tr('Як вас бачать')}
                     description={tr(
                         'Мови спілкування і прапорець для тих, хто шукає групу.',
                     )}

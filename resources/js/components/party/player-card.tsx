@@ -95,7 +95,7 @@ export function PlayerCard({
                             {a.mobile && !isSelf ? (
                                 <span className="inline-flex shrink-0 items-center gap-1 text-xs text-indigo-300">
                                     <UserPlus className="size-3.5" />
-                                    {tr('Додай мене')}
+                                    {tr('Додайте мене')}
                                 </span>
                             ) : (
                                 <Copy className="size-3.5 shrink-0 text-white/40" />

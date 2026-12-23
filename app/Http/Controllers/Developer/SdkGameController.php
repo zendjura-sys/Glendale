@@ -137,7 +137,7 @@ class SdkGameController extends Controller
 
         $friend->notify(new AppNotice(
             $app->name,
-            ($user->name ?: $user->username).' кличе тебе в «'.$app->name.'»',
+            ($user->name ?: $user->username).' кличе вас у «'.$app->name.'»',
             $data['message'] ?? 'Лобі '.$data['lobby'],
             $url,
             'app_invite',

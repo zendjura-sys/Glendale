@@ -78,7 +78,7 @@ export function sectionTitle(key: string): string {
         case 'messages':
             return tr('Повідомлення');
         case 'progress':
-            return tr('Твій день');
+            return tr('Ваш день');
         default:
             return tr('Завтра');
     }
@@ -108,7 +108,7 @@ function dayRowText(row: DayRow, tz: string): [string, string | null] {
             ];
         case 'responses':
             return [
-                `${n} ${plural(n, ['відгук на твоє', 'відгуки на твоє', 'відгуків на твоє'])}`,
+                `${n} ${plural(n, ['відгук на ваше', 'відгуки на ваше', 'відгуків на ваше'])}`,
                 null,
             ];
         case 'group_members':

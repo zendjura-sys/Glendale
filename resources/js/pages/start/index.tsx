@@ -46,7 +46,7 @@ export default function Start({
             <div className="mx-auto max-w-3xl space-y-8">
                 <div>
                     <h1 className="font-display text-3xl font-semibold text-white">
-                        {tr('Обери, у що граєш')}
+                        {tr('Оберіть, у що граєте')}
                     </h1>
                     <p className="mt-2 text-sm text-white/55">
                         {games.length > 0 && servers.length > 0

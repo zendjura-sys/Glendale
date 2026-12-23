@@ -214,7 +214,7 @@ class SocialApiController extends ApiController
         ]);
 
         if (! Hash::check($data['current_password'], $user->password)) {
-            return response()->json(['message' => 'Поточний пароль невірний.', 'errors' => ['current_password' => ['Поточний пароль невірний.']]], 422);
+            return response()->json(['message' => 'Поточний пароль неправильний.', 'errors' => ['current_password' => ['Поточний пароль неправильний.']]], 422);
         }
 
         $user->forceFill(['password' => $data['password']])->save();

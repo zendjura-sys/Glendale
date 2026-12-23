@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-/** «Поки тебе не було»: згадки, домовленості, посилання й популярне в непрочитаному групи. */
+/** «Поки вас не було»: згадки, домовленості, посилання й популярне в непрочитаному групи. */
 class ChatCatchUpTest extends TestCase
 {
     use RefreshDatabase;

@@ -7,7 +7,7 @@ import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// «Поки тебе не було» — зведення непрочитаного в групі (дані з бесіди / catch_up).
+/// «Поки вас не було» — зведення непрочитаного в групі (дані з бесіди / catch_up).
 class CatchUpCard extends StatelessWidget {
   const CatchUpCard({required this.data, required this.onJump, required this.onClose, super.key});
   final Map<String, dynamic> data;
@@ -15,7 +15,7 @@ class CatchUpCard extends StatelessWidget {
   final VoidCallback onClose;
 
   String _sectionTitle(String key) => switch (key) {
-        'mentions' => tr('Тебе згадали'),
+        'mentions' => tr('Вас згадали'),
         'plans' => tr('Домовленості'),
         'popular' => tr('Найбільше реакцій'),
         'links' => tr('Посилання'),
@@ -50,7 +50,7 @@ class CatchUpCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tr('Поки тебе не було'), style: body(14, weight: FontWeight.w700)),
+                      Text(tr('Поки вас не було'), style: body(14, weight: FontWeight.w700)),
                       Text(
                         '$count ${plural(count, tr('повідомлення'), tr('повідомлення'), tr('повідомлень'))} ${tr('від')} $people ${plural(people, tr('людини'), tr('людей'), tr('людей'))}',
                         style: body(11.5, color: muted),

@@ -5,9 +5,11 @@ namespace App\Http\Middleware;
 use App\Models\ApiToken;
 use App\Services\Analytics\ActivityMetrics;
 use App\Services\Engagement\Streaks;
+use App\Services\Push\PushNotifier;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 class AuthenticateApiToken
@@ -43,6 +45,10 @@ class AuthenticateApiToken
 
         if ($record->last_used_at === null || $record->last_used_at->lt(now()->subMinutes(5))) {
             $record->forceFill(['last_used_at' => now()])->saveQuietly();
+        }
+
+        if ($request->header('X-GameCon-Device') === 'pc') {
+            Cache::put(PushNotifier::pcKey($user->id), true, now()->addSeconds(90));
         }
 
         // Активність у застосунку — платформа «app» (для DAU і утримання).

@@ -230,15 +230,31 @@ self.addEventListener('push', (event) => {
         data = { body: event.data ? event.data.text() : '' };
     }
     const title = data.title || 'GameCon';
+    // Сайт уже перед очима: про нове повідомлення каже сама сторінка. Safari вимагає показувати кожен push.
+    const safari = /^((?!chrome|android|firefox).)*safari/i.test(
+        self.navigator.userAgent,
+    );
+    const seen =
+        data.type === 'message' && !safari
+            ? self.clients
+                  .matchAll({ type: 'window', includeUncontrolled: true })
+                  .then((tabs) =>
+                      tabs.some((tab) => tab.visibilityState === 'visible'),
+                  )
+            : Promise.resolve(false);
     event.waitUntil(
-        self.registration.showNotification(title, {
-            body: data.body || '',
-            icon: '/favicon-192.png',
-            badge: '/favicon-192.png',
-            tag: data.tag || undefined,
-            renotify: Boolean(data.tag),
-            data: { url: data.url || '/notifications' },
-        }),
+        seen.then((visible) =>
+            visible
+                ? undefined
+                : self.registration.showNotification(title, {
+                      body: data.body || '',
+                      icon: '/favicon-192.png',
+                      badge: '/favicon-192.png',
+                      tag: data.tag || undefined,
+                      renotify: Boolean(data.tag),
+                      data: { url: data.url || '/notifications' },
+                  }),
+        ),
     );
 });
 

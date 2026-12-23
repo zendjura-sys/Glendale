@@ -331,7 +331,7 @@ async function captureGameShot(): Promise<void> {
     windows.broadcast('sync', { topic: 'photos', payload: { albumId } });
 }
 
-type Conversation = { id: number; title: string; unread: number; last_message?: { body?: string | null; preview?: string | null } | null };
+type Conversation = { id: number; title: string; unread: number; is_muted?: boolean; last_message?: { body?: string | null; preview?: string | null } | null };
 
 /** Червона крапка для значка на панелі завдань (Windows), як у Discord. */
 function unreadDot(): Electron.NativeImage {
@@ -358,7 +358,7 @@ function watchUnread(): void {
         app.setBadgeCount(total);
         windows.main?.setOverlayIcon(total ? dot : null, total ? `Непрочитаних: ${total}` : '');
         const focused = BrowserWindow.getFocusedWindow() !== null;
-        const fresh = list.filter((c) => c.unread > (last.get(c.id) ?? 0));
+        const fresh = list.filter((c) => !c.is_muted && c.unread > (last.get(c.id) ?? 0));
         last = new Map(list.map((c) => [c.id, c.unread]));
         if (first || fresh.length === 0 || focused) {
             first = false;

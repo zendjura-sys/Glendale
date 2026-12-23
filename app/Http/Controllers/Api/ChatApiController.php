@@ -44,7 +44,7 @@ class ChatApiController extends ApiController
             'conversation' => [
                 ...$this->presenter->details($conversation, $user, $me, $this->messenger),
                 ...$calls->forViewer($conversation, $user),
-                // «Поки тебе не було» — до позначки прочитаного (як на сайті).
+                // «Поки вас не було» — до позначки прочитаного (як на сайті).
                 'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
             ],
             'history' => $this->presenter->history($conversation, null, $user),

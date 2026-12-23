@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\Mail\AccountMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,9 +23,9 @@ final class AppPasswordCode extends Notification implements ShouldBeEncrypted, S
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Відновлення пароля GameCon')
-            ->line('Введіть у застосунку код '.$this->code.'. Він діє 10 хвилин.')
-            ->line('Нікому не повідомляйте код. Якщо ви не надсилали запит, проігноруйте лист.');
+        return AccountMail::message(
+            'Відновлення пароля GameCon', 'Введіть у застосунку код '.$this->code.'. Він діє 10 хвилин.', null, null,
+            'Нікому не повідомляйте код. Якщо ви не надсилали запит, нічого робити не потрібно.',
+        );
     }
 }

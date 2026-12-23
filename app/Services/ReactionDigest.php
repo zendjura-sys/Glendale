@@ -7,6 +7,7 @@ use App\Notifications\PhotoInteraction;
 use App\Notifications\PostInteraction;
 use App\Services\Push\PushNotifier;
 use App\Support\NotifyPrefs;
+use App\Support\Plural;
 use Illuminate\Notifications\DatabaseNotification;
 
 /**
@@ -76,32 +77,12 @@ class ReactionDigest
         return true;
     }
 
-    private function text(string $kind, int $count): string
+    private function text(string $kind, int $n): string
     {
-        if ($kind === PostInteraction::COMMENT) {
-            return "{$count} ".$this->plural($count, 'людина прокоментувала', 'людини прокоментували', 'людей прокоментували').' ваш запис';
-        }
-        $mod10 = $count % 10;
-        $mod100 = $count % 100;
-        $people = match (true) {
-            $mod10 === 1 && $mod100 !== 11 => 'людина поставила',
-            $mod10 >= 2 && $mod10 <= 4 && ($mod100 < 12 || $mod100 > 14) => 'людини поставили',
-            default => 'людей поставили',
-        };
-        $target = $kind === PhotoInteraction::LIKE ? 'реакцію на фото' : 'реакцію';
-
-        return "{$count} {$people} {$target}";
-    }
-
-    private function plural(int $n, string $one, string $few, string $many): string
-    {
-        $mod10 = $n % 10;
-        $mod100 = $n % 100;
-
-        return match (true) {
-            $mod10 === 1 && $mod100 !== 11 => $one,
-            $mod10 >= 2 && $mod10 <= 4 && ($mod100 < 12 || $mod100 > 14) => $few,
-            default => $many,
+        return match ($kind) {
+            PostInteraction::COMMENT => Plural::of($n, "{$n} людина прокоментувала ваш запис", "{$n} людини прокоментували ваш запис", "{$n} людей прокоментували ваш запис"),
+            PhotoInteraction::LIKE => Plural::of($n, "{$n} людина поставила реакцію на фото", "{$n} людини поставили реакцію на фото", "{$n} людей поставили реакцію на фото"),
+            default => Plural::of($n, "{$n} людина поставила реакцію", "{$n} людини поставили реакцію", "{$n} людей поставили реакцію"),
         };
     }
 }

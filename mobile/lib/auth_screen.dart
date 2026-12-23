@@ -370,7 +370,7 @@ class _AuthScreenState extends State<AuthScreen> {
         ],
       ] else if (ticket == null) ...[
         Text(
-          register ? tr('Реєстрація GC ID') : tr('Твоє лобі чекає'),
+          register ? tr('Реєстрація GC ID') : tr('Ваше лобі чекає'),
           textAlign: TextAlign.center,
           style: display(25, color: ink),
         ),

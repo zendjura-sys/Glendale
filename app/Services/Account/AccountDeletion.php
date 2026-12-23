@@ -77,7 +77,7 @@ class AccountDeletion
             return;
         }
         if ($password === null || ! Hash::check($password, $user->password)) {
-            throw ValidationException::withMessages(['password' => 'Невірний пароль.']);
+            throw ValidationException::withMessages(['password' => 'Неправильний пароль.']);
         }
     }
 

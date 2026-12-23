@@ -716,7 +716,7 @@ function QuestionsInbox({
                     </DialogTitle>
                     <DialogDescription className="mt-1 text-sm text-white/50">
                         {tr(
-                            'Хто питав, не бачить ніхто. Відповідь з’явиться карткою у твоїй стрічці.',
+                            'Хто питав, не бачить ніхто. Відповідь з’явиться карткою у вашій стрічці.',
                         )}
                     </DialogDescription>
                 </div>

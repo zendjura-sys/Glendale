@@ -22,11 +22,11 @@ export function mixTitle(key: MixCard['key']): {
     return {
         favorites: {
             title: tr('Мікс улюбленого'),
-            subtitle: tr('Те, що ти слухаєш найчастіше'),
+            subtitle: tr('Те, що ви слухаєте найчастіше'),
         },
         discovery: {
             title: tr('Мікс відкриттів'),
-            subtitle: tr('Нове для тебе у твоїх жанрах'),
+            subtitle: tr('Нове для вас у ваших жанрах'),
         },
         new: {
             title: tr('Мікс новинок'),
@@ -34,7 +34,7 @@ export function mixTitle(key: MixCard['key']): {
         },
         friends: {
             title: tr('Мікс друзів'),
-            subtitle: tr('Що слухають твої друзі'),
+            subtitle: tr('Що слухають ваші друзі'),
         },
         chill: {
             title: tr('Мікс для відпочинку'),
@@ -70,7 +70,7 @@ export function stationTitle(station: StationCard): {
     if (station.key === 'me') {
         return {
             title: tr('Станція {name}', { name: station.name }),
-            subtitle: tr('На основі того, що ти слухаєш'),
+            subtitle: tr('На основі того, що ви слухаєте'),
         };
     }
     if (station.key === 'friends') {

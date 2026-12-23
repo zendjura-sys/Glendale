@@ -73,7 +73,7 @@ export default function MusicReplay({ replay }: { replay: Replay }) {
                 }}
             >
                 <p className="am-footnote font-semibold text-white/80">
-                    {tr('Твій рік у музиці')}
+                    {tr('Ваш рік у музиці')}
                 </p>
                 <p className="mt-1 text-[40px] leading-none font-bold tabular-nums">
                     {replay.minutes.toLocaleString('uk-UA')}
@@ -102,7 +102,7 @@ export default function MusicReplay({ replay }: { replay: Replay }) {
                 </>
             ) : (
                 <p className="am-subhead px-[var(--am-gutter)] pt-6 text-[var(--am-label2)]">
-                    {tr('Слухай музику в GameCon — і тут з’явиться твій топ.')}
+                    {tr('Слухайте музику в GameCon — і тут з’явиться ваш топ.')}
                 </p>
             )}
 

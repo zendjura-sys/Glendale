@@ -872,6 +872,7 @@ class Messenger
                 $this->broadcast(new ConversationRead($conversation->id, $user->id, $messageId));
             }
             $this->broadcast(new InboxUpdated($user->id, $conversation->id, null));
+            rescue(fn () => app(PushNotifier::class)->read($user->id, 'chat-'.$conversation->id), report: false);
         }
     }
 

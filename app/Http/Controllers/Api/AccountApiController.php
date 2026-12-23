@@ -118,7 +118,7 @@ class AccountApiController extends Controller
         $user = $this->user($request);
         $data = $request->validate(['password' => ['required', 'string']]);
         if (! Hash::check($data['password'], $user->password)) {
-            throw ValidationException::withMessages(['password' => 'Невірний пароль.']);
+            throw ValidationException::withMessages(['password' => 'Неправильний пароль.']);
         }
         $this->security->freeze($user, null);
 

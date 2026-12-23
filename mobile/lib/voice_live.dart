@@ -416,7 +416,7 @@ class VoiceSettingsSheet extends StatelessWidget {
           SwitchListTile(
             value: call.ptt,
             onChanged: (v) => unawaited(call.saveSettings({'ptt': v})),
-            title: Text(tr('Рація (натисни й говори)'), style: body(14)),
+            title: Text(tr('Рація (натисніть і говоріть)'), style: body(14)),
             subtitle: Text(tr('Мікрофон працює, лише поки затиснуто кнопку.'), style: body(12, color: muted)),
           ),
           SwitchListTile(

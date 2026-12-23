@@ -610,7 +610,7 @@ class SpotifyClient
 
         if (! $response->successful() || ! $response->json('access_token')) {
             throw new SpotifyException(
-                $response->json('error') === 'invalid_client' ? 'Невірний Client ID або Client Secret Spotify.' : 'Не вдалося отримати токен Spotify.',
+                $response->json('error') === 'invalid_client' ? 'Неправильний Client ID або Client Secret Spotify.' : 'Не вдалося отримати токен Spotify.',
                 $response->status() ?: 502,
             );
         }

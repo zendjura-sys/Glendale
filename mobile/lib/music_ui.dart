@@ -34,10 +34,10 @@ const gutter = 16.0;
 
 /// Назви й підписи міксів — тут, через tr(): сервер віддає лише ключі.
 (String, String) mixTitle(String? key) => switch (key) {
-      'favorites' => (tr('Мікс улюбленого'), tr('Те, що ти слухаєш найчастіше')),
-      'discovery' => (tr('Мікс відкриттів'), tr('Нове для тебе у твоїх жанрах')),
+      'favorites' => (tr('Мікс улюбленого'), tr('Те, що ви слухаєте найчастіше')),
+      'discovery' => (tr('Мікс відкриттів'), tr('Нове для вас у ваших жанрах')),
       'new' => (tr('Мікс новинок'), tr('Свіжі треки, що можуть сподобатись')),
-      'friends' => (tr('Мікс друзів'), tr('Що слухають твої друзі')),
+      'friends' => (tr('Мікс друзів'), tr('Що слухають ваші друзі')),
       _ => (tr('Мікс для відпочинку'), tr('Спокійна музика без поспіху')),
     };
 
@@ -52,7 +52,7 @@ String _genreLabel(String raw) {
 (String, String) stationTitle(Map<String, dynamic> station) {
   final key = text(station['key']) ?? '';
   final name = text(station['name']) ?? '';
-  if (key == 'me') return (tr('Станція {name}', {'name': name}), tr('На основі того, що ти слухаєш'));
+  if (key == 'me') return (tr('Станція {name}', {'name': name}), tr('На основі того, що ви слухаєте'));
   if (key == 'friends') return (tr('Радіо друзів'), tr('Що друзі слухають зараз і нещодавно'));
   if (key.startsWith('group:')) return (tr('Станція «{name}»', {'name': name}), tr('Що слухають учасники групи'));
   if (key.startsWith('artist:')) return (tr('Станція «{name}»', {'name': name}), tr('Виконавець і схожа музика'));
@@ -110,7 +110,7 @@ String stationLabel(String key) {
   if (key.startsWith('artist:')) return tr('Станція «{name}»', {'name': name});
   if (key.startsWith('genre:')) return stationTitle({'key': key, 'name': name}).$1;
   if (key.startsWith('track:')) return tr('Станція за треком');
-  return tr('Твоя станція');
+  return tr('Ваша станція');
 }
 
 /// Нескінченна станція: перша порція одразу, далі плеєр дописує чергу сам.

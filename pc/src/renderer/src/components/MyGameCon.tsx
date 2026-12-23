@@ -152,7 +152,7 @@ export function MyGameCon() {
                 </div>
             ) : (
                 <>
-                    <p className="text-xs text-white/65">Для чого тобі GameCon? Обери одне чи кілька — потрібне до них додасться саме.</p>
+                    <p className="text-xs text-white/65">Для чого вам GameCon? Оберіть одне чи кілька — потрібне до них додасться саме.</p>
                     <div className="grid grid-cols-2 gap-1.5">
                         {state.goals.map((g) => (
                             <Option

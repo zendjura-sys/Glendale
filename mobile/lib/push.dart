@@ -74,6 +74,7 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
   final type = message.data['type'];
   final alert = '${message.data['kind'] ?? ''}'.startsWith('air_alert');
   final actions = type == 'notification' && message.data['actions'] != null;
+  if (message.notification == null && type == 'read') return clearShade(FlutterLocalNotificationsPlugin(), text(message.data['tag']));
   if (message.notification != null || (!['message', 'call', 'call_ended'].contains(type) && !alert && !actions)) return;
   final local = FlutterLocalNotificationsPlugin();
   await local.initialize(settings: _initSettings, onDidReceiveBackgroundNotificationResponse: notificationActionInBackground);
@@ -89,6 +90,15 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
     await ChatNotifications(local, await SharedPreferences.getInstance()).incoming(message.data);
   } else {
     await CallNotifications(local).incoming(message.data);
+  }
+}
+
+/// Прочитали на сайті чи на ПК — прибираємо зі шторки й тут. [tag] null — усе з дзвіночка (мітки `n-…`).
+Future<void> clearShade(FlutterLocalNotificationsPlugin local, String? tag) async {
+  for (final shown in await local.getActiveNotifications()) {
+    final id = shown.id, mark = shown.tag;
+    if (id == null || mark == null) continue;
+    if (tag != null ? mark == tag : mark.startsWith('n-')) await local.cancel(id: id, tag: mark);
   }
 }
 
@@ -559,6 +569,10 @@ class Push {
     if (chat && url != null && _location == url) return;
 
     final note = message.notification;
+    if (note == null && data['type'] == 'read') {
+      await clearShade(_local, text(data['tag']));
+      return;
+    }
     if (chat && note == null) {
       await _chats.incoming(data);
       return;
@@ -584,7 +598,7 @@ class Push {
     if (alert) unawaited(AlertSound.play(session.prefs));
     final channel = chat ? _messages : (alert ? _alerts : (notifyChannels[text(data['sound'])] ?? _activity));
     // Тривога — один «слот»: відбій замінює тривогу, а не складається в пачку.
-    final tag = chat ? 'chat-${data['conversation_id']}' : (alert ? 'air-alert' : null);
+    final tag = chat ? 'chat-${data['conversation_id']}' : (alert ? 'air-alert' : text(data['tag']));
     final yellow = data['severity'] == 'yellow';
     final clear = data['severity'] == 'clear';
     await _local.show(

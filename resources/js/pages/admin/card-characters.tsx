@@ -51,7 +51,7 @@ type Autopilot = {
     } | null;
 };
 
-/** Автопілот: картки поруч із парсингом + догін рангів і наборів у тихі години в межах бюджету ІІ. */
+/** Автопілот: картки поруч із парсингом + догін рангів і наборів у тихі години в межах бюджету ШІ. */
 function AutopilotPanel({ data }: { data: Autopilot }) {
     const [form, setForm] = useState({
         enabled: data.enabled,
@@ -88,7 +88,7 @@ function AutopilotPanel({ data }: { data: Autopilot }) {
                         : tr('Зараз людно — чекає')}
                 </Pill>
                 <span className="text-xs text-white/50">
-                    {tr('Онлайн: {o} · ІІ сьогодні: {u}, ще можна: {l}', {
+                    {tr('Онлайн: {o} · ШІ сьогодні: {u}, ще можна: {l}', {
                         o: data.online,
                         u: data.ai_used,
                         l: data.ai_left,
@@ -97,17 +97,17 @@ function AutopilotPanel({ data }: { data: Autopilot }) {
             </div>
             <p className="text-xs text-white/50">
                 {tr(
-                    'Нові тайтли й ігри отримують картки персонажів одразу після парсингу. Автопілот у тихі години догонить решту: персонажів ігор, ранги й набори від ІІ — не більше денного бюджету, щоб не вийти за безкоштовний ліміт.',
+                    'Нові тайтли й ігри отримують картки персонажів одразу після парсингу. Автопілот у тихі години догонить решту: персонажів ігор, ранги й набори від ШІ — не більше денного бюджету, щоб не вийти за безкоштовний ліміт.',
                 )}
             </p>
             <div className="grid gap-3 sm:grid-cols-5">
                 {num('quiet_from', tr('Тихо з (год)'), 23)}
                 {num('quiet_to', tr('Тихо до (год)'), 23)}
                 {num('online_below', tr('Або онлайн менше'), 100000)}
-                {num('ai_daily', tr('ІІ-запитів на картки за добу'), 10000)}
+                {num('ai_daily', tr('ШІ-запитів на картки за добу'), 10000)}
                 {num(
                     'ai_site_cap',
-                    tr('Не перевищувати ліміт ІІ сайту'),
+                    tr('Не перевищувати ліміт ШІ сайту'),
                     100000,
                 )}
             </div>
@@ -201,7 +201,7 @@ export default function AdminCardCharacters({
                             }
                         >
                             <Sparkles className="size-4" />
-                            {tr('Ранги від ІІ')}
+                            {tr('Ранги від ШІ')}
                         </Button>
                         <Button
                             variant="secondary"
@@ -214,7 +214,7 @@ export default function AdminCardCharacters({
                             }
                         >
                             <Sparkles className="size-4" />
-                            {tr('Набори від ІІ')}
+                            {tr('Набори від ШІ')}
                         </Button>
                         <Button
                             variant="secondary"
@@ -336,7 +336,7 @@ export default function AdminCardCharacters({
                                         className="truncate text-[11px] text-white/40"
                                         title={c.ai_reason ?? undefined}
                                     >
-                                        {tr('ІІ')}: {c.ai_rank}
+                                        {tr('ШІ')}: {c.ai_rank}
                                         {c.ai_reason && ` · ${c.ai_reason}`}
                                     </div>
                                 )}
@@ -356,7 +356,7 @@ export default function AdminCardCharacters({
                             >
                                 <option value="">
                                     {c.ai_rank
-                                        ? tr('ІІ: {r}', { r: c.ai_rank })
+                                        ? tr('ШІ: {r}', { r: c.ai_rank })
                                         : tr('Авто')}
                                 </option>
                                 {RANKS.map((r) => (

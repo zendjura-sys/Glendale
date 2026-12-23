@@ -269,7 +269,7 @@ class AccountController extends Controller
         $user = $this->user($request);
         $request->validate(['password' => ['required', 'string']]);
         if (! Hash::check((string) $request->input('password'), $user->password)) {
-            throw ValidationException::withMessages(['password' => 'Невірний пароль.']);
+            throw ValidationException::withMessages(['password' => 'Неправильний пароль.']);
         }
         $this->security->freeze($user, null);
         Auth::guard('web')->logout();

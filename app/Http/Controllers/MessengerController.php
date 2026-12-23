@@ -57,7 +57,7 @@ class MessengerController extends Controller
             'active' => [
                 ...$this->presenter->details($conversation, $user, $me, $this->messenger),
                 ...$calls->forViewer($conversation, $user),
-                // «Поки тебе не було» — до того, як бесіду позначено прочитаною.
+                // «Поки вас не було» — до того, як бесіду позначено прочитаною.
                 'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
             ],
             'history' => $this->presenter->history($conversation, viewer: $user),

@@ -509,7 +509,7 @@ export default function Feed({
                         className="flex h-full flex-col justify-between gap-3 p-4"
                     >
                         <span className="font-display text-base font-semibold text-white">
-                            {tr('Твоя сторінка')}
+                            {tr('Ваша сторінка')}
                         </span>
                         <span className="space-y-1 text-sm text-white/70">
                             {widgets.profile_social.cards > 0 && (
@@ -761,7 +761,7 @@ export default function Feed({
                 </LiveBlock>
             )}
             {shownIn(selected, 'feed', 'while_away') && (
-                <LiveBlock wide badge={tr('Поки тебе не було')} category="feed">
+                <LiveBlock wide badge={tr('Поки вас не було')} category="feed">
                     <WhileAway data={whileAway} />
                 </LiveBlock>
             )}

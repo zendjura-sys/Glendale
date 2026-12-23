@@ -487,7 +487,7 @@ class IntegrationController extends Controller
             'voice' => [
                 'label' => 'Голосові кімнати (LiveKit)',
                 'group' => 'voice',
-                'description' => 'Голосові канали сімей і спільнот на сайті й у застосунку — як у Discord. Звук іде через ваш сервер LiveKit.',
+                'description' => 'Голосові канали сімей і спільнот на сайті й у застосунку. Звук іде через ваш сервер LiveKit.',
                 'docs' => 'https://docs.livekit.io/home/self-hosting/deployment/',
                 'steps' => [
                     'Встановіть LiveKit на сервер: sudo bash deploy/livekit/setup-livekit.sh — скрипт видасть адресу, API Key і Secret.',

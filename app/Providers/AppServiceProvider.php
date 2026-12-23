@@ -32,6 +32,7 @@ use App\Services\FriendshipService;
 use App\Services\Geo\CountryRestrictions;
 use App\Services\Growth\Experiments;
 use App\Services\Moderation\NsfwCheck;
+use App\Services\Notify\NotifyGroups;
 use App\Services\Notify\SmartNotify;
 use App\Services\Profile\Affiliations;
 use App\Services\Profile\UserRoles;
@@ -43,7 +44,6 @@ use App\Support\I18n\Translations;
 use App\Support\Mail\AccountMail;
 use App\Support\Mail\MailBrand;
 use App\Support\Mail\MailCategory;
-use App\Support\Mail\SocialMailer;
 use App\Support\Modules\ModuleManager;
 use App\Support\NotifyPrefs;
 use App\Support\Plugins\Plugins;
@@ -261,7 +261,7 @@ class AppServiceProvider extends ServiceProvider
             MailBrand::embed($event->message);
         });
 
-        // Кожне сповіщення дзвіночка сайту також іде push-ом у застосунок і листом у «Соцмережі».
+        // Кожне сповіщення дзвіночка йде й push-ом; листом — лише непрочитане, одним зведенням (ActivityMailer).
         Event::listen(NotificationSent::class, function (NotificationSent $event) {
             if ($event->channel !== 'database' || ! $event->response instanceof DatabaseNotification) {
                 return;
@@ -286,14 +286,13 @@ class AppServiceProvider extends ServiceProvider
                     $event->response->forceFill(['data' => array_filter($data, fn ($v) => $v !== null)])->save();
                 }
             }
-            if ($held) {
+            // Схоже зливаємо з попереднім; у тихі години й для зведення — лише рядок у дзвіночку.
+            $loud = ! $user instanceof User || (bool) rescue(fn () => NotifyGroups::merge($user, $event->response), true, report: true);
+            if ($held || ! $loud || ($user instanceof User && $user->inQuietHours() && ! NotifyPrefs::loud($kind))) {
                 return;
             }
             if (! $user instanceof User || NotifyPrefs::enabled($user, 'push')) {
                 rescue(fn () => app(PushNotifier::class)->notification($event->notifiable, $event->response), report: true);
-            }
-            if (! $user instanceof User || NotifyPrefs::enabled($user, 'email')) {
-                rescue(fn () => app(SocialMailer::class)->notification($event->notifiable, $event->response), report: true);
             }
         });
     }

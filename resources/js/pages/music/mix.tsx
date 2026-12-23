@@ -6,7 +6,7 @@ import { tr } from '@/lib/i18n';
 import { playQueue, shuffled } from '@/lib/player';
 import type { LocalTrack, MixCard } from '@/types';
 
-/** Мікс «Створено для тебе» — як плейлист Apple Music: обкладинка-градієнт, «Слухати / Перемішати». */
+/** Мікс «Створено для вас» — як плейлист Apple Music: обкладинка-градієнт, «Слухати / Перемішати». */
 export default function MusicMix({
     mix,
     tracks,

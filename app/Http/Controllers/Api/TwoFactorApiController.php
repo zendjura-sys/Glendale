@@ -47,7 +47,7 @@ class TwoFactorApiController extends Controller
         try {
             $confirm($user, $code);
         } catch (ValidationException) {
-            throw ValidationException::withMessages(['code' => 'Невірний код.']);
+            throw ValidationException::withMessages(['code' => 'Неправильний код.']);
         }
 
         $user->refresh();
@@ -127,7 +127,7 @@ class TwoFactorApiController extends Controller
     {
         $data = $request->validate(['password' => ['required', 'string']]);
         if (! is_string($user->password) || ! Hash::check($data['password'], $user->password)) {
-            throw ValidationException::withMessages(['password' => 'Невірний пароль.']);
+            throw ValidationException::withMessages(['password' => 'Неправильний пароль.']);
         }
     }
 

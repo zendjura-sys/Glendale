@@ -8,17 +8,17 @@ use App\Services\Ai\AiClient;
 use App\Services\Cards\CardCatalog;
 use Illuminate\Console\Command;
 
-/** ІІ ставить ранг персонажам без рангу (пачками по 20). Ранг, заданий персоналом вручну, не чіпає. */
+/** ШІ ставить ранг персонажам без рангу (пачками по 20). Ранг, заданий персоналом вручну, не чіпає. */
 class CardsAiRank extends Command
 {
     protected $signature = 'cards:ai-rank {--batches=5}';
 
-    protected $description = 'Оцінити ранги персонажів колекційних карток за допомогою ІІ';
+    protected $description = 'Оцінити ранги персонажів колекційних карток за допомогою ШІ';
 
     public function handle(AiAssistant $ai): int
     {
         if (! app(AiClient::class)->configured()) {
-            $this->warn('ІІ не підключено в адмінці — ранги рахуються за популярністю.');
+            $this->warn('ШІ не підключено в адмінці — ранги рахуються за популярністю.');
 
             return self::SUCCESS;
         }

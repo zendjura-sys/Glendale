@@ -304,7 +304,7 @@ export type ConversationDetails = {
     calls_enabled?: boolean;
     /** Чому не можна писати (канал «Оголошення» тощо). */
     locked_text?: string | null;
-    /** «Поки тебе не було»: зведена непрочитаного в групі. */
+    /** «Поки вас не було»: зведена непрочитаного в групі. */
     catch_up?: CatchUp | null;
     /** Тайм-аут від адміністраторів: до коли не можна писати. */
     timeout_until?: string | null;

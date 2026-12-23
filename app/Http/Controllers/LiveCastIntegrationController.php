@@ -64,7 +64,7 @@ class LiveCastIntegrationController extends Controller
             if ($raw !== '') {
                 $urls = DonationPresets::sanitize([['provider' => $provider, 'url' => $raw]]);
                 if ($urls === []) {
-                    return response()->json(['message' => 'Невірне посилання для '.$provider], 422);
+                    return response()->json(['message' => 'Неправильне посилання для '.$provider], 422);
                 }
                 $pageUrl = $urls[0]['url'];
             }

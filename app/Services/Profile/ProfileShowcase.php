@@ -43,7 +43,7 @@ class ProfileShowcase
     public function save(User $user, array $blocks, array $privacy): void
     {
         $blocks = array_values(array_unique(array_intersect($blocks, self::BLOCKS)));
-        abort_unless(count($blocks) >= self::MIN && count($blocks) <= self::MAX, 422, 'Обери від 3 до 6 блоків.');
+        abort_unless(count($blocks) >= self::MIN && count($blocks) <= self::MAX, 422, 'Оберіть від 3 до 6 блоків.');
         $privacy = array_filter($privacy, fn ($who, $block) => in_array($block, self::BLOCKS, true) && in_array($who, self::PRIVACY, true), ARRAY_FILTER_USE_BOTH);
         $user->mergePref(['showcase' => $blocks, 'showcase_privacy' => $privacy]);
     }

@@ -40,7 +40,7 @@ class ProfileQuestions
         }
         $today = ProfileQuestion::query()->where('user_id', $owner->id)->where('asker_id', $asker->id)->where('created_at', '>', now()->subDay())->count();
         if ($today >= self::DAILY_PER_ASKER) {
-            throw ValidationException::withMessages(['body' => 'Забагато питань цій людині за добу. Спробуй завтра.']);
+            throw ValidationException::withMessages(['body' => 'Забагато питань цій людині за добу. Спробуйте завтра.']);
         }
         $verdict = $this->moderate($body);
         if ($verdict !== null) {

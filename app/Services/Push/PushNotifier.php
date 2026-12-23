@@ -14,12 +14,14 @@ use App\Models\WebPushSubscription;
 use App\Services\Alerts\AlertWatcher;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Notify\NotifyActions;
+use App\Services\Notify\NotifyGroups;
 use App\Services\Notify\NotifySounds;
 use App\Services\Pc\GameFocus;
 use App\Support\I18n\Locales;
 use App\Support\I18n\Translations;
 use App\Support\LiveCast\StreamerMode;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -40,6 +42,9 @@ class PushNotifier
 
     /** Що пушимо навіть у «Тишу під час тривоги»: безпека акаунта й оголошення адміністрації. */
     public const URGENT = ['new_login', 'broadcast'];
+
+    /** Скільки секунд push чекає, поки людина за комп’ютером. */
+    public const DESK_PAUSE = 45;
 
     /** Вхідні дзвінки: окремий канал із мелодією й показом поверх екрана. */
     public const CHANNEL_CALLS = 'calls';
@@ -97,17 +102,19 @@ class PushNotifier
                 'expires_at' => $alert ? (string) (now()->getTimestamp() + self::ALERT_TTL) : null,
                 'actions' => $actions !== [] ? (string) json_encode($actions, JSON_UNESCAPED_UNICODE) : null,
                 'sound' => $sound,
+                'tag' => $alert ? null : NotifyGroups::tag($data, (string) $notification->id),
             ], fn ($v) => $v !== null),
             $alert ? self::CHANNEL_ALERTS : ($sound !== null ? NotifySounds::CHANNELS[$sound] : self::CHANNEL_ACTIVITY),
             // Тривога регіону — один «слот»: новий пуш замінює попередній, а не складається в пачку.
-            $alert ? 'air-alert' : null,
+            // Решта — за змістом (NotifyGroups::tag): те саме вдруге замінює попереднє.
+            $alert ? 'air-alert' : NotifyGroups::tag($data, (string) $notification->id),
             // Тривога в застосунок — data-повідомленням: застосунок сам малює сповіщення з кнопкою «Я в укритті».
             // Тривога й сповіщення з кнопками дій — data-повідомленням: застосунок малює їх сам.
             dataOnly: $alert || $actions !== [],
             ttl: $alert ? self::ALERT_TTL : null,
         );
         // Тривогу — одразу, повз загальну чергу: черга може стояти за важкими задачами хвилинами.
-        $alert ? dispatch_sync($job) : dispatch($job);
+        $alert ? dispatch_sync($job) : dispatch($job)->delay($this->pause($notifiable->id));
     }
 
     /**
@@ -212,7 +219,7 @@ class PushNotifier
                 self::CHANNEL_MESSAGES,
                 'chat-'.$conversation->id,
                 dataOnly: true,
-            );
+            )->delay($this->pause((int) $userId));
         }
     }
 
@@ -239,6 +246,43 @@ class PushNotifier
             'app-login-'.$request->id,
             appOnly: true,
         );
+    }
+
+    /** Людина щойно діяла на сайті за комп’ютером (ставить TrackUserActivity). */
+    public static function deskKey(int $userId): string
+    {
+        return 'desk.active.'.$userId;
+    }
+
+    /** Програма для ПК працює й сама показує нові повідомлення (ставить AuthenticateApiToken). */
+    public static function pcKey(int $userId): string
+    {
+        return 'pc.running.'.$userId;
+    }
+
+    /**
+     * Поки людина за комп’ютером, телефон чекає: прочитане за цей час push не отримає (див. SendPushNotification).
+     */
+    private function pause(int $userId): ?int
+    {
+        return Cache::has(self::deskKey($userId)) ? self::DESK_PAUSE : null;
+    }
+
+    /**
+     * Прочитано на іншому пристрої — прибрати зі шторки телефону. [$tag] null — усі рядки дзвіночка.
+     */
+    public function read(int $userId, ?string $tag = null): void
+    {
+        if (! $this->fcm->configured() || ! Cache::pull(self::shownKey($userId, $tag))) {
+            return;
+        }
+        SendPushNotification::dispatch($userId, '', '', array_filter(['type' => 'read', 'tag' => $tag]), self::CHANNEL_ACTIVITY, dataOnly: true, appOnly: true);
+    }
+
+    /** Чи є що прибирати: щось показали на телефоні й відтоді не читали. */
+    public static function shownKey(int $userId, ?string $tag): string
+    {
+        return 'push.shown.'.$userId.'.'.($tag !== null && str_starts_with($tag, 'chat-') ? $tag : 'bell');
     }
 
     private function reachable(int $userId): bool

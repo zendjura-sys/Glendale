@@ -96,7 +96,7 @@ String daySectionTitle(String key) => switch (key) {
       'friends' => tr('Друзі'),
       'groups' => tr('Сім’я і клан'),
       'messages' => tr('Повідомлення'),
-      'progress' => tr('Твій день'),
+      'progress' => tr('Ваш день'),
       _ => tr('Завтра'),
     };
 
@@ -110,7 +110,7 @@ String daySectionTitle(String key) => switch (key) {
   return switch (text(row['kind'])) {
     'new_friends' => ('$n ${plural(n, 'новий друг', 'нові друзі', 'нових друзів')}', names),
     'friend_posts' => ('$n ${plural(n, 'запис друзів', 'записи друзів', 'записів друзів')}', null),
-    'responses' => ('$n ${plural(n, 'відгук на твоє', 'відгуки на твоє', 'відгуків на твоє')}', null),
+    'responses' => ('$n ${plural(n, 'відгук на ваше', 'відгуки на ваше', 'відгуків на ваше')}', null),
     'group_members' => ('$n ${plural(n, 'новий учасник', 'нові учасники', 'нових учасників')}', text(row['name'])),
     'family_reports' => ('$n ${plural(n, 'звіт за день', 'звіти за день', 'звітів за день')}', text(row['name'])),
     'messages' => ('$n ${plural(n, 'повідомлення за день', 'повідомлення за день', 'повідомлень за день')}', null),

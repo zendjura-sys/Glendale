@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Notify\NotifyActions;
 use App\Services\Notify\NotifySounds;
 use App\Services\Notify\SmartNotify;
+use App\Services\Push\PushNotifier;
 use App\Support\NetworkModes;
 use App\Support\NotifyPrefs;
 use Illuminate\Http\JsonResponse;
@@ -126,6 +127,7 @@ class NotificationController extends Controller
     public function markAllRead(Request $request): JsonResponse
     {
         $request->user()->unreadNotifications()->update(['read_at' => now()]);
+        app(PushNotifier::class)->read($request->user()->id);
 
         return response()->json(['unread' => 0]);
     }

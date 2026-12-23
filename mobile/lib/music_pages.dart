@@ -473,7 +473,7 @@ class ReplayScreen extends StatelessWidget {
       final tracks = maps(replay['tracks']);
       final artists = maps(replay['artists']);
       return MusicList(onRefresh: reload, children: [
-        LargeTitle(tr('Replay {year}', {'year': current}), back: true, subtitle: tr('Твої найчастіші пісні року')),
+        LargeTitle(tr('Replay {year}', {'year': current}), back: true, subtitle: tr('Ваші найчастіші пісні року')),
         if (years.length > 1)
           Padding(
             padding: const EdgeInsets.fromLTRB(gutter, 10, gutter, 0),

@@ -149,7 +149,7 @@ export default function ClansIndex({
                     <h2 className="mb-2 text-sm font-semibold text-white/70">
                         {tr('Мої')}
                     </h2>
-                    <div className="gc-compact-grid-2 lg:!grid-cols-3">
+                    <div className="gc-compact-grid-2 max-[479px]:!grid-cols-1 lg:!grid-cols-3">
                         {mine.map((c) => (
                             <ClanRow key={c.id} clan={c} />
                         ))}
@@ -206,7 +206,7 @@ export default function ClansIndex({
                     text={tr('Створіть свій — оберіть гру й потрібні розділи.')}
                 />
             ) : (
-                <div className="gc-compact-grid-2 lg:!grid-cols-3">
+                <div className="gc-compact-grid-2 max-[479px]:!grid-cols-1 lg:!grid-cols-3">
                     {clans.data.map((c) => (
                         <ClanRow key={c.id} clan={c} />
                     ))}

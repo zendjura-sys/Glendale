@@ -10,14 +10,14 @@ const SECTIONS: Record<
     CatchUp['sections'][number]['key'],
     { title: string; icon: LucideIcon }
 > = {
-    mentions: { title: tr('Тебе згадали'), icon: AtSign },
+    mentions: { title: tr('Вас згадали'), icon: AtSign },
     plans: { title: tr('Домовленості'), icon: CalendarClock },
     popular: { title: tr('Найбільше реакцій'), icon: Flame },
     links: { title: tr('Посилання'), icon: Link2 },
 };
 
 /**
- * «Поки тебе не було»: зведена непрочитаного в групі поверх стрічки повідомлень.
+ * «Поки вас не було»: зведена непрочитаного в групі поверх стрічки повідомлень.
  * Пункт веде до повідомлення; закривається хрестиком.
  */
 export function CatchUpCard({
@@ -45,7 +45,7 @@ export function CatchUpCard({
                     <div className="flex items-start gap-2">
                         <div className="min-w-0 flex-1">
                             <p className="font-display text-sm font-semibold text-white">
-                                {tr('Поки тебе не було')}
+                                {tr('Поки вас не було')}
                             </p>
                             <p className="text-xs text-white/50">
                                 {data.count}{' '}

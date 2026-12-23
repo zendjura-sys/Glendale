@@ -83,6 +83,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $is_private
  * @property string $message_privacy
  * @property Carbon|null $last_seen_at
+ * @property Carbon|null $activity_mailed_at
  * @property Carbon|null $banned_at
  * @property string|null $ban_reason
  * @property string|null $two_factor_secret
@@ -218,6 +219,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'two_factor_confirmed_at' => 'datetime',
             'birthday' => 'date',
             'last_seen_at' => 'datetime',
+            'activity_mailed_at' => 'datetime',
             'playing_until' => 'datetime',
             'playing_since' => 'datetime',
             'status_until' => 'datetime',
@@ -716,7 +718,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         }
         $from = (string) $this->pref('quiet_from', '23:00');
         $to = (string) $this->pref('quiet_to', '08:00');
-        $now = now()->format('H:i');
+        // Години людина вказує за київським часом, сервер живе за UTC.
+        $now = now('Europe/Kyiv')->format('H:i');
         if ($from === $to) {
             return true;
         }

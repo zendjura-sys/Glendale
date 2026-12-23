@@ -5,9 +5,11 @@ namespace App\Http\Middleware;
 use App\Services\Analytics\ActivityMetrics;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Engagement\Streaks;
+use App\Services\Push\PushNotifier;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 class TrackUserActivity
@@ -38,6 +40,10 @@ class TrackUserActivity
         if ($user) {
             $security->touch($request, $user);
             app(ActivityMetrics::class)->touch($user, 'web', $request);
+            // Людина за комп’ютером: push на телефон трохи зачекає — раптом прочитає тут.
+            if (($request->header('X-Inertia') !== null || ! $request->isMethod('GET')) && preg_match('/Android|iPhone|iPad|Mobile/i', (string) $request->userAgent()) !== 1) {
+                Cache::put(PushNotifier::deskKey($user->id), true, now()->addMinutes(2));
+            }
         }
 
         if ($user && (! $user->last_seen_at || $user->last_seen_at->lt(now()->subMinute()))) {
