@@ -107,7 +107,7 @@ Do:
 - Do рух через motion для React з useReducedMotion: 160–240 мс, ease-out cubic-bezier(.2,.8,.2,1); пружина — лише для дока.
 - Do один авторський момент руху: живі кнопки «виростають» з дока, коли з’являється обставина.
 - Do значки — лише Lucide; знак розділу стоїть у кружку кольору лінії (`gc-bullet`).
-- Do довгу форму ділити на кроки (`gc/steps.tsx`), заклик до дії збирати з `gc/cta-banner.tsx`.
+- Do довгу форму ділити на кроки, а на сторінці лишати один головний заклик до дії.
 - Do на головній показувати справжні кадри сайту для обох тем (`public/images/home`).
 Full: .impeccable/design-full.md (read a section when you need its detail)
 
