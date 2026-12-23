@@ -100,13 +100,22 @@ export function SiteTour() {
     useEffect(() => {
         if (!onLobby || (!pending && !asked)) return;
         // Даємо лобі домалюватися (блоки, док), потім збираємо кроки з видимими елементами.
-        const timer = window.setTimeout(() => {
+        let timer = 0;
+        const start = () => {
+            // Людина вже відкрила вікно (сповіщення, меню) — тур почекає, щоб не забрати фокус.
+            if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+                timer = window.setTimeout(start, 900);
+
+                return;
+            }
             steps.current = STEPS.filter((step) => targetOf(step) !== null);
             if (steps.current.length > 0) {
                 setIndex(0);
                 setActive(true);
             }
-        }, 900);
+        };
+        timer = window.setTimeout(start, 900);
+
         return () => window.clearTimeout(timer);
     }, [onLobby, pending, asked]);
 
@@ -181,7 +190,13 @@ export function SiteTour() {
                 style={{ ...place, left, width }}
                 onKeyDown={(e) => {
                     if (e.key === 'Escape') finish();
-                    if (e.key === 'ArrowRight' || e.key === 'Enter') next();
+                    // Enter на кнопці натискає її сам — інакше крок пропускався б.
+                    const onButton = e.target instanceof HTMLButtonElement;
+                    if (
+                        e.key === 'ArrowRight' ||
+                        (e.key === 'Enter' && !onButton)
+                    )
+                        next();
                     if (e.key === 'ArrowLeft' && index > 0)
                         setIndex((i) => i - 1);
                 }}
