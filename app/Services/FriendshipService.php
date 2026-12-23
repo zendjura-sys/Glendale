@@ -95,6 +95,9 @@ class FriendshipService
                 return self::OUTGOING;
             }
 
+            // Підлітку незнайомий дорослий пише заявку лише за спільного друга (зустрічну — приймаємо вище).
+            abort_unless(TeenMode::allowsRequest($from, $to), 403, 'Ця людина приймає заявки лише від друзів друзів.');
+
             Friendship::query()->create([
                 'requester_id' => $from->id,
                 'addressee_id' => $to->id,

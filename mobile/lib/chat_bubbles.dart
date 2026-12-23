@@ -312,6 +312,34 @@ class _ChatPollCardState extends State<_ChatPollCard> {
 
 /// Повідомлення: текст, відповідь, фото, файли, голосове, відеокружок, стікер, контакт, системне.
 /// Повідомлення, схоже на шахрайство: розмите з поясненням, відкривається на вимогу.
+/// Фото від незнайомця видно лише після згоди.
+class _StrangerPhotoGate extends StatefulWidget {
+  const _StrangerPhotoGate({required this.veiled, required this.child});
+  final bool veiled;
+  final Widget child;
+
+  @override
+  State<_StrangerPhotoGate> createState() => _StrangerPhotoGateState();
+}
+
+class _StrangerPhotoGateState extends State<_StrangerPhotoGate> {
+  bool shown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.veiled || shown) return widget.child;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(LucideIcons.imageOff, size: 22, color: muted),
+        const SizedBox(height: 6),
+        Text(tr('Фото від людини, яка вам не друг'), textAlign: TextAlign.center, style: body(13)),
+        TextButton(onPressed: () => setState(() => shown = true), child: Text(tr('Показати'))),
+      ]),
+    );
+  }
+}
+
 class _ScamGate extends StatefulWidget {
   const _ScamGate({required this.warning, required this.child});
   final String warning;
@@ -357,7 +385,10 @@ class _Bubble extends StatelessWidget {
     this.onToggle,
     this.onAdd,
     this.onBotResult,
+    this.veilPhotos = false,
   });
+  /// Підлітку: фото від незнайомого дорослого — спершу закрите.
+  final bool veilPhotos;
   final Map<String, dynamic> message;
   final bool own;
   final bool group;
@@ -466,7 +497,7 @@ class _Bubble extends StatelessWidget {
             ),
           )
         else if (photos.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(bottom: 4), child: SizedBox(width: 240, child: MediaGrid(items: photos))),
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: SizedBox(width: 240, child: _StrangerPhotoGate(veiled: veilPhotos && !own, child: MediaGrid(items: photos)))),
         if (type != 'poll') for (final a in once) ViewOnceChip(attachment: a, own: own),
         for (final doc in docs) _FileChip(file: doc, own: own),
         for (final clip in voice) _VoiceClip(clip: clip, own: own, conversationId: conversationId, messageId: intOf(message['id'])),

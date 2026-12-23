@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { StickerMedia } from '@/components/gc/stickers';
@@ -13,6 +14,7 @@ import type { BotResult } from './bot-message';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import {
+    ImageOff,
     CloudOff,
     MessagesSquare,
     Pin,
@@ -103,6 +105,8 @@ type Props = {
     canEdit: boolean;
     canDelete: boolean;
     highlighted: boolean;
+    /** Підлітку: фото від незнайомого дорослого — спершу закрите. */
+    veilPhotos?: boolean;
     actions: BubbleActions;
 };
 
@@ -184,6 +188,32 @@ export function SystemMessage({ message }: { message: ChatMessage }) {
     );
 }
 
+/** Фото від незнайомця видно лише після згоди. */
+function StrangerPhotoGate({
+    veiled,
+    children,
+}: {
+    veiled: boolean;
+    children: ReactNode;
+}) {
+    const [shown, setShown] = useState(false);
+    if (!veiled || shown) return children;
+
+    return (
+        <button
+            type="button"
+            onClick={() => setShown(true)}
+            className="grid min-h-32 w-60 max-w-full place-items-center gap-1 rounded-2xl bg-[var(--gc-l3)] p-4 text-center text-sm text-white"
+        >
+            <ImageOff aria-hidden className="size-5 text-white/65" />
+            <span>{tr('Фото від людини, яка вам не друг')}</span>
+            <span className="font-semibold underline underline-offset-4">
+                {tr('Показати')}
+            </span>
+        </button>
+    );
+}
+
 export function MessageBubble({
     message,
     own,
@@ -195,6 +225,7 @@ export function MessageBubble({
     canEdit,
     canDelete,
     highlighted,
+    veilPhotos = false,
     actions,
 }: Props) {
     const forwardOn = usePlugin('forward_message');
@@ -530,13 +561,15 @@ export function MessageBubble({
 
                     {hasImages && (
                         <div className="relative">
-                            <Images
-                                items={images}
-                                onOpen={(index) =>
-                                    actions.onOpenImage(images, index)
-                                }
-                                onLoad={actions.onMediaLoad}
-                            />
+                            <StrangerPhotoGate veiled={veilPhotos && !own}>
+                                <Images
+                                    items={images}
+                                    onOpen={(index) =>
+                                        actions.onOpenImage(images, index)
+                                    }
+                                    onLoad={actions.onMediaLoad}
+                                />
+                            </StrangerPhotoGate>
                             {onlyImages && (
                                 <span className="absolute right-2 bottom-2">
                                     {meta}

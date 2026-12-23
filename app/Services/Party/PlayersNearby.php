@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\Growth\FriendImport;
 use App\Services\Referrals;
+use App\Support\TeenMode;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -46,7 +47,7 @@ class PlayersNearby
         $people = NearbyProfile::query()->with('user')->where('user_id', '!=', $user->id)->whereNotIn('user_id', $blocked)
             ->latest('updated_at')->limit(2000)->get()
             ->filter(fn (NearbyProfile $p) => (mb_strtolower($p->city) === $city || ($server !== null && $p->server !== null && mb_strtolower($p->server) === $server))
-                && ! $p->user->hiddenFrom($user))
+                && ! $p->user->hiddenFrom($user) && ! $this->apart($user, $p->user))
             ->sortByDesc(fn (NearbyProfile $p) => ($p->district !== null && mb_strtolower($p->district) === mb_strtolower((string) $mine->district) ? 2 : 0) + ($p->user->is_online ? 1 : 0))
             ->take(40)->values();
 
@@ -82,6 +83,9 @@ class PlayersNearby
             ->where('user_id', '!=', $user->id)->whereNotIn('user_id', Reputation::blockedIds($user))->get();
         $found = [];
         foreach ($accounts as $acc) {
+            if (TeenMode::shields($acc->user, $user)) {
+                continue;
+            }
             $found[] = [...$acc->user->toCard(), 'handle' => $acc->value, 'state' => $this->friendships->status($user, $acc->user)];
             unset($keys[$acc->value_key]);
         }
@@ -90,12 +94,21 @@ class PlayersNearby
         if ($platform === 'discord' && $keys !== []) {
             $seen = array_column($found, 'id');
             foreach (User::query()->whereIn(DB::raw('LOWER(discord_username)'), array_keys($keys))->whereNotIn('id', [$user->id, ...$seen, ...Reputation::blockedIds($user)])->limit(50)->get() as $u) {
+                if (TeenMode::shields($u, $user)) {
+                    continue;
+                }
                 $found[] = [...$u->toCard(), 'handle' => (string) $u->discord_username, 'state' => $this->friendships->status($user, $u)];
                 unset($keys[GameAccount::key((string) $u->discord_username)]);
             }
         }
 
         return ['found' => $found, 'missing' => array_values($keys), 'invite_url' => $this->inviteUrl($user)];
+    }
+
+    /** Підлітка й незнайомого дорослого не показуємо одне одному. */
+    private function apart(User $a, User $b): bool
+    {
+        return TeenMode::shields($a, $b) || TeenMode::shields($b, $a);
     }
 
     /** @return array<string, mixed> */

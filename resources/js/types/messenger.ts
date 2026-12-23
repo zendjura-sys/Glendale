@@ -279,6 +279,8 @@ export type ConversationDetails = {
         | (UserCard & { last_seen_at: string | null; gender: string | null })
         | null;
     can_write: boolean;
+    /** Лише підлітку: чиї фото в групі показувати відкрито. */
+    photos_from?: number[] | null;
     is_muted: boolean;
     /** Особиста бесіда з ботом: хто це і чи не вимкнула його людина. */
     bot?: import('@/components/messenger/direct-bot-bar').DirectBot | null;

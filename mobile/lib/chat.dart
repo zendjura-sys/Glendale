@@ -1070,6 +1070,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 onMenu: id <= 0 ? () {} : () => _messageMenu(message),
                                 onQuote: _jumpTo,
                                 onBotResult: _botResult,
+                                veilPhotos: chat['photos_from'] is List && !(chat['photos_from'] as List).contains(intOf(mapOf(message['user'])['id'])),
                                 conversationId: widget.id,
                                 onThread: () => _openThread(message),
                                 canReact: reactionsOn,

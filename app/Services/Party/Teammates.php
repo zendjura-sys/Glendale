@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserBlock;
 use App\Notifications\PartyInvite;
 use App\Services\FriendshipService;
+use App\Support\TeenMode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -115,6 +116,7 @@ class Teammates
         abort_if($party->members->count() + 1 >= $party->slots, 422, 'Місць більше немає.');
         abort_if($to->id === $from->id || $party->hasMember($to), 422, 'Ця людина вже в паті.');
         abort_if(UserBlock::either($from, $to), 403);
+        abort_if(TeenMode::shields($to, $from), 422, 'Людина не шукає тімейтів.');
         abort_unless($this->profile($to)?->visible === true, 422, 'Людина не шукає тімейтів.');
 
         $key = 'party-invite:'.$from->id;
@@ -147,6 +149,8 @@ class Teammates
             ->latest('updated_at')
             ->limit(600)
             ->get()
+            // Підлітка й незнайомого дорослого в тімейти не зводимо.
+            ->reject(fn (TeammateProfile $p) => TeenMode::shields($p->user, $viewer) || TeenMode::shields($viewer, $p->user))
             ->toBase();
     }
 

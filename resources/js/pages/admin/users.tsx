@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
+    Cake,
     Eye,
     BadgeCheck,
     Ban,
@@ -50,6 +51,7 @@ type AdminUser = UserCard & {
     email: string;
     role: string;
     city: string | null;
+    birthday: string | null;
     posts_count: number;
     banned_at: string | null;
     ban_reason: string | null;
@@ -129,6 +131,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
         apply({ q });
     };
 
+    const [dating, setDating] = useState<AdminUser | null>(null);
     const update = (
         user: AdminUser,
         data: Record<string, string | boolean | null>,
@@ -141,6 +144,53 @@ export default function AdminUsers({ users, filters, roles }: Props) {
     return (
         <>
             <Head title={tr('Користувачі — Адмін-панель')} />
+            <Dialog
+                open={dating !== null}
+                onOpenChange={(open) => !open && setDating(null)}
+            >
+                <DialogContent className="glass-strong rounded-dialog p-6 text-white sm:max-w-sm">
+                    <DialogTitle className="font-display text-lg">
+                        {tr('Дата народження: {name}', {
+                            name: dating?.name ?? '',
+                        })}
+                    </DialogTitle>
+                    <DialogDescription className="text-sm text-white/60">
+                        {tr(
+                            'Змінюйте лише після звернення в підтримку. До 18 років діє підлітковий режим.',
+                        )}
+                    </DialogDescription>
+                    <form
+                        className="space-y-4"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const birthday = new FormData(e.currentTarget).get(
+                                'birthday',
+                            );
+                            if (dating && typeof birthday === 'string') {
+                                update(dating, { birthday });
+                                setDating(null);
+                            }
+                        }}
+                    >
+                        <input
+                            type="date"
+                            name="birthday"
+                            required
+                            aria-label={tr('Дата народження')}
+                            defaultValue={dating?.birthday ?? ''}
+                            className="input-glass h-11 w-full rounded-xl px-3.5 text-sm text-white"
+                        />
+                        <div className="flex justify-end">
+                            <button
+                                type="submit"
+                                className="btn-glow h-11 rounded-xl px-5 text-sm font-semibold"
+                            >
+                                {tr('Зберегти')}
+                            </button>
+                        </div>
+                    </form>
+                </DialogContent>
+            </Dialog>
             <PageHeader
                 title={tr('Користувачі')}
                 description={tr('Усього {total}', { total: users.total })}
@@ -477,6 +527,15 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                                                             )}
                                                         </DropdownMenuItem>
                                                     )}
+                                                    <DropdownMenuItem
+                                                        onSelect={() =>
+                                                            setDating(u)
+                                                        }
+                                                        className="rounded-lg focus:bg-white/[0.06]"
+                                                    >
+                                                        <Cake />{' '}
+                                                        {tr('Дата народження')}
+                                                    </DropdownMenuItem>
                                                     <DropdownMenuItem
                                                         onSelect={() =>
                                                             update(u, {

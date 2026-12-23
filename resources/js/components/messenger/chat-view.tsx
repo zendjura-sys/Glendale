@@ -1395,6 +1395,12 @@ export function ChatView({
                                             (own || (isGroup && canManage))
                                         }
                                         highlighted={highlight === message.id}
+                                        veilPhotos={
+                                            Array.isArray(active.photos_from) &&
+                                            !active.photos_from.includes(
+                                                message.user?.id ?? 0,
+                                            )
+                                        }
                                         actions={actions}
                                     />
                                 </div>

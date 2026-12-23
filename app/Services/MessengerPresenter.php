@@ -19,6 +19,7 @@ use App\Services\Chat\ChatGames;
 use App\Services\Chat\LinkCards;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\RoleMentions;
+use App\Support\TeenMode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -431,6 +432,8 @@ class MessengerPresenter
             'avatar_url' => $conversation->isGroup() ? $conversation->avatar_url : $peer?->avatar_url,
             'peer' => $peer ? [...$peer->toCard(), 'last_seen_at' => $peer->hiddenFrom($viewer) ? null : $peer->last_seen_at?->toIso8601String(), 'gender' => $peer->gender] : null,
             'can_write' => $conversation->isGroup() || ($peer !== null && $messenger->canMessage($viewer, $peer)),
+            // Підлітку фото від незнайомих дорослих у групах приходять закритими; null — показувати всі.
+            'photos_from' => $conversation->isGroup() && TeenMode::on($viewer) ? $this->trustedPhotoAuthors($viewer, $participants) : null,
             'is_muted' => $me->is_muted,
             'slow_seconds' => (int) $conversation->slow_seconds,
             'automod' => is_array($conversation->automod) ? $conversation->automod : null,
@@ -468,6 +471,19 @@ class MessengerPresenter
             // Особиста бесіда з ботом: хто це і чи не вимкнула його людина.
             'bot' => $conversation->bot_app_id !== null ? $this->directBot($conversation, $viewer) : null,
         ];
+    }
+
+    /**
+     * @param  Collection<int, ConversationParticipant>  $participants
+     * @return list<int>
+     */
+    private function trustedPhotoAuthors(User $viewer, Collection $participants): array
+    {
+        $friends = array_flip(app(FriendshipService::class)->friendIds($viewer));
+
+        return array_values($participants
+            ->filter(fn (ConversationParticipant $p) => $p->user_id === $viewer->id || isset($friends[$p->user_id]) || TeenMode::on($p->user))
+            ->map(fn (ConversationParticipant $p) => (int) $p->user_id)->all());
     }
 
     /**

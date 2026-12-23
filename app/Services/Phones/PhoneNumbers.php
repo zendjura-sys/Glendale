@@ -11,6 +11,7 @@ use App\Services\Billing\Catalog;
 use App\Services\FriendshipService;
 use App\Support\Modules\ModuleManager;
 use App\Support\Settings\SiteSettings;
+use App\Support\TeenMode;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -320,7 +321,7 @@ class PhoneNumbers
     /** Чи можна дзвонити й писати людині за номером (її налаштування приватності). */
     public function reachable(User $viewer, User $owner): bool
     {
-        if ($viewer->is($owner)) {
+        if ($viewer->is($owner) || TeenMode::shields($owner, $viewer)) {
             return false;
         }
 

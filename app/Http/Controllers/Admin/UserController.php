@@ -53,6 +53,7 @@ class UserController extends Controller
             'email' => $u->email,
             'role' => $u->role,
             'city' => $u->city,
+            'birthday' => $u->birthday?->toDateString(),
             'posts_count' => $u->posts_count,
             'banned_at' => $u->banned_at?->toIso8601String(),
             'ban_reason' => $u->ban_reason,
@@ -82,6 +83,7 @@ class UserController extends Controller
             'is_verified' => ['sometimes', 'boolean'],
             'banned' => ['sometimes', 'boolean'],
             'ban_reason' => ['nullable', 'string', 'max:255'],
+            'birthday' => ['sometimes', 'date', 'before:today', 'after:1900-01-01'],
         ]);
 
         $actor = $request->user();
@@ -98,6 +100,12 @@ class UserController extends Controller
         if (array_key_exists('banned', $data)) {
             $user->banned_at = $data['banned'] ? Carbon::now() : null;
             $user->ban_reason = $data['banned'] ? ($data['ban_reason'] ?? null) : null;
+        }
+
+        // Підліток сам дату не виправить — це робить персонал за зверненням у підтримку.
+        if (isset($data['birthday'])) {
+            $user->birthday = Carbon::parse($data['birthday']);
+            Log::info('admin: user birthday changed', ['user' => $user->id, 'by' => $actor->id]);
         }
 
         $user->save();

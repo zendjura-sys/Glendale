@@ -31,6 +31,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -169,6 +170,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
                 Log::info('verification: revoked after rename', ['user' => $user->id]);
             }
         });
+        // Новий акаунт підлітка — одразу із закритим профілем; відкрити його можна в налаштуваннях.
+        static::saving(function (User $user) {
+            if ($user->isDirty('birthday') && $user->getOriginal('birthday') === null && ! $user->isDirty('is_private')
+                && ($user->created_at === null || $user->created_at->gt(now()->subDay())) && TeenMode::locked($user)) {
+                $user->is_private = true;
+            }
+        });
         // Батьківський PIN: без нього підліток не послабить безпечний режим (дата народження, вимкнення режиму).
         static::updating(function (User $user) {
             if (! $user->isDirty(['birthday', 'preferences'])) {
@@ -179,6 +187,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             $birthdayLoosened = $user->isDirty('birthday') && $wasLocked && ! TeenMode::locked($user);
             $oldPrefs = $user->getOriginal('preferences');
             $teenOff = $user->isDirty('preferences') && (bool) (is_array($oldPrefs) ? ($oldPrefs['teen_mode'] ?? false) : false) && ! $user->pref('teen_mode', false);
+            // Підліток не «дорослішає» сам: дату виправляє підтримка або батьки з PIN-кодом.
+            if ($birthdayLoosened && auth()->id() === $user->id && ! app(ParentalControl::class)->hasPin($user)) {
+                throw ValidationException::withMessages(['birthday' => 'Якщо дата помилкова, напишіть у підтримку — змінимо після перевірки.']);
+            }
+            if ($birthdayLoosened && auth()->id() !== $user->id && auth()->user()?->isStaff()) {
+                return;
+            }
             if ($birthdayLoosened || $teenOff) {
                 app(ParentalControl::class)->guard($user, request()->string('parent_pin')->toString());
             }

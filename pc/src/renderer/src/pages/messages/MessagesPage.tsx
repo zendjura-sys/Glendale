@@ -30,7 +30,18 @@ type Message = {
     edited_at: string | null;
     created_at: string;
 };
-type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; is_muted: boolean; members_count: number; can_pin: boolean; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
+/** Підлітку: фото від незнайомого дорослого видно лише після згоди. */
+function StrangerPhotoGate({ veiled, children }: { veiled: boolean; children: ReactNode }) {
+    const [shown, setShown] = useState(false);
+    if (!veiled || shown) return <>{children}</>;
+    return (
+        <button type="button" onClick={() => setShown(true)} className="my-1 rounded-xl bg-white/[0.08] px-4 py-6 text-sm text-white/80">
+            Фото від людини, яка вам не друг. <b className="underline">Показати</b>
+        </button>
+    );
+}
+
+type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; is_muted: boolean; members_count: number; can_pin: boolean; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
 type Packs = { packs: { id: number; name: string; stickers: { id: number; url: string; emoji: string }[]; locked: boolean }[] };
 
 const EMOJI = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
@@ -354,7 +365,9 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                     {m.type === 'game' && m.game && <GameCard conversationId={id} messageId={m.id} game={m.game} me={me?.id ?? 0} />}
                                     {m.attachments.map((a) =>
                                         a.type === 'image' && a.url ? (
-                                            <SmartImage key={a.id} src={a.url} onClick={setZoom} className="mb-1 max-h-72 max-w-full rounded-xl object-cover" />
+                                            <StrangerPhotoGate key={a.id} veiled={!mine && Array.isArray(c.photos_from) && !c.photos_from.includes(m.user?.id ?? 0)}>
+                                                <SmartImage src={a.url} onClick={setZoom} className="mb-1 max-h-72 max-w-full rounded-xl object-cover" />
+                                            </StrangerPhotoGate>
                                         ) : a.type === 'voice' && a.url ? (
                                             <SmartAudio key={a.id} src={a.url} />
                                         ) : a.url ? (

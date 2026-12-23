@@ -54,6 +54,7 @@ use App\Support\Profile\GamerIds;
 use App\Support\Profile\ProfileTrack;
 use App\Support\ProfileBlocks;
 use App\Support\ProfileSkins;
+use App\Support\TeenMode;
 use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -147,7 +148,9 @@ class ProfileController extends Controller
             ? FriendMark::query()->where('user_id', $viewer->id)->where('friend_id', $user->id)->first()
             : null;
         $showVisitors = $viewer && $viewer->is($user) && (bool) $user->pref('show_visitors');
-        $birthdayToday = $canSeeContent
+        // Незнайомий дорослий не бачить міста й віку підлітка.
+        $shielded = TeenMode::shields($user, $viewer);
+        $birthdayToday = $canSeeContent && ! $shielded
             && $user->birthday !== null
             && $user->birthday->month === now()->month
             && $user->birthday->day === now()->day;
@@ -216,8 +219,8 @@ class ProfileController extends Controller
                 // Внутрішній номер (якщо власник не сховав його з профілю); can_call — чи можна набрати.
                 'phone' => app(PhoneNumbers::class)->profileCard($request->user(), $user),
                 'about' => $canSeeContent ? $user->about : null,
-                'city' => $user->city,
-                'birthday' => $canSeeContent ? $user->birthday?->toDateString() : null,
+                'city' => $shielded ? null : $user->city,
+                'birthday' => $canSeeContent && ! $shielded ? $user->birthday?->toDateString() : null,
                 'website' => $canSeeContent ? $user->website : null,
                 'gender' => $canSeeContent ? $user->gender : null,
                 'is_private' => $user->is_private,

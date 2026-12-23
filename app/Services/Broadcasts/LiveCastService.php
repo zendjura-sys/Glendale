@@ -14,6 +14,7 @@ use App\Support\LiveCast\DonationPresets;
 use App\Support\LiveCast\StreamerMode;
 use App\Support\LiveCast\StreamGifts;
 use App\Support\Plugins\Plugins;
+use App\Support\TeenMode;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -66,6 +67,7 @@ class LiveCastService
     public function join(Livecast $livecast, User $user, bool $canPublish = false): array
     {
         abort_unless($livecast->isLive(), 422, 'Стрім уже завершено.');
+        $this->guardTeen($livecast, $user);
         abort_unless($this->livekit->configured(), 503, 'Голосовий сервер не налаштовано.');
 
         $host = $livecast->host_id === $user->id;
@@ -124,6 +126,12 @@ class LiveCastService
                 }
             })->afterResponse();
         }
+    }
+
+    /** Ефір підлітка бачать друзі, інші підлітки й модератори — не незнайомі дорослі. */
+    private function guardTeen(Livecast $livecast, ?User $viewer): void
+    {
+        abort_if(TeenMode::shields($livecast->host, $viewer), 403, 'Цей ефір бачать лише друзі автора.');
     }
 
     public function leave(Livecast $livecast, User $user): void
@@ -242,6 +250,7 @@ class LiveCastService
      */
     public function state(Livecast $livecast, ?User $viewer, bool $fromApp = false): array
     {
+        $this->guardTeen($livecast, $viewer);
         if ($viewer !== null && $livecast->isLive()) {
             $this->touch($livecast, $viewer);
         }
@@ -337,6 +346,7 @@ class LiveCastService
             ->latest('started_at')
             ->limit($limit)
             ->get()
+            ->reject(fn (Livecast $b) => TeenMode::shields($b->host, auth()->user()))
             ->map(fn (Livecast $b) => $this->card($b))
             ->all());
     }

@@ -3,7 +3,10 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Services\FriendshipService;
+use App\Services\ParentalControl;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Підлітковий режим. Вмикається сам для 13–17 років за датою народження (і не вимикається
@@ -26,6 +29,35 @@ class TeenMode
     public static function on(User $user): bool
     {
         return self::locked($user) || (bool) $user->pref('teen_mode', false);
+    }
+
+    /**
+     * Чи закривати підлітка від цієї людини: дорослий (або гість), який йому не друг, не батько й не модератор.
+     * Від незнайомця ховаємо місто, вік, «поруч», анкету тімейта, номер і прямі ефіри.
+     */
+    public static function shields(User $teen, ?User $viewer): bool
+    {
+        if (! self::on($teen)) {
+            return false;
+        }
+        if ($viewer === null) {
+            return true;
+        }
+
+        return ! $viewer->is($teen) && ! $viewer->isStaff() && ! self::on($viewer)
+            && app(FriendshipService::class)->status($viewer, $teen) !== FriendshipService::FRIENDS
+            && ! DB::table('parent_links')->where('parent_id', $viewer->id)->where('teen_id', $teen->id)->where('status', ParentalControl::ACTIVE)->exists();
+    }
+
+    /** Заявку від незнайомого дорослого підліток отримує лише за спільного друга. Є батьківський контроль — вирішують батьки. */
+    public static function allowsRequest(User $from, User $teen): bool
+    {
+        $friends = app(FriendshipService::class);
+        if (app(ParentalControl::class)->rulesFor($teen) !== null) {
+            return true;
+        }
+
+        return ! self::shields($teen, $from) || array_intersect($friends->friendIds($from), $friends->friendIds($teen)) !== [];
     }
 
     /** Приховати мат: власний вибір людини або підлітковий режим. */

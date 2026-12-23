@@ -10,6 +10,7 @@ use App\Services\FriendshipService;
 use App\Services\Phones\PhoneNumbers;
 use App\Services\PostPresenter;
 use App\Services\Search\SmartSearch;
+use App\Support\TeenMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -155,15 +156,16 @@ class SocialApiController extends ApiController
             ->orderByDesc('is_pinned')
             ->orderByDesc('id')
             ->paginate(10);
+        $shielded = TeenMode::shields($user, $viewer);
 
         return response()->json([
             'user' => [
                 ...$user->toCard(),
                 'cover_url' => $user->cover_url,
-                'city' => $open ? $user->city : null,
+                'city' => $open && ! $shielded ? $user->city : null,
                 'about' => $open ? $user->about : null,
                 'website' => $open ? $user->website : null,
-                'birthday' => $open ? $user->birthday?->toDateString() : null,
+                'birthday' => $open && ! $shielded ? $user->birthday?->toDateString() : null,
                 'gender' => $open ? $user->gender : null,
                 'relation' => $relation,
                 'role' => $user->role,
