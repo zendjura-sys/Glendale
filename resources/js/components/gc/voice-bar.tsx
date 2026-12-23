@@ -95,7 +95,9 @@ export function VoiceBar({ docked = false }: { docked?: boolean }) {
                             : voice.status === 'connecting'
                               ? tr('Підключення…')
                               : voice.net === 'weak'
-                                ? tr('Слабкий інтернет: лише голос')
+                                ? voice.kind === 'broadcast'
+                                    ? tr('Слабкий інтернет: якість знижено')
+                                    : tr('Слабкий інтернет: лише голос')
                                 : voice.kind === 'call'
                                   ? `${voice.label} · ${elapsed}`
                                   : voice.label}

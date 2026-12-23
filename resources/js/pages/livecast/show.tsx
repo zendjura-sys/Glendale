@@ -4,6 +4,7 @@ import {
     ArrowLeft,
     ExternalLink,
     Gift,
+    Gauge,
     HeartHandshake,
     Loader2,
     LogOut,
@@ -43,7 +44,13 @@ import { Input } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { joinBroadcast, leaveVoice, toggleMic, useVoice } from '@/lib/voice';
+import {
+    joinBroadcast,
+    leaveVoice,
+    setSaver,
+    toggleMic,
+    useVoice,
+} from '@/lib/voice';
 import type { LiveCastCard, LiveCastDonation } from '@/pages/livecast/index';
 import type { UserCard } from '@/types';
 
@@ -257,10 +264,28 @@ export default function LiveCastShow(initial: State) {
                                 <div className="absolute inset-0 grid place-items-center text-white/50">
                                     <p className="text-sm">
                                         {inStream
-                                            ? tr('Очікування відео…')
+                                            ? voice.net === 'lost'
+                                                ? tr(
+                                                      'Зв’язок зник, повертаємось…',
+                                                  )
+                                                : tr(
+                                                      'Чекаємо на відео стримера…',
+                                                  )
                                             : tr('Підключіться, щоб дивитись')}
                                     </p>
                                 </div>
+                            )}
+                            {inStream && primary && voice.net !== 'ok' && (
+                                <p
+                                    role="status"
+                                    className="absolute top-3 right-3 rounded-lg bg-black/70 px-2.5 py-1 text-xs text-amber-200"
+                                >
+                                    {voice.net === 'lost'
+                                        ? tr('Зв’язок зник, повертаємось…')
+                                        : tr(
+                                              'Слабкий інтернет: якість знижено',
+                                          )}
+                                </p>
                             )}
                         </div>
                         <div className="space-y-3 p-4 sm:p-5">
@@ -311,6 +336,19 @@ export default function LiveCastShow(initial: State) {
                                             <Radio className="size-4" />
                                         )}
                                         {tr('Дивитись')}
+                                    </button>
+                                )}
+                                {inStream && (
+                                    <button
+                                        type="button"
+                                        aria-pressed={voice.saver}
+                                        onClick={() => setSaver(!voice.saver)}
+                                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.08] px-4 text-sm font-semibold text-white"
+                                    >
+                                        <Gauge className="size-4" />
+                                        {voice.saver
+                                            ? tr('Економна якість')
+                                            : tr('Найкраща якість')}
                                     </button>
                                 )}
                                 {inStream && (

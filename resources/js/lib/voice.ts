@@ -62,7 +62,9 @@ type VoiceState = {
     speaking: string[];
     videos: VoiceVideoTile[];
     connectedAt: number | null;
-    /** weak — слабкий інтернет, чужі камери на паузі заради голосу; lost — повертаємось у розмову. */
+    /** Ефір в економній якості: так обрала людина. */
+    saver: boolean;
+    /** weak — слабкий інтернет, чужі камери на паузі заради голосу (в ефірі — нижча якість); lost — повертаємось у розмову. */
     net: 'ok' | 'weak' | 'lost';
 };
 
@@ -85,6 +87,7 @@ const initial: VoiceState = {
     speaking: [],
     videos: [],
     connectedAt: null,
+    saver: false,
     net: 'ok',
 };
 
@@ -403,12 +406,36 @@ function stopWeak() {
 
 /** Камери співрозмовників на паузу чи назад. Демонстрацію екрана не чіпаємо — заради неї й дивляться. */
 function pauseCameras(paused: boolean) {
+    // В ефірі відео — це і є те, на що прийшли: не вимикаємо, а просимо менший шар.
+    if (state.kind === 'broadcast') return capQuality(paused || state.saver);
     room?.remoteParticipants.forEach((p) =>
         p.videoTrackPublications.forEach((pub) => {
             if (pub.source !== ('screen_share' as Track.Source))
                 pub.setEnabled(!paused);
         }),
     );
+}
+
+/** Найвища якість, яку просимо: 0 — найменша, 2 — найкраща (VideoQuality LiveKit). Далі сервер зменшує сам. */
+function capQuality(low: boolean) {
+    room?.remoteParticipants.forEach((p) =>
+        p.videoTrackPublications.forEach((pub) => {
+            if (pub.isSubscribed) pub.setVideoQuality(low ? 0 : 2);
+        }),
+    );
+}
+
+const SAVER_KEY = 'gc.live.saver';
+
+/** Глядач ефіру обирає: найкраща якість чи менше трафіку. */
+export function setSaver(saver: boolean) {
+    try {
+        localStorage.setItem(SAVER_KEY, saver ? '1' : '0');
+    } catch {
+        // Приватний режим — пам’ятаємо лише до закриття.
+    }
+    set({ saver });
+    capQuality(saver || state.net === 'weak');
 }
 
 function onQuality(poor: boolean) {
@@ -429,6 +456,8 @@ function onQuality(poor: boolean) {
 
 /** Паузи між спробами повернутись у розмову, що обірвалась. */
 const REJOIN_DELAYS = [1_000, 3_000, 7_000, 15_000];
+/** Ефір триває довго: на глядача чекаємо кілька хвилин, а не пів хвилини. */
+const BROADCAST_DELAYS = [...REJOIN_DELAYS, 30_000, 30_000, 60_000, 60_000];
 let rejoinTicket = 0;
 
 /** Мережа зникла надовше, ніж LiveKit чекає сам: заходимо знову. Мікрофон лишається таким, як був. */
@@ -443,13 +472,16 @@ async function rejoin(fetchAccess: () => Promise<Access>, before: VoiceState) {
         label: before.label,
         href: before.href,
         owner: before.owner,
+        saver: before.saver,
         net: 'lost',
     };
     const access = before.callId
         ? () => api<Access>('POST', `/calls/${before.callId}/join`)
         : fetchAccess;
 
-    for (const [index, delay] of REJOIN_DELAYS.entries()) {
+    const delays =
+        before.kind === 'broadcast' ? BROADCAST_DELAYS : REJOIN_DELAYS;
+    for (const [index, delay] of delays.entries()) {
         set({ ...meta, status: 'connecting' });
         await new Promise((resolve) => setTimeout(resolve, delay));
         if (ticket !== rejoinTicket) return;
@@ -459,7 +491,7 @@ async function rejoin(fetchAccess: () => Promise<Access>, before: VoiceState) {
             tr('Розмова обірвалась: немає зв’язку'),
             {
                 mic: before.micOn,
-                quiet: index < REJOIN_DELAYS.length - 1,
+                quiet: index < delays.length - 1,
             },
         );
         if (done || ticket !== rejoinTicket) return;
@@ -516,6 +548,11 @@ async function connect(
                 return;
             }
             if (track.kind !== Track.Kind.Video) return;
+            if (
+                state.kind === 'broadcast' &&
+                (state.saver || state.net === 'weak')
+            )
+                pub.setVideoQuality(0);
             attachVideo(pub.trackSid, track, {
                 identity: participant.identity,
                 name: participant.name || participant.identity,
@@ -583,6 +620,7 @@ async function connect(
         next.on(RoomEvent.TrackPublished, (pub) => {
             if (
                 state.net === 'weak' &&
+                state.kind !== 'broadcast' &&
                 pub.source === Track.Source.Camera &&
                 room === next
             )
@@ -782,6 +820,14 @@ export async function joinShow(show: { id: number; title: string }) {
 }
 
 /** LiveCast: нативний відеострім (ведучий публікує, глядачі дивляться). */
+function readSaver() {
+    try {
+        return localStorage.getItem(SAVER_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+
 export async function joinBroadcast(stream: { id: number; title: string }) {
     if (
         state.kind === 'broadcast' &&
@@ -799,6 +845,7 @@ export async function joinBroadcast(stream: { id: number; title: string }) {
             label: 'LiveCast',
             href: `/livecast/${stream.id}`,
             owner: null,
+            saver: readSaver(),
         },
         tr('Не вдалося підключитися до LiveCast'),
     );

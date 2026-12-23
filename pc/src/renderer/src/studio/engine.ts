@@ -1,6 +1,7 @@
 import { AppMixer } from './app-mixer';
-import { Room, RoomEvent, Track } from 'livekit-client';
+import { ConnectionQuality, Room, RoomEvent, Track, VideoPreset } from 'livekit-client';
 import { api } from '@/lib/api';
+import { comeBack, isFinal, spareLayers } from '@/lib/live-link';
 import { type Destination, rtmpTarget, splitTargets } from '../../../main/restream-pure';
 import { type RecordingConfig, recordingOf, splitDue, TRACKS, type TrackId } from '../../../main/record-pure';
 import type { Collection } from './collections';
@@ -976,7 +977,7 @@ export class StudioEngine {
     }
 
     get live(): boolean {
-        return this.room !== null;
+        return this.broadcastId !== null;
     }
     get recording(): boolean {
         return this.recSession !== null;
@@ -1044,28 +1045,67 @@ export class StudioEngine {
 
     private async publish(id: number): Promise<void> {
         const join = await api<{ url: string; token: string }>('POST', `/api/v1/site/livecast/${id}/join`);
-        const room = new Room({ adaptiveStream: false, dynacast: false });
+        // Dynacast: шар, який ніхто не дивиться, не кодується — студія не вантажить ПК даремно.
+        const room = new Room({ adaptiveStream: false, dynacast: true });
         await room.connect(join.url, join.token);
         const stream = this.output();
         const [video] = stream.getVideoTracks();
         const [audio] = stream.getAudioTracks();
+        const spare = spareLayers(this.config.output.height, this.config.output.bitrate);
         await room.localParticipant.publishTrack(video, {
             source: Track.Source.Camera,
             name: 'studio',
-            simulcast: false,
+            simulcast: spare.length > 0,
+            videoSimulcastLayers: spare.map((l) => new VideoPreset(l.width, l.height, l.kbps * 1000, 30)),
             videoEncoding: { maxBitrate: this.config.output.bitrate * 1000, maxFramerate: this.config.output.fps },
         });
-        if (audio) await room.localParticipant.publishTrack(audio, { source: Track.Source.Microphone, name: 'mix', dtx: false, red: true });
-        // Ведучий завершив ефір — співведучий виходить сам.
-        room.on(RoomEvent.Disconnected, () => {
-            if (this.room === room) void this.endLive();
+        // Копія доріжки: після виходу LiveKit зупиняє своє, а мікс потрібен запису й наступному ефіру.
+        if (audio) await room.localParticipant.publishTrack(audio.clone(), { source: Track.Source.Microphone, name: 'mix', dtx: false, red: true });
+        // Ведучий завершив ефір — співведучий виходить сам. Зник інтернет — повертаємось у той самий ефір.
+        room.on(RoomEvent.Disconnected, (reason) => {
+            if (this.room !== room) return;
+            if (isFinal(reason)) void this.endLive();
+            else void this.returnLive(id);
+        });
+        room.on(RoomEvent.Reconnecting, () => this.room === room && this.setLink('lost'));
+        room.on(RoomEvent.Reconnected, () => this.room === room && this.setLink('ok'));
+        room.on(RoomEvent.ConnectionQualityChanged, (quality, who) => {
+            if (this.room === room && who === room.localParticipant && this.link !== 'lost') this.setLink(quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost ? 'weak' : 'ok');
         });
         this.room = room;
+        this.link = 'ok';
+        const back = this.broadcastId === id;
         this.broadcastId = id;
+        if (back) return this.onChange();
         // Режим стримера в усіх вікнах програми вмикається з початком ефіру.
         window.gamecon.sync.emit('streamer-check');
         this.stats.startedAt = Date.now();
         this.onChange();
+    }
+
+    /** Зв’язок з ефіром: weak — канал не тягне бітрейт, lost — повертаємось. */
+    link: 'ok' | 'weak' | 'lost' = 'ok';
+    private setLink(link: 'ok' | 'weak' | 'lost'): void {
+        if (this.link === link) return;
+        this.link = link;
+        this.onChange();
+    }
+
+    /** Обрив довший, ніж LiveKit чекає сам: ефір на сайті ще живий, заходимо в нього знову. */
+    private async returnLive(id: number): Promise<void> {
+        this.room = null;
+        this.setLink('lost');
+        const result = await comeBack(
+            async () => {
+                const s = await api<{ broadcast: { status: string } }>('GET', `/api/v1/site/livecast/${id}/state`);
+                if (s.broadcast.status !== 'live') return 'ended';
+                if (this.broadcastId === id) await this.publish(id);
+                return 'done';
+            },
+            () => this.broadcastId === id && this.room === null,
+        );
+        if (this.broadcastId === id && (result === 'ended' || result === 'failed')) await this.endLive();
+        else if (this.broadcastId !== id && result === 'done') await (this.room as Room | null)?.disconnect();
     }
 
     /** Ведучий завершує ефір для всіх; співведучий лише виходить зі спільного ефіру. */
@@ -1076,6 +1116,7 @@ export class StudioEngine {
         this.room = null;
         this.broadcastId = null;
         this.cohostOf = null;
+        this.link = 'ok';
         await room?.disconnect();
         if (id && cohost) await api('DELETE', `/api/v1/site/livecast/${id}/costream`).catch(() => undefined);
         else if (id) await api('POST', `/api/v1/site/livecast/${id}/end`).catch(() => undefined);

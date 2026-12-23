@@ -474,7 +474,14 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
         if (inStream && !canPublish)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: GhostButton(label: tr('Вийти'), icon: LucideIcons.logOut, onPressed: () => voice.leave()),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                GhostButton(label: voice.saver ? tr('Економна якість') : tr('Найкраща якість'), icon: LucideIcons.gauge, onPressed: () => voice.setSaver(!voice.saver)),
+                GhostButton(label: tr('Вийти'), icon: LucideIcons.logOut, onPressed: () => voice.leave()),
+              ],
+            ),
           ),
         // Лайк стріму — як на сайті (повторно — зняти).
         Padding(

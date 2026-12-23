@@ -285,7 +285,27 @@ class VoiceCall extends ChangeNotifier {
   }
 
   /// Демонстрацію екрана не чіпаємо — заради неї й дивляться.
+  /// Глядач ефіру обрав економну якість (менше трафіку).
+  bool saver = false;
+
+  void setSaver(bool value) {
+    saver = value;
+    _capQuality(value || net == 'weak');
+    notifyListeners();
+  }
+
+  /// Найвища якість, яку просимо в сервера; далі він сам зменшує під канал.
+  void _capQuality(bool low) {
+    for (final p in _room?.remoteParticipants.values ?? const <RemoteParticipant>[]) {
+      for (final pub in p.videoTrackPublications) {
+        if (pub.subscribed) unawaited(pub.setVideoQuality(low ? VideoQuality.LOW : VideoQuality.HIGH).catchError((_) {}));
+      }
+    }
+  }
+
   void _pauseCameras(bool paused) {
+    // В ефірі відео — це і є те, на що прийшли: не вимикаємо, а просимо менший шар.
+    if (kind == 'broadcast') return _capQuality(paused || saver);
     for (final p in _room?.remoteParticipants.values ?? const <RemoteParticipant>[]) {
       for (final pub in p.videoTrackPublications) {
         if (pub.source == TrackSource.screenShareVideo) continue;
@@ -309,7 +329,7 @@ class VoiceCall extends ChangeNotifier {
   }
 
   /// Мережа зникла надовше, ніж LiveKit чекає сам: заходимо знову. Мікрофон лишається таким, як був.
-  Future<void> _rejoin(Api api, Future<Map<String, dynamic>> Function() access, void Function() meta, String failure, void Function(Object error)? onError, {required bool mic, required int? call}) async {
+  Future<void> _rejoin(Api api, Future<Map<String, dynamic>> Function() access, void Function() meta, String failure, void Function(Object error)? onError, {required bool mic, required bool camera, required int? call, bool wasBroadcast = false}) async {
     final ticket = ++_rejoinTicket;
     void again() {
       meta();
@@ -317,7 +337,8 @@ class VoiceCall extends ChangeNotifier {
       net = 'lost';
     }
 
-    const delays = [1, 3, 7, 15];
+    // Ефір триває довго: повертаємось кілька хвилин (сервер закриває покинутий за п’ять).
+    final delays = [1, 3, 7, 15, if (wasBroadcast) ...[30, 30, 60, 60]];
     for (final (i, delay) in delays.indexed) {
       again();
       status = 'connecting';
@@ -332,6 +353,7 @@ class VoiceCall extends ChangeNotifier {
         onError: onError,
         resume: (mic: mic, last: i == delays.length - 1),
       );
+      if (done && ticket == _rejoinTicket && camera && !cameraOn) await toggleCamera();
       if (done || ticket != _rejoinTicket) return;
     }
   }
@@ -377,6 +399,7 @@ class VoiceCall extends ChangeNotifier {
               screen: e.publication.source == TrackSource.screenShareVideo,
               local: false,
             );
+            if (kind == 'broadcast' && (saver || net == 'weak')) unawaited(e.publication.setVideoQuality(VideoQuality.LOW).catchError((_) {}));
           }
         })
         ..on<TrackUnsubscribedEvent>((e) {
@@ -430,13 +453,15 @@ class VoiceCall extends ChangeNotifier {
         })
         ..on<RoomDisconnectedEvent>((e) {
           if (_room != next) return;
-          final (mic, call, was) = (micOn, kind == 'call' ? callId : null, status);
+          final (mic, camera, screen, call, was, live) = (micOn, cameraOn, screenShareOn, kind == 'call' ? callId : null, status, kind == 'broadcast');
           final reset = _reset();
           if (e.reason == DisconnectReason.participantRemoved) onError?.call(tr('Вас виключили з голосової кімнати.'));
           // Розмову завершено, відкрито на іншому пристрої чи нас вилучили — не повертаємось.
           const final_ = {DisconnectReason.participantRemoved, DisconnectReason.clientInitiated, DisconnectReason.duplicateIdentity, DisconnectReason.roomDeleted};
           if (was != 'connected' || final_.contains(e.reason)) return;
-          unawaited(reset.then((_) => _rejoin(api, access, meta, failure, onError, mic: mic, call: call)));
+          unawaited(reset.then((_) => _rejoin(api, access, meta, failure, onError, mic: mic, camera: camera, call: call, wasBroadcast: live)));
+          // Дозвіл на показ екрана Android дає щоразу наново — самі його повернути не можемо.
+          if (screen) onError?.call(tr('Зв’язок обірвався. Повертаємось — показ екрана увімкніть знову.'));
         });
 
       await next.connect(text(data['url']) ?? '', text(data['token']) ?? '');
@@ -1040,7 +1065,7 @@ class _VoiceBarState extends State<VoiceBar> {
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     FitText(call.roomName, style: body(14, weight: FontWeight.w700)),
-                    FitText(call.net == 'lost' ? tr('Зв’язок зник, повертаємось…') : call.status == 'connecting' ? tr('Підключення…') : call.net == 'weak' ? tr('Слабкий інтернет: лише голос') : (call.kind == 'call' ? '${call.label} · ${_elapsed(call.connectedAt)}' : call.label), style: body(12, color: muted)),
+                    FitText(call.net == 'lost' ? tr('Зв’язок зник, повертаємось…') : call.status == 'connecting' ? tr('Підключення…') : call.net == 'weak' ? (call.kind == 'broadcast' ? tr('Слабкий інтернет: якість знижено') : tr('Слабкий інтернет: лише голос')) : (call.kind == 'call' ? '${call.label} · ${_elapsed(call.connectedAt)}' : call.label), style: body(12, color: muted)),
                   ]),
                 ),
                 if (call.stageListener)

@@ -1,5 +1,6 @@
 import { Clapperboard, Eye, Heart, Radio, Send, Volume2, VolumeX } from 'lucide-react';
-import { type RemoteParticipant, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
+import { ConnectionQuality, type RemoteParticipant, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
+import { capQuality, comeBack, isFinal } from '@/lib/live-link';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Card, Loading, PageHeader, StatTile, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
@@ -133,10 +134,14 @@ export function LiveCastView({ id }: { id: number }) {
     const [hasVideo, setHasVideo] = useState(false);
     const [streamers, setStreamers] = useState<string[]>([]);
     const [pick, setPick] = useState<string | null>(null);
+    const [net, setNet] = useState<'ok' | 'weak' | 'lost'>('ok');
+    const [saver, setSaver] = useState(() => localStorage.getItem('gc.live.saver') === '1');
+    const saverRef = useRef(saver);
     const video = useRef<HTMLDivElement>(null);
     const wrappers = useRef(new Map<string, HTMLDivElement>());
     const room = useRef<Room | null>(null);
     const chat = useRef<HTMLDivElement>(null);
+    const live = useRef(true);
     const toast = useToast();
     const base = `/api/v1/site/livecast/${id}`;
 
@@ -183,14 +188,29 @@ export function LiveCastView({ id }: { id: number }) {
             }
             sync();
         });
-        void (async () => {
-            try {
-                const j = await api<{ url: string; token: string }>('POST', `${base}/join`);
-                if (alive) await r.connect(j.url, j.token, { autoSubscribe: true });
-            } catch (e) {
-                if (alive) setError((e as Error).message);
-            }
-        })();
+        r.on(RoomEvent.TrackSubscribed, () => saverRef.current && capQuality(r, true));
+        r.on(RoomEvent.ConnectionQualityChanged, (quality, who) => {
+            if (who === r.localParticipant) setNet((n) => (n === 'lost' ? n : quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost ? 'weak' : 'ok'));
+        });
+        r.on(RoomEvent.Reconnecting, () => setNet('lost'));
+        r.on(RoomEvent.Reconnected, () => setNet('ok'));
+        const join = async (): Promise<'done'> => {
+            const j = await api<{ url: string; token: string }>('POST', `${base}/join`);
+            if (alive) await r.connect(j.url, j.token, { autoSubscribe: true });
+            setNet('ok');
+            return 'done';
+        };
+        // Інтернет зник надовго — повертаємось до перегляду самі.
+        const again = (): void => {
+            setNet('lost');
+            void comeBack(join, () => alive && live.current);
+        };
+        r.on(RoomEvent.Disconnected, (reason) => alive && !isFinal(reason) && again());
+        void join().catch((e: Error) => {
+            if (!alive) return;
+            setError(e.message);
+            again();
+        });
         return () => {
             alive = false;
             void r.disconnect();
@@ -203,7 +223,9 @@ export function LiveCastView({ id }: { id: number }) {
         const tick = async (): Promise<void> => {
             try {
                 const s = await api<State>('GET', `${base}/state`);
-                if (!stop) setState(s);
+                if (stop) return;
+                live.current = s.broadcast.status === 'live';
+                setState(s);
             } catch (e) {
                 if (!stop) setError((e as Error).message);
             }
@@ -253,7 +275,7 @@ export function LiveCastView({ id }: { id: number }) {
                             <div className="absolute inset-0 grid place-items-center text-center text-white/65">
                                 <div>
                                     {b.host && <Avatar user={b.host} size={72} />}
-                                    <p className="mt-3 text-sm">{b.status === 'live' ? 'Підключаємося до ефіру…' : 'Ефір завершено'}</p>
+                                    <p className="mt-3 text-sm">{b.status !== 'live' ? 'Ефір завершено' : net === 'lost' ? 'Інтернет зник — повертаємось…' : 'Чекаємо на відео стримера…'}</p>
                                 </div>
                             </div>
                         )}
@@ -262,6 +284,25 @@ export function LiveCastView({ id }: { id: number }) {
                                 <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" /> LIVE
                             </span>
                         )}
+                        {hasVideo && net !== 'ok' && (
+                            <span role="status" className="absolute top-3 right-3 rounded-md bg-black/70 px-2 py-1 text-xs text-amber-200">
+                                {net === 'lost' ? 'Інтернет зник — повертаємось…' : 'Слабкий інтернет — якість знижено'}
+                            </span>
+                        )}
+                        <button
+                            type="button"
+                            aria-pressed={saver}
+                            title={saver ? 'Повернути найкращу якість' : 'Менше трафіку: нижча якість'}
+                            onClick={() => {
+                                saverRef.current = !saver;
+                                localStorage.setItem('gc.live.saver', saver ? '0' : '1');
+                                capQuality(room.current, !saver);
+                                setSaver(!saver);
+                            }}
+                            className="absolute right-16 bottom-3 h-10 rounded-full bg-black/60 px-3 text-xs font-semibold backdrop-blur hover:bg-black/80"
+                        >
+                            {saver ? 'Економна якість' : 'Найкраща якість'}
+                        </button>
                         <button
                             type="button"
                             onClick={() => setMuted(!muted)}

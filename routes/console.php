@@ -10,6 +10,7 @@ use App\Services\Analytics\PageAnalytics;
 use App\Services\Auth\AccessRecoveries;
 use App\Services\Billing\AuthorSubscriptions;
 use App\Services\Broadcasts\LiveCastExtras;
+use App\Services\Broadcasts\LiveCastService;
 use App\Services\Cinema\MovieNights;
 use App\Services\Cinema\PlayerHealth;
 use App\Services\Cinema\Waiting;
@@ -52,6 +53,8 @@ Schedule::command('bots:tick')->everyMinute()->withoutOverlapping(5);
 Schedule::command('party:tick')->everyFiveMinutes()->withoutOverlapping(10);
 // Донати Donatik / Donatello через API для живих LiveCast (на додачу до вебхуків).
 Schedule::command('livecast:poll-donations')->everyMinute()->withoutOverlapping(5);
+// Ведучий зник і не повернувся за 5 хвилин — ефір завершується сам.
+Schedule::call(fn () => app(LiveCastService::class)->endAbandoned())->name('livecast:abandoned')->everyMinute()->withoutOverlapping(5);
 // Розклад LiveCast: автоанонс у стрічці й друзям за годину до ефіру.
 Schedule::call(fn () => app(LiveCastExtras::class)->announceDue())->name('livecast:announce')->everyFiveMinutes()->withoutOverlapping(5);
 Schedule::command('families:tick --digest')->weeklyOn(0, '23:59')->timezone('Europe/Kyiv')->withoutOverlapping(30);

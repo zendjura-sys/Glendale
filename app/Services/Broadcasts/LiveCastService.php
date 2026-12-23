@@ -36,6 +36,12 @@ class LiveCastService
     public function start(User $host, string $title, ?string $category = null, ?array $donations = null): Livecast
     {
         abort_unless($this->livekit->configured(), 503, 'Голосовий сервер не налаштовано.');
+        // Програма впала посеред ефіру — старий, у якому ведучого вже немає, не заважає почати новий.
+        foreach (Livecast::query()->where('host_id', $host->id)->where('status', Livecast::LIVE)->where('started_at', '<', now()->subMinute())->get() as $old) {
+            if ($this->hostPresent($old) === false) {
+                $this->end($old, $host);
+            }
+        }
         abort_if(
             Livecast::query()->where('host_id', $host->id)->where('status', Livecast::LIVE)->exists(),
             422,
@@ -126,6 +132,43 @@ class LiveCastService
                 }
             })->afterResponse();
         }
+    }
+
+    /** Скільки чекаємо на ведучого після обриву. */
+    public const AWAY_MINUTES = 5;
+
+    /** Ведучий у кімнаті ефіру? null — сервер голосу не відповів, нічого не вирішуємо. */
+    private function hostPresent(Livecast $livecast): ?bool
+    {
+        $people = $this->livekit->participants($livecast->livekitName());
+
+        return $people === null ? null : in_array('u'.$livecast->host_id, $people, true);
+    }
+
+    /** Ведучий зник (сіла батарея, впала програма) і не повернувся — ефір завершується сам, а не висить днями. */
+    public function endAbandoned(): int
+    {
+        $ended = 0;
+        foreach (Livecast::query()->with('host')->where('status', Livecast::LIVE)->where('started_at', '<', now()->subMinutes(2))->get() as $stream) {
+            $key = 'livecast:'.$stream->id.':away';
+            $present = $this->hostPresent($stream);
+            if ($present === null) {
+                continue;
+            }
+            if ($present || $stream->host === null) {
+                Cache::forget($key);
+
+                continue;
+            }
+            $since = (int) Cache::remember($key, now()->addHour(), fn () => now()->getTimestamp());
+            if (now()->getTimestamp() - $since >= self::AWAY_MINUTES * 60) {
+                $this->end($stream, $stream->host);
+                Cache::forget($key);
+                $ended++;
+            }
+        }
+
+        return $ended;
     }
 
     /** Ефір підлітка бачать друзі, інші підлітки й модератори — не незнайомі дорослі. */

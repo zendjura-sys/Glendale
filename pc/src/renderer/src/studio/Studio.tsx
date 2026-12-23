@@ -292,6 +292,11 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                 <Radio size={16} className="text-gc-accent" />
                 <span className="text-sm font-semibold">Студія LiveCast</span>
                 {engine.live && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold">ЕФІР</span>}
+                {engine.live && engine.link !== 'ok' && (
+                    <span role="status" className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
+                        {engine.link === 'lost' ? 'Інтернет зник — повертаємось в ефір…' : 'Слабкий інтернет — зменште бітрейт'}
+                    </span>
+                )}
                 {engine.rtmp && <span className="rounded-full bg-gc-action px-2 py-0.5 text-[11px] font-bold">RTMP</span>}
                 {engine.recording && <span className="flex items-center gap-1 text-[11px] font-bold text-rose-300"><Circle size={9} fill="currentColor" /> REC{engine.recordPart > 1 ? ` · ч. ${engine.recordPart}` : ''}</span>}
                 {(engine.live || engine.rtmp) && <span className="font-mono text-xs text-white/70">{clock}</span>}

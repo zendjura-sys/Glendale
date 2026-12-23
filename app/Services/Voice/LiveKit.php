@@ -5,6 +5,7 @@ namespace App\Services\Voice;
 use App\Services\Edge\EdgeNode;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -326,13 +327,36 @@ class LiveKit
     }
 
     /**
+     * Хто зараз у кімнаті (identity). Кімнати немає — порожньо; сервер не відповів — null.
+     *
+     * @return list<string>|null
+     */
+    public function participants(string $room): ?array
+    {
+        $response = $this->send('ListParticipants', $room, ['room' => $room]);
+        if ($response?->status() === 404) {
+            return [];
+        }
+
+        return $response?->successful() ? array_values(array_map(strval(...), array_column((array) $response->json('participants', []), 'identity'))) : null;
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      */
     private function call(string $method, ?string $room, array $payload): bool
     {
+        return (bool) $this->send($method, $room, $payload)?->successful();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function send(string $method, ?string $room, array $payload): ?Response
+    {
         $api = $this->apiUrl();
         if ($api === null || ! $this->configured()) {
-            return false;
+            return null;
         }
 
         $admin = $this->sign([
@@ -346,10 +370,9 @@ class LiveKit
             return Http::timeout(8)
                 ->withToken($admin)
                 ->asJson()
-                ->post($api.'/twirp/livekit.RoomService/'.$method, (object) $payload)
-                ->successful();
+                ->post($api.'/twirp/livekit.RoomService/'.$method, (object) $payload);
         } catch (ConnectionException) {
-            return false;
+            return null;
         }
     }
 

@@ -7,9 +7,12 @@ use App\Models\LivecastIntegration;
 use App\Models\LivecastMessage;
 use App\Models\User;
 use App\Services\Auth\ApiTokens;
+use App\Services\Broadcasts\LiveCastService;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 /** LiveCast — нативні відеостріми окремо від GameCast. */
@@ -308,5 +311,61 @@ class LiveCastTest extends TestCase
             ->assertJsonPath('livecast.live', 1)
             ->assertJsonPath('livecast.streams.0.title', 'Widget stream')
             ->assertJsonPath('livecast.streams.0.category', 'FPS');
+    }
+
+    private function room(string ...$people): void
+    {
+        Http::swap(new Factory);
+        Http::fake(['voice.gamecon.test/twirp/*' => Http::response(['participants' => array_map(fn ($i) => ['identity' => $i], $people)])]);
+    }
+
+    public function test_abandoned_stream_ends_itself_but_a_short_break_does_not(): void
+    {
+        $host = User::factory()->create();
+        $stream = Livecast::query()->create(['host_id' => $host->id, 'title' => 'Raid', 'status' => Livecast::LIVE, 'started_at' => now()->subHour(), 'viewers' => 0, 'peak_viewers' => 0]);
+        $service = app(LiveCastService::class);
+
+        // Обрив на пару хвилин: ефір чекає.
+        $this->room('u999');
+        $this->assertSame(0, $service->endAbandoned());
+        $this->travel(3)->minutes();
+        $this->assertSame(0, $service->endAbandoned());
+
+        // Повернувся — відлік з початку.
+        $this->room('u'.$host->id);
+        $service->endAbandoned();
+        $this->room();
+        $this->assertSame(0, $service->endAbandoned());
+        $this->assertTrue($stream->fresh()->isLive());
+
+        // Сервер голосу не відповідає — нічого не завершуємо.
+        $this->travel(6)->minutes();
+        Http::swap(new Factory);
+        Http::fake(['*' => Http::response('', 500)]);
+        $this->assertSame(0, $service->endAbandoned());
+
+        $this->room();
+        $this->assertSame(1, $service->endAbandoned());
+        $this->assertSame(Livecast::ENDED, $stream->fresh()->status);
+    }
+
+    public function test_new_stream_can_start_after_the_program_crashed(): void
+    {
+        $host = User::factory()->create();
+        $service = app(LiveCastService::class);
+        $first = $service->start($host, 'Перший');
+        $this->travel(2)->minutes();
+
+        $this->room('u'.$host->id);
+        try {
+            $service->start($host, 'Другий');
+            $this->fail('Два ефіри одночасно');
+        } catch (HttpException $e) {
+            $this->assertSame(422, $e->getStatusCode());
+        }
+
+        $this->room();
+        $this->assertTrue($service->start($host, 'Другий')->isLive());
+        $this->assertFalse($first->fresh()->isLive());
     }
 }

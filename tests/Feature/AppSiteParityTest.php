@@ -1833,4 +1833,12 @@ class AppSiteParityTest extends TestCase
 
         $this->assertSame([], $mismatch, "Розділи моста не збігаються з сайтом:\n".implode("\n", $mismatch));
     }
+
+    public function test_app_bridge_has_leader_panel_player_reports_and_music_resume(): void
+    {
+        $paths = collect(Route::getRoutes()->getRoutes())->map(fn (RoutingRoute $r) => $r->uri())->flip();
+        foreach (['leader', 'music/connect/resume', 'cinema/{movie}/broken'] as $path) {
+            $this->assertTrue($paths->has('api/v1/site/'.$path), $path);
+        }
+    }
 }
