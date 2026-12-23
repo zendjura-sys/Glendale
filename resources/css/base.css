@@ -556,46 +556,13 @@ html[data-palette='copper'] {
         transform: scale(0.98);
     }
 
-    /*
-     * Скелетон «Arctic Glass»: напівпрозора матова заглушка, по якій пробігає
-     * ледяний блик. Блик спільний для всіх заглушок (позиція — від вікна),
-     * тому на сторінці він біжить однією хвилею, а не кожен блок окремо.
-     */
+    /* Заглушка: суцільний брусок, що тихо дихає (лише прозорість, без перемальовування). */
     .skeleton {
-        position: relative;
-        overflow: hidden;
-        isolation: isolate;
-        background-color: rgb(255 255 255 / 0.065);
-        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+        background-color: var(--gc-sk, rgb(255 255 255 / 0.08));
+        animation: gc-sk-breathe 1.1s ease-in-out infinite alternate;
     }
     :where(span.skeleton) {
         display: block;
-    }
-    .skeleton::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background-image: linear-gradient(
-            100deg,
-            transparent 0%,
-            transparent 38%,
-            rgb(186 230 253 / 0.07) 44%,
-            rgb(224 246 255 / 0.22) 50%,
-            rgb(186 230 253 / 0.07) 56%,
-            transparent 62%,
-            transparent 100%
-        );
-        background-size: 240vw 100%;
-        background-attachment: fixed;
-        background-repeat: no-repeat;
-        animation: gc-ice-sweep 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-    }
-    /* Скляна картка-заглушка: той самий матовий лід, що й справжні картки. */
-    .gc-skeleton-card {
-        border-radius: 1.25rem;
-        background: rgb(255 255 255 / 0.035);
-        -webkit-backdrop-filter: blur(18px) saturate(140%);
-        backdrop-filter: blur(18px) saturate(140%);
     }
 
     .noise::after {
@@ -5237,40 +5204,15 @@ html:has(.am:not(.am-in-site)) body {
     );
 }
 
-@keyframes gc-ice-sweep {
-    from {
-        background-position: 140vw 0;
-    }
+@keyframes gc-sk-breathe {
     to {
-        background-position: -140vw 0;
+        opacity: 0.5;
     }
 }
-
-/* Світла тема: лід на світлому — сіро-блакитна основа й білий блик. */
-:root[data-theme='light'] .skeleton {
-    background-color: rgb(30 64 120 / 0.07);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
-}
-:root[data-theme='light'] .skeleton::after {
-    background-image: linear-gradient(
-        100deg,
-        transparent 0%,
-        transparent 38%,
-        rgb(255 255 255 / 0.35) 44%,
-        rgb(255 255 255 / 0.85) 50%,
-        rgb(255 255 255 / 0.35) 56%,
-        transparent 62%,
-        transparent 100%
-    );
-}
-:root[data-theme='light'] .gc-skeleton-card {
-    background: rgb(255 255 255 / 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .skeleton::after {
+    .skeleton,
+    .gc-frame__content {
         animation: none;
-        opacity: 0;
     }
 }
 

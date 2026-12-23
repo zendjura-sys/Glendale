@@ -1,6 +1,7 @@
 import type { VisitOptions } from '@inertiajs/core';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { toast } from 'sonner';
+import { shapesOf, variant } from '@/lib/skeleton-memory';
 import { tr } from '@/lib/i18n';
 import { installVitals } from '@/lib/vitals';
 import { registerOffline } from '@/lib/offline';
@@ -16,7 +17,7 @@ import { LazyMotion, MotionConfig } from 'motion/react';
 import { SPRING_SMOOTH } from '@/lib/motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { bootChimeOnce } from '@/lib/sound-fx';
-import { PageSkeleton, skeletonFor } from '@/components/gc/skeletons';
+import { SkeletonFrame } from '@/components/gc/skeleton-frame';
 import { syncDataSaverFlag } from '@/lib/data-saver';
 import { warmMotionAssets } from '@/lib/motion-assets';
 import {
@@ -202,8 +203,10 @@ function BootSkeleton({ name }: { name: string }) {
     }
 
     return (
-        <div className="mx-auto max-w-[1280px] px-4 pt-24 sm:px-6">
-            <PageSkeleton kind={skeletonFor(window.location.pathname)} />
+        <div className="mx-auto max-w-[1240px] px-3 pt-[92px] sm:px-6">
+            <SkeletonFrame
+                shapes={shapesOf(variant(name, window.location.pathname))}
+            />
         </div>
     );
 }
