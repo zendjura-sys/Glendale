@@ -997,40 +997,6 @@ class SpotifyMark extends StatelessWidget {
   }
 }
 
-class MovieAttachment extends StatelessWidget {
-  const MovieAttachment({required this.movie, super.key});
-  final Map<String, dynamic> movie;
-
-  @override
-  Widget build(BuildContext context) {
-    return Glass(
-      padding: const EdgeInsets.all(10),
-      radius: 18,
-      onTap: () {
-        final slug = text(movie['slug']);
-        if (slug != null) context.push('/cinema/$slug');
-      },
-      child: Row(
-        children: [
-          SizedBox(width: 56, height: 80, child: NetImage(text(movie['poster']), radius: 10)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FitText(text(movie['title']) ?? '', style: body(15, weight: FontWeight.w700), maxLines: 2),
-                const SizedBox(height: 4),
-                Text([movie['year'], text(movie['type_label'])].whereType<Object>().join(' · '), style: body(12.5, color: muted)),
-              ],
-            ),
-          ),
-          Icon(LucideIcons.circlePlay, color: primary, size: 30),
-        ],
-      ),
-    );
-  }
-}
-
 // ───────────────────────── Коментарі ─────────────────────────
 
 class CommentsThread extends StatefulWidget {

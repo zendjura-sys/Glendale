@@ -132,28 +132,6 @@ class DockActivePill extends StatelessWidget {
   }
 }
 
-/// Плаваючий док із вкладками.
-class ArcticFloatingDock extends StatelessWidget {
-  const ArcticFloatingDock({required this.items, required this.current, required this.onTap, super.key});
-  final List<ArcticDockItem> items;
-  final int current;
-  final ValueChanged<int> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: ArcticDock.sidesOf(context).copyWith(bottom: ArcticDock.bottom),
-      child: ArcticDockSurface(
-        height: ArcticDock.height,
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: ArcticDockTabs(items: items, current: current, onTap: onTap),
-        ),
-      ),
-    );
-  }
-}
-
 /// Вкладка доку: іконка й підпис; активна — крижаний колір поверх світлової капсули.
 class ArcticDockTab extends StatelessWidget {
   const ArcticDockTab({required this.item, required this.active, required this.onTap, super.key});

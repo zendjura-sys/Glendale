@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/chat_cards.dart';
-import 'package:gamecon/cinema.dart';
 import 'package:gamecon/lobby.dart';
 import 'package:gamecon/music_home.dart';
 import 'package:gamecon/posts.dart';
@@ -61,11 +60,6 @@ void main() {
           ),
         ),
         MusicNowPlaying(player: player),
-        const PosterGrid(
-          movies: [
-            {'title': 'Назва фільму', 'year': 2026, 'type_label': 'Кіно'},
-          ],
-        ),
         const ServerCard(
           server: {
             'name': 'Сервер',

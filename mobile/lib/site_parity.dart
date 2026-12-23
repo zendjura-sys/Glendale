@@ -424,42 +424,6 @@ class _NewsEmailSwitchState extends State<NewsEmailSwitch> {
   }
 }
 
-/// Статистика перегляду в профілі (№272): години, тайтли, серії, улюблені жанри.
-class CinemaStatsCard extends StatelessWidget {
-  const CinemaStatsCard({required this.stats, super.key});
-  final Map<String, dynamic> stats;
-
-  @override
-  Widget build(BuildContext context) {
-    final genres = maps(stats['genres']);
-    Widget cell(Object? value, String label) => Expanded(
-          child: Column(children: [
-            Text('${value ?? 0}', style: body(20, weight: FontWeight.w800)),
-            Text(label, style: body(11.5, color: muted), textAlign: TextAlign.center),
-          ]),
-        );
-    return Glass(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CardTitle(tr('Кіно в цифрах'), icon: LucideIcons.clapperboard),
-        Row(children: [
-          cell(stats['hours'], tr('годин')),
-          cell(stats['watched'], tr('переглянуто')),
-          cell(stats['episodes'], tr('серій')),
-          cell(stats['this_year'], tr('цього року')),
-        ]),
-        if (genres.isNotEmpty || stats['avg_rating'] != null) ...[
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 6, children: [
-            for (final g in genres) Pill(label: '${g['name']} · ${g['count']}', color: soft),
-            if (stats['avg_rating'] != null) Pill(label: tr('Середня оцінка {r}', {'r': stats['avg_rating']}), color: primary),
-          ]),
-        ],
-      ]),
-    );
-  }
-}
-
 /// Досягнення Steam у профілі: найрідкісніші з ігор, у які людина грає найбільше.
 class SteamShowcaseCard extends StatefulWidget {
   const SteamShowcaseCard({required this.username, super.key});

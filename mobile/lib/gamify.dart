@@ -1,9 +1,7 @@
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -13,7 +11,6 @@ import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
-import 'media_pick.dart';
 
 // Нові розділи сайту в застосунку (міст /api/v1/site, ті самі контролери):
 // рівень профілю, нагороди за вхід, колекційні картки, подія сезону, «В ефірі», звіт прозорості,
@@ -777,143 +774,6 @@ class _SteamImportScreenState extends _SiteScreenState<SteamImportScreen> {
 }
 
 // ───────────────────────── Імпорт списків аніме ─────────────────────────
-
-class AnimeImportScreen extends StatefulWidget {
-  const AnimeImportScreen({super.key});
-
-  @override
-  State<AnimeImportScreen> createState() => _AnimeImportScreenState();
-}
-
-class _AnimeImportScreenState extends State<AnimeImportScreen> {
-  final nickname = TextEditingController();
-  String source = 'shikimori';
-
-  static const _extensions = {
-    'mal': ['xml', 'gz'],
-    'anixart': ['csv'],
-    'letterboxd': ['zip', 'csv'],
-    'imdb': ['csv'],
-    'trakt': ['json'],
-  };
-
-  static String _hint(String source) => switch (source) {
-        'mal' => tr('Файл експорту MyAnimeList (XML).'),
-        'anixart' => tr('Файл експорту закладок Anixart (CSV).'),
-        'letterboxd' => tr('Архів експорту Letterboxd (.zip) або watched.csv, ratings.csv чи watchlist.csv.'),
-        'imdb' => tr('CSV оцінок чи Watchlist з IMDb (меню «⋯» → Export).'),
-        _ => tr('JSON з експорту Trakt: watched, ratings чи watchlist.'),
-      };
-  Map<String, dynamic>? preview;
-  final picked = <int>{};
-  bool busy = false;
-
-  Api get api => AppScope.read(context).session.api;
-
-  @override
-  void dispose() {
-    nickname.dispose();
-    super.dispose();
-  }
-
-  Future<void> _preview() async {
-    setState(() => busy = true);
-    try {
-      Map<String, dynamic> result;
-      if (source == 'shikimori') {
-        result = await api.post(Api.site('/cinema/import/preview'), {'source': 'shikimori', 'nickname': nickname.text.trim()});
-      } else {
-        final file = await MediaPick.files(type: FileType.custom, allowedExtensions: _extensions[source] ?? const ['csv']);
-        final path = file?.files.single.path;
-        if (path == null) {
-          setState(() => busy = false);
-          return;
-        }
-        result = await api.upload(Api.site('/cinema/import/preview'), {'source': source}, [await http.MultipartFile.fromPath('file', path)]);
-      }
-      final p = mapOf(result['preview']);
-      setState(() {
-        preview = p;
-        picked
-          ..clear()
-          ..addAll([for (final m in maps(p['matched'])) if (m['current'] == null) intOf(m['movie_id'])]);
-      });
-    } catch (e) {
-      if (mounted) toast(context, e, kind: ToastKind.error);
-    }
-    if (mounted) setState(() => busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = preview;
-    final matched = p == null ? const <Map<String, dynamic>>[] : maps(p['matched']);
-    final missing = p == null ? const <dynamic>[] : (p['missing'] is List ? p['missing'] as List : const []);
-    return ScreenScroll(children: [
-      PageTitle(tr('Імпорт списків кіно й аніме'), subtitle: tr('Shikimori, MyAnimeList, Anixart, Letterboxd, IMDb чи Trakt')),
-      Segmented(
-        selected: source,
-        options: [
-          SegmentOption('shikimori', tr('Shikimori')),
-          SegmentOption('mal', tr('MyAnimeList')),
-          SegmentOption('anixart', tr('Anixart')),
-        ],
-        onSelect: (v) => setState(() => (source = v, preview = null)),
-      ),
-      const SizedBox(height: 8),
-      Segmented(
-        selected: source,
-        options: [
-          SegmentOption('letterboxd', tr('Letterboxd')),
-          SegmentOption('imdb', tr('IMDb')),
-          SegmentOption('trakt', tr('Trakt')),
-        ],
-        onSelect: (v) => setState(() => (source = v, preview = null)),
-      ),
-      const SizedBox(height: 12),
-      if (source == 'shikimori') ...[
-        GcField(controller: nickname, label: tr('Нікнейм на Shikimori'), icon: LucideIcons.user),
-        const SizedBox(height: 10),
-      ] else
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Text(_hint(source), style: body(12.5, color: muted)),
-        ),
-      PrimaryButton(label: source == 'shikimori' ? tr('Знайти список') : tr('Обрати файл'), icon: LucideIcons.search, busy: busy, onPressed: _preview),
-      if (p != null) ...[
-        const SizedBox(height: 16),
-        SectionLabel(tr('Знайдено в каталозі: {n} з {total}', {'n': matched.length, 'total': intOf(p['total'])})),
-        for (final m in matched)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: picked.contains(intOf(m['movie_id'])),
-            onChanged: m['current'] != null ? null : (v) => setState(() => v == true ? picked.add(intOf(m['movie_id'])) : picked.remove(intOf(m['movie_id']))),
-            title: Text(text(m['title']) ?? '', style: body(13.5, weight: FontWeight.w600)),
-            subtitle: Text(m['current'] != null ? tr('Уже у ваших списках') : (text(m['status']) ?? ''), style: body(11.5, color: muted)),
-          ),
-        const SizedBox(height: 8),
-        PrimaryButton(
-          label: tr('Додати в списки: {n}', {'n': picked.length}),
-          icon: LucideIcons.listPlus,
-          onPressed: picked.isEmpty
-              ? null
-              : () async {
-                  final ok = await attempt(context, () => api.post(Api.site('/cinema/import'), {'movies': picked.toList()}));
-                  if (ok && context.mounted) context.go('/cinema');
-                },
-        ),
-        if (missing.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          GhostButton(
-            label: tr('Попросити додати відсутні: {n}', {'n': missing.length}),
-            icon: LucideIcons.send,
-            onPressed: () => attempt(context, () => api.post(Api.site('/cinema/import/requests'), {'titles': [for (final t in missing.take(40)) '$t']})),
-          ),
-        ],
-      ],
-    ]);
-  }
-}
 
 /// «12.01» з ISO-дати — коротко для тимчасового бейджа.
 String _shortDate(String iso) {

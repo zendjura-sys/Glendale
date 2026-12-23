@@ -23,7 +23,6 @@ import 'affiliation_badges.dart';
 import 'api.dart';
 import 'party_hub.dart';
 import 'awards.dart';
-import 'movie_extras.dart';
 import 'characters.dart';
 import 'creator.dart';
 import 'feed.dart';
@@ -1359,6 +1358,111 @@ class _Fact extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Пісня профілю: дотик — слухати (без автозапуску); власник обирає зі своєї медіатеки.
+class ProfileTrackPanel extends StatelessWidget {
+  const ProfileTrackPanel({required this.track, required this.isSelf, required this.onSaved, super.key});
+  final Map<String, dynamic>? track;
+  final bool isSelf;
+  final VoidCallback onSaved;
+
+  Future<void> _pick(BuildContext context) async {
+    final api = AppScope.read(context).session.api;
+    final search = TextEditingController();
+    List<Map<String, dynamic>>? tracks;
+    Timer? debounce;
+    Future<void> load(void Function(void Function()) setSheet) async {
+      try {
+        final d = await api.get(Api.site('/settings/profile-track?q=${Uri.encodeQueryComponent(search.text)}'));
+        setSheet(() => tracks = maps(d['tracks']));
+      } catch (_) {
+        setSheet(() => tracks = []);
+      }
+    }
+
+    final saved = await showGcSheet<bool>(
+      context,
+      title: tr('Пісня профілю'),
+      subtitle: tr('Зі своїх треків і медіатеки. Сама не вмикається — лише після натискання.'),
+      builder: (sheet) => StatefulBuilder(builder: (sheet, setSheet) {
+        if (tracks == null) unawaited(load(setSheet));
+        Future<void> save(int? id) async {
+          try {
+            await api.put(Api.site('/settings/profile-track'), {'track_id': id});
+            if (sheet.mounted) Navigator.of(sheet).pop(true);
+          } catch (e) {
+            if (sheet.mounted) toast(sheet, e);
+          }
+        }
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            GcField(
+              controller: search,
+              label: tr('Назва чи виконавець'),
+              icon: LucideIcons.search,
+              onChanged: (_) {
+                debounce?.cancel();
+                debounce = Timer(const Duration(milliseconds: 300), () => load(setSheet));
+              },
+            ),
+            const SizedBox(height: 6),
+            if (tracks?.isEmpty == true) Padding(padding: const EdgeInsets.all(20), child: Text(tr('У медіатеці нічого не знайдено.'), textAlign: TextAlign.center, style: body(13, color: muted))),
+            for (final t in tracks ?? const <Map<String, dynamic>>[])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: SizedBox(width: 42, height: 42, child: NetImage(text(t['cover_url']), radius: 10)),
+                title: FitText(text(t['title']) ?? '', style: body(14.5, weight: FontWeight.w600)),
+                subtitle: FitText(text(t['artist']) ?? '', style: body(12.5, color: muted)),
+                trailing: track?['id'] == t['id'] ? Icon(LucideIcons.check, color: primary) : null,
+                onTap: () => save(intOf(t['id'])),
+              ),
+            if (track != null) TextButton.icon(onPressed: () => save(null), icon: NeonIcon(LucideIcons.x, size: 16), label: Text(tr('Прибрати пісню з профілю'))),
+          ]),
+        );
+      }),
+    );
+    debounce?.cancel();
+    if (saved == true) onSaved();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = track;
+    if (t == null && !isSelf) return const SizedBox.shrink();
+    final player = AppScope.of(context).player;
+    return Glass(
+      padding: const EdgeInsets.all(14),
+      onTap: t == null ? () => _pick(context) : () => player.playList([t], 0, extend: false),
+      child: Row(children: [
+        SizedBox(
+          width: 52,
+          height: 52,
+          child: Stack(fit: StackFit.expand, children: [
+            t == null
+                ? Container(decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)), child: Icon(LucideIcons.music, color: muted))
+                : NetImage(text(t['cover_url']), radius: 12),
+            if (t != null)
+              Container(
+                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(LucideIcons.play, color: Colors.white, size: 22),
+              ),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Пісня профілю'), style: body(12, color: muted)),
+            FitText(t == null ? tr('Додайте пісню — гості послухають її одним натиском.') : text(t['title']) ?? '', style: body(14.5, weight: FontWeight.w600), maxLines: 2),
+            if (t != null) FitText(text(t['artist']) ?? '', style: body(12.5, color: soft)),
+          ]),
+        ),
+        if (isSelf && t != null) IconButton(onPressed: () => _pick(context), tooltip: tr('Змінити пісню'), icon: Icon(LucideIcons.pencil, size: 18, color: muted)),
+      ]),
     );
   }
 }

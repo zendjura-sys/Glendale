@@ -11,7 +11,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'clip_showcase.dart';
 import 'discussions.dart';
-import 'cinema.dart';
 import 'events.dart';
 import 'i18n.dart';
 import 'posts.dart';
@@ -896,84 +895,6 @@ class _ReleasesScreenState extends State<ReleasesScreen> with _SitePage {
 }
 
 // ——— Мої десять ———
-
-/// Десять улюблених фільмів людини; свої — додаються з картки фільму.
-class TopTenScreen extends StatefulWidget {
-  const TopTenScreen({required this.username, super.key});
-  final String username;
-
-  @override
-  State<TopTenScreen> createState() => _TopTenScreenState();
-}
-
-class _TopTenScreenState extends State<TopTenScreen> with _SitePage {
-  @override
-  String get sitePath => '/cinema/ten/${widget.username}';
-
-  Future<void> _remove(Map<String, dynamic> movie) async {
-    if (await attempt(context, () => api.post(Api.site('/cinema/ten'), {'movie_id': movie['id']}))) await load();
-  }
-
-  Future<void> _follow() async {
-    if (await attempt(context, () => api.post(Api.site('/cinema/ratings/${widget.username}')))) await load();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final d = data;
-    if (d == null) return loading();
-    final owner = mapOf(d['owner']);
-    final movies = maps(d['movies']);
-    final mine = d['mine'] == true;
-    return ScreenScroll(
-      onRefresh: load,
-      children: [
-        PageTitle(
-          mine ? tr('Мої десять') : tr('Десять {name}', {'name': text(owner['first_name']) ?? text(owner['name']) ?? ''}),
-          subtitle: mine ? tr('Додавайте фільми кнопкою «До моїх десяти» на сторінці фільму.') : null,
-          trailing: mine
-              ? null
-              : GhostButton(
-                  label: d['following'] == true ? tr('Ви стежите') : tr('Стежити за оцінками'),
-                  icon: d['following'] == true ? LucideIcons.check : LucideIcons.star,
-                  compact: true,
-                  expand: false,
-                  onPressed: _follow,
-                ),
-        ),
-        if (movies.isEmpty) EmptyState(icon: LucideIcons.film, title: mine ? tr('Ваш список ще порожній') : tr('Список ще порожній')),
-        if (movies.isNotEmpty)
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 12,
-            childAspectRatio: cellAspect(context, 0.52),
-            children: [
-              for (var i = 0; i < movies.length; i++)
-                Stack(children: [
-                  PosterCard(movie: movies[i], footer: '#${i + 1}'),
-                  if (mine)
-                    Positioned(
-                      right: 4,
-                      top: 4,
-                      child: GestureDetector(
-                        onTap: () => _remove(movies[i]),
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                          child: const Icon(LucideIcons.x, size: 14, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                ]),
-            ],
-          ),
-      ],
-    );
-  }
-}
 
 // ——— Порівняння серверів ———
 

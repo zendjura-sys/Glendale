@@ -1287,36 +1287,6 @@ const islandExtent = ArcticDock.height + ArcticDock.bottom;
 /// Скругленість нижніх панелей — капсула доку (32): острів, вкладки «Музики» й міні-плеєр однакові.
 const barRadius = ArcticDock.radius;
 
-class NeonTabLabel extends StatelessWidget {
-  const NeonTabLabel({required this.icon, required this.label, required this.active, this.badge, this.weight = FontWeight.w500, super.key});
-  final IconData icon;
-  final String label;
-  final bool active;
-  final Widget? badge;
-  final FontWeight weight;
-
-  @override
-  Widget build(BuildContext context) {
-    final idle = palette.isLight ? ink.withValues(alpha: 0.55) : muted;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: active ? 1 : 0),
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      builder: (context, t, _) {
-        final color = Color.lerp(idle, ink, t)!;
-        return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Stack(clipBehavior: Clip.none, children: [
-            Icon(icon, size: 22, color: color),
-            if (badge case final b?) Positioned(right: -10, top: -4, child: b),
-          ]),
-          const SizedBox(height: 2),
-          FitText(label, wrap: false, style: body(11, color: color, weight: weight)),
-        ]);
-      },
-    );
-  }
-}
-
 /// Плаваючий плеєр разом із відступом над меню.
 const miniPlayerExtent = ArcticDock.height + 8;
 

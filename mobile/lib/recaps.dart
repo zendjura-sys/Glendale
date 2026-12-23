@@ -234,7 +234,7 @@ class DayRecapScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'day_recap', like: SkeletonLike.stats,
       load: () => api.get(Api.site(dayRecapPath())),
       builder: (d, reload) => ScreenScroll(onRefresh: reload, children: [
         PageTitle(tr('Підсумок дня'), trailing: RoundIcon(icon: LucideIcons.settings2, tooltip: tr('Розумні сповіщення'), onTap: () => showSmartNotifySettings(context))),

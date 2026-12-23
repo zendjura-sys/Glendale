@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'settings.dart' show SettingsGroupLabel;
+import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -42,7 +43,7 @@ class PrivacyCheckScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'privacy_check', like: SkeletonLike.settings,
       load: () => api.get(Api.site('/settings/privacy-check')),
       builder: (data, reload) => ScreenScroll(onRefresh: reload, belowHeader: true, children: [_PrivacyCheck(initial: data)]),
     );

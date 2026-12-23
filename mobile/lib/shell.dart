@@ -449,22 +449,6 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-class CountBadge extends StatelessWidget {
-  const CountBadge({required this.count, super.key});
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(minWidth: 18, minHeight: 18),
-      padding: EdgeInsets.symmetric(horizontal: 5),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: pink, borderRadius: BorderRadius.circular(10)),
-      child: Text(count > 99 ? '99+' : '$count', style: body(11, color: Colors.white, weight: FontWeight.w700).copyWith(height: 1)),
-    );
-  }
-}
-
 final _noticeKinds = <String, (IconData, Color)>{
   'post_like': (LucideIcons.heart, Color(0xFFF43F5E)),
   'post_comment': (LucideIcons.messageCircle, neonBlue),
