@@ -1,3 +1,4 @@
+import { plural } from '@/lib/format';
 import { Head, router } from '@inertiajs/react';
 import {
     Gem,
@@ -257,7 +258,11 @@ export default function CardsAlbum({
                                         {shards}
                                     </div>
                                     <div className="text-xs text-white/60">
-                                        {tr('кристалів')}
+                                        {plural(shards, [
+                                            'кристал',
+                                            'кристали',
+                                            'кристалів',
+                                        ])}
                                     </div>
                                 </div>
                                 {best && (

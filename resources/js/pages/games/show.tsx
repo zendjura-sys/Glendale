@@ -262,7 +262,7 @@ function Score({
             <p className="text-xs text-white/55">{label}</p>
             {count ? (
                 <p className="text-xs text-white/35">
-                    {count} {tr('оцінок')}
+                    {tr('{n} оцінок', { n: count })}
                 </p>
             ) : null}
         </div>

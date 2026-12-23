@@ -245,7 +245,7 @@ export function NotificationsMenu() {
                                         <Bell className="mx-auto mb-3 size-8 text-white/20" />
                                         <p className="text-sm text-white/50">
                                             {tr(
-                                                "Поки що тихо. Тут з'являться лайки, коментарі та заявки.",
+                                                'Поки що тихо. Тут з’являться лайки, коментарі та заявки.',
                                             )}
                                         </p>
                                     </div>

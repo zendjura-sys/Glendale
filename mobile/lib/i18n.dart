@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'uk_count.dart';
+
 /// Переклад застосунку. Джерело — українська: сам текст і є ключем (`tr('Друзі')`).
 /// Словник приходить із сервера (/api/v1/i18n) і зберігається на телефоні, тож нова мова
 /// з адмінки з’являється без оновлення застосунку.
@@ -107,6 +109,7 @@ Future<void> refreshLanguage(dynamic api) async {
 String tr(String source, [Map<String, Object?>? params]) {
   var text = I18n.lookup(source) ?? source;
   if (params != null) {
+    if (I18n.locale == 'uk') return ukFill(text, params);
     text = text.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => params.containsKey(m[1]) ? '${params[m[1]] ?? ''}' : m[0]!);
   }
   return text;

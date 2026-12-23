@@ -72,7 +72,7 @@ export function ChatBotsDialog({
     const [welcome, setWelcome] = useState({
         enabled: true,
         bot_name: 'Бот',
-        body: 'Вітаємо, {name}! Розкажіть, у що граєте 🎮',
+        body: tr('Вітаємо, {name}! Розкажіть, у що граєте 🎮'),
     });
     const [ai, setAi] = useState({
         enabled: true,

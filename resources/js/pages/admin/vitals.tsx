@@ -36,20 +36,25 @@ const METRICS: {
     hint: string;
     icon: typeof Gauge;
 }[] = [
-    { key: 'LCP', label: 'LCP', hint: 'Головний вміст з’явився', icon: Timer },
+    {
+        key: 'LCP',
+        label: 'LCP',
+        hint: tr('Головний вміст з’явився'),
+        icon: Timer,
+    },
     {
         key: 'INP',
         label: 'INP',
-        hint: 'Відгук на натискання',
+        hint: tr('Відгук на натискання'),
         icon: MousePointerClick,
     },
     {
         key: 'CLS',
         label: 'CLS',
-        hint: 'Стрибки макета',
+        hint: tr('Стрибки макета'),
         icon: MonitorSmartphone,
     },
-    { key: 'TTFB', label: 'TTFB', hint: 'Відповідь сервера', icon: Gauge },
+    { key: 'TTFB', label: 'TTFB', hint: tr('Відповідь сервера'), icon: Gauge },
 ];
 
 const TONE = {
@@ -128,9 +133,9 @@ export default function Vitals({ days, device, report }: Props) {
                 <div className="gc-solid-2 flex rounded-xl p-1 text-sm">
                     {(
                         [
-                            [null, 'Усі пристрої'],
-                            ['mobile', 'Телефони'],
-                            ['tablet', 'Планшети'],
+                            [null, tr('Усі пристрої')],
+                            ['mobile', tr('Телефони')],
+                            ['tablet', tr('Планшети')],
                             ['desktop', 'ПК'],
                         ] as const
                     ).map(([key, label]) => (

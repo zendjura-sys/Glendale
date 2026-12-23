@@ -246,8 +246,8 @@ const RARITY: Record<PlayerCardData['rarity'], string> = {
 export const RARITY_LABEL: Record<PlayerCardData['rarity'], string> = {
     common: 'Звичайна',
     rare: 'Рідкісна',
-    epic: 'Епічна',
-    legend: 'Легендарна',
+    epic: tr('Епічна'),
+    legend: tr('Легендарна'),
 };
 
 export function PlayerCardTile({

@@ -40,8 +40,12 @@ type Props = {
 
 const SERIES = [
     { key: 'direct', label: 'Особисті', color: '#5ec8ff' },
-    { key: 'group', label: 'Групи й канали', color: '#a78bfa' },
-    { key: 'other', label: 'Гості й боти', color: 'rgba(255,255,255,0.45)' },
+    { key: 'group', label: tr('Групи й канали'), color: '#a78bfa' },
+    {
+        key: 'other',
+        label: tr('Гості й боти'),
+        color: 'rgba(255,255,255,0.45)',
+    },
 ] as const;
 
 /** Стовпчики по днях: особисті, групи, гості й боти. */

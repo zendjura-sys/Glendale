@@ -657,8 +657,10 @@ function StoryViewer({
                             onClick={() => void openViewers()}
                             className="inline-flex items-center gap-2 text-sm text-white/80 hover:text-white"
                         >
-                            <Eye className="size-4" /> {story.views_count ?? 0}{' '}
-                            {tr('переглядів')}
+                            <Eye className="size-4" />{' '}
+                            {tr('{n} переглядів', {
+                                n: story.views_count ?? 0,
+                            })}
                         </button>
                     ) : (
                         <>

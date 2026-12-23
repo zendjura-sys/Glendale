@@ -105,7 +105,7 @@ export default function AdminClans({ clans, filters, types, stats }: Props) {
                 <div className="gc-solid-2 flex rounded-xl p-1 text-sm">
                     {(
                         [
-                            ['members', 'Більші'],
+                            ['members', tr('Більші')],
                             ['new', 'Нові'],
                         ] as const
                     ).map(([key, label]) => (

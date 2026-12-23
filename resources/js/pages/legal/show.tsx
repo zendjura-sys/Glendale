@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import {
     Languages,
@@ -90,7 +91,7 @@ export default function LegalDocument({
                             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm font-semibold text-(--gc-text)">
                                 <ListTree className="size-5" />
                                 {locale === 'uk'
-                                    ? 'Зміст документа'
+                                    ? tr('Зміст документа')
                                     : 'Contents'}
                                 <ChevronDown className="ml-auto size-4 group-open:rotate-180" />
                             </summary>
@@ -126,7 +127,7 @@ export default function LegalDocument({
                     href="#main-content"
                 >
                     <ArrowUp className="size-4" />
-                    {locale === 'uk' ? 'До початку' : 'Back to top'}
+                    {locale === 'uk' ? tr('До початку') : 'Back to top'}
                 </a>
             </article>
         </LegalShell>

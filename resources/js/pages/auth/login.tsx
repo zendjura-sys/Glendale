@@ -89,7 +89,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     htmlFor="remember"
                                     className="text-sm text-white/70"
                                 >
-                                    {tr("Запам'ятати мене")}
+                                    {tr('Запам’ятати мене')}
                                 </Label>
                                 {canResetPassword && (
                                     <TextLink

@@ -2266,7 +2266,7 @@ class _SkipRipple extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(dir < 0 ? LucideIcons.rewind : LucideIcons.fastForward, color: Colors.white, size: 30),
                 const SizedBox(height: 6),
-                Text(dir < 0 ? '−$seconds с' : '+$seconds с', style: body(14, color: Colors.white, weight: FontWeight.w700)),
+                Text(dir < 0 ? '−${tr('{n} с', {'n': seconds})}' : '+${tr('{n} с', {'n': seconds})}', style: body(14, color: Colors.white, weight: FontWeight.w700)),
               ]),
             ),
           ),

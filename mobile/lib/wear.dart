@@ -828,7 +828,7 @@ class _WearFamily extends StatelessWidget {
               Row(children: [
                 Icon(LucideIcons.house, size: 15, color: soft),
                 const SizedBox(width: 6),
-                Expanded(child: Text(text(f['name']) ?? tr("Сім'я"), style: body(12, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Expanded(child: Text(text(f['name']) ?? tr('Сім’я'), style: body(12, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 if (rating['place'] != null) Text('#${rating['place']}', style: body(12, weight: FontWeight.w800, color: primary)),
               ]),
               Text(tr('Баланс: {v}', {'v': widget['balance'] ?? 0}), style: body(10.5, color: muted)),

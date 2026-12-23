@@ -127,10 +127,13 @@ export default function Protect({
                             <div className="flex flex-wrap gap-2">
                                 {(
                                     [
-                                        ['root.crt', 'Кореневий'],
-                                        ['issuing.crt', 'Видавничий'],
-                                        ['chain.pem', 'Увесь ланцюг'],
-                                        ['gamecon.crt', 'Сертифікат GameCon'],
+                                        ['root.crt', tr('Кореневий')],
+                                        ['issuing.crt', tr('Видавничий')],
+                                        ['chain.pem', tr('Увесь ланцюг')],
+                                        [
+                                            'gamecon.crt',
+                                            tr('Сертифікат GameCon'),
+                                        ],
                                     ] as const
                                 ).map(([file, label]) => (
                                     <a

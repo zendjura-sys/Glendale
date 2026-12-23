@@ -22,11 +22,11 @@ type Board = {
 
 const TOOL_LABELS: Record<string, string> = {
     arrow: 'Стрілка',
-    line: 'Лінія',
-    dot: 'Точка',
-    grenade: 'Граната',
-    smoke: 'Дим',
-    flash: 'Флешка',
+    line: tr('Лінія'),
+    dot: tr('Точка'),
+    grenade: tr('Граната'),
+    smoke: tr('Дим'),
+    flash: tr('Флешка'),
 };
 const COLORS = [
     '#6b8afd',

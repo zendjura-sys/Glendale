@@ -37,8 +37,8 @@ export function clock(seconds: number): string {
 }
 
 const STATUS: Record<RecordingCard['status'], string> = {
-    pending: 'Чекає ефіру',
-    recording: 'Пишеться',
+    pending: tr('Чекає ефіру'),
+    recording: tr('Пишеться'),
     ready: '',
     failed: 'Не вдалося',
 };

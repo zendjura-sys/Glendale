@@ -111,10 +111,10 @@ export function EngineMark({
 const FILTERS = [
     ['all', 'Усі'],
     ['cms', 'CMS'],
-    ['forum', 'Форуми'],
-    ['framework', 'Фреймворки'],
+    ['forum', tr('Форуми')],
+    ['framework', tr('Фреймворки')],
     ['app', 'Застосунки'],
-    ['engine', 'Ігрові рушії'],
+    ['engine', tr('Ігрові рушії')],
 ] as const;
 
 export default function DeveloperPlugins({ plugins, version }: Props) {

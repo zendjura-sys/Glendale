@@ -1,11 +1,12 @@
 {{-- Оверлей тривог для застосунку GameCon для Windows (№261). Тримається застосунком у прозорому
      вікні «завжди згори»; сама опитує /alerts/state (cookie входу) і повідомляє застосунку стан. --}}
+@php($t = fn (string $text): string => app(\App\Support\I18n\Translations::class)->line($text))
 <!doctype html>
 <html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>GameCon — тривога</title>
+<title>GameCon — {{ $t('тривога') }}</title>
 <style>
   html, body { margin: 0; background: transparent; font: 14px/1.35 'Segoe UI', system-ui, sans-serif; color: #f4f5f8; overflow: hidden; user-select: none; }
   .card { margin: 6px; padding: 12px 14px; border-radius: 16px; background: rgba(19, 19, 19, 0.9); border: 1px solid rgba(255,255,255,0.08);
@@ -29,8 +30,8 @@
     <div class="title" id="title"></div>
     <div class="meta" id="meta"></div>
     <div class="row">
-      <button class="primary" id="shelter" type="button">{{ __('Я в укритті') }}</button>
-      <button id="map" type="button">{{ __('Мапа') }}</button>
+      <button class="primary" id="shelter" type="button">{{ $t('Я в укритті') }}</button>
+      <button id="map" type="button">{{ $t('Мапа') }}</button>
     </div>
   </div>
 </div>
@@ -67,12 +68,12 @@
     const main = status[0];
     const since = main.since ? new Date(main.since) : null;
     const minutes = since && !isNaN(since) ? Math.max(0, Math.round((Date.now() - since) / 60000)) : null;
-    const level = main.level === 'red' ? @json(__('червоний рівень')) : main.level === 'yellow' ? @json(__('жовтий рівень')) : null;
+    const level = main.level === 'red' ? @json($t('червоний рівень')) : main.level === 'yellow' ? @json($t('жовтий рівень')) : null;
     return {
       key: status.map((s) => `${s.name}|${s.since || ''}`).join(';'),
       title: [main.name, level].filter(Boolean).join(' · ') + (status.length > 1 ? ` +${status.length - 1}` : ''),
-      place: prefs?.unit?.name || (prefs?.region ? @json(__('Уся область')) : ''),
-      duration: minutes === null ? '' : minutes >= 60 ? `${Math.floor(minutes / 60)} год ${String(minutes % 60).padStart(2, '0')} хв` : `${minutes} хв`,
+      place: prefs?.unit?.name || (prefs?.region ? @json($t('Уся область')) : ''),
+      duration: minutes === null ? '' : minutes >= 60 ? @json($t('{h} год {m} хв')).replace('{h}', Math.floor(minutes / 60)).replace('{m}', String(minutes % 60).padStart(2, '0')) : @json($t('{n} хв')).replace('{n}', minutes),
       color: /^#[0-9a-f]{6}$/i.test(main.accent || '') ? main.accent : '#EF4444',
       shelter: prefs?.shelter === true,
     };
@@ -92,7 +93,7 @@
       title.textContent = next.title;
       meta.textContent = [next.place, next.duration].filter(Boolean).join(' · ');
       shelter = next.shelter;
-      shelterButton.textContent = shelter ? @json(__('Я вже не в укритті')) : @json(__('Я в укритті'));
+      shelterButton.textContent = shelter ? @json($t('Я вже не в укритті')) : @json($t('Я в укритті'));
       card.classList.add('on');
     } else {
       card.classList.remove('on');

@@ -114,8 +114,8 @@ function Bars({
 }
 
 const VERDICT = {
-    worse: ['Гірше після релізу', 'bg-rose-500/15 text-rose-300'],
-    better: ['Краще після релізу', 'bg-emerald-500/15 text-emerald-300'],
+    worse: [tr('Гірше після релізу'), 'bg-rose-500/15 text-rose-300'],
+    better: [tr('Краще після релізу'), 'bg-emerald-500/15 text-emerald-300'],
     same: ['Без змін', 'bg-white/[0.06] text-white/60'],
 } as const;
 
@@ -148,9 +148,9 @@ function ReleaseCard({ release }: { release: Release }) {
             <div className="grid grid-cols-3 gap-2 text-xs">
                 {(
                     [
-                        ['Збоїв на 1000', 'rate'],
-                        ['Збоїв 500', 'errors'],
-                        ['Повільних', 'slow'],
+                        [tr('Збоїв на 1000'), 'rate'],
+                        [tr('Збоїв 500'), 'errors'],
+                        [tr('Повільних'), 'slow'],
                     ] as const
                 ).map(([name, key]) => (
                     <div key={key} className="rounded-xl bg-white/[0.03] p-2">

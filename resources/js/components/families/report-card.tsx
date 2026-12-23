@@ -173,7 +173,7 @@ export function ReportRow({
                 </div>
                 {report.points > 0 && (
                     <div className="text-xs font-semibold text-amber-400">
-                        +{report.points} {tr('балів')}
+                        +{tr('{n} балів', { n: report.points })}
                     </div>
                 )}
             </div>

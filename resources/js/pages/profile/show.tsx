@@ -862,7 +862,7 @@ export default function ProfileShow({
                             relation === 'friends' &&
                             birthdayToday && (
                                 <Link
-                                    href={`/messages/with/${profile.username}?text=${encodeURIComponent('З днем народження!')}`}
+                                    href={`/messages/with/${profile.username}?text=${encodeURIComponent(tr('З днем народження!'))}`}
                                     className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-2.5 text-[11px] font-semibold text-gc-ink transition hover:bg-white/90"
                                 >
                                     <Cake className="size-3.5" />{' '}
@@ -1478,10 +1478,12 @@ export default function ProfileShow({
                                                                             }
                                                                         </span>
                                                                         <span className="text-xs text-white/40">
-                                                                            {
-                                                                                game.hours
-                                                                            }
-                                                                            г
+                                                                            {tr(
+                                                                                '{n} год',
+                                                                                {
+                                                                                    n: game.hours,
+                                                                                },
+                                                                            )}
                                                                         </span>
                                                                     </Link>
                                                                 ) : (
@@ -1497,10 +1499,12 @@ export default function ProfileShow({
                                                                             }
                                                                         </span>
                                                                         <span className="text-xs text-white/40">
-                                                                            {
-                                                                                game.hours
-                                                                            }
-                                                                            г
+                                                                            {tr(
+                                                                                '{n} год',
+                                                                                {
+                                                                                    n: game.hours,
+                                                                                },
+                                                                            )}
                                                                         </span>
                                                                     </div>
                                                                 ),

@@ -37,11 +37,11 @@ const SECTIONS = [
     ['commands', 'Команди «/»'],
     ['interactions', 'Взаємодії'],
     ['messages', 'Повідомлення'],
-    ['gateway', 'Шлюз і gamecon.js'],
+    ['gateway', tr('Шлюз і gamecon.js')],
     ['events', 'Події'],
     ['node', 'Приклад: Node.js'],
     ['python', 'Приклад: Python'],
-    ['vds', 'Розміщення на VDS'],
+    ['vds', tr('Розміщення на VDS')],
     ['limits', 'Ліміти'],
 ] as const;
 

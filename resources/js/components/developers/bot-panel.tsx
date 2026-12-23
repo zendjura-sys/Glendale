@@ -277,12 +277,17 @@ export function BotPanel({
                     >
                         {(
                             [
-                                ['builder', Blocks, 'Конструктор', 'без коду'],
+                                [
+                                    'builder',
+                                    Blocks,
+                                    'Конструктор',
+                                    tr('без коду'),
+                                ],
                                 [
                                     'code',
                                     Code2,
-                                    'Власний код',
-                                    'свій сервер, VDS',
+                                    tr('Власний код'),
+                                    tr('свій сервер, VDS'),
                                 ],
                             ] as const
                         ).map(([key, Icon, label, hint]) => (

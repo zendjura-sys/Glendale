@@ -209,10 +209,11 @@
             <div class="gc-sq"><div><img src="/images/brand/logo-mark.webp" alt="GameCon" width="84" height="84" onerror="this.outerHTML='<svg width=&quot;52&quot; height=&quot;52&quot; viewBox=&quot;0 0 52 52&quot;><defs><linearGradient id=&quot;gcG&quot; x1=&quot;0&quot; y1=&quot;1&quot; x2=&quot;1&quot; y2=&quot;0&quot;><stop offset=&quot;0&quot; stop-color=&quot;#2563EB&quot;/><stop offset=&quot;1&quot; stop-color=&quot;#00D2FF&quot;/></linearGradient></defs><path d=&quot;M40 14a17 17 0 1 0 2 20H27&quot; fill=&quot;none&quot; stroke=&quot;url(#gcG)&quot; stroke-width=&quot;5&quot; stroke-linecap=&quot;round&quot;/></svg>'"></div></div>
             <div class="gc-name">Game<b>Con</b></div>
             <div class="gc-bar"><i></i></div>
-            <div class="gc-st" id="gc-splash-status">Ініціалізація GameCon OS...</div>
+            @php($t = fn (string $text): string => app(\App\Support\I18n\Translations::class)->line($text))
+            <div class="gc-st" id="gc-splash-status">{{ $t('Відкриваємо GameCon…') }}</div>
             <script>
                 (function () {
-                    var lines = ['Ініціалізація GameCon OS...', 'Синхронізація профілю...', 'Підключення друзів і спільнот...'];
+                    var lines = @json([$t('Відкриваємо GameCon…'), $t('Завантажуємо профіль…'), $t('Шукаємо друзів і спільноти…')]);
                     var i = 0, el = document.getElementById('gc-splash-status');
                     var skip = document.documentElement.classList.contains('gc-splash-skip');
                     var timer = skip ? 0 : setInterval(function () { i = (i + 1) % lines.length; if (el) el.textContent = lines[i]; }, 900);

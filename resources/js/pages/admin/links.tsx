@@ -108,8 +108,8 @@ export default function Links({ items, filters, sources, stats }: Props) {
                 <div className="gc-solid-2 flex rounded-xl p-1 text-sm">
                     {(
                         [
-                            ['broken', 'Биті'],
-                            ['ignored', 'Ігноровані'],
+                            ['broken', tr('Биті')],
+                            ['ignored', tr('Ігноровані')],
                         ] as const
                     ).map(([key, label]) => (
                         <button

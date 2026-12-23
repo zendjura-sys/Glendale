@@ -60,7 +60,7 @@ export function GcIdNames({
             <div className="grid gap-1.5">
                 <AuthField
                     icon={User}
-                    label={tr("Ім'я")}
+                    label={tr('Ім’я')}
                     id="first_name"
                     name="first_name"
                     defaultValue={first}

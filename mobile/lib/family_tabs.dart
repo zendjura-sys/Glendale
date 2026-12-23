@@ -659,7 +659,7 @@ class WarehouseTab extends StatelessWidget {
     final ok = await showGcSheet<bool>(
       context,
       title: '${action == 'take' ? 'Взяти' : 'Покласти'}: ${item['name']}',
-      subtitle: tr('На складі {v} {v2}{v3}', {'v': item['quantity'], 'v2': item['unit'] ?? 'шт', 'v3': item['hourly_quota'] != null ? ' · квота ${item['hourly_quota']}/год' : ''}),
+      subtitle: tr('На складі {v} {v2}{v3}', {'v': item['quantity'], 'v2': item['unit'] ?? tr('шт'), 'v3': item['hourly_quota'] != null ? ' · ${tr('квота {n}/год', {'n': item['hourly_quota']})}' : ''}),
       builder: (sheet) => StatefulBuilder(
         builder: (context, set) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),

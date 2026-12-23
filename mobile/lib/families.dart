@@ -1935,7 +1935,7 @@ class _ReportFormState extends State<_ReportForm> {
         GcField(controller: description, label: type == 'other' ? tr('Що сталося (обов’язково)') : tr('Коментар (необов’язково)'), maxLines: 4, minLines: 2),
         const SizedBox(height: 12),
         Row(children: [
-          Text(tr('Скріншоти {v}', {'v': config['require_proof'] == true ? '(обов’язково)' : ''}), style: body(13, color: muted)),
+          Text(tr('Скріншоти {v}', {'v': config['require_proof'] == true ? tr('(обов’язково)') : ''}), style: body(13, color: muted)),
           const Spacer(),
           Text('${saved.length + proofs.length}/$maxProofs', style: body(12, color: faint)),
         ]),

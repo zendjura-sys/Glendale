@@ -95,7 +95,7 @@ const BLOCK_LABELS: Record<string, string> = {
     stream_schedule: 'Розклад стрімів',
     cards: 'Колекційні картки',
     games: 'Ігри: граю зараз',
-    cinema_stats: 'Статистика кіно',
+    cinema_stats: tr('Статистика кіно'),
     about: 'Про себе',
     achievements: 'Досягнення',
     characters: 'Персонажі RP',
@@ -117,7 +117,7 @@ type NotifyPrefs = {
 };
 
 const NOTIFY_TYPES: { key: keyof NotifyPrefs; label: string }[] = [
-    { key: 'likes', label: 'Лайки' },
+    { key: 'likes', label: tr('Лайки') },
     { key: 'comments', label: 'Коментарі' },
     { key: 'mentions', label: 'Згадки' },
     { key: 'events', label: 'Події' },

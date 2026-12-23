@@ -73,7 +73,7 @@ class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     if (gone) return widget.child;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final status = [tr('Ініціалізація GameCon OS...'), tr('Синхронізація профілю...')][line];
+    final status = [tr('Відкриваємо GameCon…'), tr('Завантажуємо профіль…')][line];
     return Stack(
       textDirection: TextDirection.ltr,
       children: [

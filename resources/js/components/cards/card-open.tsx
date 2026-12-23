@@ -1,3 +1,4 @@
+import { plural } from '@/lib/format';
 import { router } from '@inertiajs/react';
 import { Gem, Sparkles } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
@@ -269,7 +270,11 @@ function RevealCard({ card, index }: { card: DrawnCard; index: number }) {
                                 +{card.dust}
                             </span>
                             <span className="text-xs text-white/70">
-                                {tr('кристалів')}
+                                {plural(card.dust, [
+                                    'кристал',
+                                    'кристали',
+                                    'кристалів',
+                                ])}
                             </span>
                         </m.div>
                     </div>

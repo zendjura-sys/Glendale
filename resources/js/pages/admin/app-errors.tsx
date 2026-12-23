@@ -129,9 +129,9 @@ export default function AppErrors({
             <div className="mb-3.5 grid grid-cols-3 gap-3">
                 {(
                     [
-                        [TriangleAlert, 'Відкритих груп', summary.open],
-                        [Skull, 'З них падінь', summary.crashes],
-                        [Bug, 'Випадків сьогодні', summary.today],
+                        [TriangleAlert, tr('Відкритих груп'), summary.open],
+                        [Skull, tr('З них падінь'), summary.crashes],
+                        [Bug, tr('Випадків сьогодні'), summary.today],
                     ] as const
                 ).map(([Icon, label, value]) => (
                     <div key={label} className="gc-solid rounded-2xl p-4">
@@ -151,7 +151,7 @@ export default function AppErrors({
                     value={status}
                     options={[
                         ['open', 'Відкриті'],
-                        ['resolved', 'Виправлені'],
+                        ['resolved', tr('Виправлені')],
                     ]}
                     onChange={(s) => visit({ status: s })}
                 />

@@ -154,7 +154,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                     <Input
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder={tr("Ім'я, логін, email або ID")}
+                        placeholder={tr('Ім’я, логін, email або ID')}
                         className="h-10 pl-10"
                     />
                 </form>
@@ -192,7 +192,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                     <option value="newest">{tr('Спочатку нові')}</option>
                     <option value="oldest">{tr('Спочатку старі')}</option>
                     <option value="last_seen">{tr('За активністю')}</option>
-                    <option value="name">{tr("За ім'ям")}</option>
+                    <option value="name">{tr('За ім’ям')}</option>
                 </select>
             </div>
 
@@ -566,7 +566,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                     <Input
                         value={banReason}
                         onChange={(e) => setBanReason(e.target.value)}
-                        placeholder={tr("Причина (необов'язково)")}
+                        placeholder={tr('Причина (необов’язково)')}
                         maxLength={255}
                     />
                     <SpellcheckHints

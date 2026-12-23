@@ -1,11 +1,12 @@
 {{-- Міні-вікно (віджет) застосунку GameCon для Windows (№261): маленьке вікно «завжди згори», що саме є
      оверлеєм у грі. Опитує /me/rail (cookie входу) і повідомляє застосунку, чи є що показати
      (`widget_state`): порожній віджет застосунок ховає. Натиск — відкрити розділ у головному вікні. --}}
+@php($t = fn (string $text): string => app(\App\Support\I18n\Translations::class)->line($text))
 <!doctype html>
 <html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
-<title>GameCon — {{ $kind === 'chats' ? __('Чати') : __('Друзі') }}</title>
+<title>GameCon — {{ $kind === 'chats' ? $t('Чати') : $t('Друзі') }}</title>
 <style>
   html, body { margin: 0; background: transparent; font: 13px/1.35 'Segoe UI', system-ui, sans-serif; color: #f4f5f8; overflow: hidden; user-select: none; }
   .card { margin: 6px; padding: 10px 10px 8px; border-radius: 16px; background: rgba(19, 19, 19, 0.9); border: 1px solid rgba(255,255,255,0.08);
@@ -25,7 +26,7 @@
 </head>
 <body>
 <div class="card">
-  <div class="head"><span class="dot"></span><span id="title">{{ $kind === 'chats' ? __('Непрочитані чати') : __('Друзі онлайн') }}</span><span class="count" id="count"></span></div>
+  <div class="head"><span class="dot"></span><span id="title">{{ $kind === 'chats' ? $t('Непрочитані чати') : $t('Друзі онлайн') }}</span><span class="count" id="count"></span></div>
   <div id="list"></div>
 </div>
 <script>
@@ -37,9 +38,9 @@
   const list = document.getElementById('list');
   const count = document.getElementById('count');
   const text = {
-    login: @json(__('Увійдіть у GameCon у головному вікні.')),
-    playing: @json(__('грає')),
-    online: @json(__('онлайн')),
+    login: @json($t('Увійдіть у GameCon у головному вікні.')),
+    playing: @json($t('грає')),
+    online: @json($t('онлайн')),
   };
 
   function row(item) {

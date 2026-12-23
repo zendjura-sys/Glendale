@@ -191,7 +191,7 @@ if (typeof window !== 'undefined') {
     router.on('networkError', () => {
         toast.error(
             tr(
-                "Немає зв'язку з GameCon. Перевірте інтернет і спробуйте ще раз.",
+                'Немає зв’язку з GameCon. Перевірте інтернет і спробуйте ще раз.',
             ),
             { id: 'network-error' },
         );
