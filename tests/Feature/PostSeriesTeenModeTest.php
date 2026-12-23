@@ -55,8 +55,9 @@ class PostSeriesTeenModeTest extends TestCase
     public function test_teen_mode_protects_minors(): void
     {
         $teen = User::factory()->create(['birthday' => now()->subYears(15), 'first_name' => 'Тарас', 'message_privacy' => User::MESSAGES_EVERYONE]);
-        $adult = User::factory()->create(['birthday' => now()->subYears(30)]);
-        $friend = User::factory()->create(['birthday' => now()->subYears(16)]);
+        // Сталі імена: фабрика інколи сама дає «Тарас», і пошук знаходив зайву людину.
+        $adult = User::factory()->create(['birthday' => now()->subYears(30), 'first_name' => 'Остап', 'last_name' => 'Мельник', 'name' => 'Остап Мельник']);
+        $friend = User::factory()->create(['birthday' => now()->subYears(16), 'first_name' => 'Іван', 'last_name' => 'Коваль', 'name' => 'Іван Коваль']);
         Friendship::query()->create(['requester_id' => $teen->id, 'addressee_id' => $friend->id, 'status' => Friendship::ACCEPTED, 'accepted_at' => now()]);
 
         $this->assertTrue(TeenMode::locked($teen));
