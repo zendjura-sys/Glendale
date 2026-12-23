@@ -62,9 +62,11 @@ let graph: Graph | null = null;
 let normalizeOn = false;
 let singLevel = 0;
 
-function build(el: HTMLAudioElement): Graph {
+/** Елементи, вже під'єднані до графа: плеєр має два (поточний трек і наступний наготові). */
+const attached = new WeakSet<HTMLAudioElement>();
+
+function build(): Graph {
     const ctx = new AudioContext();
-    const source = ctx.createMediaElementSource(el);
     const pre = ctx.createGain();
     const compressor = ctx.createDynamicsCompressor();
     compressor.threshold.value = -24;
@@ -90,7 +92,6 @@ function build(el: HTMLAudioElement): Graph {
     });
     eq.reduce<AudioNode>((prev, band) => prev.connect(band), eq[0]);
     eq[eq.length - 1].connect(post);
-    source.connect(pre);
 
     const dry = ctx.createGain();
     post.connect(dry).connect(ctx.destination);
@@ -142,7 +143,11 @@ function apply() {
 
 function ensure(el: HTMLAudioElement): boolean {
     try {
-        if (!graph) graph = build(el);
+        graph ??= build();
+        if (!attached.has(el)) {
+            graph.ctx.createMediaElementSource(el).connect(graph.pre);
+            attached.add(el);
+        }
         void graph.ctx.resume();
         apply();
 
@@ -150,6 +155,11 @@ function ensure(el: HTMLAudioElement): boolean {
     } catch {
         return false;
     }
+}
+
+/** Другий елемент плеєра має звучати так само, як перший: той самий еквалайзер, гучність і караоке. */
+export function joinAudioGraph(el: HTMLAudioElement) {
+    if (graph) ensure(el);
 }
 
 /** Відновити контекст після паузи чи нового треку (браузер «присипляє» його без жесту). */

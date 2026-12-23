@@ -11,6 +11,7 @@ use App\Services\Auth\AccessRecoveries;
 use App\Services\Billing\AuthorSubscriptions;
 use App\Services\Broadcasts\LiveCastExtras;
 use App\Services\Cinema\MovieNights;
+use App\Services\Cinema\PlayerHealth;
 use App\Services\Cinema\Waiting;
 use App\Services\Communities\EventTickets;
 use App\Services\Edge\EdgeNode;
@@ -35,6 +36,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::call(fn () => app(PlayerHealth::class)->run())->name('cinema:player-health')->hourlyAt(25)->withoutOverlapping(55)->onOneServer();
 Schedule::command('cinema:sync')->everyFifteenMinutes()->withoutOverlapping(60)->runInBackground();
 
 // Легкі копії картинок (AVIF): старі — порціями, зайві після видалень — геть.

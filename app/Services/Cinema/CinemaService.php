@@ -400,7 +400,8 @@ class CinemaService
      */
     public function players(Movie $movie, ?User $user = null): array
     {
-        $players = $movie->sources->reject(fn (MovieSource $s) => $s->is_hidden)->map(fn (MovieSource $s) => $s->toPlayer())->values()->all();
+        $broken = app(PlayerHealth::class)->broken($movie->sources);
+        $players = $movie->sources->reject(fn (MovieSource $s) => $s->is_hidden)->map(fn (MovieSource $s) => ['broken' => isset($broken[$s->id])] + $s->toPlayer())->values()->all();
 
         if (! $movie->sources->contains('provider', 'flixcdn') && $link = $this->flixcdn->link($movie)) {
             $players[] = [
@@ -412,6 +413,7 @@ class CinemaService
                 'translation_type' => null,
                 'quality' => null,
                 'link' => $link,
+                'broken' => false,
             ];
         }
 

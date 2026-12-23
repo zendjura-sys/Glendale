@@ -75,6 +75,8 @@ export type MoviePlayer = {
     link: string;
     /** Схована адміністратором (лише в адмінці). */
     is_hidden?: boolean;
+    /** Останнім часом не відкривається (показуємо останнім). */
+    broken?: boolean;
 };
 
 export type MovieState = {

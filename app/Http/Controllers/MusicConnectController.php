@@ -43,7 +43,9 @@ class MusicConnectController extends Controller
         ]);
 
         $hasState = $request->has('state');
-        $raw = $data['state'] ?? null;
+        // validated() лишає в треках тільки ключі з правил, без адреси файлу й обкладинки, тому картки беремо із запиту
+        // (card() пропускає лише прості значення).
+        $raw = isset($data['state']) ? (array) $request->input('state') : null;
         $state = is_array($raw) ? [
             'track' => $this->card($raw['track'] ?? null),
             'playing' => (bool) $raw['playing'],
@@ -69,6 +71,12 @@ class MusicConnectController extends Controller
             $queue,
             isset($raw['index']) ? (int) $raw['index'] : null,
         ));
+    }
+
+    /** «Продовжити»: черга й місце з останнього пристрою, коли тут ще нічого не грає. */
+    public function resume(Request $request): JsonResponse
+    {
+        return response()->json(['resume' => $this->connect->resume($this->user($request))]);
     }
 
     public function command(Request $request): JsonResponse

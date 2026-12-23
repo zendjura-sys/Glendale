@@ -11,6 +11,7 @@ import {
     Share2,
     Star,
     Tv,
+    TvMinimal,
     EllipsisVertical,
     Copy,
     CircleAlert,
@@ -274,6 +275,29 @@ export default function CinemaShow({
     const choose = (next: string) => {
         setProvider(next);
         setPlayerKey(players.find((p) => p.provider === next)?.key ?? null);
+    };
+
+    // «Не відкривається»: повідомляємо сайт і одразу вмикаємо наступний плеєр, якого ще не пробували.
+    const [tried, setTried] = useState<string[]>([]);
+    const brokenHere = () => {
+        if (!player) return;
+        const bad = [...tried, player.key];
+        setTried(bad);
+        if (player.id !== null)
+            void api('POST', `/cinema/${movie.slug}/broken`, {
+                source: player.id,
+            }).catch(() => undefined);
+        const next =
+            players.find(
+                (p) => p.provider !== player.provider && !bad.includes(p.key),
+            ) ?? players.find((p) => !bad.includes(p.key));
+        if (next) {
+            setProvider(next.provider);
+            setPlayerKey(next.key);
+            toast.success(tr('Увімкнено інший плеєр. Дякуємо, перевіримо.'));
+        } else {
+            toast(tr('Дякуємо, перевіримо. Інших плеєрів тут поки немає.'));
+        }
     };
 
     const playTrailer = () => {
@@ -575,6 +599,18 @@ export default function CinemaShow({
                                             pick={episodeMode ? pick : null}
                                             onPick={setPick}
                                         />
+                                    )}
+                                    {provider !== 'trailer' && player && (
+                                        <button
+                                            type="button"
+                                            onClick={brokenHere}
+                                            className="mx-3 mb-2 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm text-(--gc-text-2) hover:text-(--gc-text)"
+                                        >
+                                            <TvMinimal className="size-4" />
+                                            {tr(
+                                                'Не відкривається? Інший плеєр',
+                                            )}
+                                        </button>
                                     )}
                                     {episodes &&
                                         episodes.length > 0 &&

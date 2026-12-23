@@ -674,6 +674,12 @@ export default function AdminCinemaEdit({
                                         </Pill>
                                         <span className="min-w-0 grow basis-40 truncate text-white/80">
                                             {s.translation ?? tr('Без назви')}
+                                            {s.broken && (
+                                                <span className="text-amber-300">
+                                                    {' '}
+                                                    · {tr('не відкривається')}
+                                                </span>
+                                            )}
                                             {s.quality && (
                                                 <span className="text-white/40">
                                                     {' '}

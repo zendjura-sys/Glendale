@@ -96,11 +96,15 @@ class CinemaPlayers
             $visible[] = $player;
         }
 
+        // Неробочі — останніми, навіть якщо це улюблений плеєр глядача. Власні плеєри адміністратора лишаються на місці.
+        $broken = fn (array $p): int => ($p['broken'] ?? false) && $p['provider'] !== 'custom' ? 1 : 0;
         usort($visible, fn (array $a, array $b) => [
+            $broken($a),
             $userRank($a),
             $order[$a['provider']] ?? 99,
             $this->voiceRank((string) ($a['translation'] ?? ''), $config['voice_prefer']),
         ] <=> [
+            $broken($b),
             $userRank($b),
             $order[$b['provider']] ?? 99,
             $this->voiceRank((string) ($b['translation'] ?? ''), $config['voice_prefer']),

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Events\Music\ConnectCommand;
 use App\Events\Music\ConnectUpdated;
+use App\Models\Track;
 use App\Models\User;
 use App\Services\Auth\ApiTokens;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -201,5 +202,27 @@ class MusicConnectTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/site/music/connect/heartbeat', ['device_id' => self::APP, 'name' => 'Pixel 8', 'kind' => 'app'])
             ->assertJsonPath('commands.0.action', 'volume')
             ->assertJsonPath('devices.0.state.volume', 0.3);
+    }
+
+    public function test_listening_can_be_continued_later_on_another_device(): void
+    {
+        $track = Track::query()->create(['user_id' => $this->user->id, 'title' => 'Neon', 'artist' => 'Nightdrive', 'path' => 'a.mp3', 'duration' => 200]);
+        $card = ['key' => "local:{$track->id}", 'id' => $track->id] + $this->state(true)['track'];
+        $state = ['track' => $card, 'queue' => [['key' => 'local:999999', 'source' => 'local', 'id' => 999999, 'title' => 'Видалений'], $card], 'index' => 1, 'position' => 73] + $this->state(true);
+        $resume = fn () => $this->actingAs($this->user)->getJson('/music/connect/resume')->assertOk();
+
+        $resume()->assertJsonPath('resume', null);
+        $this->beat(self::APP, 'app', $state)->assertOk();
+        $this->travel(3)->hours();
+        $resume()->assertJsonPath('resume.position', 73)->assertJsonPath('resume.device_name', 'Pixel 8')->assertJsonPath('resume.index', 0)->assertJsonCount(1, 'resume.queue')->assertJsonPath('resume.queue.0.url', '/music/tracks/1/stream');
+
+        // Стара пауза в забутій вкладці не перекриває свіжого місця; чужа людина його не бачить.
+        $this->beat(self::WEB, 'web', $this->state(false, 5))->assertOk();
+        $resume()->assertJsonPath('resume.position', 73);
+        $this->actingAs(User::factory()->create())->getJson('/music/connect/resume')->assertJsonPath('resume', null);
+
+        // Закрила плеєр на тому самому пристрої — продовжувати нічого.
+        $this->beat(self::APP, 'app', null, true)->assertOk();
+        $resume()->assertJsonPath('resume', null);
     }
 }

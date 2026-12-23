@@ -20,7 +20,7 @@ import type {
 } from '@/lib/connect';
 import { tr } from '@/lib/i18n';
 import { EASE_OUT } from '@/lib/motion';
-import { usePlayer } from '@/lib/player';
+import { usePlayer, resumePlayer } from '@/lib/player';
 import { cn } from '@/lib/utils';
 
 /**
@@ -31,6 +31,9 @@ export function ConnectListener() {
     const { auth } = usePage().props;
 
     useEffect(() => startConnect(), []);
+    useEffect(() => {
+        void resumePlayer(auth.user.id, deviceId);
+    }, [auth.user.id]);
 
     useRealtime(`App.Models.User.${auth.user.id}`, {
         'connect.updated': (event: ConnectSnapshot) => applySnapshot(event),

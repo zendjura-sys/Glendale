@@ -4,6 +4,7 @@ namespace App\Services\Music;
 
 use App\Events\Music\ConnectCommand;
 use App\Events\Music\ConnectUpdated;
+use App\Models\Track;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,9 @@ class MusicConnect
 
     public const ACTIONS = ['toggle', 'play', 'pause', 'next', 'prev', 'seek', 'volume', 'transfer'];
 
+    /** Скільки днів пам'ятаємо, на чому людина зупинилася (для «продовжити» на іншому пристрої). */
+    public const RESUME_DAYS = 14;
+
     /** Запис цілком забувається, якщо жоден пристрій не озивався годину. */
     private const RECORD_TTL = 3600;
 
@@ -49,7 +53,7 @@ class MusicConnect
         $changed = false;
         $commands = [];
 
-        $record = $this->locked($user, function (array $record) use ($id, $device, $hasState, $state, $queue, $index, $now, &$outbox, &$changed, &$commands): array {
+        $record = $this->locked($user, function (array $record) use ($user, $id, $device, $hasState, $state, $queue, $index, $now, &$outbox, &$changed, &$commands): array {
             $previous = $record['devices'][$id] ?? null;
             $changed = $previous === null || ! $this->fresh($previous, $now)
                 || $previous['name'] !== $device['name'] || $previous['kind'] !== $device['kind'];
@@ -71,6 +75,7 @@ class MusicConnect
                     $entry['queue'] = $queue;
                     $entry['index'] = $index;
                 }
+                $this->remember($user, $entry, (bool) ($previous['state']['playing'] ?? false), $now);
             }
             $record['devices'][$id] = $entry;
 
@@ -98,6 +103,70 @@ class MusicConnect
         }
 
         return [...$this->snapshot($record, $now), 'commands' => $commands];
+    }
+
+    /**
+     * Запам'ятати місце, на якому людина слухає: лише поки грає (або щойно поставила паузу), інакше стара
+     * пауза в забутій вкладці перекрила б свіже місце. Закрила плеєр — місце забуваємо.
+     *
+     * @param  Device  $entry
+     */
+    private function remember(User $user, array $entry, bool $wasPlaying, CarbonInterface $now): void
+    {
+        $state = $entry['state'];
+        if ($state === null) {
+            $saved = Cache::get($this->resumeKey($user));
+            if (is_array($saved) && ($saved['device_id'] ?? null) === $entry['id']) {
+                Cache::forget($this->resumeKey($user));
+            }
+
+            return;
+        }
+        if ($state['track'] === null || ($state['track']['source'] ?? null) === 'radio' || ! ($state['playing'] || $wasPlaying)) {
+            return;
+        }
+        Cache::put($this->resumeKey($user), [
+            'device_id' => $entry['id'],
+            'device_name' => $entry['name'],
+            'track' => $state['track'],
+            'queue' => $entry['queue'] ?? [$state['track']],
+            'index' => $entry['queue'] !== null ? $entry['index'] : 0,
+            'position' => round($state['position'], 2),
+            'at' => $now->toIso8601ZuluString(),
+        ], now()->addDays(self::RESUME_DAYS));
+    }
+
+    /**
+     * Де людина зупинилася востаннє (на будь-якому пристрої). Видалені за цей час треки пропускаємо.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function resume(User $user): ?array
+    {
+        $saved = Cache::get($this->resumeKey($user));
+        if (! is_array($saved)) {
+            return null;
+        }
+        $local = fn (array $t): bool => ($t['source'] ?? null) === 'local';
+        $ids = array_column(array_filter($saved['queue'], $local), 'id');
+        $alive = array_flip(Track::query()->whereIn('id', $ids)->pluck('id')->all());
+        $here = fn (array $t): bool => ! $local($t) || isset($alive[$t['id'] ?? 0]);
+        if (! $here($saved['track'])) {
+            return null;
+        }
+        $saved['queue'] = array_values(array_filter($saved['queue'], $here));
+        $index = array_search($saved['track']['key'], array_column($saved['queue'], 'key'), true);
+        if ($index === false) {
+            array_unshift($saved['queue'], $saved['track']);
+        }
+        $saved['index'] = (int) $index;
+
+        return $saved;
+    }
+
+    private function resumeKey(User $user): string
+    {
+        return "music.resume.{$user->id}";
     }
 
     /**

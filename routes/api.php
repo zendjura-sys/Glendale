@@ -1558,6 +1558,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('search', [MusicController::class, 'search'])->middleware('throttle:120,1');
                 Route::delete('now-playing', [NowPlayingController::class, 'destroy']);
                 Route::post('connect/heartbeat', [MusicConnectController::class, 'heartbeat'])->middleware('throttle:music-connect');
+                Route::get('connect/resume', [MusicConnectController::class, 'resume'])->middleware('throttle:30,1');
                 Route::post('connect/command', [MusicConnectController::class, 'command'])->middleware('throttle:60,1');
                 Route::get('lyrics/find', [TrackController::class, 'findLyrics'])->middleware('throttle:60,1');
                 Route::whereNumber(['track', 'playlist'])->group(function () {
@@ -1605,6 +1606,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('{movie}/episodes/{season}/{episode}/live', [LiveCommentController::class, 'index'])->whereNumber(['season', 'episode'])->middleware('throttle:60,1');
                 Route::post('{movie}/episodes/{season}/{episode}/live', [LiveCommentController::class, 'store'])->whereNumber(['season', 'episode'])->middleware('throttle:30,1');
                 Route::delete('{movie}/episodes/{season}/{episode}/live/{comment}', [LiveCommentController::class, 'destroy'])->whereNumber(['season', 'episode', 'comment']);
+                Route::post('{movie}/broken', [CinemaController::class, 'brokenPlayer'])->middleware('throttle:20,1');
                 Route::put('{movie}/progress', [CinemaController::class, 'progress'])->middleware('throttle:60,1');
                 Route::get('{movie}/stream', [CinemaController::class, 'stream'])->middleware('throttle:60,1');
                 Route::get('{movie}/comments', [CinemaController::class, 'comments']);

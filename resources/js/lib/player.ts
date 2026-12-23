@@ -2,7 +2,13 @@ import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import type { SpotifyTrack, TrackCard } from '@/types';
-import { restoreEq, resumeAudioGraph, setNormalize } from '@/lib/audio-graph';
+import {
+    joinAudioGraph,
+    restoreEq,
+    resumeAudioGraph,
+    setNormalize,
+} from '@/lib/audio-graph';
+import { pickNext } from '@/lib/play-order';
 import { tr } from '@/lib/i18n';
 
 /**
@@ -95,7 +101,12 @@ const listeners = new Set<() => void>();
 let spotifyAuth: SpotifyAuth = { connected: false, premium: false };
 let reportTimer: ReturnType<typeof setTimeout> | undefined;
 let ticker: ReturnType<typeof setInterval> | undefined;
-let history: number[] = [];
+/** Звідки прийшли до поточного треку (ключі, а не місця: чергу можуть переставити). */
+let trail: string[] = [];
+/** Що вже звучало в цьому колі перемішування: кожен трек грає один раз, поки не зіграють усі. */
+const heard = new Set<string>();
+/** Наступний трек перемішування обрано заздалегідь, щоб його можна було підвантажити. */
+let planned: string | null = null;
 let endedFor: string | null = null;
 
 function set(patch: Partial<PlayerState>) {
@@ -134,6 +145,32 @@ function subscribe(listener: () => void) {
     listeners.add(listener);
 
     return () => listeners.delete(listener);
+}
+
+function resetOrder() {
+    trail = [];
+    planned = null;
+    heard.clear();
+}
+
+function leaveTrail() {
+    if (state.current) trail = [...trail, state.current.key].slice(-200);
+}
+
+/** Місце наступного треку; auto — попередній сам дограв (тоді кінець черги справді кінець). */
+function upcoming(auto: boolean): number | null {
+    const pick = pickNext({
+        keys: state.queue.map((t) => t.key),
+        index: state.index,
+        shuffle: state.shuffle,
+        repeatAll: state.repeat === 'all',
+        auto,
+        heard,
+        planned,
+    });
+    planned = pick !== null && state.shuffle ? state.queue[pick].key : null;
+
+    return pick;
 }
 
 export function usePlayer(): PlayerState {
@@ -204,60 +241,185 @@ export function playingElement(): HTMLAudioElement {
 }
 
 export function mediaElements(): HTMLAudioElement[] {
-    return [audioEl(), liveEl()];
+    return [audioEl(), ...(spare ? [spare] : []), liveEl()];
 }
 
-function audioEl(): HTMLAudioElement {
-    if (audio) return audio;
+/** За скільки секунд до кінця готуємо наступний трек. */
+const PRELOAD_AT = 25;
 
-    audio = new Audio();
-    audio.preload = 'auto';
-    audio.addEventListener('timeupdate', () => {
-        if (state.engine !== 'audio') return;
-        set({ position: audio!.currentTime });
-        // Плавний перехід: останні секунди треку затихають, наступний з’являється з тиші.
-        const left = audio!.duration - audio!.currentTime;
-        if (
+/** Другий елемент: тут наступний трек уже завантажений і починається без паузи. */
+let spare: HTMLAudioElement | null = null;
+let spareKey: string | null = null;
+/** Попередній трек, що затихає поверх нового (плавний перехід). */
+let tailTimer: ReturnType<typeof setInterval> | undefined;
+
+function audioEl(): HTMLAudioElement {
+    return (audio ??= deck());
+}
+
+function deck(): HTMLAudioElement {
+    const el = new Audio();
+    el.preload = 'auto';
+    const active = () => state.engine === 'audio' && el === audio;
+    el.addEventListener('timeupdate', () => {
+        if (!active()) return;
+        set({ position: el.currentTime });
+        const left = el.duration - el.currentTime;
+        if (!Number.isFinite(left)) return;
+        if (left <= PRELOAD_AT) prepareNext();
+        const fades =
             state.crossfade > 0 &&
             state.repeat !== 'one' &&
             state.sleep !== 'track' &&
-            Number.isFinite(left) &&
-            audio!.duration > state.crossfade * 3 &&
-            left <= state.crossfade
-        ) {
+            el.duration > state.crossfade * 3 &&
+            left <= state.crossfade;
+        if (fades && spareReady()) {
+            // Наступний уже завантажений: він наростає, поки цей затихає, — без тиші між ними.
+            onEnded();
+        } else if (fades) {
+            // Ще вантажиться — хоча б затихаємо, а новий з’явиться з тиші.
             clearInterval(fadeTimer);
             fadingIn = false;
             fadeLevel = Math.max(left / state.crossfade, 0);
-            audio!.volume = effectiveVolume() * fadeLevel;
+            el.volume = effectiveVolume() * fadeLevel;
         } else if (fadeLevel < 1 && !fadingIn) {
             // Перемотали назад під час затухання — гучність повертається.
             fadeLevel = 1;
-            audio!.volume = effectiveVolume();
+            el.volume = effectiveVolume();
         }
     });
-    audio.addEventListener('loadedmetadata', () => {
-        if (state.engine === 'audio' && Number.isFinite(audio!.duration))
-            set({ duration: audio!.duration });
+    el.addEventListener('loadedmetadata', () => {
+        if (active() && Number.isFinite(el.duration))
+            set({ duration: el.duration });
     });
-    audio.addEventListener('playing', () => {
-        if (state.engine === 'audio') set({ playing: true, loading: false });
+    el.addEventListener('playing', () => {
+        if (!active()) return;
+        failures = 0;
+        set({ playing: true, loading: false });
     });
-    audio.addEventListener('pause', () => {
-        if (state.engine === 'audio') set({ playing: false });
+    el.addEventListener('pause', () => {
+        if (active()) set({ playing: false });
     });
-    audio.addEventListener('waiting', () => {
-        if (state.engine === 'audio') set({ loading: true });
+    el.addEventListener('waiting', () => {
+        if (active()) set({ loading: true });
     });
-    audio.addEventListener('ended', () => {
-        if (state.engine === 'audio') onEnded();
+    el.addEventListener('ended', () => {
+        if (active()) onEnded();
     });
-    audio.addEventListener('error', () => {
-        if (state.engine !== 'audio' || !audio!.src) return;
-        set({ playing: false, loading: false });
-        toast.error(tr('Не вдалося відтворити трек.'));
+    el.addEventListener('error', () => {
+        if (el === spare) spareKey = null;
+        if (active() && el.src) trackFailed();
     });
 
+    return el;
+}
+
+const spareReady = () =>
+    spare !== null &&
+    spareKey !== null &&
+    spare.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+
+let extendedFor: string | null = null;
+
+/** Заздалегідь вантажимо наступний трек; коли черга закінчується — дописуємо її (станція чи ∞). */
+function prepareNext() {
+    if (state.repeat === 'one' || state.sleep === 'track') return;
+    const at = upcoming(true);
+    if (at === null) {
+        const key = state.current?.key ?? null;
+        if (key === extendedFor || !(state.station || state.autoplay)) return;
+        extendedFor = key;
+        void extend();
+
+        return;
+    }
+    const track = state.queue[at];
+    if (track.source !== 'local' || track.key === spareKey) return;
+    clearTail();
+    if (!spare) {
+        spare = deck();
+        const sink = (audio as { sinkId?: string } | null)?.sinkId;
+        if (sink)
+            void (
+                spare as { setSinkId?: (id: string) => Promise<void> }
+            ).setSinkId?.(sink);
+    }
+    spareKey = track.key;
+    spare.src = track.url;
+    spare.load();
+}
+
+/** Попередній трек більше не звучить. */
+function clearTail() {
+    clearInterval(tailTimer);
+    if (spare && !spare.paused) spare.pause();
+}
+
+/** Поміняти елементи місцями: готовий наступний стає поточним, попередній — затихає чи мовчить. */
+function takeSpare(smooth: boolean): HTMLAudioElement {
+    const old = audioEl();
+    audio = spare!;
+    spare = old;
+    spareKey = null;
+    clearInterval(tailTimer);
+    if (!smooth || old.paused) {
+        old.pause();
+    } else {
+        const from = old.volume;
+        const until = Date.now() + state.crossfade * 1000;
+        tailTimer = setInterval(() => {
+            const left = (until - Date.now()) / (state.crossfade * 1000);
+            if (left > 0) old.volume = from * Math.min(left, 1);
+            else clearTail();
+        }, 50);
+    }
+    audio.currentTime = 0;
+    joinAudioGraph(audio);
+
     return audio;
+}
+
+let failures = 0;
+let failedAt = 0;
+
+/**
+ * Трек не відкрився чи обірвався: один раз пробуємо з того самого місця, далі йдемо до наступного, щоб
+ * одна зламана пісня не зупиняла всю чергу. Після трьох поспіль зупиняємось: тоді справа в мережі.
+ */
+function trackFailed() {
+    const track = state.current;
+    if (!track || Date.now() - failedAt < 300) return;
+    failedAt = Date.now();
+    const at = state.position;
+    set({ playing: false, loading: true });
+    failures++;
+    if (failures === 1) {
+        setTimeout(() => {
+            if (state.current?.key !== track.key || state.engine !== 'audio')
+                return;
+            const el = audioEl();
+            el.src = track.url;
+            el.currentTime = at;
+            void el.play().catch(() => {});
+        }, 1200);
+
+        return;
+    }
+    const following = upcoming(true);
+    if (failures > 3 || following === null) {
+        failures = 0;
+        set({ loading: false });
+        toast.error(tr('Не вдалося відтворити трек.'));
+
+        return;
+    }
+    toast.message(
+        tr('«{title}» не відкривається, вмикаємо наступний.', {
+            title: track.title,
+        }),
+    );
+    // Наступний теж має право на одну повторну спробу, але лічильник не скидаємо.
+    void start(following);
 }
 
 /* ------------------------------------------------------------------ */
@@ -519,6 +681,7 @@ async function playViaEmbed(track: SpotifyTrack): Promise<void> {
 /* ------------------------------------------------------------------ */
 
 function stopEngines(except?: Engine) {
+    clearTail();
     if (except !== 'audio' && audio && !audio.paused) audio.pause();
     if (except !== 'live' && live) {
         live.pause();
@@ -576,10 +739,16 @@ function startTicker() {
     }, 500);
 }
 
+/** З якої секунди почати трек, який ще не запускали (продовження з минулого разу). */
+let startAt = 0;
+
 async function start(index: number) {
     const track = state.queue[index];
     if (!track) return;
+    if (state.current?.key !== track.key) startAt = 0;
     endedFor = null;
+    planned = null;
+    heard.add(track.key);
     if (state.current && state.current.key !== track.key) {
         set({
             played: [
@@ -613,16 +782,37 @@ async function start(index: number) {
         }
 
         if (track.source === 'local') {
+            const smooth = fadeInNext && state.crossfade > 0;
+            const ready = spareReady() && spareKey === track.key;
+            const old = audioEl();
             stopEngines('audio');
-            const el = audioEl();
+            let el = ready ? takeSpare(smooth) : old;
             set({ engine: 'audio' });
-            el.src = track.url;
+            if (!ready) el.src = track.url;
             if (state.normalize) setNormalize(el, true);
             restoreEq(el);
             resumeAudioGraph();
-            fadeIn(el, fadeInNext && state.crossfade > 0);
+            fadeIn(el, smooth);
             fadeInNext = false;
-            await el.play();
+            if (startAt > 0) el.currentTime = startAt;
+            startAt = 0;
+            try {
+                await el.play();
+            } catch (error) {
+                // Safari на телефоні не дає звуку елементу, якого людина не торкалась, — грає перший.
+                if (
+                    !ready ||
+                    !(error instanceof DOMException) ||
+                    error.name !== 'NotAllowedError'
+                )
+                    throw error;
+                clearTail();
+                [audio, spare] = [old, el];
+                el = old;
+                el.src = track.url;
+                fadeIn(el, false);
+                await el.play();
+            }
 
             return;
         }
@@ -654,9 +844,18 @@ async function start(index: number) {
         // перемиканні треків: новий запуск уже керує станом, людині тут нічого показувати.
         if (error instanceof DOMException && error.name === 'AbortError')
             return;
-        set({ loading: false, playing: false });
-        if (error instanceof DOMException && error.name === 'NotAllowedError')
+        if (error instanceof DOMException && error.name === 'NotAllowedError') {
+            set({ loading: false, playing: false });
+
             return;
+        }
+        // Файл не відкрився: повтор або наступний трек.
+        if (state.engine === 'audio' && state.current?.key === track.key) {
+            trackFailed();
+
+            return;
+        }
+        set({ loading: false, playing: false });
         toast.error(
             error instanceof Error && error.message
                 ? error.message
@@ -683,17 +882,21 @@ function onEnded() {
         return;
     }
 
-    const hasNext = state.shuffle
-        ? state.queue.length > 1
-        : state.index < state.queue.length - 1;
-    if (hasNext || state.repeat === 'all') next();
-    else if (
+    const following = upcoming(true);
+    if (following !== null) {
+        leaveTrail();
+        void start(following);
+    } else if (
         state.current?.source === 'local' &&
         (state.station || state.autoplay)
     )
         void extend().then((added) => {
-            if (added) next();
-            else set({ playing: false, position: 0 });
+            if (
+                added &&
+                state.current?.key === marker.split(':').slice(1).join(':')
+            )
+                next();
+            else if (!added) set({ playing: false, position: 0 });
         });
     else set({ playing: false, position: 0 });
 }
@@ -740,7 +943,7 @@ export async function playStation(key: string, label?: string) {
 
             return;
         }
-        history = [];
+        resetOrder();
         set({
             queue: tracks,
             index: 0,
@@ -804,7 +1007,7 @@ export function playQueue(
         return;
     }
 
-    history = [];
+    resetOrder();
     set({ queue: tracks, index, station: null, from: from ?? pageSource() });
     void start(index);
 }
@@ -840,7 +1043,7 @@ export async function playFrom(
 ) {
     const at = Math.max(0, Math.min(index, tracks.length - 1));
     if (!tracks[at]) return;
-    history = [];
+    resetOrder();
     set({ queue: tracks, index: at, station: null, from });
     await start(at);
     if (position > 1 && state.current?.source !== 'radio') seek(position);
@@ -866,7 +1069,7 @@ export function playNext(track: TrackCard) {
 }
 
 export function jumpTo(index: number) {
-    history.push(state.index);
+    leaveTrail();
     void start(index);
 }
 
@@ -909,14 +1112,9 @@ export function toggle() {
 
 export function next() {
     if (state.queue.length === 0) return;
-    history.push(state.index);
+    leaveTrail();
 
-    let index = state.index + 1;
-    if (state.shuffle && state.queue.length > 1) {
-        do index = Math.floor(Math.random() * state.queue.length);
-        while (index === state.index);
-    }
-    void start(index % state.queue.length);
+    void start(upcoming(false) ?? 0);
 }
 
 export function prev() {
@@ -926,14 +1124,18 @@ export function prev() {
         return;
     }
 
-    const previous = history.pop();
-    const index = previous ?? Math.max(state.index - 1, 0);
-    void start(index);
+    let index = -1;
+    while (trail.length > 0 && index < 0) {
+        const key = trail.pop();
+        index = state.queue.findIndex((t) => t.key === key);
+    }
+    void start(index >= 0 ? index : Math.max(state.index - 1, 0));
 }
 
 export function seek(seconds: number) {
     const position = Math.max(0, Math.min(seconds, state.duration || seconds));
     set({ position });
+    if (state.engine === null) startAt = position;
 
     if (state.engine === 'audio') audioEl().currentTime = position;
     if (state.engine === 'sdk') void sdkPlayer?.seek(position * 1000);
@@ -957,6 +1159,9 @@ function applyVolume() {
 }
 
 export function toggleShuffle() {
+    planned = null;
+    heard.clear();
+    if (state.current) heard.add(state.current.key);
     set({ shuffle: !state.shuffle });
 }
 
@@ -983,7 +1188,9 @@ export function patchTrack(key: string, patch: Partial<TrackCard>) {
 export function closePlayer() {
     stopEngines();
     clearInterval(ticker);
-    if (audio) audio.removeAttribute('src');
+    for (const el of [audio, spare]) el?.removeAttribute('src');
+    spareKey = null;
+    resetOrder();
     if (live) live.removeAttribute('src');
     set({
         queue: [],
@@ -1058,4 +1265,132 @@ export function setSleepTimer(value: number | 'track' | null) {
 
 export function setLyricsTranslate(on: boolean) {
     set({ lyricsTranslate: on });
+}
+
+/* ------------------------------------------------------------------ */
+/* Продовжити з того самого місця                                      */
+/* ------------------------------------------------------------------ */
+
+const QUEUE_KEY = 'gc.player.queue';
+const KEEP_MS = 14 * 86_400_000;
+
+type SavedQueue = {
+    user: number;
+    at: number;
+    queue: TrackCard[];
+    index: number;
+    position: number;
+    station: string | null;
+    from: PlayFrom | null;
+};
+
+let owner: number | null = null;
+let savedSig = '';
+let savedAt = 0;
+
+/** Черга й місце переживають оновлення сторінки: пишемо при зміні треку чи черги й раз на 5 секунд. */
+function keepQueue(force = false) {
+    if (owner === null) return;
+    const sig = `${state.index}:${state.playing}:${state.queue.length}:${state.current?.key}`;
+    if (!force && sig === savedSig && Date.now() - savedAt < 5000) return;
+    // Вкладка, яка лише показує чергу, не перебиває ту, що грає.
+    if (!state.playing && !savedSig) return;
+    savedSig = sig;
+    savedAt = Date.now();
+    try {
+        if (!state.current || state.current.source === 'radio') {
+            localStorage.removeItem(QUEUE_KEY);
+
+            return;
+        }
+        const first = Math.max(0, state.index - 50);
+        const record: SavedQueue = {
+            user: owner,
+            at: Date.now(),
+            queue: state.queue.slice(first, first + 200),
+            index: state.index - first,
+            position: state.position,
+            station: state.station,
+            from: state.from,
+        };
+        localStorage.setItem(QUEUE_KEY, JSON.stringify(record));
+    } catch {
+        // Без сховища черга живе до закриття вкладки.
+    }
+}
+
+function show(saved: Omit<SavedQueue, 'user' | 'at'>) {
+    const track = saved.queue[saved.index];
+    if (!track || state.current) return;
+    resetOrder();
+    set({
+        queue: saved.queue,
+        index: saved.index,
+        current: track,
+        position: saved.position,
+        duration: track.duration,
+        station: saved.station,
+        from: saved.from,
+        engine: null,
+        playing: false,
+        loading: false,
+    });
+    startAt = saved.position;
+}
+
+/**
+ * Відкрили сайт — плеєр стоїть на паузі там, де людина зупинилася: у цьому браузері або, якщо пізніше
+ * слухали деінде, на іншому пристрої. Нічого саме не грає.
+ */
+export async function resumePlayer(user: number, device: string) {
+    if (owner !== user) {
+        owner = user;
+        subscribePlayer(() => keepQueue());
+        window.addEventListener('pagehide', () => keepQueue(true));
+    }
+    if (state.current) return;
+    let saved: SavedQueue | null = null;
+    try {
+        saved = JSON.parse(localStorage.getItem(QUEUE_KEY) ?? 'null');
+    } catch {
+        // Пошкоджений запис — як порожній.
+    }
+    if (
+        saved &&
+        (saved.user !== user ||
+            !Array.isArray(saved.queue) ||
+            Date.now() - saved.at > KEEP_MS)
+    )
+        saved = null;
+    try {
+        const { resume } = await api<{
+            resume: {
+                device_id: string;
+                device_name: string;
+                queue: TrackCard[];
+                index: number;
+                position: number;
+                at: string;
+            } | null;
+        }>('GET', '/music/connect/resume');
+        if (
+            resume &&
+            (!saved ||
+                (resume.device_id !== device &&
+                    Date.parse(resume.at) > saved.at))
+        ) {
+            show({
+                queue: resume.queue,
+                index: resume.index,
+                position: resume.position,
+                station: null,
+                from: { label: resume.device_name },
+            });
+
+            return;
+        }
+    } catch {
+        // Без мережі — те, що збережено тут.
+    }
+    if (saved) show(saved);
 }

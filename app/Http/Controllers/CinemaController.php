@@ -23,6 +23,7 @@ use App\Services\Cinema\KodikClient;
 use App\Services\Cinema\Metadata\MetadataEnricher;
 use App\Services\Cinema\Metadata\TmdbProvider;
 use App\Services\Cinema\MovieOfWeek;
+use App\Services\Cinema\PlayerHealth;
 use App\Services\Cinema\Recommendations;
 use App\Services\Cinema\TmdbAutoParse;
 use App\Services\Cinema\VideoseedClient;
@@ -341,6 +342,16 @@ class CinemaController extends Controller
             'available' => $qualities !== [],
             'qualities' => collect($qualities)->map(fn (string $url, string $label) => ['label' => $label, 'url' => $url])->values(),
         ]);
+    }
+
+    /** «Не відкривається»: рахуємо скаргу й перевіряємо плеєр позачергово. */
+    public function brokenPlayer(Request $request, Movie $movie): JsonResponse
+    {
+        abort_unless($movie->is_published || $request->user()->isStaff(), 404);
+        $data = $request->validate(['source' => ['required', 'integer']]);
+        app(PlayerHealth::class)->report($movie->sources()->whereKey((int) $data['source'])->firstOrFail(), $request->user());
+
+        return response()->json(['ok' => true]);
     }
 
     /** Посерійний режим (Адмінка → Кіно → Плеєри) і є плеєр, що відкриває окрему серію. */

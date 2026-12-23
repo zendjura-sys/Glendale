@@ -139,6 +139,11 @@ export function VoicePicker({
                                         </span>
                                         <span className="mt-0.5 flex items-center gap-2 text-[13px] text-white/50">
                                             {player.provider_label}
+                                            {player.broken && (
+                                                <span className="text-amber-300">
+                                                    {tr('може не відкритися')}
+                                                </span>
+                                            )}
                                             {player.quality && (
                                                 <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/80">
                                                     {player.quality}

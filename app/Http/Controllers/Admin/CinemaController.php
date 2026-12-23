@@ -19,6 +19,7 @@ use App\Services\Cinema\KodikClient;
 use App\Services\Cinema\Metadata\MetadataEnricher;
 use App\Services\Cinema\Metadata\MetadataProvider;
 use App\Services\Cinema\Metadata\TmdbProvider;
+use App\Services\Cinema\PlayerHealth;
 use App\Services\Cinema\TmdbAutoParse;
 use App\Services\Cinema\VideoseedClient;
 use App\Services\ImageStorage;
@@ -125,6 +126,7 @@ class CinemaController extends Controller
             'players' => [
                 'config' => $this->players->config(),
                 'providers' => $this->playerProviders(),
+                'health' => app(PlayerHealth::class)->summary(),
             ],
             'tmdb' => [
                 'config' => $this->tmdb->config(),
