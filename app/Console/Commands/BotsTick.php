@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\BotInteraction;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotGateway;
+use App\Services\Bots\BotHealth;
 use Illuminate\Console\Command;
 
 /**
@@ -20,6 +21,9 @@ class BotsTick extends Command
     {
         $sent = $builder->runSchedule();
         BotInteraction::query()->where('expires_at', '<', now()->subDay())->limit(1000)->delete();
+        if (now()->minute % 5 === 0) {
+            app(BotHealth::class)->checkGateway(app(BotGateway::class));
+        }
         if (now()->minute === 7) {
             app(BotGateway::class)->prune();
         }

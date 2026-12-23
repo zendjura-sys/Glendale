@@ -4,6 +4,8 @@ namespace App\Services\Bots;
 
 use App\Events\BotGatewayDispatch;
 use App\Models\DeveloperApp;
+use Illuminate\Broadcasting\Broadcasters\PusherBroadcaster;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -127,6 +129,29 @@ class BotGateway
         }
 
         return ['events' => $events, 'more' => $rows->count() > $limit];
+    }
+
+    /**
+     * Застосунки, чиї боти зараз під’єднані (за каналами Reverb). null — Reverb не відповів.
+     *
+     * @return array<int, true>|null
+     */
+    public function connected(): ?array
+    {
+        $driver = Broadcast::connection('reverb');
+        if (! $driver instanceof PusherBroadcaster) {
+            return null;
+        }
+        $result = rescue(fn () => $driver->getPusher()->getChannels(['filter_by_prefix' => 'private-bot.']), report: false);
+        if (! is_object($result) || ! isset($result->channels)) {
+            return null;
+        }
+        $out = [];
+        foreach (array_keys((array) $result->channels) as $name) {
+            $out[(int) substr((string) $name, strlen('private-bot.'))] = true;
+        }
+
+        return $out;
     }
 
     public function prune(): int

@@ -14,6 +14,7 @@ use App\Services\Messenger;
 use App\Services\MessengerPresenter;
 use App\Support\Net\PublicUrl;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -358,19 +359,33 @@ class BotInteractions
         if ($resolve !== [] && defined('CURLOPT_RESOLVE')) {
             $options['curl'] = [CURLOPT_RESOLVE => $resolve];
         }
+        $health = app(BotHealth::class);
+        $started = microtime(true);
+        $send = fn () => Http::withHeaders([
+            'X-Signature-Ed25519' => $signature,
+            'X-Signature-Timestamp' => $timestamp,
+            'User-Agent' => 'GameConBot (https://gamecon.online, 1)',
+        ])->withOptions($options + ['allow_redirects' => false])->connectTimeout(2)->timeout(3)
+            ->withBody($body, 'application/json')->post($url);
         try {
-            $response = Http::withHeaders([
-                'X-Signature-Ed25519' => $signature,
-                'X-Signature-Timestamp' => $timestamp,
-                'User-Agent' => 'GameConBot (https://gamecon.online, 1)',
-            ])->withOptions($options + ['allow_redirects' => false])->connectTimeout(2)->timeout(3)
-                ->withBody($body, 'application/json')->post($url);
+            try {
+                $response = $send();
+            } catch (ConnectionException $e) {
+                // Відмова одразу — бот якраз перезапускається, запиту він не бачив: одна повторна спроба.
+                if (microtime(true) - $started > 0.7) {
+                    throw $e;
+                }
+                usleep(400_000);
+                $response = $send();
+            }
         } catch (Throwable $e) {
+            $health->fail($app, BotHealth::ENDPOINT, 'Адреса команд не відповіла за 3 секунди або відмовила у з’єднанні.');
             Log::info('bots: endpoint failed', ['app' => $app->id, 'error' => Str::limit($e->getMessage(), 200)]);
 
             return null;
         }
         $json = $response->successful() ? $response->json() : null;
+        is_array($json) ? $health->ok($app, BotHealth::ENDPOINT) : $health->fail($app, BotHealth::ENDPOINT, 'Адреса команд відповіла кодом '.$response->status().($response->successful() ? ', але не JSON.' : '.'));
 
         return is_array($json) ? $json : null;
     }

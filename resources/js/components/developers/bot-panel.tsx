@@ -10,6 +10,7 @@ import {
     ImagePlus,
     Link2,
     Radio,
+    TriangleAlert,
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -30,6 +31,7 @@ export type BotInfo = {
     public_key: string | null;
     message_content: boolean;
     gateway_at: string | null;
+    problems: { source: string; since: string | null; reason: string | null }[];
     installs: number;
     sandbox: { name: string; url: string } | null;
     reports: Record<string, number>;
@@ -50,6 +52,12 @@ export type BotInfo = {
         removed_reason: string | null;
         categories: Record<string, string>;
     };
+};
+
+const PROBLEMS: Record<string, string> = {
+    endpoint: tr('Бот не відповідає на команди'),
+    webhook: tr('Вебхук не приймає події'),
+    gateway: tr('Бот від’єднався від шлюзу'),
 };
 
 const copy = (value: string) => {
@@ -173,6 +181,28 @@ export function BotPanel({
                 </label>
             </div>
 
+            {bot.problems.map((problem) => (
+                <div
+                    key={problem.source}
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-xl bg-red-500/10 px-3 py-2.5 text-sm text-red-200"
+                >
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                    <div className="min-w-0">
+                        <p className="font-semibold">
+                            {tr(PROBLEMS[problem.source] ?? 'Бот не працює')}
+                            {problem.since && ` · ${timeAgo(problem.since)}`}
+                        </p>
+                        <p className="text-xs opacity-85">
+                            {problem.reason && `${tr(problem.reason)} `}
+                            {tr(
+                                'Щойно бот відповість, ця позначка зникне, а вам прийде сповіщення.',
+                            )}
+                        </p>
+                    </div>
+                </div>
+            ))}
+
             {form.enabled && (
                 <>
                     <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
@@ -270,7 +300,7 @@ export function BotPanel({
                             catalog={bot.catalog}
                         />
                     )}
-                    <BotStats appId={appId} />
+                    {bot.installs > 0 && <BotStats appId={appId} />}
 
                     <div
                         role="tablist"
@@ -321,6 +351,8 @@ export function BotPanel({
                             limits={bot.limits}
                             pro={bot.pro}
                             hasEndpoint={Boolean(bot.interactions_url)}
+                            name={form.name || appName}
+                            installs={bot.installs}
                         />
                     ) : (
                         <div className="space-y-3">

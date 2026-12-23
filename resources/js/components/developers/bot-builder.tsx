@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import {
     CalendarClock,
+    Check,
     ChevronDown,
     Crown,
     Hand,
@@ -12,10 +13,15 @@ import {
     SquareSlash,
     Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
-import { BotEmbeds } from '@/components/messenger/bot-message';
+import { BotSimulator, chipsFor } from '@/components/developers/bot-simulator';
+import type {
+    SimInput,
+    SimResult,
+} from '@/components/developers/bot-simulator';
+import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -120,7 +126,7 @@ const STYLES: [number, string][] = [
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 
 const input =
-    'rounded-lg bg-black/30 px-2.5 py-1.5 text-sm text-white ring-1 ring-white/10 outline-none focus:ring-primary/60';
+    'input-glass min-h-9 rounded-lg border border-foreground/10 px-2.5 py-1.5 text-sm text-foreground';
 
 /** Нормалізуємо збережене (картинка картки зберігається як {url}). */
 function normalize(config: BuilderConfig): BuilderConfig {
@@ -161,8 +167,12 @@ export function BotBuilderEditor({
     limits,
     pro,
     hasEndpoint,
+    name,
+    installs,
 }: {
     appId: number;
+    name: string;
+    installs: number;
     config: BuilderConfig;
     limits: {
         commands: number;
@@ -175,16 +185,28 @@ export function BotBuilderEditor({
 }) {
     const [state, setState] = useState<BuilderConfig>(() => normalize(config));
     const [busy, setBusy] = useState(false);
+    const [saved, setSaved] = useState(() => JSON.stringify(normalize(config)));
+    const [issues, setIssues] = useState<Record<string, string>>({});
+    const draft = JSON.stringify(state);
+    const empty =
+        state.commands.length === 0 &&
+        state.keywords.length === 0 &&
+        state.schedule.length === 0 &&
+        state.welcome === null;
+    const problem = (path: string) =>
+        Object.entries(issues).find(
+            ([key]) => key === path || key.startsWith(`${path}.`),
+        )?.[1];
+    const ask = (input: SimInput) =>
+        api<SimResult>('POST', `/developers/apps/${appId}/bot/preview`, {
+            config: state,
+            ...input,
+        });
     const patch = (next: Partial<BuilderConfig>) =>
         setState((s) => ({ ...s, ...next }));
 
     const [templates, setTemplates] = useState<BuilderTemplate[] | null>(null);
-    const openTemplates = () => {
-        if (templates !== null) {
-            setTemplates(null);
-
-            return;
-        }
+    const loadTemplates = () =>
         fetch('/developers/bots/templates', {
             headers: { Accept: 'application/json' },
         })
@@ -193,7 +215,15 @@ export function BotBuilderEditor({
                 setTemplates(d.templates),
             )
             .catch(() => toast.error(tr('Не вдалося завантажити шаблони.')));
+    const openTemplates = () => {
+        if (templates !== null) setTemplates(null);
+        else void loadTemplates();
     };
+    // Порожній бот: готові варіанти видно одразу, без пошуку кнопки.
+    useEffect(() => {
+        if (empty) void loadTemplates();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const applyTemplate = (template: BuilderTemplate) => {
         const filled =
             state.commands.length > 0 ||
@@ -230,437 +260,537 @@ export function BotBuilderEditor({
             preserveScroll: true,
             onStart: () => setBusy(true),
             onFinish: () => setBusy(false),
-            onError: (errors) =>
-                toast.error(Object.values(errors)[0] ?? tr('Перевірте поля.')),
+            onSuccess: () => {
+                setSaved(draft);
+                setIssues({});
+            },
+            onError: (errors) => {
+                setIssues(errors);
+                toast.error(Object.values(errors)[0] ?? tr('Перевірте поля.'));
+            },
         });
 
     return (
-        <div className="space-y-3">
-            {hasEndpoint && (
-                <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                    {tr(
-                        'Задано Interactions Endpoint URL — команди й кнопки обробляє ваш код. Щоб працював конструктор, очистіть адресу у «Власний код».',
-                    )}
-                </p>
-            )}
-            <label className="flex items-center gap-2 text-sm text-white/85">
-                <input
-                    type="checkbox"
-                    className="size-4 accent-(--primary)"
-                    checked={state.enabled}
-                    onChange={(e) => patch({ enabled: e.target.checked })}
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 space-y-3">
+                {hasEndpoint && (
+                    <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                        {tr(
+                            'Задано Interactions Endpoint URL — команди й кнопки обробляє ваш код. Щоб працював конструктор, очистіть адресу у «Власний код».',
+                        )}
+                    </p>
+                )}
+                <label className="flex items-center gap-2 text-sm text-white/85">
+                    <input
+                        type="checkbox"
+                        className="size-4 accent-(--primary)"
+                        checked={state.enabled}
+                        onChange={(e) => patch({ enabled: e.target.checked })}
+                    />
+                    {tr('Бот працює з конструктора')}
+                </label>
+                <Steps
+                    steps={[
+                        [tr('Додайте, що бот уміє'), !empty],
+                        [
+                            tr('Перевірте в пробному чаті'),
+                            !empty && Object.keys(issues).length === 0,
+                        ],
+                        [
+                            tr('Збережіть'),
+                            !empty && state.enabled && saved === draft,
+                        ],
+                        [tr('Додайте бота в групу'), installs > 0],
+                    ]}
                 />
-                {tr('Бот працює з конструктора')}
-            </label>
 
-            <div className="space-y-2">
+                <div className="space-y-2">
+                    <button
+                        type="button"
+                        onClick={openTemplates}
+                        aria-expanded={templates !== null}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-sm font-medium text-white hover:bg-white/[0.12]"
+                    >
+                        <LayoutTemplate className="size-4 text-primary" />
+                        {empty
+                            ? tr('Що має робити бот?')
+                            : tr('Почати з шаблону')}
+                    </button>
+                    {templates !== null && (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {templates.map((t) => (
+                                <button
+                                    key={t.key}
+                                    type="button"
+                                    onClick={() => applyTemplate(t)}
+                                    className="rounded-xl border border-white/[0.07] p-3 text-left transition hover:border-primary/50 hover:bg-white/[0.03]"
+                                >
+                                    <span className="block text-sm font-semibold text-white">
+                                        {tr(t.name)}
+                                    </span>
+                                    <span className="mt-0.5 block text-xs text-white/55">
+                                        {tr(t.description)}
+                                    </span>
+                                    {t.permissions.length > 0 && (
+                                        <span className="mt-1.5 block text-[11px] text-amber-200/80">
+                                            {tr('Потрібне право')}:{' '}
+                                            {t.permissions
+                                                .map((p) => tr(p))
+                                                .join(', ')}
+                                        </span>
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <Block
+                    icon={<SquareSlash className="size-4" />}
+                    title={tr('Команди через «/»')}
+                    count={`${state.commands.length}/${limits.commands}`}
+                    onAdd={
+                        state.commands.length < limits.commands
+                            ? () =>
+                                  patch({
+                                      commands: [
+                                          ...state.commands,
+                                          {
+                                              name: '',
+                                              description: '',
+                                              options: [],
+                                              reply: emptyReply(),
+                                          },
+                                      ],
+                                  })
+                            : undefined
+                    }
+                    hint={tr(
+                        'Назва — малими літерами без пробілів (до 32). Відповідь бачать усі або лише той, хто викликав.',
+                    )}
+                >
+                    {state.commands.map((command, i) => (
+                        <Item
+                            key={i}
+                            title={
+                                command.name
+                                    ? `/${command.name}`
+                                    : tr('Нова команда')
+                            }
+                            subtitle={command.description}
+                            problem={problem(`commands.${i}`)}
+                            fresh={!command.name}
+                            onRemove={() =>
+                                patch({
+                                    commands: state.commands.filter(
+                                        (_, j) => j !== i,
+                                    ),
+                                })
+                            }
+                        >
+                            <div className="grid gap-2 sm:grid-cols-[180px_1fr]">
+                                <input
+                                    value={command.name}
+                                    placeholder="roll"
+                                    maxLength={32}
+                                    aria-label={tr('Назва команди')}
+                                    onChange={(e) =>
+                                        patch({
+                                            commands: state.commands.map(
+                                                (c, j) =>
+                                                    j === i
+                                                        ? {
+                                                              ...c,
+                                                              name: e.target.value
+                                                                  .toLowerCase()
+                                                                  .replace(
+                                                                      /\s+/g,
+                                                                      '-',
+                                                                  ),
+                                                          }
+                                                        : c,
+                                            ),
+                                        })
+                                    }
+                                    className={cn(input, 'font-mono')}
+                                />
+                                <input
+                                    value={command.description}
+                                    placeholder={tr('Що робить команда')}
+                                    maxLength={100}
+                                    aria-label={tr('Опис команди')}
+                                    onChange={(e) =>
+                                        patch({
+                                            commands: state.commands.map(
+                                                (c, j) =>
+                                                    j === i
+                                                        ? {
+                                                              ...c,
+                                                              description:
+                                                                  e.target
+                                                                      .value,
+                                                          }
+                                                        : c,
+                                            ),
+                                        })
+                                    }
+                                    className={input}
+                                />
+                            </div>
+                            <Options
+                                options={command.options}
+                                onChange={(options) =>
+                                    patch({
+                                        commands: state.commands.map((c, j) =>
+                                            j === i ? { ...c, options } : c,
+                                        ),
+                                    })
+                                }
+                            />
+                            <ReplyEditor
+                                reply={command.reply}
+                                pro={pro}
+                                extraVars={command.options.map(
+                                    (o) => `{option:${o.name}}`,
+                                )}
+                                onChange={(reply) =>
+                                    patch({
+                                        commands: state.commands.map((c, j) =>
+                                            j === i ? { ...c, reply } : c,
+                                        ),
+                                    })
+                                }
+                            />
+                        </Item>
+                    ))}
+                </Block>
+
+                <Block
+                    icon={<MessageSquareReply className="size-4" />}
+                    title={tr('Автовідповіді')}
+                    count={`${state.keywords.length}/${limits.keywords}`}
+                    hint={tr(
+                        'Бот відповідає, коли в чаті пишуть слово чи фразу (не частіше разу на 3 секунди).',
+                    )}
+                    onAdd={
+                        state.keywords.length < limits.keywords
+                            ? () =>
+                                  patch({
+                                      keywords: [
+                                          ...state.keywords,
+                                          {
+                                              text: '',
+                                              match: 'contains',
+                                              reply: emptyReply(),
+                                          },
+                                      ],
+                                  })
+                            : undefined
+                    }
+                >
+                    {state.keywords.map((keyword, i) => (
+                        <Item
+                            key={i}
+                            title={
+                                keyword.text
+                                    ? `«${keyword.text}»`
+                                    : tr('Нова автовідповідь')
+                            }
+                            problem={problem(`keywords.${i}`)}
+                            subtitle={keyword.reply.content}
+                            fresh={!keyword.text}
+                            onRemove={() =>
+                                patch({
+                                    keywords: state.keywords.filter(
+                                        (_, j) => j !== i,
+                                    ),
+                                })
+                            }
+                        >
+                            <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
+                                <input
+                                    value={keyword.text}
+                                    placeholder={tr('збір')}
+                                    maxLength={100}
+                                    aria-label={tr('Слово чи фраза')}
+                                    onChange={(e) =>
+                                        patch({
+                                            keywords: state.keywords.map(
+                                                (k, j) =>
+                                                    j === i
+                                                        ? {
+                                                              ...k,
+                                                              text: e.target
+                                                                  .value,
+                                                          }
+                                                        : k,
+                                            ),
+                                        })
+                                    }
+                                    className={input}
+                                />
+                                <select
+                                    value={keyword.match}
+                                    aria-label={tr('Як шукати')}
+                                    onChange={(e) =>
+                                        patch({
+                                            keywords: state.keywords.map(
+                                                (k, j) =>
+                                                    j === i
+                                                        ? {
+                                                              ...k,
+                                                              match: e.target
+                                                                  .value,
+                                                          }
+                                                        : k,
+                                            ),
+                                        })
+                                    }
+                                    className={input}
+                                >
+                                    <option value="contains">
+                                        {tr('Містить')}
+                                    </option>
+                                    <option value="starts">
+                                        {tr('Починається з')}
+                                    </option>
+                                    <option value="exact">
+                                        {tr('Точно збігається')}
+                                    </option>
+                                </select>
+                            </div>
+                            <ReplyEditor
+                                reply={keyword.reply}
+                                pro={pro}
+                                noEphemeral
+                                onChange={(reply) =>
+                                    patch({
+                                        keywords: state.keywords.map((k, j) =>
+                                            j === i ? { ...k, reply } : k,
+                                        ),
+                                    })
+                                }
+                            />
+                        </Item>
+                    ))}
+                </Block>
+
+                <Block
+                    icon={<Hand className="size-4" />}
+                    title={tr('Привітання')}
+                    hint={tr(
+                        'Одне повідомлення в чат групи чи ЛС одразу після встановлення.',
+                    )}
+                    onAdd={
+                        state.welcome
+                            ? undefined
+                            : () => patch({ welcome: emptyReply() })
+                    }
+                >
+                    {state.welcome && (
+                        <Item
+                            title={tr('Привітання')}
+                            problem={problem('welcome')}
+                            subtitle={state.welcome.content}
+                            fresh={!state.welcome.content}
+                            onRemove={() => patch({ welcome: null })}
+                        >
+                            <ReplyEditor
+                                reply={state.welcome}
+                                pro={pro}
+                                noEphemeral
+                                onChange={(welcome) => patch({ welcome })}
+                            />
+                        </Item>
+                    )}
+                </Block>
+
+                <FilterBlock
+                    filter={state.filter ?? emptyFilter()}
+                    limit={limits.filter ?? 20}
+                    pro={pro}
+                    onChange={(filter) => patch({ filter })}
+                />
+
+                <Block
+                    icon={<CalendarClock className="size-4" />}
+                    title={tr('Розклад постів')}
+                    pro={!pro}
+                    count={
+                        pro
+                            ? `${state.schedule.length}/${limits.schedule}`
+                            : undefined
+                    }
+                    hint={tr(
+                        'Щодня чи щотижня в заданий час (за Києвом) — у перший канал кожної групи.',
+                    )}
+                    onAdd={
+                        pro && state.schedule.length < limits.schedule
+                            ? () =>
+                                  patch({
+                                      schedule: [
+                                          ...state.schedule,
+                                          {
+                                              every: 'daily',
+                                              weekday: 1,
+                                              time: '20:00',
+                                              reply: emptyReply(),
+                                          },
+                                      ],
+                                  })
+                            : undefined
+                    }
+                >
+                    {state.schedule.map((post, i) => (
+                        <Item
+                            key={i}
+                            title={`${post.every === 'daily' ? tr('Щодня') : WEEKDAYS[post.weekday - 1]} ${post.time}`}
+                            problem={problem(`schedule.${i}`)}
+                            subtitle={post.reply.content}
+                            fresh={!post.reply.content}
+                            onRemove={() =>
+                                patch({
+                                    schedule: state.schedule.filter(
+                                        (_, j) => j !== i,
+                                    ),
+                                })
+                            }
+                        >
+                            <div className="flex flex-wrap gap-2">
+                                <select
+                                    value={
+                                        post.every === 'daily'
+                                            ? 0
+                                            : post.weekday
+                                    }
+                                    aria-label={tr('Коли')}
+                                    onChange={(e) => {
+                                        const day = Number(e.target.value);
+                                        patch({
+                                            schedule: state.schedule.map(
+                                                (p, j) =>
+                                                    j === i
+                                                        ? {
+                                                              ...p,
+                                                              every:
+                                                                  day === 0
+                                                                      ? 'daily'
+                                                                      : 'weekly',
+                                                              weekday: day || 1,
+                                                          }
+                                                        : p,
+                                            ),
+                                        });
+                                    }}
+                                    className={input}
+                                >
+                                    <option value={0}>{tr('Щодня')}</option>
+                                    {WEEKDAYS.map((d, k) => (
+                                        <option key={d} value={k + 1}>
+                                            {tr(d)}
+                                        </option>
+                                    ))}
+                                </select>
+                                <input
+                                    type="time"
+                                    value={post.time}
+                                    aria-label={tr('Час')}
+                                    onChange={(e) =>
+                                        patch({
+                                            schedule: state.schedule.map(
+                                                (p, j) =>
+                                                    j === i
+                                                        ? {
+                                                              ...p,
+                                                              time: e.target
+                                                                  .value,
+                                                          }
+                                                        : p,
+                                            ),
+                                        })
+                                    }
+                                    className={input}
+                                />
+                            </div>
+                            <ReplyEditor
+                                reply={post.reply}
+                                pro={pro}
+                                noEphemeral
+                                onChange={(reply) =>
+                                    patch({
+                                        schedule: state.schedule.map((p, j) =>
+                                            j === i ? { ...p, reply } : p,
+                                        ),
+                                    })
+                                }
+                            />
+                        </Item>
+                    ))}
+                </Block>
+
+                {!pro && (
+                    <p className="flex items-start gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+                        <Crown className="mt-0.5 size-3.5 shrink-0" />
+                        {tr(
+                            'GameCon Dev Pro: до 50 команд і 50 автовідповідей, розклад постів, випадкові варіанти відповіді й ШІ-відповіді.',
+                        )}
+                    </p>
+                )}
+
                 <button
                     type="button"
-                    onClick={openTemplates}
-                    aria-expanded={templates !== null}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-sm font-medium text-white hover:bg-white/[0.12]"
+                    disabled={busy}
+                    onClick={save}
+                    className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 >
-                    <LayoutTemplate className="size-4 text-primary" />
-                    {tr('Почати з шаблону')}
+                    {tr('Зберегти бота')}
                 </button>
-                {templates !== null && (
-                    <div className="grid gap-2 sm:grid-cols-2">
-                        {templates.map((t) => (
-                            <button
-                                key={t.key}
-                                type="button"
-                                onClick={() => applyTemplate(t)}
-                                className="rounded-xl border border-white/[0.07] p-3 text-left transition hover:border-primary/50 hover:bg-white/[0.03]"
-                            >
-                                <span className="block text-sm font-semibold text-white">
-                                    {tr(t.name)}
-                                </span>
-                                <span className="mt-0.5 block text-xs text-white/55">
-                                    {tr(t.description)}
-                                </span>
-                                {t.permissions.length > 0 && (
-                                    <span className="mt-1.5 block text-[11px] text-amber-200/80">
-                                        {tr('Потрібне право')}:{' '}
-                                        {t.permissions
-                                            .map((p) => tr(p))
-                                            .join(', ')}
-                                    </span>
-                                )}
-                            </button>
-                        ))}
-                    </div>
-                )}
             </div>
-
-            <Block
-                icon={<SquareSlash className="size-4" />}
-                title={tr('Команди через «/»')}
-                count={`${state.commands.length}/${limits.commands}`}
-                onAdd={
-                    state.commands.length < limits.commands
-                        ? () =>
-                              patch({
-                                  commands: [
-                                      ...state.commands,
-                                      {
-                                          name: '',
-                                          description: '',
-                                          options: [],
-                                          reply: emptyReply(),
-                                      },
-                                  ],
-                              })
-                        : undefined
-                }
-                hint={tr(
-                    'Назва — малими літерами без пробілів (до 32). Відповідь бачать усі або лише той, хто викликав.',
-                )}
-            >
-                {state.commands.map((command, i) => (
-                    <Item
-                        key={i}
-                        title={
-                            command.name
-                                ? `/${command.name}`
-                                : tr('Нова команда')
-                        }
-                        subtitle={command.description}
-                        onRemove={() =>
-                            patch({
-                                commands: state.commands.filter(
-                                    (_, j) => j !== i,
-                                ),
-                            })
-                        }
-                    >
-                        <div className="grid gap-2 sm:grid-cols-[180px_1fr]">
-                            <input
-                                value={command.name}
-                                placeholder="roll"
-                                maxLength={32}
-                                aria-label={tr('Назва команди')}
-                                onChange={(e) =>
-                                    patch({
-                                        commands: state.commands.map((c, j) =>
-                                            j === i
-                                                ? {
-                                                      ...c,
-                                                      name: e.target.value
-                                                          .toLowerCase()
-                                                          .replace(/\s+/g, '-'),
-                                                  }
-                                                : c,
-                                        ),
-                                    })
-                                }
-                                className={cn(input, 'font-mono')}
-                            />
-                            <input
-                                value={command.description}
-                                placeholder={tr('Що робить команда')}
-                                maxLength={100}
-                                aria-label={tr('Опис команди')}
-                                onChange={(e) =>
-                                    patch({
-                                        commands: state.commands.map((c, j) =>
-                                            j === i
-                                                ? {
-                                                      ...c,
-                                                      description:
-                                                          e.target.value,
-                                                  }
-                                                : c,
-                                        ),
-                                    })
-                                }
-                                className={input}
-                            />
-                        </div>
-                        <Options
-                            options={command.options}
-                            onChange={(options) =>
-                                patch({
-                                    commands: state.commands.map((c, j) =>
-                                        j === i ? { ...c, options } : c,
-                                    ),
-                                })
-                            }
-                        />
-                        <ReplyEditor
-                            reply={command.reply}
-                            pro={pro}
-                            extraVars={command.options.map(
-                                (o) => `{option:${o.name}}`,
-                            )}
-                            onChange={(reply) =>
-                                patch({
-                                    commands: state.commands.map((c, j) =>
-                                        j === i ? { ...c, reply } : c,
-                                    ),
-                                })
-                            }
-                        />
-                    </Item>
-                ))}
-            </Block>
-
-            <Block
-                icon={<MessageSquareReply className="size-4" />}
-                title={tr('Автовідповіді')}
-                count={`${state.keywords.length}/${limits.keywords}`}
-                hint={tr(
-                    'Бот відповідає, коли в чаті пишуть слово чи фразу (не частіше разу на 3 секунди).',
-                )}
-                onAdd={
-                    state.keywords.length < limits.keywords
-                        ? () =>
-                              patch({
-                                  keywords: [
-                                      ...state.keywords,
-                                      {
-                                          text: '',
-                                          match: 'contains',
-                                          reply: emptyReply(),
-                                      },
-                                  ],
-                              })
-                        : undefined
-                }
-            >
-                {state.keywords.map((keyword, i) => (
-                    <Item
-                        key={i}
-                        title={
-                            keyword.text
-                                ? `«${keyword.text}»`
-                                : tr('Нова автовідповідь')
-                        }
-                        onRemove={() =>
-                            patch({
-                                keywords: state.keywords.filter(
-                                    (_, j) => j !== i,
-                                ),
-                            })
-                        }
-                    >
-                        <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
-                            <input
-                                value={keyword.text}
-                                placeholder={tr('збір')}
-                                maxLength={100}
-                                aria-label={tr('Слово чи фраза')}
-                                onChange={(e) =>
-                                    patch({
-                                        keywords: state.keywords.map((k, j) =>
-                                            j === i
-                                                ? { ...k, text: e.target.value }
-                                                : k,
-                                        ),
-                                    })
-                                }
-                                className={input}
-                            />
-                            <select
-                                value={keyword.match}
-                                aria-label={tr('Як шукати')}
-                                onChange={(e) =>
-                                    patch({
-                                        keywords: state.keywords.map((k, j) =>
-                                            j === i
-                                                ? {
-                                                      ...k,
-                                                      match: e.target.value,
-                                                  }
-                                                : k,
-                                        ),
-                                    })
-                                }
-                                className={input}
-                            >
-                                <option value="contains">
-                                    {tr('Містить')}
-                                </option>
-                                <option value="starts">
-                                    {tr('Починається з')}
-                                </option>
-                                <option value="exact">
-                                    {tr('Точно збігається')}
-                                </option>
-                            </select>
-                        </div>
-                        <ReplyEditor
-                            reply={keyword.reply}
-                            pro={pro}
-                            noEphemeral
-                            onChange={(reply) =>
-                                patch({
-                                    keywords: state.keywords.map((k, j) =>
-                                        j === i ? { ...k, reply } : k,
-                                    ),
-                                })
-                            }
-                        />
-                    </Item>
-                ))}
-            </Block>
-
-            <Block
-                icon={<Hand className="size-4" />}
-                title={tr('Привітання')}
-                hint={tr(
-                    'Одне повідомлення в чат групи чи ЛС одразу після встановлення.',
-                )}
-                onAdd={
-                    state.welcome
-                        ? undefined
-                        : () => patch({ welcome: emptyReply() })
-                }
-            >
-                {state.welcome && (
-                    <Item
-                        title={tr('Привітання')}
-                        onRemove={() => patch({ welcome: null })}
-                    >
-                        <ReplyEditor
-                            reply={state.welcome}
-                            pro={pro}
-                            noEphemeral
-                            onChange={(welcome) => patch({ welcome })}
-                        />
-                    </Item>
-                )}
-            </Block>
-
-            <FilterBlock
-                filter={state.filter ?? emptyFilter()}
-                limit={limits.filter ?? 20}
-                pro={pro}
-                onChange={(filter) => patch({ filter })}
+            <BotSimulator
+                name={name}
+                chips={chipsFor(state)}
+                ask={ask}
+                version={draft}
+                onIssues={setIssues}
+                className="lg:sticky lg:top-20"
             />
-
-            <Block
-                icon={<CalendarClock className="size-4" />}
-                title={tr('Розклад постів')}
-                pro={!pro}
-                count={
-                    pro
-                        ? `${state.schedule.length}/${limits.schedule}`
-                        : undefined
-                }
-                hint={tr(
-                    'Щодня чи щотижня в заданий час (за Києвом) — у перший канал кожної групи.',
-                )}
-                onAdd={
-                    pro && state.schedule.length < limits.schedule
-                        ? () =>
-                              patch({
-                                  schedule: [
-                                      ...state.schedule,
-                                      {
-                                          every: 'daily',
-                                          weekday: 1,
-                                          time: '20:00',
-                                          reply: emptyReply(),
-                                      },
-                                  ],
-                              })
-                        : undefined
-                }
-            >
-                {state.schedule.map((post, i) => (
-                    <Item
-                        key={i}
-                        title={`${post.every === 'daily' ? tr('Щодня') : WEEKDAYS[post.weekday - 1]} ${post.time}`}
-                        onRemove={() =>
-                            patch({
-                                schedule: state.schedule.filter(
-                                    (_, j) => j !== i,
-                                ),
-                            })
-                        }
-                    >
-                        <div className="flex flex-wrap gap-2">
-                            <select
-                                value={
-                                    post.every === 'daily' ? 0 : post.weekday
-                                }
-                                aria-label={tr('Коли')}
-                                onChange={(e) => {
-                                    const day = Number(e.target.value);
-                                    patch({
-                                        schedule: state.schedule.map((p, j) =>
-                                            j === i
-                                                ? {
-                                                      ...p,
-                                                      every:
-                                                          day === 0
-                                                              ? 'daily'
-                                                              : 'weekly',
-                                                      weekday: day || 1,
-                                                  }
-                                                : p,
-                                        ),
-                                    });
-                                }}
-                                className={input}
-                            >
-                                <option value={0}>{tr('Щодня')}</option>
-                                {WEEKDAYS.map((d, k) => (
-                                    <option key={d} value={k + 1}>
-                                        {tr(d)}
-                                    </option>
-                                ))}
-                            </select>
-                            <input
-                                type="time"
-                                value={post.time}
-                                aria-label={tr('Час')}
-                                onChange={(e) =>
-                                    patch({
-                                        schedule: state.schedule.map((p, j) =>
-                                            j === i
-                                                ? { ...p, time: e.target.value }
-                                                : p,
-                                        ),
-                                    })
-                                }
-                                className={input}
-                            />
-                        </div>
-                        <ReplyEditor
-                            reply={post.reply}
-                            pro={pro}
-                            noEphemeral
-                            onChange={(reply) =>
-                                patch({
-                                    schedule: state.schedule.map((p, j) =>
-                                        j === i ? { ...p, reply } : p,
-                                    ),
-                                })
-                            }
-                        />
-                    </Item>
-                ))}
-            </Block>
-
-            {!pro && (
-                <p className="flex items-start gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
-                    <Crown className="mt-0.5 size-3.5 shrink-0" />
-                    {tr(
-                        'GameCon Dev Pro: до 50 команд і 50 автовідповідей, розклад постів, випадкові варіанти відповіді й ШІ-відповіді.',
-                    )}
-                </p>
-            )}
-
-            <button
-                type="button"
-                disabled={busy}
-                onClick={save}
-                className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            >
-                {tr('Зберегти бота')}
-            </button>
         </div>
+    );
+}
+
+/** Шлях від порожнього бота до робочого: що зроблено й що далі. */
+function Steps({ steps }: { steps: [string, boolean][] }) {
+    const next = steps.findIndex(([, done]) => !done);
+    if (next === -1) return null;
+
+    return (
+        <ol className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+            {steps.map(([label, done], i) => (
+                <li
+                    key={label}
+                    aria-current={i === next ? 'step' : undefined}
+                    className={cn(
+                        'flex items-center gap-1.5',
+                        i === next
+                            ? 'font-semibold text-foreground'
+                            : 'text-muted-foreground',
+                    )}
+                >
+                    <span
+                        className={cn(
+                            'grid size-5 place-items-center rounded-full text-[11px] font-semibold',
+                            done || i === next
+                                ? 'bg-primary text-primary-foreground'
+                                : 'bg-foreground/10',
+                        )}
+                    >
+                        {done ? <Check className="size-3" /> : i + 1}
+                    </span>
+                    {label}
+                    {done && <span className="sr-only">{tr('Готово')}</span>}
+                </li>
+            ))}
+        </ol>
     );
 }
 
@@ -818,22 +948,29 @@ function Block({
 function Item({
     title,
     subtitle,
+    problem,
+    fresh,
     onRemove,
     children,
 }: {
     title: string;
     subtitle?: string;
+    /** Чого бракує, щоб це запрацювало. */
+    problem?: string;
+    /** Щойно додане — розкрите; готове показуємо одним рядком. */
+    fresh: boolean;
     onRemove: () => void;
     children: ReactNode;
 }) {
-    const [open, setOpen] = useState(true);
+    const [open, setOpen] = useState(fresh);
 
     return (
-        <div className="rounded-lg bg-black/20">
+        <div className="rounded-xl bg-foreground/[0.04]">
             <div className="flex items-center gap-2 px-2.5 py-2">
                 <button
                     type="button"
                     onClick={() => setOpen(!open)}
+                    aria-expanded={open}
                     className="flex min-w-0 flex-1 items-center gap-2 text-left"
                 >
                     <ChevronDown
@@ -842,7 +979,7 @@ function Item({
                             !open && '-rotate-90',
                         )}
                     />
-                    <span className="truncate font-mono text-sm text-sky-300">
+                    <span className="shrink-0 text-sm font-semibold text-foreground">
                         {title}
                     </span>
                     {subtitle && (
@@ -860,6 +997,11 @@ function Item({
                     <Trash2 className="size-4" />
                 </button>
             </div>
+            {problem && (
+                <p className="px-2.5 pb-2 text-xs text-amber-200">
+                    {tr('Ще не готово')}: {tr(problem)}
+                </p>
+            )}
             {open && <div className="space-y-2 px-2.5 pb-2.5">{children}</div>}
         </div>
     );
@@ -1009,9 +1151,7 @@ function ReplyEditor({
     const buttons = reply.buttons ?? [];
 
     return (
-        <div
-            className={cn('grid gap-3', !nested && 'lg:grid-cols-[1fr_260px]')}
-        >
+        <div className={cn(nested && 'border-l-2 border-primary/30 pl-3')}>
             <div className="space-y-2">
                 <textarea
                     value={reply.content}
@@ -1348,92 +1488,6 @@ function ReplyEditor({
                     )}
                 </div>
             </div>
-            {!nested && <Preview reply={reply} />}
-        </div>
-    );
-}
-
-/** Як відповідь виглядатиме в чаті. */
-function Preview({ reply }: { reply: BuilderReply }) {
-    const sample = (text: string) =>
-        text
-            .replaceAll('{user}', tr('Олег'))
-            .replaceAll('{user.name}', '@oleg')
-            .replaceAll('{server}', '[SCL] Scaletta')
-            .replaceAll('{channel}', tr('загальний'))
-            .replaceAll('{date}', new Date().toLocaleDateString())
-            // У перегляді — стале значення, щоб не блимало: перше число й перший варіант.
-            .replace(/\{random:(\d+)-(\d+)\}/g, (_, min: string) => min)
-            .replace(
-                /\{pick:([^{}]+)\}/g,
-                (_, options: string) => options.split('|')[0]?.trim() ?? '',
-            );
-    const embed =
-        reply.embed && (reply.embed.title || reply.embed.description)
-            ? [
-                  {
-                      title: sample(reply.embed.title ?? ''),
-                      description: sample(reply.embed.description ?? ''),
-                      color: reply.embed.color ?? undefined,
-                      image:
-                          typeof reply.embed.image === 'string' &&
-                          reply.embed.image.startsWith('https://')
-                              ? { url: reply.embed.image }
-                              : undefined,
-                  },
-              ]
-            : [];
-
-    return (
-        <div className="self-start rounded-xl bg-[#0d1018] p-3">
-            <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-white/40 uppercase">
-                {tr('Перегляд')}
-            </p>
-            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-sky-400">
-                {tr('Ваш бот')}
-                <span className="rounded-full bg-primary/20 px-1.5 text-[10px] leading-4">
-                    {tr('бот')}
-                </span>
-                {reply.ephemeral && (
-                    <span className="text-[10px] font-normal text-white/45">
-                        {tr('Бачите лише ви')}
-                    </span>
-                )}
-            </p>
-            {reply.ai ? (
-                <p className="mt-1 flex items-center gap-1.5 text-[13px] text-amber-200/80 italic">
-                    <Sparkles className="size-3.5" />
-                    {tr('ШІ напише відповідь за вашою інструкцією')}
-                </p>
-            ) : (
-                reply.content && (
-                    <p className="mt-1 text-[13.5px] whitespace-pre-wrap text-white/90">
-                        {sample(reply.content)}
-                    </p>
-                )
-            )}
-            {embed.length > 0 && <BotEmbeds embeds={embed} />}
-            {(reply.buttons ?? []).length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {(reply.buttons ?? []).map((b, i) => (
-                        <span
-                            key={i}
-                            className={cn(
-                                'inline-flex h-7 items-center rounded-lg px-2.5 text-[12px] font-medium',
-                                b.url !== undefined || b.style === 2
-                                    ? 'bg-white/10 text-white'
-                                    : b.style === 3
-                                      ? 'bg-emerald-600 text-white'
-                                      : b.style === 4
-                                        ? 'bg-red-600 text-white'
-                                        : 'bg-primary text-white',
-                            )}
-                        >
-                            {b.label || tr('Кнопка')}
-                        </span>
-                    ))}
-                </div>
-            )}
         </div>
     );
 }

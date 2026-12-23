@@ -54,7 +54,7 @@ class ServerStatusController extends Controller
             'name' => $server->name,
             'slug' => $server->slug,
             'url' => url('/servers/'.$server->slug),
-            'icon_url' => $server->icon_url,
+            'icon_url' => $server->icon,
             'connect' => $server->connect,
             'status' => $server->is_up === null ? 'unknown' : ($server->is_up ? 'online' : 'offline'),
             'online' => $server->players_online,

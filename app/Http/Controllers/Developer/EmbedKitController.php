@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
 use App\Models\User;
+use App\Support\EmbedCard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,13 +19,9 @@ class EmbedKitController extends Controller
 {
     public function script(): Response
     {
-        $js = str_replace('__BASE__', rtrim(url('/'), '/'), (string) file_get_contents(resource_path('embed/embed.js')));
+        $js = str_replace(['__BASE__', '/* __CARD__ */'], [rtrim(url('/'), '/'), EmbedCard::source()], (string) file_get_contents(resource_path('embed/embed.js')));
 
-        return response($js, 200, [
-            'Content-Type' => 'application/javascript; charset=utf-8',
-            'Cache-Control' => 'public, max-age=3600',
-            'Access-Control-Allow-Origin' => '*',
-        ]);
+        return EmbedCard::javascript($js);
     }
 
     /** «Поділитися в GameCon»: чернетка запису з назвою й посиланням — і в стрічку. */

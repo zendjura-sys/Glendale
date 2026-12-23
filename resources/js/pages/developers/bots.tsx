@@ -1,8 +1,12 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Blocks, Code2, Copy, Download, FileCode2, Server } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
+import type { BuilderConfig } from '@/components/developers/bot-builder';
+import { BotSimulator, chipsFor } from '@/components/developers/bot-simulator';
+import type { SimResult } from '@/components/developers/bot-simulator';
+import { api as request } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 
 type Props = {
@@ -16,6 +20,14 @@ type Props = {
         app: number;
     };
     templates: CodeTemplate[];
+    examples: Example[];
+};
+
+type Example = {
+    key: string;
+    name: string;
+    description: string;
+    config: Partial<BuilderConfig>;
 };
 
 type CodeTemplate = {
@@ -29,6 +41,7 @@ type CodeTemplate = {
 };
 
 const SECTIONS = [
+    ['examples', tr('Спробувати зараз')],
     ['start', 'Швидкий старт'],
     ['templates', 'Шаблони коду'],
     ['auth', 'Авторизація'],
@@ -113,6 +126,137 @@ function Table({ rows, head }: { head: string[]; rows: ReactNode[][] }) {
                     ))}
                 </tbody>
             </table>
+        </div>
+    );
+}
+
+/** Готові боти конструктора: як зібрано крок за кроком і пробний чат поруч. */
+function Examples({ examples }: { examples: Example[] }) {
+    const user = usePage().props.auth.user;
+    const [key, setKey] = useState(examples[0]?.key ?? '');
+    const [busy, setBusy] = useState(false);
+    const current = examples.find((e) => e.key === key) ?? examples[0];
+    if (!current) return null;
+    const { commands = [], keywords = [], welcome, filter } = current.config;
+    const words = (filter?.words ?? []).slice(0, 6);
+    const says = (reply: BuilderConfig['commands'][number]['reply']) =>
+        [reply.content, reply.embed?.title, reply.embed?.description]
+            .filter(Boolean)
+            .join('\n');
+    const steps: { title: string; text: string; buttons?: string[] }[] = [
+        ...commands.map((c) => ({
+            title: tr('Команда /{name}', { name: c.name }),
+            text: says(c.reply),
+            buttons: (c.reply.buttons ?? []).map((b) => b.label),
+        })),
+        ...keywords.map((k) => ({
+            title: tr('Автовідповідь на «{text}»', { text: k.text }),
+            text: says(k.reply),
+        })),
+        ...(words.length > 0
+            ? [{ title: tr('Фільтр слів'), text: words.join(', ') }]
+            : []),
+        ...(welcome ? [{ title: tr('Привітання'), text: says(welcome) }] : []),
+    ];
+
+    return (
+        <div className="space-y-3">
+            <div className="flex flex-wrap gap-1.5">
+                {examples.map((e) => (
+                    <button
+                        key={e.key}
+                        type="button"
+                        aria-pressed={e.key === current.key}
+                        onClick={() => setKey(e.key)}
+                        className={
+                            e.key === current.key
+                                ? 'rounded-xl bg-primary px-3 py-2 text-sm font-medium text-primary-foreground'
+                                : 'gc-soft-btn rounded-xl px-3 py-2 text-sm font-medium'
+                        }
+                    >
+                        {tr(e.name)}
+                    </button>
+                ))}
+            </div>
+            <p>{tr(current.description)}</p>
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="min-w-0 space-y-3">
+                    <ol className="space-y-3">
+                        {steps.map((step, i) => (
+                            <li key={step.title} className="flex gap-3">
+                                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
+                                    {i + 1}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <p className="font-semibold text-foreground">
+                                        {step.title}
+                                    </p>
+                                    <p className="mt-0.5 text-[13px] break-words whitespace-pre-wrap text-muted-foreground">
+                                        {step.text}
+                                    </p>
+                                    {(step.buttons ?? []).length > 0 && (
+                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                            {tr('Кнопки')}:{' '}
+                                            {step.buttons?.join(' · ')}
+                                        </p>
+                                    )}
+                                </div>
+                            </li>
+                        ))}
+                    </ol>
+                    <p className="text-xs text-muted-foreground">
+                        {tr(
+                            'У фігурних дужках — змінні: бот підставить ім’я, назву групи, випадкове число чи варіант.',
+                        )}
+                    </p>
+                    {user && (
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                                router.post(
+                                    '/developers/bots/from-example',
+                                    { example: current.key },
+                                    {
+                                        onStart: () => setBusy(true),
+                                        onFinish: () => setBusy(false),
+                                        onError: (errors) =>
+                                            toast.error(
+                                                Object.values(errors)[0],
+                                            ),
+                                    },
+                                )
+                            }
+                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                        >
+                            {tr('Взяти цього бота собі')}
+                        </button>
+                    )}
+                </div>
+                {user ? (
+                    <BotSimulator
+                        key={current.key}
+                        name={tr(current.name)}
+                        chips={chipsFor(current.config)}
+                        ask={(input) =>
+                            request<SimResult>('POST', '/developers/bots/try', {
+                                example: current.key,
+                                ...input,
+                            })
+                        }
+                    />
+                ) : (
+                    <p className="gc-solid-2 rounded-2xl p-5 text-center">
+                        <Link
+                            href="/login"
+                            className="font-semibold text-primary hover:underline"
+                        >
+                            {tr('Увійдіть')}
+                        </Link>{' '}
+                        {tr('— і напишіть боту просто тут.')}
+                    </p>
+                )}
+            </div>
         </div>
     );
 }
@@ -206,6 +350,7 @@ export default function BotDocs({
     events,
     limits,
     templates,
+    examples,
 }: Props) {
     const api = `${base}/api/bot/v10`;
 
@@ -241,12 +386,12 @@ export default function BotDocs({
                                 'Без коду й сервера: бот працює на GameCon. Команди, картки, кнопки, автовідповіді, привітання; з Dev Pro — розклад і ШІ.',
                             )}
                         </p>
-                        <Link
-                            href="/developers"
+                        <a
+                            href="#examples"
                             className="mt-2 inline-block text-sm text-sky-400 hover:underline"
                         >
-                            {tr('Відкрити конструктор')} →
-                        </Link>
+                            {tr('Спробувати готового бота')} →
+                        </a>
                     </div>
                     <div className="gc-solid rounded-2xl p-4">
                         <p className="flex items-center gap-2 font-semibold text-white">
@@ -281,6 +426,15 @@ export default function BotDocs({
                         </a>
                     ))}
                 </nav>
+
+                <Section id="examples" title={tr('Спробувати зараз')}>
+                    <p>
+                        {tr(
+                            'Готові боти без коду. Напишіть боту в пробному чаті, подивіться, як його зібрано, і заберіть собі одним натисканням.',
+                        )}
+                    </p>
+                    <Examples examples={examples} />
+                </Section>
 
                 <Section id="start" title={tr('Швидкий старт')}>
                     <ol className="list-decimal space-y-1.5 pl-5">

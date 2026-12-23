@@ -196,7 +196,7 @@ class BotCommandRegistry
     /**
      * @return array{name: string, description: string, options: list<array<string, mixed>>}
      */
-    private function validate(mixed $command, string $path): array
+    public function validate(mixed $command, string $path): array
     {
         if (! is_array($command)) {
             throw ValidationException::withMessages([$path => 'Команда — це об’єкт.']);

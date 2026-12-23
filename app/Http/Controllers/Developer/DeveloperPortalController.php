@@ -16,6 +16,7 @@ use App\Services\Auth\SecurityCheck;
 use App\Services\Billing\Checkout;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotCatalog;
+use App\Services\Bots\BotHealth;
 use App\Services\Bots\BotPermissions;
 use App\Services\Bots\BotReports;
 use App\Services\Bots\BotSandbox;
@@ -82,18 +83,33 @@ class DeveloperPortalController extends Controller
     {
         app(Plugins::class)->ensure('developers');
         $user = $request->user();
-        $max = app(DeveloperPro::class)->appsLimit($user);
-        abort_if(DeveloperApp::query()->where('user_id', $user->id)->count() >= $max, 422, 'Можна мати до '.$max.' застосунків.');
-        $data = $this->validated($request);
-        $app = DeveloperApp::query()->create([...$data, 'user_id' => $user->id, 'client_id' => $this->oauth->newClientId(), 'public_key' => $this->oauth->newPublicKey()]);
+        $this->ensureRoom($user);
+        $app = $this->createApp($user, $this->validated($request));
         $reveal = ['app' => $app->id];
         if ($app->confidential) {
             $reveal['client_secret'] = $this->oauth->newSecret($app);
         }
-        Log::info('developer.app.create', ['by' => $user->id, 'app' => $app->id]);
 
         return redirect('/developers#app-'.$app->id)->with('developer_reveal', $reveal)
             ->with('success', 'Застосунок створено. Скопіюйте секретний ключ — більше його не покажемо.');
+    }
+
+    /** Чи вміститься ще один застосунок. */
+    public function ensureRoom(User $user): void
+    {
+        $max = app(DeveloperPro::class)->appsLimit($user);
+        if (DeveloperApp::query()->where('user_id', $user->id)->count() >= $max) {
+            throw ValidationException::withMessages(['name' => 'Можна мати до '.$max.' застосунків.']);
+        }
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public function createApp(User $user, array $data): DeveloperApp
+    {
+        $app = DeveloperApp::query()->create([...$data, 'user_id' => $user->id, 'client_id' => $this->oauth->newClientId(), 'public_key' => $this->oauth->newPublicKey()]);
+        Log::info('developer.app.create', ['by' => $user->id, 'app' => $app->id]);
+
+        return $app;
     }
 
     public function update(Request $request, DeveloperApp $app): RedirectResponse
@@ -397,6 +413,7 @@ class DeveloperPortalController extends Controller
                 'interactions_url' => $app->interactions_url,
                 'public_key' => $app->bot_public_key,
                 'message_content' => $app->bot_message_content,
+                'problems' => app(BotHealth::class)->problems($app),
                 'gateway_at' => $app->bot_gateway_at?->toIso8601String(),
                 'installs' => $app->botInstalls()->count(),
                 // Відкриті скарги людей за причинами (без імен).

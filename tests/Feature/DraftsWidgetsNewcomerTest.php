@@ -24,6 +24,10 @@ class DraftsWidgetsNewcomerTest extends TestCase
         $this->getJson('/widget/u/neo')->assertOk()->assertHeader('Access-Control-Allow-Origin', '*')
             ->assertJsonPath('name', $user->name)->assertJsonPath('lines.0', 'Шукаю тиму в CS2')->assertJsonPath('href', url('/neo'));
         $this->get('/widget/u/neo/card.js')->assertOk()->assertHeader('Content-Type', 'application/javascript; charset=UTF-8');
+        // Чужий сайт не отримує наших cookie, а набір embed.js малює картку сам, без рамки з JSON.
+        $this->assertSame([], $this->get('/widget/u/neo')->headers->getCookies());
+        $this->assertStringContainsString('gameconCard(host', (string) $this->get('/embed.js')->assertOk()->getContent());
+        $this->assertStringNotContainsString('iframe', (string) $this->get('/embed.js')->getContent());
         $this->getJson('/widget/u/ghost')->assertNotFound();
         $this->getJson('/widget/s/quant-rp')->assertOk()->assertJsonPath('lines.0', 'Онлайн: 812 / 1000');
         $server->update(['status' => GtaServer::STATUS_PENDING]);

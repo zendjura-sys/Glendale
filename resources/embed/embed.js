@@ -7,12 +7,13 @@
  *   data-gamecon-share                 кнопка «Поділитися в GameCon» (поточна сторінка;
  *                                      data-url / data-title — інша адреса чи назва)
  *   data-gamecon-widget="server:slug"  віджет сервера з онлайном
+ *   data-theme="light" (або "auto")    світла картка чи віджет; типово темні
  *   data-gamecon-bell="токен"          дзвіночок непрочитаних (токен видає плагін після входу)
  */
 (function () {
     'use strict';
     var BASE = '__BASE__';
-    var INDIGO = '#4f46e5';
+    var ACCENT = '#2350dd';
     var ICON = {
         gamepad:
             '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>',
@@ -34,26 +35,16 @@
         el.setAttribute('data-gamecon-ready', '1');
         return false;
     }
-    function frame(el, src, height, title) {
-        var f = document.createElement('iframe');
-        f.src = src;
-        f.title = title;
-        f.loading = 'lazy';
-        f.style.cssText =
-            'width:100%;max-width:420px;height:' +
-            height +
-            'px;border:0;border-radius:16px;display:block';
-        el.appendChild(f);
+    /* __CARD__ */
+    function draw(el, path) {
+        var host = document.createElement('div');
+        el.appendChild(host);
+        gameconCard(host, BASE + path, el.getAttribute('data-theme'));
     }
 
     function card(el) {
         if (done(el)) return;
-        frame(
-            el,
-            BASE + '/widget/u/' + enc(el.getAttribute('data-gamecon-card')),
-            160,
-            'GameCon',
-        );
+        draw(el, '/widget/u/' + enc(el.getAttribute('data-gamecon-card')));
     }
 
     function badge(el) {
@@ -62,13 +53,13 @@
         el.innerHTML =
             '<a href="' +
             BASE +
-            '/u/' +
+            '/' +
             enc(nick) +
             '" target="_blank" rel="noopener" title="GameCon: @' +
             esc(nick) +
             '" ' +
             'style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:1px 6px;border-radius:999px;background:' +
-            INDIGO +
+            ACCENT +
             ';color:#fff;font:600 11px/16px system-ui,sans-serif;text-decoration:none;vertical-align:middle">' +
             ICON.check +
             'GameCon</a>';
@@ -84,7 +75,7 @@
         a.rel = 'noopener';
         a.style.cssText =
             'display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:' +
-            INDIGO +
+            ACCENT +
             ';color:#fff;font:600 13px/18px system-ui,sans-serif;text-decoration:none';
         a.innerHTML =
             ICON.share +
@@ -98,7 +89,7 @@
         if (done(el)) return;
         var spec = (el.getAttribute('data-gamecon-widget') || '').split(':');
         if (spec[0] === 'server' && spec[1])
-            frame(el, BASE + '/widget/s/' + enc(spec[1]), 220, 'GameCon');
+            draw(el, '/widget/s/' + enc(spec[1]));
     }
 
     function bell(el) {
@@ -115,7 +106,7 @@
         a.innerHTML =
             ICON.bell +
             '<span style="display:none;position:absolute;top:2px;right:0;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:' +
-            INDIGO +
+            ACCENT +
             ';color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center"></span>';
         el.appendChild(a);
         var dot = a.lastChild;
@@ -132,7 +123,13 @@
                 .catch(function () {});
         };
         load();
-        setInterval(load, 60000);
+        // Сховану вкладку не опитуємо; повернулися — оновлюємо одразу.
+        setInterval(function () {
+            if (!document.hidden) load();
+        }, 60000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) load();
+        });
     }
 
     function scan(root) {

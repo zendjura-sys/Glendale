@@ -12,10 +12,10 @@
 <meta http-equiv="refresh" content="60">
 <title>{{ $c['name'] }} · GameCon</title>
 <style>
-:root{--bg:#0d121c;--card:#161c29;--line:#2b3448;--text:#f1f4fa;--soft:#a6b0c6;--accent:#7ea2ff;--ok:#34d399;--bad:#f87171}
-@if($light):root{--bg:#f9fafc;--card:#ffffff;--line:#e4e7ee;--text:#14161a;--soft:#5d6470;--accent:#7678ed;--ok:#059669;--bad:#dc2626}@endif
+:root{--bg:#0d121c;--card:#161c29;--line:#2b3448;--text:#f1f4fa;--soft:#a6b0c6;--accent:#7ea2ff;--ok:#4fce8c;--bad:#f87171}
+@if($light):root{--bg:#edf0f6;--card:#ffffff;--line:#dfe4ee;--text:#121827;--soft:#525d74;--accent:#2350dd;--ok:#0f7546;--bad:#dc2626}@endif
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:inherit;text-decoration:none}
 .card{display:flex;gap:12px;align-items:center;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin:8px}
 .icon{width:48px;height:48px;border-radius:12px;object-fit:cover;background:var(--line);flex-shrink:0}

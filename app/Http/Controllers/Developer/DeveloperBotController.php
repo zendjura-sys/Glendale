@@ -14,6 +14,7 @@ use App\Services\Bots\BotSandbox;
 use App\Services\Bots\BotStats;
 use App\Services\Bots\BotTemplates;
 use App\Services\Developer\DeveloperWebhooks;
+use App\Services\Developer\OAuthServer;
 use App\Support\Net\PublicUrl;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
@@ -33,6 +34,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class DeveloperBotController extends Controller
 {
+    /** Що можна надіслати боту в пробному чаті. */
+    private const INPUTS = ['text', 'button', 'welcome', 'schedule'];
+
     /** Документація для профі: REST API, взаємодії, події, приклади коду, розміщення на VDS. */
     public function docs(): Response
     {
@@ -46,6 +50,7 @@ class DeveloperBotController extends Controller
             'events' => array_filter(DeveloperWebhooks::EVENTS, fn (string $key) => strtoupper($key) === $key, ARRAY_FILTER_USE_KEY),
             'limits' => ['free' => BotBuilder::FREE, 'pro' => BotBuilder::PRO, 'app' => AuthenticateAppKey::PER_MINUTE],
             'templates' => app(BotTemplates::class)->code(),
+            'examples' => app(BotTemplates::class)->builder(),
         ]);
     }
 
@@ -151,6 +156,47 @@ class DeveloperBotController extends Controller
         return back()->with('success', $app->interactions_url !== null && $config['enabled']
             ? 'Конструктор збережено. Поки задано Interactions Endpoint URL, команди обробляє ваш код.'
             : 'Конструктор збережено.');
+    }
+
+    /** Пробний чат конструктора: відповідь бота на чернетку, без збереження. */
+    public function preview(Request $request, DeveloperApp $app, BotBuilder $builder): JsonResponse
+    {
+        $this->mine($request, $app);
+        $request->validate(['config' => ['required', 'array'], 'kind' => ['required', Rule::in(self::INPUTS)], 'text' => ['nullable', 'string', 'max:2000']]);
+
+        return response()->json($builder->simulate($app, (array) $request->input('config'), ['kind' => (string) $request->input('kind'), 'text' => $request->input('text')], $request->user()));
+    }
+
+    /** Приклад з довідки, який можна спробувати одразу, — без застосунку. */
+    public function tryExample(Request $request, BotTemplates $templates, BotBuilder $builder): JsonResponse
+    {
+        app(Plugins::class)->ensure('developers');
+        app(Plugins::class)->ensure('gc_bots');
+        $data = $request->validate(['example' => ['required', 'string'], 'kind' => ['required', Rule::in(self::INPUTS)], 'text' => ['nullable', 'string', 'max:2000']]);
+        $example = collect($templates->builder())->firstWhere('key', $data['example']);
+        abort_if($example === null, 404);
+        $app = (new DeveloperApp)->forceFill(['name' => $example['name'], 'user_id' => $request->user()->id])->setRelation('user', $request->user());
+
+        return response()->json($builder->simulate($app, $example['config'], ['kind' => $data['kind'], 'text' => $data['text'] ?? null], $request->user()));
+    }
+
+    /** «Взяти собі»: застосунок з готовим ботом із прикладу — лишається додати його в групу. */
+    public function fromExample(Request $request, BotTemplates $templates, BotBuilder $builder, DeveloperPortalController $portal): RedirectResponse
+    {
+        app(Plugins::class)->ensure('developers');
+        app(Plugins::class)->ensure('gc_bots');
+        $example = collect($templates->builder())->firstWhere('key', (string) $request->input('example'));
+        abort_if($example === null, 404);
+        $user = $request->user();
+        $portal->ensureRoom($user);
+        $app = $portal->createApp($user, [
+            'name' => $example['name'], 'description' => $example['description'], 'confidential' => false,
+            'redirect_uris' => [url('/developers')], 'scopes' => [OAuthServer::DEFAULT_SCOPE],
+        ]);
+        $builder->save($app, ['enabled' => true] + $example['config']);
+        $app->forceFill(['bot_enabled' => true])->save();
+
+        return redirect('/developers#bot-'.$app->id)->with('success', 'Бот готовий. Перевірте його в пробному чаті й додайте у свою групу.');
     }
 
     /** Статистика бота: без Dev Pro — 7 днів, з Dev Pro — 30/90 днів і найпопулярніші команди. */

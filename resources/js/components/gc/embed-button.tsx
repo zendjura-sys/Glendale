@@ -25,8 +25,9 @@ export function EmbedButton({
 }) {
     const on = usePlugin('embed_widgets');
     const [open, setOpen] = useState(false);
+    const [theme, setTheme] = useState<'dark' | 'light' | 'auto'>('dark');
     if (!on) return null;
-    const code = `<script src="${window.location.origin}${path}/card.js" async></script>`;
+    const code = `<script src="${window.location.origin}${path}/card.js" data-theme="${theme}" async></script>`;
 
     return (
         <>
@@ -54,6 +55,41 @@ export function EmbedButton({
                             )}
                         </DialogDescription>
                     </div>
+                    <div
+                        role="group"
+                        aria-label={tr('Тема')}
+                        className="flex gap-2"
+                    >
+                        {(
+                            [
+                                ['dark', tr('Темна')],
+                                ['light', tr('Світла')],
+                                ['auto', tr('Як у людини')],
+                            ] as const
+                        ).map(([key, label]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                aria-pressed={theme === key}
+                                onClick={() => setTheme(key)}
+                                className={cn(
+                                    'min-h-10 flex-1 rounded-xl px-3 text-sm font-medium',
+                                    theme === key
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'gc-soft-btn',
+                                )}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    {/* Той самий код, що отримає сайт, — перегляд не розходиться зі справжнім виглядом. */}
+                    <iframe
+                        key={theme}
+                        title={tr('Попередній перегляд')}
+                        srcDoc={`<!doctype html><body style="margin:0;padding:12px;background:${theme === 'light' ? '#edf0f6' : '#0d121c'}">${code}</body>`}
+                        className="h-48 w-full rounded-xl"
+                    />
                     <textarea
                         aria-label={tr('Код для вставлення')}
                         data-plain

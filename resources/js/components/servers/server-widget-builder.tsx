@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 
 const PARTS = ['online', 'families', 'vote', 'discord'] as const;
 const ACCENTS = [
-    '#6366f1',
+    '#2350dd',
     '#0ea5e9',
     '#22c55e',
     '#f59e0b',
@@ -36,7 +36,7 @@ function partLabel(p: (typeof PARTS)[number]): string {
 /** Конструктор віджета для сайту сервера: тема, блоки, колір, перегляд наживо й код. */
 export function ServerWidgetBuilder({ slug }: { slug: string }) {
     const [open, setOpen] = useState(false);
-    const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+    const [theme, setTheme] = useState<'dark' | 'light' | 'auto'>('dark');
     const [parts, setParts] = useState<string[]>([...PARTS]);
     const [accent, setAccent] = useState(ACCENTS[0]);
     const origin = typeof window === 'undefined' ? '' : window.location.origin;
@@ -74,23 +74,27 @@ export function ServerWidgetBuilder({ slug }: { slug: string }) {
                                     {tr('Тема')}
                                 </div>
                                 <div className="flex gap-2">
-                                    {(['dark', 'light'] as const).map((t) => (
-                                        <button
-                                            key={t}
-                                            type="button"
-                                            onClick={() => setTheme(t)}
-                                            className={cn(
-                                                'flex-1 rounded-xl px-3 py-2 text-sm',
-                                                theme === t
-                                                    ? 'bg-primary text-white'
-                                                    : 'bg-white/5 text-white/70',
-                                            )}
-                                        >
-                                            {t === 'dark'
-                                                ? tr('Темна')
-                                                : tr('Світла')}
-                                        </button>
-                                    ))}
+                                    {(['dark', 'light', 'auto'] as const).map(
+                                        (t) => (
+                                            <button
+                                                key={t}
+                                                type="button"
+                                                onClick={() => setTheme(t)}
+                                                className={cn(
+                                                    'flex-1 rounded-xl px-3 py-2 text-sm',
+                                                    theme === t
+                                                        ? 'bg-primary text-white'
+                                                        : 'bg-white/5 text-white/70',
+                                                )}
+                                            >
+                                                {t === 'dark'
+                                                    ? tr('Темна')
+                                                    : t === 'light'
+                                                      ? tr('Світла')
+                                                      : tr('Як у людини')}
+                                            </button>
+                                        ),
+                                    )}
                                 </div>
                             </div>
                             <div className="space-y-1.5">
@@ -145,7 +149,7 @@ export function ServerWidgetBuilder({ slug }: { slug: string }) {
                             key={preview}
                             src={preview}
                             title={tr('Попередній перегляд')}
-                            className="h-80 w-full rounded-xl border border-white/10"
+                            className="h-80 w-full rounded-xl"
                         />
                     </div>
                     <textarea

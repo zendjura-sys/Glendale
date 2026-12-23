@@ -7,6 +7,7 @@ use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
 use App\Models\DeveloperWebhookDelivery;
 use App\Models\User;
+use App\Services\Bots\BotHealth;
 use App\Services\Bots\BotStats;
 use App\Services\Protect\GcIdProtect;
 use App\Services\Protect\Jwe;
@@ -138,6 +139,8 @@ class DeveloperWebhooks
                 ->withBody($body, 'application/json')
                 ->post($url);
             $ok = $response->successful();
+            $health = app(BotHealth::class);
+            $ok ? $health->ok($app, BotHealth::WEBHOOK) : $health->fail($app, BotHealth::WEBHOOK, 'Сервер відповів кодом '.$response->status().'.');
             BotStats::hit($app->id, $ok ? 'events_ok' : 'events_failed');
             $delivery->forceFill([
                 'status' => $ok ? DeveloperWebhookDelivery::STATUS_OK : DeveloperWebhookDelivery::STATUS_FAILED,
@@ -149,6 +152,7 @@ class DeveloperWebhooks
 
             return $ok;
         } catch (\Throwable $e) {
+            app(BotHealth::class)->fail($app, BotHealth::WEBHOOK, 'Немає з’єднання з адресою вебхука.');
             BotStats::hit($app->id, 'events_failed');
             $delivery->forceFill(['status' => DeveloperWebhookDelivery::STATUS_FAILED, 'response_code' => null, 'response_body' => null, 'duration_ms' => (int) round((microtime(true) - $started) * 1000), 'error' => Str::limit('Немає з’єднання: '.$e->getMessage(), 290)])->save();
 

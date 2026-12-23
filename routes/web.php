@@ -192,8 +192,12 @@ use App\Http\Controllers\WatchPartyController;
 use App\Http\Controllers\WebPushController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\WrappedController;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\OpenFamilySectionInCard;
 use App\Http\Middleware\ProtectAuthForms;
+use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TrackUserActivity;
+use App\Http\Middleware\ViewAsUser;
 use App\Models\PlaylistShare;
 use App\Models\VoiceRoom;
 use App\Services\Bots\BotTemplates;
@@ -201,7 +205,12 @@ use App\Services\Chat\GroupStickers;
 use App\Services\Moments\MomentFiles;
 use App\Services\Servers\ServerOAuth;
 use App\Services\Voice\RoomLive;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // Мова інтерфейсу: ручний вибір і словник сайту.
 Route::post('locale', [LocaleController::class, 'update'])->middleware('throttle:30,1')->name('locale.update');
@@ -231,7 +240,21 @@ Route::get('embed/livecast/{livecast}/subscribers', [LiveCastExtrasController::c
 Route::get('embed/livecast/{livecast}/subscribers.json', [LiveCastExtrasController::class, 'subscribersData'])->whereNumber('livecast')->middleware('throttle:30,1')->name('livecast.subscribers-data');
 Route::get('embed/livecast/{livecast}/moment', [LiveCastExtrasController::class, 'momentWidget'])->whereNumber('livecast')->name('livecast.moment-widget');
 Route::get('link/qr.svg', [Developer\SdkAssetsController::class, 'qr'])->middleware('throttle:60,1')->name('oauth.link.qr');
-Route::get('embed.js', [Developer\EmbedKitController::class, 'script'])->name('embed.script');
+// Віджети на чужих сайтах: без cookie й сеансу — людина лише читає той сайт, а відповідь можна кешувати.
+Route::withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, SetLocale::class, TrackUserActivity::class, ViewAsUser::class, HandleInertiaRequests::class])->group(function () {
+    Route::get('embed.js', [Developer\EmbedKitController::class, 'script'])->name('embed.script');
+    Route::get('widget/u/{user:username}', [EmbedWidgetController::class, 'user'])->middleware('throttle:120,1')->name('widget.user');
+    Route::get('widget/u/{user:username}/card.js', [EmbedWidgetController::class, 'userScript'])->name('widget.user.script');
+    Route::get('widget/s/{server:slug}', [EmbedWidgetController::class, 'server'])->middleware('throttle:120,1')->name('widget.server');
+    Route::get('widget/s/{server:slug}/card.js', [EmbedWidgetController::class, 'serverScript'])->name('widget.server.script');
+    Route::get('widget/s/{server:slug}/data', [EmbedWidgetController::class, 'serverData'])->middleware('throttle:240,1')->name('widget.server.data');
+    Route::get('widget/s/{server:slug}/widget.js', [EmbedWidgetController::class, 'serverWidget'])->name('widget.server.widget');
+    Route::get('widget/s/{server:slug}/preview', [EmbedWidgetController::class, 'serverPreview'])->middleware('throttle:60,1')->name('widget.server.preview');
+    Route::middleware('module:communities')->group(function () {
+        Route::get('widget/{community}', [CommunityWidgetController::class, 'show'])->name('communities.widget');
+        Route::get('widget/{community}/card.js', [CommunityWidgetController::class, 'script'])->name('communities.widget.script');
+    });
+});
 Route::get('share', [Developer\EmbedKitController::class, 'share'])->middleware('auth')->name('share.intent');
 // Розробникам → плагіни «Увійти через GameCon» для CMS і форумів.
 Route::get('developers/sdk', [Developer\SdkPageController::class, 'index'])->name('developers.sdk');
@@ -1753,6 +1776,9 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::put('apps/{app}/bot', [Developer\DeveloperBotController::class, 'update'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.bot');
         Route::post('apps/{app}/bot/avatar', [Developer\DeveloperBotController::class, 'avatar'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.bot.avatar');
         Route::put('apps/{app}/bot/builder', [Developer\DeveloperBotController::class, 'builder'])->whereNumber('app')->middleware('throttle:30,1')->name('apps.bot.builder');
+        Route::post('apps/{app}/bot/preview', [Developer\DeveloperBotController::class, 'preview'])->whereNumber('app')->middleware('throttle:120,1')->name('apps.bot.preview');
+        Route::post('bots/try', [Developer\DeveloperBotController::class, 'tryExample'])->middleware('throttle:60,1')->name('bots.try');
+        Route::post('bots/from-example', [Developer\DeveloperBotController::class, 'fromExample'])->middleware('throttle:10,1')->name('bots.from-example');
         Route::get('apps/{app}/bot/stats', [Developer\DeveloperBotController::class, 'stats'])->whereNumber('app')->middleware('throttle:60,1')->name('apps.bot.stats');
         Route::post('apps/{app}/bot/sandbox', [Developer\DeveloperBotController::class, 'sandbox'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.bot.sandbox');
         Route::get('bots/templates', [Developer\DeveloperBotController::class, 'builderTemplates'])->name('bots.templates');
@@ -2177,15 +2203,6 @@ Route::middleware('module:communities')->group(function () {
     Route::get('communities', [CommunityController::class, 'index'])->name('communities.index');
     Route::get('c/{community}/guest', [CommunityGuestController::class, 'show'])->name('communities.guest');
     Route::post('c/{community}/guest/{channel}', [CommunityGuestController::class, 'store'])->whereNumber('channel')->middleware('throttle:6,1')->name('communities.guest.store');
-    Route::get('widget/u/{user:username}', [EmbedWidgetController::class, 'user'])->middleware('throttle:120,1')->name('widget.user');
-    Route::get('widget/u/{user:username}/card.js', [EmbedWidgetController::class, 'userScript'])->name('widget.user.script');
-    Route::get('widget/s/{server:slug}', [EmbedWidgetController::class, 'server'])->middleware('throttle:120,1')->name('widget.server');
-    Route::get('widget/s/{server:slug}/card.js', [EmbedWidgetController::class, 'serverScript'])->name('widget.server.script');
-    Route::get('widget/s/{server:slug}/data', [EmbedWidgetController::class, 'serverData'])->middleware('throttle:240,1')->name('widget.server.data');
-    Route::get('widget/s/{server:slug}/widget.js', [EmbedWidgetController::class, 'serverWidget'])->name('widget.server.widget');
-    Route::get('widget/s/{server:slug}/preview', [EmbedWidgetController::class, 'serverPreview'])->middleware('throttle:60,1')->name('widget.server.preview');
-    Route::get('widget/{community}', [CommunityWidgetController::class, 'show'])->name('communities.widget');
-    Route::get('widget/{community}/card.js', [CommunityWidgetController::class, 'script'])->name('communities.widget.script');
 });
 
 Route::get('calendar/{token}.ics', [EventController::class, 'feed'])->middleware('throttle:30,1')->name('calendar.feed');

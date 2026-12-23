@@ -724,7 +724,9 @@ class Messenger
         if (! $scheduled) {
             $this->broadcastNew($conversation, $message);
             rescue(fn () => app(ChatStreaks::class)->touch($conversation, $sender), report: true);
-            rescue(fn () => app(BotEvents::class)->created($conversation, $message, $sender), report: true);
+            // Боти — після відповіді людині: ШІ-відповідь чи зайнятий шлюз не мають гальмувати надсилання.
+            $bots = fn () => rescue(fn () => app(BotEvents::class)->created($conversation, $message, $sender), report: true);
+            app()->runningInConsole() ? $bots() : defer($bots)->always();
         }
 
         return $message;

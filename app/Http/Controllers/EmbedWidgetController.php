@@ -6,6 +6,7 @@ use App\Models\GtaServer;
 use App\Models\User;
 use App\Services\Servers\ServerFamilyRanking;
 use App\Services\Servers\ServerVotes;
+use App\Support\EmbedCard;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -87,22 +88,18 @@ class EmbedWidgetController extends Controller
         // Адресу даних підставляємо в document.currentScript, щоб власнику вистачило одного тегу.
         $code = str_replace("var endpoint = current.getAttribute('data-endpoint');", "var endpoint = current.getAttribute('data-endpoint') || {$endpoint};", $code);
 
-        return response($code, 200, [
-            'Content-Type' => 'application/javascript; charset=UTF-8',
-            'Access-Control-Allow-Origin' => '*',
-            'Cache-Control' => 'public, max-age=300',
-        ]);
+        return EmbedCard::javascript($code);
     }
 
     /** Попередній перегляд для конструктора (той самий скрипт з обраними параметрами). */
     public function serverPreview(Request $request, GtaServer $server): Response
     {
         $this->ensureServer($server);
-        $theme = $request->query('theme') === 'light' ? 'light' : 'dark';
+        $theme = in_array($request->query('theme'), ['light', 'auto'], true) ? (string) $request->query('theme') : 'dark';
         $show = implode(',', array_intersect(explode(',', (string) $request->query('show', 'online,families,vote,discord')), ['online', 'families', 'vote', 'discord']));
-        $accent = preg_match('/^#[0-9a-f]{6}$/i', (string) $request->query('accent')) === 1 ? (string) $request->query('accent') : '#6366f1';
+        $accent = preg_match('/^#[0-9a-f]{6}$/i', (string) $request->query('accent')) === 1 ? (string) $request->query('accent') : '';
         $src = e(url('/widget/s/'.$server->slug.'/widget.js'));
-        $bg = $theme === 'light' ? '#eef2f7' : '#05080f';
+        $bg = $theme === 'light' ? '#edf0f6' : '#0d121c';
 
         return response("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;padding:16px;background:{$bg}}</style></head><body><script src=\"{$src}\" data-theme=\"{$theme}\" data-show=\"".e($show).'" data-accent="'.e($accent).'"></script></body></html>', 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
@@ -116,14 +113,14 @@ class EmbedWidgetController extends Controller
     {
         $this->ensureUser($user);
 
-        return $this->script(url('/widget/u/'.$user->username));
+        return EmbedCard::script(url('/widget/u/'.$user->username));
     }
 
     public function serverScript(GtaServer $server): Response
     {
         abort_unless(app(Plugins::class)->on('embed_widgets') && $server->status === GtaServer::STATUS_PUBLISHED, 404);
 
-        return $this->script(url('/widget/s/'.$server->slug));
+        return EmbedCard::script(url('/widget/s/'.$server->slug));
     }
 
     private function ensureUser(User $user): void
@@ -136,64 +133,5 @@ class EmbedWidgetController extends Controller
     private function json(array $data): JsonResponse
     {
         return response()->json($data)->header('Access-Control-Allow-Origin', '*')->header('Cache-Control', 'public, max-age=120');
-    }
-
-    private function script(string $endpoint): Response
-    {
-        $url = json_encode($endpoint, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        $script = <<<JS
-(function () {
-    var current = document.currentScript;
-    if (!current || !current.parentNode) return;
-    var box = document.createElement('a');
-    box.style.cssText = 'display:flex;gap:12px;align-items:center;font:14px/1.4 system-ui,sans-serif;color:#f4f6ff;background:linear-gradient(135deg,#1a1f3a,#11152a);border-radius:18px;padding:14px 16px;max-width:360px;text-decoration:none;box-sizing:border-box';
-    current.parentNode.insertBefore(box, current);
-    fetch({$url}, { credentials: 'omit' }).then(function (response) {
-        return response.json();
-    }).then(function (data) {
-        box.href = data.href;
-        box.target = '_blank';
-        box.rel = 'noopener';
-        if (data.image) {
-            var img = document.createElement('img');
-            img.src = data.image;
-            img.alt = '';
-            img.style.cssText = 'width:52px;height:52px;border-radius:' + (data.kind === 'user' ? '50%' : '14px') + ';object-fit:cover;flex-shrink:0';
-            box.appendChild(img);
-        }
-        var text = document.createElement('div');
-        text.style.cssText = 'min-width:0';
-        var title = document.createElement('div');
-        title.textContent = data.name;
-        title.style.cssText = 'font-weight:700;color:#fff';
-        text.appendChild(title);
-        if (data.subtitle) {
-            var sub = document.createElement('div');
-            sub.textContent = data.subtitle;
-            sub.style.cssText = 'color:rgba(255,255,255,.55);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-            text.appendChild(sub);
-        }
-        (data.lines || []).forEach(function (value) {
-            var line = document.createElement('div');
-            line.textContent = value;
-            line.style.cssText = 'margin-top:4px;color:rgba(255,255,255,.8);font-size:13px';
-            text.appendChild(line);
-        });
-        var cta = document.createElement('div');
-        cta.textContent = data.cta + ' →';
-        cta.style.cssText = 'margin-top:6px;color:#8fb8ff;font-size:12px;font-weight:600';
-        text.appendChild(cta);
-        box.appendChild(text);
-    }).catch(function () {
-        box.remove();
-    });
-})();
-JS;
-
-        return response($script, 200, [
-            'Content-Type' => 'application/javascript; charset=UTF-8',
-            'Access-Control-Allow-Origin' => '*',
-            'Cache-Control' => 'public, max-age=300',
-        ]);
     }
 }

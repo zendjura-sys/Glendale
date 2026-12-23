@@ -8,50 +8,60 @@
     if (!current || !current.parentNode) return;
     var endpoint = current.getAttribute('data-endpoint');
     if (!endpoint) return;
-    var theme =
-        current.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    var theme = current.getAttribute('data-theme');
     var accent = /^#[0-9a-f]{6}$/i.test(
         current.getAttribute('data-accent') || '',
     )
         ? current.getAttribute('data-accent')
-        : '#6366f1';
+        : '';
     var show = (
         current.getAttribute('data-show') || 'online,families,vote,discord'
     ).split(',');
     var host = document.createElement('div');
     current.parentNode.insertBefore(host, current);
     var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-    var dark = theme === 'dark';
+    // Кольори сайту GameCon; свій колір власника — для кнопки й смужки онлайну, текст на ньому білий чи темний.
+    var DARK =
+        '--bg:#161c29;--text:#f1f4fa;--soft:#a6b0c6;--line:#2b3448;--ok:#4fce8c;--accent:#7ea2ff;--on:#0d121c;';
+    var LIGHT =
+        '--bg:#fff;--text:#121827;--soft:#525d74;--line:#dfe4ee;--ok:#0f7546;--accent:#2350dd;--on:#fff;';
+    var own = accent
+        ? '--accent:' +
+          accent +
+          ';--on:' +
+          (bright(accent) ? '#0d121c' : '#fff')
+        : '';
     var css =
-        ':host{all:initial}' +
-        '.w{box-sizing:border-box;max-width:380px;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;border-radius:20px;padding:16px;' +
-        (dark
-            ? 'background:#0b1220;color:#f4f6ff;border:1px solid rgba(255,255,255,.08)'
-            : 'background:#fff;color:#0b1220;border:1px solid rgba(11,18,32,.1)') +
-        ';box-shadow:0 10px 30px rgba(0,0,0,' +
-        (dark ? '.4' : '.08') +
-        ')}' +
-        '.h{display:flex;gap:12px;align-items:center}.i{width:52px;height:52px;border-radius:14px;object-fit:cover;flex-shrink:0;background:' +
-        accent +
+        ':host{all:initial;display:block;max-width:380px;' +
+        (theme === 'light' ? LIGHT : DARK) +
+        own +
         '}' +
-        '.n{font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px}.v{color:#38bdf8;font-size:14px}' +
-        '.s{opacity:.6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-        '.sec{margin-top:12px}.row{display:flex;justify-content:space-between;font-size:13px}.m{opacity:.6}' +
-        '.bar{height:6px;border-radius:9px;margin-top:6px;background:' +
-        (dark ? 'rgba(255,255,255,.1)' : 'rgba(11,18,32,.08)') +
-        ';overflow:hidden}' +
-        '.bar b{display:block;height:100%;border-radius:9px;background:' +
-        accent +
-        ';transition:width .6s}' +
-        '.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px}' +
-        '.fam{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}.fam span:first-child{font-weight:600}' +
-        '.btns{display:flex;gap:8px;margin-top:12px}.btn{flex:1;text-align:center;padding:9px 10px;border-radius:12px;font-weight:700;font-size:13px;text-decoration:none}' +
-        '.p{background:' +
-        accent +
-        ';color:#fff}.g{background:' +
-        (dark ? 'rgba(255,255,255,.08)' : 'rgba(11,18,32,.06)') +
-        ';color:inherit}' +
-        '.f{margin-top:10px;font-size:11px;opacity:.5;text-align:right}.f a{color:inherit}';
+        (theme === 'auto'
+            ? '@media(prefers-color-scheme:light){:host{' + LIGHT + own + '}}'
+            : '') +
+        '*{box-sizing:border-box}a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}' +
+        '.w{padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--text);font:14px/1.45 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}' +
+        '.h{display:flex;gap:12px;align-items:center}.i{width:52px;height:52px;flex:none;border-radius:14px;object-fit:cover;background:var(--line)}' +
+        '.n{font-weight:700;font-size:16px;overflow-wrap:anywhere}.v{margin-left:6px;color:var(--accent);font-size:14px}' +
+        '.s{color:var(--soft);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '.sec{margin-top:14px}.row,.fam{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-variant-numeric:tabular-nums}.m{color:var(--soft);font-size:13px}' +
+        '.bar{height:6px;margin-top:8px;border-radius:9px;background:var(--line);overflow:hidden}.bar b{display:block;height:100%;border-radius:9px;background:var(--accent)}' +
+        '.dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--ok)}' +
+        '.fam{padding:4px 0}.fam span:first-child{font-weight:600;overflow-wrap:anywhere}.fam .m{flex:none}' +
+        '.btns{display:flex;gap:8px;margin-top:14px}.btn{flex:1;padding:11px 10px;border-radius:12px;text-align:center;font-weight:600;font-size:13px;text-decoration:none}' +
+        '.p{background:var(--accent);color:var(--on)}.g{background:var(--line);color:var(--text)}' +
+        '.f{margin-top:12px;font-size:12px;text-align:right}.f a{color:var(--soft)}';
+
+    /** Світлий колір — темний текст: білий на жовтому не читається. */
+    function bright(hex) {
+        var c = [1, 3, 5].map(function (i) {
+            var v = parseInt(hex.substr(i, 2), 16) / 255;
+            return v <= 0.03928
+                ? v / 12.92
+                : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.3;
+    }
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -152,16 +162,22 @@
         foot.appendChild(link);
         w.appendChild(foot);
         root.appendChild(w);
+        host.style.minHeight = '';
     }
 
     function load() {
         fetch(endpoint, { credentials: 'omit' })
             .then(function (r) {
+                if (!r.ok) throw r.status;
                 return r.json();
             })
             .then(render)
             .catch(function () {});
     }
+    host.style.minHeight = '160px';
     load();
-    setInterval(load, 120000);
+    // Сховану вкладку не опитуємо.
+    setInterval(function () {
+        if (!document.hidden) load();
+    }, 120000);
 })();

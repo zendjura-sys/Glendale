@@ -2,6 +2,7 @@
 
 namespace App\Services\Bots;
 
+use App\Models\BotCommand;
 use App\Models\BotInstall;
 use App\Models\Conversation;
 use App\Models\DeveloperApp;
@@ -34,6 +35,9 @@ class BotBuilder
     public const FILTER_MINUTES = [5, 60, 1440];
 
     public const MATCHES = ['contains', 'exact', 'starts'];
+
+    /** Чернетка в пробному чаті: id кнопок стале, щоб натискання знайшло кнопку й до збереження. */
+    private bool $draft = false;
 
     public function __construct(
         private readonly BotCommandRegistry $registry,
@@ -68,6 +72,7 @@ class BotBuilder
      */
     public function save(DeveloperApp $app, array $raw): array
     {
+        $this->draft = false;
         $pro = $this->pro($app);
         $limits = $this->limits($app);
         $commands = array_values(is_array($raw['commands'] ?? null) ? $raw['commands'] : []);
@@ -89,44 +94,13 @@ class BotBuilder
             'filter' => $this->filter(is_array($raw['filter'] ?? null) ? $raw['filter'] : [], $limits['filter'], $pro),
         ];
         foreach ($commands as $i => $command) {
-            $options = [];
-            foreach (array_slice(array_values(is_array($command['options'] ?? null) ? $command['options'] : []), 0, 5) as $option) {
-                $options[] = [
-                    'name' => (string) ($option['name'] ?? ''),
-                    'description' => (string) ($option['description'] ?? ''),
-                    'type' => in_array((int) ($option['type'] ?? 3), [3, 4, 5, 6], true) ? (int) $option['type'] : 3,
-                    'required' => (bool) ($option['required'] ?? false),
-                ];
-            }
-            $config['commands'][] = [
-                'name' => mb_strtolower(trim((string) ($command['name'] ?? ''))),
-                'description' => trim((string) ($command['description'] ?? '')),
-                'options' => $options,
-                'reply' => $this->reply($command['reply'] ?? null, "commands.{$i}.reply", $pro),
-            ];
+            $config['commands'][] = $this->command($command, "commands.{$i}", $pro);
         }
         foreach ($keywords as $i => $keyword) {
-            $text = trim((string) ($keyword['text'] ?? ''));
-            if ($text === '' || mb_strlen($text) > 100) {
-                throw ValidationException::withMessages(["keywords.{$i}.text" => 'Слово чи фраза — від 1 до 100 символів.']);
-            }
-            $config['keywords'][] = [
-                'text' => $text,
-                'match' => in_array($keyword['match'] ?? '', self::MATCHES, true) ? $keyword['match'] : 'contains',
-                'reply' => $this->reply($keyword['reply'] ?? null, "keywords.{$i}.reply", $pro),
-            ];
+            $config['keywords'][] = $this->keyword($keyword, "keywords.{$i}", $pro);
         }
         foreach ($schedule as $i => $post) {
-            $time = (string) ($post['time'] ?? '');
-            if (! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time)) {
-                throw ValidationException::withMessages(["schedule.{$i}.time" => 'Час у форматі ГГ:ХХ.']);
-            }
-            $config['schedule'][] = [
-                'every' => ($post['every'] ?? 'daily') === 'weekly' ? 'weekly' : 'daily',
-                'weekday' => max(1, min(7, (int) ($post['weekday'] ?? 1))),
-                'time' => $time,
-                'reply' => $this->reply($post['reply'] ?? null, "schedule.{$i}.reply", $pro, ephemeralAllowed: false),
-            ];
+            $config['schedule'][] = $this->scheduled($post, "schedule.{$i}", $pro);
         }
         if (is_array($raw['welcome'] ?? null) && filled($raw['welcome']['content'] ?? null) || is_array($raw['welcome']['embed'] ?? null)) {
             $config['welcome'] = $this->reply($raw['welcome'], 'welcome', $pro, ephemeralAllowed: false);
@@ -138,6 +112,188 @@ class BotBuilder
         $app->forceFill(['bot_builder' => $config])->save();
 
         return $config;
+    }
+
+    /** @return array{name: string, description: string, options: list<array<string, mixed>>, reply: array<string, mixed>} */
+    private function command(mixed $command, string $path, bool $pro): array
+    {
+        $command = is_array($command) ? $command : [];
+        $options = [];
+        foreach (array_slice(array_values(is_array($command['options'] ?? null) ? $command['options'] : []), 0, 5) as $option) {
+            $options[] = [
+                'name' => (string) ($option['name'] ?? ''),
+                'description' => (string) ($option['description'] ?? ''),
+                'type' => in_array((int) ($option['type'] ?? 3), [3, 4, 5, 6], true) ? (int) $option['type'] : 3,
+                'required' => (bool) ($option['required'] ?? false),
+            ];
+        }
+        $out = [
+            'name' => mb_strtolower(trim((string) ($command['name'] ?? ''))),
+            'description' => trim((string) ($command['description'] ?? '')),
+            'options' => $options,
+        ];
+        $this->registry->validate($out, $path);
+
+        return $out + ['reply' => $this->reply($command['reply'] ?? null, "{$path}.reply", $pro)];
+    }
+
+    /** @return array{text: string, match: string, reply: array<string, mixed>} */
+    private function keyword(mixed $keyword, string $path, bool $pro): array
+    {
+        $keyword = is_array($keyword) ? $keyword : [];
+        $text = trim((string) ($keyword['text'] ?? ''));
+        if ($text === '' || mb_strlen($text) > 100) {
+            throw ValidationException::withMessages(["{$path}.text" => 'Слово чи фраза — від 1 до 100 символів.']);
+        }
+
+        return [
+            'text' => $text,
+            'match' => in_array($keyword['match'] ?? '', self::MATCHES, true) ? (string) $keyword['match'] : 'contains',
+            'reply' => $this->reply($keyword['reply'] ?? null, "{$path}.reply", $pro),
+        ];
+    }
+
+    /** @return array{every: string, weekday: int, time: string, reply: array<string, mixed>} */
+    private function scheduled(mixed $post, string $path, bool $pro): array
+    {
+        $post = is_array($post) ? $post : [];
+        $time = (string) ($post['time'] ?? '');
+        if (! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time)) {
+            throw ValidationException::withMessages(["{$path}.time" => 'Час у форматі ГГ:ХХ.']);
+        }
+
+        return [
+            'every' => ($post['every'] ?? 'daily') === 'weekly' ? 'weekly' : 'daily',
+            'weekday' => max(1, min(7, (int) ($post['weekday'] ?? 1))),
+            'time' => $time,
+            'reply' => $this->reply($post['reply'] ?? null, "{$path}.reply", $pro, ephemeralAllowed: false),
+        ];
+    }
+
+    /**
+     * Пробний чат: як бот відповість на це, поки нічого не збережено. Недороблені частини чернетки не заважають —
+     * вони лише потрапляють у issues. ШІ не викликаємо: квота лишається на справжні розмови.
+     *
+     * @param  array<string, mixed>  $raw  чернетка конструктора
+     * @param  array{kind: string, text?: string|null}  $input  text — повідомлення, button — id кнопки, welcome, schedule — номер поста
+     * @return array{status: string, note: string|null, reply: array<string, mixed>|null, issues: array<string, string>}
+     */
+    public function simulate(DeveloperApp $app, array $raw, array $input, User $user): array
+    {
+        $this->draft = true;
+        $pro = $this->pro($app);
+        $limits = $this->limits($app);
+        $issues = [];
+        $draft = ['commands' => [], 'keywords' => [], 'schedule' => [], 'welcome' => null, 'filter' => null];
+        $try = function (string $path, callable $make) use (&$issues) {
+            try {
+                return $make();
+            } catch (ValidationException $e) {
+                foreach ($e->errors() as $key => $messages) {
+                    $issues[(string) $key] = (string) ($messages[0] ?? '');
+                }
+
+                return null;
+            }
+        };
+        foreach (['commands' => $this->command(...), 'keywords' => $this->keyword(...), 'schedule' => $this->scheduled(...)] as $key => $make) {
+            $list = array_values(is_array($raw[$key] ?? null) ? $raw[$key] : []);
+            foreach (array_slice($list, 0, $limits[$key]) as $i => $item) {
+                $draft[$key][$i] = $try("{$key}.{$i}", fn () => $make($item, "{$key}.{$i}", $pro));
+            }
+        }
+        if (is_array($raw['welcome'] ?? null)) {
+            $draft['welcome'] = $try('welcome', fn () => $this->reply($raw['welcome'], 'welcome', $pro, ephemeralAllowed: false));
+        }
+        $draft['filter'] = $try('filter', fn () => $this->filter(is_array($raw['filter'] ?? null) ? $raw['filter'] : [], $limits['filter'], $pro));
+        $names = array_count_values(array_filter(array_map(fn ($c) => $c['name'] ?? null, $draft['commands'])));
+        foreach ($draft['commands'] as $i => $command) {
+            if ($command !== null && $names[$command['name']] > 1) {
+                $issues["commands.{$i}.name"] = 'Назви команд не повторюються.';
+            }
+        }
+
+        $vars = ['server' => 'Моя група', 'channel' => 'загальний'] + $this->variables([], $user);
+        $done = fn (string $status, ?string $note = null, ?array $reply = null) => ['status' => $status, 'note' => $note, 'reply' => $reply, 'issues' => $issues];
+        $answer = fn (array $reply, array $vars, bool $update = false) => $done('reply', null, [
+            ...$this->render($app, $reply, $vars, preview: true),
+            'ephemeral' => (bool) ($reply['ephemeral'] ?? false), 'ai' => $pro && (bool) ($reply['ai'] ?? false), 'update' => $update,
+        ]);
+        $text = trim((string) ($input['text'] ?? ''));
+        if ($input['kind'] === 'welcome') {
+            return is_array($draft['welcome']) ? $answer($draft['welcome'], $vars) : $done('none', 'Привітання порожнє: додайте текст або картку.');
+        }
+        if ($input['kind'] === 'schedule') {
+            $post = $draft['schedule'][(int) $text] ?? null;
+
+            return $post !== null ? $answer($post['reply'], $vars) : $done('none', 'Пост ще не готовий: заповніть час і текст.');
+        }
+        if ($input['kind'] === 'button') {
+            $button = $this->findButton(array_map(fn ($part) => is_array($part) && array_is_list($part) ? array_filter($part) : $part, $draft), 'gcb:'.$text);
+
+            return $button !== null ? $answer($button['reply'], $vars, (bool) $button['update']) : $done('none', 'Відповідь цієї кнопки порожня.');
+        }
+        if ($text === '') {
+            return $done('idle');
+        }
+        $lower = mb_strtolower($text);
+        $banned = is_array($draft['filter']) ? $this->bannedWord($draft['filter']['words'], $lower) : null;
+        if ($banned !== null) {
+            return $done('deleted', $draft['filter']['action'] === 'timeout'
+                ? "Бот видалить це повідомлення й заборонить писати на {$draft['filter']['minutes']} хв: слово «{$banned}» у фільтрі."
+                : "Бот видалить це повідомлення: слово «{$banned}» у фільтрі.");
+        }
+        if (preg_match('/^\/([-_\p{Ll}\p{N}]{1,32})(?:\s+(.*))?$/su', $text, $m) === 1) {
+            $command = collect($draft['commands'])->filter()->firstWhere('name', $m[1]);
+            if ($command === null) {
+                return $done('none', "Команди /{$m[1]} немає.");
+            }
+            $model = new BotCommand(['name' => $command['name'], 'description' => $command['description'], 'options' => $command['options']]);
+            $resolved = $try('input', fn () => $this->registry->resolveOptions($model, BotCommandRegistry::valuesFromText($model, $m[2] ?? '')));
+            if ($resolved === null) {
+                $note = $issues['input'] ?? array_values(array_filter($issues, fn ($k) => str_starts_with($k, 'options'), ARRAY_FILTER_USE_KEY))[0] ?? 'Перевірте параметри команди.';
+
+                return $done('none', $note);
+            }
+            foreach ($resolved['options'] as $option) {
+                $vars['option:'.$option['name']] = $option['type'] === 6
+                    ? (isset($resolved['users'][(int) $option['value']]) ? $resolved['users'][(int) $option['value']]->name : (string) $option['value'])
+                    : (is_bool($option['value']) ? ($option['value'] ? 'так' : 'ні') : (string) $option['value']);
+            }
+
+            return $answer($command['reply'], $vars);
+        }
+        foreach (array_filter($draft['keywords']) as $keyword) {
+            if ($this->matches($keyword, $lower)) {
+                return $answer($keyword['reply'], $vars);
+            }
+        }
+
+        return $done('none', 'Бот промовчить: це не команда й не схоже на жодну автовідповідь.');
+    }
+
+    /** @param  array{text: string, match: string}  $keyword */
+    private function matches(array $keyword, string $text): bool
+    {
+        $needle = mb_strtolower($keyword['text']);
+
+        return match ($keyword['match']) {
+            'exact' => $text === $needle,
+            'starts' => str_starts_with($text, $needle),
+            default => str_contains($text, $needle),
+        };
+    }
+
+    /** @param  list<string>  $words */
+    private function bannedWord(array $words, string $text): ?string
+    {
+        foreach ($words as $word) {
+            if (preg_match('/(?<![\p{L}\p{N}])'.preg_quote((string) $word, '/').'(?![\p{L}\p{N}])/u', $text) === 1) {
+                return (string) $word;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -220,7 +376,7 @@ class BotBuilder
             if ($depth > 0) {
                 throw ValidationException::withMessages(["{$path}.buttons.{$j}" => 'У відповіді на кнопку — лише кнопки-посилання.']);
             }
-            $id = preg_match('/^[a-z0-9]{6,16}$/', (string) ($button['id'] ?? '')) ? (string) $button['id'] : Str::lower(Str::random(10));
+            $id = preg_match('/^[a-z0-9]{6,16}$/', (string) ($button['id'] ?? '')) ? (string) $button['id'] : ($this->draft ? substr(md5($path.$j.$label), 0, 10) : Str::lower(Str::random(10)));
             $buttons[] = [
                 'label' => $label,
                 'style' => in_array((int) ($button['style'] ?? 1), [1, 2, 3, 4], true) ? (int) ($button['style'] ?? 1) : 1,
@@ -301,13 +457,7 @@ class BotBuilder
         }
         $keywords = array_slice($app->bot_builder['keywords'] ?? [], 0, $this->limits($app)['keywords']);
         foreach ($keywords as $keyword) {
-            $needle = mb_strtolower($keyword['text']);
-            $hit = match ($keyword['match']) {
-                'exact' => $text === $needle,
-                'starts' => str_starts_with($text, $needle),
-                default => str_contains($text, $needle),
-            };
-            if (! $hit) {
+            if (! $this->matches($keyword, $text)) {
                 continue;
             }
             if (! Cache::add("bots:kw:{$app->id}:{$conversation->id}", 1, 3)) {
@@ -329,14 +479,7 @@ class BotBuilder
         if (! is_array($filter) || ($filter['words'] ?? []) === [] || $install->target_type === 'user' || ! $install->can(BotPermissions::MANAGE_MESSAGES)) {
             return false;
         }
-        $words = array_slice($filter['words'], 0, $this->limits($app)['filter']);
-        $hit = null;
-        foreach ($words as $word) {
-            if (preg_match('/(?<![\p{L}\p{N}])'.preg_quote((string) $word, '/').'(?![\p{L}\p{N}])/u', $text) === 1) {
-                $hit = (string) $word;
-                break;
-            }
-        }
+        $hit = $this->bannedWord(array_slice(array_values($filter['words']), 0, $this->limits($app)['filter']), $text);
         $moderation = app(BotModeration::class);
         if ($hit === null || $moderation->protected($install, $author)) {
             return false;
@@ -414,14 +557,14 @@ class BotBuilder
      * @param  array<string, string>  $vars
      * @return array<string, mixed>
      */
-    public function render(DeveloperApp $app, array $reply, array $vars, string $prompt = ''): array
+    public function render(DeveloperApp $app, array $reply, array $vars, string $prompt = '', bool $preview = false): array
     {
         $pro = $this->pro($app);
         $content = $reply['content'] ?? '';
         if ($pro && ($reply['variants'] ?? []) !== []) {
             $content = (string) collect([$content, ...$reply['variants']])->filter()->random();
         }
-        if ($pro && ($reply['ai'] ?? false)) {
+        if ($pro && ! $preview && ($reply['ai'] ?? false)) {
             $content = $this->ai($app, $content, $prompt) ?? $content;
         }
         $content = $this->fill($content, $vars);
