@@ -7,6 +7,7 @@ use App\Models\FamilyMember;
 use App\Models\TimeCapsule;
 use App\Models\User;
 use App\Services\FriendshipService;
+use App\Services\Notify\DayRecap;
 use App\Services\Notify\MyWeek;
 use App\Services\Wellbeing\PlayBalance;
 use App\Support\Plugins\Plugins;
@@ -17,11 +18,11 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** «Мій тиждень», капсула часу й перемикачі розумних сповіщень. */
+/** «Підсумок дня», «Мій тиждень», капсула часу й перемикачі розумних сповіщень. */
 class RecapController extends Controller
 {
-    /** Перемикачі: зведення раз на день, «Що пропустили», «Цього дня», «Мій тиждень». */
-    public const SWITCHES = ['notify_digest' => false, 'missed_you' => true, 'memories_notify' => true, 'my_week' => true];
+    /** Перемикачі: зведення раз на день, «Що пропустили», «Цього дня», «Мій тиждень», «Підсумок дня». */
+    public const SWITCHES = ['notify_digest' => false, 'missed_you' => true, 'memories_notify' => true, 'my_week' => true, 'day_recap' => true];
 
     public function settings(Request $request): JsonResponse
     {
@@ -37,6 +38,32 @@ class RecapController extends Controller
         $request->user()->mergePref(array_map(fn ($v) => (bool) $v, $data));
 
         return $this->settings($request);
+    }
+
+    /** «Підсумок дня»: картка лобі (JSON) і сторінка. Час рахується за поясом пристрою. */
+    public function day(Request $request, DayRecap $recap): JsonResponse|Response
+    {
+        app(Plugins::class)->ensure('day_recap');
+        $data = $request->validate(['tz' => ['nullable', 'string', 'max:64']]);
+        $user = $request->user();
+        $tz = $recap->zone($user, $data['tz'] ?? null);
+        // Пам’ятаємо пояс: вечірнє зведення у фоні теж має знати, чи настав вечір у людини.
+        if (isset($data['tz']) && $data['tz'] === $tz && $user->pref('tz', DayRecap::TZ) !== $tz) {
+            $user->mergePref(['tz' => $tz]);
+        }
+        $day = $recap->for($user, $tz);
+
+        return $request->expectsJson() ? response()->json($day) : Inertia::render('recaps/day', ['day' => $day]);
+    }
+
+    /** Сховати картку на сьогодні; сторінка лишається доступною. */
+    public function hideDay(Request $request, DayRecap $recap): JsonResponse
+    {
+        app(Plugins::class)->ensure('day_recap');
+        $user = $request->user();
+        $user->mergePref(['day_recap_hidden' => CarbonImmutable::now($recap->zone($user))->toDateString()]);
+
+        return response()->json(['hidden' => true]);
     }
 
     public function week(Request $request, MyWeek $week): JsonResponse|Response

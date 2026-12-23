@@ -18,9 +18,9 @@ use Illuminate\Notifications\DatabaseNotification;
  */
 class Recaps
 {
-    public function __construct(private readonly MyWeek $week, private readonly FriendshipService $friends) {}
+    public function __construct(private readonly MyWeek $week, private readonly FriendshipService $friends, private readonly DayRecap $day) {}
 
-    /** Вечірнє зведення того, що чекало без пушу. */
+    /** Вечірнє зведення того, що чекало без пушу; веде на «Підсумок дня», якщо в людини він уже зібраний. */
     public function digest(): int
     {
         $sent = 0;
@@ -37,7 +37,7 @@ class Recaps
                     default => 'Інше',
                 });
                 $line = $counts->map(fn (int $n, string $label) => "{$label}: {$n}")->implode(' · ');
-                $user->notify(new RecapNotice('daily_digest', 'Зведення за день', '/notifications', $line));
+                $user->notify(new RecapNotice('daily_digest', 'Зведення за день', $this->day->for($user)['ready'] ? '/day-recap' : '/notifications', $line));
                 $user->mergePref(['digest_at' => now()->toIso8601String()]);
                 $sent++;
             }

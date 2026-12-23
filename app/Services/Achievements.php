@@ -93,13 +93,13 @@ class Achievements
     ];
 
     /**
-     * Перелік досягнень (ключ і назва) — для правил ролей в адмінці.
+     * Перелік досягнень (ключ, назва й розділ) — для правил ролей в адмінці й «Підсумку дня».
      *
-     * @return list<array{key: string, title: string}>
+     * @return list<array{key: string, title: string, module: string|null}>
      */
     public function catalog(): array
     {
-        return array_values(array_map(fn (array $b) => ['key' => $b['key'], 'title' => $b['title']], self::BADGES));
+        return array_values(array_map(fn (array $b) => ['key' => $b['key'], 'title' => $b['title'], 'module' => $b['module'] ?? null], self::BADGES));
     }
 
     /**
