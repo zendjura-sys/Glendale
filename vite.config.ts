@@ -129,6 +129,8 @@ export default defineConfig({
             'resources/sdk/gamecon-sdk.js',
             // Зліпки скелетонів пише scripts/skeletons.mjs.
             'resources/js/data/skeletons.json',
+            // Покажчик пошуку адмінки пише scripts/admin-index.mjs.
+            'resources/js/data/admin-search.json',
             '.impeccable/**',
             'DESIGN.md',
             'PRODUCT.md',
