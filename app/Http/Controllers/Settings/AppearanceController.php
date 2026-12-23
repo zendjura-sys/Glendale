@@ -112,6 +112,8 @@ class AppearanceController extends Controller
             'notify.mentions' => ['sometimes', 'boolean'],
             'notify.events' => ['sometimes', 'boolean'],
             'notify.playing' => ['sometimes', 'boolean'],
+            'notify.deals' => ['sometimes', 'boolean'],
+            'notify.admin_digest' => ['sometimes', 'boolean'],
             'notify.site' => ['sometimes', 'boolean'],
             'notify.email' => ['sometimes', 'boolean'],
             'notify.push' => ['sometimes', 'boolean'],

@@ -96,7 +96,7 @@ class OwnerDigest
             return 0;
         }
         $report = $this->report($day);
-        $title = 'Зведення за '.$day->locale('uk')->isoFormat('D MMMM');
+        $title = 'Зведення за '.$day->isoFormat('D MMMM');
         $text = $this->text($report);
         $sent = 0;
         foreach (User::query()->where('role', User::ROLE_ADMIN)->whereNull('banned_at')->whereNull('frozen_at')->orderBy('id')->limit(50)->get() as $admin) {

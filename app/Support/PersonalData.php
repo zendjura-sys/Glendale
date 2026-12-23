@@ -14,7 +14,7 @@ final class PersonalData
         // Невидимі знаки могли б розірвати номер чи пошту навпіл.
         $text = self::replace('/\p{Cf}+/u', '', $text);
         $text = self::replaceWith('~\b[a-z][a-z0-9+.\-]*://[^\s<>"\'«»]+~iu', self::link(...), $text);
-        $text = self::replaceWith('~(?<![\w@.\-])(?:[\p{L}\d\-]+\.)+\p{L}{2,}(?::\d+)?[/?][^\s<>"\'«»]*~u', self::link(...), $text);
+        $text = self::replaceWith('~(?<![\w@.\-/])(?:[\p{L}\d\-]+\.)+\p{L}{2,}(?::\d+)?[/?][^\s<>"\'«»]*~u', self::link(...), $text);
         $text = self::replace('/[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/u', '[пошта]', $text);
         // «пароль: …», «код 123456», «token=…».
         $text = self::replace('/(?<!\p{L})(парол\p{L}*|пін(?:-?код)?|pin|cvv2?|cvc2?|код\p{L}*|ключ\p{L}*|токен\p{L}*|password|pass|token|secret|api[ _\-]?key|code)(\s*[:=]\s*|\s+[\-–—]\s+)\S+/iu', '$1: [приховано]', $text);
@@ -28,7 +28,7 @@ final class PersonalData
         $text = self::replace('/(?<![\w])\d{4}[ \-]?\d{2}[\d*xх•]{2}[ \-]?[*xх•]{4}[ \-]?\d{4}(?!\w)/iu', '[картка]', $text);
         $text = self::replace('/(?<![\w+])\d(?:[ \-]?\d){12,18}(?!\w)/u', '[картка]', $text);
         // Токени: довгі рядки, де змішано літери й цифри (JWT, ключі API, UUID).
-        $text = self::replace('/(?<![\w\-])(?=[\w\-.|~+\/=]*\d)(?=[\w\-.|~+\/=]*[A-Za-z])[A-Za-z0-9_\-.|~+\/=]{20,}/u', '[токен]', $text);
+        $text = self::replace('/(?<![\w\-])(?=[\w\-.|~+=]*\d)(?=[\w\-.|~+=]*[A-Za-z])[A-Za-z0-9_\-.|~+=]{20,}/u', '[токен]', $text);
         $text = self::replace('/(?<![\w])\+\s?\d(?:[\s().\-]{0,3}\d){7,14}(?!\w)/u', '[телефон]', $text);
         $text = self::replace('/(?<![\w])\(?(?:38)?[\s\-(]{0,2}0\d{2}\)?(?:[\s\-.]{0,2}\d){7}(?!\w)/u', '[телефон]', $text);
         $text = self::replace('/(?<![\w])(?:\d{1,2}[\s\-])?\(?\d{3}\)?[\s\-]\d{3}[\s\-]\d{2}[\s\-]?\d{2}(?!\w)/u', '[телефон]', $text);
