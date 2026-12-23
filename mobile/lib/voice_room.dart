@@ -69,6 +69,12 @@ class VoiceCall extends ChangeNotifier {
   Set<String> speaking = {};
   DateTime? connectedAt;
 
+  /// ok | weak (слабкий інтернет: чужі камери на паузі заради голосу) | lost (повертаємось у розмову).
+  String net = 'ok';
+  Timer? _weak;
+  int _weakTimes = 0;
+  int _rejoinTicket = 0;
+
   /// Відеокадри дзвінка (локальні й віддалені).
   final List<CallVideoTile> videos = [];
 
@@ -271,8 +277,69 @@ class VoiceCall extends ChangeNotifier {
     for (final p in _room?.remoteParticipants.values ?? const <RemoteParticipant>[]) (identity: p.identity, name: p.name.isEmpty ? p.identity : p.name),
   ];
 
-  Future<void> _connect(Api api, Future<Map<String, dynamic>> Function() access, {required void Function() meta, required String failure, void Function(Object error)? onError}) async {
-    if (_room != null) await leave();
+  void _stopWeak() {
+    _weak?.cancel();
+    _weak = null;
+    _weakTimes = 0;
+  }
+
+  /// Демонстрацію екрана не чіпаємо — заради неї й дивляться.
+  void _pauseCameras(bool paused) {
+    for (final p in _room?.remoteParticipants.values ?? const <RemoteParticipant>[]) {
+      for (final pub in p.videoTrackPublications) {
+        if (pub.source == TrackSource.screenShareVideo) continue;
+        unawaited((paused ? pub.disable() : pub.enable()).catchError((_) {}));
+      }
+    }
+  }
+
+  /// Погано 4 с — рятуємо голос; добре 15 с — повертаємо відео (після кожного разу чекаємо вдвічі довше).
+  void _onQuality(bool poor) {
+    _weak?.cancel();
+    _weak = null;
+    if (poor == (net == 'weak')) return;
+    _weak = Timer(Duration(seconds: poor ? 4 : 15 << (_weakTimes - 1).clamp(0, 3)), () {
+      if (_room == null) return;
+      if (poor) _weakTimes++;
+      _pauseCameras(poor);
+      net = poor ? 'weak' : 'ok';
+      notifyListeners();
+    });
+  }
+
+  /// Мережа зникла надовше, ніж LiveKit чекає сам: заходимо знову. Мікрофон лишається таким, як був.
+  Future<void> _rejoin(Api api, Future<Map<String, dynamic>> Function() access, void Function() meta, String failure, void Function(Object error)? onError, {required bool mic, required int? call}) async {
+    final ticket = ++_rejoinTicket;
+    void again() {
+      meta();
+      if (call != null) callId = call;
+      net = 'lost';
+    }
+
+    const delays = [1, 3, 7, 15];
+    for (final (i, delay) in delays.indexed) {
+      again();
+      status = 'connecting';
+      notifyListeners();
+      await Future<void>.delayed(Duration(seconds: delay));
+      if (ticket != _rejoinTicket) return;
+      final done = await _connect(
+        api,
+        call == null ? access : () => api.post('/api/v1/calls/$call/join'),
+        meta: again,
+        failure: failure,
+        onError: onError,
+        resume: (mic: mic, last: i == delays.length - 1),
+      );
+      if (done || ticket != _rejoinTicket) return;
+    }
+  }
+
+  Future<bool> _connect(Api api, Future<Map<String, dynamic>> Function() access, {required void Function() meta, required String failure, void Function(Object error)? onError, ({bool mic, bool last})? resume}) async {
+    if (resume == null) {
+      _rejoinTicket++;
+      if (_room != null) await leave();
+    }
     _api = api;
     meta();
     status = 'connecting';
@@ -343,32 +410,66 @@ class VoiceCall extends ChangeNotifier {
             notifyListeners();
           }
         })
+        ..on<ParticipantConnectionQualityUpdatedEvent>((e) {
+          if (_room == next && e.participant == next.localParticipant && net != 'lost') {
+            _onQuality(e.connectionQuality == ConnectionQuality.poor || e.connectionQuality == ConnectionQuality.lost);
+          }
+        })
+        ..on<RoomReconnectingEvent>((_) {
+          if (_room != next) return;
+          net = 'lost';
+          notifyListeners();
+        })
+        ..on<RoomReconnectedEvent>((_) {
+          if (_room != next) return;
+          _stopWeak();
+          _pauseCameras(false);
+          net = 'ok';
+          notifyListeners();
+        })
         ..on<RoomDisconnectedEvent>((e) {
           if (_room != next) return;
+          final (mic, call, was) = (micOn, kind == 'call' ? callId : null, status);
+          final reset = _reset();
           if (e.reason == DisconnectReason.participantRemoved) onError?.call(tr('Вас виключили з голосової кімнати.'));
-          unawaited(_reset());
+          // Розмову завершено, відкрито на іншому пристрої чи нас вилучили — не повертаємось.
+          const final_ = {DisconnectReason.participantRemoved, DisconnectReason.clientInitiated, DisconnectReason.duplicateIdentity, DisconnectReason.roomDeleted};
+          if (was != 'connected' || final_.contains(e.reason)) return;
+          unawaited(reset.then((_) => _rejoin(api, access, meta, failure, onError, mic: mic, call: call)));
         });
 
       await next.connect(text(data['url']) ?? '', text(data['token']) ?? '');
       if (_room != next) {
         await next.disconnect();
-        return;
+        return false;
       }
       micBlocked = next.localParticipant?.permissions.canPublish == false;
       status = 'connected';
       connectedAt = DateTime.now();
+      net = 'ok';
       notifyListeners();
-      if (!micBlocked && !pttActive) await _setMic(true);
+      // Після обриву з вимкненим мікрофоном він і лишається вимкненим.
+      if (!micBlocked && !pttActive && (resume?.mic ?? true)) await _setMic(true);
       // Фоновий сервіс із мікрофоном — лише після дозволу на мікрофон (інакше Android 14+ завершує застосунок).
-      if (micOn || pttActive) await _keepAlive(true);
+      if (micOn || pttActive || resume != null) await _keepAlive(true);
+      return true;
     } catch (e) {
-      await _room?.disconnect();
+      final room = _room;
+      _room = null;
+      await room?.disconnect();
       await _reset();
-      onError?.call(e is ApiException ? e : failure);
+      if (resume != null && e is ApiException && e.status != null && e.status! < 500) {
+        _rejoinTicket++;
+        onError?.call(tr('Розмову вже завершено.'));
+      } else if (resume == null || resume.last) {
+        onError?.call(e is ApiException ? e : failure);
+      }
+      return false;
     }
   }
 
   Future<void> leave() async {
+    _rejoinTicket++;
     final room = _room;
     final call = kind == 'call' ? callId : null;
     final showId = kind == 'show' ? roomId : null;
@@ -388,6 +489,8 @@ class VoiceCall extends ChangeNotifier {
     await _events?.dispose();
     _events = null;
     await _keepAlive(false);
+    _stopWeak();
+    net = 'ok';
     status = 'idle';
     kind = null;
     quiet = false;
@@ -954,7 +1057,7 @@ class _VoiceBarState extends State<VoiceBar> {
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     FitText(call.roomName, style: body(14, weight: FontWeight.w700)),
-                    FitText(call.status == 'connecting' ? tr('Підключення…') : (call.kind == 'call' ? '${call.label} · ${_elapsed(call.connectedAt)}' : call.label), style: body(12, color: muted)),
+                    FitText(call.net == 'lost' ? tr('Зв’язок зник, повертаємось…') : call.status == 'connecting' ? tr('Підключення…') : call.net == 'weak' ? tr('Слабкий інтернет: лише голос') : (call.kind == 'call' ? '${call.label} · ${_elapsed(call.connectedAt)}' : call.label), style: body(12, color: muted)),
                   ]),
                 ),
                 if (call.stageListener)

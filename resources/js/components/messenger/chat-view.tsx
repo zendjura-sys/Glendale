@@ -10,25 +10,14 @@ import { BubblesSkeleton } from '@/components/gc/skeletons';
 import {
     CloudOff,
     ArrowDown,
-    Bell,
     BellOff,
     ChevronLeft,
-    Headphones,
     Info,
-    Eye,
-    EyeOff,
-    Folder,
-    Mail,
     Phone,
     PhoneOff,
-    Pin,
     Sparkles,
     Settings,
     Tags,
-    Bot,
-    FolderOpen,
-    MoreHorizontal,
-    Wallpaper,
     StickyNote,
     Search,
 } from 'lucide-react';
@@ -48,12 +37,11 @@ import { DirectBotBar } from './direct-bot-bar';
 import { Lightbox } from '@/components/gc/media-grid';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { PlusBadge } from '@/components/gc/plus';
-import { useRealtime } from '@/hooks/use-realtime';
+import { useRealtime, useResync } from '@/hooks/use-realtime';
 import { api, ApiError } from '@/lib/api';
 import type { BotResult } from './bot-message';
 import { dayLabel, lastSeen, plural } from '@/lib/format';
 import { inbox } from '@/lib/inbox';
-import { getPlayerState } from '@/lib/player';
 import { cn } from '@/lib/utils';
 import { leaveVoice, startCall, useVoice } from '@/lib/voice';
 import type { CallState } from '@/lib/voice';
@@ -69,6 +57,7 @@ import type {
     OutgoingMessage,
 } from '@/types';
 import { Composer } from './composer';
+import { ChatMenu } from './chat-menu';
 import { ConversationAvatar } from './conversation-avatar';
 import { MessageBubble, SystemMessage } from './message-bubble';
 import { ReportDialog } from './report-dialog';
@@ -87,12 +76,6 @@ import { DocPreviewDialog } from './doc-preview';
 import type { PreviewFile } from './doc-preview';
 import { RestrictDialog } from './restrict-dialog';
 import { NoteDialog, PinnedBar, ThreadPanel } from './chat-extras';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import type { BubbleActions } from './message-bubble';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -124,6 +107,14 @@ type Props = {
 
 const NO_ROLES: NonNullable<ConversationDetails['mention_roles']> = [];
 
+/** Скільки останніх рядків завжди намальовано: від їхньої висоти залежить «притиснутий» низ чату. */
+const LIVE_ROWS = 30;
+/** Повернулись униз — старішого за стільки повідомлень у пам’яті не тримаємо, догорнуть — завантажимо. */
+const KEEP_ROWS = 120;
+
+/** Паузи перед повторним надсиланням, мс. */
+const RETRY_DELAYS = [2_000, 6_000, 15_000];
+
 type Pending = { message: OutgoingMessage; replyTo: number | null };
 
 function TypingDots() {
@@ -151,10 +142,7 @@ export function ChatView({
     channel,
     backHref = '/messages',
 }: Props) {
-    const { auth, modules } = usePage().props;
-    const unreadOn = usePlugin('mark_unread');
-    const receiptsOn = usePlugin('read_receipts');
-    const foldersOn = usePlugin('chat_folders');
+    const { auth } = usePage().props;
     const me = auth.user;
     const isGroup = active.type === 'group';
     const canManage = active.my_role === 'owner' || active.my_role === 'admin';
@@ -187,6 +175,10 @@ export function ChatView({
     const anchorRef = useRef<number | null>(null);
     const lastMarkedRef = useRef(0);
     const pendingRef = useRef(new Map<string, Pending>());
+    const inFlightRef = useRef(0);
+    const sendingRef = useRef(new Set<string>());
+    const retryRef = useRef(new Map<string, number>());
+    const ownEchoRef = useRef<ChatMessage[]>([]);
     const typingTimers = useRef(new Map<number, number>());
     const lastWhisper = useRef(0);
 
@@ -345,10 +337,11 @@ export function ChatView({
                 return;
             }
 
-            if (
-                message.user?.id === me.id &&
-                [...pendingRef.current.keys()].length > 0
-            ) {
+            // Своє: або відлуння того, що саме надсилаємо, або написане з іншого пристрою.
+            // Розберемось, коли сервер відповість (settleOwn) — інакше на мить був би дубль.
+            if (message.user?.id === me.id && inFlightRef.current > 0) {
+                ownEchoRef.current.push(message);
+
                 return;
             }
 
@@ -422,6 +415,53 @@ export function ChatView({
         },
     });
 
+    /** Свіжа сторінка історії поверх показаної: нове, правки й видалення, що сталися без нас. */
+    const mergeLatest = (fresh: ChatHistory) => {
+        const first = fresh.messages[0];
+        // Приховані відповіді ботів мають від’ємні номери, тож беремо найбільший, а не останній.
+        const last = Math.max(
+            0,
+            ...messages.filter((m) => !m.pending).map((m) => m.id),
+        );
+        // Пропустили більше сторінки — старе не стикується з новим, починаємо зі свіжого.
+        const gap = !first || !last || first.id > last;
+        if (gap) setHasMore(fresh.has_more);
+        const ids = new Set(fresh.messages.map((m) => m.id));
+        const added = fresh.messages.filter(
+            (m) => m.user?.id !== me.id && m.id > last,
+        ).length;
+        if (!stickRef.current && added > 0)
+            setNewBelow((count) => count + added);
+        setMessages((current) => [
+            ...(gap || !first
+                ? []
+                : current.filter((m) => !m.pending && m.id < first.id)),
+            ...fresh.messages,
+            ...current.filter(
+                (m) =>
+                    // Свої в дорозі, приховані відповіді ботів і те, що надійшло під час запиту.
+                    m.pending || (!ids.has(m.id) && (m.id > last || m.id < 0)),
+            ),
+        ]);
+    };
+    useResync(() => {
+        void api<ChatHistory>('GET', `/messages/${active.id}/history`)
+            .then(mergeLatest)
+            .catch(() => undefined);
+    });
+
+    const dropFar = () => {
+        if (messages.length <= KEEP_ROWS * 2) return;
+        setMessages((current) => current.slice(-KEEP_ROWS));
+        setHasMore(true);
+    };
+
+    const settleOwn = () => {
+        inFlightRef.current -= 1;
+        if (inFlightRef.current > 0) return;
+        ownEchoRef.current.splice(0).forEach(appendIncoming);
+    };
+
     const onScroll = () => {
         const el = scrollRef.current;
         if (!el) return;
@@ -433,6 +473,7 @@ export function ChatView({
         if (stickRef.current && !wasStuck) {
             setNewBelow(0);
             markRead();
+            dropFar();
         }
 
         if (el.scrollTop < 160 && hasMore && !loadingOlder) {
@@ -474,7 +515,13 @@ export function ChatView({
             return;
         }
 
+        // Уже в дорозі (подвійний дотик «Повторити» чи одночасно повернулась мережа).
+        if (sendingRef.current.has(localId)) return;
+        sendingRef.current.add(localId);
+        inFlightRef.current += 1;
+
         const form = new FormData();
+        form.append('client_key', localId);
         const outgoing = payload.message;
         if (payload.replyTo)
             form.append('reply_to_id', String(payload.replyTo));
@@ -550,6 +597,24 @@ export function ChatView({
                 });
             })
             .catch((error: unknown) => {
+                // Обрив чи збій сервера — пробуємо ще самі: client_key не дасть створити дубль.
+                const tries = retryRef.current.get(localId) ?? 0;
+                const later =
+                    !(error instanceof ApiError) ||
+                    error.status >= 500 ||
+                    error.status === 429;
+                if (later && tries < RETRY_DELAYS.length) {
+                    retryRef.current.set(localId, tries + 1);
+                    window.setTimeout(
+                        () => deliverLatest(localId),
+                        RETRY_DELAYS[tries],
+                    );
+
+                    return;
+                }
+                retryRef.current.delete(localId);
+                // Сервер відмовив остаточно — не надсилати знову після перезавантаження.
+                if (!later) removeFromOutbox(active.id, localId);
                 setMessages((current) =>
                     current.map((m) =>
                         m.local_id === localId
@@ -562,11 +627,16 @@ export function ChatView({
                         ? (Object.values(error.errors)[0]?.[0] ?? error.message)
                         : tr('Не вдалося надіслати повідомлення.'),
                 );
+            })
+            .finally(() => {
+                sendingRef.current.delete(localId);
+                settleOwn();
             });
     };
+    const deliverLatest = useEffectEvent((localId: string) => deliver(localId));
 
     const send = (outgoing: OutgoingMessage) => {
-        const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2)}`; // і client_key для сервера
         const reply = replyTo;
         pendingRef.current.set(localId, {
             message: outgoing,
@@ -651,6 +721,7 @@ export function ChatView({
         stickRef.current = true;
         setNewBelow(0);
         setReplyTo(null);
+        dropFar();
         setMessages((current) => [...current, optimistic]);
         deliver(localId);
     };
@@ -711,7 +782,6 @@ export function ChatView({
     const threadsOn = usePlugin('chat_threads') && isGroup;
     const pinsOn = usePlugin('chat_pins');
     const notesOn = usePlugin('chat_notes');
-    const gamesOn = usePlugin('chat_games');
     const streaksOn = usePlugin('chat_streaks');
     const smartOn = usePlugin('smart_replies');
     const [searchOpen, setSearchOpen] = useState(false);
@@ -988,6 +1058,12 @@ export function ChatView({
                         <span className="min-w-0">
                             <span className="flex items-center gap-1.5 truncate text-[15px] font-semibold text-white">
                                 <span className="truncate">{active.title}</span>
+                                {active.is_muted && (
+                                    <BellOff
+                                        className="size-3.5 shrink-0 text-white/45"
+                                        aria-label={tr('Сповіщення вимкнено')}
+                                    />
+                                )}
                                 {streaksOn && !isGroup && !channel && (
                                     <StreakFlame
                                         conversationId={active.id}
@@ -1008,144 +1084,6 @@ export function ChatView({
                                 {subtitle}
                             </span>
                         </span>
-                    </button>
-                    {unreadOn && !channel && (
-                        <button
-                            type="button"
-                            onClick={() =>
-                                router.post(`/messages/${active.id}/unread`)
-                            }
-                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white max-sm:hidden"
-                            aria-label={tr('Непрочитане')}
-                            title={tr('Позначити непрочитаним')}
-                        >
-                            <Mail className="size-[18px]" />
-                        </button>
-                    )}
-                    {receiptsOn && !channel && (
-                        <button
-                            type="button"
-                            onClick={() =>
-                                router.post(
-                                    `/messages/${active.id}/receipts`,
-                                    {},
-                                    {
-                                        preserveScroll: true,
-                                        preserveState: true,
-                                        only: ['active'],
-                                    },
-                                )
-                            }
-                            className={cn(
-                                'flex size-9 items-center justify-center rounded-xl transition max-sm:hidden',
-                                active.share_receipts === false
-                                    ? 'bg-white/10 text-white'
-                                    : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
-                            )}
-                            aria-label={tr('Звіти про прочитання')}
-                            title={
-                                active.share_receipts === false
-                                    ? tr('Звіти вимкнено')
-                                    : tr('Звіти про прочитання')
-                            }
-                        >
-                            {active.share_receipts === false ? (
-                                <EyeOff className="size-[18px]" />
-                            ) : (
-                                <Eye className="size-[18px]" />
-                            )}
-                        </button>
-                    )}
-                    {!channel && (
-                        <button
-                            type="button"
-                            onClick={() =>
-                                router.post(
-                                    `/messages/${active.id}/pin`,
-                                    {},
-                                    {
-                                        preserveScroll: true,
-                                        preserveState: true,
-                                        only: ['active', 'conversations'],
-                                    },
-                                )
-                            }
-                            className={cn(
-                                'flex size-9 items-center justify-center rounded-xl transition max-sm:hidden',
-                                active.pinned
-                                    ? 'bg-white/10 text-white'
-                                    : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
-                            )}
-                            aria-label={
-                                active.pinned
-                                    ? tr('Відкріпити')
-                                    : tr('Закріпити')
-                            }
-                            title={
-                                active.pinned
-                                    ? tr('Відкріпити')
-                                    : tr('Закріпити')
-                            }
-                        >
-                            <Pin
-                                className={cn(
-                                    'size-[18px]',
-                                    active.pinned && 'fill-current',
-                                )}
-                            />
-                        </button>
-                    )}
-                    {foldersOn && !channel && (
-                        <button
-                            type="button"
-                            onClick={() => setFolderOpen((open) => !open)}
-                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white max-sm:hidden"
-                            aria-label={tr('Папка')}
-                            title={active.folder ? active.folder : tr('Папка')}
-                        >
-                            <Folder className="size-[18px]" />
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        onClick={() =>
-                            router.post(
-                                `/messages/${active.id}/mute`,
-                                {},
-                                {
-                                    preserveScroll: true,
-                                    preserveState: true,
-                                    only: [
-                                        'active',
-                                        'conversations',
-                                        'counters',
-                                    ],
-                                    onSuccess: () =>
-                                        toast.success(
-                                            active.is_muted
-                                                ? tr('Сповіщення увімкнено.')
-                                                : tr('Сповіщення вимкнено.'),
-                                        ),
-                                },
-                            )
-                        }
-                        className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
-                        aria-label={
-                            active.is_muted
-                                ? tr('Увімкнути сповіщення')
-                                : tr('Вимкнути сповіщення')
-                        }
-                        title={
-                            active.is_muted
-                                ? tr('Увімкнути сповіщення')
-                                : tr('Вимкнути сповіщення')
-                        }
-                    >
-                        {active.is_muted ? (
-                            <BellOff className="size-[18px]" />
-                        ) : (
-                            <Bell className="size-[18px]" />
-                        )}
                     </button>
                     {(canCall || inThisCall) && !channel && (
                         <button
@@ -1186,216 +1124,33 @@ export function ChatView({
                             )}
                         </button>
                     )}
-                    {modules.includes('music') && !channel && (
-                        <button
-                            type="button"
-                            onClick={() =>
-                                router.post('/music/together', {
-                                    conversation_id: active.id,
-                                    track_id:
-                                        getPlayerState().current?.source ===
-                                        'local'
-                                            ? getPlayerState().current?.id
-                                            : null,
-                                })
-                            }
-                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white max-sm:hidden"
-                            aria-label={tr('Слухати музику разом')}
-                            title={tr('Слухати музику разом')}
-                        >
-                            <Headphones className="size-[18px]" />
-                        </button>
-                    )}
-                    {(mediaPanelOn || backgroundsOn || !channel) && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                className="flex size-9 items-center justify-center rounded-xl text-white/60 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white"
-                                aria-label={tr('Ще')}
-                                title={tr('Ще')}
-                            >
-                                <MoreHorizontal className="size-[18px]" />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56">
-                                {mediaPanelOn && (
-                                    <DropdownMenuItem
-                                        onSelect={() => setSharedOpen(true)}
-                                    >
-                                        <FolderOpen className="size-4" />
-                                        {tr('Матеріали чату')}
-                                    </DropdownMenuItem>
-                                )}
-                                {backgroundsOn && (
-                                    <DropdownMenuItem
-                                        onSelect={() => setBackgroundOpen(true)}
-                                    >
-                                        <Wallpaper className="size-4" />
-                                        {tr('Фон чату')}
-                                    </DropdownMenuItem>
-                                )}
-                                {notesOn && (
-                                    <DropdownMenuItem
-                                        onSelect={() => setNoteOpen(true)}
-                                    >
-                                        <StickyNote className="size-4" />
-                                        {note
-                                            ? tr('Моя нотатка')
-                                            : tr('Додати нотатку')}
-                                    </DropdownMenuItem>
-                                )}
-                                <DropdownMenuItem
-                                    onSelect={() => setSearchOpen(true)}
-                                >
-                                    <Search className="size-4" />
-                                    {tr('Пошук у чаті')}
-                                </DropdownMenuItem>
-                                {gamesOn && (
-                                    <>
-                                        <DropdownMenuItem
-                                            onSelect={() =>
-                                                void playGame('trivia')
-                                            }
-                                        >
-                                            <span className="w-4 text-center">
-                                                🧠
-                                            </span>
-                                            {tr('Ігрова вікторина')}
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            onSelect={() =>
-                                                void playGame('guess')
-                                            }
-                                        >
-                                            <span className="w-4 text-center">
-                                                🎮
-                                            </span>
-                                            {tr('Вгадай гру')}
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            onSelect={() =>
-                                                void playGame('tictac')
-                                            }
-                                        >
-                                            <span className="w-4 text-center">
-                                                ❌
-                                            </span>
-                                            {tr('Хрестики-нулики')}
-                                        </DropdownMenuItem>
-                                    </>
-                                )}
-                                {aiSummaryOn && (
-                                    <DropdownMenuItem
-                                        onSelect={() => setSummaryOpen(true)}
-                                    >
-                                        <Sparkles className="size-4" />
-                                        {tr('Підсумок від ШІ')}
-                                    </DropdownMenuItem>
-                                )}
-                                {canModerate && botsOn && (
-                                    <DropdownMenuItem
-                                        onSelect={() => setBotsOpen(true)}
-                                    >
-                                        <Bot className="size-4" />
-                                        {tr('Боти бесіди')}
-                                    </DropdownMenuItem>
-                                )}
-                                {/* На телефоні в шапці мало місця — другорядні дії тут. */}
-                                {!channel && (
-                                    <DropdownMenuItem
-                                        className="sm:hidden"
-                                        onSelect={() =>
-                                            router.post(
-                                                `/messages/${active.id}/pin`,
-                                                {},
-                                                {
-                                                    preserveScroll: true,
-                                                    preserveState: true,
-                                                    only: [
-                                                        'active',
-                                                        'conversations',
-                                                    ],
-                                                },
-                                            )
-                                        }
-                                    >
-                                        <Pin className="size-4" />
-                                        {active.pinned
-                                            ? tr('Відкріпити')
-                                            : tr('Закріпити')}
-                                    </DropdownMenuItem>
-                                )}
-                                {foldersOn && !channel && (
-                                    <DropdownMenuItem
-                                        className="sm:hidden"
-                                        onSelect={() => setFolderOpen(true)}
-                                    >
-                                        <Folder className="size-4" />
-                                        {tr('Папка')}
-                                    </DropdownMenuItem>
-                                )}
-                                {receiptsOn && !channel && (
-                                    <DropdownMenuItem
-                                        className="sm:hidden"
-                                        onSelect={() =>
-                                            router.post(
-                                                `/messages/${active.id}/receipts`,
-                                                {},
-                                                {
-                                                    preserveScroll: true,
-                                                    preserveState: true,
-                                                    only: ['active'],
-                                                },
-                                            )
-                                        }
-                                    >
-                                        {active.share_receipts === false ? (
-                                            <EyeOff className="size-4" />
-                                        ) : (
-                                            <Eye className="size-4" />
-                                        )}
-                                        {active.share_receipts === false
-                                            ? tr(
-                                                  'Увімкнути звіти про прочитання',
-                                              )
-                                            : tr(
-                                                  'Вимкнути звіти про прочитання',
-                                              )}
-                                    </DropdownMenuItem>
-                                )}
-                                {unreadOn && !channel && (
-                                    <DropdownMenuItem
-                                        className="sm:hidden"
-                                        onSelect={() =>
-                                            router.post(
-                                                `/messages/${active.id}/unread`,
-                                            )
-                                        }
-                                    >
-                                        <Mail className="size-4" />
-                                        {tr('Позначити непрочитаним')}
-                                    </DropdownMenuItem>
-                                )}
-                                {modules.includes('music') && !channel && (
-                                    <DropdownMenuItem
-                                        className="sm:hidden"
-                                        onSelect={() =>
-                                            router.post('/music/together', {
-                                                conversation_id: active.id,
-                                                track_id:
-                                                    getPlayerState().current
-                                                        ?.source === 'local'
-                                                        ? getPlayerState()
-                                                              .current?.id
-                                                        : null,
-                                            })
-                                        }
-                                    >
-                                        <Headphones className="size-4" />
-                                        {tr('Слухати музику разом')}
-                                    </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
+                    <button
+                        type="button"
+                        onClick={() => setSearchOpen(true)}
+                        className="flex size-11 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                        aria-label={tr('Пошук у чаті')}
+                        title={tr('Пошук у чаті')}
+                    >
+                        <Search className="size-[18px]" />
+                    </button>
+                    <ChatMenu
+                        active={active}
+                        inChannel={Boolean(channel)}
+                        hasNote={Boolean(note)}
+                        onFolder={() => setFolderOpen(true)}
+                        onShared={() => setSharedOpen(true)}
+                        onBackground={() => setBackgroundOpen(true)}
+                        onNote={() => setNoteOpen(true)}
+                        onGame={(kind) => void playGame(kind)}
+                        onSummary={
+                            aiSummaryOn ? () => setSummaryOpen(true) : undefined
+                        }
+                        onBots={
+                            canModerate && botsOn
+                                ? () => setBotsOpen(true)
+                                : undefined
+                        }
+                    />
                     {channel?.onRolePick && (
                         <button
                             type="button"
@@ -1555,6 +1310,11 @@ export function ChatView({
                         {messages.map((message, index) => {
                             const prev = messages[index - 1];
                             const next = messages[index + 1];
+                            // Далекі рядки браузер не малює, доки до них не догортали.
+                            const rowClass =
+                                index < messages.length - LIVE_ROWS
+                                    ? 'gc-chat-far'
+                                    : undefined;
                             const newDay =
                                 !prev ||
                                 new Date(prev.created_at).toDateString() !==
@@ -1562,7 +1322,10 @@ export function ChatView({
 
                             if (message.type === 'system') {
                                 return (
-                                    <div key={message.local_id ?? message.id}>
+                                    <div
+                                        key={message.local_id ?? message.id}
+                                        className={rowClass}
+                                    >
                                         {newDay && (
                                             <DaySeparator
                                                 iso={message.created_at}
@@ -1598,7 +1361,10 @@ export function ChatView({
                             const own = message.user?.id === me.id;
 
                             return (
-                                <div key={message.local_id ?? message.id}>
+                                <div
+                                    key={message.local_id ?? message.id}
+                                    className={rowClass}
+                                >
                                     {newDay && (
                                         <DaySeparator
                                             iso={message.created_at}

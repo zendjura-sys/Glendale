@@ -671,7 +671,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::post('saved', [SavedController::class, 'toggle'])->middleware('throttle:60,1')->name('saved.toggle');
 
     Route::get('posts/{post}/comments', [CommentController::class, 'index'])->name('comments.index');
-    Route::post('posts/{post}/comments', [CommentController::class, 'store'])->middleware('throttle:30,1')->name('comments.store');
+    Route::post('posts/{post}/comments', [CommentController::class, 'store'])->middleware(['throttle:30,1', 'once'])->name('comments.store');
     Route::post('posts/{post}/slow-mode', [CommentController::class, 'slowMode'])->middleware('throttle:20,1')->name('posts.slow-mode');
     Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
     Route::post('comments/{comment}/like', [CommentController::class, 'like'])->middleware('throttle:120,1')->name('comments.like');
@@ -771,7 +771,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::get('{conversation}', [MessengerController::class, 'show'])->name('show');
             Route::get('{conversation}/history', [MessengerController::class, 'history'])->name('history');
             Route::get('{conversation}/catch-up', [MessengerController::class, 'catchUp'])->middleware('throttle:60,1')->name('catch-up');
-            Route::post('{conversation}', [MessageController::class, 'store'])->middleware('throttle:60,1')->name('store');
+            Route::post('{conversation}', [MessageController::class, 'store'])->middleware(['throttle:60,1', 'once'])->name('store');
             Route::post('{conversation}/settings', [MessengerController::class, 'update'])->name('update');
             Route::post('{conversation}/read', [MessengerController::class, 'read'])->name('read');
             Route::post('{conversation}/mute', [MessengerController::class, 'mute'])->name('mute');
@@ -1526,7 +1526,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::get('chat', [Families\FamilyController::class, 'chat'])->name('chat');
 
             Route::get('reports', [Families\FamilyReportController::class, 'index'])->name('reports');
-            Route::post('reports', [Families\FamilyReportController::class, 'store'])->middleware('throttle:30,1')->name('reports.store');
+            Route::post('reports', [Families\FamilyReportController::class, 'store'])->middleware(['throttle:30,1', 'once'])->name('reports.store');
             Route::post('reports/templates', [Families\FamilyReportController::class, 'saveTemplate'])->middleware('throttle:20,1')->name('reports.templates.store');
             Route::delete('reports/templates/{index}', [Families\FamilyReportController::class, 'deleteTemplate'])->whereNumber('index')->name('reports.templates.destroy');
             Route::post('reports/drafts', [Families\FamilyReportDraftController::class, 'store'])->middleware('throttle:20,1')->name('reports.drafts.store');

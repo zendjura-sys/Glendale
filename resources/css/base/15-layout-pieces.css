@@ -301,3 +301,14 @@ iframe {
 :root.gc-vk[data-skin='gamecon'] body {
     background: var(--vkui--color_background);
 }
+
+/* Довгий чат: рядки поза екраном браузер пропускає (chat-view.tsx). Під курсором чи фокусом малюємо повністю,
+   бо меню реакцій виходить за межі рядка. */
+.gc-chat-far {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 64px;
+}
+.gc-chat-far:hover,
+.gc-chat-far:focus-within {
+    content-visibility: visible;
+}

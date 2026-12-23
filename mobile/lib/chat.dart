@@ -245,6 +245,15 @@ class _ChatScreenState extends State<ChatScreen> {
     unawaited(session.api.post('/api/v1/messages/${widget.id}/read', {'message_id': last}).then((_) => session.refreshCounters()).catchError((_) {}));
   }
 
+  /// Своє надіслане: фонове оновлення могло вже принести його — тоді замінюємо, а не дублюємо.
+  void _append(Object? raw) {
+    if (raw is! Map) return;
+    final message = mapOf(raw);
+    messages
+      ..removeWhere((m) => m['id'] == message['id'])
+      ..add(message);
+  }
+
   Future<void> _send({Map<String, String>? extra}) async {
     final value = input.text.trim();
     if (sending) return;
@@ -253,6 +262,7 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() => sending = true);
     try {
       final fields = <String, String>{
+        'client_key': Outbox.clientKey(),
         if (value.isNotEmpty && extra == null) 'body': value,
         if (replyTo != null) 'reply_to_id': '${replyTo!['id']}',
         ...?extra,
@@ -268,12 +278,12 @@ class _ChatScreenState extends State<ChatScreen> {
         data = await api.upload('/api/v1/messages/${widget.id}', fields, parts);
       } on ApiException catch (e) {
         // Немає зв’язку — у чергу: піде саме, щойно з’явиться мережа (група 14D).
-        if (e.status != null || extra != null) rethrow;
+        if (!Outbox.waits(e)) rethrow;
         await Outbox.instance.add(
           kind: 'message',
           path: '/api/v1/messages/${widget.id}',
           fields: fields,
-          files: [
+          files: extra != null ? const [] : [
             for (final image in images) (field: 'images[]', path: image.path, name: image.name),
             for (final file in files)
               (field: 'files[]', path: file.path, name: file.name),
@@ -282,10 +292,12 @@ class _ChatScreenState extends State<ChatScreen> {
         );
         if (!mounted) return;
         setState(() {
-          input.clear();
-          images.clear();
-          files.clear();
-          _flushDraft();
+          if (extra == null) {
+            input.clear();
+            images.clear();
+            files.clear();
+            _flushDraft();
+          }
           replyTo = null;
         });
         toast(context, tr('Немає мережі — повідомлення в черзі, надішлемо саме.'));
@@ -293,7 +305,7 @@ class _ChatScreenState extends State<ChatScreen> {
       }
       if (!mounted) return;
       setState(() {
-        if (data['message'] is Map) messages.add(mapOf(data['message']));
+        _append(data['message']);
         if (extra == null) {
           input.clear();
           images.clear();
@@ -327,6 +339,22 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) toast(context, e);
     } finally {
       if (mounted) setState(() => sending = false);
+    }
+  }
+
+  /// Запис голосу чи відео: немає мережі — чекає в черзі разом із файлом (тоді повертає null).
+  Future<Map<String, dynamic>?> _uploadOrQueue(Map<String, String> fields, ({String field, String path, String name}) file, String label) async {
+    final path = '/api/v1/messages/${widget.id}';
+    final all = {'client_key': Outbox.clientKey(), ...fields};
+    try {
+      return await api.upload(path, all, [await http.MultipartFile.fromPath(file.field, file.path, filename: file.name)]);
+    } on ApiException catch (e) {
+      if (!Outbox.waits(e)) rethrow;
+      await Outbox.instance.add(kind: 'message', path: path, fields: all, files: [file], label: label);
+      if (!mounted) return null;
+      setState(() => replyTo = null);
+      toast(context, tr('Немає мережі — повідомлення в черзі, надішлемо саме.'));
+      return null;
     }
   }
 
@@ -411,17 +439,18 @@ class _ChatScreenState extends State<ChatScreen> {
     if (path == null || filename == null || seconds == null) return;
     setState(() => sending = true);
     try {
-      final data = await api.upload(
-        '/api/v1/messages/${widget.id}',
+      final data = await _uploadOrQueue(
         {
           'video_duration': '$seconds',
           if (replyTo != null) 'reply_to_id': '${replyTo!['id']}',
         },
-        [await http.MultipartFile.fromPath('video_note', path, filename: filename)],
+        (field: 'video_note', path: path, name: filename),
+        tr('Відеоповідомлення'),
       );
+      if (data == null) return;
       if (!mounted) return;
       setState(() {
-        if (data['message'] is Map) messages.add(mapOf(data['message']));
+        _append(data['message']);
         replyTo = null;
       });
       if (scroll.hasClients) unawaited(scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
@@ -435,18 +464,19 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _sendVoice(VoiceNote note) async {
     setState(() => sending = true);
     try {
-      final data = await api.upload(
-        '/api/v1/messages/${widget.id}',
+      final data = await _uploadOrQueue(
         {
           'voice_duration': '${note.seconds}',
           'voice_waveform': jsonEncode(note.waveform),
           if (replyTo != null) 'reply_to_id': '${replyTo!['id']}',
         },
-        [await http.MultipartFile.fromPath('voice', note.path, filename: 'voice.m4a')],
+        (field: 'voice', path: note.path, name: 'voice.m4a'),
+        tr('Голосове повідомлення'),
       );
+      if (data == null) return;
       if (!mounted) return;
       setState(() {
-        if (data['message'] is Map) messages.add(mapOf(data['message']));
+        _append(data['message']);
         replyTo = null;
       });
       if (scroll.hasClients) unawaited(scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));

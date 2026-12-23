@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureFamilySection;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\OncePerClientKey;
 use App\Http\Middleware\ParentalRestTime;
 use App\Http\Middleware\RecordRequestHealth;
 use App\Http\Middleware\RequireDeveloper2fa;
@@ -94,6 +95,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'oauth' => AuthenticateOAuthToken::class,
             'appkey' => AuthenticateAppKey::class,
             'admin' => EnsureUserIsAdmin::class,
+            // Повтор запиту з тим самим client_key не створює дубля.
+            'once' => OncePerClientKey::class,
             'verified.site' => EnsureEmailVerifiedWhenRequired::class,
         ]);
     })

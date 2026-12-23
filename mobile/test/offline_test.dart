@@ -117,4 +117,24 @@ void main() {
     expect(job.fields['body'], 'буду');
     expect(job.owner, OfflineCache.owner);
   });
+
+  test('збій сервера лишає запис у черзі, повтор іде з тим самим client_key', () async {
+    SharedPreferences.setMockInitialValues({});
+    final sent = <String>[];
+    var status = 503;
+    MockClient client() => MockClient((request) async {
+          sent.add(RegExp(r'name="client_key"\r\n\r\n(\w+)').firstMatch(request.body)?.group(1) ?? '');
+          return http.Response('{"message":"x"}', status, headers: {'content-type': 'application/json'});
+        });
+    final outbox = Outbox.instance;
+    await outbox.attach(Api(() => 'token-a'), await SharedPreferences.getInstance(), listen: false);
+    await outbox.add(kind: 'message', path: '/api/v1/messages/5', fields: {'body': 'привіт'});
+    await http.runWithClient(outbox.flush, client);
+    expect(outbox.jobs, hasLength(1));
+    status = 201;
+    await http.runWithClient(outbox.flush, client);
+    expect(outbox.jobs, isEmpty);
+    expect(sent.first, isNotEmpty);
+    expect(sent.toSet(), hasLength(1));
+  });
 }

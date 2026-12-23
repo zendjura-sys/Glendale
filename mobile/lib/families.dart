@@ -1793,13 +1793,13 @@ class _ReportFormState extends State<_ReportForm> {
     final api = AppScope.read(context).session.api;
     setState(() => busy = true);
     try {
-      final fields = {..._fields(), if (widget.draft != null) 'draft_id': '${widget.draft!['id']}'};
+      final fields = {'client_key': Outbox.clientKey(), ..._fields(), if (widget.draft != null) 'draft_id': '${widget.draft!['id']}'};
       final files = await _files();
       final Map<String, dynamic> result;
       try {
         result = await api.upload(familyPath(widget.slug, 'reports'), fields, files);
       } on ApiException catch (e) {
-        if (e.status != null) rethrow;
+        if (!Outbox.waits(e)) rethrow;
         // Немає зв’язку — звіт чекає в черзі з усіма скріншотами (група 14D).
         await Outbox.instance.add(
           kind: 'report',

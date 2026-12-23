@@ -1,5 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Compass, MessageCircle } from 'lucide-react';
+import { useState } from 'react';
+import { thumb } from '@/lib/thumb';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
 type Kind = 'family' | 'clan' | 'guild' | 'community';
@@ -71,6 +73,7 @@ function RailButton({
 }
 
 function SpaceIcon({ item, active }: { item: RailItem; active: boolean }) {
+    const [broken, setBroken] = useState(false);
     const initials = item.name
         .split(/\s+/)
         .slice(0, 2)
@@ -78,10 +81,15 @@ function SpaceIcon({ item, active }: { item: RailItem; active: boolean }) {
         .join('')
         .toUpperCase();
 
-    return item.avatar_url ? (
+    return item.avatar_url && !broken ? (
         <img
-            src={item.avatar_url}
+            src={thumb(item.avatar_url, 160)}
             alt=""
+            onError={(e) => {
+                // Немає лише легкої копії — installThumbFallback поставить оригінал; немає й його — літери.
+                if (!e.currentTarget.src.includes('/storage/thumb/'))
+                    setBroken(true);
+            }}
             className={cn(
                 'size-12 object-cover transition-all',
                 active

@@ -489,7 +489,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('posts/{post}', [FeedApiController::class, 'destroy'])->whereNumber('post');
             Route::post('posts/{post}/like', [FeedApiController::class, 'like'])->whereNumber('post')->middleware('throttle:120,1');
             Route::get('posts/{post}/comments', [FeedApiController::class, 'comments'])->whereNumber('post');
-            Route::post('posts/{post}/comments', [FeedApiController::class, 'comment'])->whereNumber('post')->middleware('throttle:30,1');
+            Route::post('posts/{post}/comments', [FeedApiController::class, 'comment'])->whereNumber('post')->middleware(['throttle:30,1', 'once']);
             Route::post('posts/{post}/slow-mode', [CommentController::class, 'slowMode'])->whereNumber('post')->middleware('throttle:20,1');
         });
 
@@ -513,7 +513,7 @@ Route::prefix('v1')->group(function () {
             Route::get('attachments/{attachment}', [ChatApiController::class, 'download'])->whereNumber('attachment');
             Route::get('{conversation}', [ChatApiController::class, 'show'])->whereNumber('conversation');
             Route::get('{conversation}/history', [ChatApiController::class, 'history'])->whereNumber('conversation');
-            Route::post('{conversation}', [ChatApiController::class, 'send'])->whereNumber('conversation')->middleware('throttle:60,1');
+            Route::post('{conversation}', [ChatApiController::class, 'send'])->whereNumber('conversation')->middleware(['throttle:60,1', 'once']);
             Route::post('{conversation}/read', [ChatApiController::class, 'read'])->whereNumber('conversation');
             Route::post('{conversation}/mute', [ChatApiController::class, 'mute'])->whereNumber('conversation');
             Route::get('{conversation}/call', [CallController::class, 'show'])->whereNumber('conversation');
@@ -648,7 +648,7 @@ Route::prefix('v1')->group(function () {
             Route::patch('families/{family}/settings/profile', [GroupsApiController::class, 'updateProfile']);
             Route::put('families/{family}/settings', [GroupsApiController::class, 'updateSettings']);
             Route::get('families/{family}/reports', [GroupsApiController::class, 'reports']);
-            Route::post('families/{family}/reports', [GroupsApiController::class, 'storeReport'])->middleware('throttle:20,1');
+            Route::post('families/{family}/reports', [GroupsApiController::class, 'storeReport'])->middleware(['throttle:20,1', 'once']);
             Route::get('families/{family}/queue', [GroupsApiController::class, 'queue']);
             Route::post('families/{family}/reports/{report}/review', [GroupsApiController::class, 'reviewReport'])->whereNumber('report');
             Route::get('families/{family}/proofs/{proof}', [GroupsApiController::class, 'proof'])->whereNumber('proof');
@@ -1780,7 +1780,7 @@ Route::prefix('v1')->group(function () {
                     Route::post('wiki', [Families\FamilyCharterController::class, 'saveWiki'])->middleware('throttle:30,1');
                     Route::delete('wiki/{slug}', [Families\FamilyCharterController::class, 'deleteWiki'])->where('slug', '[a-z0-9-]{1,80}');
                     Route::get('reports', [Families\FamilyReportController::class, 'index']);
-                    Route::post('reports', [Families\FamilyReportController::class, 'store'])->middleware('throttle:30,1');
+                    Route::post('reports', [Families\FamilyReportController::class, 'store'])->middleware(['throttle:30,1', 'once']);
                     Route::post('reports/templates', [Families\FamilyReportController::class, 'saveTemplate'])->middleware('throttle:20,1');
                     Route::delete('reports/templates/{index}', [Families\FamilyReportController::class, 'deleteTemplate'])->whereNumber('index');
                     Route::post('reports/drafts', [Families\FamilyReportDraftController::class, 'store'])->middleware('throttle:20,1');

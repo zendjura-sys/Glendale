@@ -404,14 +404,15 @@ class ChatNotifications {
 
     final reply = response.input?.trim() ?? '';
     if (reply.isEmpty) return true;
+    final fields = {'body': reply, 'client_key': Outbox.clientKey()};
     try {
-      await api.post('/api/v1/messages/$conversation', {'body': reply});
+      await api.post('/api/v1/messages/$conversation', fields);
       if (messageId != null) unawaited(api.post('/api/v1/messages/$conversation/read', {'message_id': messageId}).catchError((_) => <String, dynamic>{}));
       await _remember(conversation, {'author': tr('Ви'), 'text': reply, 'me': true, 'at': DateTime.now().millisecondsSinceEpoch});
     } on ApiException catch (e) {
-      if (e.status == null) {
+      if (Outbox.waits(e)) {
         // Немає мережі — у чергу застосунку: піде саме, щойно з’явиться зв’язок.
-        await Outbox.enqueueStored(prefs, token: token, path: '/api/v1/messages/$conversation', fields: {'body': reply}, label: reply);
+        await Outbox.enqueueStored(prefs, token: token, path: '/api/v1/messages/$conversation', fields: fields, label: reply);
         await _remember(conversation, {'author': tr('Ви'), 'text': tr('{reply} · очікує мережі', {'reply': reply}), 'me': true, 'at': DateTime.now().millisecondsSinceEpoch});
       } else {
         await _remember(conversation, {'author': 'GameCon', 'text': tr('Не надіслано: {reply}', {'reply': reply}), 'at': DateTime.now().millisecondsSinceEpoch});

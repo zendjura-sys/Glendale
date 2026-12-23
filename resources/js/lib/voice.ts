@@ -62,6 +62,8 @@ type VoiceState = {
     speaking: string[];
     videos: VoiceVideoTile[];
     connectedAt: number | null;
+    /** weak — слабкий інтернет, чужі камери на паузі заради голосу; lost — повертаємось у розмову. */
+    net: 'ok' | 'weak' | 'lost';
 };
 
 const initial: VoiceState = {
@@ -83,6 +85,7 @@ const initial: VoiceState = {
     speaking: [],
     videos: [],
     connectedAt: null,
+    net: 'ok',
 };
 
 /** Налаштування голосу людини (сервер: /voice/settings). */
@@ -336,6 +339,7 @@ function detachVideo(
 }
 
 function cleanup() {
+    stopWeak();
     quietRoom = false;
     pttHeld = false;
     room = null;
@@ -384,6 +388,84 @@ async function roomOptions(): Promise<RoomOptions> {
     };
 }
 
+/** Зв’язок поганий довше за це — рятуємо голос; добрий довше за RECOVER — повертаємо відео. */
+const WEAK_MS = 4_000;
+const RECOVER_MS = 15_000;
+let weakTimer: number | null = null;
+/** Відео саме й забивало канал: після кожного повернення чекаємо вдвічі довше, щоб воно не блимало. */
+let weakTimes = 0;
+
+function stopWeak() {
+    if (weakTimer) window.clearTimeout(weakTimer);
+    weakTimer = null;
+    weakTimes = 0;
+}
+
+/** Камери співрозмовників на паузу чи назад. Демонстрацію екрана не чіпаємо — заради неї й дивляться. */
+function pauseCameras(paused: boolean) {
+    room?.remoteParticipants.forEach((p) =>
+        p.videoTrackPublications.forEach((pub) => {
+            if (pub.source !== ('screen_share' as Track.Source))
+                pub.setEnabled(!paused);
+        }),
+    );
+}
+
+function onQuality(poor: boolean) {
+    if (weakTimer) window.clearTimeout(weakTimer);
+    weakTimer = null;
+    if (poor === (state.net === 'weak')) return;
+    weakTimer = window.setTimeout(
+        () => {
+            weakTimer = null;
+            if (!room) return;
+            if (poor) weakTimes += 1;
+            pauseCameras(poor);
+            set({ net: poor ? 'weak' : 'ok' });
+        },
+        poor ? WEAK_MS : RECOVER_MS * 2 ** Math.min(weakTimes - 1, 3),
+    );
+}
+
+/** Паузи між спробами повернутись у розмову, що обірвалась. */
+const REJOIN_DELAYS = [1_000, 3_000, 7_000, 15_000];
+let rejoinTicket = 0;
+
+/** Мережа зникла надовше, ніж LiveKit чекає сам: заходимо знову. Мікрофон лишається таким, як був. */
+async function rejoin(fetchAccess: () => Promise<Access>, before: VoiceState) {
+    const ticket = ++rejoinTicket;
+    const meta: Partial<VoiceState> = {
+        kind: before.kind,
+        roomId: before.roomId,
+        callId: before.callId,
+        conversationId: before.conversationId,
+        roomName: before.roomName,
+        label: before.label,
+        href: before.href,
+        owner: before.owner,
+        net: 'lost',
+    };
+    const access = before.callId
+        ? () => api<Access>('POST', `/calls/${before.callId}/join`)
+        : fetchAccess;
+
+    for (const [index, delay] of REJOIN_DELAYS.entries()) {
+        set({ ...meta, status: 'connecting' });
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (ticket !== rejoinTicket) return;
+        const done = await connect(
+            access,
+            meta,
+            tr('Розмова обірвалась: немає зв’язку'),
+            {
+                mic: before.micOn,
+                quiet: index < REJOIN_DELAYS.length - 1,
+            },
+        );
+        if (done || ticket !== rejoinTicket) return;
+    }
+}
+
 /** Сервер LiveKit не відповів і з другої спроби (доступ сайт видав — справа в сервері голосу). */
 class VoiceServerDown extends Error {}
 
@@ -391,8 +473,12 @@ async function connect(
     fetchAccess: () => Promise<Access>,
     meta: Partial<VoiceState>,
     failure: string,
-) {
-    if (room) await leaveVoice();
+    resume?: { mic: boolean; quiet: boolean },
+): Promise<boolean> {
+    if (!resume) {
+        rejoinTicket += 1;
+        if (room) await leaveVoice();
+    }
     set({ ...meta, status: 'connecting' });
 
     try {
@@ -402,7 +488,8 @@ async function connect(
             fetchAccess(),
             roomOptions(),
         ]);
-        const { DisconnectReason, Room, RoomEvent, Track } = lk;
+        const { ConnectionQuality, DisconnectReason, Room, RoomEvent, Track } =
+            lk;
         const next = new Room(options);
         room = next;
         if (access.call) set({ callId: access.call.id });
@@ -486,11 +573,48 @@ async function connect(
             }
             if (blocked) toast(tr('Модератор вимкнув вам мікрофон'));
         });
+        next.on(RoomEvent.ConnectionQualityChanged, (quality, p) => {
+            if (p === next.localParticipant && state.net !== 'lost')
+                onQuality(
+                    quality === ConnectionQuality.Poor ||
+                        quality === ConnectionQuality.Lost,
+                );
+        });
+        next.on(RoomEvent.TrackPublished, (pub) => {
+            if (
+                state.net === 'weak' &&
+                pub.source === Track.Source.Camera &&
+                room === next
+            )
+                pub.setEnabled(false);
+        });
+        next.on(RoomEvent.Reconnecting, () => {
+            if (room === next) set({ net: 'lost' });
+        });
+        next.on(RoomEvent.Reconnected, () => {
+            if (room !== next) return;
+            stopWeak();
+            pauseCameras(false);
+            set({ net: 'ok' });
+        });
         next.on(RoomEvent.Disconnected, (reason) => {
             if (room !== next) return;
-            if (reason === DisconnectReason.PARTICIPANT_REMOVED)
-                toast(tr('Вас виключили з голосової кімнати'));
+            const before = state;
             cleanup();
+            if (reason === DisconnectReason.PARTICIPANT_REMOVED) {
+                toast(tr('Вас виключили з голосової кімнати'));
+
+                return;
+            }
+            // Розмову завершено чи відкрито на іншому пристрої — не повертаємось.
+            if (
+                before.status !== 'connected' ||
+                reason === DisconnectReason.CLIENT_INITIATED ||
+                reason === DisconnectReason.DUPLICATE_IDENTITY ||
+                reason === DisconnectReason.ROOM_DELETED
+            )
+                return;
+            void rejoin(fetchAccess, before);
         });
 
         // Мобільна мережа чи перезапуск сервера голосу: одна повторна спроба, перш ніж здатися.
@@ -510,7 +634,7 @@ async function connect(
         if (room !== next) {
             await next.disconnect();
 
-            return;
+            return false;
         }
 
         const blocked = next.localParticipant.permissions?.canPublish === false;
@@ -519,12 +643,25 @@ async function connect(
             identity: access.identity,
             micBlocked: blocked,
             connectedAt: Date.now(),
+            net: 'ok',
         });
         syncPtt();
-        if (!blocked && !pttActive()) await setMic(true);
+        // Повернулись після обриву з вимкненим мікрофоном — він і лишається вимкненим.
+        if (!blocked && !pttActive() && (resume?.mic ?? true))
+            await setMic(true);
+
+        return true;
     } catch (e) {
         await room?.disconnect().catch(() => undefined);
         cleanup();
+        if (resume && e instanceof ApiError && e.status < 500) {
+            // Поки нас не було, розмова скінчилась — далі пробувати нема куди.
+            rejoinTicket += 1;
+            toast(tr('Розмову вже завершено'));
+
+            return false;
+        }
+        if (resume?.quiet) return false;
         toast.error(
             e instanceof ApiError
                 ? e.message
@@ -532,6 +669,8 @@ async function connect(
                   ? `${failure}: ${tr('сервер голосу не відповідає. Спробуйте за хвилину')}`
                   : failure,
         );
+
+        return false;
     }
 }
 
@@ -666,6 +805,7 @@ export async function joinBroadcast(stream: { id: number; title: string }) {
 }
 
 export async function leaveVoice() {
+    rejoinTicket += 1;
     const current = room;
     const callId = state.kind === 'call' ? state.callId : null;
     const showId = state.kind === 'show' ? state.roomId : null;

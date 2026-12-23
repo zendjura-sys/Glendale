@@ -73,21 +73,32 @@ export function VoiceBar({ docked = false }: { docked?: boolean }) {
                         : 'glass rounded-2xl shadow-lg',
                 )}
             >
-                {voice.status === 'connecting' ? (
+                {voice.status === 'connecting' || voice.net === 'lost' ? (
                     <Loader2 className="size-4 shrink-0 animate-spin text-white/60" />
                 ) : (
-                    <Volume2 className="size-4 shrink-0 text-emerald-300" />
+                    <Volume2
+                        className={cn(
+                            'size-4 shrink-0',
+                            voice.net === 'weak'
+                                ? 'text-amber-300'
+                                : 'text-emerald-300',
+                        )}
+                    />
                 )}
                 <Link href={voice.href} className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-white">
                         {voice.roomName}
                     </span>
                     <span className="block truncate text-xs text-white/45">
-                        {voice.status === 'connecting'
-                            ? tr('Підключення…')
-                            : voice.kind === 'call'
-                              ? `${voice.label} · ${elapsed}`
-                              : voice.label}
+                        {voice.net === 'lost'
+                            ? tr('Зв’язок зник, повертаємось…')
+                            : voice.status === 'connecting'
+                              ? tr('Підключення…')
+                              : voice.net === 'weak'
+                                ? tr('Слабкий інтернет: лише голос')
+                                : voice.kind === 'call'
+                                  ? `${voice.label} · ${elapsed}`
+                                  : voice.label}
                     </span>
                 </Link>
                 <button

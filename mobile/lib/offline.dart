@@ -3,6 +3,7 @@ import 'widgets.dart' show toast;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
@@ -243,6 +244,8 @@ class Outbox extends ChangeNotifier {
   /// Покласти в чергу. Файли копіюються, бо тимчасові знімки камери можуть зникнути.
   Future<OutboxJob> add({required String kind, required String path, required Map<String, String> fields, List<({String field, String path, String name})> files = const [], String label = ''}) async {
     final id = '${DateTime.now().microsecondsSinceEpoch}';
+    // Сервер міг зберегти запис до обриву зв’язку: той самий ключ не дасть йому створити дубль.
+    fields = {'client_key': clientKey(), ...fields};
     final kept = <Map<String, String>>[];
     for (final (i, f) in files.indexed) {
       kept.add({'field': f.field, 'path': await _keep(f.path, '$id-$i-${f.name}'), 'name': f.name});
@@ -263,6 +266,15 @@ class Outbox extends ChangeNotifier {
     } catch (_) {
       return source;
     }
+  }
+
+  /// Тимчасова відмова: повторити той самий запис пізніше. Решта (4xx) — остаточна.
+  static bool waits(ApiException e) => e.status == null || e.status! >= 500 || const {401, 408, 425, 429}.contains(e.status);
+
+  /// Ключ одного надсилання; повтор із ним сервер віддає першою відповіддю (middleware `once`).
+  static String clientKey() {
+    final random = Random.secure();
+    return [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
   }
 
   Future<void> remove(OutboxJob job) async {
@@ -295,7 +307,8 @@ class Outbox extends ChangeNotifier {
           await remove(job);
           if (job.kind == 'report') results.value = text(result['message']) ?? tr('Звіт із черги надіслано.');
         } on ApiException catch (e) {
-          if (e.status == null) break; // досі без мережі
+          // Без мережі, сервер оновлюється чи просить зачекати — лишаємо в черзі, а не губимо написане.
+          if (waits(e)) break;
           await remove(job);
           results.value = tr('Не надіслано «{what}»: {why}', {'what': job.label.isEmpty ? tr('з черги') : job.label, 'why': e.message});
         }
