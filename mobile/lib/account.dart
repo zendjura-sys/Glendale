@@ -392,59 +392,6 @@ class _Freeze extends StatelessWidget {
   }
 }
 
-/// Скарга на людину (не на окреме повідомлення).
-Future<void> showReportSheet(BuildContext context, String username, String name) async {
-  final api = AppScope.read(context).session.api;
-  final comment = TextEditingController();
-  const reasons = [
-    ('spam', 'Спам або реклама'),
-    ('abuse', 'Образи, цькування'),
-    ('fake', 'Фейкова сторінка'),
-    ('scam', 'Шахрайство'),
-    ('cheat', 'Читерство'),
-    ('child_safety', 'Загроза дитині, сексуальна експлуатація'),
-    ('other', 'Інше'),
-  ];
-  var reason = 'spam';
-  final send = await showModalBottomSheet<bool>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    elevation: 0,
-    isScrollControlled: true,
-    builder: (sheet) => ArcticGlassSheetSurface(child: StatefulBuilder(
-      builder: (sheet, setSheet) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
-        child: SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(tr('Скарга на {name}', {'name': name}), style: display(18)),
-            const SizedBox(height: 4),
-            Text(tr('Модератори перевірять сторінку. Людина не дізнається, хто поскаржився.'), style: body(13, color: muted)),
-            const SizedBox(height: 12),
-            for (final (id, label) in reasons)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                onTap: () => setSheet(() => reason = id),
-                leading: Icon(reason == id ? LucideIcons.circleDot : LucideIcons.circle, size: 20, color: reason == id ? primary : muted),
-                title: Text(tr(label), style: body(14)),
-              ),
-            const SizedBox(height: 8),
-            GcField(controller: comment, label: tr('Що сталося (необов’язково)'), maxLines: 4, minLines: 2),
-            const SizedBox(height: 12),
-            PrimaryButton(label: tr('Надіслати скаргу'), onPressed: () => Navigator.pop(sheet, true)),
-          ]),
-        ),
-      ),
-    )),
-  );
-  if (send != true || !context.mounted) return;
-  await attempt(
-    context,
-    () => api.post('/api/v1/users/$username/report', {'reason': reason, 'comment': comment.text.trim()}),
-    success: tr('Скаргу надіслано модераторам. Дякуємо!'),
-  );
-}
-
 /// Відгук адмінам: ідея, помилка чи думка.
 Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) async {
   final api = AppScope.read(context).session.api;

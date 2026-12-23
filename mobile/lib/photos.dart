@@ -19,6 +19,7 @@ import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
 import 'upload_queue.dart';
+import 'reports.dart';
 
 final albumPrivacy = {
   'public': (LucideIcons.globe, tr('Усім')),
@@ -722,9 +723,12 @@ class _PhotoScreenState extends State<PhotoScreen> {
     }
   }
 
+  bool _foreign(Map<String, dynamic> photo) => photo['user'] is Map && intOf(mapOf(photo['user'])['id']) != AppScope.read(context).session.myId;
+
   Future<void> _menu() async {
     final photo = mapOf(data?['photo']);
     final can = mapOf(photo['can']);
+    final foreign = _foreign(photo);
     final choice = await showGcSheet<String>(
       context,
       builder: (sheet) => Padding(
@@ -732,6 +736,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
         child: SheetActions(children: [
           if (can['edit'] == true) SheetAction(icon: LucideIcons.textAlignStart, label: tr('Змінити підпис'), onTap: () => Navigator.pop(sheet, 'caption')),
           if (can['cover'] == true && photo['is_cover'] != true) SheetAction(icon: LucideIcons.image, label: tr('Зробити обкладинкою альбому'), onTap: () => Navigator.pop(sheet, 'cover')),
+          if (foreign) SheetAction(icon: LucideIcons.flag, label: tr('Поскаржитися'), onTap: () => Navigator.pop(sheet, 'report')),
           if (can['delete'] == true) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити фото'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
         ]),
       ),
@@ -742,6 +747,8 @@ class _PhotoScreenState extends State<PhotoScreen> {
         final caption = await askText(context, tr('Підпис до фото'), initial: text(photo['caption']) ?? '', maxLines: 3);
         if (caption == null || !mounted) return;
         if (await attempt(context, () => api.patch(Api.site('/photos/$id'), {'caption': caption}))) _load();
+      case 'report':
+        await reportContent(context, 'photo', id);
       case 'cover':
         if (await attempt(context, () => api.post(Api.site('/photos/$id/cover')), success: tr('Обкладинку змінено.'))) _load();
       case 'delete':
@@ -767,7 +774,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
       appBar: ArcticGlassAppBar(
         title: photo.isEmpty ? '' : tr('{v} з {v2}', {'v': photo['position'], 'v2': album['photos_count']}),
         actions: [
-          if (can['edit'] == true || can['delete'] == true || can['cover'] == true) IconButton(tooltip: tr('Дії з фото'), onPressed: _menu, icon: const Icon(LucideIcons.ellipsisVertical)),
+          if (can['edit'] == true || can['delete'] == true || can['cover'] == true || _foreign(photo)) IconButton(tooltip: tr('Дії з фото'), onPressed: _menu, icon: const Icon(LucideIcons.ellipsisVertical)),
         ],
       ),
       body: data == null

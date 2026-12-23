@@ -422,14 +422,18 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function report(Request $request, User $user, PeopleModeration $moderation): RedirectResponse
+    public function report(Request $request, User $user, PeopleModeration $moderation): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'reason' => ['required', Rule::in(array_keys(UserReport::REASONS))],
             'comment' => ['nullable', 'string', 'max:1000'],
         ]);
         $moderation->report($request->user(), $user, $data['reason'], $data['comment'] ?? null);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Скаргу надіслано модераторам. Дякуємо!']);
+        $message = 'Дякуємо! Рішення з’явиться в «Моїх скаргах».';
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json(['message' => $message]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return back();
     }

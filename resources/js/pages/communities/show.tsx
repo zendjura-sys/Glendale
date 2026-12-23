@@ -6,8 +6,9 @@ import { CommunityPromoteCard } from '@/components/communities/promote-card';
 import type { Promotion } from '@/components/communities/promote-card';
 import { CommunityWelcomeCard } from '@/components/communities/welcome-card';
 import type { WelcomeCard } from '@/components/communities/welcome-card';
-import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
+import { Head, InfiniteScroll, Link, router, usePage } from '@inertiajs/react';
 import {
+    Flag,
     BookOpen,
     CalendarDays,
     Camera,
@@ -34,7 +35,7 @@ import {
 } from 'lucide-react';
 import { DonationJarCard } from '@/components/gc/donation-jar';
 import type { DonationJar } from '@/components/gc/donation-jar';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { membersLabel } from '@/components/communities/community-card';
 import { JoinButton } from '@/components/communities/join-button';
 import { CommunityHub } from '@/components/communities/community-hub';
@@ -62,6 +63,7 @@ import type {
     ScrollData,
     UserCard,
 } from '@/types';
+import { ReportDialog } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 
@@ -182,6 +184,8 @@ export default function CommunityShow({
     const wikiOn = usePlugin('community_wiki');
     const stickersOn = usePlugin('community_stickers');
     const active = membership?.status === 'active';
+    const me = usePage().props.auth.user;
+    const [reporting, setReporting] = useState(false);
     const base = `/c/${community.slug}`;
     const chatHub = useChatHub();
     // Розділи спільноти — ті самі картки-картинки, що в сім’ї й клані (перехід на сторінку розділу).
@@ -416,6 +420,22 @@ export default function CommunityShow({
                                 community={community}
                                 status={membership?.status ?? null}
                                 role={membership?.role}
+                            />
+                            {!can.manage && me && (
+                                <button
+                                    type="button"
+                                    aria-label={tr('Поскаржитися')}
+                                    title={tr('Поскаржитися')}
+                                    onClick={() => setReporting(true)}
+                                    className="inline-flex size-10 items-center justify-center rounded-xl bg-white/[0.07] text-white/75 transition hover:bg-white/[0.11] hover:text-white"
+                                >
+                                    <Flag className="size-4" />
+                                </button>
+                            )}
+                            <ReportDialog
+                                target={{ type: 'community', id: community.id }}
+                                open={reporting}
+                                onOpenChange={setReporting}
                             />
                             {can.manage && (
                                 <>

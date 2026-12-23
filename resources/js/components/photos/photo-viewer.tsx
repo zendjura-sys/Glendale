@@ -2,6 +2,7 @@ import { formatText } from '@/components/gc/inline-format';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Link } from '@inertiajs/react';
 import {
+    Flag,
     ChevronLeft,
     ChevronRight,
     Download,
@@ -32,6 +33,7 @@ import { usePreload, ZoomImage } from '@/components/photos/zoom-image';
 import { api, ApiError } from '@/lib/api';
 import { compactNumber, timeAgo } from '@/lib/format';
 import type { CommentItem, PhotoDetails, PhotoShowResponse } from '@/types';
+import { ReportDialog, useCanReport } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
 
 type Props = {
@@ -92,6 +94,8 @@ export function PhotoViewer({
     }, [photoId]);
 
     const photo = data?.photo.id === photoId ? data.photo : null;
+    const canReport = useCanReport(photo?.user?.id);
+    const [reporting, setReporting] = useState(false);
 
     useEffect(() => {
         if (photoId === null) return;
@@ -319,6 +323,13 @@ export function PhotoViewer({
                                 </div>
                             )}
 
+                            {photo && canReport && (
+                                <ReportDialog
+                                    target={{ type: 'photo', id: photo.id }}
+                                    open={reporting}
+                                    onOpenChange={setReporting}
+                                />
+                            )}
                             {photo && (
                                 <DropdownMenu>
                                     <DropdownMenuTrigger
@@ -376,6 +387,16 @@ export function PhotoViewer({
                                             >
                                                 <ImageIcon />{' '}
                                                 {tr('Зробити обкладинкою')}
+                                            </DropdownMenuItem>
+                                        )}
+                                        {canReport && (
+                                            <DropdownMenuItem
+                                                className={itemClass}
+                                                onSelect={() =>
+                                                    setReporting(true)
+                                                }
+                                            >
+                                                <Flag /> {tr('Поскаржитися')}
                                             </DropdownMenuItem>
                                         )}
                                         {photo.can.delete && (

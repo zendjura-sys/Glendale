@@ -293,6 +293,11 @@ class _CommentsThreadState extends State<CommentsThread> {
                                 compact: true,
                                 onChanged: (thanked, _) => setState(() => comment['thanked'] = thanked),
                               ),
+                            if (intOf(mapOf(comment['user'])['id']) != AppScope.read(context).session.myId)
+                              TapLabel(tr('Поскаржитися'), child: GestureDetector(
+                                onTap: () => reportContent(context, 'comment', intOf(comment['id'])),
+                                child: Icon(LucideIcons.flag, size: 15, color: faint),
+                              )),
                             if (comment['can_delete'] == true)
                               TapLabel(tr('Видалити'), child: GestureDetector(
                                 onTap: () => _remove(comment),

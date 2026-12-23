@@ -25,6 +25,7 @@ import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
 import 'ui/glass_controls.dart';
+import 'reports.dart';
 
 final communityRoles = {'owner': tr('Власник'), 'admin': tr('Адміністратор'), 'editor': tr('Редактор'), 'member': tr('Учасник')};
 
@@ -953,6 +954,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
           if (membership?['status'] == 'active' && (AppScope.read(context).session.pluginOn('community_roles') || AppScope.read(context).session.pluginOn('community_partners'))) ...[
             const SizedBox(height: 8),
             GhostButton(label: tr('Ролі й партнери'), icon: LucideIcons.tags, compact: true, onPressed: () => context.push('/communities/${widget.slug}/growth')),
+          ],
+          if (can['manage'] != true) ...[
+            const SizedBox(height: 8),
+            GhostButton(label: tr('Поскаржитися на спільноту'), icon: LucideIcons.flag, compact: true, color: muted, onPressed: () => reportContent(context, 'community', intOf(c['id']))),
           ],
           ] else ...[
           if (intOf(page?['my_pending']) > 0) ...[

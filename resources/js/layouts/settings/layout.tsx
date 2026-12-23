@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import {
+    Flag,
     AppWindow,
     Eye,
     LifeBuoy,
@@ -91,6 +92,12 @@ const items: NavItem[] = [
         icon: AppWindow,
     },
     {
+        title: tr('Мої скарги'),
+        description: tr('На що скаржилися й що вирішили'),
+        href: '/settings/reports',
+        icon: Flag,
+    },
+    {
         title: tr('Слова'),
         description: tr('Сповіщення за словами'),
         href: '/settings/keyword-alerts',
@@ -140,6 +147,7 @@ const GROUPS: { title: string; hrefs: string[] }[] = [
             '/settings/privacy-check',
             '/settings/account',
             '/settings/parental',
+            '/settings/reports',
         ],
     },
     {

@@ -35,6 +35,7 @@ import 'skeletons.dart';
 import 'media_pick.dart';
 import 'speak.dart';
 import 'ui/glass_controls.dart';
+import 'reports.dart';
 
 part 'post_media.dart';
 part 'post_comments.dart';
@@ -168,6 +169,7 @@ class _PostCardState extends State<PostCard> {
             if (can['archive'] == true) SheetAction(icon: post['archived'] == true ? LucideIcons.archiveRestore : LucideIcons.archive, label: post['archived'] == true ? tr('Повернути на стіну') : tr('В архів'), onTap: () => Navigator.pop(sheet, 'archive')),
             if (can['pin'] == true) SheetAction(icon: post['is_pinned'] == true ? LucideIcons.pinOff : LucideIcons.pin, label: post['is_pinned'] == true ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
             if (can['slow_mode'] == true) SheetAction(icon: LucideIcons.timer, label: post['slow_mode'] is Map ? tr('Повільний режим: змінити') : tr('Повільний режим'), onTap: () => Navigator.pop(sheet, 'slow')),
+            if (intOf(mapOf(post['author'])['id']) != AppScope.read(context).session.myId) SheetAction(icon: LucideIcons.flag, label: tr('Поскаржитися'), onTap: () => Navigator.pop(sheet, 'report')),
             if (can['delete'] == true) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити запис'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
           ],
         ),
@@ -286,6 +288,7 @@ class _PostCardState extends State<PostCard> {
       }
       return;
     }
+    if (choice == 'report') return reportContent(context, 'post', intOf(post['id']));
     if (choice == 'delete') {
       if (!await confirm(context, tr('Видалити запис?'), action: tr('Видалити'), danger: true)) return;
       if (!mounted) return;

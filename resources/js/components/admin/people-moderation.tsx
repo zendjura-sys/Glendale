@@ -1,6 +1,7 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Link, router } from '@inertiajs/react';
 import {
+    Trash2,
     Ban,
     Check,
     Flag,
@@ -29,6 +30,14 @@ import { SpellcheckTextarea } from '@/components/gc/spellcheck';
 export type PersonReport = {
     user_id: number;
     user: UserCard;
+    items?: {
+        type: string;
+        label: string;
+        id: number;
+        excerpt: string | null;
+        url: string | null;
+        removable: boolean;
+    }[];
     count: number;
     reasons: string[];
     comments: string[];
@@ -75,8 +84,14 @@ export function PeopleReports({
     );
     const resolve = (
         row: PersonReport,
-        action: 'ban' | 'mute' | 'strike' | 'dismiss',
+        action: 'remove' | 'ban' | 'mute' | 'strike' | 'dismiss',
     ) => {
+        if (
+            action === 'remove' &&
+            !window.confirm(tr('Видалити вміст зі скарг і дати страйк?'))
+        ) {
+            return;
+        }
         if (
             action === 'ban' &&
             !window.confirm(tr('Заблокувати {name}?', { name: row.user.name }))
@@ -170,6 +185,32 @@ export function PeopleReports({
                                             </span>
                                         ))}
                                     </p>
+                                    {(row.items ?? []).map((item) => (
+                                        <p
+                                            key={`${item.type}${item.id}`}
+                                            className="mt-2 text-sm break-words text-white/85"
+                                        >
+                                            <span className="text-white/60">
+                                                {tr('Скарга на {what}', {
+                                                    what: tr(item.label),
+                                                })}
+                                                :
+                                            </span>{' '}
+                                            {item.excerpt ?? tr('без тексту')}{' '}
+                                            {item.url ? (
+                                                <Link
+                                                    href={item.url}
+                                                    className="text-sky-400 hover:text-white"
+                                                >
+                                                    {tr('Відкрити')}
+                                                </Link>
+                                            ) : (
+                                                <span className="text-white/60">
+                                                    {tr('уже видалено')}
+                                                </span>
+                                            )}
+                                        </p>
+                                    ))}
                                     {row.comments.length > 0 && (
                                         <p className="mt-2 text-xs text-white/50">
                                             {tr('Коментарі:')}{' '}
@@ -183,6 +224,18 @@ export function PeopleReports({
                                 </div>
                             </div>
                             <div className="mt-3 flex flex-wrap items-center gap-2">
+                                {(row.items ?? []).some(
+                                    (item) => item.removable,
+                                ) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => resolve(row, 'remove')}
+                                        className={`${button} bg-red-500/15 text-red-400 hover:bg-red-500/25`}
+                                    >
+                                        <Trash2 className="size-4" />
+                                        {tr('Видалити вміст')}
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     onClick={() => resolve(row, 'ban')}

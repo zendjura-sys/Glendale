@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import {
+    Flag,
     Download,
     ExternalLink,
     Heart,
@@ -15,6 +16,7 @@ import { selectClass } from '@/components/gc/admin';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { api, ApiError } from '@/lib/api';
 import { shortNumber, timeAgo } from '@/lib/format';
+import { ReportDialog, useCanReport } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
@@ -77,6 +79,8 @@ export function MomentCard({
     onVote?: () => void;
 }) {
     const coversOn = usePlugin('stream_covers');
+    const canReport = useCanReport(moment.user.id);
+    const [reporting, setReporting] = useState(false);
     const [thumb, setThumb] = useState(moment.thumbnail);
     const [vertical, setVertical] = useState({
         url: moment.vertical ?? null,
@@ -390,6 +394,24 @@ export function MomentCard({
                             </span>
                         </span>
                     </Link>
+                    {canReport && (
+                        <button
+                            type="button"
+                            aria-label={tr('Поскаржитися')}
+                            title={tr('Поскаржитися')}
+                            onClick={() => setReporting(true)}
+                            className="shrink-0 rounded-lg p-2 text-white/55 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                        >
+                            <Flag className="size-4" />
+                        </button>
+                    )}
+                    {canReport && (
+                        <ReportDialog
+                            target={{ type: 'moment', id: moment.id }}
+                            open={reporting}
+                            onOpenChange={setReporting}
+                        />
+                    )}
                     {moment.can_delete && (
                         <button
                             type="button"

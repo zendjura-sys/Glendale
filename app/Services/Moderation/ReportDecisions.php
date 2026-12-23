@@ -6,9 +6,11 @@ use App\Enums\ReportOutcome;
 use App\Models\MessageReport;
 use App\Models\User;
 use App\Models\UserReport;
+use App\Notifications\AccountNotice;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 /**
@@ -64,6 +66,22 @@ class ReportDecisions
             'action' => $action, 'reason' => $reason, 'bulk' => $bulk, 'by' => $moderator->id,
         ]);
 
+        $this->tellReporters($model, $ids, $action);
+
         return ReportOutcome::Done;
+    }
+
+    /**
+     * Кожен, хто скаржився, дізнається, чим скінчилося. Яке саме покарання — не розкриваємо.
+     *
+     * @param  class-string<MessageReport>|class-string<UserReport>  $model
+     * @param  list<int>  $ids
+     */
+    private function tellReporters(string $model, array $ids, string $action): void
+    {
+        $reporters = User::query()->whereKey($model::query()->whereKey($ids)->pluck('reporter_id')->unique()->all())->get();
+        rescue(fn () => Notification::send($reporters, $action === 'dismiss'
+            ? new AccountNotice('report_result', null, 'Вашу скаргу розглянуто', 'Порушення не знайшли. Ви можете заблокувати людину, щоб не бачити її.', '/settings/reports')
+            : new AccountNotice('report_result', null, 'Ваша скарга допомогла', 'Модератори вжили заходів. Дякуємо!', '/settings/reports')));
     }
 }

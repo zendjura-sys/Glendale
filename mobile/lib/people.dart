@@ -18,7 +18,6 @@ import 'phone.dart';
 import 'platform.dart' show isAndroid;
 import 'plus.dart';
 import 'subscription.dart';
-import 'account.dart';
 import 'affiliation_badges.dart';
 import 'api.dart';
 import 'party_hub.dart';
@@ -40,6 +39,7 @@ import 'extras.dart';
 import 'skeletons.dart';
 import 'recordings.dart';
 import 'media_pick.dart';
+import 'reports.dart';
 
 // ───────────────────────── Дружба ─────────────────────────
 

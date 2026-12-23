@@ -14,15 +14,15 @@ use Illuminate\Validation\ValidationException;
 /** Скарги на людей і оскарження рішень модерації. */
 class PeopleModeration
 {
-    public function report(User $reporter, User $target, string $reason, ?string $comment): UserReport
+    public function report(User $reporter, User $target, string $reason, ?string $comment, string $type = 'user', int $subject = 0, ?string $excerpt = null): UserReport
     {
         if ($reporter->is($target)) {
-            throw ValidationException::withMessages(['reason' => 'На себе скаржитися не можна.']);
+            throw ValidationException::withMessages(['reason' => $type === 'user' ? 'На себе скаржитися не можна.' : 'Це ваше — просто видаліть.']);
         }
 
         $report = UserReport::query()->updateOrCreate(
-            ['user_id' => $target->id, 'reporter_id' => $reporter->id],
-            ['reason' => $reason, 'comment' => $comment !== null && trim($comment) !== '' ? Str::limit(trim($comment), 1000, '') : null, 'status' => UserReport::PENDING],
+            ['user_id' => $target->id, 'reporter_id' => $reporter->id, 'subject_type' => $type, 'subject_id' => $subject],
+            ['excerpt' => $excerpt !== null && $excerpt !== '' ? $excerpt : null, 'resolved_by' => null, 'resolution' => null, 'reason' => $reason, 'comment' => $comment !== null && trim($comment) !== '' ? Str::limit(trim($comment), 1000, '') : null, 'status' => UserReport::PENDING],
         );
         // ШІ ставить першими погрози й шахрайство і пише коротке зведення для модератора.
         AssessUserReport::dispatch($report->id)->afterResponse();
@@ -31,7 +31,7 @@ class PeopleModeration
     }
 
     /**
-     * ban — заблокувати, mute — заборонити писати на $hours, strike — страйк, dismiss — відхилити.
+     * remove — прибрати вміст зі скарг і дати страйк, ban — заблокувати, mute — заборонити писати на $hours, strike — страйк, dismiss — відхилити.
      * Правило, яке побачить людина, — найчастіша причина відкритих скарг.
      *
      * @param  bool  $requirePending  Діяти лише за відкритими скаргами (захист від подвійного рішення)
@@ -40,7 +40,14 @@ class PeopleModeration
     {
         $reasonText = $reason !== null && trim($reason) !== '' ? Str::limit(trim($reason), 200, '') : null;
 
-        return app(ReportDecisions::class)->decide(UserReport::class, 'user_id', $target->id, $moderator, $action, function (?string $rule) use ($target, $moderator, $action, $hours, $reasonText) {
+        // Вміст — до рішення: після нього скарги вже не «відкриті».
+        $content = $action === 'remove' ? UserReport::query()->where('user_id', $target->id)->where('status', UserReport::PENDING)
+            ->where('subject_id', '>', 0)->get(['subject_type', 'subject_id'])->unique(fn (UserReport $r) => $r->subject_type.$r->subject_id) : collect();
+
+        return app(ReportDecisions::class)->decide(UserReport::class, 'user_id', $target->id, $moderator, $action, function (?string $rule) use ($target, $moderator, $action, $hours, $reasonText, $content) {
+            foreach ($content as $item) {
+                app(ReportSubjects::class)->remove($item->subject_type, $item->subject_id);
+            }
             if ($target->isStaff()) {
                 return;
             }
@@ -50,7 +57,7 @@ class PeopleModeration
             } elseif ($action === 'mute') {
                 $target->forceFill(['muted_until' => now()->addHours(max(1, (int) $hours)), 'mute_reason' => $reasonText])->save();
                 app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report', $rule);
-            } elseif ($action === 'strike') {
+            } elseif ($action === 'strike' || $action === 'remove') {
                 app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report', $rule);
             }
         }, $requirePending, $bulk);

@@ -301,6 +301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _link(LucideIcons.appWindow, tr('Підключені застосунки'), '/settings/connected-apps'),
                     _link(LucideIcons.usersRound, tr('Сімейний план GameCon+'), '/settings/household'),
                     _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental'),
+                    _link(LucideIcons.flag, tr('Мої скарги'), '/settings/reports', hint: tr('На що скаржилися й що вирішили')),
                     ListTile(
                       leading: const GcIdShield(size: 26),
                       title: Text('GC ID Protect', style: body(14.5, weight: FontWeight.w600)),

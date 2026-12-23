@@ -1291,6 +1291,14 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/site/settings/keyword-alerts')->assertOk()->assertJsonPath('keywords', ['патч']);
     }
 
+    public function test_app_reports_content_and_sees_own_reports_through_bridge(): void
+    {
+        $token = $this->app_token(User::factory()->create());
+        $post = Post::factory()->create(['visibility' => 'public']);
+        $this->withToken($token)->postJson('/api/v1/site/report', ['type' => 'post', 'id' => $post->id, 'reason' => 'spam'])->assertCreated();
+        $this->withToken($token)->getJson('/api/v1/site/settings/reports')->assertOk()->assertJsonPath('reports.0.status', 'pending');
+    }
+
     public function test_app_reaches_support_tickets_through_bridge(): void
     {
         $token = $this->app_token(User::factory()->create());

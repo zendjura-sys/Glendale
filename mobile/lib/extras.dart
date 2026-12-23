@@ -20,6 +20,7 @@ import 'streamer_media.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
+import 'reports.dart';
 
 // Розділи сайту, яких бракувало в застосунку: моменти, завдання й сезон, збережене, чернетки, обрані
 // повідомлення, релізи, «Мої десять» і порівняння серверів. Дані й дії — ті самі контролери через /api/v1/site.
@@ -296,6 +297,7 @@ class _MomentCard extends StatelessWidget {
                 icon: Icon(LucideIcons.heart, size: 18, color: moment['liked'] == true ? pink : muted),
                 label: Text(compact(moment['likes']), style: body(13, color: moment['liked'] == true ? pink : muted, weight: FontWeight.w600)),
               ),
+              if (intOf(user['id']) != AppScope.read(context).session.myId) IconButton(tooltip: tr('Поскаржитися'), onPressed: () => reportContent(context, 'moment', intOf(moment['id'])), icon: Icon(LucideIcons.flag, size: 18, color: faint)),
               if (onDelete != null) IconButton(tooltip: tr('Видалити'), onPressed: onDelete, icon: Icon(LucideIcons.trash2, size: 18, color: faint)),
             ]),
           ]),

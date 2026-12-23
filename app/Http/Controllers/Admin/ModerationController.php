@@ -19,6 +19,7 @@ use App\Services\Moderation\MessageReports;
 use App\Services\Moderation\NewcomerReview;
 use App\Services\Moderation\PeopleModeration;
 use App\Services\Moderation\ReporterTrust;
+use App\Services\Moderation\ReportSubjects;
 use App\Services\Moderation\Strikes;
 use App\Services\PhotoService;
 use App\Support\Plugins\Plugins;
@@ -99,6 +100,7 @@ class ModerationController extends Controller
                 return [
                     'user_id' => $first->user_id,
                     'user' => $first->user?->toCard(),
+                    'items' => app(ReportSubjects::class)->cards($group),
                     'count' => $group->count(),
                     'reasons' => $group->pluck('reason')->unique()->map(fn (string $r) => UserReport::REASONS[$r] ?? $r)->values(),
                     'urgent' => $group->contains('reason', 'child_safety'),
@@ -267,7 +269,7 @@ class ModerationController extends Controller
     public function resolvePerson(Request $request, User $user, PeopleModeration $moderation): RedirectResponse
     {
         $data = $request->validate([
-            'action' => ['required', Rule::in(['ban', 'mute', 'strike', 'dismiss'])],
+            'action' => ['required', Rule::in(['remove', 'ban', 'mute', 'strike', 'dismiss'])],
             'hours' => ['nullable', 'required_if:action,mute', 'integer', Rule::in(self::MUTE_HOURS)],
             'reason' => ['nullable', 'string', 'max:200'],
             // Рішення з черги скарг: якщо їх уже розглянули, вдруге не карати.
@@ -282,6 +284,7 @@ class ModerationController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => match ($data['action']) {
             'ban' => "{$user->name} заблоковано.",
             'mute' => "{$user->name} не зможе писати до кінця терміну.",
+            'remove' => 'Вміст видалено, автор отримує страйк.',
             'strike' => "{$user->name} отримує страйк.",
             default => 'Скарги відхилено.',
         }]);
@@ -297,7 +300,7 @@ class ModerationController extends Controller
     {
         $type = $request->validate(['type' => ['required', Rule::in(['reports', 'people'])]])['type'];
         $data = $request->validate([
-            'action' => ['required', Rule::in($type === 'reports' ? ['delete', 'mute', 'dismiss'] : ['ban', 'mute', 'strike', 'dismiss'])],
+            'action' => ['required', Rule::in($type === 'reports' ? ['delete', 'mute', 'dismiss'] : ['remove', 'ban', 'mute', 'strike', 'dismiss'])],
             'ids' => ['required', 'array', 'min:1', 'max:'.self::BULK_LIMIT],
             'ids.*' => ['integer', 'min:1', 'distinct'],
             'hours' => ['nullable', 'required_if:action,mute', 'integer', Rule::in(self::MUTE_HOURS)],

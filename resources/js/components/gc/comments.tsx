@@ -37,6 +37,7 @@ import { MentionText } from './mention-text';
 import { StickerPicker } from './stickers';
 import { AffiliationBadges } from '@/components/gc/affiliation-badges';
 import { UserRoles, UserTitle } from '@/components/gc/user-title';
+import { ReportDialog } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
 
 /** Скільки відповідей видно, доки гілку не розгорнули. */
@@ -71,6 +72,8 @@ export function Comments({
     slowModeEndpoint = null,
 }: Props) {
     const { auth } = usePage().props;
+    const me = auth.user;
+    const [reporting, setReporting] = useState<number | null>(null);
     const [comments, setComments] = useState(initial);
     const [loadedAll, setLoadedAll] = useState(initial.length >= total);
     const [body, setBody] = useState('');
@@ -414,6 +417,15 @@ export function Comments({
                                 thanked={comment.thanked ?? false}
                             />
                         )}
+                        {me && comment.user.id !== me.id && (
+                            <button
+                                type="button"
+                                className="font-medium hover:text-white"
+                                onClick={() => setReporting(comment.id)}
+                            >
+                                {tr('Поскаржитися')}
+                            </button>
+                        )}
                         {comment.can_delete && (
                             <button
                                 type="button"
@@ -440,6 +452,13 @@ export function Comments({
 
     return (
         <div className={cn('space-y-3 pt-3', className)}>
+            {reporting !== null && (
+                <ReportDialog
+                    target={{ type: 'comment', id: reporting }}
+                    open
+                    onOpenChange={() => setReporting(null)}
+                />
+            )}
             {!loadedAll && total > comments.length && (
                 <button
                     type="button"

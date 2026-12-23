@@ -147,6 +147,7 @@ use App\Http\Controllers\ReadyToPlayController;
 use App\Http\Controllers\RecapController;
 use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\ReferralController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavedController;
 use App\Http\Controllers\ScreenshotController;
 use App\Http\Controllers\SearchController;
@@ -701,6 +702,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::post('comments/{comment}/visibility', [CommentController::class, 'visibility'])->middleware('throttle:60,1')->name('comments.visibility');
 
     Route::post('block/{user}', [ProfileController::class, 'block'])->name('blocks.toggle');
+    Route::post('report', [ReportController::class, 'store'])->middleware('throttle:20,10')->name('reports.store');
+    Route::get('settings/reports', [ReportController::class, 'index'])->name('reports.mine');
     Route::post('report/{user}', [ProfileController::class, 'report'])->middleware('throttle:10,10')->name('users.report');
     Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,10')->name('feedback.store');
     Route::post('thanks', [ThanksController::class, 'store'])->middleware('throttle:60,1')->name('thanks.store');

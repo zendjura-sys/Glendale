@@ -146,6 +146,7 @@ use App\Http\Controllers\ReadyToPlayController;
 use App\Http\Controllers\RecapController;
 use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\ReferralController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavedController;
 use App\Http\Controllers\ScreenshotController;
 use App\Http\Controllers\SearchController;
@@ -1123,6 +1124,8 @@ Route::prefix('v1')->group(function () {
             Route::post('support/{ticket}/rate', [SupportController::class, 'rate'])->whereNumber('ticket');
             Route::get('support/{ticket}/files/{message}/{index}', [SupportController::class, 'file'])->whereNumber(['ticket', 'message', 'index'])->withoutScopedBindings();
             Route::post('posts/{post}/later', [ReadingController::class, 'toggleLater'])->middleware('throttle:60,1');
+            Route::post('report', [ReportController::class, 'store'])->middleware('throttle:20,10');
+            Route::get('settings/reports', [ReportController::class, 'index']);
             Route::get('settings/keyword-alerts', [ReadingController::class, 'alerts']);
             Route::post('settings/keyword-alerts', [ReadingController::class, 'addAlert'])->middleware('throttle:30,1');
             Route::delete('settings/keyword-alerts', [ReadingController::class, 'removeAlert']);

@@ -3,6 +3,7 @@ import { formatText } from '@/components/gc/inline-format';
 import { QuoteSelection } from '@/components/gc/quote-selection';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    Flag,
     Archive,
     ArchiveRestore,
     BookmarkPlus,
@@ -68,6 +69,7 @@ import {
     useContentTranslation,
 } from '@/components/gc/translate';
 import { HiddenPost } from './hidden-post';
+import { ReportDialog, useCanReport } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
 
 const visibilityMeta = {
@@ -102,6 +104,8 @@ export function PostCard({
     const laterOn = usePlugin('read_later');
     const listenOn = usePlugin('listen_posts');
     const [spoilerOpen, setSpoilerOpen] = useState(false);
+    const canReport = useCanReport(post.author.id);
+    const [reporting, setReporting] = useState(false);
     const hideSpoilers = usePage().props.auth.user?.hide_spoilers === true;
     const [editing, setEditing] = useState(false);
     const [editBody, setEditBody] = useState(post.body ?? '');
@@ -485,6 +489,14 @@ export function PostCard({
                                     : tr('Закріпити')}
                             </DropdownMenuItem>
                         )}
+                        {canReport && (
+                            <DropdownMenuItem
+                                className="rounded-lg focus:bg-white/[0.06]"
+                                onSelect={() => setReporting(true)}
+                            >
+                                <Flag /> {tr('Поскаржитися')}
+                            </DropdownMenuItem>
+                        )}
                         {post.can.delete && (
                             <>
                                 <DropdownMenuSeparator className="bg-white/5" />
@@ -506,6 +518,13 @@ export function PostCard({
                 </DropdownMenu>
             </header>
 
+            {canReport && (
+                <ReportDialog
+                    target={{ type: 'post', id: post.id }}
+                    open={reporting}
+                    onOpenChange={setReporting}
+                />
+            )}
             {seriesOpen && (
                 <SeriesPicker
                     postId={post.id}

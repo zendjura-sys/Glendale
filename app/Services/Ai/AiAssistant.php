@@ -145,12 +145,12 @@ class AiAssistant
         if ($target === null) {
             return null;
         }
-        $posts = Post::query()->where('user_id', $target->id)->latest('id')->limit(5)->pluck('body')
+        $posts = Post::query()->where('author_id', $target->id)->latest('id')->limit(5)->pluck('body')
             ->map(fn ($b) => Str::limit((string) $b, 200))->filter()->implode("\n");
         try {
             $raw = $this->ask('moderation',
                 'Ти допомагаєш модераторам соцмережі геймерів. Оціни скаргу на людину. Відповідай лише JSON без пояснень: {"severity":"low|medium|high","reason":"коротке зведення до 120 символів українською"}. high — погрози, загроза дітям, шахрайство, жорсткі образи; medium — грубість, спам, фейк; low — порушення не видно.',
-                [['role' => 'user', 'content' => "Причина скарги: {$report->reason}\nКоментар скаржника: ".Str::limit((string) $report->comment, 600)."\nОстанні записи людини:\n{$posts}"]],
+                [['role' => 'user', 'content' => "Причина скарги: {$report->reason}\nКоментар скаржника: ".Str::limit((string) $report->comment, 600).($report->subject_type !== 'user' ? "\nСкарга на: {$report->subject_type}\nТекст: {$report->excerpt}" : '')."\nОстанні записи людини:\n{$posts}"]],
                 300,
             );
         } catch (AiException) {

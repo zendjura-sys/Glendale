@@ -90,7 +90,7 @@ import { PhoneBadge } from '@/components/phone/phone-badge';
 import { PostCard } from '@/components/gc/post-card';
 import { PostComposer } from '@/components/gc/post-composer';
 import { PostSkeleton } from '@/components/gc/post-skeleton';
-import { ReportPersonDialog } from '@/components/gc/report-person';
+import { ReportDialog } from '@/components/gc/report-dialog';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { PlusBadge, plusNameProps } from '@/components/gc/plus';
@@ -686,9 +686,12 @@ export default function ProfileShow({
                     )}
                 </div>
                 {!guest && !isSelf && (
-                    <ReportPersonDialog
-                        username={profile.username}
-                        name={profile.name}
+                    <ReportDialog
+                        target={{
+                            type: 'user',
+                            username: profile.username,
+                            name: profile.name,
+                        }}
                         open={reportOpen}
                         onOpenChange={setReportOpen}
                     />
