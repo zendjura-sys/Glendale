@@ -6,6 +6,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Щит GC ID і напис PROTECT для обох тем.
 class GcIdLogo extends StatelessWidget {
@@ -86,7 +87,7 @@ class GcIdConsent extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: () async {
             final last = latestBirthday(minAge);
-            final picked = await showDatePicker(
+            final picked = await pickGlassDate(
               context: context,
               initialDate: b ?? DateTime(last.year - 5, last.month, last.day),
               firstDate: DateTime(1900),

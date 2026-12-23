@@ -23,6 +23,7 @@ import 'voice_room.dart';
 import 'widgets.dart';
 import 'media_pick.dart';
 import 'speak.dart';
+import 'ui/glass_controls.dart';
 
 // Розділи сайту, яких бракувало застосунку (1:1 з сайтом, той самий міст `/api/v1/site/*`):
 // теми (#тег), статті, знижки й роздачі, беклог ігор, вікі, календар і канали спільнот,
@@ -819,9 +820,9 @@ class CommunityCalendarScreen extends StatelessWidget {
               compact: true,
               onPressed: () async {
                 final now = DateTime.now();
-                final day = await showDatePicker(context: sheet, firstDate: now, lastDate: now.add(const Duration(days: 365)), initialDate: now);
+                final day = await pickGlassDate(context: sheet, firstDate: now, lastDate: now.add(const Duration(days: 365)), initialDate: now);
                 if (day == null || !sheet.mounted) return;
-                final time = await showTimePicker(context: sheet, initialTime: const TimeOfDay(hour: 20, minute: 0));
+                final time = await pickGlassTime(context: sheet, initialTime: const TimeOfDay(hour: 20, minute: 0));
                 if (time == null) return;
                 setSheet(() => at = DateTime(day.year, day.month, day.day, time.hour, time.minute));
               },

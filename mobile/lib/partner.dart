@@ -6,6 +6,7 @@ import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Партнерська програма: заявка, статус і привілеї (той самий /settings/partner, що на сайті).
 /// Пакети «Студія+» і «Клан+» купуються у вкладках своїх розділів (pack_plus.dart).
@@ -52,11 +53,8 @@ class _PartnerCardState extends State<PartnerCard> {
             for (final p in programs)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Material(
-                  color: program == p['key'] ? indigo.withValues(alpha: 0.14) : raised,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: program == p['key'] ? indigo.withValues(alpha: 0.5) : line)),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                child: GlassOption(
+ selected: program == p['key'], radius: 16,
                     onTap: () => setSheet(() => program = text(p['key']) ?? program),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
@@ -71,7 +69,6 @@ class _PartnerCardState extends State<PartnerCard> {
                       ]),
                     ),
                   ),
-                ),
               ),
             const SizedBox(height: 4),
             GcField(controller: link, label: tr('Посилання: канал, сайт, репозиторій, сервер'), keyboard: TextInputType.url),

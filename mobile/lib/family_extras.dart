@@ -6,6 +6,7 @@ import 'family_tabs.dart';
 import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Вкладки сім’ї, як на сайті: «Статут», «Вікі», «Союзи й війни», «Історія».
 /// Дані — ті самі props, що віддає сайт через міст (/api/v1/site/f/{slug}/…).
@@ -151,8 +152,8 @@ class RelationsTab extends StatelessWidget {
             onSelect: (v) => setSheet(() => type = v),
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<int>(
-            initialValue: other,
+          GlassDropdown<int>(
+            value: other,
             hint: Text(tr('Сім’я вашого сервера…')),
             items: [for (final c in candidates) DropdownMenuItem(value: intOf(c['id']), child: Text('[${text(c['tag'])}] ${text(c['name'])}'))],
             onChanged: (v) => setSheet(() => other = v),
@@ -326,18 +327,18 @@ class PollsTab extends StatelessWidget {
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
-              child: DropdownButtonFormField<int>(
-                initialValue: quorum,
-                decoration: InputDecoration(labelText: tr('Кворум')),
+              child: GlassDropdown<int>(
+                value: quorum,
+                label: tr('Кворум'),
                 items: [for (final n in [0, 25, 33, 50, 66, 75]) DropdownMenuItem(value: n, child: Text(n == 0 ? tr('без кворуму') : '$n%'))],
                 onChanged: (v) => set(() => quorum = v ?? 50),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: DropdownButtonFormField<int>(
-                initialValue: hours,
-                decoration: InputDecoration(labelText: tr('Триває')),
+              child: GlassDropdown<int>(
+                value: hours,
+                label: tr('Триває'),
                 items: [
                   DropdownMenuItem(value: 6, child: Text(tr('6 годин'))),
                   DropdownMenuItem(value: 24, child: Text(tr('добу'))),
@@ -474,9 +475,9 @@ class AssetsTab extends StatelessWidget {
             Text(tr('Назву й тип цього майна передає сервер. Тут можна закріпити його за людиною, змінити стан і примітку.'), style: body(12, color: muted)),
             const SizedBox(height: 10),
           ] else ...[
-            DropdownButtonFormField<String>(
-              initialValue: kind,
-              decoration: InputDecoration(labelText: tr('Тип')),
+            GlassDropdown<String>(
+              value: kind,
+              label: tr('Тип'),
               items: [for (final e in kinds.entries) DropdownMenuItem(value: e.key, child: Text(tr('${e.value}')))],
               onChanged: (v) => set(() => kind = v ?? kind),
             ),
@@ -486,19 +487,19 @@ class AssetsTab extends StatelessWidget {
             GcField(controller: details, label: tr('Номер, адреса чи деталі')),
             const SizedBox(height: 10),
           ],
-          DropdownButtonFormField<String>(
-            initialValue: condition,
-            decoration: InputDecoration(labelText: tr('Стан')),
+          GlassDropdown<String>(
+            value: condition,
+            label: tr('Стан'),
             items: [for (final e in conditions.entries) DropdownMenuItem(value: e.key, child: Text(tr('${e.value}')))],
             onChanged: (v) => set(() => condition = v ?? condition),
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<int?>(
-            initialValue: owner,
-            decoration: InputDecoration(labelText: tr('Закріплено за')),
+          GlassDropdown<int>(
+            value: owner,
+            label: tr('Закріплено за'),
             items: [
-              DropdownMenuItem<int?>(value: null, child: Text(tr('Не закріплено — бере будь-хто'))),
-              for (final m in members) DropdownMenuItem<int?>(value: intOf(m['id']), child: Text(text(m['name']) ?? '')),
+              DropdownMenuItem<int>(value: null, child: Text(tr('Не закріплено — бере будь-хто'))),
+              for (final m in members) DropdownMenuItem<int>(value: intOf(m['id']), child: Text(text(m['name']) ?? '')),
             ],
             onChanged: (v) => set(() => owner = v),
           ),

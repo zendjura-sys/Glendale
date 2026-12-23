@@ -27,6 +27,7 @@ import 'i18n.dart';
 import 'skeletons.dart';
 import 'pack_plus.dart';
 import 'subscription_mark.dart';
+import 'ui/glass_controls.dart';
 
 String _num(dynamic value) {
   final digits = '${intOf(value).abs()}';
@@ -843,9 +844,9 @@ class _ClanScreenState extends State<ClanScreen> {
     final title = TextEditingController();
     final details = TextEditingController();
     final now = DateTime.now();
-    final date = await showDatePicker(context: context, firstDate: now, lastDate: now.add(const Duration(days: 365)), initialDate: now);
+    final date = await pickGlassDate(context: context, firstDate: now, lastDate: now.add(const Duration(days: 365)), initialDate: now);
     if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))));
+    final time = await pickGlassTime(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))));
     if (time == null || !mounted) return;
     final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final sent = await showGcSheet<bool>(
@@ -1143,7 +1144,6 @@ class _ClanSettingsState extends State<_ClanSettings> {
               FilterChip(
                 label: Text(titles[r - 1].text.isEmpty ? '$r' : titles[r - 1].text, style: body(12)),
                 selected: permissions[e.key]?.contains(r) ?? false,
-                selectedColor: indigo.withValues(alpha: 0.35),
                 onSelected: !iAmOwner && r >= myRank
                     ? null
                     : (on) => setState(() {

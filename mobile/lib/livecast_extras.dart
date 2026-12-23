@@ -10,6 +10,7 @@ import 'state.dart';
 import 'streamer_media.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// LiveCast, група 8: цілі, «Ставка ефіру», гості, рейд, підсумок і розклад — як на сайті.
 
@@ -96,8 +97,8 @@ Future<void> editLiveGoals(BuildContext context, Api api, int id, Map<String, dy
               child: Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: rows[i]['kind'] as String,
+                    child: GlassDropdown<String>(
+                      value: rows[i]['kind'] as String,
                       items: [for (final e in kinds.entries) DropdownMenuItem(value: e.key, child: Text(tr(e.value)))],
                       onChanged: (v) => setSheet(() => rows[i]['kind'] = v ?? 'likes'),
                     ),
@@ -105,7 +106,7 @@ Future<void> editLiveGoals(BuildContext context, Api api, int id, Map<String, dy
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 90,
-                    child: TextFormField(initialValue: '${rows[i]['target']}', keyboardType: TextInputType.number, onChanged: (v) => rows[i]['target'] = int.tryParse(v) ?? 1),
+                    child: GlassTextField(child: TextFormField(initialValue: '${rows[i]['target']}', keyboardType: TextInputType.number, onChanged: (v) => rows[i]['target'] = int.tryParse(v) ?? 1)),
                   ),
                   IconButton(icon: const Icon(LucideIcons.x, size: 18), tooltip: tr('Прибрати'), onPressed: () => setSheet(() => rows.removeAt(i))),
                 ],
@@ -571,9 +572,9 @@ class _LiveScheduleBoxState extends State<LiveScheduleBox> {
   Future<void> _add() async {
     final title = TextEditingController();
     final now = DateTime.now();
-    final date = await showDatePicker(context: context, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 60)));
+    final date = await pickGlassDate(context: context, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 60)));
     if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 2))));
+    final time = await pickGlassTime(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 2))));
     if (time == null || !mounted) return;
     final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final ok = await showGcSheet<bool>(

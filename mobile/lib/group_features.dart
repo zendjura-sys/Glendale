@@ -11,6 +11,7 @@ import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Спільне для сімей і кланів: завдання дня, випробувальний термін, скріми, зал слави, плейлисти групи.
 
@@ -184,9 +185,9 @@ int? _diff(Map<String, dynamic> s) {
 
 Future<DateTime?> _pickTime(BuildContext context) async {
   final now = DateTime.now();
-  final date = await showDatePicker(context: context, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 60)));
+  final date = await pickGlassDate(context: context, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 60)));
   if (date == null || !context.mounted) return null;
-  final time = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 20, minute: 0));
+  final time = await pickGlassTime(context: context, initialTime: const TimeOfDay(hour: 20, minute: 0));
   return time == null ? null : DateTime(date.year, date.month, date.day, time.hour, time.minute);
 }
 

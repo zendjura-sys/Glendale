@@ -135,7 +135,7 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final placeholder = Container(
-      decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x553D63FF), Color(0x55A855F7)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+      color: raised,
       child: Center(child: Icon(icon, color: Colors.white54)),
     );
     return SizedBox(

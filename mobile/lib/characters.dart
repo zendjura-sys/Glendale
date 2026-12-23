@@ -129,7 +129,7 @@ class CharacterScreen extends StatelessWidget {
                       child: text(c['portrait_url']) != null
                           ? Image.network(text(c['portrait_url'])!, fit: BoxFit.cover)
                           : ColoredBox(
-                              color: indigo.withValues(alpha: 0.2),
+                              color: raised,
                               child: Center(child: Text((text(c['name']) ?? '?').characters.first.toUpperCase(), style: display(56, color: const Color(0xFFC4B5FD)))),
                             ),
                     ),

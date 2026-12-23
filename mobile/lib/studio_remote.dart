@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Посилання пульта зі студії ПК: http://<адреса в локальній мережі>:<порт>/?t=<ключ 32 hex>.
 /// Інше (інтернет-адреси, https, чужі ключі) не приймаємо — пульт працює лише вдома в одній мережі з ПК.
@@ -328,11 +329,8 @@ class _Tile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      child: Material(
-        color: tint == null ? raised : tint.withValues(alpha: 0.18),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: tint ?? lineStrong, width: tint == null ? 1 : 1.5)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+      child: GlassOption(
+ selected: on || off, radius: 16,
           onTap: onTap,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 56),
@@ -346,7 +344,6 @@ class _Tile extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }

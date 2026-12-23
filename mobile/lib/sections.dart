@@ -11,6 +11,7 @@ import 'skeletons.dart';
 import 'theme.dart';
 import 'core/theme/arctic_glass_theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// «Мій GameCon»: готовий режим або свій набір із цілей («Сім’я та RP», «Музика»…), плюс додаткові
 /// функції поверх будь-якого з них. Залежності (сім’я → чати й події) додаються самі. Той самий
@@ -459,18 +460,15 @@ class _ModeContextCardState extends State<ModeContextCard> {
         if (mapOf(data?['choice'])['mode'] == 'custom') ('custom', tr('Мій GameCon')),
       ];
 
-  Widget _select(String value, List<(String, String)> items, ValueChanged<String> onChanged) => DropdownButton<String>(
-        value: items.any((i) => i.$1 == value) ? value : null,
-        isDense: true,
-        underline: const SizedBox.shrink(),
-        style: body(13),
-        items: [for (final (id, name) in items) DropdownMenuItem(value: id, child: Text(name))],
+  Widget _select(String value, List<(String, String)> items, ValueChanged<String> onChanged) => GlassDropdown<String>(
+        value: items.any((i) => i.$1 == value) ? value : null, expand: false,
+            items: [for (final (id, name) in items) DropdownMenuItem(value: id, child: Text(name))],
         onChanged: busy ? null : (v) => v == null ? null : onChanged(v),
       );
 
   Future<void> _time(int i, String key) async {
     final parts = '${rules[i][key]}'.split(':');
-    final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.tryParse(parts.first) ?? 9, minute: int.tryParse(parts.last) ?? 0));
+    final picked = await pickGlassTime(context: context, initialTime: TimeOfDay(hour: int.tryParse(parts.first) ?? 9, minute: int.tryParse(parts.last) ?? 0));
     if (picked == null) return;
     setState(() => rules[i][key] = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
   }

@@ -166,7 +166,7 @@ class MusicList extends StatelessWidget {
       children: items,
     );
     if (onRefresh == null) return list;
-    return RefreshIndicator(color: primary, backgroundColor: popover, onRefresh: onRefresh!, child: list);
+    return RefreshIndicator(color: primary, elevation: 0, backgroundColor: popover, onRefresh: onRefresh!, child: list);
   }
 }
 

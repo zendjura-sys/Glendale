@@ -755,7 +755,7 @@ class _FileChip extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: own ? fg.withValues(alpha: 0.24) : violet.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: own ? fg.withValues(alpha: 0.24) : raised, borderRadius: BorderRadius.circular(10)),
             child: const Icon(LucideIcons.download, size: 18, color: Colors.white),
           ),
           const SizedBox(width: 10),

@@ -24,6 +24,7 @@ import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
+import 'ui/glass_controls.dart';
 
 final communityRoles = {'owner': tr('Власник'), 'admin': tr('Адміністратор'), 'editor': tr('Редактор'), 'member': tr('Учасник')};
 
@@ -675,11 +676,8 @@ class _TypeOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? primary.withValues(alpha: 0.12) : fg.withValues(alpha: 0.04),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: selected ? primary.withValues(alpha: 0.6) : line)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+    return GlassOption(
+ selected: selected, radius: 16,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -694,8 +692,7 @@ class _TypeOption extends StatelessWidget {
             ),
           ]),
         ),
-      ),
-    );
+      );
   }
 }
 

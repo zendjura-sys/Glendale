@@ -405,8 +405,8 @@ class _ChatScreenState extends State<ChatScreen> {
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _AttachOption(icon: LucideIcons.camera, color: const Color(0xFFEF4444), title: tr('Зняти'), subtitle: tr('Фронтальна камера, до 60 с'), onTap: () => Navigator.pop(sheet, 'camera')),
-          _AttachOption(icon: LucideIcons.image, color: const Color(0xFF38BDF8), title: tr('З галереї'), subtitle: tr('Коротке відео до 60 с'), onTap: () => Navigator.pop(sheet, 'gallery')),
+          _AttachOption(icon: LucideIcons.camera, title: tr('Зняти'), subtitle: tr('Фронтальна камера, до 60 с'), onTap: () => Navigator.pop(sheet, 'camera')),
+          _AttachOption(icon: LucideIcons.image, title: tr('З галереї'), subtitle: tr('Коротке відео до 60 с'), onTap: () => Navigator.pop(sheet, 'gallery')),
         ]),
       ),
     );
@@ -553,17 +553,17 @@ class _ChatScreenState extends State<ChatScreen> {
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _AttachOption(icon: LucideIcons.image, color: Color(0xFF38BDF8), title: tr('Фото'), subtitle: 'JPG, PNG, WebP, GIF', onTap: () => Navigator.pop(sheet, 'photo')),
+          _AttachOption(icon: LucideIcons.image, title: tr('Фото'), subtitle: 'JPG, PNG, WebP, GIF', onTap: () => Navigator.pop(sheet, 'photo')),
           if (AppScope.read(context).session.pluginOn('view_once'))
-            _AttachOption(icon: LucideIcons.eye, color: Color(0xFFF59E0B), title: tr('Фото на один перегляд'), subtitle: tr('Відкриється лише раз'), onTap: () => Navigator.pop(sheet, 'once')),
-          _AttachOption(icon: LucideIcons.file, color: violet, title: tr('Файл'), subtitle: tr('до 50 МБ'), onTap: () => Navigator.pop(sheet, 'file')),
-          _AttachOption(icon: LucideIcons.userRound, color: Color(0xFF2DD4BF), title: tr('Контакт'), subtitle: tr('Пошук на GameCon'), onTap: () => Navigator.pop(sheet, 'contact')),
+            _AttachOption(icon: LucideIcons.eye, title: tr('Фото на один перегляд'), subtitle: tr('Відкриється лише раз'), onTap: () => Navigator.pop(sheet, 'once')),
+          _AttachOption(icon: LucideIcons.file, title: tr('Файл'), subtitle: tr('до 50 МБ'), onTap: () => Navigator.pop(sheet, 'file')),
+          _AttachOption(icon: LucideIcons.userRound, title: tr('Контакт'), subtitle: tr('Пошук на GameCon'), onTap: () => Navigator.pop(sheet, 'contact')),
           if (group)
-            _AttachOption(icon: LucideIcons.chartBar, color: Color(0xFFFBBF24), title: tr('Опитування'), subtitle: tr('Голосування в групі'), onTap: () => Navigator.pop(sheet, 'poll')),
+            _AttachOption(icon: LucideIcons.chartBar, title: tr('Опитування'), subtitle: tr('Голосування в групі'), onTap: () => Navigator.pop(sheet, 'poll')),
           if (modules == null || modules.contains('music'))
-            _AttachOption(icon: LucideIcons.music2, color: Color(0xFFEC4899), title: tr('Музика'), subtitle: tr('Пісня з обкладинкою'), onTap: () => Navigator.pop(sheet, 'track')),
+            _AttachOption(icon: LucideIcons.music2, title: tr('Музика'), subtitle: tr('Пісня з обкладинкою'), onTap: () => Navigator.pop(sheet, 'track')),
           if (modules == null || modules.contains('games'))
-            _AttachOption(icon: LucideIcons.gamepad2, color: Color(0xFF22C55E), title: tr('Гра'), subtitle: tr('Назва, жанри й постер'), onTap: () => Navigator.pop(sheet, 'game')),
+            _AttachOption(icon: LucideIcons.gamepad2, title: tr('Гра'), subtitle: tr('Назва, жанри й постер'), onTap: () => Navigator.pop(sheet, 'game')),
         ]),
       ),
     );
@@ -1237,7 +1237,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(10)),
                         child: Row(children: [
-                          const Icon(LucideIcons.file, size: 18, color: violet),
+                          Icon(LucideIcons.file, size: 18, color: ink),
                           const SizedBox(width: 6),
                           Expanded(child: FitText(files[i].name, style: body(11), maxLines: 2)),
                         ]),

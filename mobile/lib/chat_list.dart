@@ -422,7 +422,7 @@ class _NewConversationState extends State<_NewConversation> {
                         avatar: Avatar(url: text(user['avatar_url']), name: text(user['name']) ?? '?', size: 22),
                         label: Text(text(user['first_name']) ?? text(user['name']) ?? '', style: body(12.5)),
                         onDeleted: () => setState(() => picked.remove(user)),
-                        backgroundColor: fg.withValues(alpha: 0.06),
+                        backgroundColor: raised,
                       ),
                   ]),
                 ),

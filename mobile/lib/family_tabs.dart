@@ -17,6 +17,7 @@ import 'widgets.dart';
 import 'group_features.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
+import 'ui/glass_controls.dart';
 
 /// Дані відкритого розділу сім’ї (props сторінки сайту) і спосіб його перезавантажити.
 class FamilyContext {
@@ -1322,9 +1323,9 @@ class EventsTab extends StatelessWidget {
               label: tr('{day} {v}, {v2}:{v3} (Київ)', {'day': when.day, 'v': monthsGenitive[when.month - 1], 'v2': when.hour.toString().padLeft(2, '0'), 'v3': when.minute.toString().padLeft(2, '0')}),
               icon: LucideIcons.clock,
               onPressed: () async {
-                final day = await showDatePicker(context: context, initialDate: when, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 365)));
+                final day = await pickGlassDate(context: context, initialDate: when, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 365)));
                 if (day == null || !context.mounted) return;
-                final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(when));
+                final time = await pickGlassTime(context: context, initialTime: TimeOfDay.fromDateTime(when));
                 if (time == null) return;
                 set(() => when = DateTime(day.year, day.month, day.day, time.hour, time.minute));
               },
@@ -1480,8 +1481,6 @@ List<Widget> ratingTab(FamilyContext ctx) {
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Glass(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [medals[i].withValues(alpha: 0.22), cardTop]),
-          border: medals[i].withValues(alpha: 0.35),
           child: Column(children: [
             Icon(LucideIcons.trophy, color: medals[i], size: 30),
             const SizedBox(height: 6),
@@ -1932,9 +1931,9 @@ class ShiftsTab extends StatelessWidget {
             label: '${shortStamp(start.toIso8601String())} ${clock(start.toIso8601String())}',
             icon: LucideIcons.calendarClock,
             onPressed: () async {
-              final d = await showDatePicker(context: sheet, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 60)), initialDate: start);
+              final d = await pickGlassDate(context: sheet, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 60)), initialDate: start);
               if (d == null || !sheet.mounted) return;
-              final t = await showTimePicker(context: sheet, initialTime: TimeOfDay.fromDateTime(start));
+              final t = await pickGlassTime(context: sheet, initialTime: TimeOfDay.fromDateTime(start));
               if (t == null) return;
               setSheet(() => start = DateTime(d.year, d.month, d.day, t.hour, t.minute));
             },
@@ -1944,9 +1943,9 @@ class ShiftsTab extends StatelessWidget {
             Text(tr('Тривалість: {n} год', {'n': hours % 1 == 0 ? hours.toInt() : hours}), style: body(13.5)),
             Expanded(child: ControlLabel(tr('Тривалість: {n} год', {'n': hours % 1 == 0 ? hours.toInt() : hours}), child: Slider(value: hours, min: 0.5, max: 12, divisions: 23, onChanged: (v) => setSheet(() => hours = v)))),
           ]),
-          DropdownButtonFormField<String>(
-            initialValue: goalType,
-            decoration: InputDecoration(labelText: tr('Завдання зміни')),
+          GlassDropdown<String>(
+            value: goalType,
+            label: tr('Завдання зміни'),
             items: [
               DropdownMenuItem(value: null, child: Text(tr('Без завдання'))),
               for (final e in goalTypes.entries) DropdownMenuItem(value: e.key, child: Text(tr('${e.value}'))),
@@ -1955,9 +1954,9 @@ class ShiftsTab extends StatelessWidget {
           ),
           if (goalType == 'contract') ...[
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: goalTier,
-              decoration: InputDecoration(labelText: tr('Складність')),
+            GlassDropdown<String>(
+              value: goalTier,
+              label: tr('Складність'),
               items: [
                 DropdownMenuItem(value: null, child: Text(tr('Будь-яка'))),
                 for (final e in tiers.entries) DropdownMenuItem(value: e.key, child: Text(tr('${e.value}'))),

@@ -371,7 +371,7 @@ class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with Widg
           ListTile(
             contentPadding: EdgeInsets.zero,
             selected: picked?['kind'] == o['kind'] && picked?['id'] == o['id'],
-            selectedTileColor: indigo.withValues(alpha: 0.15),
+            selectedTileColor: activeGlass,
             leading: text(o['icon']) != null
                 ? NetImage(text(o['icon']), width: 36, height: 36, radius: 9)
                 : Icon(o['kind'] == 'server' ? LucideIcons.server : LucideIcons.gamepad2, color: muted),

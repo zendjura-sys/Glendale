@@ -899,6 +899,10 @@ class GameConApp extends StatelessWidget {
       title: 'GameCon',
       debugShowCheckedModeBanner: false,
       theme: gameConTheme(),
+      // Календар, годинник і системні підписи — мовою застосунку.
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: [for (final code in kMaterialSupportedLanguages) Locale(code)],
+      locale: Locale(I18n.locale.split('-').first),
       scrollBehavior: const ArcticScrollBehavior(),
       routerConfig: router,
       builder: (context, child) {

@@ -13,6 +13,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'web_links.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Розумні сповіщення: зведення раз на день, «Що пропустили», «Цього дня», «Мій тиждень», «Підсумок дня» — як на сайті.
 class SmartNotifySettings extends StatefulWidget {
@@ -437,9 +438,8 @@ class _BalanceCardState extends State<_BalanceCard> {
         const Divider(height: 22),
         Row(children: [
           Expanded(child: Text(tr('Ціль на тиждень'), style: body(13.5))),
-          DropdownButton<int>(
-            value: goal ?? 0,
-            underline: const SizedBox.shrink(),
+          GlassDropdown<int>(
+            value: goal ?? 0, expand: false,
             items: [
               DropdownMenuItem(value: 0, child: Text(tr('Без цілі'), style: body(13))),
               for (final g in _goals) DropdownMenuItem(value: g, child: Text(tr('не більше {h} год', {'h': g}), style: body(13))),
@@ -582,9 +582,8 @@ class _CapsulesScreenState extends State<CapsulesScreen> {
           ]),
           if (to != 'self') ...[
             const SizedBox(height: 8),
-            DropdownButtonFormField<int>(
-              initialValue: toId,
-              isExpanded: true,
+            GlassDropdown<int>(
+              value: toId,
               hint: Text(to == 'user' ? tr('Оберіть друга') : tr('Оберіть сім’ю')),
               items: [
                 for (final item in to == 'user' ? friends : families)
@@ -610,7 +609,7 @@ class _CapsulesScreenState extends State<CapsulesScreen> {
                 onTap: () async {
                   if (key == 'date') {
                     final now = DateTime.now();
-                    final picked = await showDatePicker(context: context, firstDate: now.add(const Duration(days: 1)), lastDate: DateTime(now.year + 10), initialDate: day ?? now.add(const Duration(days: 30)));
+                    final picked = await pickGlassDate(context: context, firstDate: now.add(const Duration(days: 1)), lastDate: DateTime(now.year + 10), initialDate: day ?? now.add(const Duration(days: 30)));
                     if (picked == null) return;
                     day = picked;
                   }

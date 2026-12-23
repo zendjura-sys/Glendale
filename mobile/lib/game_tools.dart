@@ -10,6 +10,7 @@ import 'state.dart';
 import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 // ───────────────────────── Вибір гри ─────────────────────────
 
@@ -261,7 +262,7 @@ class _ConfigCardState extends State<_ConfigCard> {
     return Glass(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          _tag(_kindName(text(c['kind']) ?? ''), AppColors.accentCyan),
+          _tag(_kindName(text(c['kind']) ?? ''), ink),
           const SizedBox(width: 8),
           Expanded(child: FitText(text(c['title']) ?? '', style: body(15, weight: FontWeight.w600))),
         ]),
@@ -280,7 +281,7 @@ class _ConfigCardState extends State<_ConfigCard> {
           Expanded(
             child: Wrap(spacing: 8, runSpacing: 8, children: [
               PrimaryButton(label: tr('Копіювати'), icon: LucideIcons.copy, compact: true, expand: false, onPressed: _copy),
-              GhostButton(label: '${tr('Корисно')} · $likes', icon: liked ? LucideIcons.heartHandshake : LucideIcons.heart, compact: true, expand: false, color: liked ? AppColors.accentCyan : ink, onPressed: _like),
+              GhostButton(label: '${tr('Корисно')} · $likes', icon: liked ? LucideIcons.heartHandshake : LucideIcons.heart, compact: true, expand: false, color: liked ? ink : ink, onPressed: _like),
             ]),
           ),
           if (c['mine'] == true)
@@ -331,9 +332,9 @@ class _GameNightsScreenState extends State<GameNightsScreen> {
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) {
           Future<void> addTime() async {
-            final day = await showDatePicker(context: sheet, initialDate: times.last, firstDate: now, lastDate: now.add(const Duration(days: 120)));
+            final day = await pickGlassDate(context: sheet, initialDate: times.last, firstDate: now, lastDate: now.add(const Duration(days: 120)));
             if (day == null || !sheet.mounted) return;
-            final at = await showTimePicker(context: sheet, initialTime: const TimeOfDay(hour: 20, minute: 0));
+            final at = await pickGlassTime(context: sheet, initialTime: const TimeOfDay(hour: 20, minute: 0));
             if (at == null) return;
             setSheet(() => times.add(DateTime(day.year, day.month, day.day, at.hour, at.minute)));
           }
@@ -460,7 +461,7 @@ class _NightTile extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
-            child: Icon(set ? LucideIcons.calendarCheck : LucideIcons.calendarClock, color: AppColors.accentCyan, size: 20),
+            child: Icon(set ? LucideIcons.calendarCheck : LucideIcons.calendarClock, color: ink, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -526,14 +527,14 @@ class _GameNightScreenState extends State<GameNightScreen> {
                         child: FractionallySizedBox(
                           alignment: Alignment.centerLeft,
                           widthFactor: (((o['votes'] as num?) ?? 0) / most).clamp(0, 1).toDouble(),
-                          child: ColoredBox(color: AppColors.accentPrimary.withValues(alpha: 0.16)),
+                          child: ColoredBox(color: ink.withValues(alpha: 0.16)),
                         ),
                       ),
                       Container(
                         color: fg.withValues(alpha: 0.04),
                         padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
                         child: Row(children: [
-                          Icon(icon, size: 16, color: AppColors.accentCyan),
+                          Icon(icon, size: 16, color: ink),
                           const SizedBox(width: 10),
                           Expanded(child: Text(text(o['starts_at']) != null ? _when(text(o['starts_at'])) : text(mapOf(o['game'])['name']) ?? '', style: body(14))),
                           Text('${o['votes']}', style: body(14, weight: FontWeight.w700)),
@@ -552,7 +553,7 @@ class _GameNightScreenState extends State<GameNightScreen> {
                             IconButton(
                               tooltip: tr('Обрати для призначення'),
                               onPressed: () => pick((o['id'] as num).toInt()),
-                              icon: Icon(picked == o['id'] ? LucideIcons.circleCheck : LucideIcons.circle, size: 20, color: picked == o['id'] ? AppColors.accentCyan : muted),
+                              icon: Icon(picked == o['id'] ? LucideIcons.circleCheck : LucideIcons.circle, size: 20, color: picked == o['id'] ? ink : muted),
                             ),
                         ]),
                       ),
@@ -629,7 +630,7 @@ class _GameNightScreenState extends State<GameNightScreen> {
                 trailing: switch (text(m['status'])) {
                   'going' => _tag(tr('Буде'), green),
                   'declined' => _tag(tr('Не зможе'), muted),
-                  _ => _tag(tr('Ще не відповів'), AppColors.accentCyan),
+                  _ => _tag(tr('Ще не відповів'), ink),
                 },
               ),
           ],

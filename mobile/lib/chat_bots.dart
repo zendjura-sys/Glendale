@@ -12,6 +12,7 @@ import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Боти GameCon: картки, кнопки, «/команди» й панель ботів групи — як на сайті.
 
@@ -336,10 +337,10 @@ class BotAvatar extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        color: indigo.withValues(alpha: 0.18),
+        color: raised,
         child: url != null
-            ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => Icon(LucideIcons.bot, size: size * 0.55, color: violet))
-            : Icon(LucideIcons.bot, size: size * 0.55, color: violet),
+            ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => Icon(LucideIcons.bot, size: size * 0.55, color: ink))
+            : Icon(LucideIcons.bot, size: size * 0.55, color: ink),
       ),
     );
   }
@@ -623,11 +624,8 @@ class _BotInstallScreenState extends State<BotInstallScreen> {
           final on = target == key;
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: on ? primary.withValues(alpha: 0.12) : field,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? primary : line)),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
+            child: GlassOption(
+ selected: on, radius: 12,
                 onTap: done ? null : () => setState(() => target = key),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -642,7 +640,6 @@ class _BotInstallScreenState extends State<BotInstallScreen> {
                   ]),
                 ),
               ),
-            ),
           );
         }),
       Text(tr('Додавати ботів у сім’ю, клан, гільдію чи спільноту можуть лише керівники.'), style: body(12, color: muted)),

@@ -1459,7 +1459,7 @@ class ScreenScroll extends StatelessWidget {
       child: belowHeader ? Padding(padding: EdgeInsets.only(top: siteHeaderInset(context)), child: ClipRect(child: list)) : list,
     );
     if (onRefresh == null) return grouped;
-    return RefreshIndicator(color: primary, backgroundColor: popover, onRefresh: onRefresh!, child: grouped);
+    return RefreshIndicator(color: primary, elevation: 0, backgroundColor: popover, onRefresh: onRefresh!, child: grouped);
   }
 }
 

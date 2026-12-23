@@ -152,9 +152,9 @@ class _ComposerState extends State<Composer> {
 
   Future<void> _schedule() async {
     final now = DateTime.now();
-    final day = await showDatePicker(context: context, firstDate: now, lastDate: now.add(const Duration(days: 60)), initialDate: publishAt ?? now);
+    final day = await pickGlassDate(context: context, firstDate: now, lastDate: now.add(const Duration(days: 60)), initialDate: publishAt ?? now);
     if (day == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(publishAt ?? now.add(const Duration(hours: 1))));
+    final time = await pickGlassTime(context: context, initialTime: TimeOfDay.fromDateTime(publishAt ?? now.add(const Duration(hours: 1))));
     if (time == null || !mounted) return;
     final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
     if (!at.isAfter(now)) {
@@ -232,9 +232,9 @@ class _ComposerState extends State<Composer> {
 
   /// Стрічка вкладень під «+» (як на сайті): фото, GIF, стікер, музика, кіно, гра/конфіг, сервер, опитування, мем.
   List<_Tool> _attachments(Session session) => [
-    _Tool(LucideIcons.imagePlus, tr('Фото й відео'), const Color(0xFF38BDF8), active: images.isNotEmpty, onTap: _pickImages),
-    if (session.pluginOn('gif_search')) _Tool(LucideIcons.imagePlay, 'GIF', const Color(0xFF34D399), active: gif != null, onTap: _pickGif),
-    _Tool(LucideIcons.smile, tr('Стікер'), const Color(0xFFFBBF24), active: sticker != null, onTap: _pickSticker),
+    _Tool(LucideIcons.imagePlus, tr('Фото й відео'), ink, active: images.isNotEmpty, onTap: _pickImages),
+    if (session.pluginOn('gif_search')) _Tool(LucideIcons.imagePlay, 'GIF', ink, active: gif != null, onTap: _pickGif),
+    _Tool(LucideIcons.smile, tr('Стікер'), ink, active: sticker != null, onTap: _pickSticker),
     _Tool(LucideIcons.panelsTopLeft, carouselPoster == null ? tr('Постер каруселі · 1320 × 600') : tr('Прибрати постер'), ink,
       active: carouselPoster != null,
       onTap: () async {
@@ -242,15 +242,15 @@ class _ComposerState extends State<Composer> {
         if (mounted) setState(() => carouselPoster = picked);
       },
     ),
-    if (session.modules?.contains('music') ?? true) _Tool(LucideIcons.music2, tr('Музика'), const Color(0xFF22D3EE), active: track != null, onTap: _pickMusic),
-    if (session.modules?.contains('games') ?? true) _Tool(LucideIcons.gamepad2, tr('Гра / Конфіг'), const Color(0xFF34D399), active: card?['kind'] == 'game' || card?['kind'] == 'game_event', onTap: () => _pickCard('game')),
-    if (session.modules?.contains('servers') ?? true) _Tool(LucideIcons.server, tr('Сервер GTA'), const Color(0xFFFBBF24), active: card?['kind'] == 'server' || card?['kind'] == 'server_event', onTap: () => _pickCard('server')),
-    _Tool(LucideIcons.chartColumn, tr('Опитування'), const Color(0xFF22D3EE), active: pollQuestion != null, onTap: _togglePoll),
+    if (session.modules?.contains('music') ?? true) _Tool(LucideIcons.music2, tr('Музика'), ink, active: track != null, onTap: _pickMusic),
+    if (session.modules?.contains('games') ?? true) _Tool(LucideIcons.gamepad2, tr('Гра / Конфіг'), ink, active: card?['kind'] == 'game' || card?['kind'] == 'game_event', onTap: () => _pickCard('game')),
+    if (session.modules?.contains('servers') ?? true) _Tool(LucideIcons.server, tr('Сервер GTA'), ink, active: card?['kind'] == 'server' || card?['kind'] == 'server_event', onTap: () => _pickCard('server')),
+    _Tool(LucideIcons.chartColumn, tr('Опитування'), ink, active: pollQuestion != null, onTap: _togglePoll),
     if (session.pluginOn('meme_maker') && widget.community == null)
       _Tool(
         LucideIcons.laugh,
         tr('Мем'),
-        const Color(0xFFFBBF24),
+        ink,
         onTap: () async {
           if (await context.push<bool>('/memes/new') == true) widget.onPosted();
         },
@@ -259,11 +259,11 @@ class _ComposerState extends State<Composer> {
 
   /// Параметри запису — компактно значками біля кнопки «Пост».
   List<_Tool> _options(Session session) => [
-    _Tool(LucideIcons.eyeOff, tr('Спойлер'), const Color(0xFF94A3B8), active: spoiler, onTap: () => setState(() => spoiler = !spoiler)),
-    if (session.pluginOn('author_subscriptions') && widget.wall == null && widget.community == null) _Tool(LucideIcons.lock, tr('Підписникам'), const Color(0xFF94A3B8), active: subscribersOnly, onTap: () => setState(() => subscribersOnly = !subscribersOnly)),
-    if (session.pluginOn('scheduled_posts')) _Tool(LucideIcons.calendarClock, tr('Розклад'), const Color(0xFF94A3B8), active: publishAt != null, onTap: _schedule),
-    _Tool(LucideIcons.filePen, tr('Чернетка'), const Color(0xFF94A3B8), onTap: ready ? () => _publish(draft: true) : null),
-    _Tool(LucideIcons.files, tr('Мої чернетки'), const Color(0xFF94A3B8), onTap: () => context.push('/drafts')),
+    _Tool(LucideIcons.eyeOff, tr('Спойлер'), ink, active: spoiler, onTap: () => setState(() => spoiler = !spoiler)),
+    if (session.pluginOn('author_subscriptions') && widget.wall == null && widget.community == null) _Tool(LucideIcons.lock, tr('Підписникам'), ink, active: subscribersOnly, onTap: () => setState(() => subscribersOnly = !subscribersOnly)),
+    if (session.pluginOn('scheduled_posts')) _Tool(LucideIcons.calendarClock, tr('Розклад'), ink, active: publishAt != null, onTap: _schedule),
+    _Tool(LucideIcons.filePen, tr('Чернетка'), ink, onTap: ready ? () => _publish(draft: true) : null),
+    _Tool(LucideIcons.files, tr('Мої чернетки'), ink, onTap: () => context.push('/drafts')),
   ];
 
   @override
@@ -326,7 +326,7 @@ class _ComposerState extends State<Composer> {
                       prefixIcon: compact ? IconButton(tooltip: tr('Фото й відео'), onPressed: _pickImages, icon: Icon(LucideIcons.image, size: 20, color: ink)) : IconButton(
                         tooltip: tr('Емодзі'),
                         onPressed: () => setState(() => emoji = !emoji),
-                        icon: Icon(LucideIcons.smile, size: 21, color: emoji ? const Color(0xFF38BDF8) : muted),
+                        icon: Icon(LucideIcons.smile, size: 21, color: emoji ? ink : muted),
                       ),
                       suffixIcon: IconButton(
                         tooltip: tr('Додати до запису'),
@@ -334,7 +334,7 @@ class _ComposerState extends State<Composer> {
                         icon: AnimatedRotation(
                           turns: tools ? 0.125 : 0,
                           duration: still ? Duration.zero : const Duration(milliseconds: 220),
-                          child: Icon(LucideIcons.circlePlus, size: 21, color: tools ? const Color(0xFF38BDF8) : muted),
+                          child: Icon(LucideIcons.circlePlus, size: 21, color: tools ? ink : muted),
                         ),
                       ),
                     ),
@@ -369,7 +369,7 @@ class _ComposerState extends State<Composer> {
                           scale: 0.97,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(color: tool.active ? (palette.isLight ? const Color(0xFFE0F2FE) : const Color(0xFF0B2942)) : raised, borderRadius: BorderRadius.circular(12)),
+                            decoration: BoxDecoration(color: tool.active ? activeGlass : raised, borderRadius: BorderRadius.circular(12)),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -551,7 +551,7 @@ class _ComposerState extends State<Composer> {
                             tooltip: opt.label,
                             visualDensity: VisualDensity.compact,
                             onPressed: opt.onTap,
-                            icon: Icon(opt.icon, size: 19, color: opt.active ? const Color(0xFF38BDF8) : (opt.onTap == null ? faint : muted)),
+                            icon: Icon(opt.icon, size: 19, color: opt.active ? ink : (opt.onTap == null ? faint : muted)),
                           ),
                         ),
                       if (widget.community != null && widget.canPostAsCommunity)
@@ -999,7 +999,7 @@ class _EmojiPanelState extends State<_EmojiPanel> {
   @override
   Widget build(BuildContext context) {
     final l2 = raised;
-    final active = palette.isLight ? const Color(0xFFE0F2FE) : const Color(0xFF0B2942);
+    final active = activeGlass;
     final current = _groups[group];
     return Container(
       padding: const EdgeInsets.all(8),

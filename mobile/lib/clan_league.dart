@@ -14,6 +14,7 @@ import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Ліга кланів: таблиця сезону за ELO (старт 1000, K = 32), матчі, заявка й виклики від імені свого клану.
 /// Ті самі маршрути, що й на сайті (`/clans/league`, `/clans/{slug}/league/...`) — через міст /api/v1/site.
@@ -1020,9 +1021,9 @@ class _GuildRaidsPanelState extends State<GuildRaidsPanel> {
     final note = TextEditingController();
     final counts = {'tanks': TextEditingController(text: '2'), 'healers': TextEditingController(text: '4'), 'dps': TextEditingController(text: '14'), 'dkp': TextEditingController(text: '10')};
     final now = DateTime.now();
-    final date = await showDatePicker(context: context, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 60)));
+    final date = await pickGlassDate(context: context, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 60)));
     if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 20, minute: 0));
+    final time = await pickGlassTime(context: context, initialTime: const TimeOfDay(hour: 20, minute: 0));
     if (time == null || !mounted) return;
     final starts = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final ok = await showGcSheet<bool>(

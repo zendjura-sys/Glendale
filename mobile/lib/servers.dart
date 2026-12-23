@@ -100,7 +100,7 @@ class _ServersScreenState extends State<ServersScreen> {
           text: tr('ПК і мобільні проєкти з живим онлайном. Іконки, онлайн і Discord оновлюються автоматично. Не знайшли свій сервер — додайте його.'),
           children: [
             Row(children: [
-              Expanded(child: MetricTile(label: tr('Гравців онлайн'), value: compact(stats['online']), gradient: const LinearGradient(colors: [Color(0xFF34D399), Color(0xFF38E1FF)]))),
+              Expanded(child: MetricTile(label: tr('Гравців онлайн'), value: compact(stats['online']), color: green)),
               const SizedBox(width: 8),
               Expanded(child: MetricTile(label: tr('Серверів'), value: '${stats['servers'] ?? 0}')),
               const SizedBox(width: 8),

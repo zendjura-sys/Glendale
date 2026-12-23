@@ -49,9 +49,9 @@ class GcPalette {
 /// «Лобі» — темна й світла палітри (як на сайті, DESIGN.md): графіт і один акцент індиго.
 const neonPalette = GcPalette(
   brightness: Brightness.dark,
-  // Темна — нічний синій фон і напівпрозоре індиго.
-  voidColor: Color(0xFF070D20),
-  abyss: Color(0xFF0D1631),
+  // Темна — нейтральний графіт без кольору: колір дають лише фото й шпалери під склом.
+  voidColor: Color(0xFF0E0F11),
+  abyss: Color(0xFF17181B),
   deep: Color(0xFF16181D),
   popover: Color(0xFF242424),
   ink: AppColors.textPrimary,
@@ -129,6 +129,7 @@ Color get cardTop => palette.cardTop;
 Color get raised => (palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark).nestedFill;
 Color get field => raised;
 Color get activeGlass => (palette.isLight ? FrostedGlassTheme.light : FrostedGlassTheme.dark).active;
+Color get popupGlass => (palette.isLight ? FrostedGlassTheme.light : FrostedGlassTheme.dark).popup;
 Color get bar => palette.bar;
 Color get line => palette.line;
 Color get lineStrong => palette.lineStrong;
@@ -158,6 +159,9 @@ TextStyle display(double size, {Color? color}) => unbounded.copyWith(fontSize: s
 TextStyle body(double size, {Color? color, FontWeight weight = FontWeight.w400}) => onest.copyWith(fontSize: size, color: color ?? ink, fontWeight: weight);
 
 ThemeData gameConTheme() {
+  WidgetStateProperty<Color?> pick(Color rest, Color off, {Color? on}) => WidgetStateProperty.resolveWith(
+    (s) => s.contains(WidgetState.selected) ? on ?? rest : (s.contains(WidgetState.disabled) ? off : rest),
+  );
   ButtonStyle button({bool primary = false}) => ButtonStyle(
     elevation: const WidgetStatePropertyAll(0),
     shadowColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -174,6 +178,7 @@ ThemeData gameConTheme() {
       child: child ?? const SizedBox.shrink(),
     ),
   );
+  final chosen = WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? activeGlass : raised);
   final base = ThemeData(
     shadowColor: Colors.transparent,
     splashFactory: NoSplash.splashFactory,
@@ -186,6 +191,8 @@ ThemeData gameConTheme() {
     fontFamily: 'Onest',
   );
   return base.copyWith(
+    // Чипи й Material без власного кольору підкладали під скло щільний темний лист.
+    canvasColor: Colors.transparent,
     extensions: [
       palette.isLight ? ArcticGlassThemeExtension.daylight : ArcticGlassThemeExtension.dark,
       palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark,
@@ -229,6 +236,46 @@ ThemeData gameConTheme() {
       fillColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? activeGlass : raised),
       checkColor: WidgetStatePropertyAll(ink),
     ),
+    // Чипи, перемикачі, календар і підказки — те саме пласке скло без рамок і тіней.
+    chipTheme: ChipThemeData(
+      elevation: 0, pressElevation: 0,
+      shadowColor: Colors.transparent, selectedShadowColor: Colors.transparent, surfaceTintColor: Colors.transparent,
+      side: BorderSide.none, shape: const StadiumBorder(),
+      color: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? activeGlass : raised),
+      labelStyle: body(13, weight: FontWeight.w600), secondaryLabelStyle: body(13, weight: FontWeight.w600),
+      checkmarkColor: ink, deleteIconColor: muted, iconTheme: IconThemeData(color: ink, size: 16),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(style: ButtonStyle(
+      elevation: const WidgetStatePropertyAll(0),
+      side: const WidgetStatePropertyAll(BorderSide.none),
+      shape: const WidgetStatePropertyAll(StadiumBorder()),
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      foregroundColor: WidgetStatePropertyAll(ink),
+      backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? activeGlass : raised),
+    )),
+    datePickerTheme: DatePickerThemeData(
+      elevation: 0, shadowColor: Colors.transparent, surfaceTintColor: Colors.transparent,
+      backgroundColor: popupGlass, headerBackgroundColor: Colors.transparent, headerForegroundColor: ink,
+      dividerColor: Colors.transparent, todayBorder: BorderSide.none,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      dayForegroundColor: pick(ink, faint), todayForegroundColor: WidgetStatePropertyAll(ink), yearForegroundColor: pick(ink, faint),
+      dayBackgroundColor: pick(Colors.transparent, Colors.transparent, on: activeGlass),
+      todayBackgroundColor: pick(raised, raised, on: activeGlass),
+      yearBackgroundColor: pick(Colors.transparent, Colors.transparent, on: activeGlass),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      elevation: 0, backgroundColor: popupGlass, dialBackgroundColor: raised, dialHandColor: activeGlass,
+      dialTextColor: ink, entryModeIconColor: ink, dayPeriodBorderSide: BorderSide.none,
+      hourMinuteColor: chosen, hourMinuteTextColor: ink,
+      dayPeriodColor: chosen, dayPeriodTextColor: ink,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    // Підказка надто мала для власного розмиття, тож її тло щільніше — інакше текст не прочитати.
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(color: popover.withValues(alpha: .86), borderRadius: BorderRadius.circular(999)),
+      textStyle: body(12),
+    ),
     dialogTheme: DialogThemeData(
       elevation: 0,
       barrierColor: Colors.black.withValues(alpha: .16),
@@ -249,10 +296,10 @@ ThemeData gameConTheme() {
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? base.colorScheme.onPrimary : ink),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : const Color(0x1FFFFFFF)),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : raised),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
-    sliderTheme: SliderThemeData(activeTrackColor: primary, thumbColor: Colors.white, inactiveTrackColor: Color(0x1FFFFFFF), overlayColor: ink.withValues(alpha: .12)),
+    sliderTheme: SliderThemeData(thumbShape: const RoundSliderThumbShape(elevation: 0, pressedElevation: 0), activeTrackColor: primary, thumbColor: Colors.white, inactiveTrackColor: raised, overlayColor: ink.withValues(alpha: .12)),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: _FadeThrough(),

@@ -11,6 +11,7 @@ import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// «Лобі v2» — спільні елементи сторінок сім’ї, клану й гільдії (docs/plans/lobby-v2-redesign.md):
 /// компактна шапка-ідентичність, особиста панель із капсулою в куті, 4 швидкі дії, сегментовані
@@ -143,22 +144,19 @@ class _QuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fgColor = primary ? Colors.white : ink;
+    final fgColor = ink;
     return Semantics(
       button: true,
       label: action.label,
-      child: Material(
-        color: primary ? indigo : raised,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: primary ? BorderSide.none : BorderSide(color: line)),
-        child: InkWell(
+      child: GlassOption(
+ selected: primary, radius: 16,
           onTap: action.onTap,
-          borderRadius: BorderRadius.circular(16),
           child: SizedBox(
             height: 68,
             child: Stack(children: [
               Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  AnimatedLucideIcon(trigger: action.count, child: Icon(action.icon, size: 20, color: primary ? Colors.white : accent)),
+                  AnimatedLucideIcon(trigger: action.count, child: Icon(action.icon, size: 20, color: accent)),
                   const SizedBox(height: 6),
                   Text(action.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: fgColor, weight: FontWeight.w600)),
                 ]),
@@ -169,14 +167,13 @@ class _QuickTile extends StatelessWidget {
                   right: 6,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(color: primary ? Colors.white.withValues(alpha: 0.22) : indigo.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(99)),
-                    child: Text(action.hint ?? '${action.count}', style: body(10.5, color: primary ? Colors.white : accent, weight: FontWeight.w700).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                    decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(99)),
+                    child: Text(action.hint ?? '${action.count}', style: body(10.5, color: accent, weight: FontWeight.w700).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                   ),
                 ),
             ]),
           ),
         ),
-      ),
     );
   }
 }
@@ -294,11 +291,8 @@ class _CommunityVerificationCardState extends State<CommunityVerificationCard> {
             for (final entry in kinds.entries)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Material(
-                  color: kind == entry.key ? indigo.withValues(alpha: 0.14) : raised,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: kind == entry.key ? indigo.withValues(alpha: 0.5) : line)),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                child: GlassOption(
+ selected: kind == entry.key, radius: 16,
                     onTap: () => setSheet(() => kind = entry.key),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
@@ -315,7 +309,6 @@ class _CommunityVerificationCardState extends State<CommunityVerificationCard> {
                       ]),
                     ),
                   ),
-                ),
               ),
             if (kind != 'plus') ...[
               const SizedBox(height: 4),
@@ -454,7 +447,7 @@ class CoverCard extends StatelessWidget {
           width: double.infinity,
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            child: cover != null ? NetImage(cover) : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF1E2126), Color(0xFF111316)]))),
+            child: cover != null ? NetImage(cover) : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF26272A), Color(0xFF26272A)]))),
           ),
         ),
         Padding(

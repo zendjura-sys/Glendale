@@ -34,6 +34,8 @@ import 'recaps.dart';
 import 'game_overlay.dart';
 import 'site_parity.dart';
 import 'sections.dart';
+import 'ui/glass_controls.dart';
+import 'core/theme/glass_theme.dart';
 
 // ───────────────────────── Сповіщення ─────────────────────────
 
@@ -246,11 +248,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _deleteAccount() async {
-    final password = await askText(context, tr('Видалити акаунт назавжди?'), hint: tr('Пароль для підтвердження'), action: tr('Видалити'));
-    if (password == null || password.isEmpty || !mounted) return;
+    final choice = await showDialog<Map<String, dynamic>>(context: context, builder: (_) => _DeleteAccountDialog(api: session.api));
+    if (choice == null || !mounted) return;
     final player = AppScope.read(context).player;
     try {
-      await session.api.delete(Api.site('/settings/profile'), {'password': password});
+      await session.api.delete(Api.site('/settings/profile'), choice);
+      if (mounted) toast(context, tr('Акаунт сховано. Передумаєте — увійдіть протягом 14 днів.'));
       await player.stop();
       await session.clear();
     } catch (e) {
@@ -414,7 +417,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               label: birthday == null ? tr('Не вказано') : '${birthday!.day} ${monthsGenitive[birthday!.month - 1]} ${birthday!.year}',
               icon: LucideIcons.cake,
               onPressed: () async {
-                final picked = await showDatePicker(
+                final picked = await pickGlassDate(
                   context: context,
                   initialDate: birthday ?? DateTime(2000, 1, 1),
                   firstDate: DateTime(1901),
@@ -850,14 +853,7 @@ class ThemePicker extends StatelessWidget {
       ('system', tr('Як на пристрої'), tr('Вдень світла, вночі темна — як у системі')),
     ];
     final reduce = MediaQuery.disableAnimationsOf(context);
-    Widget thumb((String, String, String) item) => AnimatedContainer(
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: selected == item.$1 ? primary : fg.withValues(alpha: 0.1),
-          ),
-          child: ClipRRect(
+    Widget thumb((String, String, String) item) => ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: AspectRatio(
               aspectRatio: 4 / 3,
@@ -874,14 +870,13 @@ class ThemePicker extends StatelessWidget {
                       width: 22,
                       height: 22,
                       decoration: BoxDecoration(shape: BoxShape.circle, color: primary),
-                      child: const Icon(LucideIcons.check, size: 13, color: Colors.white),
+                      child: Icon(LucideIcons.check, size: 13, color: palette.isLight ? Colors.white : const Color(0xFF111111)),
                     ),
                   ),
                 ),
               ]),
             ),
-          ),
-        );
+          );
     Widget option((String, String, String) item, Widget child) => Semantics(
           inMutuallyExclusiveGroup: true,
           checked: selected == item.$1,
@@ -949,26 +944,23 @@ class _ThemeThumb extends CustomPainter {
 
   void _scene(Canvas canvas, Size size, bool light) {
     final rect = Offset.zero & size;
-    if (light) {
-      canvas.drawRect(rect, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD6E8F6), Color(0xFFEEF5FB)]).createShader(rect));
-      canvas.drawRect(rect, Paint()..shader = RadialGradient(center: const Alignment(0.6, -0.8), radius: 0.8, colors: const [Color(0xFFFFFFFF), Color(0x00FFFFFF)]).createShader(rect));
-    } else {
-      canvas.drawRect(rect, Paint()..color = const Color(0xFF050913));
-      canvas.drawRect(rect, Paint()..shader = RadialGradient(center: const Alignment(-0.6, -0.7), radius: 0.8, colors: const [Color(0x992F7BFF), Color(0x002F7BFF)]).createShader(rect));
-    }
-    final card = RRect.fromLTRBR(size.width * 0.12, size.height * 0.16, size.width * 0.88, size.height * 0.70, const Radius.circular(10));
-    if (light) {
-      canvas.drawRRect(card.shift(const Offset(0, 4)), Paint()..color = const Color(0x22102A50)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
-    }
-    canvas.drawRRect(card, Paint()..color = light ? const Color(0xCCFFFFFF) : const Color(0xCC0D152A));
+    // Плями фону видно крізь скло — без рамок, тіней і кольорових кнопок, як у самому застосунку.
+    canvas.drawRect(rect, Paint()..color = light ? const Color(0xFFD5D7DB) : const Color(0xFF1B1C1F));
+    final spot = Paint()..color = light ? const Color(0xFFF7F7F8) : const Color(0xFF4A4C52)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
+    canvas.drawCircle(Offset(size.width * .24, size.height * .26), size.width * .22, spot);
+    canvas.drawCircle(Offset(size.width * .86, size.height * .82), size.width * .18, spot);
+    final glass = light ? FrostedGlassTheme.light : FrostedGlassTheme.dark;
+    canvas.drawRRect(
+      RRect.fromLTRBR(size.width * 0.12, size.height * 0.16, size.width * 0.88, size.height * 0.70, const Radius.circular(12)),
+      Paint()..color = glass.surface,
+    );
     canvas.drawRRect(
       RRect.fromLTRBR(size.width * 0.2, size.height * 0.3, size.width * 0.6, size.height * 0.38, const Radius.circular(99)),
-      Paint()..color = light ? const Color(0xBF0D1B2E) : const Color(0xB3E9F0FF),
+      Paint()..color = glass.textPrimary.withValues(alpha: .75),
     );
-    final button = Rect.fromLTWH(size.width * 0.52, size.height * 0.77, size.width * 0.36, size.height * 0.13);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(button, const Radius.circular(7)),
-      Paint()..shader = LinearGradient(colors: light ? const [Color(0xFF1D6FE0), Color(0xFF22B5E3)] : const [Color(0xFF2A6CFF), Color(0xFF22C4F0)]).createShader(button),
+      RRect.fromLTRBR(size.width * 0.52, size.height * 0.77, size.width * 0.88, size.height * 0.90, const Radius.circular(99)),
+      Paint()..color = glass.active,
     );
   }
 
@@ -1259,5 +1251,64 @@ class SettingsGroupLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.only(top: first ? 0 : 18, bottom: 8, left: 4),
         child: Text(label, style: body(13, color: muted, weight: FontWeight.w600)),
+      );
+}
+
+/// Підтвердження видалення: пароль або код із листа (хто входить через Google) і доля повідомлень.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.api});
+  final Api api;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final field = TextEditingController();
+  bool byCode = false, messages = false, sending = false;
+
+  @override
+  void dispose() {
+    field.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendCode() async {
+    setState(() => sending = true);
+    final ok = await attempt(context, () => widget.api.post(Api.site('/settings/profile/delete-code')), success: tr('Код надіслано на вашу пошту.'));
+    if (mounted) {
+      setState(() {
+        sending = false;
+        if (ok) {
+          byCode = true;
+          field.clear();
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassAlert(
+        title: Text(tr('Видалити акаунт?'), style: display(18)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('Сторінка зникне одразу, а дані видалимо за 14 днів. Щоб передумати, просто увійдіть до цієї дати.'), style: body(14, color: soft)),
+          const SizedBox(height: 12),
+          GcField(controller: field, label: byCode ? tr('Код із листа') : tr('Пароль'), obscure: !byCode, keyboard: byCode ? TextInputType.number : null, onChanged: (_) => setState(() {})),
+          Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: sending ? null : _sendCode, child: Text(byCode ? tr('Надіслати код ще раз') : tr('Немає пароля? Отримати код на пошту')))),
+          CheckboxListTile(
+            value: messages,
+            onChanged: (value) => setState(() => messages = value ?? false),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(tr('Стерти й мої повідомлення в чатах'), style: body(14)),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Скасувати'))),
+          TextButton(
+            onPressed: field.text.trim().isEmpty ? null : () => Navigator.pop(context, {byCode ? 'code' : 'password': field.text.trim(), 'messages': messages}),
+            child: Text(tr('Видалити'), style: const TextStyle(color: dangerSoft)),
+          ),
+        ],
       );
 }

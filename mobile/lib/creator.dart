@@ -8,6 +8,7 @@ import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Дні розкладу: 1 — понеділок … 7 — неділя (як на сайті).
 List<String> streamDays() => [
@@ -298,7 +299,7 @@ class _StreamScheduleScreenState extends State<StreamScheduleScreen> {
 
   Future<void> _pickTime(_SlotDraft slot) async {
     final parts = slot.time.split(':');
-    final picked = await showTimePicker(
+    final picked = await pickGlassTime(
       context: context,
       initialTime: TimeOfDay(
         hour: int.tryParse(parts.first) ?? 20,
@@ -380,12 +381,8 @@ class _StreamScheduleScreenState extends State<StreamScheduleScreen> {
                   children: [
                     Expanded(
                       child: DropdownButtonHideUnderline(
-                        child: DropdownButton<int>(
+                        child: GlassDropdown<int>(
                           value: slot.day,
-                          isExpanded: true,
-                          dropdownColor: popover,
-                          borderRadius: BorderRadius.circular(16),
-                          style: body(14.5),
                           items: [
                             for (var i = 0; i < days.length; i++)
                               DropdownMenuItem(

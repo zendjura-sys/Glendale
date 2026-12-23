@@ -16,6 +16,7 @@ import 'party_hub.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
+import 'ui/glass_controls.dart';
 
 Map<String, String> partyPlatforms() => {'pc': tr('ПК'), 'playstation': 'PlayStation', 'xbox': 'Xbox', 'switch': 'Switch', 'mobile': tr('Мобільні')};
 
@@ -249,9 +250,9 @@ class _PartyFormState extends State<_PartyForm> {
 
   Future<void> _pickTime() async {
     final now = DateTime.now();
-    final date = await showDatePicker(context: context, firstDate: now, lastDate: now.add(const Duration(days: 6)), initialDate: startsAt ?? now);
+    final date = await pickGlassDate(context: context, firstDate: now, lastDate: now.add(const Duration(days: 6)), initialDate: startsAt ?? now);
     if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(startsAt ?? now.add(const Duration(hours: 1))));
+    final time = await pickGlassTime(context: context, initialTime: TimeOfDay.fromDateTime(startsAt ?? now.add(const Duration(hours: 1))));
     if (time == null) return;
     setState(() => startsAt = DateTime(date.year, date.month, date.day, time.hour, time.minute));
   }

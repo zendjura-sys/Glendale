@@ -32,6 +32,7 @@ import 'group_features.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
+import 'ui/glass_controls.dart';
 
 /// Шлях сторінки сім’ї на мосту сайту: `/api/v1/site/f/{slug}/{section}`.
 String familyPath(String slug, [String section = '']) => Api.site('/f/$slug${section.isEmpty || section == 'overview' ? '' : '/$section'}');
@@ -1897,7 +1898,7 @@ class _ReportFormState extends State<_ReportForm> {
             label: '${date.day} ${monthsGenitive[date.month - 1]} ${date.year}',
             icon: LucideIcons.calendar,
             onPressed: () async {
-              final picked = await showDatePicker(context: context, initialDate: date, firstDate: minDate, lastDate: today);
+              final picked = await pickGlassDate(context: context, initialDate: date, firstDate: minDate, lastDate: today);
               if (picked != null) setState(() => date = picked);
             },
           ),
@@ -2016,19 +2017,15 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? primary.withValues(alpha: 0.14) : fg.withValues(alpha: 0.04),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: selected ? primary.withValues(alpha: 0.6) : line)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+    return GlassOption(
+ selected: selected, radius: 14,
         onTap: onTap,
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, size: 18, color: selected ? accent : muted),
           const SizedBox(width: 8),
           Text(label, style: body(13.5, color: selected ? ink : soft, weight: FontWeight.w600)),
         ]),
-      ),
-    );
+      );
   }
 }
 

@@ -39,8 +39,8 @@ class _IdeasScreenState extends State<IdeasScreen> {
 
   static Map<String, (String, Color)> get _status => {
     'new': (tr('Нова'), muted),
-    'planned': (tr('У планах'), AppColors.accentCyan),
-    'in_progress': (tr('У роботі'), AppColors.accentPrimary),
+    'planned': (tr('У планах'), ink),
+    'in_progress': (tr('У роботі'), ink),
     'done': (tr('Готово'), green),
     'declined': (tr('Відхилено'), dangerSoft),
   };
@@ -149,7 +149,7 @@ class _VoteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final on = voted ? (palette.isLight ? AppColors.accentPrimary : AppColors.accentCyan) : muted;
+    final on = voted ? (ink) : muted;
     return ArcticPressable(
       onTap: onTap,
       scale: 0.97,

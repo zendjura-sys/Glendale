@@ -10,6 +10,7 @@ import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'media_pick.dart';
+import 'ui/glass_controls.dart';
 
 /// Спільнота сервера: петиції власнику, баг-репорти, історія сервера й оцінка адміністрації.
 class ServerCommunityPanel extends StatefulWidget {
@@ -165,7 +166,7 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
             label: '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}',
             icon: LucideIcons.calendar,
             onPressed: () async {
-              final d = await showDatePicker(context: context, initialDate: date, firstDate: DateTime(2010), lastDate: DateTime.now());
+              final d = await pickGlassDate(context: context, initialDate: date, firstDate: DateTime(2010), lastDate: DateTime.now());
               if (d != null) set(() => date = d);
             },
           ),

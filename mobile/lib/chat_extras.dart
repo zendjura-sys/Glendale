@@ -15,6 +15,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'media_pick.dart';
+import 'ui/glass_controls.dart';
 
 /// Чат: гілки в групах, кілька закріплених, особиста нотатка до бесіди, фото «на один перегляд»,
 /// фон чату, боти бесіди й тайм-аут — як на сайті.
@@ -1220,9 +1221,9 @@ class _ChatBotsBodyState extends State<_ChatBotsBody> {
 
   Future<void> _pickAt() async {
     final now = DateTime.now();
-    final date = await showDatePicker(context: context, initialDate: postAt ?? now, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 365)));
+    final date = await pickGlassDate(context: context, initialDate: postAt ?? now, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 365)));
     if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(postAt ?? now));
+    final time = await pickGlassTime(context: context, initialTime: TimeOfDay.fromDateTime(postAt ?? now));
     if (time == null || !mounted) return;
     setState(() => postAt = DateTime(date.year, date.month, date.day, time.hour, time.minute));
   }
@@ -1230,7 +1231,7 @@ class _ChatBotsBodyState extends State<_ChatBotsBody> {
   Future<void> _pickTime() async {
     final parts = postTime.split(':');
     final initial = TimeOfDay(hour: int.tryParse(parts.first) ?? 20, minute: parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0);
-    final picked = await showTimePicker(context: context, initialTime: initial);
+    final picked = await pickGlassTime(context: context, initialTime: initial);
     if (picked != null && mounted) setState(() => postTime = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
   }
 

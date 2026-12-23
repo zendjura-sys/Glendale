@@ -276,7 +276,7 @@ class _SearchFieldState extends State<_SearchField> {
       child: Row(
         children: [
           TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: active ? (light ? AppColors.accentPrimary : AppColors.accentCyan) : muted),
+            tween: ColorTween(end: active ? (ink) : muted),
             duration: still ? Duration.zero : const Duration(milliseconds: 220),
             builder: (_, color, _) => Icon(LucideIcons.search, color: color, size: 17),
           ),
@@ -286,28 +286,6 @@ class _SearchFieldState extends State<_SearchField> {
         ],
       ),
       ),
-    );
-  }
-}
-
-/// Аватар у шапці з тонким крижаним кільцем 1.5px.
-class IceRingAvatar extends StatelessWidget {
-  const IceRingAvatar({required this.child, super.key});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(1.5),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.accentCyan.withValues(alpha: 0.9), AppColors.accentPrimary.withValues(alpha: 0.5)],
-        ),
-      ),
-      child: child,
     );
   }
 }
@@ -395,7 +373,7 @@ class _UserMenu extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          IceRingAvatar(child: Avatar(url: text(me['avatar_url']), name: text(me['name']) ?? tr('Я'), size: wide ? 34 : 40)),
+          Avatar(url: text(me['avatar_url']), name: text(me['name']) ?? tr('Я'), size: wide ? 34 : 40),
           if (wide) ...[
             SizedBox(width: 8),
             Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

@@ -10,6 +10,7 @@ import 'site_parity.dart' show askParentPin;
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 // «Сповіщення, тихі години й стрічка» — ті самі налаштування, що на сайті (settings/appearance і
 // перемикачі settings/*): які сповіщення надсилати, тихі години, звук, близькі друзі, заглушені
@@ -119,7 +120,7 @@ class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
 
   Future<void> _pickTime(bool from) async {
     final parts = (from ? quietFrom : quietTo).split(':');
-    final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
+    final picked = await pickGlassTime(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
     if (picked == null) return;
     final value = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
     setState(() => from ? quietFrom = value : quietTo = value);

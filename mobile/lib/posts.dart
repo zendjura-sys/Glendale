@@ -31,6 +31,7 @@ import 'language_picker.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
 import 'speak.dart';
+import 'ui/glass_controls.dart';
 
 part 'post_media.dart';
 part 'post_comments.dart';
@@ -404,7 +405,7 @@ class _PostCardState extends State<PostCard> {
                           if (post['series'] is Map)
                             GestureDetector(
                               onTap: () => context.push('/series/${mapOf(post['series'])['id']}'),
-                              child: Pill(label: tr('{title} · частина {position} з {count}', {'title': text(mapOf(post['series'])['title']) ?? '', 'position': '${mapOf(post['series'])['position']}', 'count': '${mapOf(post['series'])['count']}'}), icon: LucideIcons.listOrdered, color: AppColors.accentCyan),
+                              child: Pill(label: tr('{title} · частина {position} з {count}', {'title': text(mapOf(post['series'])['title']) ?? '', 'position': '${mapOf(post['series'])['position']}', 'count': '${mapOf(post['series'])['count']}'}), icon: LucideIcons.listOrdered, color: ink),
                             ),
                         ],
                       ),
@@ -990,11 +991,11 @@ class SeriesScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(LucideIcons.listOrdered, size: 16, color: AppColors.accentCyan),
+                      Icon(LucideIcons.listOrdered, size: 16, color: ink),
                       const SizedBox(width: 6),
                       Text(
                         tr('Серія записів · {count}', {'count': '${posts.length}'}),
-                        style: body(12.5, color: AppColors.accentCyan, weight: FontWeight.w600),
+                        style: body(12.5, color: ink, weight: FontWeight.w600),
                       ),
                     ],
                   ),

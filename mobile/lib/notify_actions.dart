@@ -20,6 +20,7 @@ import 'media_pick.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Канали звуків за категоріями: звук кожного людина може змінити й у системних налаштуваннях Android.
 final notifyChannels = {
@@ -253,10 +254,9 @@ class _CategorySoundsCardState extends State<CategorySoundsCard> {
             Icon(icon, size: 16, color: muted),
             const SizedBox(width: 8),
             Expanded(child: Text(label, style: body(13.5))),
-            DropdownButton<String>(
-              value: labels.containsKey(text(current[key])) ? text(current[key]) : 'default',
-              underline: const SizedBox.shrink(),
-              items: [for (final e in labels.entries) DropdownMenuItem(value: e.key, child: Text(e.value, style: body(13)))],
+            GlassDropdown<String>(
+              value: labels.containsKey(text(current[key])) ? text(current[key]) : 'default', expand: false,
+            items: [for (final e in labels.entries) DropdownMenuItem(value: e.key, child: Text(e.value, style: body(13)))],
               onChanged: busy
                   ? null
                   : (v) async {

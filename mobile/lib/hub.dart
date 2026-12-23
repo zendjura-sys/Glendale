@@ -152,6 +152,7 @@ class _Direct extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
+ elevation: 0,
       onRefresh: onRefresh,
       child: ListView(padding: EdgeInsets.fromLTRB(12, siteHeaderInset(context), 12, ShellChrome.bottomOf(context) + 16), children: [
         _Heading(tr('Особисті повідомлення')),
@@ -185,6 +186,7 @@ class _Space extends StatelessWidget {
         final tree = mapOf(data['space']);
         final href = text(tree['href']);
         return RefreshIndicator(
+ elevation: 0,
           onRefresh: reload,
           child: ListView(padding: EdgeInsets.fromLTRB(12, siteHeaderInset(context), 12, ShellChrome.bottomOf(context) + 16), children: [
             GestureDetector(

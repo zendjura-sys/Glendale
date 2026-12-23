@@ -240,7 +240,7 @@ class _Button extends StatelessWidget {
     final ink = light ? const Color(0xFF050913) : Colors.white;
     return Material(
       color: light ? Colors.white : Colors.white.withValues(alpha: 0.12),
-      shape: StadiumBorder(side: light ? BorderSide.none : BorderSide(color: Colors.white.withValues(alpha: 0.2))),
+      shape: StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: busy ? null : onTap,

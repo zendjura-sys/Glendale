@@ -50,7 +50,7 @@ class _AiWriterButtonState extends State<AiWriterButton> {
           for (final (key, label, icon) in _modes)
             ListTile(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.control)),
-              leading: Icon(icon, color: AppColors.accentCyan, size: 20),
+              leading: Icon(icon, color: ink, size: 20),
               title: Text(label, style: body(15, weight: FontWeight.w500)),
               onTap: () => Navigator.pop(sheet, key),
             ),
@@ -78,7 +78,7 @@ class _AiWriterButtonState extends State<AiWriterButton> {
       tooltip: tr('ШІ-редактор'),
       onPressed: busy ? null : _open,
       icon: busy
-          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accentCyan))
+          ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: ink))
           : const _IceIcon(LucideIcons.sparkles),
     );
   }
@@ -144,6 +144,6 @@ class _IceIcon extends StatelessWidget {
   Widget build(BuildContext context) => Icon(
     icon,
     size: size,
-    color: AppColors.accentCyan,
+    color: ink,
   );
 }

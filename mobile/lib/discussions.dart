@@ -333,6 +333,7 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
           : Column(children: [
               Expanded(
                 child: RefreshIndicator(
+ elevation: 0,
                   onRefresh: load,
                   child: ListView(padding: const EdgeInsets.all(14), children: [
                     Text(text(t['title']) ?? '', style: display(20)),

@@ -8,6 +8,7 @@ import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/glass_controls.dart';
 
 /// Хто бачить кліп: ключ сервера → підпис.
 String clipVisibilityLabel(String key) => switch (key) {
@@ -216,10 +217,8 @@ class _ClipVisibilityPickerState extends State<ClipVisibilityPicker> {
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
         child: Row(children: [
           Expanded(child: Text(tr('Хто бачить'), style: body(13, color: muted))),
-          DropdownButton<String>(
-            value: text(widget.moment['visibility']) ?? 'all',
-            underline: const SizedBox.shrink(),
-            style: body(13.5),
+          GlassDropdown<String>(
+            value: text(widget.moment['visibility']) ?? 'all', expand: false,
             items: [for (final key in const ['all', 'friends', 'me']) DropdownMenuItem(value: key, child: Text(clipVisibilityLabel(key)))],
             onChanged: _set,
           ),
