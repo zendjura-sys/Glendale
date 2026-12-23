@@ -122,11 +122,12 @@ class PcController extends Controller
             'kinds.*' => ['string', Rule::in(ChatOverlay::KINDS)],
             'after' => ['nullable', 'integer', 'min:0'],
             'during_focus' => ['nullable', 'boolean'],
+            'during_stream' => ['nullable', 'boolean'],
         ]);
         /** @var list<string> $kinds */
         $kinds = array_values(array_unique($data['kinds']));
 
-        return response()->json($overlay->poll($this->user($request), $kinds, isset($data['after']) ? (int) $data['after'] : null, $request->boolean('during_focus')));
+        return response()->json($overlay->poll($this->user($request), $kinds, isset($data['after']) ? (int) $data['after'] : null, $request->boolean('during_focus'), $request->boolean('during_stream')));
     }
 
     private function user(Request $request): User

@@ -32,16 +32,21 @@ class ChatOverlay
     /**
      * Нове після `$after`. Без `$after` — лише точка відліку, щоб на початку гри не висипати старе.
      *
+     * `$duringFocus` і `$duringStream` — людина сама дозволила показ під час «Не турбувати» в грі та в режимі
+     * стримера. У режимі стримера навіть тоді не віддаємо ні імен, ні тексту: екран бачать глядачі.
+     *
      * @param  list<string>  $kinds
      * @return array{cursor: int, quiet: 'dnd'|'focus'|'streamer'|null, messages: list<array<string, mixed>>}
      */
-    public function poll(User $user, array $kinds, ?int $after, bool $duringFocus): array
+    public function poll(User $user, array $kinds, ?int $after, bool $duringFocus, bool $duringStream = false): array
     {
         $chats = $this->conversations($user, $kinds);
-        $latest = $chats === [] ? 0 : (int) Message::query()->whereIn('conversation_id', array_keys($chats))->max('id');
-        $quiet = $this->quiet($user, $duringFocus);
+        // Точка відліку спільна для всіх чатів: щойно ввімкнений чи розглушений чат не висипає старе.
+        $latest = (int) Message::query()->withTrashed()->max('id');
+        $streaming = StreamerMode::active($user);
+        $quiet = $this->quiet($user, $duringFocus, $streaming && ! $duringStream);
         $cursor = max($latest, (int) $after);
-        if ($after === null || $quiet !== null || $latest <= $after) {
+        if ($after === null || $quiet !== null || $chats === [] || $latest <= $after) {
             return ['cursor' => $cursor, 'quiet' => $quiet, 'messages' => []];
         }
 
@@ -61,18 +66,17 @@ class ChatOverlay
         return [
             'cursor' => $cursor,
             'quiet' => null,
-            'messages' => array_values($messages->map(function (Message $m) use ($chats) {
+            'messages' => array_values($messages->map(function (Message $m) use ($chats, $streaming) {
                 $chat = $chats[$m->conversation_id];
-                $hidden = $this->hidden($m);
+                $hidden = $streaming ? 'streamer' : $this->hidden($m);
 
                 return [
                     'id' => $m->id,
                     'conversation_id' => $m->conversation_id,
                     'kind' => $chat['kind'],
-                    'title' => $chat['title'],
+                    'title' => $streaming ? null : $chat['title'],
                     // У сім’ї людину знають за ігровим ніком, як і в самому чаті.
-                    'author' => (string) ($this->presenter->author($m->conversation_id, $m->user)['name'] ?? 'Гравець'),
-                    'avatar_url' => $m->user?->avatar_url,
+                    'author' => $streaming ? null : (string) ($this->presenter->author($m->conversation_id, $m->user)['name'] ?? 'Гравець'),
                     'text' => $hidden === null ? Str::limit($this->presenter->preview($m), 160) : null,
                     'hidden' => $hidden,
                     'created_at' => $m->created_at->toIso8601String(),
@@ -82,10 +86,10 @@ class ChatOverlay
     }
 
     /** Чому мовчимо: ручне «Не турбувати», автоматичне на час гри чи режим стримера. */
-    private function quiet(User $user, bool $duringFocus): ?string
+    private function quiet(User $user, bool $duringFocus, bool $streaming): ?string
     {
         return match (true) {
-            StreamerMode::active($user) => 'streamer',
+            $streaming => 'streamer',
             $user->pref('presence') === 'dnd' => 'dnd',
             ! $duringFocus && $this->focus->active($user) => 'focus',
             default => null,

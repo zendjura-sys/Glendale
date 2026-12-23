@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Crop, Droplets, Type, Undo2 } from 'lucide-react';
+import { ArrowUpRight, Check, Crop, Droplets, PaintBucket, Type, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/kit';
 import {
@@ -8,7 +8,7 @@ import {
     renderMarks,
 } from '@/lib/screenshot-marks';
 
-type Tool = 'crop' | 'arrow' | 'text' | 'blur';
+type Tool = 'crop' | 'arrow' | 'text' | 'blur' | 'fill';
 
 const COLORS = [
     '#ff4d4f',
@@ -125,6 +125,15 @@ export function ScreenshotEditor({
                 w: p.x - s.x,
                 h: p.y - s.y,
             });
+        else if (tool === 'fill')
+            setDraft({
+                type: 'fill',
+                color,
+                x: s.x,
+                y: s.y,
+                w: p.x - s.x,
+                h: p.y - s.y,
+            });
         else setDraft({ x: s.x, y: s.y, w: p.x - s.x, h: p.y - s.y });
     };
     const up = () => {
@@ -198,6 +207,7 @@ export function ScreenshotEditor({
 
     const tools: { key: Tool; label: string; icon: typeof Crop }[] = [
         { key: 'blur', label: 'Розмити', icon: Droplets },
+        { key: 'fill', label: 'Замалювати', icon: PaintBucket },
         { key: 'arrow', label: 'Стрілка', icon: ArrowUpRight },
         { key: 'text', label: 'Текст', icon: Type },
         { key: 'crop', label: 'Обрізати', icon: Crop },
@@ -206,7 +216,7 @@ export function ScreenshotEditor({
     return (
         <Modal title="Редактор скріншота" onClose={onClose} wide>
             <div className="space-y-3">
-                <p className="text-sm text-white/55">Розмийте ніки й особисте, додайте стрілки чи підпис, обріжте зайве.</p>
+                <p className="text-sm text-white/55">Розмийте чи замалюйте ніки й особисте, додайте стрілки чи підпис, обріжте зайве.</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                     {tools.map((t) => (
                         <button

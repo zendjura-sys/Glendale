@@ -1,4 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { ChatOverlayLine, ChatOverlaySettings } from '../main/pure';
+
+export type { ChatKind, ChatOverlayLine, ChatOverlaySettings } from '../main/pure';
 
 export type ModuleId = string;
 export type LayoutState = { mode: 'unified' | 'widgets'; gameOverlay: boolean; widgets: Record<ModuleId, { open: boolean; pinned: boolean }> };
@@ -20,7 +23,10 @@ export type Settings = {
     replay: 'off' | 'game' | 'always';
     lite: boolean;
     profiles: Record<string, Partial<GameProfile>>;
+    chat: ChatOverlaySettings;
 };
+export type ChatOverlayPush = { lines: ChatOverlayLine[]; settings: ChatOverlaySettings; streaming: boolean };
+export type DraftShot = { id: number; game: string | null; at: number; data: Uint8Array };
 export type LibraryItem = { launcher: 'steam' | 'epic' | 'battlenet' | 'riot'; key: string; title: string; last_played_at?: string | null };
 export type Metrics = { fps: number | null; low: number | null; ping: number | null; cpu: number; gpu: number | null; gpuTemp: number | null; ram: number; at: number };
 export type ChatPlatform = 'twitch' | 'youtube' | 'kick' | 'facebook' | 'custom';
@@ -86,6 +92,20 @@ const api = {
     /** Скріни з гри цього запуску (Ctrl+Shift+S), найновіші першими. */
     shots: {
         recent: () => ipcRenderer.invoke('shots:recent') as Promise<{ name: string; game: string | null; at: number; data: Uint8Array }[]>,
+    },
+    /** Чати поверх гри: вікно /chat показує рядки, вікно /reply відповідає. */
+    chatOverlay: {
+        onLines: (cb: (push: ChatOverlayPush) => void) => on('chat-overlay:lines', cb),
+        preview: () => ipcRenderer.invoke('chat-overlay:preview'),
+        targets: () => ipcRenderer.invoke('chat-overlay:targets') as Promise<ChatOverlayLine[]>,
+        closeReply: () => ipcRenderer.invoke('chat-overlay:close-reply'),
+    },
+    /** Кадри для чернетки звіту сім’ї (Ctrl+Shift+D), лише в пам’яті програми. */
+    draft: {
+        shots: () => ipcRenderer.invoke('draft:shots') as Promise<DraftShot[]>,
+        capture: () => ipcRenderer.invoke('draft:capture') as Promise<boolean>,
+        remove: (ids: number[]) => ipcRenderer.invoke('draft:remove', ids),
+        onChange: (cb: (count: number) => void) => on('draft:changed', cb),
     },
     replay: {
         save: () => ipcRenderer.invoke('replay:save'),

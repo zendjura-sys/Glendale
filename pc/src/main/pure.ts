@@ -296,3 +296,93 @@ export function gpuFromRenderer(renderer: unknown): string | null {
     const clean = inner.replace(/\s+(vs|ps)_\d_\d.*$/i, '').trim();
     return /Microsoft Basic Render|SwiftShader|llvmpipe/i.test(clean) ? null : clean.slice(0, 80);
 }
+
+// ───────────── Чати поверх гри ─────────────
+
+export type ChatKind = 'family' | 'clan' | 'direct';
+export type Corner = 'tl' | 'tr' | 'bl' | 'br';
+/** Налаштування «Чати поверх гри» (живуть лише на цьому ПК: місце й прозорість залежать від екрана). */
+export type ChatOverlaySettings = {
+    on: boolean;
+    kinds: ChatKind[];
+    corner: Corner;
+    opacity: number;
+    /** Не показувати текст, лише від кого. */
+    hideText: boolean;
+    /** Мовчати, поки в грі діє автоматичне «Не турбувати». Увімкнене вручну мовчить завжди. */
+    quietFocus: boolean;
+    /** Мовчати в режимі стримера; інакше лише «Нове повідомлення» без імені й тексту. */
+    quietStreamer: boolean;
+    seconds: number;
+};
+/** Рядок, який віддає сервер: author = null у режимі стримера, text = null, коли текст показувати не можна. */
+export type ChatOverlayLine = {
+    id: number;
+    conversation_id: number;
+    kind: ChatKind;
+    title: string | null;
+    author: string | null;
+    text: string | null;
+    hidden: 'disappearing' | 'view_once' | 'suspicious' | 'streamer' | null;
+    created_at: string;
+};
+
+const CHAT_KINDS: ChatKind[] = ['family', 'clan', 'direct'];
+export const DEFAULT_CHAT: ChatOverlaySettings = { on: false, kinds: CHAT_KINDS, corner: 'tl', opacity: 0.9, hideText: false, quietFocus: false, quietStreamer: true, seconds: 8 };
+
+const clamp = (v: unknown, min: number, max: number, or: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : or);
+
+/** Налаштування зі сховища або з вікна: лише відомі поля й допустимі значення. */
+export function chatSettings(raw: unknown): ChatOverlaySettings {
+    const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof ChatOverlaySettings, unknown>>;
+    const bool = (key: 'on' | 'hideText' | 'quietFocus' | 'quietStreamer'): boolean => (typeof r[key] === 'boolean' ? (r[key] as boolean) : DEFAULT_CHAT[key]);
+    return {
+        on: bool('on'),
+        kinds: Array.isArray(r.kinds) ? CHAT_KINDS.filter((k) => (r.kinds as unknown[]).includes(k)) : DEFAULT_CHAT.kinds,
+        corner: ['tl', 'tr', 'bl', 'br'].includes(r.corner as string) ? (r.corner as Corner) : DEFAULT_CHAT.corner,
+        opacity: clamp(r.opacity, 0.3, 1, DEFAULT_CHAT.opacity),
+        hideText: bool('hideText'),
+        quietFocus: bool('quietFocus'),
+        quietStreamer: bool('quietStreamer'),
+        seconds: Math.round(clamp(r.seconds, 3, 30, DEFAULT_CHAT.seconds)),
+    };
+}
+
+/** Запит нових повідомлень; без курсора сервер віддає лише точку відліку (старе в грі не висипаємо). */
+export function chatPollPath(s: ChatOverlaySettings, cursor: number | null): string {
+    const q = new URLSearchParams();
+    for (const k of s.kinds) q.append('kinds[]', k);
+    if (cursor !== null) q.set('after', String(cursor));
+    if (!s.quietFocus) q.set('during_focus', '1');
+    if (!s.quietStreamer) q.set('during_stream', '1');
+    return `/api/v1/site/pc/chat-overlay?${q}`;
+}
+
+/** Що намалювати: режим стримера ховає ім’я й текст, «лише від кого» та зникаючі повідомлення ховають текст. */
+export function chatLine(line: ChatOverlayLine, s: ChatOverlaySettings, streaming: boolean): { from: string; where: string | null; text: string } {
+    if (streaming || line.author === null) return { from: 'GameCon', where: null, text: 'Нове повідомлення' };
+    const note = { disappearing: 'Зникаюче повідомлення', view_once: 'Фото на один перегляд', suspicious: 'Підозріле повідомлення', streamer: 'Нове повідомлення' };
+    return { from: line.author, where: line.title, text: line.hidden ? note[line.hidden] : s.hideText || line.text === null ? 'Нове повідомлення' : line.text };
+}
+
+/** Вікно повідомлень у куті; якщо там уже показники гри, стає під ними (чи над ними). */
+export function chatBounds(area: { x: number; y: number; width: number; height: number }, corner: Corner, hud: Corner | null): { x: number; y: number; width: number; height: number } {
+    const width = Math.min(360, area.width - 24);
+    const height = Math.min(320, area.height - 24);
+    const shift = hud === corner ? 124 : 0;
+    return {
+        x: corner.endsWith('l') ? area.x + 12 : area.x + area.width - width - 12,
+        y: corner.startsWith('t') ? area.y + 12 + shift : area.y + area.height - height - 12 - shift,
+        width,
+        height,
+    };
+}
+
+/** Чати для швидкої відповіді: останній, що писав, перший; кожен чат один раз. */
+export function replyTargets(history: ChatOverlayLine[]): ChatOverlayLine[] {
+    const seen = new Set<number>();
+    return [...history]
+        .sort((a, b) => b.id - a.id)
+        .filter((l) => !seen.has(l.conversation_id) && seen.add(l.conversation_id))
+        .slice(0, 5);
+}

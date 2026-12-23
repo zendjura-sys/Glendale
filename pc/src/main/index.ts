@@ -10,7 +10,8 @@ import { cpus, totalmem } from 'node:os';
 import { launchGame, scanGames } from './launchers';
 import { MetricsSampler } from './metrics';
 import { pingServer } from './ping';
-import { deepLink, dotPixels, FpsSession, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor } from './pure';
+import { ChatOverlay } from './chat-overlay';
+import { chatSettings, type ChatOverlaySettings, deepLink, dotPixels, FpsSession, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor } from './pure';
 import { joinSegments, type RawSegment, ReplayBuffer } from './replay';
 import { API_ROOT } from './session';
 import { Session } from './session';
@@ -53,6 +54,10 @@ let windows: WindowManager;
 let tray: Tray | null = null;
 /** Гра на передньому плані (з ядра) — підпис до скриншота. */
 let currentGame: string | null = null;
+/** Кадри для чернетки звіту сім’ї: лежать лише в пам’яті, доки людина сама не збереже чернетку. */
+const DRAFT_SHOTS_MAX = 10;
+let draftShots: { id: number; game: string | null; at: number; data: Buffer }[] = [];
+let chatOverlay: ChatOverlay;
 /** Останні скріни з гри цього запуску (до 6) — щоб одним кліком додати їх до звіту чи допису. */
 const recentShots: { name: string; game: string | null; at: number; data: Buffer }[] = [];
 let updateReady = false;
@@ -71,9 +76,14 @@ type Settings = {
     lite: boolean;
     /** Профілі оверлею для ігор (ключ — назва гри, «*» — для всіх). */
     profiles: Record<string, Partial<GameProfile>>;
+    /** Чати поверх гри: які, де й коли мовчати. */
+    chat: ChatOverlaySettings;
 };
-const defaults: Settings = { overlay: 'auto', launchAtLogin: false, modules: ['feed', 'messenger', 'friends', 'activity'], replay: 'off', lite: false, profiles: {} };
-const settings = (): Settings => ({ ...defaults, ...((store.get('settings') as Partial<Settings> | null) ?? {}) });
+const defaults: Settings = { overlay: 'auto', launchAtLogin: false, modules: ['feed', 'messenger', 'friends', 'activity'], replay: 'off', lite: false, profiles: {}, chat: chatSettings(null) };
+const settings = (): Settings => {
+    const saved = (store.get('settings') as Partial<Settings> | null) ?? {};
+    return { ...defaults, ...saved, chat: chatSettings(saved.chat) };
+};
 
 function registerIpc(): void {
     // Вікно.
@@ -107,6 +117,9 @@ function registerIpc(): void {
     ipcMain.handle('session:logout', async () => {
         await session.request('POST', '/api/v1/logout');
         session.clear();
+        // Кадри й повідомлення попередньої людини не дістаються наступній.
+        draftShots = [];
+        chatOverlay.apply(false);
         windows.broadcast('session', false);
     });
     ipcMain.handle('api', (_e, method: string, path: string, body?: unknown) => {
@@ -167,6 +180,17 @@ function registerIpc(): void {
     ipcMain.handle('replay:save', () => saveReplay());
     ipcMain.handle('studio:replay', (_e, segments: RawSegment[], seconds: number, title: string) => saveStudioReplay(segments, seconds, title));
     ipcMain.handle('shots:recent', () => recentShots.map((x) => ({ name: x.name, game: x.game, at: x.at, data: x.data })));
+    // Чернетка звіту: кадри з гри (Ctrl+Shift+D), нікуди не надсилаються самі.
+    ipcMain.handle('draft:shots', () => draftShots);
+    ipcMain.handle('draft:capture', () => captureDraftShot(true));
+    ipcMain.handle('draft:remove', (_e, ids: unknown) => {
+        const gone = new Set(Array.isArray(ids) ? ids : []);
+        draftShots = draftShots.filter((s) => !gone.has(s.id));
+    });
+    // Чати поверх гри: зразок, список чатів для відповіді, закрити вікно відповіді.
+    ipcMain.handle('chat-overlay:preview', () => chatOverlay.preview());
+    ipcMain.handle('chat-overlay:targets', () => chatOverlay.targets());
+    ipcMain.handle('chat-overlay:close-reply', () => windows.replying && windows.toggleReply());
     ipcMain.handle('game:state', () => ({ game: currentGame, focus: focusActive, hud: !!windows.hud, replay: !!windows.replay }));
 
     // Оновлення: стан для шапки й «Перезапустити».
@@ -177,7 +201,7 @@ function registerIpc(): void {
     // Налаштування програми.
     ipcMain.handle('settings:get', () => settings());
     ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => {
-        const next = { ...settings(), ...patch, modules: (patch.modules ?? settings().modules).filter(isModule) };
+        const next = { ...settings(), ...patch, modules: (patch.modules ?? settings().modules).filter(isModule), chat: chatSettings({ ...settings().chat, ...(patch.chat ?? {}) }) };
         store.set('settings', next);
         app.setLoginItemSettings({ openAtLogin: next.launchAtLogin, args: ['--hidden'] });
         if (next.overlay === 'always') windows.setGameOverlay(true);
@@ -210,7 +234,8 @@ function watchGames(): void {
     let current: string | null = null;
     let ticks = 0;
     setInterval(() => {
-        const game = core.foregroundGame(process.pid);
+        // Поки людина пише швидку відповідь, на передньому плані наше вікно, але гра триває.
+        const game = windows.replying ? currentGame : core.foregroundGame(process.pid);
         const mode = settings().overlay;
         windows.setGameOverlay(mode === 'always' || (mode === 'auto' && game !== null));
         ticks++;
@@ -229,21 +254,56 @@ function watchGames(): void {
     }, 3000);
 }
 
-/**
- * Скриншот із гри (Ctrl+Shift+S, діє й у грі): знімок екрана, на якому курсор, у повній роздільності →
- * альбом «Скріни з гри» з назвою гри. Сповіщення: клік відкриває альбом, звідти — у чат чи допис.
- */
-async function captureGameShot(): Promise<void> {
-    if (!session.signedIn) return;
+/** Знімок екрана, на якому курсор, у повній роздільності (звичайний знімок Windows, без доступу до гри). */
+async function captureScreen(): Promise<Buffer | null> {
     const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     const size = { width: Math.round(display.size.width * display.scaleFactor), height: Math.round(display.size.height * display.scaleFactor) };
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size }).catch(() => []);
     const source = sources.find((s) => s.display_id === String(display.id)) ?? sources[0];
     if (!source || source.thumbnail.isEmpty()) {
         new Notification({ title: 'GameCon', body: 'Не вдалося зробити знімок екрана.' }).show();
-        return;
+        return null;
     }
-    const jpeg = source.thumbnail.toJPEG(92);
+    return source.thumbnail.toJPEG(92);
+}
+
+/**
+ * Кадр у чернетку звіту сім’ї (Ctrl+Shift+D). З гри не викидаємо: кадр чекає в програмі, а перегляд,
+ * замальовування й збереження — коли людині зручно. На сервер нічого не йде без її кнопки.
+ */
+async function captureDraftShot(fromWindow = false): Promise<boolean> {
+    if (!session.signedIn) return false;
+    if (draftShots.length >= DRAFT_SHOTS_MAX) {
+        new Notification({ title: 'Кадрів уже 10', body: 'Збережіть чернетку звіту або приберіть зайві.', silent: true }).show();
+        return false;
+    }
+    // Кнопка в програмі: ховаємо своє вікно, щоб на кадрі була гра.
+    const main = fromWindow && windows.main?.isVisible() ? windows.main : null;
+    if (main) {
+        main.hide();
+        await new Promise((r) => setTimeout(r, 350));
+    }
+    const data = await captureScreen();
+    main?.show();
+    if (!data) return false;
+    draftShots = [...draftShots, { id: Date.now(), game: currentGame, at: Date.now(), data }];
+    windows.broadcast('draft:changed', draftShots.length);
+    if (!fromWindow) {
+        const note = new Notification({ title: 'Кадр для звіту зроблено', body: `Кадрів: ${draftShots.length}. Натисніть, щоб переглянути й зберегти чернетку.`, icon: nativeImage.createFromBuffer(data).resize({ width: 256 }), silent: true });
+        note.on('click', () => openPage('/pc/report'));
+        note.show();
+    }
+    return true;
+}
+
+/**
+ * Скриншот із гри (Ctrl+Shift+S, діє й у грі): знімок екрана, на якому курсор, у повній роздільності →
+ * альбом «Скріни з гри» з назвою гри. Сповіщення: клік відкриває альбом, звідти — у чат чи допис.
+ */
+async function captureGameShot(): Promise<void> {
+    if (!session.signedIn) return;
+    const jpeg = await captureScreen();
+    if (!jpeg) return;
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
     recentShots.unshift({ name: `gamecon-${stamp}.jpg`, game: currentGame, at: Date.now(), data: jpeg });
     recentShots.splice(6);
@@ -483,11 +543,13 @@ function applyGameState(game: string | null, settingsChanged = false): void {
         if (hud) windows.openHud(profile.corner, profile.opacity);
         else windows.closeHud();
         windows.hud?.webContents.send('hud:profile', profile);
+        chatOverlay.apply(true);
         if (!sampler.running) sampler.start();
         if (s.replay !== 'off' || profile.replay) windows.openReplay();
         return;
     }
     windows.closeHud();
+    chatOverlay.apply(false);
     sampler.stop();
     if (s.replay !== 'always') windows.closeReplay();
     if (settingsChanged) return;
@@ -620,6 +682,8 @@ function createTray(): void {
             { label: 'Відкрити GameCon', click: () => windows.setMode('unified') },
             { label: 'Режим віджетів', type: 'checkbox', checked: windows.mode === 'widgets', click: (i) => windows.setMode(i.checked ? 'widgets' : 'unified') },
             { label: 'Скриншот гри (Ctrl+Shift+S)', click: () => void captureGameShot() },
+            { label: 'Кадр у чернетку звіту (Ctrl+Shift+D)', click: () => void captureDraftShot() },
+            { label: 'Чернетка звіту', click: () => openPage('/pc/report') },
             { label: 'Повтор 30 секунд (Ctrl+Shift+R)', click: () => void saveReplay() },
             { label: 'Показники в грі (Ctrl+Shift+F)', click: () => toggleHud() },
             { label: 'Мої ігри', click: () => openPage('/pc') },
@@ -643,6 +707,8 @@ function registerHotkeys(): void {
     globalShortcut.register('CommandOrControl+Shift+M', () => windows.call?.webContents.send('call:toggle-mute'));
     globalShortcut.register('CommandOrControl+Shift+T', () => windows.call?.webContents.send('call:ptt'));
     globalShortcut.register('CommandOrControl+Shift+S', () => void captureGameShot());
+    globalShortcut.register('CommandOrControl+Shift+D', () => void captureDraftShot());
+    globalShortcut.register('CommandOrControl+Shift+Y', () => session.signedIn && windows.toggleReply());
     globalShortcut.register('CommandOrControl+Shift+R', () => void saveReplay());
     globalShortcut.register('CommandOrControl+Shift+F', () => toggleHud());
     globalShortcut.register('CommandOrControl+Shift+O', () => windows.setMode(windows.mode === 'widgets' ? 'unified' : 'widgets'));
@@ -671,6 +737,13 @@ app.whenReady().then(() => {
     store = new core.Store(join(app.getPath('userData'), 'core'));
     session = new Session(store);
     windows = new WindowManager(core, store, () => settings().modules, join(__dirname, '../preload/index.js'), process.env.ELECTRON_RENDERER_URL, join(__dirname, '../renderer/index.html'));
+    chatOverlay = new ChatOverlay({
+        session,
+        windows,
+        settings: () => settings().chat,
+        streaming: () => streamerActive,
+        hudCorner: () => (windows.hud ? profileFor(settings().profiles, currentGame).corner : null),
+    });
     registerIpc();
     registerStudio(() => windows.openStudio());
     registerBrowserSources();

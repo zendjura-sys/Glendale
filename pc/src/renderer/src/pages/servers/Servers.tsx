@@ -1,5 +1,5 @@
 import { Discussions } from '@/components/Discussions';
-import { BadgeCheck, Copy, ExternalLink, Search, Server, ThumbsUp, Users } from 'lucide-react';
+import { BadgeCheck, Copy, ExternalLink, Handshake, Search, Server, ThumbsUp, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Cover, Input, Loading, Masonry, PageHeader, StatTile, Tabs, TextArea, useAction, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
@@ -7,7 +7,16 @@ import { type User, useLive } from '@/lib/api';
 import { useNav } from '@/lib/nav';
 import { ServerCommunityTab } from './ServerCommunity';
 
-type Srv = { id: number; slug: string; name: string; platform: string; platform_label: string; multiplayer_label: string; language: string | null; tagline: string | null; icon: string | null; website: string | null; discord: string | null; telegram: string | null; connect: string | null; players_online: number | null; players_max: number | null; players_peak: number | null; discord_members: number | null; discord_online: number | null; is_featured: boolean; is_verified: boolean; families_count: number; votes_month: number; tags?: { mode?: string; region?: string } | string[] | null; description?: string | null; stats_updated_at?: string | null };
+type Srv = { id: number; slug: string; name: string; platform: string; platform_label: string; multiplayer_label: string; language: string | null; tagline: string | null; icon: string | null; website: string | null; discord: string | null; telegram: string | null; connect: string | null; players_online: number | null; players_max: number | null; players_peak: number | null; discord_members: number | null; discord_online: number | null; is_featured: boolean; is_verified: boolean; is_partner?: boolean; families_count: number; votes_month: number; tags?: { mode?: string; region?: string } | string[] | null; description?: string | null; stats_updated_at?: string | null };
+
+/** Знак партнера: безкоштовна співпраця з GameCon, а не оплачене місце в списку. */
+function PartnerMark({ label = false }: { label?: boolean }) {
+    return (
+        <span title="Партнер GameCon. Це не реклама: партнерство безкоштовне й не впливає на місце в рейтингу." className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#8ea6ff]">
+            <Handshake size={15} aria-label="Партнер GameCon" /> {label && 'Партнер'}
+        </span>
+    );
+}
 
 /** Онлайн-смужка: скільки гравців зараз від максимуму. */
 function Load({ s }: { s: Srv }) {
@@ -59,6 +68,7 @@ export function ServersList() {
                             <span className="min-w-0">
                                 <span className="flex items-center gap-1.5 truncate font-semibold">
                                     {s.name} {s.is_verified && <BadgeCheck size={15} className="shrink-0 text-neon-cyan" />}
+                                    {s.is_partner && <PartnerMark />}
                                 </span>
                                 <span className="block truncate text-xs text-white/50">{[s.platform_label, s.multiplayer_label, s.tagline].filter(Boolean).join(' · ')}</span>
                             </span>
@@ -90,7 +100,7 @@ type ServerPage = {
     reviews: { average: number | null; count: number; can_review: boolean; categories?: { items: Record<string, { label: string; avg: number | null }>; count: number }; items: { name: string; username: string; stars: number; body: string }[] };
     similar: Srv[];
     votes: { today: number; month: number; total: number; rank: number | null; voted_today: boolean; voted_here: boolean; daily: { date: string; votes: number }[] };
-    ownership: { news: { id: number; title: string; body: string; created_at: string }[] } | null;
+    ownership: { news: { id: number; title: string | null; official?: boolean; body: string; created_at: string }[] } | null;
     tournaments: { list: { id: number; title: string; status: string; starts_at: string; prize?: string | null; entries_count?: number }[] } | null;
 };
 type TabId = 'overview' | 'families' | 'reviews' | 'events' | 'talk' | 'community';
@@ -113,6 +123,7 @@ export function ServerPage({ slug }: { slug: string }) {
                 title={
                     <span className="flex items-center gap-2">
                         {s.name} {s.is_verified && <BadgeCheck size={18} className="text-neon-cyan" />}
+                        {s.is_partner && <PartnerMark label />}
                     </span>
                 }
                 subtitle={[s.platform_label, s.multiplayer_label, LANG[s.language ?? ''] ?? s.language, s.tags?.region, s.tags?.mode].filter(Boolean).join(' · ')}
@@ -214,7 +225,7 @@ export function ServerPage({ slug }: { slug: string }) {
                                     </div>
                                 </Card>
                             )}
-                            <Card title="Топ сімей сервера" actions={<Button small onClick={() => setTab('families')}>Усі</Button>}>
+                            <Card title="Сім’ї цього сервера" actions={<Button small onClick={() => setTab('families')}>Усі</Button>}>
                                 {d.families.length === 0 && <p className="text-sm text-white/45">Сімей ще немає.</p>}
                                 {d.families.slice(0, 5).map((f, i) => (
                                     <button key={f.id} type="button" onClick={() => nav.go(`/families/${f.slug}`)} className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1.5 text-left hover:bg-white/5">
@@ -229,7 +240,11 @@ export function ServerPage({ slug }: { slug: string }) {
                                 <Card title="Новини сервера">
                                     {d.ownership.news.slice(0, 3).map((n) => (
                                         <div key={n.id} className="mb-2">
-                                            <p className="text-sm font-semibold">{n.title}</p>
+                                            {(n.title || n.official) && (
+                                                <p className="text-sm font-semibold">
+                                                    {n.title ?? 'Новина'} {n.official && <span className="text-xs font-medium text-[#8ea6ff]">Офіційно</span>}
+                                                </p>
+                                            )}
                                             <p className="line-clamp-2 text-sm text-white/60">{n.body}</p>
                                         </div>
                                     ))}

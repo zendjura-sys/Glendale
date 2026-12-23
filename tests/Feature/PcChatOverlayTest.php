@@ -90,6 +90,13 @@ class PcChatOverlayTest extends TestCase
         // Людина дозволила чати під час автоматичного «Не турбувати» в грі.
         $this->poll(['after' => $start, 'during_focus' => 1])->assertOk()->assertJsonCount(1, 'messages');
 
+        // Режим стримера: тиша або лише «нове повідомлення» без імені й тексту.
+        $this->me->refresh()->mergePref(['streamer_mode' => true]);
+        $this->poll(['after' => $start, 'during_focus' => 1])->assertOk()->assertJsonPath('quiet', 'streamer')->assertJsonCount(0, 'messages');
+        $this->poll(['after' => $start, 'during_focus' => 1, 'during_stream' => 1])->assertOk()
+            ->assertJsonPath('messages.0.author', null)->assertJsonPath('messages.0.text', null)->assertDontSee('Марко');
+        $this->me->refresh()->mergePref(['streamer_mode' => false]);
+
         $this->me->refresh()->mergePref(['presence' => 'dnd']);
         $this->poll(['after' => $start, 'during_focus' => 1])->assertOk()->assertJsonPath('quiet', 'dnd')->assertJsonCount(0, 'messages');
 

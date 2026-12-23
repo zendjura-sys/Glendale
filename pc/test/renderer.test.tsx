@@ -26,6 +26,7 @@ describe('resolvePage — адреси сайту → сторінки прог�
     ])('%s → %s', (path, name) => expect(page(path)?.name).toBe(name));
 
     it('параметри зі шляху', () => {
+        expect(page('/pc/report?family=alpha')).toMatchObject({ name: 'DraftReportPage', props: { family: 'alpha' } });
         expect(page('/cinema/dune')).toMatchObject({ name: 'MovieView', props: { slug: 'dune' } });
         expect(page('/albums/14')).toMatchObject({ name: 'AlbumPage', props: { id: 14 } });
         expect(page('/messages/7?answer=3')).toMatchObject({ name: 'MessagesPage', props: { initial: 7, answer: 3 } });

@@ -7,6 +7,7 @@ import { UnifiedView } from './views/Unified';
 import { WidgetView } from './views/Widget';
 import { StudioView } from './studio/Studio';
 import { CallView } from './views/Call';
+import { ChatOverlayView, QuickReplyView } from './views/ChatOverlay';
 import { HudView } from './views/Hud';
 import { ReplayView } from './views/Replay';
 
@@ -20,6 +21,8 @@ export default function App() {
     const route = window.location.hash.replace(/^#/, '') || '/';
     // Показники в грі й буфер повтору працюють локально — без входу й без оболонки.
     if (route === '/hud') return <HudView />;
+    if (route === '/chat') return <ChatOverlayView />;
+    if (route === '/reply') return <QuickReplyView />;
     if (route === '/replay') return <ReplayView />;
     if (signedIn === null) return null;
     if (route === '/dock') return <DockView />;

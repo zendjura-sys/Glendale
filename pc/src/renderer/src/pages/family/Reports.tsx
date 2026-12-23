@@ -1,7 +1,9 @@
-import { Check, ImagePlus, Plus, X } from 'lucide-react';
+import { Camera, Check, ImagePlus, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Card, Field, Input, Loading, Modal, PrivateImage, Select, TextArea, money, useAction, useSite, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
+import { type Draft, DraftRow } from '../pc/DraftReport';
+import { useNav } from '@/lib/nav';
 import type { FamilyTabProps } from './FamilyPage';
 import type { Member, Roster } from './types';
 
@@ -38,7 +40,13 @@ type Config = {
     min_date: string;
     rates: Record<string, number>;
 };
-type MyReports = { reports: { data: Report[] }; status: string | null; config: Config; roster: Roster };
+type MyReports = { drafts?: SavedDraft[] | null; reports: { data: Report[] }; status: string | null; config: Config; roster: Roster };
+
+/** Чернетка з усіма полями форми, щоб продовжити її тут. */
+type SavedDraft = Draft & {
+    expired: boolean;
+    data: { for?: 'self' | 'friend' | null; beneficiary_id?: number | string | null; wins?: number | string | null; losses?: number | string | null; hours?: (number | string)[] | null; tier?: string | null; count?: number | string | null; amount?: number | string | null };
+};
 
 const STATUS: Record<string, { label: string; cls: string }> = {
     pending: { label: 'На перевірці', cls: 'bg-amber-400/15 text-amber-200' },
@@ -59,7 +67,9 @@ const details = (r: Report): string => {
 export function FamilyReports({ slug, reloadShell }: FamilyTabProps) {
     const [status, setStatus] = useState('');
     const page = useSite<MyReports>(`/f/${slug}/reports${status ? `?status=${status}` : ''}`);
+    const nav = useNav();
     const [creating, setCreating] = useState(false);
+    const [draft, setDraft] = useState<SavedDraft | null>(null);
     const [zoom, setZoom] = useState<string | null>(null);
     if (!page.data) return <Loading error={page.error} />;
     const { reports, config, roster } = page.data;
@@ -73,10 +83,25 @@ export function FamilyReports({ slug, reloadShell }: FamilyTabProps) {
                     <option value="rejected">Відхилені</option>
                 </Select>
                 <div className="flex-1" />
+                {page.data.drafts != null && (
+                    <Button onClick={() => nav.go(`/pc/report?family=${slug}`)}>
+                        <Camera size={15} /> Кадр з гри
+                    </Button>
+                )}
                 <Button tone="primary" onClick={() => setCreating(true)}>
                     <Plus size={15} /> Новий звіт
                 </Button>
             </div>
+            {!!page.data.drafts?.length && (
+                <Card title={`Чернетки · ${page.data.drafts.length}`}>
+                    <p className="mb-2 text-xs text-white/55">Їх бачите лише ви. Звітом чернетка стане, коли ви її надішлете.</p>
+                    <ul className="space-y-2">
+                        {page.data.drafts.map((d) => (
+                            <DraftRow key={d.id} slug={slug} draft={d} onDone={page.reload} onOpen={() => setDraft(d)} />
+                        ))}
+                    </ul>
+                </Card>
+            )}
             {reports.data.length === 0 && <p className="py-10 text-center text-sm text-white/45">Звітів ще немає. Здайте перший — за бізвар, контракт чи інвестицію.</p>}
             <div className="space-y-2">
                 {reports.data.map((r) => (
@@ -107,14 +132,17 @@ export function FamilyReports({ slug, reloadShell }: FamilyTabProps) {
                     </Card>
                 ))}
             </div>
-            {creating && (
+            {(creating || draft) && (
                 <NewReport
+                    key={draft?.id ?? 'new'}
+                    draft={draft}
                     slug={slug}
                     config={config}
                     roster={roster}
-                    onClose={() => setCreating(false)}
+                    onClose={() => (setCreating(false), setDraft(null))}
                     onDone={async () => {
                         setCreating(false);
+                        setDraft(null);
                         await page.reload();
                         await reloadShell();
                     }}
@@ -134,28 +162,31 @@ export function Zoom({ src, onClose }: { src: string; onClose: () => void }) {
 }
 
 /** Новий звіт: тип, за себе чи друга, дата, дані за типом, опис і скріншоти-докази. */
-function NewReport({ slug, config, roster, onClose, onDone }: { slug: string; config: Config; roster: Roster; onClose: () => void; onDone: () => Promise<void> }) {
+function NewReport({ slug, config, roster, draft, onClose, onDone }: { slug: string; draft: SavedDraft | null; config: Config; roster: Roster; onClose: () => void; onDone: () => Promise<void> }) {
     const { run, busy } = useAction();
     const types = Object.entries(config.types);
-    const [type, setType] = useState(types[0]?.[0] ?? 'bizwar');
-    const [forWho, setFor] = useState<'self' | 'friend'>('self');
-    const [friend, setFriend] = useState('');
-    const [date, setDate] = useState(config.today);
-    const [wins, setWins] = useState('1');
-    const [losses, setLosses] = useState('0');
-    const [hours, setHours] = useState<number[]>([]);
-    const [tier, setTier] = useState(Object.keys(config.tiers)[0] ?? 'light');
-    const [count, setCount] = useState('1');
-    const [amount, setAmount] = useState('');
-    const [description, setDescription] = useState('');
+    const [type, setType] = useState(draft?.type ?? types[0]?.[0] ?? 'bizwar');
+    const [forWho, setFor] = useState<'self' | 'friend'>(draft?.data.for ?? 'self');
+    const [friend, setFriend] = useState(String(draft?.data.beneficiary_id ?? ''));
+    const [date, setDate] = useState(draft && !draft.expired ? draft.event_date : config.today);
+    const [wins, setWins] = useState(String(draft?.data.wins ?? 1));
+    const [losses, setLosses] = useState(String(draft?.data.losses ?? 0));
+    const [hours, setHours] = useState<number[]>((draft?.data.hours ?? []).map(Number));
+    const [tier, setTier] = useState(draft?.data.tier ?? Object.keys(config.tiers)[0] ?? 'light');
+    const [count, setCount] = useState(String(draft?.data.count ?? 1));
+    const [amount, setAmount] = useState(String(draft?.data.amount ?? ''));
+    const [description, setDescription] = useState(draft?.description ?? '');
     const [files, setFiles] = useState<File[]>([]);
+
+    const saved = draft?.shots ?? [];
+    const room = Math.max(0, (config.max_proofs || 10) - saved.length);
 
     const pick = (): void => {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = 'image/png,image/jpeg,image/webp';
         input.multiple = true;
-        input.onchange = () => setFiles((f) => [...f, ...Array.from(input.files ?? [])].slice(0, config.max_proofs || 10));
+        input.onchange = () => setFiles((f) => [...f, ...Array.from(input.files ?? [])].slice(0, room));
         input.click();
     };
     // Скріни з гри (Ctrl+Shift+S) цього запуску — додати одним кліком, без пошуку файлу.
@@ -163,13 +194,14 @@ function NewReport({ slug, config, roster, onClose, onDone }: { slug: string; co
     useEffect(() => {
         void window.gamecon.shots.recent().then((list) => setShots(list.map((x) => new File([new Uint8Array(x.data)], x.name, { type: 'image/jpeg', lastModified: x.at }))));
     }, []);
-    const addShot = (f: File): void => setFiles((x) => (x.some((y) => y.name === f.name) ? x : [...x, f].slice(0, config.max_proofs || 10)));
+    const addShot = (f: File): void => setFiles((x) => (x.some((y) => y.name === f.name) ? x : [...x, f].slice(0, room)));
     const paste = (e: React.ClipboardEvent): void => {
         const images = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith('image/'));
-        if (images.length) setFiles((f) => [...f, ...images].slice(0, config.max_proofs || 10));
+        if (images.length) setFiles((f) => [...f, ...images].slice(0, room));
     };
     const submit = async (): Promise<void> => {
         const fields: Record<string, string | number | (string | number)[] | null> = { type, for: forWho, event_date: date, description: description || null };
+        if (draft) fields.draft_id = draft.id;
         if (forWho === 'friend') fields.beneficiary_id = Number(friend);
         if (type === 'bizwar') Object.assign(fields, { wins: Number(wins), losses: Number(losses), hours });
         if (type === 'contract') Object.assign(fields, { tier, count: Number(count) });
@@ -178,7 +210,7 @@ function NewReport({ slug, config, roster, onClose, onDone }: { slug: string; co
         await run('POST', `/f/${slug}/reports`, { __form: true, fields, files: proofs }, 'Звіт надіслано на перевірку.', onDone);
     };
     return (
-        <Modal title="Новий звіт" onClose={onClose}>
+        <Modal title={draft ? 'Чернетка звіту' : 'Новий звіт'} onClose={onClose}>
             <div className="space-y-3" onPaste={paste}>
                 <div className="grid grid-cols-2 gap-3">
                     <Field label="Тип">
@@ -264,6 +296,9 @@ function NewReport({ slug, config, roster, onClose, onDone }: { slug: string; co
                 </Field>
                 <Field label={`Скріншоти-докази${config.require_proof ? ' (обовʼязково)' : ''}`} hint="Можна вставити з буфера: Ctrl+V">
                     <div className="flex flex-wrap gap-2">
+                        {saved.map((x) => (
+                            <PrivateImage key={x.id} src={x.url} className="h-16 w-24 rounded-lg object-cover" />
+                        ))}
                         {files.map((f, i) => (
                             <span key={`${f.name}-${i}`} className="relative">
                                 <img src={URL.createObjectURL(f)} alt="" className="h-16 w-24 rounded-lg object-cover" />
@@ -304,7 +339,7 @@ function NewReport({ slug, config, roster, onClose, onDone }: { slug: string; co
                 </Field>
                 <div className="flex justify-end gap-2 pt-2">
                     <Button onClick={onClose}>Скасувати</Button>
-                    <Button tone="primary" disabled={busy || (config.require_proof && files.length === 0) || (forWho === 'friend' && !friend)} onClick={() => void submit()}>
+                    <Button tone="primary" disabled={busy || (config.require_proof && files.length + saved.length === 0) || (forWho === 'friend' && !friend)} onClick={() => void submit()}>
                         Надіслати
                     </Button>
                 </div>

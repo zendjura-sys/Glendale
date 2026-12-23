@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+    type ChatOverlayLine,
     FpsSession,
+    chatBounds,
+    chatLine,
+    chatPollPath,
+    chatSettings,
     battlenetGames,
     cpuPercent,
     deepLink,
@@ -18,6 +23,7 @@ import {
     presentMonColumn,
     profileFor,
     replayPlan,
+    replyTargets,
     riotGames,
     steamLibraries,
     steamManifest,
@@ -169,5 +175,37 @@ describe('повтор і профілі', () => {
         expect(p.hud).toBe(true);
         expect(p.corner).toBe('bl');
         expect(profileFor(undefined, null).hud).toBe(false);
+    });
+});
+
+describe('чати поверх гри', () => {
+    const line = (over: Partial<ChatOverlayLine> = {}): ChatOverlayLine => ({ id: 1, conversation_id: 7, kind: 'family', title: 'Чат сім’ї', author: 'Марко', text: 'Збір о 20:00', hidden: null, created_at: '', ...over });
+    it('типово вимкнено; чужі значення не проходять', () => {
+        expect(chatSettings(null).on).toBe(false);
+        expect(chatSettings({ on: 'так', kinds: ['clan', 'zzz'], corner: 'center', opacity: 5, seconds: 0 })).toMatchObject({ on: false, kinds: ['clan'], corner: 'tl', opacity: 1, seconds: 3 });
+    });
+    it('запит: курсор лише після першого разу, дозволи окремо', () => {
+        const s = chatSettings({ kinds: ['family', 'direct'], quietFocus: true });
+        expect(chatPollPath(s, null)).toBe('/api/v1/site/pc/chat-overlay?kinds%5B%5D=family&kinds%5B%5D=direct');
+        const url = chatPollPath({ ...s, quietFocus: false, quietStreamer: false }, 42);
+        expect(url).toContain('after=42&during_focus=1&during_stream=1');
+        expect(isApiPath(url)).toBe(true);
+    });
+    it('текст ховається: лише від кого, зникаюче, режим стримера', () => {
+        const s = chatSettings(null);
+        expect(chatLine(line(), s, false)).toEqual({ from: 'Марко', where: 'Чат сім’ї', text: 'Збір о 20:00' });
+        expect(chatLine(line(), { ...s, hideText: true }, false).text).toBe('Нове повідомлення');
+        expect(chatLine(line({ text: null, hidden: 'disappearing' }), s, false).text).toBe('Зникаюче повідомлення');
+        expect(JSON.stringify(chatLine(line(), s, true))).not.toMatch(/Марко|Збір|сім/);
+        expect(JSON.stringify(chatLine(line({ author: null, title: null, text: null, hidden: 'streamer' }), s, false))).toContain('Нове повідомлення');
+    });
+    it('місце: кожен кут у межах екрана, під показниками гри', () => {
+        const area = { x: 1920, y: 0, width: 1920, height: 1080 };
+        expect(chatBounds(area, 'br', null)).toEqual({ x: 3468, y: 748, width: 360, height: 320 });
+        expect(chatBounds(area, 'tr', 'tr').y).toBeGreaterThan(chatBounds(area, 'tr', 'tl').y);
+    });
+    it('кому відповісти: останній чат перший, без повторів', () => {
+        const list = [line({ id: 1, conversation_id: 7 }), line({ id: 2, conversation_id: 8 }), line({ id: 3, conversation_id: 7 })];
+        expect(replyTargets(list).map((l) => l.conversation_id)).toEqual([7, 8]);
     });
 });

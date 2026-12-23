@@ -3,11 +3,12 @@ import { registerAppAudio } from './app-audio';
 import { join } from 'node:path';
 import { BrowserWindow, screen, shell } from 'electron';
 import type { Core, CoreStore, Rect, WindowState } from './native';
+import { chatBounds, type Corner } from './pure';
 
 /** Модуль = розділ GameCon (feed, messenger, families, …); які показувати — обирає людина. */
 export type ModuleId = string;
 export type Mode = 'unified' | 'widgets';
-export const isModuleId = (id: unknown): id is ModuleId => typeof id === 'string' && /^[a-z_]{2,24}$/.test(id) && !['main', 'dock', 'studio', 'call', 'hud', 'replay'].includes(id);
+export const isModuleId = (id: unknown): id is ModuleId => typeof id === 'string' && /^[a-z_]{2,24}$/.test(id) && !['main', 'dock', 'studio', 'call', 'hud', 'replay', 'chat', 'reply'].includes(id);
 
 const WIDGET_SIZE: Record<string, { width: number; height: number }> = {
     feed: { width: 380, height: 520 },
@@ -204,6 +205,64 @@ export class WindowManager {
     closeHud(): void {
         if (this.hud && !this.hud.isDestroyed()) this.hud.destroy();
         this.hud = null;
+    }
+
+    chat: BrowserWindow | null = null;
+
+    /** Повідомлення чатів поверх гри: кліки проходять крізь вікно, фокус воно не бере, у запис екрана не потрапляє. */
+    openChat(corner: Corner, opacity: number, hud: Corner | null): void {
+        const bounds = chatBounds(screen.getPrimaryDisplay().bounds, corner, hud);
+        if (this.chat && !this.chat.isDestroyed()) {
+            this.chat.setBounds(bounds);
+            this.chat.setOpacity(opacity);
+            this.chat.showInactive();
+            return;
+        }
+        const win = this.create({ ...bounds, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, alwaysOnTop: true }, '/chat');
+        win.setIgnoreMouseEvents(true);
+        win.setAlwaysOnTop(true, 'screen-saver');
+        win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+        win.setContentProtection(true);
+        win.setOpacity(opacity);
+        win.once('ready-to-show', () => win.showInactive());
+        win.on('closed', () => {
+            this.chat = null;
+        });
+        this.chat = win;
+    }
+
+    closeChat(): void {
+        if (this.chat && !this.chat.isDestroyed()) this.chat.destroy();
+        this.chat = null;
+    }
+
+    reply: BrowserWindow | null = null;
+
+    /** Швидка відповідь: єдине вікно, що бере клавіатуру, і лише поки людина пише. Закрилось — фокус вертається грі. */
+    toggleReply(): void {
+        if (this.reply && !this.reply.isDestroyed()) {
+            this.reply.close();
+            return;
+        }
+        const area = screen.getPrimaryDisplay().bounds;
+        const width = 460;
+        const win = this.create({ x: area.x + Math.round((area.width - width) / 2), y: area.y + Math.round(area.height * 0.6), width, height: 210, resizable: false, skipTaskbar: true, alwaysOnTop: true }, '/reply');
+        win.setAlwaysOnTop(true, 'screen-saver');
+        win.setContentProtection(true);
+        win.once('ready-to-show', () => {
+            win.show();
+            win.focus();
+        });
+        // Клацнули в гру — вікно не заважає.
+        win.on('blur', () => !win.isDestroyed() && win.close());
+        win.on('closed', () => {
+            this.reply = null;
+        });
+        this.reply = win;
+    }
+
+    get replying(): boolean {
+        return !!this.reply && !this.reply.isDestroyed();
     }
 
     replay: BrowserWindow | null = null;

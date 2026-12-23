@@ -47,6 +47,7 @@
     "src/renderer/src/**/*",
     "src/preload/global.d.ts",
     "src/preload/index.ts",
+    "src/main/pure.ts",
     "src/main/restream-pure.ts",
     "src/main/studio-hotkeys.ts",
     "src/main/encoders.ts",

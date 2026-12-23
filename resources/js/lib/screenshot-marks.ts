@@ -18,7 +18,9 @@ export type Mark =
           color: string;
           size: number;
       }
-    | ({ type: 'blur' } & Rect);
+    | ({ type: 'blur' } & Rect)
+    /** Суцільна заливка: на відміну від розмиття, під нею нічого не лишається. */
+    | ({ type: 'fill'; color: string } & Rect);
 
 /** Рамка з від’ємною шириною (тягнули вліво/вгору) → звичайна. */
 export function normalizeRect(r: Rect): Rect {
@@ -45,7 +47,11 @@ export function renderMarks(
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(image, 0, 0, width, height);
     for (const mark of marks) {
-        if (mark.type === 'blur') {
+        if (mark.type === 'fill') {
+            const r = normalizeRect(mark);
+            ctx.fillStyle = mark.color;
+            ctx.fillRect(r.x, r.y, r.w, r.h);
+        } else if (mark.type === 'blur') {
             const r = normalizeRect(mark);
             if (r.w < 2 || r.h < 2) continue;
             const cell = blurCell(r);
