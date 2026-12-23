@@ -2,6 +2,7 @@ import { Headphones, Lock, Mic, MicOff, PhoneCall, Radio } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { CallRoom, CallState } from '../../../preload';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
+import { Skeleton } from '@/components/Skeletons';
 import { Avatar, Empty } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
@@ -97,7 +98,7 @@ export function VoiceModule({ header, owner }: { header?: ReactNode; /** Лиш�
                     {call.deafened && <Headphones size={14} className="text-rose-300" />}
                 </div>
             )}
-            {groups === null && <Empty>{error ?? 'Завантажуємо…'}</Empty>}
+            {groups === null && (error ? <Empty>{error}</Empty> : <Skeleton id="widget.voice" like="rooms" />)}
             {groups && groups.length > 0 && groups.every((g) => !g.enabled) && <p className="mb-2 rounded-lg bg-white/[0.04] px-3 py-2 text-xs text-white/50">Голос на сервері ще не налаштовано — кімнати видно, зайти поки не можна.</p>}
             {groups?.length === 0 && <Empty>Голосові кімнати є в сім’ях, кланах і спільнотах. Вступіть у групу — і заходьте поговорити.</Empty>}
             <div className="space-y-3">

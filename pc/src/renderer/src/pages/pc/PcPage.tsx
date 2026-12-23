@@ -85,7 +85,7 @@ export function PcPage() {
             .sort((a, b) => (b.server?.friends_now.length ?? 0) - (a.server?.friends_now.length ?? 0) || a.title.localeCompare(b.title));
     }, [local, page.data, q, launcher]);
 
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="pc.PcPage" like="headerForm" error={page.error} />;
     const { focus, fps } = page.data;
     const profiles = settings?.profiles ?? {};
     const profile: GameProfile = { ...DEFAULT, ...(profiles['*'] ?? {}), ...(profileKey !== '*' ? (profiles[profileKey] ?? {}) : {}) };
@@ -123,7 +123,7 @@ export function PcPage() {
                     }
                 >
                     {local === null && !page.data.library?.games.length ? (
-                        <Loading />
+                        <Loading id="pc.PcPage.actions" like="actions" />
                     ) : games.length === 0 ? (
                         <p className="py-8 text-center text-sm text-white/50">Ігор не знайшли. Встановіть гру в Steam, Epic, Battle.net чи Riot — і натисніть «Оновити список».</p>
                     ) : (

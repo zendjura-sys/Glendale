@@ -33,7 +33,7 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
     const shell = useSite<FamilyShell>(`/f/${slug}`);
     const nav = useNav();
     const d = shell.data;
-    if (!d) return <Loading error={shell.error} />;
+    if (!d) return <Loading id="family.FamilyPage" like="headerStats" error={shell.error} />;
     const { family, can, badges } = d;
     const p = d.pulse ?? {};
     const n = (count: number | undefined, note: string, otherwise: [string | null, string]): Pick<SectionCard, 'value' | 'note' | 'hot'> => (count ? { value: String(count), note, hot: true } : { value: otherwise[0], note: otherwise[1] });

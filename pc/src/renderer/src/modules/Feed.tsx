@@ -1,6 +1,7 @@
 import { Heart, MessageCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
+import { Skeleton } from '@/components/Skeletons';
 import { Avatar, Empty } from '@/components/ui';
 import { ago, api, type User, useLive } from '@/lib/api';
 
@@ -19,7 +20,7 @@ export function FeedModule({ header }: { header?: ReactNode }) {
     };
     return (
         <NotchedCard title="Новини" subtitle="Друзі й спільноти" glow="cyan" header={header} badge={<NotchBadge tone={fresh ? 'cyan' : 'muted'}>{fresh ? `+${fresh}` : '0'}</NotchBadge>} badgeWidth={54}>
-            {error && !data ? <Empty>{error}</Empty> : posts.length === 0 ? <Empty>{data ? 'Поки тихо — підпишіться на друзів чи спільноти.' : 'Завантажуємо…'}</Empty> : null}
+            {!data ? error ? <Empty>{error}</Empty> : <Skeleton id="widget.feed" like="notes" /> : posts.length === 0 ? <Empty>Поки тихо — підпишіться на друзів чи спільноти.</Empty> : null}
             <div className="space-y-2">
                 {posts.slice(0, 20).map((post) => {
                     const image = post.attachments?.find((a) => a.type === 'image');

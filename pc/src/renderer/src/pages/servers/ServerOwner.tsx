@@ -154,7 +154,7 @@ export function ServerManagePage({ slug }: { slug: string }) {
     const [tab, setTab] = useState<'overview' | 'whitelist' | 'quests' | 'community'>('overview');
     const [questions, setQuestions] = useState<string | null>(null);
     const [quest, setQuest] = useState<null | { title: string; description: string; kind: string; target: string; code: string; xp: string; reward: string }>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="servers.ServerManagePage" like="headerPanels" error={page.error} />;
     const d = page.data;
     const post = (path: string, body: Record<string, unknown>, ok: string) => run('POST', `${base}${path}`, body, ok, page.reload);
     const max = Math.max(1, ...d.analytics.days.map((x) => x.views));

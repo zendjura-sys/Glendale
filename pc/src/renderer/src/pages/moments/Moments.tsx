@@ -107,7 +107,7 @@ export function MomentsPage() {
             />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0">
-                    {!d && <Loading error={data.error} />}
+                    {!d && <Loading id="moments.MomentsPage" like="covers" error={data.error} />}
                     {d && (
                         <>
                             {d.games.length > 0 && (

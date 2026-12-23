@@ -193,7 +193,7 @@ export function MusicPage() {
 
 function Home({ open }: { open: (t: Tile) => void }) {
     const page = useSite<{ home: { top_picks: Tile[]; made_for_you: Tile[]; moods: Tile[]; stations: Tile[]; recently_played: Tile[]; replay?: { year: number; tracks: Track[] } } }>('/music/home');
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="music.Home" like="shelves" error={page.error} />;
     const h = page.data.home;
     return (
         <div className="space-y-8">
@@ -213,7 +213,7 @@ function Home({ open }: { open: (t: Tile) => void }) {
 
 function New({ open }: { open: (t: Tile) => void }) {
     const page = useSite<{ data: { latest_songs: Track[]; new_albums: Tile[]; genres: { name: string; tracks_count: number; cover_url: string | null; href: string }[] } }>('/music/new');
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="music.New" like="panel" error={page.error} />;
     const d = page.data.data;
     return (
         <div className="space-y-8">
@@ -228,7 +228,7 @@ function New({ open }: { open: (t: Tile) => void }) {
 
 function RadioTab({ open }: { open: (t: Tile) => void }) {
     const page = useSite<{ data: { my_station: Tile; genre_stations: Tile[]; group_stations: Tile[]; live: Tile[]; friends_station?: Tile | null } }>('/music/radio');
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="music.RadioTab" like="shelves" error={page.error} />;
     const d = page.data.data;
     return (
         <div className="space-y-8">
@@ -256,7 +256,7 @@ function RadioTab({ open }: { open: (t: Tile) => void }) {
 
 function Charts() {
     const page = useSite<{ charts: { week: Track[]; country: Track[]; country_name: string | null } }>('/music/charts');
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="music.Charts" like="trackPanels" error={page.error} />;
     const c = page.data.charts;
     return (
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5 max-[1100px]:grid-cols-1">
@@ -309,7 +309,7 @@ function Library() {
                     </button>
                 ))}
             </div>
-            {!page.data && <Loading error={page.error} />}
+            {!page.data && <Loading id={`music.Library.${section}`} like="shelves" error={page.error} />}
             {page.data?.songs?.data && (
                 <Card
                     title={SECTIONS.find(([k]) => k === section)?.[1]}
@@ -338,7 +338,7 @@ function Library() {
 function SearchTab({ q }: { q: string }) {
     const page = useSite<{ tracks: Track[] }>(q ? `/music/search?q=${encodeURIComponent(q)}&scope=all` : null);
     if (!q) return <p className="py-12 text-center text-sm text-white/45">Введіть назву треку чи виконавця вгорі.</p>;
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="music.SearchTab" like="tracks" error={page.error} />;
     return (
         <Card title={`Знайдено: ${page.data.tracks.length}`}>
             <TrackList tracks={page.data.tracks} />
@@ -350,7 +350,7 @@ function SearchTab({ q }: { q: string }) {
 export function MusicCollection({ path }: { path: string }) {
     const nav = useNav();
     const page = useSite<Record<string, unknown>>(path);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id={`music.${path.split('/')[2] ?? ''}`} like="album" error={page.error} />;
     const d = page.data as {
         album?: { title: string; artist: string; artist_href?: string; cover_url: string | null; year?: number | null; tracks: Track[] };
         artist?: { name: string; cover_url: string | null; genre?: string | null; tracks_count: number; listeners?: number; top_songs: Track[]; albums: Tile[] };

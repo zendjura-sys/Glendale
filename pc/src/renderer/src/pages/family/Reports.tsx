@@ -61,7 +61,7 @@ export function FamilyReports({ slug, reloadShell }: FamilyTabProps) {
     const page = useSite<MyReports>(`/f/${slug}/reports${status ? `?status=${status}` : ''}`);
     const [creating, setCreating] = useState(false);
     const [zoom, setZoom] = useState<string | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyReports" like="listPanels" error={page.error} />;
     const { reports, config, roster } = page.data;
     return (
         <div className="space-y-4">
@@ -323,7 +323,7 @@ export function FamilyQueue({ slug, shell, reloadShell }: FamilyTabProps) {
     const [selected, setSelected] = useState<number[]>([]);
     const [review, setReview] = useState<{ report: Report; decision: 'approve' | 'reject' } | null>(null);
     const [zoom, setZoom] = useState<string | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyQueue" like="listPanels" error={page.error} />;
     const done = async (): Promise<void> => {
         setSelected([]);
         await page.reload();

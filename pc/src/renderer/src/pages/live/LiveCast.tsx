@@ -52,7 +52,7 @@ export function LiveCastList() {
                 <div className="min-w-0">
                     {tab === 'plus' && <StudioPlus />}
                     {tab === 'recordings' && <RecordingsGrid kind="livecast" />}
-                    {tab === 'live' && !d && <Loading error={page.error} />}
+                    {tab === 'live' && !d && <Loading id="live.LiveCastList" like="covers" error={page.error} />}
                     {tab === 'live' && d && d.live.length === 0 && (
                         <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
                             <Radio size={36} className="mb-3 text-white/25" />
@@ -76,7 +76,7 @@ export function LiveCastList() {
                                 <div className="relative grid aspect-video place-items-center bg-gradient-to-br from-rose-500/20 via-neon-violet/15 to-black">
                                     {b.host && <Avatar user={b.host} size={64} />}
                                     <span className="absolute top-2 left-2 flex items-center gap-1 rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold">
-                                        <span className="size-1.5 animate-pulse rounded-full bg-white" /> LIVE
+                                        <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" /> LIVE
                                     </span>
                                     <span className="absolute top-2 right-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] backdrop-blur">
                                         <Eye size={11} /> {b.viewers}
@@ -229,7 +229,7 @@ export function LiveCastView({ id }: { id: number }) {
         if (video.current) applyCoLayout(video.current, wrappers.current, costream, pick);
     }, [streamers, costream, pick]);
 
-    if (!state) return <Loading error={error} />;
+    if (!state) return <Loading id="live.LiveCastView" like="video" error={error} />;
     const b = state.broadcast;
     const post = async (path: string, payload?: unknown): Promise<void> => {
         try {
@@ -259,7 +259,7 @@ export function LiveCastView({ id }: { id: number }) {
                         )}
                         {b.status === 'live' && (
                             <span className="absolute top-3 left-3 flex items-center gap-1 rounded-md bg-rose-500 px-2 py-0.5 text-xs font-bold">
-                                <span className="size-1.5 animate-pulse rounded-full bg-white" /> LIVE
+                                <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" /> LIVE
                             </span>
                         )}
                         <button

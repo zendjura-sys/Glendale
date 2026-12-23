@@ -87,7 +87,7 @@ export function NotificationsPage() {
             )}
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
                 <div className="mx-auto max-w-3xl space-y-1.5">
-                    {list === null && <Loading />}
+                    {list === null && <Loading id="social.NotificationsPage" like="rows" />}
                     {shown.length === 0 && list !== null && <p className="py-12 text-center text-sm text-white/45">Поки тихо.</p>}
                     {shown.map((n) => {
                         const target = n.url && !n.url.startsWith('http') ? n.url : null;

@@ -67,7 +67,7 @@ export function EventsPage() {
         }
         return map;
     }, [list]);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="events.EventsPage" like="events" error={page.error} />;
     const d = page.data;
     const shown = day ? (byDay.get(day) ?? []) : list;
     const groups = new Map<string, Ev[]>();
@@ -122,7 +122,7 @@ export function EventsPage() {
                             <X size={14} /> Показати всі дні
                         </button>
                     )}
-                    {tab === 'releases' && !releases.data && <Loading error={releases.error} />}
+                    {tab === 'releases' && !releases.data && <Loading id="events.EventsPage.panels" like="panels" error={releases.error} />}
                     {shown.length === 0 && (tab === 'mine' || releases.data) && (
                         <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
                             <CalendarDays size={36} className="mb-3 text-white/25" />

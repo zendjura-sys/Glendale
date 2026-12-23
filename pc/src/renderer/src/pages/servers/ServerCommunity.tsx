@@ -32,7 +32,7 @@ export function ServerCommunityTab({ slug }: { slug: string }) {
     const [form, setForm] = useState<null | 'petition' | 'bug' | 'chronicle'>(null);
     const [draft, setDraft] = useState({ title: '', body: '', coords: '', kind: 'event', happened_on: new Date().toISOString().slice(0, 10) });
     const [answer, setAnswer] = useState<{ id: number; status: string; text: string } | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="servers.ServerCommunityTab" like="panels" error={page.error} />;
     const d = page.data;
     const post = (path: string, body: Record<string, unknown>, ok?: string) => run('POST', `${base}${path}`, body, ok, page.reload);
     const submit = () => {
@@ -199,7 +199,7 @@ export function ServerSeekPage() {
     const [create, setCreate] = useState(false);
     const [draft, setDraft] = useState({ author: '', kind: 'server', title: '', body: '' });
     const [reply, setReply] = useState<{ post: number; body: string } | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="servers.ServerSeekPage" like="headerPanels" error={page.error} />;
     const d = page.data;
     const list = [...d.mine.filter((m) => !d.posts.some((p) => p.id === m.id)), ...d.posts].filter((p) => !kind || p.kind === kind);
     return (

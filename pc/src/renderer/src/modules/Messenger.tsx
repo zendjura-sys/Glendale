@@ -5,6 +5,7 @@ import { type BotEmbed, BotEmbeds, BotButtons, type BotRow } from '@/components/
 import { type BotCommand, BotCommandForm, BotSlashMenu, type OptionValues, slashMatches } from '@/components/BotSlash';
 import { CARD_KINDS, type CardKind, type ChatCard, ChatCardBlock, ChatCardPicker } from '@/components/ChatCards';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
+import { Skeleton } from '@/components/Skeletons';
 import { Avatar, Empty, IconButton } from '@/components/ui';
 import { useNav } from '@/lib/nav';
 import { api, type User, useLive } from '@/lib/api';
@@ -60,8 +61,10 @@ export function MessengerModule({ header }: { header?: ReactNode }) {
         >
             {current ? (
                 <Chat conversation={current} onBack={() => setOpen(null)} onRead={() => void list.reload()} />
+            ) : !list.data && !list.error ? (
+                <Skeleton id="widget.messenger" like="rows" />
             ) : conversations.length === 0 ? (
-                <Empty>{list.error ?? (list.data ? 'Ще немає бесід.' : 'Завантажуємо…')}</Empty>
+                <Empty>{list.error ?? 'Ще немає бесід.'}</Empty>
             ) : (
                 <ul className="space-y-1">
                     {conversations.map((c) => (
@@ -222,7 +225,7 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                         </div>
                     );
                 })}
-                {messages.length === 0 && <Empty>{data ? 'Напишіть перше повідомлення.' : 'Завантажуємо…'}</Empty>}
+                {messages.length === 0 && (data ? <Empty>Напишіть перше повідомлення.</Empty> : <Skeleton id="widget.chat" like="bubbles" />)}
                 {notice && <p className="text-center text-[11px] text-white/45">{notice}</p>}
                 <div ref={bottom} />
             </div>

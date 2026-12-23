@@ -1,6 +1,6 @@
 import { Check, Flag, Link2, Medal, Swords, Trophy, Users, X } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Card, Field, Input, Masonry, Modal, Select, StatTile, useAction, useSite, when } from '@/components/kit';
+import { Button, Card, Field, Input, Loading, Masonry, Modal, Select, StatTile, useAction, useSite, when } from '@/components/kit';
 import { useNav } from '@/lib/nav';
 
 /** Ліга кланів у ПК-програмі: ті самі маршрути мосту, що й сайт і застосунок (`/clans/league`, `/clans/{slug}/league/...`). */
@@ -324,7 +324,7 @@ export function ClanLeagueTab({ league, clanId, slug, reload }: { league: ClanLe
                         <p className="text-sm text-white/55">{season.status === 'finished' ? 'Клан не брав участі в цьому сезоні.' : 'Клан ще не в лізі. Заявку подає лідер або офіцер.'}</p>
                     )}
                 </Card>
-                <Card title={table.data?.season ? `Таблиця · ${table.data.season.title}` : 'Таблиця'}>{table.data ? <LeagueTable rows={table.data.table} highlight={clanId} /> : <p className="text-sm text-white/45">Завантаження…</p>}</Card>
+                <Card title={table.data?.season ? `Таблиця · ${table.data.season.title}` : 'Таблиця'}>{table.data ? <LeagueTable rows={table.data.table} highlight={clanId} /> : <Loading id="groups.LeagueTable" like="rows" error={table.error} />}</Card>
             </Masonry>
             {entry && (
                 <Card title="Матчі клану">
@@ -580,7 +580,7 @@ export function GuildRaidsTab({ slug }: { slug: string }) {
     const [closing, setClosing] = useState<GuildRaid | null>(null);
     const [attended, setAttended] = useState<number[]>([]);
     const [loot, setLoot] = useState<{ raid: GuildRaid; user_id: number; item: string; cost: number } | null>(null);
-    if (!page.data) return <p className="p-6 text-center text-sm text-white/50">{page.error ?? 'Завантаження…'}</p>;
+    if (!page.data) return <Loading id="groups.ClanLeague" like="overview" error={page.error} />;
     const d = page.data;
     const open = d.raids.filter((r) => r.status === 'open');
     const post = (path: string, body: unknown, ok: string) => run('POST', `${base}${path}`, body, ok, page.reload);

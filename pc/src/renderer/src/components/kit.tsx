@@ -1,5 +1,6 @@
-import { ArrowLeft, EyeOff, Loader2, Plus, X } from 'lucide-react';
+import { ArrowLeft, EyeOff, Plus, X } from 'lucide-react';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { Skeleton, type SkeletonLike } from '@/components/Skeletons';
 import { api, type HiddenSection, hiddenSections } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
@@ -210,19 +211,15 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     );
 }
 
-export function Loading({ error }: { error?: string | null }) {
+/** Стан завантаження сторінки чи блоку: скелетон його справжньої будови, а в разі помилки шлях назад. */
+export function Loading({ error, id, like }: { error?: string | null; id: string; like: SkeletonLike }) {
     const nav = useNav();
-    if (!error)
-        return (
-            <div className="grid h-40 place-items-center text-sm text-white/50">
-                <Loader2 className="animate-spin" size={20} />
-            </div>
-        );
+    if (!error) return <Skeleton id={id} like={like} />;
     const hidden = hiddenSections.get(error);
     if (hidden) return <HiddenSectionCard section={hidden} />;
     // Помилка (сторінки немає, немає доступу) — не лишаємо людину в тупику: є шлях назад.
     return (
-        <div className="grid h-60 place-items-center text-center">
+        <div data-no-skeleton className="grid h-60 place-items-center text-center">
             <div>
                 <p className="mb-4 max-w-md text-sm text-white/55">{/could not be found|not found/i.test(error) ? 'Цю сторінку не знайдено — можливо, її видалили або посилання застаріло.' : error}</p>
                 <button type="button" onClick={nav.back} className="inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm text-white/80 ring-1 ring-white/15 hover:bg-white/10">
@@ -251,7 +248,7 @@ export function PrivateImage({ src, className, onClick }: { src: string; classNa
     return data ? (
         <img src={data} alt="" draggable={false} onClick={() => onClick?.(data)} className={`${className ?? ''} ${onClick ? 'cursor-zoom-in' : ''}`} />
     ) : (
-        <div className={`${className ?? ''} animate-pulse bg-white/5`} />
+        <div aria-hidden className={`${className ?? ''} rounded-xl bg-white/[0.09] motion-safe:animate-pulse`} />
     );
 }
 

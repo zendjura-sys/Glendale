@@ -62,7 +62,7 @@ export function Discussions({ subject, compact = false, initialOpen }: { subject
                 </div>
             )}
             {creating && <NewTopic subject={subject} categories={list?.categories ?? {}} category={category} onDone={(id) => (setCreating(false), setOpen(id))} />}
-            {!list && <Loading />}
+            {!list && <Loading id="discussions.Discussions" like="rows" />}
             {list?.discussions.data.length === 0 && <p className="py-6 text-center text-sm text-white/45">Тем ще немає — почніть першу.</p>}
             <div className="divide-y divide-white/[0.06]">
                 {list?.discussions.data.slice(0, compact ? 5 : undefined).map((d) => (
@@ -155,7 +155,7 @@ function ThreadView({ id, onBack }: { id: number; onBack: () => void }) {
     useEffect(() => {
         void load();
     }, [load]);
-    if (!t) return <Loading />;
+    if (!t) return <Loading id="discussions.ThreadView" like="thread" />;
     const d = t.discussion;
     const act = async (method: string, path: string, data?: unknown, after?: () => void): Promise<void> => {
         try {

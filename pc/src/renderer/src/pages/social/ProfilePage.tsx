@@ -49,7 +49,7 @@ export function ProfilePage({ username }: { username: string }) {
     const nav = useNav();
     const toast = useToast();
     const page = useSite<Profile>(`/u/${username}`);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="social.ProfilePage" like="profile" error={page.error} />;
     const d = page.data;
     const u = d.profile;
     const mine = me?.id === u.id;

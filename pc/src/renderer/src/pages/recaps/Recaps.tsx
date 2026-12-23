@@ -147,7 +147,7 @@ export function MyWeekPage() {
         <div className="h-full overflow-y-auto px-5 pb-5">
             <PageHeader title="Мій тиждень" subtitle={w ? `Рівень ${w.level} · ${w.xp_gained === null ? `усього ${w.xp} XP` : `+${w.xp_gained} XP за тиждень`}` : undefined} />
             {!w ? (
-                <Loading error={error} />
+                <Loading id="recaps.MyWeekPage" like="overview" error={error} />
             ) : (
                 <div className="mx-auto max-w-3xl space-y-4">
                     <div className="grid grid-cols-2 gap-3 min-[820px]:grid-cols-4">
@@ -189,7 +189,7 @@ export function CapsulesPage() {
     const [whenKey, setWhen] = useState('year');
     const [day, setDay] = useState('');
     const [body, setBody] = useState('');
-    if (!data) return <Loading error={error} />;
+    if (!data) return <Loading id="recaps.CapsulesPage" like="headerForm" error={error} />;
     const ready = body.trim() !== '' && (to === 'self' || toId !== '') && (whenKey !== 'date' || day !== '');
     const send = () =>
         void run('POST', '/capsules', { to_type: to, to_id: to === 'self' ? null : Number(toId), body: body.trim(), when: whenKey === 'date' ? day : whenKey }, 'Капсулу закрито. Відкриється в обраний день.', async () => {

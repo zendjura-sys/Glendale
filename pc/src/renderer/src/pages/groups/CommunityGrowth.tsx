@@ -35,7 +35,7 @@ export function CommunityGrowth({ slug }: { slug: string }) {
     const [name, setName] = useState('');
     const [color, setColor] = useState('#6b8afd');
     const [target, setTarget] = useState('');
-    if (!roles.data) return <Loading error={roles.error} />;
+    if (!roles.data) return <Loading id="groups.CommunityGrowth" like="listPanels" error={roles.error} />;
     const r = roles.data;
     const self = r.roles.filter((x) => x.self_assign);
     const picking = r.onboarding || pick !== null;
@@ -232,7 +232,7 @@ export function CommunityGrowth({ slug }: { slug: string }) {
 export function CommunitySeason() {
     const nav = useNav();
     const page = useSite<{ board: { community: Mini; count: number; rank: number }[]; winners: { community: Mini; count: number; rank: number }[] }>('/community-season');
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="groups.CommunitySeason" like="listPanels" error={page.error} />;
     const row = (x: { community: Mini; count: number; rank: number }): React.ReactNode => (
         <button key={x.community.id} type="button" onClick={() => nav.go(`/c/${x.community.slug}`)} className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-white/[0.05]">
             <span className="w-6 text-center font-bold">{x.rank}</span>

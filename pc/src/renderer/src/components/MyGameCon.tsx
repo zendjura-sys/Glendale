@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/Skeletons';
 import { Check, Plus, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
@@ -85,7 +86,7 @@ export function MyGameCon() {
         };
     }, [state, value]);
 
-    if (!state || !value) return <p className="text-xs text-white/40">{message ?? 'Завантаження…'}</p>;
+    if (!state || !value) return message ? <p data-no-skeleton className="text-xs text-white/40">{message}</p> : <Skeleton id="settings.MyGameCon" like="panels" />;
 
     const direct = state.goals.filter((g) => value.goals.includes(g.id)).flatMap((g) => g.modules);
     const auto = value.mode === 'custom' ? base.modules.filter((m) => !direct.includes(m)) : [];

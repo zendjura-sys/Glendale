@@ -31,7 +31,7 @@ export function WaitingList({ onClose }: { onClose: () => void }) {
     const page = useSite<{ items: Item[] }>('/cinema/waiting');
     return (
         <Modal title="Чекаю" onClose={onClose} wide>
-            {!page.data && <Loading error={page.error} />}
+            {!page.data && <Loading id="cinema.WaitingList" like="actions" error={page.error} />}
             {page.data && page.data.items.length === 0 && (
                 <p className="py-8 text-center text-sm text-white/50">Поки нічого не чекаєте. На сторінці фільму натисніть «Чекати» — нагадаємо в день виходу.</p>
             )}

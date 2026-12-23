@@ -29,7 +29,7 @@ export function MovieNights({ onClose }: { onClose: () => void }) {
     const [creating, setCreating] = useState(false);
     return (
         <Modal title="Кіновечір" onClose={onClose} wide>
-            {!page.data && <Loading error={page.error} />}
+            {!page.data && <Loading id="cinema.MovieNights" like="listPanels" error={page.error} />}
             {page.data && (
                 <div className="space-y-4">
                     {creating ? (

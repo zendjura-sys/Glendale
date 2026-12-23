@@ -99,7 +99,7 @@ export function PeoplePage() {
                             <span className="mr-1.5 inline-block size-2 rounded-full bg-emerald-400" /> Зараз онлайн
                         </button>
                     </div>
-                    {!data && <Loading error={error} />}
+                    {!data && <Loading id="people.PeoplePage" like="people" error={error} />}
                     {data && users.length === 0 && (
                         <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
                             <Users size={34} className="mb-3 text-white/25" />

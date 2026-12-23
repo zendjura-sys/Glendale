@@ -246,7 +246,7 @@ export function PhotosPage({ username }: { username: string | null }) {
     const nav = useNav();
     const [create, setCreate] = useState(false);
     const [open, setOpen] = useState<number | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="photos.PhotosPage" like="headerCovers" error={page.error} />;
     const d = page.data;
     return (
         <div className="flex h-full flex-col">
@@ -366,7 +366,7 @@ export function AlbumPage({ id }: { id: number }) {
     const [edit, setEdit] = useState(false);
     const [open, setOpen] = useState<number | null>(null);
     const [uploading, setUploading] = useState(0);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="photos.AlbumPage" like="headerCovers" error={page.error} />;
     const { album: a, photos, can, limits } = page.data;
     const P = PRIVACY[a.privacy];
     const upload = async (files: File[]): Promise<void> => {
@@ -528,7 +528,7 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
     return (
         <div className="fixed inset-0 z-50 grid grid-cols-[minmax(0,1fr)_360px] bg-black/90 backdrop-blur" onClick={onClose}>
             <div className="relative grid min-h-0 place-items-center p-6" onClick={(e) => e.stopPropagation()}>
-                {p ? <SmartImage src={p.url} className="max-h-[calc(100vh-48px)] max-w-full rounded-lg object-contain" /> : <Loading />}
+                {p ? <SmartImage src={p.url} className="max-h-[calc(100vh-48px)] max-w-full rounded-lg object-contain" /> : <Loading id="photos.Lightbox" like="thread" />}
                 {p?.prev_id && (
                     <button
                         type="button"

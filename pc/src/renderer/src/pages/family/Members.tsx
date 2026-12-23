@@ -15,7 +15,7 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
     const [q, setQ] = useState('');
     const [edit, setEdit] = useState<Member | null>(null);
     const [ranks, setRanks] = useState(false);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyMembers" like="panel" error={page.error} />;
     const done = async (): Promise<void> => {
         await page.reload();
         await reloadShell();

@@ -1,6 +1,7 @@
 import { Gamepad2, Radio } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
+import { Skeleton } from '@/components/Skeletons';
 import { Avatar, Empty } from '@/components/ui';
 import { type User, useLive } from '@/lib/api';
 
@@ -17,7 +18,7 @@ export function FriendsModule({ header }: { header?: ReactNode }) {
     const playing = new Map((pulse.data?.playing ?? []).map((p) => [p.name, p.label]));
     return (
         <NotchedCard title="Друзі" subtitle="Хто зараз у мережі й голос" glow="blue" header={header} badge={<NotchBadge tone={friends.length ? 'cyan' : 'muted'}>{friends.length}</NotchBadge>} badgeWidth={44}>
-            {friends.length === 0 ? <Empty>{online.error ?? (online.data ? 'Зараз ніхто з друзів не в мережі.' : 'Завантажуємо…')}</Empty> : null}
+            {friends.length > 0 ? null : online.error || online.data ? <Empty>{online.error ?? 'Зараз ніхто з друзів не в мережі.'}</Empty> : <Skeleton id="widget.friends" like="rows" />}
             <ul className="space-y-1">
                 {friends.map((f) => {
                     const game = f.playing?.label ?? playing.get(f.first_name ?? f.name) ?? null;

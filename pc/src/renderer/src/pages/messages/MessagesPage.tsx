@@ -75,7 +75,7 @@ export function MessagesPage({ initial, answer }: { initial?: number; answer?: n
                         </button>
                     </div>
                     <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-                        {list === null && <Loading />}
+                        {list === null && <Loading id="messages.MessagesPage" like="chats" />}
                         {shown.map((c) => (
                             <li key={c.id}>
                                 <button type="button" onClick={() => setOpen(c.id)} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${open === c.id ? 'bg-white/10 ring-1 ring-neon-cyan/30' : 'hover:bg-white/[0.05]'}`}>
@@ -268,7 +268,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
     };
 
     const grouped = useMemo(() => messages, [messages]);
-    if (!detail) return <Loading />;
+    if (!detail) return <Loading id="messages.Chat" like="bubbles" />;
     const c = detail.conversation;
     return (
         <div className="relative flex h-full flex-col" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
@@ -600,7 +600,7 @@ function NewChat({ onClose, onOpen }: { onClose: () => void; onOpen: (id: number
         <Modal title="Новий чат" onClose={onClose}>
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ім’я" autoFocus />
             <ul className="mt-3 max-h-96 overflow-y-auto">
-                {users === null && <Loading />}
+                {users === null && <Loading id="messages.NewChat" like="rows" />}
                 {users
                     ?.filter((u) => !q || u.name.toLowerCase().includes(q.toLowerCase()))
                     .map((u) => (

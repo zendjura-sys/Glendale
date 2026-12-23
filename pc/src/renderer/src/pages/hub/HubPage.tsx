@@ -16,7 +16,7 @@ export function HubPage({ initial }: { initial?: string | null }) {
     const data = useSite<{ rail: RailItem[]; conversations: Conversation[] }>('/hub/data');
     const [space, setSpace] = useState<string | null>(initial ?? null);
     const nav = useNav();
-    if (!data.data) return <Loading error={data.error} />;
+    if (!data.data) return <Loading id="hub.HubPage" like="hub" error={data.error} />;
     const rail = data.data.rail;
     return (
         <div className="space-y-4">
@@ -81,7 +81,7 @@ function Direct({ conversations }: { conversations: Conversation[] }) {
 function SpaceRooms({ space }: { space: string }) {
     const page = useSite<{ space: Space }>(`/hub/spaces/${space}`);
     const nav = useNav();
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="hub.SpaceRooms" like="rooms" error={page.error} />;
     const tree = page.data.space;
     return (
         <section className="space-y-4">
