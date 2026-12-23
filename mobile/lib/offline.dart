@@ -26,19 +26,20 @@ class OfflineCache {
   /// Чий кеш: короткий відбиток токена, щоб акаунти не бачили чуже.
   static String owner = 'guest';
 
-  static const _limit = 160;
+  static const _limit = 320;
+  static const _maxBytes = 40 * 1024 * 1024;
 
-  /// Що варто тримати без мережі: стрічка, пости, чати, сім’ї, профіль.
+  static const _roots = [
+    '/api/v1/feed', '/api/v1/posts', '/api/v1/messages', '/api/v1/users/', '/api/v1/friends',
+    '/api/v1/site/feed', '/api/v1/site/u/', '/api/v1/site/families', '/api/v1/site/f/', '/api/v1/site/clans',
+    '/api/v1/site/c/', '/api/v1/site/music/library', '/api/v1/site/music/playlists', '/api/v1/site/music/albums', '/api/v1/site/music/artists',
+  ];
+
+  /// Що варто тримати без мережі: стрічка, чати, люди, сім’ї, клани, спільноти, своя музика. Пошук — ні.
   static bool cacheable(String path) {
     final p = path.split('?').first;
-    if (p.contains('/history')) return false;
-    return p == '/api/v1/me' ||
-        p.startsWith('/api/v1/feed') ||
-        p.startsWith('/api/v1/posts') ||
-        p.startsWith('/api/v1/messages') ||
-        p.startsWith('/api/v1/site/feed') ||
-        p.startsWith('/api/v1/site/families') ||
-        p.startsWith('/api/v1/site/f/');
+    if (p.contains('/history') || p.contains('/search') || RegExp(r'[?&]q=').hasMatch(path)) return false;
+    return p == '/api/v1/me' || p == '/api/v1/site/music' || _roots.any(p.startsWith);
   }
 
   /// Стабільний відбиток рядка (FNV-1a 32) — для імен файлів і власника.
@@ -112,8 +113,10 @@ class OfflineCache {
     if (++_writes % 20 != 0) return;
     try {
       final files = root.listSync().whereType<File>().toList()..sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
-      for (final old in files.skip(_limit)) {
-        old.deleteSync();
+      var bytes = 0;
+      for (final (i, file) in files.indexed) {
+        bytes += file.lengthSync();
+        if (i >= _limit || bytes > _maxBytes) file.deleteSync();
       }
     } catch (_) {}
   }

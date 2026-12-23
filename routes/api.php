@@ -1252,6 +1252,15 @@ Route::prefix('v1')->group(function () {
                 Route::post('{conversation}/commands/{command}', [BotController::class, 'run'])->middleware('throttle:30,1');
                 Route::post('components/{message}', [BotController::class, 'component'])->middleware('throttle:60,1');
                 Route::post('{conversation}/settings', [MessengerController::class, 'update']);
+                Route::post('{conversation}/pin', [MessengerController::class, 'pin']);
+                Route::post('{conversation}/unread', [MessengerController::class, 'markUnread']);
+                Route::post('{conversation}/slow', [MessengerController::class, 'slow']);
+                Route::post('{conversation}/automod', [MessengerController::class, 'automod']);
+                Route::post('{conversation}/receipts', [MessengerController::class, 'receipts']);
+                Route::put('{conversation}/folder', [MessengerController::class, 'folder']);
+                Route::post('{conversation}/members/{user}/role', [MessengerController::class, 'memberRole']);
+                Route::post('{conversation}/messages/{message}/forward', [MessageController::class, 'forward'])->middleware('throttle:30,1');
+                Route::post('{conversation}/messages/{message}/favorite', [MessageController::class, 'favorite'])->middleware('throttle:60,1');
                 Route::post('{conversation}/members', [MessengerController::class, 'addMembers']);
                 Route::delete('{conversation}/members/{user}', [MessengerController::class, 'removeMember']);
                 Route::get('{conversation}/shared', [ChatToolsController::class, 'shared'])->middleware('throttle:120,1');

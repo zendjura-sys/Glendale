@@ -31,6 +31,7 @@ import 'theme.dart';
 import 'game_stats.dart';
 import 'site_parity.dart';
 import 'widgets.dart';
+import 'compatibility.dart';
 import 'i18n.dart';
 import 'profile_skins.dart';
 import 'clip_showcase.dart';
@@ -1008,6 +1009,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           children: [
                             if (profile['role'] == 'admin') Pill(label: tr('Адміністратор'), icon: LucideIcons.shield, color: gold),
                             if (profile['role'] == 'moderator') Pill(label: tr('Модератор'), icon: LucideIcons.shield, color: cyan),
+                            if (!self && intOf(mapOf(data['compatibility'])['score']) > 0) CompatibilityChip(mapOf(data['compatibility'])),
                             // Лише інформація про перевагу — без цін і посилань на оплату (правила Google Play).
                             if (plus != null)
                               GestureDetector(

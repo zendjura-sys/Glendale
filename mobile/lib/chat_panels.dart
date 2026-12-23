@@ -342,13 +342,25 @@ class _GroupInfoState extends State<_GroupInfo> {
     );
   }
 
+  Future<void> _role(Map<String, dynamic> member) async {
+    final next = member['role'] == 'admin' ? 'member' : 'admin';
+    if (!await attempt(context, () => api.post(Api.site('/messages/$id/members/${member['username']}/role'), {'role': next}), success: next == 'admin' ? tr('Тепер це адміністратор.') : tr('Більше не адміністратор.'))) return;
+    if (!mounted) return;
+    setState(() {
+      final index = members.indexWhere((item) => item['id'] == member['id']);
+      if (index >= 0) members[index] = {...members[index], 'role': next};
+    });
+    await widget.onChanged();
+  }
+
   Widget? _memberTools(Map<String, dynamic> member) {
     final session = AppScope.read(context).session;
     final restrictions = session.pluginOn('chat_restrictions');
     final timedOut = text(member['timeout_until']) != null;
     final canRemove = manager && intOf(member['id']) != widget.myId && member['role'] != 'owner';
     final canRestrict = restrictions && _canRestrict(member);
-    if (!timedOut && !canRemove && !canRestrict) return null;
+    final canRole = session.pluginOn('chat_roles') && widget.conversation['my_role'] == 'owner' && intOf(member['id']) != widget.myId && member['role'] != 'owner' && text(member['username']) != null;
+    if (!timedOut && !canRemove && !canRestrict && !canRole) return null;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       if (timedOut && restrictions && manager)
         TextButton(
@@ -358,6 +370,13 @@ class _GroupInfoState extends State<_GroupInfo> {
         )
       else if (timedOut)
         Pill(label: tr('Тайм-аут'), icon: LucideIcons.clock, color: const Color(0xFFFDE68A)),
+      if (canRole)
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          tooltip: member['role'] == 'admin' ? tr('Зняти адміністратора') : tr('Зробити адміністратором'),
+          onPressed: () => _role(member),
+          icon: Icon(member['role'] == 'admin' ? LucideIcons.shieldOff : LucideIcons.shieldPlus, color: muted, size: 18),
+        ),
       if (canRestrict)
         IconButton(
           tooltip: tr('Тайм-аут або виключення'),
@@ -381,6 +400,12 @@ class _GroupInfoState extends State<_GroupInfo> {
           _tool(LucideIcons.wallpaper, tr('Фон чату'), manager ? tr('Для мене або для всіх') : tr('Особистий фон бачите лише ви.'), _background),
         if (manager && chatBotsOn(session))
           _tool(LucideIcons.bot, tr('Боти бесіди'), tr('Привітання, автопости й ШІ-бот'), () => showChatBots(context, id)),
+        if (manager && (session.pluginOn('slow_mode') || session.pluginOn('group_automod')))
+          _tool(LucideIcons.shieldCheck, tr('Порядок у групі'), tr('Повільний режим і автомодерація'), () => showGcSheet<void>(
+            context,
+            title: tr('Порядок у групі'),
+            builder: (_) => GroupRules(conversation: widget.conversation, onChanged: widget.onChanged),
+          )),
         if (manager)
           Row(children: [
             Expanded(child: GhostButton(label: tr('Назва'), icon: LucideIcons.pencil, compact: true, onPressed: _rename)),

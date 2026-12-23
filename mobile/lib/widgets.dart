@@ -1304,6 +1304,23 @@ class _RemoteState extends State<Remote> {
   }
 }
 
+/// Замість блоку, який не зміг намалюватися (звіт уже в черзі). Без теми й перекладів із контексту:
+/// збій може статися вище за них.
+class BrokenBlock extends StatelessWidget {
+  const BrokenBlock({super.key});
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(tr('Цей блок не відкрився. Ми вже знаємо про помилку.'), textAlign: TextAlign.center, style: body(13, color: muted)),
+          ),
+        ),
+      );
+}
+
 /// Розділ схований режимом людини (відкрили за посиланням чи зі сповіщення): що це й «Додати» —
 /// розділ стає поверх режиму, екран одразу завантажується.
 class HiddenSection extends StatefulWidget {

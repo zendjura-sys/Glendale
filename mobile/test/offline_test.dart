@@ -38,6 +38,11 @@ void main() {
     expect(OfflineCache.cacheable('/api/v1/messages/5'), isTrue);
     expect(OfflineCache.cacheable('/api/v1/site/f/clan/reports'), isTrue);
     expect(OfflineCache.cacheable('/api/v1/messages/5/history?before=3'), isFalse);
+    expect(OfflineCache.cacheable('/api/v1/site/u/tonny'), isTrue);
+    expect(OfflineCache.cacheable('/api/v1/site/music/library/favorites?page=1'), isTrue);
+    expect(OfflineCache.cacheable('/api/v1/site/clans/wolves'), isTrue);
+    expect(OfflineCache.cacheable('/api/v1/site/music/search?scope=all&q=x'), isFalse);
+    expect(OfflineCache.cacheable('/api/v1/messages/5/shared?kind=links&q=x'), isFalse);
     expect(OfflineCache.cacheable('/api/v1/search?q=x'), isFalse);
     expect(OfflineCache.fingerprint('abc'), OfflineCache.fingerprint('abc'));
   });

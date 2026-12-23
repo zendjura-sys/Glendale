@@ -35,6 +35,11 @@ class ErrorReporter {
 
   static ErrorReporter? instance;
 
+  /// Модель телефона — з [recordExits]; допомагає побачити збій одного виробника.
+  String? device;
+
+  static const exitsKey = 'errors.exits_at';
+
   final _seen = <String, int>{};
   Timer? _flushTimer;
   bool _sending = false;
@@ -83,6 +88,7 @@ class ErrorReporter {
       if (stackText.isNotEmpty) 'stack': stackText.length > 20000 ? stackText.substring(0, 20000) : stackText,
       'route': ?_route(),
       'os': _os(),
+      'device': ?device,
     };
     final queue = _queue()..add(report);
     _save(queue.length > maxQueue ? queue.sublist(queue.length - maxQueue) : queue);
@@ -91,6 +97,21 @@ class ErrorReporter {
       return;
     }
     _schedule(const Duration(seconds: 5));
+  }
+
+  /// Вильоти, яких Dart не бачить: система закрила застосунок (нативний збій, «не відповідає», брак пам’яті).
+  /// [info] — відповідь `crashInfo` з MainActivity. Кожен випадок — один раз.
+  void recordExits(Map<dynamic, dynamic> info) {
+    device = '${info['device'] ?? ''}'.isEmpty ? null : '${info['device']}';
+    final first = prefs.getInt(exitsKey) == null;
+    unawaited(prefs.setInt(exitsKey, info['now'] is int ? info['now'] as int : DateTime.now().millisecondsSinceEpoch));
+    // Перший запуск версії зі звітами: старі випадки належать попереднім збіркам.
+    if (first) return;
+    for (final exit in info['exits'] is List ? info['exits'] as List : const []) {
+      if (exit is! Map) continue;
+      final trace = '${exit['trace'] ?? ''}';
+      record(SystemExit('${exit['reason']}', '${exit['description'] ?? ''}'), trace.isEmpty ? null : StackTrace.fromString(trace), kind: 'crash');
+    }
   }
 
   /// Надсилає чергу пачками по 10. Немає зв'язку — лишає на потім.
@@ -149,4 +170,14 @@ class ErrorReporter {
   void _save(List<Map<String, dynamic>> queue) {
     unawaited(queue.isEmpty ? prefs.remove(queueKey) : prefs.setString(queueKey, jsonEncode(queue)));
   }
+}
+
+/// Закриття застосунку системою; текст — без розміру пам’яті, щоб однакові випадки лягали в одну групу.
+class SystemExit {
+  SystemExit(this.reason, this.description);
+  final String reason;
+  final String description;
+
+  @override
+  String toString() => description.isEmpty ? reason : '$reason: $description';
 }

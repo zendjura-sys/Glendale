@@ -127,12 +127,15 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
   Widget _list(BuildContext context, {required bool split}) {
     final q = query.text.trim().toLowerCase();
+    final folders = AppScope.of(context).session.pluginOn('chat_folders') ? chatFolders(conversations) : const <String>[];
+    // Папку щойно спорожнили — показуємо всі бесіди.
+    final filter = this.filter.startsWith('/') && !folders.contains(this.filter.substring(1)) ? 'all' : this.filter;
     final shown = conversations.where((c) {
       final matches = switch (filter) {
         'unread' => intOf(c['unread']) > 0,
         'direct' => c['type'] == 'direct',
         'group' => c['type'] == 'group',
-        _ => true,
+        _ => !filter.startsWith('/') || c['folder'] == filter.substring(1),
       };
       if (!matches || q.isEmpty) return matches;
       final username = text(mapOf(c['peer'])['username']);
@@ -156,9 +159,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
         const SizedBox(height: 12),
         ChipRow(
           compact: true,
-          options: [('all', tr('Усі')), ('unread', tr('Непрочитані')), ('group', tr('Групи')), ('direct', tr('Особисті'))],
+          options: [('all', tr('Усі')), ('unread', tr('Непрочитані')), ('group', tr('Групи')), ('direct', tr('Особисті')), for (final name in folders) ('/$name', name)],
           selected: filter,
-          onSelect: (value) => setState(() => filter = value),
+          onSelect: (value) => setState(() => this.filter = value),
         ),
         const SizedBox(height: 12),
         Glass(
@@ -186,6 +189,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   _ConversationRow(
                     key: ValueKey(conversation['id']),
                     conversation: conversation,
+                    onActions: () async {
+                      if (await showConversationActions(context, conversation, folders: folders) && mounted) await _load(quiet: true);
+                    },
                     active: split && intOf(conversation['id']) == selected,
                     onOpen: split ? () => setState(() => selected = intOf(conversation['id'])) : null,
                   ),
@@ -198,10 +204,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
 }
 
 class _ConversationRow extends StatefulWidget {
-  const _ConversationRow({required this.conversation, this.active = false, this.onOpen, super.key});
+  const _ConversationRow({required this.conversation, this.onActions, this.active = false, this.onOpen, super.key});
   final Map<String, dynamic> conversation;
   final bool active;
   final VoidCallback? onOpen;
+  final VoidCallback? onActions;
 
   @override
   State<_ConversationRow> createState() => _ConversationRowState();
@@ -263,6 +270,7 @@ class _ConversationRowState extends State<_ConversationRow> {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: widget.onOpen ?? () => context.push('/messages/${conversation['id']}'),
+      onLongPress: widget.onActions,
       child: Container(
         decoration: BoxDecoration(
           color: widget.active ? primary.withValues(alpha: .14) : unread > 0 ? const Color(0xff7487ff).withValues(alpha: .12) : null,

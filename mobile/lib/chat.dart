@@ -22,6 +22,7 @@ import 'chat_bots.dart';
 import 'chat_cards.dart';
 import 'chat_extras.dart';
 import 'chat_fun.dart';
+import 'chat_tools.dart';
 import 'listen_together.dart';
 import 'offline.dart';
 import 'screenshot_editor.dart';
@@ -755,6 +756,10 @@ class _ChatScreenState extends State<ChatScreen> {
     final canPin = session.pluginOn('chat_pins') && (chat['can_pin'] == true || (!group && chat['can_pin'] != false));
     final pinned = maps(chat['pins']).any((p) => intOf(p['id']) == intOf(message['id']));
     final reactionsOn = session.pluginOn('message_reactions') && message['type'] != 'system';
+    final system = message['type'] == 'system';
+    final once = maps(message['attachments']).any((a) => a['view_once'] == true);
+    final canForward = !system && !once && session.pluginOn('forward_message');
+    final canStar = !system && session.pluginOn('favorite_messages');
     final canBan = canOfferGuestBan(chat, message, ipBansOn: session.pluginOn('ip_bans'), isAdmin: session.isAdmin, myRole: text(chat['my_role']));
     final canRestrict = !own && canOfferChatRestrict(chat, message, restrictionsOn: session.pluginOn('chat_restrictions'));
     final choice = await showGcSheet<String>(
@@ -766,6 +771,8 @@ class _ChatScreenState extends State<ChatScreen> {
           SheetAction(icon: LucideIcons.reply, label: tr('Відповісти'), onTap: () => Navigator.pop(sheet, 'reply')),
           if (threads) SheetAction(icon: LucideIcons.messagesSquare, label: tr('Відповісти в гілці'), onTap: () => Navigator.pop(sheet, 'thread')),
           if (canPin) SheetAction(icon: LucideIcons.pin, label: pinned ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
+          if (canForward) SheetAction(icon: LucideIcons.forward, label: tr('Переслати'), onTap: () => Navigator.pop(sheet, 'forward')),
+          if (canStar) SheetAction(icon: LucideIcons.star, label: message['starred'] == true ? tr('Прибрати з обраних') : tr('В обрані'), onTap: () => Navigator.pop(sheet, 'star')),
           if (hasText) SheetAction(icon: LucideIcons.copy, label: tr('Копіювати текст'), onTap: () => Navigator.pop(sheet, 'copy')),
           if (own && hasText && message['type'] == 'text') SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати'), onTap: () => Navigator.pop(sheet, 'edit')),
           if (own) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
@@ -789,6 +796,17 @@ class _ChatScreenState extends State<ChatScreen> {
         try {
           final r = await api.post(Api.site('/messages/${widget.id}/messages/${message['id']}/pin'));
           if (mounted) setState(() => conversation?['pins'] = r['pins']);
+        } catch (e) {
+          if (mounted) toast(context, e);
+        }
+      case 'forward':
+        if (await forwardMessage(context, conversation: widget.id, message: intOf(message['id'])) && mounted) await _refresh();
+      case 'star':
+        try {
+          final r = await api.post(Api.site('/messages/${widget.id}/messages/${message['id']}/favorite'));
+          if (!mounted) return;
+          setState(() => message['starred'] = r['starred'] == true);
+          toast(context, r['starred'] == true ? tr('Збережено в «Обраних повідомленнях».') : tr('Прибрано з обраних.'));
         } catch (e) {
           if (mounted) toast(context, e);
         }
@@ -1002,25 +1020,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
                 if (!group && session.pluginOn('chat_streaks')) StreakFlame(conversationId: widget.id),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: chat['is_muted'] == true ? tr('Увімкнути сповіщення') : tr('Вимкнути сповіщення'),
-                  onPressed: _toggleMute,
-                  icon: Icon(chat['is_muted'] == true ? LucideIcons.bellOff : LucideIcons.bell, color: muted),
-                ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: tr('Слухати музику разом'),
-                  onPressed: () => startListening(context, trackId: AppScope.read(context).player.current?.id, conversationId: widget.id),
-                  icon: Icon(LucideIcons.headphones, color: muted),
-                ),
+                if (chat['is_muted'] == true) Icon(LucideIcons.bellOff, size: 16, color: muted, semanticLabel: tr('Сповіщення вимкнено.')),
                 _CallButton(chat: chat, conversation: widget.id),
-                if (session.pluginOn('chat_notes'))
-                  IconButton(
-                    tooltip: tr('Нотатка до чату'),
-                    onPressed: _editNote,
-                    icon: Icon(LucideIcons.stickyNote, color: text(chat['note']) != null ? ink : muted),
-                  ),
                 IconButton(tooltip: tr('Меню бесіди'), onPressed: _chatMenu, icon: Icon(LucideIcons.ellipsisVertical, color: muted)),
               ]),
             ),
@@ -1117,7 +1118,7 @@ class _ChatScreenState extends State<ChatScreen> {
             else if (chat['can_write'] == false)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(tr('Ви не можете написати цьому користувачу.'), textAlign: TextAlign.center, style: body(13, color: muted)),
+                child: Text(text(chat['locked_text']) ?? (group ? tr('Тут пишуть лише адміністратори.') : tr('Ви не можете написати цьому користувачу.')), textAlign: TextAlign.center, style: body(13, color: muted)),
               )
             else ...[
               if (session.pluginOn('smart_replies'))
@@ -1400,9 +1401,13 @@ class _ChatScreenState extends State<ChatScreen> {
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: SheetActions(children: [
           SheetAction(icon: LucideIcons.search, label: tr('Пошук у чаті'), onTap: () => Navigator.pop(sheet, 'search')),
+          SheetAction(icon: chat['is_muted'] == true ? LucideIcons.bell : LucideIcons.bellOff, label: chat['is_muted'] == true ? tr('Увімкнути сповіщення') : tr('Вимкнути сповіщення'), onTap: () => Navigator.pop(sheet, 'mute')),
+          SheetAction(icon: LucideIcons.headphones, label: tr('Слухати музику разом'), onTap: () => Navigator.pop(sheet, 'listen')),
           if (session.pluginOn('chat_games') && chat['can_write'] != false) SheetAction(icon: LucideIcons.gamepad2, label: tr('Міні-гра'), onTap: () => Navigator.pop(sheet, 'game')),
           if (shared) SheetAction(icon: LucideIcons.folderOpen, label: tr('Матеріали чату'), onTap: () => Navigator.pop(sheet, 'shared')),
           if (backgrounds) SheetAction(icon: LucideIcons.wallpaper, label: tr('Фон чату'), onTap: () => Navigator.pop(sheet, 'background')),
+          if (session.pluginOn('chat_notes')) SheetAction(icon: LucideIcons.stickyNote, label: tr('Нотатка до чату'), onTap: () => Navigator.pop(sheet, 'note')),
+          if (session.pluginOn('read_receipts')) SheetAction(icon: LucideIcons.checkCheck, label: chat['share_receipts'] == false ? tr('Показувати, що я прочитав') : tr('Не показувати, що я прочитав'), onTap: () => Navigator.pop(sheet, 'receipts')),
           if (bots) SheetAction(icon: LucideIcons.bot, label: tr('Боти бесіди'), onTap: () => Navigator.pop(sheet, 'bots')),
           if (summary) SheetAction(icon: LucideIcons.sparkles, label: tr('Підсумок від ШІ'), color: cyan, onTap: () => Navigator.pop(sheet, 'summary')),
           if (group) SheetAction(icon: LucideIcons.info, label: tr('Учасники й налаштування'), onTap: () => Navigator.pop(sheet, 'members')),
@@ -1411,6 +1416,16 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     if (!mounted || choice == null) return;
     if (choice == 'search') return showChatSearch(context, conversationId: widget.id, onJump: (id) => unawaited(_jumpTo(id)));
+    if (choice == 'mute') return _toggleMute();
+    if (choice == 'note') return _editNote();
+    if (choice == 'listen') return startListening(context, trackId: AppScope.read(context).player.current?.id, conversationId: widget.id);
+    if (choice == 'receipts') {
+      final shared = chat['share_receipts'] != false;
+      if (await attempt(context, () => api.post(Api.site('/messages/${widget.id}/receipts')), success: shared ? tr('Співрозмовник не бачитиме, що ви прочитали.') : tr('Співрозмовник бачитиме, що ви прочитали.')) && mounted) {
+        setState(() => conversation?['share_receipts'] = !shared);
+      }
+      return;
+    }
     if (choice == 'game') {
       return startChatGame(context, widget.id, (message) {
         if (mounted && !messages.any((m) => m['id'] == message['id'])) setState(() => messages.add(message));

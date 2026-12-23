@@ -89,6 +89,7 @@ class ChatExtrasTest extends TestCase
 
         $this->actingAs($a)->post("/messages/{$chat->id}", ['images' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')], 'view_once' => '1'], ['Accept' => 'application/json'])->assertStatus(422);
         $sent = $this->actingAs($a)->post("/messages/{$chat->id}", ['images' => [UploadedFile::fake()->image('a.jpg', 40, 40)], 'view_once' => '1'], ['Accept' => 'application/json'])->assertCreated()->json('message');
+        $this->actingAs($a)->postJson("/messages/{$chat->id}/messages/{$sent['id']}/forward", ['conversation_id' => $chat->id])->assertStatus(422);
         $attachment = $sent['attachments'][0];
         $this->assertTrue($attachment['view_once']);
         $this->assertNull($attachment['url']);

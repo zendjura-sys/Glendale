@@ -74,4 +74,28 @@ void main() {
     expect(sent.single.single['message'], contains('Офлайн'));
     expect(online.prefs.getString(ErrorReporter.queueKey), isNull);
   });
+
+  test('вильоти від системи: перший запуск лише запам’ятовує час, далі кожен випадок іде у звіт', () async {
+    final sent = <List<Map<String, dynamic>>>[];
+    final reporter = await _reporter(sent);
+    final info = {
+      'device': 'Xiaomi M2101',
+      'now': 1000,
+      'exits': [
+        {'reason': 'anr', 'description': 'Input dispatching timed out', 'trace': 'main: online.gamecon', 'memory_mb': 300},
+      ],
+    };
+    reporter.recordExits(info);
+    await reporter.flush();
+    expect(sent, isEmpty);
+    expect(reporter.prefs.getInt(ErrorReporter.exitsKey), 1000);
+
+    reporter.recordExits(info);
+    await reporter.flush();
+    final report = sent.single.single;
+    expect(report['kind'], 'crash');
+    expect(report['device'], 'Xiaomi M2101');
+    expect(report['message'], contains('anr: Input dispatching timed out'));
+    expect(report['stack'], contains('online.gamecon'));
+  });
 }

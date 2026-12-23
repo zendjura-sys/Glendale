@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data_saver.dart';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_widget/home_widget.dart';
@@ -178,6 +179,16 @@ Future<void> main() async {
       if (response.statusCode >= 500 || response.statusCode == 429) throw HttpException('${response.statusCode}');
     },
   ).install();
+  // Збій одного блоку не має лишати на екрані сіру пляму без пояснень.
+  if (!kDebugMode) ErrorWidget.builder = (_) => const BrokenBlock();
+  if (isAndroid) {
+    unawaited(const MethodChannel('gamecon/app').invokeMapMethod<String, dynamic>('crashInfo', {'since': prefs.getInt(ErrorReporter.exitsKey) ?? 0}).then((info) {
+      if (info == null) return;
+      ErrorReporter.instance?.recordExits(info);
+      // Слабкий телефон: менше розпакованих картинок у пам’яті.
+      if (info['low_ram'] == true) PaintingBinding.instance.imageCache.maximumSizeBytes = 40 << 20;
+    }, onError: (_) {}));
+  }
   // Тема до першого кадру (збережена на телефоні); з акаунта — після входу (Session).
   ThemeController.instance.init(prefs);
   SkeletonMemory.attach(prefs, whatsNewVersion);

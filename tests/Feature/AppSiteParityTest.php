@@ -492,6 +492,41 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/me')->assertOk()->assertJsonStructure(['user' => ['streak', 'memories', 'event_frame']]);
     }
 
+    public function test_app_reaches_chat_tools(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        Friendship::query()->create(['requester_id' => $owner->id, 'addressee_id' => $member->id, 'status' => Friendship::ACCEPTED, 'accepted_at' => now()]);
+        $chat = app(Messenger::class)->createGroup($owner, 'Рейд', [$member->id]);
+        $root = app(Messenger::class)->send($chat, $owner, 'Хто сьогодні?');
+        $direct = app(Messenger::class)->direct($owner, $member);
+        $token = $this->app_token($owner);
+        $base = "/api/v1/site/messages/{$chat->id}";
+
+        $this->withToken($token)->postJson("{$base}/pin")->assertOk();
+        $this->withToken($token)->putJson("{$base}/folder", ['folder' => 'Ігри'])->assertOk();
+        $this->withToken($token)->postJson("{$base}/slow", ['seconds' => 30])->assertOk();
+        $this->withToken($token)->postJson("{$base}/automod", ['links' => true, 'caps' => false, 'flood' => true, 'words' => 'спам, реклама'])->assertOk();
+        $this->withToken($token)->postJson("{$base}/receipts")->assertOk();
+        $this->withToken($token)->postJson("{$base}/members/{$member->username}/role", ['role' => 'admin'])->assertOk();
+        $this->withToken($token)->postJson("{$base}/messages/{$root->id}/favorite")->assertOk()->assertJsonPath('starred', true);
+        $this->withToken($token)->postJson("{$base}/messages/{$root->id}/forward", ['conversation_id' => $direct->id])->assertCreated()->assertJsonPath('message.body', 'Хто сьогодні?');
+        $this->withToken($token)->postJson("{$base}/unread")->assertOk();
+
+        $opened = $this->withToken($token)->getJson("/api/v1/messages/{$chat->id}")->assertOk()
+            ->assertJsonPath('conversation.folder', 'Ігри')->assertJsonPath('conversation.pinned', true)
+            ->assertJsonPath('conversation.slow_seconds', 30)->assertJsonPath('conversation.automod.words', ['спам', 'реклама'])
+            ->assertJsonPath('conversation.share_receipts', false);
+        $this->assertTrue(collect($opened->json('history.messages'))->firstWhere('id', $root->id)['starred']);
+        $this->withToken($token)->getJson('/api/v1/messages')->assertOk()->assertJsonPath('conversations.0.id', $chat->id)->assertJsonPath('conversations.0.unread', 1);
+
+        // Звичайний учасник правил групи не міняє.
+        $this->app->make('auth')->forgetGuards();
+        $outsider = $this->app_token(User::factory()->create());
+        $this->withToken($outsider)->postJson("{$base}/slow", ['seconds' => 0])->assertForbidden();
+        $this->withToken($outsider)->postJson("{$base}/pin")->assertNotFound();
+    }
+
     public function test_app_reaches_chat_extras(): void
     {
         $owner = User::factory()->create();

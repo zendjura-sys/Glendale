@@ -50,6 +50,7 @@ class MainActivity : AudioServiceActivity() {
                     WearTiles.update(this, call.arguments<Map<String, String>>() ?: emptyMap())
                     result.success(null)
                 }
+                "crashInfo" -> result.success(CrashInfo.read(this, call.argument<Number>("since")?.toLong() ?: 0L))
                 "signingSha1" -> result.success(signingSha1())
                 // «Граю в…» з телефона: доступ до використання й фонова перевірка гри на екрані.
                 "usageAccess" -> result.success(PlayingDetector.hasUsageAccess(this))

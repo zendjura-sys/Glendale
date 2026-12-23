@@ -47,16 +47,17 @@ class ChatApiController extends ApiController
                 // «Поки тебе не було» — до позначки прочитаного (як на сайті).
                 'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
             ],
-            'history' => $this->presenter->history($conversation),
+            'history' => $this->presenter->history($conversation, null, $user),
         ]);
     }
 
     public function history(Request $request, Conversation $conversation): JsonResponse
     {
-        abort_if($conversation->participantFor($this->user($request)) === null, 404);
+        $user = $this->user($request);
+        abort_if($conversation->participantFor($user) === null, 404);
         $before = $request->integer('before') ?: null;
 
-        return response()->json($this->presenter->history($conversation, $before));
+        return response()->json($this->presenter->history($conversation, $before, $user));
     }
 
     public function direct(Request $request, User $user): JsonResponse
