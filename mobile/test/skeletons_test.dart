@@ -102,9 +102,7 @@ String _key(String id) => SkeletonMemory.keyOf(id, 800, 1);
 
 void main() {
   final out = Platform.environment['GC_SHOTS'];
-  setUpAll(() async {
-    if (out != null) await loadTestFonts();
-  });
+  setUpAll(loadTestFonts);
 
   test('запасні вигляди: у межах екрана за будь-якої ширини й збільшеного тексту', () {
     for (final like in SkeletonLike.values) {
@@ -190,6 +188,19 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     final shapes = SkeletonMemory.of(_key('block'))!;
     expect([for (final s in shapes) s.y], [0, 40, 80, 120, 160]);
+  });
+
+  testWidgets('картинка в заокругленій рамці бере радіус рамки', (tester) async {
+    await _memory();
+    final image = await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawColor(const Color(0xFF00FF00), BlendMode.src);
+      return recorder.endRecording().toImage(10, 10);
+    });
+    await _open(tester, Column(children: [
+      for (var i = 0; i < 4; i++) Padding(padding: const EdgeInsets.all(10), child: ClipRRect(borderRadius: BorderRadius.circular(18), child: RawImage(image: image, width: 100, height: 80, fit: BoxFit.cover))),
+    ]));
+    expect([for (final s in SkeletonMemory.of(_key('test'))!) (s.h, s.r)], List.filled(4, (80, 18)));
   });
 
   testWidgets('порожній стан, закритий екран і прокрутка не псують пам’ять', (tester) async {
