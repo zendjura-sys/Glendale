@@ -47,6 +47,22 @@ void main() {
     expect(OfflineCache.fingerprint('abc'), OfflineCache.fingerprint('abc'));
   });
 
+  test('сайт оновлюється — збережене й черга, а звичайна відмова 503 режиму не вмикає', () async {
+    final api = Api(() => 'token-a');
+    Future<Map<String, dynamic>> ask(String path, http.Response answer) => http.runWithClient(() => api.get(path), () => MockClient((_) async => answer));
+    const json = {'content-type': 'application/json'};
+    await ask('/api/v1/feed', http.Response('{"posts":[1]}', 200, headers: json));
+    final cached = await ask('/api/v1/feed', http.Response('{"message":"Service Unavailable"}', 503, headers: json));
+    expect(cached['_offline'], isTrue);
+    expect((Api.updating, Api.online.value), (true, false));
+    await expectLater(ask('/api/v1/friends', http.Response('<html>', 503)), throwsA(predicate((e) => e is ApiException && Outbox.waits(e))));
+
+    await ask('/api/v1/feed', http.Response('{"posts":[2]}', 200, headers: json));
+    expect((Api.updating, Api.online.value), (false, true));
+    await expectLater(ask('/api/v1/calls', http.Response('{"message":"calls are off"}', 503, headers: json)), throwsA(isA<ApiException>()));
+    expect(Api.updating, isFalse);
+  });
+
   test('без мережі GET віддає збережене з позначкою _offline', () async {
     final api = Api(() => 'token-a');
     await http.runWithClient(() => api.get('/api/v1/feed'), () => MockClient((_) async => http.Response('{"posts":[{"id":1}]}', 200, headers: {'content-type': 'application/json'})));

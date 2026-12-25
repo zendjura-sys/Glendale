@@ -3,6 +3,7 @@
 namespace App\Services\System;
 
 use App\Services\Cinema\CinemaException;
+use App\Services\Quality\AppErrors;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -54,6 +55,8 @@ class ErrorJournal
                 'url' => $where,
                 'method' => $request?->method(),
                 'message' => Str::limit($e->getMessage(), 2000),
+                'trace' => self::trace($e),
+                'release' => (string) config('release.version'),
                 // Повторилася після «вирішено» — знову відкрита.
                 'resolved_at' => null,
             ]);
@@ -64,6 +67,8 @@ class ErrorJournal
                     'message' => Str::limit($e->getMessage(), 2000),
                     'file' => Str::limit($file, 300, ''),
                     'line' => $e->getLine(),
+                    'trace' => self::trace($e),
+                    'release' => (string) config('release.version'),
                     'url' => $where,
                     'method' => $request?->method(),
                     'user_id' => $request?->user()?->id,
@@ -77,6 +82,44 @@ class ErrorJournal
                 }
             }
         }, report: false);
+    }
+
+    /** Помилка, яка тиждень не повторюється, закривається сама. Повториться — record() відкриє її знову. */
+    public function closeStale(): int
+    {
+        return DB::table('error_logs')->whereNull('resolved_at')->where('last_seen_at', '<', now()->subDays(7))->update(['resolved_at' => now()]);
+    }
+
+    /** Текст помилки для розробника: місце, шлях і версія, без пошти, токенів, телефонів і параметрів адрес. */
+    public static function forDeveloper(\stdClass $e): string
+    {
+        return AppErrors::scrub(implode("\n", array_filter([
+            'GameCon, сайт '.($e->release ?? '').' · разів: '.$e->count.' · востаннє: '.$e->last_seen_at,
+            $e->class.': '.$e->message,
+            $e->file.':'.$e->line,
+            trim(($e->method ?? '').' '.($e->url ?? '')),
+            (string) ($e->trace ?? ''),
+        ])));
+    }
+
+    /** Кадри стека: файл і рядок; наші — всі, чужі — лише перші три. Аргументів немає: там бувають паролі. */
+    private static function trace(Throwable $e): string
+    {
+        $root = base_path().DIRECTORY_SEPARATOR;
+        $lines = [];
+        $foreign = 0;
+        foreach ($e->getTrace() as $frame) {
+            $file = Str::after((string) ($frame['file'] ?? ''), $root);
+            if ($file === '' || (str_starts_with($file, 'vendor/') && ++$foreign > 3)) {
+                continue;
+            }
+            $lines[] = $file.':'.($frame['line'] ?? 0).' '.(isset($frame['class']) ? class_basename($frame['class']).'::' : '').$frame['function'];
+            if (count($lines) >= 20) {
+                break;
+            }
+        }
+
+        return Str::limit(implode("\n", $lines), 4000);
     }
 
     /** «console: cinema:sync» — лише назва команди: в аргументах можуть бути паролі. */

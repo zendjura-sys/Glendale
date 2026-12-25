@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { useScrolledDown } from '@/hooks/use-scrolled-down';
 import { usePlayback } from '@/lib/connect';
 import {
     closePlayer,
@@ -75,6 +76,8 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
     const [fullLoaded, setFullLoaded] = useState(false);
     const [view, setView] = useState<'artwork' | 'lyrics' | 'queue'>('artwork');
     const track = player.current;
+    // Телефон: під час гортання вниз плеєр — тонка смужка, угору — знову повний.
+    const slim = useScrolledDown(track !== null) && !queueOpen;
 
     useEffect(() => {
         if (music) setSpotifyAuth(music.spotify);
@@ -239,7 +242,13 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                         />
                     </div>
 
-                    <div className="relative mx-auto flex h-16 max-w-[1320px] items-center gap-3 px-3">
+                    <div
+                        data-slim={slim || undefined}
+                        className={cn(
+                            'relative mx-auto flex max-w-[1320px] items-center gap-3 px-3 motion-safe:transition-[height] motion-safe:duration-200',
+                            slim ? 'h-11' : 'h-16',
+                        )}
+                    >
                         <button
                             type="button"
                             onClick={() => {
@@ -255,7 +264,10 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                 <TrackCover
                                     url={track.cover_url}
                                     seed={track.key}
-                                    className="size-11 rounded-xl"
+                                    className={cn(
+                                        'rounded-xl',
+                                        slim ? 'size-8' : 'size-11',
+                                    )}
                                 />
                                 {track.source === 'spotify' && (
                                     <span className="absolute -right-1 -bottom-1 rounded-full bg-(--gc-l1) p-0.5">
@@ -267,11 +279,13 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                 <span className="block truncate text-sm font-semibold text-white">
                                     {track.title}
                                 </span>
-                                {remote && <RemoteLine device={remote} />}
+                                {remote && !slim && (
+                                    <RemoteLine device={remote} />
+                                )}
                                 <span
                                     className={cn(
                                         'block truncate text-xs text-white/50',
-                                        remote && 'hidden',
+                                        (remote || slim) && 'hidden',
                                     )}
                                 >
                                     {track.artist}
@@ -294,7 +308,8 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                             <IconButton onClick={next} label={tr('Наступний')}>
                                 <SkipForward className="size-5 fill-current" />
                             </IconButton>
-                            {track?.source === 'local' &&
+                            {!slim &&
+                                track?.source === 'local' &&
                                 !currentUrl.startsWith('/listen/') && (
                                     <IconButton
                                         onClick={() =>
@@ -303,6 +318,8 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                             })
                                         }
                                         label={tr('Слухати разом')}
+                                        // На вузькому телефоні місце потрібне назві; ця дія є і в меню треку.
+                                        className="max-[419px]:hidden"
                                     >
                                         <Headphones className="size-[18px]" />
                                     </IconButton>
@@ -311,6 +328,7 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                 onClick={() => setQueueOpen((open) => !open)}
                                 label={tr('Черга')}
                                 active={queueOpen}
+                                className={cn(slim && 'hidden')}
                             >
                                 <ListMusic className="size-[18px]" />
                             </IconButton>
@@ -320,6 +338,7 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                     closePlayer();
                                 }}
                                 label={tr('Закрити плеєр')}
+                                className={cn(slim && 'hidden')}
                             >
                                 <X className="size-[18px]" />
                             </IconButton>

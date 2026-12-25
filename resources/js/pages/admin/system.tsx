@@ -12,6 +12,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { CopyReport } from '@/components/admin/copy-report';
 import { PageHeader, StatCard } from '@/components/gc/admin';
 import { formatBytes, formatDate, timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -43,6 +44,7 @@ type ErrorRow = {
     first_seen_at: string;
     last_seen_at: string;
     resolved: boolean;
+    report: string;
 };
 
 /** Адмінка → Система: резервні копії бази й журнал помилок. */
@@ -332,6 +334,14 @@ export default function AdminSystem({
                             {tab === 'open' ? tr('Відкриті') : tr('Вирішені')}
                         </button>
                     ))}
+                    {errors.length > 1 && (
+                        <CopyReport
+                            text={errors.map((e) => e.report)}
+                            label={tr('Скопіювати всі ({n})', {
+                                n: errors.length,
+                            })}
+                        />
+                    )}
                     {show === 'open' && errors.length > 1 && (
                         <button
                             type="button"
@@ -426,6 +436,11 @@ export default function AdminSystem({
                                     })}
                                 </div>
                             </dl>
+                            <CopyReport
+                                text={e.report}
+                                label={tr('Скопіювати для розробника')}
+                                className="mr-2"
+                            />
                             {!e.resolved && (
                                 <button
                                     type="button"

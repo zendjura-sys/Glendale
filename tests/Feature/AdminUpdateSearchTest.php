@@ -5,9 +5,14 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\UserReport;
 use App\Services\Auth\TwoFactorCode;
+use App\Services\System\AppBuilds;
+use App\Services\System\SiteUpdate;
+use App\Support\AppFiles;
+use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -39,6 +44,61 @@ class AdminUpdateSearchTest extends TestCase
     private function admin(): User
     {
         return User::factory()->create(['role' => 'admin']);
+    }
+
+    public function test_the_owner_hears_about_a_finished_update_once(): void
+    {
+        $owner = $this->admin();
+        $this->install($owner);
+        $run = fn (array $extra) => file_put_contents($this->dir.'/status.json', json_encode(['action' => 'update', 'started_at' => now()->subMinutes(3)->toIso8601String(), 'finished_at' => now()->toIso8601String(), ...$extra]));
+        $say = fn () => app(SiteUpdate::class)->announce();
+
+        $run(['state' => 'running', 'finished_at' => null]);
+        $say();
+        $this->assertSame(0, $owner->notifications()->count());
+        $run(['state' => 'done']);
+        $say();
+        $say();
+        $this->assertSame(1, $owner->notifications()->count());
+        $this->assertStringContainsString('Сайт оновлено', json_encode($owner->notifications()->first()->data, JSON_UNESCAPED_UNICODE));
+
+        // Давній запуск (до появи функції) мовчить.
+        $run(['state' => 'failed', 'started_at' => now()->subDays(2)->toIso8601String(), 'finished_at' => now()->subDays(2)->toIso8601String()]);
+        $say();
+        $this->assertSame(1, $owner->notifications()->count());
+    }
+
+    public function test_app_build_buttons_appear_only_for_versions_not_on_the_site(): void
+    {
+        $owner = $this->admin();
+        $this->install($owner);
+        Storage::fake('public');
+        $run = fn (int $id, string $sha, string $repo = 'acme/site') => ['id' => $id, 'head_sha' => $sha, 'event' => 'push', 'updated_at' => '2026-12-25T10:00:00Z', 'head_repository' => ['full_name' => $repo]];
+        Http::fake([
+            '*/workflows/app-build.yml/*' => Http::response(['workflow_runs' => [$run(9, 'bad', 'stranger/site'), $run(1, 'aaa')]]),
+            '*/workflows/pc-build.yml/*' => Http::response(['workflow_runs' => [$run(2, 'bbb'), $run(3, 'ccc')]]),
+            '*/runs/1/artifacts' => Http::response(['artifacts' => [['name' => 'gamecon-1.2612.11+290', 'expired' => false]]]),
+            '*/runs/2/artifacts' => Http::response(['artifacts' => [['name' => 'GameCon-Setup', 'expired' => false]]]),
+            '*/runs/3/artifacts' => Http::response(['artifacts' => [['name' => 'GameCon-Linux', 'expired' => false], ['name' => 'GameCon-Mac', 'expired' => true]]]),
+            '*/aaa/mobile/pubspec.yaml' => Http::response("version: 1.2612.11+290\ngamecon_version: 1.2612.11.5\n"),
+            '*/bbb/pc/package.json' => Http::response('{"version": "1.2612.18"}'),
+            '*/ccc/pc/package.json' => Http::response('{"version": "1.2612.17"}'),
+        ]);
+        $list = fn () => collect(app()->make(AppBuilds::class)->fresh())->mapWithKeys(fn (array $b) => [$b['platform'] => $b['version']])->all();
+        $publish = function (array $names) {
+            foreach ($names as $platform => $name) {
+                Storage::disk('public')->put("downloads/{$platform}/{$name}", 'x');
+            }
+            app(SiteSettings::class)->put([AppFiles::SETTING => collect($names)->map(fn (string $name, string $platform) => ['path' => "downloads/{$platform}/{$name}", 'name' => $name])->all()]);
+        };
+
+        $this->assertSame(['apk' => '1.2612.11.5', 'windows' => '1.2612.18', 'linux' => '1.2612.17'], $list());
+        $publish(['apk' => 'gamecon_1_2612_11_4.apk', 'windows' => 'GameCon-1.2612.18.exe']);
+        $this->assertSame(['apk' => '1.2612.11.5', 'linux' => '1.2612.17'], $list());
+        $publish(['apk' => 'gamecon_1_2612_11_5.apk', 'windows' => 'GameCon-1.2612.18.exe']);
+        $this->actingAs(User::factory()->create())->post('/admin/update/builds/hide', ['platform' => 'linux', 'version' => '1.2612.17'])->assertForbidden();
+        $this->actingAs($owner)->post('/admin/update/builds/hide', ['platform' => 'linux', 'version' => '1.2612.17'])->assertRedirect();
+        $this->assertSame([], $list());
     }
 
     private function install(User $owner): void

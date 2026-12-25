@@ -135,10 +135,11 @@ class _PrivacyCheckState extends SafeState<_PrivacyCheck> {
               ),
             for (final control in maps(card['controls'])) _control(control),
             if (link != null)
-              Align(
+              Container(
+                margin: const EdgeInsets.only(top: 10),
                 alignment: Alignment.centerLeft,
                 child: TextButton(
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(48, 44), foregroundColor: primary),
+                  style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16), minimumSize: const Size(48, 44), foregroundColor: primary),
                   onPressed: () => context.push(_appPath(text(link['href']) ?? '/settings')),
                   child: Text(text(link['label']) ?? ''),
                 ),

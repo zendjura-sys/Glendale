@@ -77,7 +77,7 @@ import { UserAvatar } from '@/components/gc/user-avatar';
 import { ConnectListener } from '@/components/music/connect-ui';
 import { PlayerBar } from '@/components/music/player-bar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { usePlayer } from '@/lib/player';
+import { usePlayerShown } from '@/lib/connect';
 import { motionOr, SNAP } from '@/lib/motion';
 import { navPrefetch } from '@/lib/prefetch';
 import { cn } from '@/lib/utils';
@@ -873,7 +873,7 @@ function AdminContent({ children }: PropsWithChildren) {
 
 export default function AdminLayout({ children }: PropsWithChildren) {
     const { modules, auth, staffSections } = usePage().props;
-    const { current } = usePlayer();
+    const current = usePlayerShown();
     const { currentUrl } = useCurrentUrl();
     const reduce = useReducedMotion();
     const [rail, setRail] = useState(readRail);
@@ -936,7 +936,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                     />
                 </m.aside>
 
-                <header className="sticky top-0 z-30 px-2 pt-[calc(0.5rem+env(safe-area-inset-top))] lg:hidden">
+                <header className="gc-phone-top sticky top-0 z-30 px-2 pt-[calc(0.5rem+env(safe-area-inset-top))] lg:hidden">
                     {/* Ім'я переходу — на самій капсулі: на обгортці воно ізолює підкладку й ламає розмиття. */}
                     <div className="gc-solid relative flex h-14 items-center rounded-2xl px-2 [view-transition-name:gc-topbar]">
                         <button
@@ -1058,7 +1058,8 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                     className={cn(
                         'relative px-4 py-6 transition-[margin] duration-300 outline-none sm:px-6 lg:px-8 lg:py-8',
                         rail ? 'lg:ml-[92px]' : 'lg:ml-[276px]',
-                        current && 'pb-28 lg:pb-28',
+                        current &&
+                            'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-28',
                     )}
                 >
                     <NavigationSkeleton>

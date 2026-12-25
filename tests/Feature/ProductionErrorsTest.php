@@ -86,6 +86,21 @@ class ProductionErrorsTest extends TestCase
         $this->assertSame(2, (int) DB::table('error_logs')->value('count'));
     }
 
+    public function test_journal_report_shows_the_path_without_secrets_and_closes_quiet_errors(): void
+    {
+        $journal = app(ErrorJournal::class);
+        $journal->record(new RuntimeException('Лист для anna@example.com не пішов'));
+        $row = DB::table('error_logs')->first();
+        $text = ErrorJournal::forDeveloper($row);
+        $this->assertStringContainsString('ProductionErrorsTest.php', $text);
+        $this->assertStringContainsString((string) config('release.version'), $text);
+        $this->assertStringNotContainsString('anna@example.com', $text);
+
+        $this->assertSame(0, $journal->closeStale());
+        DB::table('error_logs')->update(['last_seen_at' => now()->subDays(8)]);
+        $this->assertSame(1, $journal->closeStale());
+    }
+
     public function test_cinema_schedule_is_capped_and_genres_are_counted_by_the_database(): void
     {
         $rows = $sources = [];

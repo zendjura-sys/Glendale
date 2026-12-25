@@ -91,6 +91,37 @@ class AppErrorsTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/admin/app-errors')->assertForbidden();
     }
 
+    public function test_report_for_the_developer_has_no_personal_data(): void
+    {
+        $this->postJson('/api/v1/app/errors', ['reports' => [$this->report(['message' => 'Не вийшло для anna@example.com, телефон +380 67 123 45 67'])]])->assertNoContent();
+        $text = app(AppErrors::class)->groups()[0]['report'];
+        $this->assertStringContainsString('feed.dart:120', $text);
+        $this->assertStringContainsString('1.2612.6.5', $text);
+        $this->assertStringNotContainsString('anna@example.com', $text);
+        $this->assertStringNotContainsString('123 45 67', $text);
+    }
+
+    public function test_quiet_groups_close_and_a_new_report_opens_them_again(): void
+    {
+        $this->postJson('/api/v1/app/errors', ['reports' => [$this->report()]])->assertNoContent();
+        $this->assertSame(0, app(AppErrors::class)->closeStale());
+        DB::table('app_errors')->update(['last_seen_at' => now()->subDays(8), 'first_seen_at' => now()->subDays(9)]);
+        $this->assertSame(1, app(AppErrors::class)->closeStale());
+        $this->postJson('/api/v1/app/errors', ['reports' => [$this->report()]])->assertNoContent();
+        $this->assertCount(1, app(AppErrors::class)->groups());
+    }
+
+    public function test_error_fixed_in_the_newest_version_closes_despite_old_phones(): void
+    {
+        $this->postJson('/api/v1/app/errors', ['reports' => [$this->report()]])->assertNoContent();
+        $other = ['app_version' => '1.2612.10.0', 'message' => 'Інша помилка', 'stack' => '#0 Other.run (package:gamecon/other.dart:1:1)'];
+        $this->postJson('/api/v1/app/errors', ['reports' => [$this->report($other)]])->assertNoContent();
+        $this->assertSame(0, app(AppErrors::class)->closeStale(), 'нова версія щойно вийшла');
+        DB::table('app_errors')->update(['first_seen_at' => now()->subDays(8)]);
+        $this->assertSame(1, app(AppErrors::class)->closeStale());
+        $this->assertSame('Інша помилка', app(AppErrors::class)->groups()[0]['message']);
+    }
+
     public function test_old_groups_are_pruned(): void
     {
         $this->postJson('/api/v1/app/errors', ['reports' => [$this->report()]])->assertNoContent();

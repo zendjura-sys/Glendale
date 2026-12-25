@@ -24,12 +24,19 @@ export function useHttpErrorToast(): void {
             event.preventDefault();
             const busy = status === 502 || status === 503 || status === 504;
             toast.error(
-                busy
-                    ? tr('Сервер не відповів вчасно')
-                    : tr('Щось пішло не так'),
+                status === 503
+                    ? tr('Сайт оновлюється')
+                    : busy
+                      ? tr('Сервер не відповів вчасно')
+                      : tr('Щось пішло не так'),
                 {
                     id: 'http-exception',
-                    description: tr('Спробуйте ще раз за мить.'),
+                    description:
+                        status === 503
+                            ? tr(
+                                  'Це кілька секунд. Набране лишається на сторінці.',
+                              )
+                            : tr('Спробуйте ще раз за мить.'),
                     action: {
                         label: tr('Повторити'),
                         onClick: () => router.reload(),

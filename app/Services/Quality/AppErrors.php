@@ -32,6 +32,8 @@ class AppErrors
         $now = now();
 
         DB::transaction(function () use ($key, $report, $message, $stack, $now) {
+            // Повернулася після тижня тиші — знову відкрита (закрите людиною й далі лишається закритим для старих версій).
+            DB::table('app_errors')->where($key)->where('last_seen_at', '<', $now->copy()->subDays(7))->update(['resolved_at' => null]);
             $updated = DB::table('app_errors')->where($key)->update([
                 'count' => DB::raw('count + 1'),
                 'last_seen_at' => $now,
@@ -95,7 +97,7 @@ class AppErrors
             arsort($g['versions']);
             $g['platforms'] = array_keys($g['platforms']);
             $g['versions'] = array_map(fn ($v, $c) => ['version' => (string) $v, 'count' => $c], array_keys($g['versions']), $g['versions']);
-            $out[] = $g;
+            $out[] = [...$g, 'report' => self::forDeveloper($g)];
         }
         usort($out, fn (array $a, array $b) => [$b['kind'] === 'crash', $b['count']] <=> [$a['kind'] === 'crash', $a['count']]);
 
@@ -118,6 +120,45 @@ class AppErrors
     public function resolve(string $fingerprint, bool $resolved = true): int
     {
         return DB::table('app_errors')->where('fingerprint', $fingerprint)->update(['resolved_at' => $resolved ? now() : null]);
+    }
+
+    /**
+     * Закриває групи, які вже не трапляються: тиждень тиші або найновіша версія працює в людей тиждень без цієї помилки
+     * (старі телефони ще довго надсилають виправлене). У новішій версії повториться — з’явиться новий відкритий рядок.
+     */
+    public function closeStale(): int
+    {
+        $week = now()->subDays(7);
+        $rows = DB::table('app_errors')->select('platform', 'app_version', DB::raw('min(first_seen_at) as seen'))->groupBy('platform', 'app_version')->get();
+        $closed = 0;
+        foreach (self::PLATFORMS as $platform) {
+            $versions = $rows->where('platform', $platform)->all();
+            usort($versions, fn (object $a, object $b) => version_compare($b->app_version, $a->app_version));
+            $newest = $versions[0] ?? null;
+            if ($newest === null || $newest->seen > $week->toDateTimeString()) {
+                continue;
+            }
+            $alive = DB::table('app_errors')->where('platform', $platform)->where('app_version', $newest->app_version)->select('fingerprint');
+            $closed += DB::table('app_errors')->where('platform', $platform)->whereNull('resolved_at')
+                ->whereNotIn('fingerprint', DB::query()->fromSub($alive, 'alive')->select('fingerprint'))->update(['resolved_at' => now()]);
+        }
+
+        // Тиша — за всією групою: інакше рядок старої версії закрився б, а нової лишився.
+        $noisy = DB::table('app_errors')->where('last_seen_at', '>=', $week)->select('fingerprint');
+
+        return $closed + DB::table('app_errors')->whereNull('resolved_at')
+            ->whereNotIn('fingerprint', DB::query()->fromSub($noisy, 'noisy')->select('fingerprint'))->update(['resolved_at' => now()]);
+    }
+
+    /** @param array<string, mixed> $g */
+    private static function forDeveloper(array $g): string
+    {
+        return implode("\n", array_filter([
+            'GameCon, '.implode(', ', $g['platforms']).' · '.implode(', ', array_map(fn (array $v) => $v['version'].' ×'.$v['count'], $g['versions'])),
+            ($g['kind'] === 'crash' ? 'Падіння: ' : 'Помилка: ').$g['message'],
+            implode(' · ', array_filter([$g['route'], $g['device'], $g['os'], 'востаннє: '.$g['last_seen_at']])),
+            (string) $g['stack'],
+        ]));
     }
 
     public function prune(): int

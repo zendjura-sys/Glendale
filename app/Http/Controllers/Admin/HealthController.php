@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\System\SiteHealth;
+use App\Services\System\SiteWatch;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,9 +15,9 @@ use Inertia\Response;
 /** Адмінка → Здоров'я сайту: запити й збої за 48 годин, повільні сторінки, черга, звіт після релізу. */
 class HealthController extends Controller
 {
-    public function index(SiteHealth $health): Response
+    public function index(SiteHealth $health, SiteWatch $watch): Response
     {
-        return Inertia::render('admin/health', ['report' => $health->report()]);
+        return Inertia::render('admin/health', ['report' => $health->report(), 'problems' => $watch->current()]);
     }
 
     /** Поріг сплеску збоїв 500 за 10 хвилин для алерту в Telegram (у журналі). */

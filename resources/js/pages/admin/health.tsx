@@ -206,7 +206,13 @@ function ReleaseCard({ release }: { release: Release }) {
 }
 
 /** Адмінка → Здоров'я сайту: запити, збої 500, повільні сторінки, черга й звіт після релізу. */
-export default function Health({ report }: { report: Report }) {
+export default function Health({
+    report,
+    problems,
+}: {
+    report: Report;
+    problems: { title: string; text: string }[];
+}) {
     const [threshold, setThreshold] = useState(String(report.spike_threshold));
     const { day, queue } = report;
 
@@ -229,6 +235,26 @@ export default function Health({ report }: { report: Report }) {
                 }
             />
 
+            {problems.length > 0 && (
+                <section className="gc-solid mb-4 rounded-2xl p-4">
+                    <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
+                        <AlertTriangle className="size-4 text-amber-400" />
+                        {tr('Потребує уваги')}
+                    </h2>
+                    <ul className="divide-y divide-(--gc-hairline)">
+                        {problems.map((p) => (
+                            <li key={p.title} className="py-3 last:pb-0">
+                                <p className="text-sm font-semibold text-white">
+                                    {tr(p.title)}
+                                </p>
+                                <p className="mt-1 text-sm wrap-anywhere text-white/70">
+                                    {p.text}
+                                </p>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatCard
                     icon={Activity}

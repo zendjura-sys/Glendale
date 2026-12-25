@@ -26,7 +26,10 @@ use App\Services\Quality\AppErrors;
 use App\Services\Quality\PageVitals;
 use App\Services\Support\SupportDesk;
 use App\Services\System\AdminAlerts;
+use App\Services\System\ErrorJournal;
 use App\Services\System\SiteHealth;
+use App\Services\System\SiteUpdate;
+use App\Services\System\SiteWatch;
 use App\Services\Uploads\ResumableUploads;
 use App\Support\Mail\ActivityMailer;
 use App\Support\Plugins\Plugins;
@@ -154,6 +157,11 @@ Schedule::call(fn () => app(UserRoles::class)->sync())->name('user-roles:sync')-
 // Заміри швидкості старші за 30 днів не потрібні.
 Schedule::call(fn () => app(PageVitals::class)->prune())->name('vitals:prune')->dailyAt('05:35')->withoutOverlapping();
 Schedule::call(fn () => app(AppErrors::class)->prune())->name('app-errors:prune')->dailyAt('05:40')->withoutOverlapping();
+// Помилки, які перестали траплятися, закриваються самі; повернуться — відкриються знову.
+Schedule::call(function () {
+    app(AppErrors::class)->closeStale();
+    app(ErrorJournal::class)->closeStale();
+})->name('errors:close-stale')->dailyAt('05:43')->withoutOverlapping();
 
 // Нічна перевірка битих посилань і картинок — лише звіт, нічого не видаляє.
 Schedule::command('gc:check-links')->dailyAt('03:25')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
@@ -169,6 +177,9 @@ Schedule::call(fn () => RecentSearches::prune())->name('search-queries:prune')->
 
 // Алерти адміністраторам у Telegram: черга, пуші, тривоги, скарги.
 Schedule::call(fn () => app(SiteHealth::class)->collect())->name('site-health:collect')->everyFiveMinutes()->withoutOverlapping();
+// Попередження власнику до біди (диск, копія бази, черга, сертифікат) і звістка, що сайт оновлено.
+Schedule::call(fn () => app(SiteWatch::class)->run())->name('site-watch')->hourlyAt(17)->withoutOverlapping();
+Schedule::call(fn () => app(SiteUpdate::class)->announce())->name('site-update:announce')->everyMinute()->withoutOverlapping(5);
 Schedule::call(fn () => app(AdminAlerts::class)->health())->name('admin-alerts:health')->everyTenMinutes()->withoutOverlapping();
 
 // Фавікони рушіїв для каталогу плагінів: бракує — щодня, усі — щотижня.

@@ -1,21 +1,32 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
-    BellRing,
     CalendarDays,
+    ChevronRight,
+    CircleCheck,
     ClipboardCheck,
+    Inbox,
+    Moon,
     ShieldBan,
     UserPlus,
     UsersRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { m, useReducedMotion } from 'motion/react';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/gc/widget';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { LeadershipCard } from '@/components/leader/leadership-card';
 import type { LeadershipState } from '@/components/leader/leadership-card';
 import { clockTime, formatDate, timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { motionOr, SNAP } from '@/lib/motion';
 import { thumb } from '@/lib/thumb';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
@@ -53,6 +64,7 @@ const quiet =
 
 /** Панель лідера: заявки, перевірка, події й неактивні — для кожної своєї групи на одному екрані. */
 export default function LeaderDesk({ groups }: { groups: Group[] }) {
+    const reduce = useReducedMotion();
     const [chosen, setChosen] = useState<string | null>(null);
     const key = (g: Group) => `${g.kind}-${g.id}`;
     const group = groups.find((g) => key(g) === chosen) ?? groups[0];
@@ -78,30 +90,51 @@ export default function LeaderDesk({ groups }: { groups: Group[] }) {
                             <div
                                 role="group"
                                 aria-label={tr('Чим керуєте')}
-                                className="flex gap-2 overflow-x-auto pb-1"
+                                className="gc-solid flex max-w-full [scrollbar-width:none] gap-1 overflow-x-auto rounded-2xl p-1 sm:w-fit"
                             >
                                 {groups.map((g) => (
                                     <button
                                         key={key(g)}
                                         type="button"
                                         aria-pressed={g === group}
-                                        onClick={() => setChosen(key(g))}
+                                        onClick={(e) => {
+                                            setChosen(key(g));
+                                            e.currentTarget.scrollIntoView({
+                                                behavior: reduce
+                                                    ? 'auto'
+                                                    : 'smooth',
+                                                block: 'nearest',
+                                                inline: 'center',
+                                            });
+                                        }}
                                         className={cn(
-                                            'inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition',
+                                            'relative inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors',
                                             g === group
-                                                ? 'bg-white/[0.14] text-white'
-                                                : 'bg-white/[0.05] text-white/65 hover:text-white',
+                                                ? 'text-white'
+                                                : 'text-white/65 hover:text-white',
                                         )}
                                     >
-                                        <Picture group={g} small />
-                                        <span className="max-w-44 truncate">
-                                            {g.name}
-                                        </span>
-                                        {g.waiting > 0 && (
-                                            <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-white tabular-nums">
-                                                {g.waiting}
-                                            </span>
+                                        {g === group && (
+                                            <m.span
+                                                layoutId="leader-group-pill"
+                                                transition={motionOr(
+                                                    reduce,
+                                                    SNAP,
+                                                )}
+                                                className="absolute inset-0 rounded-xl bg-white/[0.14]"
+                                            />
                                         )}
+                                        <span className="relative inline-flex items-center gap-2">
+                                            <Picture group={g} small />
+                                            <span className="max-w-44 truncate">
+                                                {g.name}
+                                            </span>
+                                            {g.waiting > 0 && (
+                                                <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-white tabular-nums">
+                                                    {g.waiting}
+                                                </span>
+                                            )}
+                                        </span>
                                     </button>
                                 ))}
                             </div>
@@ -122,24 +155,105 @@ function Desk({ group }: { group: Group }) {
             { accept },
             { preserveScroll: true },
         );
+    const reduce = useReducedMotion();
+    const [blacklist, setBlacklist] = useState(false);
     const waiting = group.queue.filter((q) => q.count > 0);
+    const asks = group.requests_total;
+    const checks = waiting.reduce((sum, q) => sum + q.count, 0);
+    const tasks = asks + checks;
 
     return (
         <>
-            <div className="gc-solid flex items-center gap-3 rounded-2xl p-3.5">
-                <Picture group={group} />
-                <div className="min-w-0 flex-1">
-                    <h2 className="truncate font-display text-lg font-semibold text-white">
-                        {group.name}
-                    </h2>
-                    <p className="text-sm text-white/55">
-                        {tr('{n} учасників', { n: group.members_count })}
-                    </p>
-                </div>
-                <Link href={group.href} className={quiet}>
-                    {tr('Відкрити')}
+            <section className="gc-solid rounded-2xl p-4">
+                <Link
+                    href={group.href}
+                    className="group flex items-center gap-3 rounded-xl"
+                >
+                    <Picture group={group} />
+                    <span className="min-w-0 flex-1">
+                        <span className="block truncate font-display text-lg font-semibold text-white group-hover:underline">
+                            {group.name}
+                        </span>
+                        <span className="block text-sm text-white/55">
+                            {tr('{n} учасників', { n: group.members_count })}
+                        </span>
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-white/45" />
                 </Link>
-            </div>
+                <div className="mt-4 grid grid-cols-4 gap-1.5 sm:gap-2.5">
+                    {(
+                        [
+                            ['requests', UserPlus, tr('Заявки'), asks, true],
+                            [
+                                'queue',
+                                ClipboardCheck,
+                                tr('Перевірка'),
+                                checks,
+                                true,
+                            ],
+                            [
+                                'events',
+                                CalendarDays,
+                                tr('Події'),
+                                group.events.length,
+                                false,
+                            ],
+                            [
+                                'away',
+                                Moon,
+                                tr('Сплять'),
+                                group.away_total,
+                                false,
+                            ],
+                        ] as const
+                    ).map(([id, Icon, label, value, hot]) => (
+                        <button
+                            key={id}
+                            type="button"
+                            disabled={value === 0}
+                            onClick={() =>
+                                document
+                                    .getElementById(`leader-${id}`)
+                                    ?.scrollIntoView({
+                                        behavior: reduce ? 'auto' : 'smooth',
+                                        block: 'center',
+                                    })
+                            }
+                            className={cn(
+                                'gc-solid-2 flex min-w-0 flex-col items-center gap-0.5 rounded-xl px-1 py-3 transition disabled:cursor-default sm:flex-row sm:gap-2.5 sm:px-4',
+                                value > 0 && 'hover:bg-white/[0.12]',
+                            )}
+                        >
+                            <Icon className="size-4 shrink-0 text-white/55" />
+                            <span
+                                className={cn(
+                                    'font-display text-xl font-bold tabular-nums',
+                                    value === 0
+                                        ? 'text-white/45'
+                                        : hot
+                                          ? 'text-amber-300'
+                                          : 'text-white',
+                                )}
+                            >
+                                {value}
+                            </span>
+                            <span className="max-w-full truncate text-xs text-white/60 sm:text-sm">
+                                {label}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+                <p className="mt-3 flex items-center gap-2 text-sm text-white/75">
+                    {tasks === 0 ? (
+                        <CircleCheck className="size-4 shrink-0 text-emerald-400" />
+                    ) : (
+                        <Inbox className="size-4 shrink-0 text-amber-300" />
+                    )}
+                    {tasks === 0
+                        ? tr('Усе зроблено, нових справ немає')
+                        : tr('Чекає вашого рішення: {n}', { n: tasks })}
+                </p>
+            </section>
             <LeadershipCard
                 state={group.leadership}
                 className=""
@@ -148,11 +262,11 @@ function Desk({ group }: { group: Group }) {
 
             <div className="columns-1 gap-4 space-y-4 lg:columns-2 [&>*]:break-inside-avoid">
                 <Block
+                    id="leader-requests"
                     icon={UserPlus}
                     title={tr('Заявки')}
                     count={group.requests_total}
                     href={group.members_href}
-                    empty={tr('Нових заявок немає')}
                 >
                     {group.requests.map((r) => (
                         <li key={r.user.id} className="py-2.5">
@@ -204,10 +318,10 @@ function Desk({ group }: { group: Group }) {
                 </Block>
 
                 <Block
+                    id="leader-queue"
                     icon={ClipboardCheck}
                     title={tr('Чекає перевірки')}
-                    count={waiting.reduce((sum, q) => sum + q.count, 0)}
-                    empty={tr('Усе перевірено')}
+                    count={checks}
                 >
                     {waiting.map((q) => (
                         <li
@@ -226,9 +340,9 @@ function Desk({ group }: { group: Group }) {
                 </Block>
 
                 <Block
+                    id="leader-events"
                     icon={CalendarDays}
                     title={tr('Найближчі події')}
-                    empty={tr('Подій не заплановано')}
                 >
                     {group.events.map((e) => (
                         <li key={e.id}>
@@ -249,11 +363,11 @@ function Desk({ group }: { group: Group }) {
                 </Block>
 
                 <Block
-                    icon={BellRing}
+                    id="leader-away"
+                    icon={Moon}
                     title={tr('Давно не заходили')}
                     count={group.away_total}
                     href={group.members_href}
-                    empty={tr('Усі на зв’язку')}
                 >
                     {group.away.map((a) => (
                         <li
@@ -289,11 +403,48 @@ function Desk({ group }: { group: Group }) {
                         </li>
                     ))}
                 </Block>
-
-                {group.blocked && (
-                    <Blacklist base={base} people={group.blocked} />
-                )}
             </div>
+
+            <nav
+                aria-label={tr('Керування')}
+                className="gc-solid divide-y divide-(--gc-hairline) rounded-2xl"
+            >
+                <Link
+                    href={group.members_href}
+                    className="flex min-h-13 items-center gap-3 px-4 text-sm font-medium text-white hover:underline"
+                >
+                    <UsersRound className="size-4 text-white/60" />
+                    <span className="flex-1">{tr('Учасники')}</span>
+                    <ChevronRight className="size-4 text-white/45" />
+                </Link>
+                {group.blocked && (
+                    <button
+                        type="button"
+                        onClick={() => setBlacklist(true)}
+                        className="flex min-h-13 w-full items-center gap-3 px-4 text-left text-sm font-medium text-white hover:underline"
+                    >
+                        <ShieldBan className="size-4 text-white/60" />
+                        <span className="flex-1">{tr('Чорний список')}</span>
+                        <span className="text-white/50 tabular-nums">
+                            {group.blocked.length}
+                        </span>
+                        <ChevronRight className="size-4 text-white/45" />
+                    </button>
+                )}
+            </nav>
+            {group.blocked && (
+                <Dialog open={blacklist} onOpenChange={setBlacklist}>
+                    <DialogContent>
+                        <DialogTitle>{tr('Чорний список')}</DialogTitle>
+                        <DialogDescription>
+                            {group.blocked.length === 0
+                                ? tr('Порожньо: приймати можна всіх')
+                                : tr('Ці люди не зможуть вступити.')}
+                        </DialogDescription>
+                        <Blacklist base={base} people={group.blocked} />
+                    </DialogContent>
+                </Dialog>
+            )}
         </>
     );
 }
@@ -328,22 +479,24 @@ function Picture({ group, small = false }: { group: Group; small?: boolean }) {
 }
 
 function Block({
+    id,
     icon: Icon,
     title,
     count,
     href,
-    empty,
     children,
 }: {
+    id: string;
     icon: LucideIcon;
     title: string;
     count?: number;
     href?: string;
-    empty: string;
     children: ReactNode[];
 }) {
+    // Порожніх карток не показуємо: нуль видно в підсумку вгорі.
+    if (children.length === 0) return null;
     return (
-        <section className="gc-solid rounded-2xl p-4">
+        <section id={id} className="gc-solid scroll-mt-24 rounded-2xl p-4">
             <div className="flex items-center gap-2">
                 <Icon className="size-4 text-white/60" />
                 <h3 className="font-display text-base font-semibold text-white">
@@ -363,11 +516,7 @@ function Block({
                     </Link>
                 )}
             </div>
-            {children.length > 0 ? (
-                <ul className="mt-1">{children}</ul>
-            ) : (
-                <p className="mt-2 text-sm text-white/45">{empty}</p>
-            )}
+            <ul className="mt-1 divide-y divide-(--gc-hairline)">{children}</ul>
         </section>
     );
 }
@@ -377,13 +526,8 @@ function Blacklist({ base, people }: { base: string; people: UserCard[] }) {
     const form = useForm({ username: '' });
 
     return (
-        <section className="gc-solid rounded-2xl p-4">
-            <h3 className="flex items-center gap-2 font-display text-base font-semibold text-white">
-                <ShieldBan className="size-4 text-white/60" />
-                {tr('Чорний список')}
-            </h3>
+        <div>
             <form
-                className="mt-3"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.post(`${base}/blocks`, {
@@ -444,6 +588,6 @@ function Blacklist({ base, people }: { base: string; people: UserCard[] }) {
                     </li>
                 ))}
             </ul>
-        </section>
+        </div>
     );
 }

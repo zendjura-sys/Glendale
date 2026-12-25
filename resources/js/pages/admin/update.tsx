@@ -2,11 +2,18 @@ import { Deferred, Head, Link, router, useForm } from '@inertiajs/react';
 import {
     CircleCheck,
     CloudDownload,
+    ExternalLink,
     History,
+    Laptop,
     LoaderCircle,
+    Monitor,
+    Smartphone,
+    Terminal,
     TriangleAlert,
     Undo2,
+    X,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { PageHeader } from '@/components/gc/admin';
 import { ListSkeleton } from '@/components/gc/skeletons';
@@ -18,6 +25,7 @@ import {
 } from '@/components/ui/dialog';
 import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 type Run = {
     state: 'running' | 'done' | 'failed';
@@ -35,6 +43,14 @@ type Status = {
     last: Run | null;
     history: Run[];
     log: string;
+    step: number;
+};
+type Build = {
+    platform: 'apk' | 'windows' | 'macos' | 'linux';
+    version: string;
+    url: string;
+    built_at: string;
+    site: string | null;
 };
 type Props = {
     ready: boolean;
@@ -45,6 +61,7 @@ type Props = {
     version: string;
     status: Status;
     news?: string[] | null;
+    builds?: Build[] | null;
 };
 
 const runText = (run: Run) =>
@@ -58,7 +75,8 @@ const runText = (run: Run) =>
 
 /** Адмінка → Оновлення сайту: оновити, повернути попередню версію, журнал. Запускає лише власник сервера. */
 export default function AdminUpdate(props: Props) {
-    const { ready, owner, two_factor, nick, current, version, news } = props;
+    const { ready, owner, two_factor, nick, current, version, news, builds } =
+        props;
     const [status, setStatus] = useState(props.status);
     const [closed, setClosed] = useState(false);
     const [ask, setAsk] = useState<Run['action'] | null>(null);
@@ -203,7 +221,12 @@ export default function AdminUpdate(props: Props) {
                             )
                         )}
                     </div>
+                    {status.running && status.last?.action === 'update' && (
+                        <Steps step={status.step} />
+                    )}
                 </section>
+
+                {builds && builds.length > 0 && <Builds items={builds} />}
 
                 {ready && !busy && (
                     <section className="gc-solid rounded-2xl p-4 sm:p-5">
@@ -269,6 +292,121 @@ export default function AdminUpdate(props: Props) {
 
             <Confirm action={ask} onClose={() => setAsk(null)} />
         </>
+    );
+}
+
+/** Кроки оновлення простими словами; подробиці — у журналі нижче. */
+function Steps({ step }: { step: number }) {
+    const names = [
+        tr('Копія бази'),
+        tr('Збірка нової версії'),
+        tr('Заміна файлів'),
+        tr('Перевірка в браузері'),
+    ];
+    return (
+        <ol className="mt-4 grid gap-2 sm:grid-cols-4">
+            {names.map((name, i) => (
+                <li
+                    key={name}
+                    aria-current={i === step ? 'step' : undefined}
+                    className={cn(
+                        'flex items-center gap-2 text-sm sm:flex-col sm:items-start',
+                        i > step && 'text-(--gc-text-2)',
+                        i === step && 'font-semibold',
+                    )}
+                >
+                    <span
+                        className={cn(
+                            'h-1.5 w-8 shrink-0 rounded-full sm:w-full',
+                            i < step && 'bg-emerald-400',
+                            i === step &&
+                                'bg-primary motion-safe:animate-pulse',
+                            i > step && 'bg-white/15',
+                        )}
+                    />
+                    {name}
+                </li>
+            ))}
+        </ol>
+    );
+}
+
+/** Нові збірки застосунків на GitHub. Блок є лише тоді, коли є що викласти. */
+function Builds({ items }: { items: Build[] }) {
+    const names: Record<Build['platform'], [string, LucideIcon]> = {
+        apk: ['Android', Smartphone],
+        windows: ['Windows', Monitor],
+        macos: ['macOS', Laptop],
+        linux: ['Linux', Terminal],
+    };
+    return (
+        <section className="gc-solid rounded-2xl p-4 sm:p-5">
+            <h2 className="font-display text-base font-semibold">
+                {tr('Вийшли нові версії застосунків')}
+            </h2>
+            <p className="mt-1 text-sm text-(--gc-text-2)">
+                {tr(
+                    'Завантажте файл із GitHub (потрібен вхід у ваш акаунт) і викладіть його на сайт — кнопка зникне сама.',
+                )}{' '}
+                <Link href="/admin/design" className="underline">
+                    {tr('Викласти файл')}
+                </Link>
+            </p>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {items.map((b) => {
+                    const [name, Icon] = names[b.platform];
+                    return (
+                        <li key={b.platform} className="flex gap-1.5">
+                            <a
+                                href={b.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="gc-solid-2 flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-3.5 py-2 hover:bg-white/[0.12]"
+                            >
+                                <Icon className="size-5 shrink-0" />
+                                <span className="min-w-0 flex-1 text-sm">
+                                    <span className="block font-semibold">
+                                        {name} {b.version}
+                                    </span>
+                                    <span className="block text-(--gc-text-2)">
+                                        {b.site
+                                            ? tr('На сайті: {v}', {
+                                                  v: b.site,
+                                              })
+                                            : timeAgo(b.built_at)}
+                                    </span>
+                                </span>
+                                <ExternalLink className="size-4 shrink-0 text-(--gc-text-2)" />
+                            </a>
+                            <button
+                                type="button"
+                                aria-label={tr('Сховати {name} {v}', {
+                                    name,
+                                    v: b.version,
+                                })}
+                                title={tr('Сховати до наступної версії')}
+                                onClick={() =>
+                                    router.post(
+                                        '/admin/update/builds/hide',
+                                        {
+                                            platform: b.platform,
+                                            version: b.version,
+                                        },
+                                        {
+                                            preserveScroll: true,
+                                            only: ['builds'],
+                                        },
+                                    )
+                                }
+                                className="flex w-11 shrink-0 items-center justify-center rounded-xl text-(--gc-text-2) hover:bg-white/[0.08]"
+                            >
+                                <X className="size-4" />
+                            </button>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
     );
 }
 

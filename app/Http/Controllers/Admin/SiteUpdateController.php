@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\SecurityCheck;
 use App\Services\Auth\TwoFactorCode;
+use App\Services\System\AppBuilds;
 use App\Services\System\SiteUpdate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,7 @@ use Inertia\Response;
 /** Адмінка → Оновлення сайту: журнал бачать адміністратори, запускає лише власник сервера з кодом двоетапного входу. */
 class SiteUpdateController extends Controller
 {
-    public function index(Request $request, SiteUpdate $update): Response
+    public function index(Request $request, SiteUpdate $update, AppBuilds $builds): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -33,12 +34,23 @@ class SiteUpdateController extends Controller
             'version' => $update->version(),
             'status' => $update->status(),
             'news' => Inertia::defer(fn () => $update->news()),
+            'builds' => Inertia::defer(fn () => $builds->fresh(), 'builds'),
         ]);
     }
 
     public function status(SiteUpdate $update): JsonResponse
     {
         return response()->json([...$update->status(), 'current' => $update->current(), 'version' => $update->version()]);
+    }
+
+    /** «Ця версія мені не потрібна»: кнопка збірки зникає до наступної. */
+    public function hideBuild(Request $request, AppBuilds $builds): RedirectResponse
+    {
+        $data = $request->validate(['platform' => ['required', Rule::in(AppBuilds::PLATFORMS)], 'version' => ['required', 'string', 'max:20', 'regex:/^[\d.]+$/']]);
+        $builds->hide($data['platform'], $data['version']);
+        Log::info('admin: app build hidden', [...$data, 'by' => $request->user()?->id]);
+
+        return back();
     }
 
     public function store(Request $request, SiteUpdate $update, TwoFactorCode $codes): RedirectResponse

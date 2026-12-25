@@ -62,7 +62,8 @@ echo "$BACKUP" > "$PREV/.db-backup"
 # bootstrap/cache не копіюємо зовсім: rsync від root переписав би власника самої теки, artisan не зміг би в неї
 # писати, і деплой відкотився б (так було 23–25 грудня 2026).
 STARTED=$(date +%s)
-(cd "$APP" && php artisan down --retry=5 >/dev/null 2>&1) || true
+# --render: людина бачить сторінку «Оновлюємо», яка сама повертає на місце; працює без бази й заміненого коду.
+(cd "$APP" && { php artisan down --render=errors.503 --retry=5 || php artisan down --retry=5; } >/dev/null 2>&1) || true
 # Черга й розклад не мають працювати на напівзаміненому коді. Знову їх запускає remote.sh, а при збої — rollback.sh.
 systemctl stop gamecon-queue gamecon-scheduler 2>/dev/null || true
 git -C "$SRC" log -1 --format='%h %s' > "$SRC/REVISION"

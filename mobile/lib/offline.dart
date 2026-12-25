@@ -230,8 +230,21 @@ class Outbox extends ChangeNotifier {
   }
 
   void _onOnline() {
-    if (Api.online.value) unawaited(flush());
+    if (Api.online.value) {
+      _wake?.cancel();
+      _wake = null;
+      unawaited(flush());
+    } else if (Api.updating) {
+      // Оновлення сайту триває секунди: питаємо частіше, ніж без мережі.
+      _wake ??= Timer.periodic(const Duration(seconds: 4), (_) async {
+        if (!await Api.awake()) return;
+        Api.updating = false;
+        Api.online.value = true;
+      });
+    }
   }
+
+  Timer? _wake;
 
   /// Без мережі раз на 30 с пробуємо: є черга — відправляємо, нема — легкий запит, щоб помітити зв’язок.
   Future<void> _tick() async {
@@ -375,7 +388,9 @@ class _OfflinePillState extends SafeState<OfflinePill> {
         final offline = !Api.online.value;
         final queued = Outbox.instance.jobs.length;
         if (!offline && queued == 0) return const SizedBox.shrink();
-        final label = offline
+        final label = offline && Api.updating
+            ? (queued > 0 ? tr('Сайт оновлюється · у черзі {n}', {'n': queued}) : tr('Сайт оновлюється · кілька секунд'))
+            : offline
             ? (queued > 0 ? tr('Без мережі · у черзі {n}', {'n': queued}) : tr('Без мережі · показуємо збережене'))
             : tr('Надсилаємо з черги: {n}', {'n': queued});
         return Semantics(
@@ -387,7 +402,7 @@ class _OfflinePillState extends SafeState<OfflinePill> {
               radius: 24,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(offline ? Icons.cloud_off_rounded : Icons.cloud_upload_outlined, size: 15, color: fg),
+                Icon(offline && Api.updating ? Icons.autorenew_rounded : offline ? Icons.cloud_off_rounded : Icons.cloud_upload_outlined, size: 15, color: fg),
                 const SizedBox(width: 6),
                 Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
               ]),

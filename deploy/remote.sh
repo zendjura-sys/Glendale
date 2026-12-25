@@ -47,7 +47,7 @@ if [ "$PREBUILT" != 1 ]; then
     composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress --no-scripts
 fi
 # server-deploy.sh уже закрив сайт від root — повторний down упав би на чужому файлі й потрапив у журнал помилок.
-[ -f storage/framework/down ] || php artisan down --retry=15 >/dev/null 2>&1 || true
+[ -f storage/framework/down ] || php artisan down --render=errors.503 --retry=5 >/dev/null 2>&1 || true
 
 # Завжди перед підйомом сайту (клод 7684343a / 68c1b85a): views → www-data, інакше 500 на touch().
 # У EXIT — навіть якщо деплой обірветься між optimize і кінцем скрипта.

@@ -31,6 +31,16 @@ class ErrorPagesTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('error')->where('status', 403));
     }
 
+    public function test_maintenance_page_lives_without_site_files_and_returns_the_person(): void
+    {
+        $html = view('errors.503')->render();
+        $this->assertStringContainsString('GameCon оновлюється', $html);
+        $this->assertStringContainsString('location.replace(location.href)', $html);
+        $this->assertStringContainsString('<svg', $html);
+        // Файли збірки під час заміни зникають, тож сторінка нічого не довантажує.
+        $this->assertDoesNotMatchRegularExpression('~<link|<img|<script[^>]+src=|url\(http~', $html);
+    }
+
     public function test_api_errors_stay_json(): void
     {
         $this->getJson('/api/v1/nope')->assertNotFound()->assertJsonStructure(['message']);

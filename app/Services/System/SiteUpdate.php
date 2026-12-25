@@ -3,6 +3,7 @@
 namespace App\Services\System;
 
 use App\Models\User;
+use App\Notifications\AccountNotice;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -38,6 +39,14 @@ class SiteUpdate
         return (int) ($this->json('config.json')['owner_id'] ?? 0) > 0;
     }
 
+    /** «власник/репозиторій», звідки оновлюється сайт. */
+    public function repo(): ?string
+    {
+        $repo = (string) ($this->json('config.json')['repo'] ?? '');
+
+        return preg_match('~^[\w.-]+/[\w.-]+$~', $repo) === 1 ? $repo : null;
+    }
+
     public function isOwner(User $user): bool
     {
         return $this->ready() && $user->isAdmin() && $user->id === (int) $this->json('config.json')['owner_id'];
@@ -58,7 +67,7 @@ class SiteUpdate
     }
 
     /**
-     * @return array{pending: bool, running: bool, last: array<string, mixed>|null, history: list<array<string, mixed>>, log: string}
+     * @return array{pending: bool, running: bool, last: array<string, mixed>|null, history: list<array<string, mixed>>, log: string, step: int}
      */
     public function status(): array
     {
@@ -71,8 +80,54 @@ class SiteUpdate
             'running' => ($last['state'] ?? null) === 'running',
             'last' => $last === [] ? null : $last,
             'history' => array_values($history),
-            'log' => $this->log(),
+            'log' => $log = $this->log(),
+            'step' => $this->step($last, $log),
         ];
+    }
+
+    /**
+     * Крок поточного оновлення: 0 копія бази, 1 збірка, 2 заміна, 3 перевірка, 4 усе. Повернення версії кроків не має.
+     *
+     * @param  array<string, mixed>  $last
+     */
+    private function step(array $last, string $log): int
+    {
+        if (($last['state'] ?? null) === 'done') {
+            return 4;
+        }
+        foreach ([3 => '✓ Сайт був закритий', 2 => '✓ Нову версію зібрано', 1 => '✓ Бекап:'] as $step => $mark) {
+            if (str_contains($log, $mark)) {
+                return $step;
+            }
+        }
+
+        return 0;
+    }
+
+    /** Звістка власнику, коли оновлення чи повернення завершилося: один запуск — одне сповіщення. */
+    public function announce(): void
+    {
+        $last = $this->json('status.json');
+        $id = (string) ($last['started_at'] ?? '');
+        if ($id === '' || ! in_array($last['state'] ?? null, ['done', 'failed'], true) || Cache::get('site-update.announced') === $id) {
+            return;
+        }
+        Cache::forever('site-update.announced', $id);
+        // Служба працювала й до цієї функції: про давнє не пишемо.
+        $finished = strtotime((string) ($last['finished_at'] ?? ''));
+        $owner = User::query()->find((int) ($this->json('config.json')['owner_id'] ?? 0));
+        if ($owner === null || $finished === false || $finished < time() - 3600) {
+            return;
+        }
+        $done = $last['state'] === 'done';
+        $back = ($last['action'] ?? null) === 'rollback';
+        [$title, $text] = match (true) {
+            $done && $back => ['Повернуто попередню версію', 'Зараз працює '.$this->version().'.'],
+            $done => ['Сайт оновлено', 'Зараз працює '.$this->version().'.'],
+            $back => ['Повернути версію не вдалося', 'Сайт лишився як був. Причина — у журналі оновлення.'],
+            default => ['Сайт не оновлено', 'Працює попередня версія. Причина — у журналі оновлення.'],
+        };
+        $owner->notify(new AccountNotice('site_update', null, $title, $text, '/admin/update'));
     }
 
     /** Кінець журналу без кольорових кодів термінала. */

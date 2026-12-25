@@ -1857,6 +1857,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::get('search', Admin\SearchController::class)->middleware('throttle:120,1')->name('search');
         Route::get('update', [Admin\SiteUpdateController::class, 'index'])->name('update.index');
         Route::get('update/status', [Admin\SiteUpdateController::class, 'status'])->middleware('throttle:60,1')->name('update.status');
+        Route::post('update/builds/hide', [Admin\SiteUpdateController::class, 'hideBuild'])->middleware('throttle:30,1')->name('update.builds.hide');
         Route::post('update', [Admin\SiteUpdateController::class, 'store'])->middleware('throttle:5,10')->name('update.store');
         Route::prefix('roles')->name('roles.')->controller(Admin\UserRoleController::class)->group(function () {
             Route::get('/', 'index')->name('index');

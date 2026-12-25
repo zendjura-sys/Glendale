@@ -7,6 +7,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
+import { CopyReport } from '@/components/admin/copy-report';
 import { PageHeader } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
@@ -16,6 +17,7 @@ type Platform = 'android' | 'pc' | 'wear';
 
 type Group = {
     fingerprint: string;
+    report: string;
     kind: 'crash' | 'error';
     message: string;
     stack: string | null;
@@ -185,6 +187,15 @@ export default function AppErrors({
                 />
             ) : (
                 <div className="flex flex-col gap-3">
+                    {groups.length > 1 && (
+                        <CopyReport
+                            text={groups.map((g) => g.report)}
+                            label={tr('Скопіювати всі ({n})', {
+                                n: groups.length,
+                            })}
+                            className="self-start"
+                        />
+                    )}
                     {groups.map((g) => (
                         <section
                             key={g.fingerprint}
@@ -244,6 +255,10 @@ export default function AppErrors({
                                     </div>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
+                                    <CopyReport
+                                        text={g.report}
+                                        label={tr('Скопіювати для розробника')}
+                                    />
                                     {g.stack && (
                                         <button
                                             type="button"

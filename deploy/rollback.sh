@@ -13,7 +13,8 @@ PREV="${GAMECON_PREV:-/root/gamecon-prev}"
 OWNER=$(stat -c %U "$APP")
 
 echo "→ Повертаю: $(cat "$PREV/REVISION" 2>/dev/null || echo 'попередня версія')"
-(cd "$APP" && php artisan down --retry=5 >/dev/null 2>&1) || true
+# --render: людина бачить сторінку «Оновлюємо», яка сама повертає на місце; працює без бази й заміненого коду.
+(cd "$APP" && { php artisan down --render=errors.503 --retry=5 || php artisan down --retry=5; } >/dev/null 2>&1) || true
 systemctl stop gamecon-queue gamecon-scheduler 2>/dev/null || true
 trap '(cd "$APP" && php artisan up >/dev/null 2>&1) || true; systemctl start gamecon-queue gamecon-scheduler 2>/dev/null || true' EXIT
 rsync -a --delete-after \

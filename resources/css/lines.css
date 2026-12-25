@@ -1898,3 +1898,31 @@ html:not([data-theme='light']) .gc-phone {
         flex-basis: min(100%, 11rem);
     }
 }
+
+/* ---------- Телефон: вміст м'яко зникає під шапкою, якорі й фокус не ховаються ---------- */
+@media (max-width: 1023px) {
+    .gc-phone-top::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 -14px;
+        z-index: -1;
+        background: linear-gradient(var(--gc-page) 72%, transparent);
+        pointer-events: none;
+    }
+}
+@media (max-width: 767px) {
+    :root {
+        scroll-padding-top: calc(84px + env(safe-area-inset-top));
+        scroll-padding-bottom: calc(172px + env(safe-area-inset-bottom));
+    }
+    :root[data-skin='gamecon'] .gc-lobby-top::before {
+        content: '';
+        display: block;
+        position: absolute;
+        inset: 100% 0 auto;
+        height: 14px;
+        background: linear-gradient(var(--gc-page), transparent);
+        opacity: 1;
+        pointer-events: none;
+    }
+}

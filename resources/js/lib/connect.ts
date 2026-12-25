@@ -613,6 +613,13 @@ export function useOtherDevices(): ConnectDevice[] {
     return devices.filter((d) => d.id !== deviceId);
 }
 
+/** Чи внизу сторінки є плеєр (своя музика або трек з іншого пристрою) — сторінка лишає під нього місце. */
+export function usePlayerShown(): boolean {
+    const remote = useRemote();
+    const { current } = usePlayer();
+    return !!(current ?? remote?.state?.track);
+}
+
 /** Пристрій, що грає деінде, коли ця вкладка мовчить, — плеєр переходить у віддалений режим. */
 function useRemote(): ConnectDevice | null {
     const { devices, activeId } = useConnect();

@@ -52,7 +52,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { usePlayer } from '@/lib/player';
+import { usePlayerShown } from '@/lib/connect';
 import { usePlugin } from '@/lib/plugins';
 import { useSnow } from '@/lib/snow';
 import { cn } from '@/lib/utils';
@@ -383,7 +383,7 @@ function isChatImmersive(url: string): boolean {
 export default function SocialLayout({ children }: PropsWithChildren) {
     const { auth, modules } = usePage().props;
     const { url } = usePage();
-    const { current } = usePlayer();
+    const current = usePlayerShown();
     useStreamerMode();
     const paletteOn = usePlugin('command_palette');
     const chatImmersive = isChatImmersive(url);
@@ -466,8 +466,8 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                         chatImmersive
                             ? 'pb-2'
                             : current
-                              ? 'pb-48 md:pb-32'
-                              : 'pb-32 md:pb-4',
+                              ? 'pb-[calc(12rem+env(safe-area-inset-bottom))] md:pb-32'
+                              : 'pb-[calc(8rem+env(safe-area-inset-bottom))] md:pb-4',
                     )}
                 >
                     <main

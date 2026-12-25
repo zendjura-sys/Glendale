@@ -301,7 +301,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
         ],
       ],
     );
-    return night ? ColorFiltered(colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.14), BlendMode.darken), child: scroll) : scroll;
+    return night ? NightDim(child: scroll) : scroll;
   }
 }
 

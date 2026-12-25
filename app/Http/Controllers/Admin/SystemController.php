@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\System\Backups;
+use App\Services\System\ErrorJournal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -36,6 +37,7 @@ class SystemController extends Controller
                 'first_seen_at' => (string) $e->first_seen_at,
                 'last_seen_at' => (string) $e->last_seen_at,
                 'resolved' => $e->resolved_at !== null,
+                'report' => ErrorJournal::forDeveloper($e),
             ])->values();
         $list = $backups->list();
         // Монітор черги: скільки задач чекає і останні, що впали (з першим рядком помилки).

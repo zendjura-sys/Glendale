@@ -114,6 +114,29 @@ class Api {
   /// Чи дійшов останній запит до GameCon: false — немає інтернету (музика переходить на завантажене).
   static final online = ValueNotifier<bool>(true);
 
+  /// Зв’язок є, але сайт саме оновлюється (кілька секунд): поводимося як без мережі, лише пояснюємо інакше.
+  static bool updating = false;
+
+  /// 503 від `artisan down`. Інші 503 (дзвінки чи ШІ не налаштовані) мають свій текст і режиму не вмикають.
+  static bool _maintenance(http.Response r) {
+    if (r.statusCode != 503) return false;
+    try {
+      final json = jsonDecode(r.body);
+      return json is Map && (json['message'] == 'Service Unavailable' || json['message'] == '');
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Чи сайт уже відкрився після оновлення.
+  static Future<bool> awake() async {
+    try {
+      return (await http.get(Uri.parse('$root/up')).timeout(const Duration(seconds: 6))).statusCode < 500;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Пристрій для «свого режиму» (група 1): phone чи watch — сервер обирає режим цього пристрою.
   static String device = 'phone';
 
@@ -163,9 +186,16 @@ class Api {
       response = await http.Response.fromStream(streamed);
     } catch (e) {
       if (e is ApiException) rethrow;
+      updating = false;
       online.value = false;
       throw ApiException(tr('Немає зв’язку з GameCon.'));
     }
+    if (_maintenance(response)) {
+      updating = true;
+      online.value = false;
+      throw ApiException(tr('Сайт оновлюється. Спробуйте за кілька секунд.'), 503);
+    }
+    updating = false;
     online.value = true;
     if (response.statusCode >= 400) throw ApiException(_explain(response.body), response.statusCode);
     if (response.body.isEmpty) return {};
@@ -268,6 +298,7 @@ class Api {
       }.timeout(const Duration(seconds: 40));
     } catch (e) {
       if (e is ApiException) rethrow;
+      updating = false;
       online.value = false;
       // Без мережі — останнє збережене (стрічка, чати, сім’я) з позначкою `_offline`.
       if (method == 'GET' && bearer == token()) {
@@ -277,6 +308,17 @@ class Api {
       }
       throw ApiException(tr('Немає зв’язку з GameCon.'));
     }
+    if (_maintenance(response)) {
+      updating = true;
+      online.value = false;
+      if (method == 'GET' && bearer == token()) {
+        OfflineCache.setOwner(bearer);
+        final cached = await OfflineCache.read(path);
+        if (cached != null) return cached;
+      }
+      throw ApiException(tr('Сайт оновлюється. Спробуйте за кілька секунд.'), 503);
+    }
+    updating = false;
     online.value = true;
     if (response.statusCode >= 400) {
       throw ApiException(_explain(response.body), response.statusCode, _hiddenSection(response.body));
