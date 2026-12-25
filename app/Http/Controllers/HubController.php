@@ -6,8 +6,18 @@ use App\Enums\AlertType;
 use App\Models\FamilyItem;
 use App\Models\FamilyMember;
 use App\Models\FamilyReport;
+use App\Models\User;
+use App\Services\Achievements;
 use App\Services\Alerts\AirAlertService;
+use App\Services\Engagement\LoginRewards;
+use App\Services\Engagement\Streaks;
+use App\Services\EventCalendar;
+use App\Services\FriendshipService;
+use App\Services\Leadership\LeaderDesk;
+use App\Services\Messenger;
+use App\Services\Quests\DailyQuests;
 use App\Support\Modules\ModuleManager;
+use App\Support\NotifyPrefs;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,7 +34,63 @@ class HubController extends Controller
         return response()->json([
             'alerts' => $this->alerts($request),
             'family' => $modules->enabled('families') ? $this->family($user->id) : null,
+            // «Мій центр» застосунку просить більше; меню сайту — лише два блоки вище.
+            ...($request->boolean('center') ? ['center' => $this->center($user, $modules)] : []),
         ]);
+    }
+
+    /**
+     * Усе особисте на одному екрані: рівень, що чекає на людину, найближчі події й завдання дня.
+     * Блок, що впав, лишає порожнє місце, а не ламає весь екран.
+     *
+     * @return array<string, mixed>
+     */
+    private function center(User $user, ModuleManager $modules): array
+    {
+        $safe = function (\Closure $block, mixed $empty = null): mixed {
+            try {
+                return $block();
+            } catch (\Throwable $e) {
+                report($e);
+
+                return $empty;
+            }
+        };
+        $quests = $modules->enabled('quests');
+
+        return [
+            'level' => $safe(fn () => array_intersect_key(app(Achievements::class)->for($user), array_flip(['level', 'title', 'xp', 'level_xp', 'next_xp']))),
+            'streak' => $safe(fn () => app(Streaks::class)->state($user)['days'] ?? null),
+            'reward' => $quests && $safe(fn () => ! app(LoginRewards::class)->claimedToday($user), false),
+            'messages' => $modules->enabled('messages') ? $safe(fn () => app(Messenger::class)->unreadConversations($user), 0) : 0,
+            'notifications' => $safe(fn () => NotifyPrefs::unreadCount($user), 0),
+            'friend_requests' => $modules->enabled('friends') ? $safe(fn () => app(FriendshipService::class)->incomingCount($user), 0) : 0,
+            // Групи, якими людина керує й де на неї чекають заявки, звіти чи виплати.
+            'leader' => $safe(fn () => app(LeaderDesk::class)->waiting($user), []),
+            'events' => $modules->enabled('events') ? $safe(fn () => $this->events($user), []) : [],
+            'quests' => $quests ? $safe(fn () => app(DailyQuests::class)->board($user), []) : [],
+        ];
+    }
+
+    /**
+     * Три найближчі події тижня; від яких людина відмовилась — не показуємо.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function events(User $user): array
+    {
+        return array_values(collect(app(EventCalendar::class)->upcoming($user))
+            ->filter(fn (array $e) => $e['kind'] !== 'cinema' && ($e['status'] ?? null) !== 'declined' && isset($e['starts_at'])
+                && now()->subMinutes(30)->lte($e['starts_at']) && now()->addWeek()->gte($e['starts_at']))
+            ->sortBy(fn (array $e) => strtotime((string) $e['starts_at']))->take(3)
+            ->map(fn (array $e) => [
+                'key' => (string) $e['key'],
+                'title' => (string) $e['title'],
+                'where' => (string) ($e['where']['name'] ?? ''),
+                'href' => (string) ($e['where']['url'] ?? '/events'),
+                'starts_at' => (string) $e['starts_at'],
+                'going' => ($e['status'] ?? null) === 'going',
+            ])->all());
     }
 
     /**

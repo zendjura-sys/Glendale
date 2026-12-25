@@ -72,7 +72,18 @@ class GamerDockTest extends TestCase
             ->assertJsonPath('family.dossier.nickname', 'Marco_Scaletta [10001]')
             ->assertJsonPath('family.dossier.rank', 10)
             ->assertJsonPath('family.dossier.warns', 0)
-            ->assertJsonPath('family.dossier.server', 'Quant RP');
+            ->assertJsonPath('family.dossier.server', 'Quant RP')
+            ->assertJsonMissingPath('center');
+
+        // «Мій центр» застосунку: рівень, що чекає на людину, події й завдання дня.
+        $this->actingAs($user)->post('/f/'.$family->slug.'/events', [
+            'type' => 'meeting', 'title' => 'Збір складу', 'starts_at' => now()->addHours(5)->toIso8601String(),
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($user)->getJson('/me/hub?center=1')->assertOk()
+            ->assertJsonStructure(['center' => ['level' => ['level', 'xp', 'level_xp', 'next_xp'], 'messages', 'notifications', 'friend_requests', 'leader', 'quests' => [['key', 'done', 'claimed']]]])
+            ->assertJsonPath('center.reward', true)
+            ->assertJsonPath('center.events.0.title', 'Збір складу')
+            ->assertJsonPath('center.events.0.href', '/f/'.$family->slug.'/events');
 
         $this->actingAs($user)->getJson('/me/rail')->assertOk()
             ->assertJsonPath('me.family.rank', 10)

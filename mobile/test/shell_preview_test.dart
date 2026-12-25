@@ -1,5 +1,5 @@
+import 'package:gamecon/my_center.dart';
 import 'package:gamecon/nav_items.dart';
-import 'package:gamecon/chrome.dart';
 import 'package:gamecon/api.dart';
 import 'package:gamecon/lobby.dart';
 import 'package:gamecon/posts.dart';
@@ -31,8 +31,9 @@ class _HubApi extends Api {
   @override
   Future<Map<String, dynamic>> get(String path, {Map<String, String>? headers}) async {
     if (path == Api.site('/settings/sections')) catalogRequests++;
-    return path == Api.site('/me/hub')
+    return path == Api.site('/me/hub?center=1')
       ? {
+          'center': _center,
           'family': {
             'name': 'APEX',
             'slug': 'apex',
@@ -52,6 +53,27 @@ class _HubApi extends Api {
       : {};
   }
 }
+
+final _center = {
+  'level': {'level': 12, 'title': 'Ветеран', 'xp': 3400, 'level_xp': 3000, 'next_xp': 3800},
+  'streak': 9,
+  'reward': true,
+  'messages': 3,
+  'notifications': 2,
+  'friend_requests': 1,
+  'leader': [
+    {'name': 'APEX', 'image': null, 'waiting': 4},
+  ],
+  'events': [
+    {'key': 'family:1', 'title': 'Збір складу перед контрактом', 'where': '[APX] APEX', 'href': '/f/apex/events', 'starts_at': DateTime.now().add(const Duration(hours: 2)).toIso8601String(), 'going': true},
+    {'key': 'clan:2', 'title': 'Тренування', 'where': 'Vortex', 'href': '/clans/vortex/events', 'starts_at': DateTime.now().add(const Duration(days: 2)).toIso8601String(), 'going': false},
+  ],
+  'quests': [
+    {'key': 'post', 'title': 'Опублікуйте запис', 'icon': 'pen-line', 'target': 1, 'progress': 1, 'xp': 20, 'done': true, 'claimed': false},
+    {'key': 'comment', 'title': 'Залиште 3 коментарі', 'icon': 'message-circle', 'target': 3, 'progress': 1, 'xp': 15, 'done': false, 'claimed': false},
+    {'key': 'like', 'title': 'Вподобайте 5 записів', 'icon': 'heart', 'target': 5, 'progress': 5, 'xp': 10, 'done': true, 'claimed': true},
+  ],
+};
 
 class _PreviewSession extends Session {
   _PreviewSession(super.prefs);
@@ -327,10 +349,9 @@ void main() {
             await tester.pumpAndSettle();
             await tester.tap(find.text('Мій центр'));
             await tester.pumpAndSettle();
-            expect(find.text('RP-досьє персонажа'), findsOneWidget);
-            expect(find.text('Штаб сім’ї'), findsOneWidget);
-            expect(find.text('Система'), findsNothing);
-            expect(find.text('Про GameCon'), findsOneWidget);
+            expect(find.text('Рівень 12 · Ветеран'), findsOneWidget);
+            expect(find.text('Непрочитані чати'), findsOneWidget);
+            expect(find.text('Збір складу перед контрактом'), findsOneWidget);
           }
           // TalkBack: кожне натискання оболонки має назву.
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -346,7 +367,12 @@ void main() {
 
           await shot(label);
           if (open) {
-            await tester.ensureVisible(find.text('Про GameCon'));
+            final list = find.byType(Scrollable).last;
+            await tester.scrollUntilVisible(find.text('RP-досьє персонажа'), 200, scrollable: list);
+            await tester.scrollUntilVisible(find.text('Про GameCon'), 200, scrollable: list);
+            await tester.drag(list, const Offset(0, -400));
+            await tester.pumpAndSettle();
+            await shot('$label-end');
             await tester.pumpAndSettle();
             await tester.tap(find.text('Про GameCon'));
             await tester.pumpAndSettle();

@@ -165,7 +165,12 @@ class MenuGrid extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             MenuIcon(item.icon, size: 44),
             const SizedBox(height: 7),
-            if (roomy) SizedBox(height: 17, child: FittedBox(fit: BoxFit.scaleDown, child: label)) else label,
+            if (roomy)
+              SizedBox(height: 17, child: FittedBox(fit: BoxFit.scaleDown, child: label))
+            else if (item.label.contains(' '))
+              label
+            else // Одне довге слово не рветься посередині, а меншає.
+              FittedBox(fit: BoxFit.scaleDown, child: label),
             if (item.hint case final hint?) Text(hint, textAlign: TextAlign.center, style: body(10.5, color: muted)),
           ]),
         ),

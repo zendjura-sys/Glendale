@@ -384,7 +384,7 @@ class _MomentFormState extends State<_MomentForm> {
 
 // ——— Завдання й сезон ———
 
-final _questIcons = <String, IconData>{
+final questIcons = <String, IconData>{
   'pen-line': LucideIcons.penLine,
   'message-circle': LucideIcons.messageCircle,
   'heart': LucideIcons.heart,
@@ -397,7 +397,7 @@ final _questIcons = <String, IconData>{
 };
 
 /// Назви завдань — як на сайті (DailyQuests::POOL).
-Map<String, String> _questTitles() => {
+Map<String, String> questTitles() => {
       'post': tr('Опублікуйте запис'),
       'comment': tr('Залиште 3 коментарі'),
       'like': tr('Вподобайте 5 записів'),
@@ -409,7 +409,7 @@ Map<String, String> _questTitles() => {
       'story': tr('Опублікуйте сторіс'),
     };
 
-const _questLinks = {
+const questLinks = {
   'post': '/feed',
   'comment': '/feed',
   'like': '/feed',
@@ -453,7 +453,7 @@ class _QuestsScreenState extends State<QuestsScreen> with _SitePage {
     final resets = DateTime.tryParse(text(d['resets_at']) ?? '')?.toLocal();
     final ends = DateTime.tryParse(text(season['ends_at']) ?? '')?.toLocal();
     final daysLeft = ends == null ? 0 : (ends.difference(DateTime.now()).inHours / 24).ceil().clamp(0, 99);
-    final titles = _questTitles();
+    final titles = questTitles();
     return ScreenScroll(
       onRefresh: load,
       children: [
@@ -466,9 +466,9 @@ class _QuestsScreenState extends State<QuestsScreen> with _SitePage {
           _QuestTile(
             quest: q,
             title: titles[text(q['key'])] ?? text(q['title']) ?? '',
-            icon: _questIcons[text(q['icon'])] ?? LucideIcons.target,
+            icon: questIcons[text(q['icon'])] ?? LucideIcons.target,
             onClaim: () => _claim(text(q['key'])!),
-            onGo: _questLinks[text(q['key'])] == null ? null : () => context.go(_questLinks[text(q['key'])]!),
+            onGo: questLinks[text(q['key'])] == null ? null : () => context.go(questLinks[text(q['key'])]!),
           ),
           const SizedBox(height: 8),
         ],
@@ -486,9 +486,9 @@ class _QuestsScreenState extends State<QuestsScreen> with _SitePage {
             _QuestTile(
               quest: q,
               title: text(q['title']) ?? '',
-              icon: _questIcons[text(q['icon'])] ?? LucideIcons.flame,
+              icon: questIcons[text(q['icon'])] ?? LucideIcons.flame,
               onClaim: () => _claimWeekly(text(q['key'])!),
-              onGo: _questLinks[text(q['key'])] == null ? null : () => context.go(_questLinks[text(q['key'])]!),
+              onGo: questLinks[text(q['key'])] == null ? null : () => context.go(questLinks[text(q['key'])]!),
             ),
             if (intOf(q['finishers']) > 0)
               Padding(padding: const EdgeInsets.only(left: 6, top: 4), child: Text(tr('Уже виконали: {n}', {'n': intOf(q['finishers'])}), style: body(11.5, color: muted))),
@@ -1383,17 +1383,17 @@ class QuestsInline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    final titles = _questTitles();
+    final titles = questTitles();
     return Column(children: [
       for (final q in quests) ...[
         _QuestTile(
           quest: q,
           title: titles[text(q['key'])] ?? text(q['title']) ?? '',
-          icon: _questIcons[text(q['icon'])] ?? LucideIcons.target,
+          icon: questIcons[text(q['icon'])] ?? LucideIcons.target,
           onClaim: () async {
             if (await attempt(context, () => api.post(Api.site('/quests/${q['key']}/claim')))) onChanged();
           },
-          onGo: _questLinks[text(q['key'])] == null ? null : () => context.go(_questLinks[text(q['key'])]!),
+          onGo: questLinks[text(q['key'])] == null ? null : () => context.go(questLinks[text(q['key'])]!),
         ),
         const SizedBox(height: 8),
       ],
