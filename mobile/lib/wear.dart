@@ -17,6 +17,7 @@ import 'voice_note.dart';
 import 'voice_room.dart' show VoiceCall;
 import 'widgets.dart';
 import 'wear_actions.dart';
+import 'wear_round.dart';
 
 /// Збірка Wear OS (Google Play для годинників).
 const wearBuild = bool.fromEnvironment('GC_WEAR');
@@ -53,6 +54,9 @@ class _WearHomeState extends State<WearHome> {
   List<Map<String, dynamic>> notes = [];
   List<Map<String, dynamic>> friends = [];
   List<Map<String, dynamic>> calls = [];
+
+  /// Дзвінки, на які вже відповіли чи які відхилили тут.
+  final handled = <int>{};
   Map<String, dynamic>? family;
   bool busy = false;
   Timer? ring;
@@ -230,7 +234,6 @@ class _WearHomeState extends State<WearHome> {
     final unreadNotes = intOf(data?['notifications']);
     final online = intOf(data?['friends_online']);
     final readyOn = ready != null && ready!['mine'] is Map;
-    final round = MediaQuery.sizeOf(context).shortestSide / MediaQuery.sizeOf(context).longestSide > 0.92;
     // Режим людини (як на сайті й у телефоні): немає розділу — немає й його плитки на годиннику.
     final modules = widget.demo != null ? null : widget.session.modules;
     bool on(String key) => modules == null || modules.contains(key);
@@ -238,194 +241,205 @@ class _WearHomeState extends State<WearHome> {
     final event = mapOf(data?['next_event']);
     final at = DateTime.tryParse('${event['starts_at']}')?.toLocal();
 
-    return Material(
-      color: deep,
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: round ? 18 : 12, vertical: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                text(me?['first_name']) ?? text(me?['name']) ?? 'GameCon',
-                textAlign: TextAlign.center,
-                style: body(13, weight: FontWeight.w700),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                // Оновлення — потягнути вниз (місце на екрані годинника — для вмісту, не для кнопки).
-                child: RefreshIndicator(
-                  onRefresh: () => _reload(),
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 18),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (alerts != null) ...[
-                          _WearAlert(lines: AlertWidget.lines(alerts!, DateTime.now()), onTap: () => context.go('/alerts')),
-                          if (AlertWidget.lines(alerts!, DateTime.now())['aw_since'] != '')
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: GhostButton(
-                                label: alerts!['shelter'] == true ? tr('Я вже не в укритті') : tr('Я в укритті'),
-                                icon: LucideIcons.shield,
-                                compact: true,
-                                onPressed: busy ? null : () => _toggleShelter(alerts!['shelter'] != true),
-                              ),
-                            ),
-                        ],
-                        for (final c in calls) _WearCall(call: c, api: widget.session.api, onDone: _pollCalls),
-                        if (on('music')) _WearMusic(demo: widget.demo?['music'] is Map ? mapOf(widget.demo!['music']) : null),
-                        if (chats.isNotEmpty) _WearLabel(tr('Непрочитані')),
-                        for (final chat in chats)
-                          _WearTile(
-                            icon: LucideIcons.messageCircle,
-                            label: '${text(chat['title']) ?? tr('Бесіда')}: ${text(mapOf(chat['last_message'])['preview']) ?? ''}',
-                            value: '${intOf(chat['unread'])}',
-                            onTap: () async {
-                              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WearChat(api: widget.session.api, chat: chat)));
-                              unawaited(_reload(quiet: true));
-                            },
-                          ),
-                        if (chats.isEmpty && messages > 0)
-                          _WearTile(icon: LucideIcons.messagesSquare, label: tr('Чати'), value: '$messages', onTap: () => context.go('/messages')),
-                        if (notes.isNotEmpty) ...[
-                          _WearLabel(tr('Сповіщення')),
-                          for (final n in notes) _WearNote(note: n),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: GhostButton(
-                              label: tr('Прочитати все'),
-                              icon: LucideIcons.checkCheck,
-                              compact: true,
-                              onPressed: () async {
-                                try {
-                                  await api!.post('/api/v1/notifications/read');
-                                } catch (_) {}
-                                unawaited(_reload(quiet: true));
-                              },
-                            ),
-                          ),
-                        ] else if (unreadNotes > 0)
-                          _WearTile(icon: LucideIcons.bell, label: tr('Сповіщення'), value: '$unreadNotes', onTap: () => context.go('/notifications')),
-                        // Хто з друзів зараз у грі (як «Зараз» у лобі).
-                        for (final p in (data?['playing'] is List ? data!['playing'] as List : const []).whereType<Map>().take(3))
-                          _WearTile(icon: LucideIcons.gamepad2, label: '${p['name']} · ${p['label'] ?? ''}', value: '', onTap: () => context.go('/friends?tab=online')),
-                        if (data?['quests'] is Map)
-                          _WearTile(
-                            icon: LucideIcons.flag,
-                            label: tr('Завдання дня'),
-                            value: '${mapOf(data!['quests'])['done'] ?? 0}/${mapOf(data['quests'])['total'] ?? 0}',
-                            onTap: () => context.go('/quests'),
-                          ),
-                        if (data?['season'] is Map)
-                          _WearTile(
-                            icon: LucideIcons.ticket,
-                            label: tr('Сезон'),
-                            value: tr('рівень {v}', {'v': mapOf(data!['season'])['level'] ?? 0}),
-                            onTap: () => context.go('/season'),
-                          ),
-                        if (on('events') && at != null)
-                          KeyedSubtree(
-                            key: sections['event'],
-                            child: _WearTile(
-                              icon: LucideIcons.calendarDays,
-                              label: text(event['title']) ?? tr('Найближча подія'),
-                              value: '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}',
-                              onTap: () => showDialog<void>(
-                                context: context,
-                                builder: (context) => SimpleDialog(
-                                  insetPadding: const EdgeInsets.all(12),
-                                  title: Text(text(event['title']) ?? tr('Подія'), style: body(14)),
-                                  children: [Center(child: Text('${at.day}.${at.month} · ${at.hour}:${at.minute.toString().padLeft(2, '0')}'))],
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (family != null && on('families')) ...[
-                          if (family!['shift'] is Map)
-                            _WearShift(
-                              key: sections['shift'],
-                              api: widget.session.api,
-                              slug: text(mapOf(family!['family'])['slug']) ?? '',
-                              shift: mapOf(family!['shift']),
-                              onDone: () => unawaited(_reload(quiet: true)),
-                            ),
-                          _WearFamily(widget: family!),
-                        ],
-                        _WearTile(
-                          icon: LucideIcons.usersRound,
-                          label: friends.isEmpty ? tr('Друзі онлайн') : friends.map((f) => text(f['first_name']) ?? text(f['name']) ?? '').join(', '),
-                          value: '$online',
-                          onTap: () => context.go('/friends?tab=online'),
-                        ),
-                        if (readyAllowed) ...[
-                          const SizedBox(height: 6),
-                          PrimaryButton(
-                            key: sections['party'],
-                            label: readyOn ? tr('Зняти готовність') : tr('Готовий грати'),
-                            icon: readyOn ? LucideIcons.circlePause : LucideIcons.gamepad2,
-                            busy: busy,
-                            compact: true,
-                            onPressed: busy ? null : _toggleReady,
-                          ),
-                        ],
-                        if (on('feed')) ...[
-                          const SizedBox(height: 6),
-                          WearCameraButton(session: widget.session),
-                          const SizedBox(height: 6),
-                          GhostButton(
-                            label: tr('Стрічка'),
-                            icon: LucideIcons.house,
-                            compact: true,
-                            onPressed: () => context.go('/feed'),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+    final demo = widget.demo;
+    if (demo?['player'] == true) return WearPlayer(demo: mapOf(demo!['music']));
+    final incoming = calls.where((c) => !handled.contains(intOf(c['id']))).firstOrNull;
+    if (incoming != null) return _incoming(incoming);
+    final list = _list(context, me, data, messages, unreadNotes, online, readyOn, readyAllowed, event, at, on);
+    if (demo != null) return list;
+    return ListenableBuilder(
+      listenable: VoiceCall.instance,
+      builder: (context, child) => VoiceCall.instance.active && VoiceCall.instance.kind == 'call' ? const _WearTalk() : child!,
+      child: list,
+    );
+  }
+
+  /// Дзвінок займає весь екран: відповісти просто з годинника (його мікрофон і динамік) чи відхилити.
+  Widget _incoming(Map<String, dynamic> call) {
+    final id = intOf(call['id']);
+    final caller = mapOf(call['caller']);
+    final title = text(call['title']) ?? text(caller['name']) ?? tr('Дзвінок');
+    final u = MediaQuery.sizeOf(context).shortestSide / 227;
+    Future<void> act(Future<Object?> Function() run) async {
+      // Екран закривається одразу, навіть якщо мережа підвела: інакше дзвінок закрив би годинник.
+      setState(() => handled.add(id));
+      try {
+        await run();
+      } catch (_) {}
+      await _pollCalls();
+    }
+
+    return WearCallFace(
+      name: title,
+      status: tr('Вхідний дзвінок'),
+      avatar: text(caller['avatar_url']) ?? text(caller['avatar']),
+      actions: [
+        WearRoundButton(
+          icon: LucideIcons.phoneOff,
+          label: tr('Відхилити'),
+          size: 56 * u,
+          color: wearDanger,
+          ink: Colors.black,
+          onPressed: () => act(() => widget.session.api.post('/api/v1/calls/$id/decline')),
         ),
-      ),
+        WearRoundButton(
+          icon: LucideIcons.phone,
+          label: tr('Відповісти'),
+          size: 56 * u,
+          color: wearGreen,
+          ink: Colors.black,
+          onPressed: () => act(() => VoiceCall.instance.answer(widget.session.api, id, intOf(call['conversation_id']), title, onError: (e) => toast(context, e))),
+        ),
+      ],
+    );
+  }
+
+  Widget _list(
+    BuildContext context,
+    Map<String, dynamic>? me,
+    Map<String, dynamic>? data,
+    int messages,
+    int unreadNotes,
+    int online,
+    bool readyOn,
+    bool readyAllowed,
+    Map<String, dynamic> event,
+    DateTime? at,
+    bool Function(String key) on,
+  ) {
+    final now = DateTime.now();
+    final alert = alerts == null ? null : AlertWidget.lines(alerts!, now);
+    return WearList(
+      subtitle: text(widget.demo?['time']) ?? _clock(now),
+      title: text(me?['first_name']) ?? text(me?['name']) ?? 'GameCon',
+      onRefresh: () => _reload(),
+      edge: readyAllowed
+          ? WearEdgeButton(
+              key: sections['party'],
+              label: readyOn ? tr('Зняти готовність') : tr('Готовий грати'),
+              icon: readyOn ? LucideIcons.circlePause : LucideIcons.gamepad2,
+              color: readyOn ? wearCard : null,
+              busy: busy,
+              onPressed: busy ? null : _toggleReady,
+            )
+          : null,
+      children: [
+        if (alert != null) ...[
+          _WearAlert(lines: alert, onTap: () => context.go('/alerts')),
+          if (alert['aw_since'] != '')
+            WearPill(
+              label: alerts!['shelter'] == true ? tr('Я вже не в укритті') : tr('Я в укритті'),
+              icon: LucideIcons.shield,
+              filled: alerts!['shelter'] != true,
+              onPressed: busy ? null : () => _toggleShelter(alerts!['shelter'] != true),
+            ),
+        ],
+        if (on('music')) _WearMusic(demo: widget.demo?['music'] is Map ? mapOf(widget.demo!['music']) : null),
+        for (final chat in chats)
+          WearTile(
+            icon: LucideIcons.messageCircle,
+            label: text(chat['title']) ?? tr('Бесіда'),
+            detail: text(mapOf(chat['last_message'])['preview']),
+            value: '${intOf(chat['unread'])}',
+            onTap: () async {
+              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WearChat(api: widget.session.api, chat: chat)));
+              unawaited(_reload(quiet: true));
+            },
+          ),
+        if (chats.isEmpty && messages > 0) WearTile(icon: LucideIcons.messagesSquare, label: tr('Чати'), value: '$messages', onTap: () => context.go('/messages')),
+        if (notes.isNotEmpty) ...[
+          for (final n in notes) WearTile(icon: LucideIcons.bell, color: gold, label: text(n['text']) ?? '', detail: text(n['excerpt'])),
+          WearPill(
+            label: tr('Прочитати все'),
+            icon: LucideIcons.checkCheck,
+            onPressed: () async {
+              try {
+                await api!.post('/api/v1/notifications/read');
+              } catch (_) {}
+              unawaited(_reload(quiet: true));
+            },
+          ),
+        ] else if (unreadNotes > 0)
+          WearTile(icon: LucideIcons.bell, color: gold, label: tr('Сповіщення'), value: '$unreadNotes', onTap: () => context.go('/notifications')),
+        // Хто з друзів зараз у грі (як «Зараз» у лобі).
+        for (final p in (data?['playing'] is List ? data!['playing'] as List : const []).whereType<Map>().take(3))
+          WearTile(icon: LucideIcons.gamepad2, color: wearGreen, label: '${p['name']}', detail: text(p['label']), onTap: () => context.go('/friends?tab=online')),
+        if (data?['quests'] is Map)
+          WearTile(
+            icon: LucideIcons.flag,
+            label: tr('Завдання дня'),
+            value: '${mapOf(data!['quests'])['done'] ?? 0}/${mapOf(data['quests'])['total'] ?? 0}',
+            onTap: () => context.go('/quests'),
+          ),
+        if (data?['season'] is Map)
+          WearTile(
+            icon: LucideIcons.ticket,
+            label: tr('Сезон'),
+            detail: tr('рівень {v}', {'v': mapOf(data!['season'])['level'] ?? 0}),
+            onTap: () => context.go('/season'),
+          ),
+        if (on('events') && at != null)
+          KeyedSubtree(
+            key: sections['event'],
+            child: WearTile(
+              icon: LucideIcons.calendarDays,
+              label: text(event['title']) ?? tr('Найближча подія'),
+              detail: '${at.day}.${at.month.toString().padLeft(2, '0')} · ${_clock(at)}',
+            ),
+          ),
+        if (family != null && on('families')) ...[
+          if (family!['shift'] is Map)
+            _WearShift(
+              key: sections['shift'],
+              api: widget.session.api,
+              slug: text(mapOf(family!['family'])['slug']) ?? '',
+              shift: mapOf(family!['shift']),
+              onDone: () => unawaited(_reload(quiet: true)),
+            ),
+          _WearFamily(widget: family!),
+        ],
+        WearTile(
+          icon: LucideIcons.usersRound,
+          color: wearGreen,
+          label: tr('Друзі онлайн'),
+          detail: friends.isEmpty ? null : friends.map((f) => text(f['first_name']) ?? text(f['name']) ?? '').join(', '),
+          value: '$online',
+          onTap: () => context.go('/friends?tab=online'),
+        ),
+        if (on('feed')) ...[
+          WearCameraButton(session: widget.session),
+          WearPill(label: tr('Стрічка'), icon: LucideIcons.house, onPressed: () => context.go('/feed')),
+        ],
+      ],
     );
   }
 }
 
-class _WearTile extends StatelessWidget {
-  const _WearTile({required this.icon, required this.label, required this.value, required this.onTap});
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
+String _clock(DateTime at) => '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+
+/// Розмова, на яку відповіли з годинника: мікрофон і «Завершити».
+class _WearTalk extends StatelessWidget {
+  const _WearTalk();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: card,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              children: [
-                Icon(icon, size: 16, color: soft),
-                const SizedBox(width: 8),
-                Expanded(child: Text(label, style: body(12, weight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                Text(value, style: body(13, weight: FontWeight.w800, color: primary)),
-              ],
-            ),
-          ),
+    final call = VoiceCall.instance;
+    final u = MediaQuery.sizeOf(context).shortestSide / 227;
+    return WearCallFace(
+      name: call.label,
+      status: call.status == 'connecting' ? tr('Підключення…') : tr('Іде розмова'),
+      pulse: false,
+      actions: [
+        WearRoundButton(
+          icon: call.micOn ? LucideIcons.mic : LucideIcons.micOff,
+          label: call.micOn ? tr('Вимкнути мікрофон') : tr('Увімкнути мікрофон'),
+          size: 56 * u,
+          color: call.micOn ? wearCard : Colors.white,
+          ink: call.micOn ? wearInk : Colors.black,
+          onPressed: call.toggleMic,
         ),
-      ),
+        WearRoundButton(icon: LucideIcons.phoneOff, label: tr('Завершити'), size: 56 * u, color: wearDanger, ink: Colors.black, onPressed: call.leave),
+      ],
     );
   }
 }
@@ -440,112 +454,17 @@ class _WearAlert extends StatelessWidget {
   Widget build(BuildContext context) {
     final hex = (lines['aw_color'] ?? '#10B981').replaceFirst('#', '');
     final color = Color(int.tryParse('FF$hex', radix: 16) ?? 0xFF10B981);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: color.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Icon(LucideIcons.siren, size: 15, color: color),
-                const SizedBox(width: 6),
-                Expanded(child: Text(lines['aw_status'] ?? '', style: body(12, weight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis)),
-              ]),
-              const SizedBox(height: 2),
-              Text(
-                [lines['aw_place'], lines['aw_since']].where((v) => v != null && v.isNotEmpty).join(' · '),
-                style: body(11, color: muted),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ]),
-          ),
-        ),
-      ),
+    return WearTile(
+      icon: LucideIcons.siren,
+      color: Color.lerp(color, Colors.white, 0.25),
+      label: lines['aw_status'] ?? '',
+      detail: [lines['aw_place'], lines['aw_since']].where((v) => v != null && v.isNotEmpty).join(' · '),
+      onTap: onTap,
     );
   }
 }
 
-class _WearLabel extends StatelessWidget {
-  const _WearLabel(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
-        child: Text(text, style: body(10.5, color: muted, weight: FontWeight.w700), textAlign: TextAlign.center),
-      );
-}
-
-/// Сповіщення: хто й що (перший рядок), уривок — другим.
-class _WearNote extends StatelessWidget {
-  const _WearNote({required this.note});
-  final Map<String, dynamic> note;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(text(note['text']) ?? '', style: body(11.5, weight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
-            if (text(note['excerpt']) != null) Text(text(note['excerpt'])!, style: body(10.5, color: muted), maxLines: 2, overflow: TextOverflow.ellipsis),
-          ]),
-        ),
-      );
-}
-
-/// Вхідний дзвінок: відповісти просто з годинника (мікрофон і динамік годинника) чи відхилити.
-class _WearCall extends StatelessWidget {
-  const _WearCall({required this.call, required this.api, required this.onDone});
-  final Map<String, dynamic> call;
-  final Api api;
-  final Future<void> Function() onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = text(call['title']) ?? text(mapOf(call['caller'])['name']) ?? tr('Дзвінок');
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: green.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(16)),
-      child: Column(children: [
-        Text(tr('{v} дзвонить', {'v': title}), textAlign: TextAlign.center, style: body(12.5, weight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 8),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          IconButton.filled(
-            tooltip: tr('Відхилити'),
-            style: IconButton.styleFrom(backgroundColor: danger),
-            onPressed: () async {
-              try {
-                await api.post('/api/v1/calls/${intOf(call['id'])}/decline');
-              } catch (_) {}
-              await onDone();
-            },
-            icon: const Icon(LucideIcons.phoneOff, size: 18, color: Colors.white),
-          ),
-          IconButton.filled(
-            tooltip: tr('Відповісти'),
-            style: IconButton.styleFrom(backgroundColor: green),
-            onPressed: () async {
-              await VoiceCall.instance.answer(api, intOf(call['id']), intOf(call['conversation_id']), title, onError: (e) => toast(context, e));
-              await onDone();
-            },
-            icon: const Icon(LucideIcons.phone, size: 18, color: Colors.white),
-          ),
-        ]),
-      ]),
-    );
-  }
-}
-
-/// Пульт музики: що грає на телефоні чи ПК (Music Connect), назад / пауза / далі й гучність.
+/// Що грає на телефоні чи ПК (Music Connect): рядок із паузою, дотик відкриває пульт на весь екран.
 class _WearMusic extends StatelessWidget {
   const _WearMusic({this.demo});
 
@@ -553,82 +472,92 @@ class _WearMusic extends StatelessWidget {
   final Map<String, dynamic>? demo;
 
   @override
+  Widget build(BuildContext context) => _WearRemote(
+        demo: demo,
+        builder: (context, now) => WearTile(
+          icon: LucideIcons.music,
+          label: text(now.track['title']) ?? '',
+          detail: text(now.track['artist']) ?? now.device,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WearPlayer(demo: demo))),
+          trailing: WearRoundButton(
+            icon: now.playing ? LucideIcons.pause : LucideIcons.play,
+            label: now.playing ? tr('Пауза') : tr('Грати'),
+            size: 40,
+            onPressed: () => now.command('toggle'),
+          ),
+        ),
+      );
+}
+
+typedef _Playing = ({String device, IconData icon, Map<String, dynamic> track, String? cover, bool playing, double volume, void Function(String action, [num? value]) command});
+
+/// Стан чужого плеєра: перемальовується разом із ним; нічого не грає — [empty].
+class _WearRemote extends StatelessWidget {
+  const _WearRemote({required this.builder, this.demo, this.empty = const SizedBox.shrink()});
+  final Widget Function(BuildContext context, _Playing now) builder;
+  final Map<String, dynamic>? demo;
+  final Widget empty;
+
+  @override
   Widget build(BuildContext context) {
     final demo = this.demo;
     if (demo != null) {
-      return _card(
-        context,
+      return builder(context, (
         device: text(demo['device']) ?? 'GameCon',
         icon: LucideIcons.smartphone,
         track: demo,
+        cover: null,
         playing: demo['playing'] == true,
         volume: (demo['volume'] as num?)?.toDouble() ?? 0.7,
         command: (_, [_]) {},
-      );
+      ));
     }
     final connect = GameConnect.instance;
-    if (connect == null) return const SizedBox.shrink();
+    if (connect == null) return empty;
     return ListenableBuilder(
       listenable: connect,
       builder: (context, _) {
         final d = connect.remote;
         final state = d?.state;
-        if (d == null || state == null) return const SizedBox.shrink();
-        return _card(
-          context,
+        if (d == null || state == null) return empty;
+        return builder(context, (
           device: d.name,
           icon: d.icon,
           track: state.track,
+          cover: state.cover,
           playing: state.playing,
           volume: state.volume,
           command: (action, [value]) => connect.command(d.id, action, value),
-        );
+        ));
       },
     );
   }
 }
 
-Widget _card(
-  BuildContext context, {
-  required String device,
-  required IconData icon,
-  required Map<String, dynamic> track,
-  required bool playing,
-  required double volume,
-  required void Function(String action, [num? value]) command,
-}) {
-    Widget button(IconData icon, String tip, VoidCallback onTap, {bool big = false}) => IconButton(
-          tooltip: tip,
-          onPressed: onTap,
-          iconSize: big ? 26 : 18,
-          style: big ? IconButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white) : null,
-          icon: Icon(icon),
-        );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-      decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(16)),
-      child: Column(children: [
-        Row(children: [
-          Icon(icon, size: 12, color: muted),
-          const SizedBox(width: 4),
-          Expanded(child: Text(device, style: body(10, color: muted), maxLines: 1, overflow: TextOverflow.ellipsis)),
+/// Пульт музики на весь екран.
+class WearPlayer extends StatelessWidget {
+  const WearPlayer({this.demo, super.key});
+  final Map<String, dynamic>? demo;
+
+  @override
+  Widget build(BuildContext context) => _WearRemote(
+        demo: demo,
+        empty: WearList(title: tr('Музика'), children: [
+          WearTile(icon: LucideIcons.music, label: tr('Зараз нічого не грає')),
+          WearPill(label: tr('Назад'), onPressed: () => Navigator.of(context).maybePop()),
         ]),
-        const SizedBox(height: 2),
-        Text(text(track['title']) ?? '', textAlign: TextAlign.center, style: body(12.5, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-        if (text(track['artist']) != null) Text(text(track['artist'])!, textAlign: TextAlign.center, style: body(10.5, color: muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          button(LucideIcons.skipBack, tr('Попередній'), () => command('prev')),
-          button(playing ? LucideIcons.pause : LucideIcons.play, playing ? tr('Пауза') : tr('Грати'), () => command('toggle'), big: true),
-          button(LucideIcons.skipForward, tr('Наступний'), () => command('next')),
-        ]),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          button(LucideIcons.volume1, tr('Тихіше'), () => command('volume', (volume - 0.1).clamp(0.0, 1.0))),
-          Text('${(volume * 100).round()}%', style: body(10.5, color: muted)),
-          button(LucideIcons.volume2, tr('Гучніше'), () => command('volume', (volume + 0.1).clamp(0.0, 1.0))),
-        ]),
-      ]),
-    );
+        builder: (context, now) => WearPlayerFace(
+          device: now.device,
+          icon: now.icon,
+          title: text(now.track['title']) ?? '',
+          artist: text(now.track['artist']),
+          cover: now.cover,
+          playing: now.playing,
+          volume: now.volume,
+          command: now.command,
+          labels: [tr('Попередній'), now.playing ? tr('Пауза') : tr('Грати'), tr('Наступний'), tr('Тихіше'), tr('Гучніше')],
+        ),
+      );
 }
 
 /// Бесіда на годиннику: останні повідомлення й короткі відповіді одним дотиком.
@@ -738,64 +667,55 @@ class _WearChatState extends State<WearChat> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final round = MediaQuery.sizeOf(context).shortestSide / MediaQuery.sizeOf(context).longestSide > 0.92;
-    return Material(
-      color: deep,
-      child: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.symmetric(horizontal: round ? 18 : 10, vertical: 12),
-          children: [
-            Text(text(widget.chat['title']) ?? tr('Бесіда'), textAlign: TextAlign.center, style: body(12.5, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 6),
-            for (final m in messages)
-              Builder(builder: (_) {
-                final mine = intOf(mapOf(m['user'])['id']) == meId;
-                return Align(
-                  alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                    decoration: BoxDecoration(color: mine ? primary.withValues(alpha: 0.8) : card, borderRadius: BorderRadius.circular(12)),
-                    child: Text(text(m['body']) ?? text(m['preview']) ?? '…', style: body(11.5)),
-                  ),
-                );
-              }),
-            const SizedBox(height: 6),
-            ListenableBuilder(
-              listenable: recorder,
-              builder: (context, _) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (recorder.active)
-                  IconButton(
-                    tooltip: tr('Скасувати'),
-                    icon: const Icon(LucideIcons.x, size: 18),
-                    onPressed: () async {
-                      await recorder.cancel();
-                      if (mounted) setState(() {});
-                    },
-                  ),
-                FilledButton.icon(
-                  onPressed: sending ? null : _voice,
-                  style: FilledButton.styleFrom(backgroundColor: recorder.active ? const Color(0xFFEF4444) : primary, visualDensity: VisualDensity.compact),
-                  icon: Icon(recorder.active ? LucideIcons.send : LucideIcons.mic, size: 16),
-                  label: Text(
-                    recorder.active ? '${recorder.elapsed.inMinutes}:${(recorder.elapsed.inSeconds % 60).toString().padLeft(2, '0')}' : tr('Голосом'),
-                    style: body(11.5, weight: FontWeight.w700),
-                  ),
-                ),
-              ]),
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: recorder,
+        builder: (context, _) {
+          final time = '${recorder.elapsed.inMinutes}:${(recorder.elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
+          return WearList(
+            title: text(widget.chat['title']) ?? tr('Бесіда'),
+            edge: WearEdgeButton(
+              label: recorder.active ? time : tr('Голосом'),
+              icon: recorder.active ? LucideIcons.send : LucideIcons.mic,
+              color: recorder.active ? wearDanger : null,
+              ink: recorder.active ? Colors.black : Colors.white,
+              busy: sending,
+              onPressed: sending ? null : _voice,
             ),
-            const SizedBox(height: 4),
-            Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 4, children: [
-              for (final r in replies())
-                ActionChip(
-                  label: Text(r, style: body(11)),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: sending ? null : () => _send(r),
-                ),
-            ]),
-            TextButton(onPressed: () => context.go('/messages/$id'), child: Text(tr('Відкрити повністю'), style: body(11, color: muted))),
-          ],
+            children: [
+              for (final m in messages) _bubble(m),
+              if (recorder.active)
+                WearPill(
+                  label: tr('Скасувати'),
+                  icon: LucideIcons.x,
+                  onPressed: () async {
+                    await recorder.cancel();
+                    if (mounted) setState(() {});
+                  },
+                )
+              else ...[
+                for (final r in replies()) WearPill(label: r, onPressed: sending ? null : () => _send(r)),
+                WearPill(label: tr('Відкрити повністю'), icon: LucideIcons.maximize2, onPressed: () => context.go('/messages/$id')),
+              ],
+            ],
+          );
+        },
+      );
+
+  Widget _bubble(Map<String, dynamic> m) {
+    final mine = intOf(mapOf(m['user'])['id']) == meId;
+    const big = Radius.circular(18), small = Radius.circular(5);
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: mine ? wearFill : wearCard,
+            borderRadius: BorderRadius.only(topLeft: big, topRight: big, bottomLeft: mine ? big : small, bottomRight: mine ? small : big),
+          ),
+          child: Text(text(m['body']) ?? text(m['preview']) ?? '…', style: body(13, color: wearInk)),
         ),
       ),
     );
@@ -814,29 +734,19 @@ class _WearFamily extends StatelessWidget {
     final next = widget['next_event'] is Map ? mapOf(widget['next_event']) : null;
     final at = DateTime.tryParse('${next?['starts_at']}')?.toLocal();
     final when = at == null ? '' : '${at.day.toString().padLeft(2, '0')}.${at.month.toString().padLeft(2, '0')} ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: card,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: () => context.go('/families/${text(f['slug']) ?? f['id']}'),
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Icon(LucideIcons.house, size: 15, color: soft),
-                const SizedBox(width: 6),
-                Expanded(child: Text(text(f['name']) ?? tr('Сім’я'), style: body(12, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                if (rating['place'] != null) Text('#${rating['place']}', style: body(12, weight: FontWeight.w800, color: primary)),
-              ]),
-              Text(tr('Баланс: {v}', {'v': widget['balance'] ?? 0}), style: body(10.5, color: muted)),
-              if (next != null) Text('${next['title']} · $when', style: body(10.5, color: soft), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ]),
-          ),
-        ),
-      ),
+    return WearCard(
+      onTap: () => context.go('/families/${text(f['slug']) ?? f['id']}'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(LucideIcons.crown, size: 15, color: gold),
+          const SizedBox(width: 7),
+          Expanded(child: Text(text(f['name']) ?? tr('Сім’я'), style: body(13, color: wearInk, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (rating['place'] != null) Text('#${rating['place']}', style: body(13, weight: FontWeight.w800, color: gold)),
+        ]),
+        const SizedBox(height: 2),
+        Text(tr('Баланс: {v}', {'v': widget['balance'] ?? 0}), style: body(11.5, color: wearMuted)),
+        if (next != null) Text('${next['title']} · $when', style: body(11.5, color: wearMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+      ]),
     );
   }
 }
@@ -916,28 +826,24 @@ class _WearShiftState extends State<_WearShift> {
             ? tr('до кінця {t}', {'t': hm(ends.difference(now))})
             : (starts != null && starts.isAfter(now) ? tr('за {t}', {'t': hm(starts.difference(now))}) : tr('йде зараз'));
     final soon = _checkedIn && ends != null && ends.difference(now) <= const Duration(minutes: 10);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: soon ? const Color(0xFF3B2A10) : card, borderRadius: BorderRadius.circular(14)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Icon(LucideIcons.timer, size: 15, color: soon ? gold : primary),
-            const SizedBox(width: 6),
-            Expanded(child: Text(text(widget.shift['title']) ?? tr('Зміна'), style: body(12, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
-          ]),
-          if (status.isNotEmpty) Text(status, style: body(11, color: soon ? gold : muted)),
-          const SizedBox(height: 6),
-          if (widget.shift['checked_out_at'] != null)
-            Text(tr('Зміну завершено ✅'), style: body(11, color: muted))
-          else if (_checkedIn)
-            GhostButton(label: tr('Закінчив'), icon: LucideIcons.square, compact: true, onPressed: _busy ? null : () => _act('check-out'))
-          else
-            PrimaryButton(label: tr('Почав'), icon: LucideIcons.play, compact: true, busy: _busy, onPressed: _busy ? null : () => _act('check-in')),
+    final tint = soon ? gold : wearMuted;
+    return WearCard(
+      color: soon ? const Color(0xFF3B2A10) : wearCard,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.timer, size: 15, color: tint),
+          const SizedBox(width: 7),
+          Expanded(child: Text(text(widget.shift['title']) ?? tr('Зміна'), style: body(13, color: wearInk, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ]),
-      ),
+        if (status.isNotEmpty) Text(status, style: body(11.5, color: tint)),
+        const SizedBox(height: 6),
+        if (widget.shift['checked_out_at'] != null)
+          Text(tr('Зміну завершено ✅'), style: body(11.5, color: wearMuted))
+        else if (_checkedIn)
+          WearPill(label: tr('Закінчив'), icon: LucideIcons.square, color: const Color(0xFF2A3142), onPressed: _busy ? null : () => _act('check-out'))
+        else
+          WearPill(label: tr('Почав'), icon: LucideIcons.play, filled: true, onPressed: _busy ? null : () => _act('check-in')),
+      ]),
     );
   }
 }
-

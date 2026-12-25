@@ -137,6 +137,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Друзям'), findsOneWidget);
     await shot(tester, 'wear-photo');
+    await tester.ensureVisible(find.text('Опублікувати'));
+    await tester.pump();
     await tester.tap(find.text('Опублікувати'));
     await tester.pump();
     expect(sent, ['friends']);

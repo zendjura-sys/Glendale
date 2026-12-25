@@ -39,6 +39,7 @@
 @import './base/30-phone-shell.css';
 @import './base/31-profile-menu.css';
 @import './base/32-menu-sheet.css';
+@import './base/33-watch.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

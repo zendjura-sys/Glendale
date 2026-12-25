@@ -238,8 +238,8 @@ void main() {
           await tester.pump(const Duration(milliseconds: 400));
           await tester.pumpAndSettle();
           expect(find.text('Усі розділи'), findsOneWidget);
-          // Групи відкриті одразу: розділ — один натиск, без проміжних списків.
-          expect(find.text('Ігровий простір'), findsOneWidget);
+          // Сітка на весь список: розділ — один натиск, без груп і прокрутки.
+          expect(find.text('Ігровий простір'), findsNothing);
           expect(find.text('Ігровий вечір'), findsOneWidget);
           expect(find.text('Дуелі'), findsOneWidget);
           expect(find.text('Клани'), findsNothing);

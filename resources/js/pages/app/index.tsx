@@ -104,10 +104,23 @@ const FRAME: Record<View, { box: string; glass: string }> = {
         glass: 'rounded-xl',
     },
     watch: {
-        box: 'mx-auto aspect-square w-[250px] rounded-full bg-[#05080f] p-4 shadow-[0_0_0_2px_rgba(148,197,255,0.18)] sm:w-[280px]',
+        box: 'gc-watch mx-auto aspect-square w-[250px] sm:w-[290px]',
         glass: 'rounded-full',
     },
 };
+
+/** Корпус годинника: ремінець згори й знизу, вушка, коронка та кнопка праворуч. */
+function WatchBody() {
+    return (
+        <span aria-hidden className="gc-watch__body">
+            <i className="gc-watch__strap" />
+            <i className="gc-watch__strap gc-watch__strap--low" />
+            <i className="gc-watch__crown" />
+            <i className="gc-watch__key" />
+            <i className="gc-watch__case" />
+        </span>
+    );
+}
 
 /** Застосунок таким, яким він є на вибраному пристрої; знімки змінюються самі. */
 function Showcase({
@@ -167,6 +180,7 @@ function Showcase({
             )}
             <div className="flex min-h-0 items-center md:min-h-[545px]">
                 <div className={`relative ${FRAME[view].box}`}>
+                    {view === 'watch' && <WatchBody />}
                     <div
                         className={`relative h-full w-full overflow-hidden bg-[#0b1220] ${FRAME[view].glass}`}
                     >

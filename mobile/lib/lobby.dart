@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'nav_items.dart';
 import 'player_view.dart';
 import 'settings.dart' show NavEditor;
@@ -7,7 +9,6 @@ import 'status_emoji.dart';
 import 'core/widgets/illustrated_banner.dart';
 import 'core/widgets/notched_card.dart';
 
-import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -655,10 +656,13 @@ class LobbyShortcuts extends StatelessWidget {
   }
 }
 
-/// Усі розділи в одній шторці: пошук угорі, далі групи — кожен розділ відкривається одним натиском.
+/// На телефоні всі розділи видно одразу, без прокрутки. На планшеті й зі збільшеним шрифтом — групами.
+bool _compactDirectory(BuildContext context) => MediaQuery.sizeOf(context).shortestSide < 600 && MediaQuery.textScalerOf(context).scale(12) <= 14;
+
+/// Усі розділи в одній шторці: кожен відкривається одним натиском.
 Future<void> showDirectory(BuildContext context) => showGcSheet<void>(
   context,
-  height: MediaQuery.sizeOf(context).height * .82,
+  height: _compactDirectory(context) ? null : MediaQuery.sizeOf(context).height * .82,
   builder: (_) => _Directory(page: context),
 );
 
@@ -751,9 +755,14 @@ class _DirectoryState extends State<_Directory> {
   }
 
   void edit() {
+    // На телефоні в сітці немає місця для «Ще в GameCon», тож розділи, яких бракує, додають тут.
+    final more = _compactDirectory(context);
     showGcSheet<void>(
       context,
-      builder: (_) => const SingleChildScrollView(padding: EdgeInsets.all(12), child: NavEditor()),
+      builder: (_) => SingleChildScrollView(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const NavEditor(), if (more) const MoreInGameCon()]),
+      ),
     );
   }
 
@@ -782,9 +791,11 @@ class _DirectoryState extends State<_Directory> {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           child: MenuGrid(items: items),
         );
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        final compact = _compactDirectory(context);
+        final all = [for (final category in _Category.values) ...?groups[category]];
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 14, 8),
+            padding: EdgeInsets.fromLTRB(20, compact ? 0 : 4, 14, compact ? 6 : 8),
             child: Row(children: [
               Expanded(child: Text(tr('Усі розділи'), style: display(19))),
               RoundIcon(icon: LucideIcons.slidersHorizontal, size: 40, tooltip: tr('Розташування розділів'), onTap: edit),
@@ -796,9 +807,11 @@ class _DirectoryState extends State<_Directory> {
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
             child: GcField(controller: query, label: tr('Знайти розділ'), icon: LucideIcons.search, dense: true, pill: true),
           ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+          Flexible(
+            fit: compact ? FlexFit.loose : FlexFit.tight,
+            child: _DirectoryBody(
+              items: compact ? all : null,
+              show: !typed,
               children: [
                 if (typed && found.isEmpty)
                   Padding(
@@ -824,3 +837,77 @@ class _DirectoryState extends State<_Directory> {
     );
   }
 }
+/// Вміст шторки: на телефоні ([items]) — сітка, що сама підбирає висоту плиток під екран;
+/// пошук займає те саме місце, тож шторка не стрибає.
+class _DirectoryBody extends StatelessWidget {
+  const _DirectoryBody({required this.items, required this.show, required this.children});
+  final List<MenuEntry>? items;
+  final bool show;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = this.items;
+    final list = ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 4), children: children);
+    if (items == null) return list;
+    return LayoutBuilder(builder: (context, box) {
+      final width = box.maxWidth - 20;
+      final columns = (width / 66).floor().clamp(3, 10);
+      final rows = (items.length / columns).ceil();
+      // Нижче за 48 px плитку вже важко влучити: тоді краще прокрутка.
+      final cell = ((box.maxHeight - 10) / rows).clamp(48.0, 74.0);
+      return SizedBox(
+        height: math.min(rows * cell + 10, box.maxHeight),
+        child: show
+            ? GridView.builder(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisExtent: cell),
+                itemCount: items.length,
+                itemBuilder: (context, i) => _DirectoryTile(items[i]),
+              )
+            : list,
+      );
+    });
+  }
+}
+
+class _DirectoryTile extends StatelessWidget {
+  const _DirectoryTile(this.item);
+  final MenuEntry item;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = body(11.5, weight: FontWeight.w500).copyWith(height: 1.15);
+    final measure = TextPainter(text: TextSpan(text: item.label, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context))..layout();
+    final word = measure.minIntrinsicWidth + 1;
+    measure.dispose();
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: item.onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(2, 7, 2, 1),
+          child: LayoutBuilder(
+            builder: (context, box) => Column(children: [
+              Icon(item.icon, size: 22, color: ink),
+              const SizedBox(height: 4),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topCenter,
+                  // Довге слово не рветься посередині, а меншає; кілька слів переносяться.
+                  child: Column(children: [
+                    SizedBox(width: math.max(box.maxWidth, word), child: Text(item.label, textAlign: TextAlign.center, style: style)),
+                    if (item.hint case final hint?) Text(hint, style: body(10, color: green)),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

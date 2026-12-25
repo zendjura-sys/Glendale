@@ -1,4 +1,4 @@
-// Знімки екрана годинника для Google Play (Wear OS): квадрат 1:1, 454×454 px, без рамки пристрою.
+// Знімки екрана годинника для Google Play (Wear OS): квадрат 1:1, 908×908 px, без рамки пристрою.
 // Запуск: SHOTS=1 flutter test test/wear_store_shots_test.dart --update-goldens → store/wear/*.png
 // Без SHOTS тест пропускається (знімки залежать від шрифтів і не порівнюються в CI).
 import 'dart:io';
@@ -30,12 +30,15 @@ void main() {
     // 1. Пульт музики: грає телефон, годинник керує.
     '1_music': {
       'name': 'Марк',
+      'time': '19:24',
+      'player': true,
       'music': {'device': 'Pixel 9 · GameCon', 'title': 'Нічний драйв', 'artist': 'Lumen Wave', 'playing': true, 'volume': 0.7},
       'pulse': {'messages': 0, 'notifications': 0, 'friends_online': 5},
     },
     // 6. Вхідний дзвінок просто на годиннику.
     '6_call': {
       'name': 'Марк',
+      'time': '19:24',
       'calls': [
         {'id': 1, 'conversation_id': 1, 'caller': {'name': 'Олена'}},
       ],
@@ -44,6 +47,7 @@ void main() {
     // 2. Тривога, «Я в укритті» й непрочитані чати.
     '2_alert_chats': {
       'name': 'Марк',
+      'time': '19:24',
       'alerts': {
         'unit': {'name': 'м. Київ'},
         'status': [
@@ -61,6 +65,7 @@ void main() {
     // 3. Сповіщення.
     '4_notifications': {
       'name': 'Марк',
+      'time': '19:24',
       'notes': [
         {'text': 'Олена вподобала ваш допис', 'excerpt': 'Нарешті пройшов Elden Ring на 100%…'},
         {'text': 'Нова подія сім’ї: Турнір з дрифту', 'excerpt': 'Завтра о 20:00 · Quant RP'},
@@ -71,6 +76,7 @@ void main() {
     // 4. Друзі в грі, завдання, сезон, сім’я й «Готовий грати».
     '5_play_family': {
       'name': 'Марк',
+      'time': '19:24',
       'pulse': {
         'messages': 0,
         'notifications': 0,
@@ -95,9 +101,9 @@ void main() {
     },
   };
 
-  Future<void> frame(WidgetTester tester, Widget child, String name) async {
-    // Екран годинника 227×227 dp (як Galaxy Watch), у знімку — ×2 = 454×454 px (Play: ≥ 384, 1:1).
-    tester.view.physicalSize = const Size(454, 454);
+  Future<void> frame(WidgetTester tester, Widget child, String name, {bool end = false}) async {
+    // Екран годинника 227×227 dp (як Galaxy Watch), у знімку — ×4 = 908×908 px (Play: ≥ 384, 1:1).
+    tester.view.physicalSize = const Size(908, 908);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
@@ -111,7 +117,7 @@ void main() {
             height: 227,
             child: Builder(
               builder: (context) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(size: const Size(227, 227), devicePixelRatio: 2),
+                data: MediaQuery.of(context).copyWith(size: const Size(227, 227), devicePixelRatio: 4),
                 child: child,
               ),
             ),
@@ -120,6 +126,11 @@ void main() {
       ),
     ));
     await tester.pump(const Duration(milliseconds: 300));
+    if (end) {
+      final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+    }
     await expectLater(find.byKey(const Key('wear')), matchesGoldenFile('../store/wear/$name.png'));
   }
 
@@ -129,11 +140,13 @@ void main() {
       palette = neonPalette;
       SharedPreferences.setMockInitialValues({});
       final session = Session(await SharedPreferences.getInstance());
-      await frame(tester, WearHome(session: session, demo: e.value), e.key);
+      await frame(tester, WearHome(session: session, demo: e.value), e.key, end: e.key == '5_play_family');
     });
   }
 
   testWidgets('Wear OS для Play: 3_chat_reply', skip: !shots, (tester) async {
+    // Мікрофона на стенді немає: диктофон лише створюється.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.llfbandit.record/messages'), (_) async => null);
     await _fonts();
     palette = neonPalette;
     await frame(

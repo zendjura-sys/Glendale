@@ -1,0 +1,80 @@
+/* Годинник на сторінці застосунку: екран — рівне коло, навколо металевий корпус і ремінець. */
+.gc-watch {
+    margin-block: 5.5rem;
+    padding: 1.15rem;
+}
+
+.gc-watch__body i {
+    position: absolute;
+}
+
+.gc-watch__strap {
+    left: 20%;
+    right: 20%;
+    bottom: calc(100% - 1.9rem);
+    height: 7.2rem;
+    border-radius: 1.1rem 1.1rem 0 0;
+    background: linear-gradient(
+        90deg,
+        #10141c,
+        #262d3b 18%,
+        #1b212d 50%,
+        #262d3b 82%,
+        #10141c
+    );
+    clip-path: polygon(13% 0, 87% 0, 100% 100%, 0 100%);
+    mask-image: linear-gradient(to top, #000 45%, transparent);
+}
+
+.gc-watch__strap--low {
+    top: calc(100% - 1.9rem);
+    bottom: auto;
+    transform: scaleY(-1);
+}
+
+.gc-watch__case {
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+        from 210deg,
+        #7d8797,
+        #d5dce6 12%,
+        #6b7484 26%,
+        #3b4250 45%,
+        #9aa4b4 60%,
+        #e3e8ef 70%,
+        #59616f 84%,
+        #7d8797
+    );
+    box-shadow: 0 1.4rem 2.6rem -1rem rgb(0 0 0 / 55%);
+}
+
+/* Чорний безель між металом і екраном. */
+.gc-watch__case::after {
+    content: '';
+    position: absolute;
+    inset: 0.42rem;
+    border-radius: 50%;
+    background: #05070b;
+}
+
+.gc-watch__crown,
+.gc-watch__key {
+    right: -0.55rem;
+    width: 0.95rem;
+    border-radius: 0.25rem;
+    background: repeating-linear-gradient(#aab3c1 0 2px, #5a6270 2px 4px);
+}
+
+.gc-watch__crown {
+    top: 41%;
+    height: 18%;
+}
+
+.gc-watch__key {
+    top: 23%;
+    right: 0.45rem;
+    height: 11%;
+    background: #77808f;
+    rotate: -33deg;
+}

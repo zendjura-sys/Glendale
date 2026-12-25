@@ -8,7 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
 import 'state.dart';
-import 'theme.dart';
+import 'wear_round.dart';
 import 'widgets.dart';
 
 /// Плитки не зберігають імена людей, назви подій або токени.
@@ -104,20 +104,14 @@ class _WearPhotoReviewState extends State<WearPhotoReview> {
     final labels = [tr('Тільки мені'), tr('Друзям'), tr('Усім')];
     return PopScope(
       canPop: !busy,
-      child: Scaffold(
-        backgroundColor: deep,
-        body: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          children: [
-            Image.file(File(widget.path), height: 72, cacheWidth: 320, fit: BoxFit.contain),
-            TextButton(
-              onPressed: busy ? null : () => setState(() => audience = (audience + 1) % labels.length),
-              child: Text(labels[audience], style: body(13, color: soft)),
-            ),
-            PrimaryButton(label: tr('Опублікувати'), busy: busy, compact: true, onPressed: busy ? null : _publish),
-            TextButton(onPressed: busy ? null : () => Navigator.pop(context), child: Text(tr('Скасувати'))),
-          ],
-        ),
+      child: WearList(
+        title: tr('Фото в пост'),
+        edge: WearEdgeButton(label: tr('Опублікувати'), icon: LucideIcons.send, busy: busy, onPressed: busy ? null : _publish),
+        children: [
+          ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.file(File(widget.path), height: 84, cacheWidth: 320, fit: BoxFit.contain)),
+          WearPill(label: labels[audience], icon: LucideIcons.eye, onPressed: busy ? null : () => setState(() => audience = (audience + 1) % labels.length)),
+          WearPill(label: tr('Скасувати'), onPressed: busy ? null : () => Navigator.pop(context)),
+        ],
       ),
     );
   }
@@ -129,5 +123,5 @@ class WearCameraButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      GhostButton(label: tr('Фото в пост'), icon: LucideIcons.camera, compact: true, onPressed: () => wearCameraPost(context, session));
+      WearPill(label: tr('Фото в пост'), icon: LucideIcons.camera, onPressed: () => wearCameraPost(context, session));
 }

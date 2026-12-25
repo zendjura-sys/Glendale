@@ -25,7 +25,7 @@ class AppDownloadController extends Controller
             'screens' => [
                 'phone' => ['phone-home', 'phone-families', 'phone-profile', 'phone-sections'],
                 'pc' => ['pc-chat', 'pc-games', 'pc-music', 'pc-events'],
-                'watch' => ['watch-chat', 'watch-music', 'watch-call'],
+                'watch' => ['watch-home', 'watch-music', 'watch-call', 'watch-chat', 'watch-party'],
             ],
         ])->withViewData(PageSeo::app($settings->appLinks(), self::version(), $settings->appPlatforms()));
     }

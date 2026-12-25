@@ -2414,7 +2414,7 @@ const HELP_SHOTS: Record<string, HelpShotMeta> = {
                 x: 78.4,
                 y: 49.6,
                 w: 17.8,
-                h: 50.4,
+                h: 49.6,
             },
             edit: {
                 x: 78.8,
