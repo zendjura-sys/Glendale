@@ -18,6 +18,7 @@ use App\Notifications\PartyInvite;
 use App\Notifications\PartyNotice;
 use App\Services\Clans\ClanService;
 use App\Services\Families\FamilyGate;
+use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
 use App\Services\InviteLinks;
 use App\Support\Plugins\Plugins;
@@ -138,7 +139,8 @@ class PartyExtras
      */
     public function friendsPlaying(User $user, int $limit = 8): array
     {
-        $ids = $this->friendships->friendIds($user);
+        // «Невидимих» тут немає: інакше плашка видала б, у що вони грають.
+        $ids = array_values(array_diff($this->friendships->friendIds($user), app(FriendList::class)->zones($user)['hidden']));
         if ($ids === []) {
             return [];
         }

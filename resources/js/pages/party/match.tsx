@@ -1,5 +1,5 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Radar, Settings2, UsersRound, X } from 'lucide-react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Radar, Settings2, UsersRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { TeammateFinder } from '@/components/ai/teammate-finder';
 import { selectClass } from '@/components/gc/admin';
@@ -13,6 +13,7 @@ import {
 } from '@/components/party/teammates';
 import type { TeammateMatch } from '@/components/party/teammates';
 import { clockTime } from '@/lib/format';
+import { PartyTabs } from '@/components/party/party-tabs';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -289,14 +290,8 @@ export default function TeammateMatch({
     return (
         <>
             <Head title={tr('Підбір тімейтів')} />
-            <div className="mx-auto max-w-3xl space-y-3.5">
-                <Link
-                    href="/party"
-                    className="inline-flex items-center gap-2 text-sm text-white/55 transition hover:text-white"
-                >
-                    <ArrowLeft className="size-4" />
-                    {tr('Пошук паті')}
-                </Link>
+            <div className="space-y-3.5">
+                <PartyTabs />
                 <header className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h1 className="font-display text-3xl font-bold text-white">

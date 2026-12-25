@@ -2,14 +2,18 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     Check,
     Ellipsis,
+    Gamepad2,
     MapPin,
     MessageCircle,
+    Swords,
     Tag,
     UserMinus,
     UserRound,
     X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import { whyLine } from '@/components/party/teammates';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -17,7 +21,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { plural } from '@/lib/format';
+import { api, ApiError } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { friendListAllowed } from '@/lib/modes';
 import { CONTENT_CACHE, contentPrefetch } from '@/lib/prefetch';
@@ -38,21 +42,19 @@ const listLabel: Record<FriendList, string> = {
 export function FriendListRow({ person }: { person: Person }) {
     const { modules } = usePage().props;
     const [busy, setBusy] = useState(false);
+    const canCall =
+        person.relation === 'friends' &&
+        modules.includes('party') &&
+        (person.zone === 'playing' || person.zone === 'online');
     const opts = {
         preserveScroll: true,
         onStart: () => setBusy(true),
         onFinish: () => setBusy(false),
     };
 
-    const subtitle = person.mutual
-        ? `${person.mutual} ${plural(person.mutual, [
-              'спільний друг',
-              'спільні друзі',
-              'спільних друзів',
-          ])}`
-        : person.city
-          ? person.city
-          : `@${person.username}`;
+    const playing = person.playing?.label ?? null;
+    const subtitle =
+        playing ?? (whyLine(person) || person.city || `@${person.username}`);
 
     return (
         <div className="gc-list-row">
@@ -80,7 +82,7 @@ export function FriendListRow({ person }: { person: Person }) {
                     <span
                         {...nameDisplayProps(person.plus)}
                         className={cn(
-                            'truncate text-[13px] font-semibold text-white',
+                            'truncate text-[15px] font-semibold text-white',
                             nameDisplayProps(person.plus).className,
                         )}
                     >
@@ -99,15 +101,27 @@ export function FriendListRow({ person }: { person: Person }) {
                         </span>
                     )}
                 </Link>
-                <p className="mt-0.5 truncate text-[11px] text-white/45">
-                    {person.city ? (
-                        <span className="inline-flex items-center gap-0.5">
-                            <MapPin className="size-3 opacity-70" />
-                            {subtitle}
-                        </span>
-                    ) : (
-                        subtitle
+                <p
+                    className={cn(
+                        'mt-0.5 truncate text-[13px]',
+                        playing
+                            ? 'text-emerald-300'
+                            : 'text-[var(--gc-text-2)]',
                     )}
+                >
+                    {playing && (
+                        <Gamepad2
+                            aria-label={tr('Грає')}
+                            className="mr-1 inline size-3.5 align-[-2px]"
+                        />
+                    )}
+                    {!playing && subtitle === person.city && (
+                        <MapPin
+                            aria-hidden
+                            className="mr-0.5 inline size-3 align-[-1px]"
+                        />
+                    )}
+                    {subtitle}
                 </p>
             </div>
 
@@ -146,12 +160,13 @@ export function FriendListRow({ person }: { person: Person }) {
                     </>
                 ) : (
                     <>
+                        {canCall && <CallButton person={person} />}
                         <Link
                             href={`/messages/with/${person.username}`}
                             aria-label={tr('Написати')}
-                            className="flex size-8 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.06] text-white/80 transition hover:bg-white/[0.12]"
+                            className="gc-soft-btn grid size-10 place-items-center !p-0"
                         >
-                            <MessageCircle className="size-3.5" />
+                            <MessageCircle className="size-4" />
                         </Link>
                         {person.relation === 'friends' ? (
                             <FriendRowMenu person={person} />
@@ -169,6 +184,50 @@ export function FriendListRow({ person }: { person: Person }) {
     );
 }
 
+/** Один дотик — і другові йде запрошення в паті; далі кнопка веде в це паті. */
+function CallButton({ person }: { person: Person }) {
+    const [state, setState] = useState('idle');
+
+    if (state.startsWith('/')) {
+        return (
+            <Link
+                href={state}
+                className="gc-soft-btn inline-flex h-10 items-center gap-1.5 px-3 text-[13px] font-semibold"
+            >
+                <Check className="size-4" />
+                <span className="max-sm:sr-only">{tr('До паті')}</span>
+            </Link>
+        );
+    }
+
+    const call = async () => {
+        setState('busy');
+        try {
+            const r = await api<{ url: string; message: string }>(
+                'POST',
+                `/friends/${person.username}/call`,
+            );
+            toast.success(r.message);
+            setState(r.url);
+        } catch (e) {
+            toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));
+            setState('idle');
+        }
+    };
+
+    return (
+        <button
+            type="button"
+            disabled={state === 'busy'}
+            onClick={() => void call()}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition hover:brightness-110 disabled:opacity-60"
+        >
+            <Swords className="size-4" />
+            <span className="max-sm:sr-only">{tr('Покликати')}</span>
+        </button>
+    );
+}
+
 function FriendRowMenu({ person }: { person: Person }) {
     const [markOpen, setMarkOpen] = useState(false);
     const [nickname, setNickname] = useState(person.alias ?? '');
@@ -178,9 +237,11 @@ function FriendRowMenu({ person }: { person: Person }) {
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-8 items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.05] px-2.5 text-[11px] font-medium text-white/75 transition outline-none hover:bg-white/[0.1]">
-                {tr('У друзях')}
-                <Ellipsis className="size-3.5 opacity-70" />
+            <DropdownMenuTrigger
+                aria-label={tr('Дії з другом')}
+                className="grid size-10 place-items-center rounded-xl text-[var(--gc-text-2)] transition outline-none hover:bg-[var(--gc-l3)]"
+            >
+                <Ellipsis className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"

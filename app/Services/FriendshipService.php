@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserBlock;
 use App\Notifications\FriendRequestAccepted;
 use App\Notifications\FriendRequestReceived;
+use App\Services\Friends\FriendMatches;
 use App\Support\TeenMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -257,60 +258,13 @@ class FriendshipService
     }
 
     /**
-     * Можливі знайомі: друзі друзів, відсортовані за кількістю спільних; добираємо новачками.
+     * Кого порадити в друзі: спільні друзі, ігри, мова й час (Services\Friends\FriendMatches).
      *
-     * @return list<array{user: User, mutual: int}>
+     * @return list<array{user: User, mutual: int, reasons: list<array<string, mixed>>}>
      */
     public function suggestions(User $user, int $limit = 6): array
     {
-        $friendIds = $this->friendIds($user);
-        $excluded = array_merge(
-            [$user->id],
-            $friendIds,
-            Friendship::query()->where('requester_id', $user->id)->pluck('addressee_id')->all(),
-            Friendship::query()->where('addressee_id', $user->id)->pluck('requester_id')->all(),
-        );
-
-        $scores = [];
-        if ($friendIds !== []) {
-            Friendship::query()
-                ->where('status', Friendship::ACCEPTED)
-                ->where(fn (Builder $q) => $q->whereIn('requester_id', $friendIds)->orWhereIn('addressee_id', $friendIds))
-                ->get(['requester_id', 'addressee_id'])
-                ->each(function (Friendship $f) use (&$scores, $friendIds) {
-                    foreach ([$f->requester_id, $f->addressee_id] as $id) {
-                        if (! in_array($id, $friendIds, true)) {
-                            $scores[$id] = ($scores[$id] ?? 0) + 1;
-                        }
-                    }
-                });
-        }
-
-        $scores = array_diff_key($scores, array_flip($excluded));
-        arsort($scores);
-        $ids = array_slice(array_keys($scores), 0, $limit);
-
-        $users = TeenMode::hideFrom(User::query(), $user)->whereIn('id', $ids)->whereNull('banned_at')->whereNull('frozen_at')->get()->keyBy('id');
-        $result = [];
-        foreach ($ids as $id) {
-            if ($users->has($id)) {
-                $result[] = ['user' => $users[$id], 'mutual' => $scores[$id]];
-            }
-        }
-
-        if (count($result) < $limit) {
-            TeenMode::hideFrom(User::query(), $user)
-                ->whereNotIn('id', array_merge($excluded, $ids))
-                ->whereNull('banned_at')->whereNull('frozen_at')
-                ->latest()
-                ->limit($limit - count($result))
-                ->get()
-                ->each(function (User $candidate) use (&$result) {
-                    $result[] = ['user' => $candidate, 'mutual' => 0];
-                });
-        }
-
-        return $result;
+        return app(FriendMatches::class)->for($user, $limit);
     }
 
     private function forget(User ...$users): void

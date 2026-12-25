@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
 import { PartyExtrasCard } from './PartyHub';
+import { PartyStart, type PartyStartState } from './PartyStart';
 
 type Opt = Record<string, string>;
 type Party = {
@@ -47,6 +48,7 @@ type Party = {
 };
 type Board = {
     parties: Party[];
+    start?: PartyStartState;
     filters: Record<string, string | boolean | null>;
     options: {
         platforms: Opt;
@@ -78,7 +80,7 @@ const LANGS: Opt = {
 };
 
 /** Чому оголошення підходить (гру видно й так). */
-const FIT: Record<string, string> = { language: 'спільна мова', time: 'ваш час', skill_near: 'ваш рівень', platform: 'та сама платформа' }
+const FIT: Record<string, string> = { language: 'спільна мова', time: 'ваш час', skill_near: 'ваш рівень', platform: 'та сама платформа' };
 const chip = 'inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-white/65';
 
 /** «Пошук паті»: дошка оголошень із фільтрами, створення паті й підбір тімейтів. */
@@ -103,15 +105,12 @@ export function PartyBoard() {
     return (
         <div className="flex h-full flex-col">
             <PageHeader
-                title="Пошук паті"
+                title="Паті"
                 subtitle="Знайдіть команду на вечір або зберіть свою"
                 actions={
                     <div className="flex gap-2">
                         <Button onClick={() => nav.go('/party/hub')}>
-                            <Sparkles size={15} /> Грати з друзями
-                        </Button>
-                        <Button tone="primary" onClick={() => setCreate(true)}>
-                            <Plus size={15} /> Зібрати паті
+                            <Sparkles size={15} /> Разом із друзями
                         </Button>
                     </div>
                 }
@@ -136,6 +135,7 @@ export function PartyBoard() {
                         {!d && <Loading id="party.PartyBoard" like="groups" error={page.error} />}
                         {d && (
                             <>
+                                {d.start && <PartyStart start={d.start} onLater={() => setCreate(true)} />}
                                 <div className="mb-4 flex flex-wrap items-center gap-2">
                                     <Select value={f.game} onChange={(e) => setF({ ...f, game: e.target.value })} className="!w-56">
                                         <option value="">Усі ігри</option>

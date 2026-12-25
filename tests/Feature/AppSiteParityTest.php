@@ -187,7 +187,7 @@ class AppSiteParityTest extends TestCase
     {
         $routes = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->methods()[0].' '.$r->uri());
         foreach ([
-            'GET party/hub', 'GET party/play-now', 'POST party/play-now', 'DELETE party/play-now', 'PUT party/hours',
+            'POST party/start', 'POST friends/{user}/call', 'GET party/hub', 'GET party/play-now', 'POST party/play-now', 'DELETE party/play-now', 'PUT party/hours',
             'POST party/trainings', 'POST party/trainings/{training}/checkin', 'POST party/challenges', 'POST party/challenges/{challenge}/score',
             'POST party/friends-playing/{game}', 'PUT party/nearby', 'GET party/finder/steam', 'POST party/finder', 'PUT party/recruit',
             'GET party/recruits', 'POST party/recruits/{player}', 'POST party/boards', 'GET party/boards/{board}', 'POST party/boards/{board}/strokes',

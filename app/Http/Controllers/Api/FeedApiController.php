@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\CommunityService;
 use App\Services\Feed\DiscoverRank;
 use App\Services\FeedSignals;
+use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
 use App\Services\NightFeed;
 use App\Services\Onboarding\NewcomerWeek;
@@ -119,11 +120,11 @@ class FeedApiController extends ApiController
             'has_sources' => $hasSources,
             'posts' => $this->page($posts, $items),
             'suggestions' => collect($this->friendships->suggestions($user, 5))
-                ->map(fn (array $s) => [...$s['user']->toCard(), 'mutual' => $s['mutual']])
+                ->map(fn (array $s) => [...$s['user']->toCard(), 'mutual' => $s['mutual'], 'reasons' => $s['reasons']])
                 ->values(),
             'online_friends' => User::query()
-                ->whereIn('id', $friendIds)
-                ->where('last_seen_at', '>=', now()->subMinutes(5))
+                ->whereIn('id', app(FriendList::class)->here($user))
+                ->orderByDesc('last_seen_at')
                 ->limit(12)
                 ->get()
                 ->map->toCard()

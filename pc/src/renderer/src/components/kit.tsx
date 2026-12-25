@@ -28,7 +28,9 @@ export function ToastHost({ children }: { children: ReactNode }) {
                         key={t.id}
                         className="flex max-w-[440px] items-center gap-2.5 rounded-full border border-white/[0.12] bg-gc-pop py-2 pr-4 pl-3.5 text-[13.5px] font-medium text-[#f3f4f6] shadow-[0_10px_28px_-16px_rgba(0,0,0,0.55)] motion-safe:animate-[gc-pop_.2s_ease-out]"
                     >
-                        <span className={`size-2 shrink-0 rounded-full ${t.tone === 'ok' ? 'bg-[#10b981] shadow-[0_0_0_4px_rgba(16,185,129,0.18)]' : 'bg-[#f43f5e] shadow-[0_0_0_4px_rgba(244,63,94,0.18)]'}`} />
+                        <span
+                            className={`size-2 shrink-0 rounded-full ${t.tone === 'ok' ? 'bg-[#10b981] shadow-[0_0_0_4px_rgba(16,185,129,0.18)]' : 'bg-[#f43f5e] shadow-[0_0_0_4px_rgba(244,63,94,0.18)]'}`}
+                        />
                         {t.text}
                     </div>
                 ))}
@@ -155,6 +157,7 @@ export function Button({
     disabled,
     type = 'button',
     small,
+    title,
 }: {
     children: ReactNode;
     onClick?: () => void;
@@ -162,6 +165,8 @@ export function Button({
     disabled?: boolean;
     type?: 'button' | 'submit';
     small?: boolean;
+    /** Підпис для кнопки лише з іконкою. */
+    title?: string;
 }) {
     const tones = {
         primary: 'bg-gc-action text-white font-semibold hover:brightness-110',
@@ -171,6 +176,8 @@ export function Button({
     };
     return (
         <button
+            title={title}
+            aria-label={title}
             type={type}
             disabled={disabled}
             onClick={onClick}
@@ -221,7 +228,9 @@ export function Loading({ error, id, like }: { error?: string | null; id: string
     return (
         <div data-no-skeleton className="grid h-60 place-items-center text-center">
             <div>
-                <p className="mb-4 max-w-md text-sm text-white/70">{/could not be found|not found|No query results/i.test(error) ? 'Цю сторінку не знайдено — можливо, її видалили або посилання застаріло.' : error}</p>
+                <p className="mb-4 max-w-md text-sm text-white/70">
+                    {/could not be found|not found|No query results/i.test(error) ? 'Цю сторінку не знайдено — можливо, її видалили або посилання застаріло.' : error}
+                </p>
                 <button type="button" onClick={nav.back} className="inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm text-white/80 ring-1 ring-white/15 hover:bg-white/10">
                     <ArrowLeft size={15} /> Назад
                 </button>

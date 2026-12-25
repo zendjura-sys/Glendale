@@ -169,7 +169,7 @@ class PeopleController extends Controller
             ->when($filters['q'] ?? null, fn (Builder $query, string $q) => SmartSearch::apply($query, ['name', 'first_name', 'last_name', 'username'], $q))
             ->when($filters['city'] ?? null, fn (Builder $q, string $city) => $q->where('city', 'like', "{$city}%"))
             ->when($filters['gender'] ?? null, fn (Builder $q, string $gender) => $q->where('gender', $gender))
-            ->when($filters['online'] ?? false, fn (Builder $q) => $q->where('last_seen_at', '>=', now()->subMinutes(5)))
+            ->when($filters['online'] ?? false, fn (Builder $q) => $q->seenOnline())
             ->when($filters['language'] ?? null, fn (Builder $q, string $code) => $q->whereJsonContains('preferences->languages', $code))
             ->when($filters['country'] ?? null, fn (Builder $q, string $country) => $q->where('country', 'like', $country.'%'))
             ->when($filters['game'] ?? null, function (Builder $q, string $game) {

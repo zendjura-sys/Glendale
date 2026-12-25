@@ -6,6 +6,7 @@ use App\Http\Controllers\NotificationController;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Auth\SocialLogin;
+use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
 use App\Services\Phones\PhoneNumbers;
 use App\Services\PostPresenter;
@@ -32,10 +33,13 @@ class SocialApiController extends ApiController
         $tab = in_array($request->query('tab'), ['all', 'online', 'requests', 'outgoing'], true) ? (string) $request->query('tab') : 'all';
         $search = trim((string) $request->query('q', ''));
 
+        $list = app(FriendList::class);
+        $zones = $list->zones($user);
+        $here = [...$zones['playing'], ...$zones['online']];
         $query = match ($tab) {
             'requests' => $this->friendships->incomingQuery($user),
             'outgoing' => $this->friendships->outgoingQuery($user),
-            'online' => $this->friendships->friendsQuery($user)->where('last_seen_at', '>=', now()->subMinutes(5)),
+            'online' => $this->friendships->friendsQuery($user)->whereIn('id', $here ?: [0]),
             default => $this->friendships->friendsQuery($user),
         };
 
@@ -49,19 +53,22 @@ class SocialApiController extends ApiController
             default => FriendshipService::FRIENDS,
         };
 
-        $users = $query->orderByDesc('last_seen_at')->paginate(24);
+        $friendTab = ! in_array($tab, ['requests', 'outgoing'], true);
+        $users = ($friendTab ? $list->order($query, $zones) : $query->orderByDesc('last_seen_at'))->paginate(24);
 
         return response()->json([
             'tab' => $tab,
             'users' => $this->page($users, $users->getCollection()->map(fn (User $u) => [
                 ...$u->toCard(),
                 'city' => $u->city,
+                'zone' => $friendTab ? $list->zone($u, $zones) : null,
                 'relation' => $relation,
                 'mutual' => $this->friendships->mutualCount($user, $u),
             ])->values()->all()),
             'counts' => [
                 'all' => count($this->friendships->friendIds($user)),
-                'online' => $this->friendships->friendsQuery($user)->where('last_seen_at', '>=', now()->subMinutes(5))->count(),
+                'online' => count($here),
+                'playing' => count($zones['playing']),
                 'requests' => $this->friendships->incomingCount($user),
                 'outgoing' => $this->friendships->outgoingQuery($user)->count(),
             ],
@@ -104,7 +111,7 @@ class SocialApiController extends ApiController
                 is_string($request->query('gender')) && in_array($request->query('gender'), ['male', 'female'], true),
                 fn (Builder $query) => $query->where('gender', $request->query('gender')),
             )
-            ->when($request->boolean('online'), fn (Builder $query) => $query->where('last_seen_at', '>=', now()->subMinutes(5)))
+            ->when($request->boolean('online'), fn (Builder $query) => $query->seenOnline())
             ->orderByDesc('last_seen_at')
             ->paginate(20);
         $relations = $this->friendships->relations($viewer, $users->getCollection());

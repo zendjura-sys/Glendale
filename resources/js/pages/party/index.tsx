@@ -1,5 +1,5 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Plus, Radar, UserRoundSearch, X, Mic, Zap } from 'lucide-react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Plus, UserRoundSearch, X, Mic, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { selectClass } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
@@ -14,12 +14,16 @@ import {
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
+import { PartyStart } from '@/components/party/party-start';
+import type { PartyStartState } from '@/components/party/party-start';
+import { PartyTabs } from '@/components/party/party-tabs';
 import { ReadyToPlayCard } from '@/components/party/ready-to-play';
 
 type Option = { slug: string; name: string };
 
 type Props = {
     parties: PartyCardData[];
+    start: PartyStartState;
     filters: {
         game: string | null;
         server: string | null;
@@ -48,7 +52,14 @@ function localInput(date: Date): string {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export default function PartyBoard({ parties, filters, options }: Props) {
+export default function PartyBoard({
+    parties,
+    start,
+    filters,
+    options,
+}: Props) {
+    const active = Object.values(filters).filter(Boolean).length;
+    const [filtersOpen, setFiltersOpen] = useState(active > 0);
     const [creating, setCreating] = useState(false);
     const [role, setRole] = useState('');
     // Коли: зараз, пізніше (один час) або голосуванням (2–4 варіанти).
@@ -126,149 +137,167 @@ export default function PartyBoard({ parties, filters, options }: Props) {
 
     return (
         <>
-            <Head title={tr('Пошук паті')} />
+            <Head title={tr('Паті')} />
             <div className="space-y-3.5">
+                <PartyTabs />
+                <PartyStart start={start} onLater={() => setCreating(true)} />
+                <ReadyToPlayCard quiet />
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                        <div className="min-w-0 flex-1">
-                            <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                                <UserRoundSearch className="size-6 text-sky-400" />
-                                {tr('Пошук паті')}
-                            </h1>
-                            <p className="mt-1 text-sm text-white/50">
-                                {tr(
-                                    'Знайдіть, з ким зіграти: гра, сервер, час і ролі. У кожної паті — своя голосова кімната.',
-                                )}
-                            </p>
-                        </div>
-                        <Link
-                            href="/party/hub"
-                            className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white/[0.08] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.12] sm:w-auto"
-                        >
-                            <Zap className="size-4" />
-                            {tr('Грати з друзями')}
-                        </Link>
-                        <Link
-                            href="/party/match"
-                            className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white/[0.08] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.12] sm:w-auto"
-                        >
-                            <Radar className="size-4" />
-                            {tr('Підбір тімейтів')}
-                        </Link>
+                    <div className="flex items-center justify-between gap-3">
+                        <h2 className="font-display text-lg font-semibold text-[var(--gc-text)]">
+                            {tr('Шукають гравців')}
+                        </h2>
                         <button
                             type="button"
-                            onClick={() => setCreating(true)}
-                            className="btn-glow inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold sm:w-auto"
+                            aria-expanded={filtersOpen}
+                            onClick={() => setFiltersOpen(!filtersOpen)}
+                            className="gc-soft-btn inline-flex h-10 items-center gap-2 px-3.5 text-sm font-semibold"
                         >
-                            <Plus className="size-4" />
-                            {tr('Шукаю паті')}
+                            <SlidersHorizontal className="size-4" />
+                            {tr('Фільтри')}
+                            {active > 0 && ` · ${active}`}
                         </button>
                     </div>
-                    <div className="mt-3.5 grid gap-2 sm:grid-cols-3">
-                        <select
-                            value={filters.game ?? ''}
-                            onChange={(e) =>
-                                visit({ game: e.target.value || null })
-                            }
-                            className={cn(selectClass, 'h-11 w-full min-w-0')}
-                            aria-label={tr('Гра')}
-                        >
-                            <option value="">{tr('Усі ігри')}</option>
-                            {options.games.map((game) => (
-                                <option key={game.slug} value={game.slug}>
-                                    {game.name}
-                                </option>
-                            ))}
-                        </select>
-                        <select
-                            value={filters.server ?? ''}
-                            onChange={(e) =>
-                                visit({ server: e.target.value || null })
-                            }
-                            className={cn(selectClass, 'h-11 w-full min-w-0')}
-                            aria-label={tr('Сервер')}
-                        >
-                            <option value="">{tr('Усі сервери')}</option>
-                            {options.servers.map((server) => (
-                                <option key={server.slug} value={server.slug}>
-                                    {server.name}
-                                </option>
-                            ))}
-                        </select>
-                        <select
-                            value={filters.platform ?? ''}
-                            onChange={(e) =>
-                                visit({ platform: e.target.value || null })
-                            }
-                            className={cn(selectClass, 'h-11 w-full min-w-0')}
-                            aria-label={tr('Платформа')}
-                        >
-                            <option value="">{tr('Усі платформи')}</option>
-                            {Object.entries(PARTY_PLATFORMS()).map(
-                                ([value, label]) => (
-                                    <option key={value} value={value}>
-                                        {label}
+                    {filtersOpen && (
+                        <>
+                            <div className="mt-3.5 grid gap-2 sm:grid-cols-3">
+                                <select
+                                    value={filters.game ?? ''}
+                                    onChange={(e) =>
+                                        visit({ game: e.target.value || null })
+                                    }
+                                    className={cn(
+                                        selectClass,
+                                        'h-11 w-full min-w-0',
+                                    )}
+                                    aria-label={tr('Гра')}
+                                >
+                                    <option value="">{tr('Усі ігри')}</option>
+                                    {options.games.map((game) => (
+                                        <option
+                                            key={game.slug}
+                                            value={game.slug}
+                                        >
+                                            {game.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={filters.server ?? ''}
+                                    onChange={(e) =>
+                                        visit({
+                                            server: e.target.value || null,
+                                        })
+                                    }
+                                    className={cn(
+                                        selectClass,
+                                        'h-11 w-full min-w-0',
+                                    )}
+                                    aria-label={tr('Сервер')}
+                                >
+                                    <option value="">
+                                        {tr('Усі сервери')}
                                     </option>
-                                ),
+                                    {options.servers.map((server) => (
+                                        <option
+                                            key={server.slug}
+                                            value={server.slug}
+                                        >
+                                            {server.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={filters.platform ?? ''}
+                                    onChange={(e) =>
+                                        visit({
+                                            platform: e.target.value || null,
+                                        })
+                                    }
+                                    className={cn(
+                                        selectClass,
+                                        'h-11 w-full min-w-0',
+                                    )}
+                                    aria-label={tr('Платформа')}
+                                >
+                                    <option value="">
+                                        {tr('Усі платформи')}
+                                    </option>
+                                    {Object.entries(PARTY_PLATFORMS()).map(
+                                        ([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                            </div>
+                            {lfgOn && (
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            visit({ mic: !filters.mic })
+                                        }
+                                        aria-pressed={Boolean(filters.mic)}
+                                        className={cn(
+                                            'inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm transition',
+                                            filters.mic
+                                                ? 'bg-gc-indigo text-white'
+                                                : 'gc-solid-2 text-white/70 hover:text-white',
+                                        )}
+                                    >
+                                        <Mic className="size-4" />
+                                        {tr('З мікрофоном')}
+                                    </button>
+                                    <select
+                                        value={filters.language ?? ''}
+                                        onChange={(e) =>
+                                            visit({
+                                                language:
+                                                    e.target.value || null,
+                                            })
+                                        }
+                                        className={cn(selectClass, 'h-9')}
+                                        aria-label={tr('Мова')}
+                                    >
+                                        <option value="">
+                                            {tr('Будь-яка мова')}
+                                        </option>
+                                        {Object.entries(
+                                            options.languages ?? {},
+                                        ).map(([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        value={filters.style ?? ''}
+                                        onChange={(e) =>
+                                            visit({
+                                                style: e.target.value || null,
+                                            })
+                                        }
+                                        className={cn(selectClass, 'h-9')}
+                                        aria-label={tr('Стиль гри')}
+                                    >
+                                        <option value="">
+                                            {tr('Будь-який стиль')}
+                                        </option>
+                                        {Object.entries(
+                                            options.styles ?? {},
+                                        ).map(([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {tr(label)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
                             )}
-                        </select>
-                    </div>
-                    {lfgOn && (
-                        <div className="mt-2 flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                onClick={() => visit({ mic: !filters.mic })}
-                                aria-pressed={Boolean(filters.mic)}
-                                className={cn(
-                                    'inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm transition',
-                                    filters.mic
-                                        ? 'bg-gc-indigo text-white'
-                                        : 'gc-solid-2 text-white/70 hover:text-white',
-                                )}
-                            >
-                                <Mic className="size-4" />
-                                {tr('З мікрофоном')}
-                            </button>
-                            <select
-                                value={filters.language ?? ''}
-                                onChange={(e) =>
-                                    visit({ language: e.target.value || null })
-                                }
-                                className={cn(selectClass, 'h-9')}
-                                aria-label={tr('Мова')}
-                            >
-                                <option value="">{tr('Будь-яка мова')}</option>
-                                {Object.entries(options.languages ?? {}).map(
-                                    ([value, label]) => (
-                                        <option key={value} value={value}>
-                                            {label}
-                                        </option>
-                                    ),
-                                )}
-                            </select>
-                            <select
-                                value={filters.style ?? ''}
-                                onChange={(e) =>
-                                    visit({ style: e.target.value || null })
-                                }
-                                className={cn(selectClass, 'h-9')}
-                                aria-label={tr('Стиль гри')}
-                            >
-                                <option value="">
-                                    {tr('Будь-який стиль')}
-                                </option>
-                                {Object.entries(options.styles ?? {}).map(
-                                    ([value, label]) => (
-                                        <option key={value} value={value}>
-                                            {tr(label)}
-                                        </option>
-                                    ),
-                                )}
-                            </select>
-                        </div>
+                        </>
                     )}
                 </section>
-                <ReadyToPlayCard />
 
                 {parties.length === 0 ? (
                     <EmptyState

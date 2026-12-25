@@ -19,6 +19,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -394,6 +395,17 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
+     * Хто в мережі для всіх: «невидимих» у вибірку не беремо.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeSeenOnline(Builder $query): void
+    {
+        $query->where('last_seen_at', '>=', now()->subMinutes(5))
+            ->where(fn (Builder $q) => $q->whereNull('preferences->presence')->orWhere('preferences->presence', '!=', 'invisible'));
+    }
+
+    /**
      * @return Attribute<bool, never>
      */
     protected function isOnline(): Attribute
@@ -457,7 +469,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'status' => $this->statusExpired() ? null : $this->status,
             'status_emoji' => $this->statusExpired() ? null : $this->status_emoji,
             'status_until' => $this->statusExpired() ? null : $this->status_until?->toIso8601String(),
-            'playing' => $this->playing(),
+            // «Невидимий» ховає й гру: інакше вона видала б, що людина тут.
+            'playing' => $this->hiddenFrom(auth()->user()) ? null : $this->playing(),
             // Зараз у стрімі (Twitch / YouTube) — червона позначка LIVE на аватарі.
             'live' => isset(LiveStreams::liveIds()[$this->id]),
             'plus' => $this->plusCard(),

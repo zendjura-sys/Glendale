@@ -20,8 +20,9 @@ import {
     Swords,
     UsersRound,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { SteamImport } from '@/components/friends/steam-import';
+import { NoMatches } from '@/components/party/teammates';
 import { FriendListRow } from '@/components/gc/friend-list-row';
 import { GcSegmented } from '@/components/gc/gc-segmented';
 import { PersonCard } from '@/components/gc/person-card';
@@ -47,7 +48,7 @@ type Props = {
     tab: Tab;
     q: string;
     users: ScrollData<Person>;
-    counts: Record<Tab, number>;
+    counts: Record<Tab | 'playing', number>;
     suggestions?: Person[];
     steam_import?: boolean;
 };
@@ -107,6 +108,31 @@ function tabHref(key: Tab) {
     return key === 'all' ? '/friends' : `/friends?tab=${key}`;
 }
 
+/** Заголовок секції списку: у грі, у мережі, решта. */
+function ZoneTitle({
+    zone,
+    counts,
+}: {
+    zone: Person['zone'];
+    counts: Props['counts'];
+}) {
+    const [label, count] =
+        zone === 'playing'
+            ? [tr('Грають зараз'), counts.playing]
+            : zone === 'online'
+              ? [tr('У мережі'), counts.online - counts.playing]
+              : [tr('Не в мережі'), counts.all - counts.online];
+
+    return (
+        <h2 className="col-span-full flex items-baseline gap-2 px-1 pt-2 text-sm font-semibold text-[var(--gc-text)] first:pt-0">
+            {label}
+            <span className="font-medium text-[var(--gc-text-2)] tabular-nums">
+                {count}
+            </span>
+        </h2>
+    );
+}
+
 export default function Friends({
     tab,
     q,
@@ -138,6 +164,9 @@ export default function Friends({
 
         return () => clearTimeout(timer);
     }, [search, q, tab]);
+
+    // Секції «У грі», «У мережі», «Не в мережі» — лише в повному списку без пошуку.
+    const sections = tab === 'all' && q === '';
 
     const extras = extraTabs.filter((item) =>
         friendListAllowed(item.key, modules),
@@ -171,15 +200,15 @@ export default function Friends({
                                         key={item.key}
                                         href={tabHref(item.key)}
                                         className={cn(
-                                            'flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition',
+                                            'flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition',
                                             tab === item.key
                                                 ? 'nav-active text-white'
-                                                : 'text-white/50 hover:bg-[var(--gc-l3)] hover:text-white',
+                                                : 'text-[var(--gc-text-2)] hover:bg-[var(--gc-l3)] hover:text-white',
                                         )}
                                     >
                                         <item.icon className="size-3.5" />
                                         {item.label}
-                                        <span className="rounded-full bg-white/[0.07] px-1.5 text-[10px] leading-4 text-white/55 tabular-nums">
+                                        <span className="rounded-full bg-white/[0.07] px-1.5 text-xs leading-4 tabular-nums">
                                             {counts[item.key]}
                                         </span>
                                     </Link>
@@ -264,36 +293,48 @@ export default function Friends({
                                 )}
                             >
                                 {users.data.map((person, index) => (
-                                    <m.div
-                                        key={person.id}
-                                        initial={
-                                            reduce
-                                                ? false
-                                                : { opacity: 0, y: 6 }
-                                        }
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={motionOr(reduce, {
-                                            ...SNAP,
-                                            delay: Math.min(index, 8) * 0.03,
-                                        })}
-                                    >
-                                        {useGrid ? (
-                                            <>
-                                                <div className="md:hidden">
-                                                    <FriendListRow
-                                                        person={person}
-                                                    />
-                                                </div>
-                                                <div className="hidden md:block">
-                                                    <PersonCard
-                                                        person={person}
-                                                    />
-                                                </div>
-                                            </>
-                                        ) : (
-                                            <FriendListRow person={person} />
-                                        )}
-                                    </m.div>
+                                    <Fragment key={person.id}>
+                                        {sections &&
+                                            person.zone !==
+                                                users.data[index - 1]?.zone && (
+                                                <ZoneTitle
+                                                    zone={person.zone}
+                                                    counts={counts}
+                                                />
+                                            )}
+                                        <m.div
+                                            initial={
+                                                reduce
+                                                    ? false
+                                                    : { opacity: 0, y: 6 }
+                                            }
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={motionOr(reduce, {
+                                                ...SNAP,
+                                                delay:
+                                                    Math.min(index, 8) * 0.03,
+                                            })}
+                                        >
+                                            {useGrid ? (
+                                                <>
+                                                    <div className="md:hidden">
+                                                        <FriendListRow
+                                                            person={person}
+                                                        />
+                                                    </div>
+                                                    <div className="hidden md:block">
+                                                        <PersonCard
+                                                            person={person}
+                                                        />
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <FriendListRow
+                                                    person={person}
+                                                />
+                                            )}
+                                        </m.div>
+                                    </Fragment>
                                 ))}
                             </InfiniteScroll>
                         )}
@@ -321,9 +362,7 @@ export default function Friends({
                                 ))}
                             </div>
                         ) : (
-                            <p className="px-1 text-[11px] leading-tight text-white/45">
-                                {tr('Рекомендацій поки немає.')}
-                            </p>
+                            <NoMatches />
                         )}
                     </Deferred>
                 </Widget>

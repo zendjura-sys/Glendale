@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Models\FriendMark;
 use App\Models\User;
+use App\Services\Friends\FriendCall;
+use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
 use App\Services\Presence\SteamPresence;
 use App\Services\Search\SmartSearch;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,7 +21,7 @@ class FriendController extends Controller
 {
     private const TABS = ['all', 'online', 'requests', 'outgoing', 'raid', 'cinema', 'work', 'stale'];
 
-    public function __construct(private readonly FriendshipService $friendships) {}
+    public function __construct(private readonly FriendshipService $friendships, private readonly FriendList $list) {}
 
     public function index(Request $request): Response
     {
@@ -28,10 +31,12 @@ class FriendController extends Controller
 
         $marks = FriendMark::query()->where('user_id', $user->id)->get()->keyBy('friend_id');
         $staleIds = $this->staleFriendIds($user);
+        $zones = $this->list->zones($user);
+        $here = [...$zones['playing'], ...$zones['online']];
         $query = match ($tab) {
             'requests' => $this->friendships->incomingQuery($user),
             'outgoing' => $this->friendships->outgoingQuery($user),
-            'online' => $this->friendships->friendsQuery($user)->where('last_seen_at', '>=', now()->subMinutes(5)),
+            'online' => $this->friendships->friendsQuery($user)->whereIn('id', $here ?: [0]),
             'raid', 'cinema', 'work' => $this->friendships->friendsQuery($user)->whereIn('id', $marks->where('list', $tab)->pluck('friend_id')->all() ?: [0]),
             'stale' => $this->friendships->friendsQuery($user)->whereIn('id', $staleIds ?: [0]),
             default => $this->friendships->friendsQuery($user),
@@ -45,7 +50,8 @@ class FriendController extends Controller
             $query->whereIn('id', [...$found->limit(200)->pluck('id')->all(), ...$nickIds->all()] ?: [0]);
         }
 
-        $users = $query->orderByDesc('last_seen_at')->paginate(24)->withQueryString();
+        $friendTab = ! in_array($tab, ['requests', 'outgoing'], true);
+        $users = ($friendTab ? $this->list->order($query, $zones) : $query->orderByDesc('last_seen_at'))->paginate(24)->withQueryString();
         $relation = match ($tab) {
             'requests' => FriendshipService::INCOMING,
             'outgoing' => FriendshipService::OUTGOING,
@@ -60,6 +66,7 @@ class FriendController extends Controller
             'users' => Inertia::scroll(fn () => $users->through(fn (User $u) => [
                 ...$u->toCard(),
                 'city' => $u->city,
+                'zone' => $friendTab ? $this->list->zone($u, $zones) : null,
                 'relation' => $relation,
                 'mutual' => $this->friendships->mutualCount($user, $u),
                 'alias' => $marks->get($u->id)?->nickname,
@@ -69,7 +76,8 @@ class FriendController extends Controller
             ])),
             'counts' => [
                 'all' => count($this->friendships->friendIds($user)),
-                'online' => $this->friendships->friendsQuery($user)->where('last_seen_at', '>=', now()->subMinutes(5))->count(),
+                'online' => count($here),
+                'playing' => count($zones['playing']),
                 'requests' => $this->friendships->incomingCount($user),
                 'outgoing' => $this->friendships->outgoingQuery($user)->count(),
                 'raid' => $marks->where('list', 'raid')->count(),
@@ -78,7 +86,7 @@ class FriendController extends Controller
                 'stale' => count($staleIds),
             ],
             'suggestions' => Inertia::defer(fn () => collect($this->friendships->suggestions($user, 8))
-                ->map(fn (array $s) => [...$s['user']->toCard(), 'city' => $s['user']->city, 'mutual' => $s['mutual'], 'relation' => FriendshipService::NONE])
+                ->map(fn (array $s) => [...$s['user']->toCard(), 'city' => $s['user']->city, 'mutual' => $s['mutual'], 'reasons' => $s['reasons'], 'relation' => FriendshipService::NONE])
                 ->all()),
         ]);
     }
@@ -122,6 +130,19 @@ class FriendController extends Controller
         $this->friendships->accept($request->user(), $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Ви тепер друзі з {$user->first_name}."]);
+
+        return back();
+    }
+
+    /** «Покликати» — запрошення в паті одним дотиком. */
+    public function call(Request $request, User $user, FriendCall $call): RedirectResponse|JsonResponse
+    {
+        $party = $call->send($request->user(), $user);
+        $message = "Покликали: {$user->first_name}. Відповідь прийде у сповіщення.";
+        if ($request->wantsJson()) {
+            return response()->json(['party_id' => $party->id, 'url' => '/party/'.$party->id, 'message' => $message]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return back();
     }

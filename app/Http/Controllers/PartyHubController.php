@@ -14,9 +14,9 @@ use App\Services\FriendshipService;
 use App\Services\Party\Challenges;
 use App\Services\Party\FreeTime;
 use App\Services\Party\PartyExtras;
+use App\Services\Party\PartyStart;
 use App\Services\Party\PlayersNearby;
 use App\Services\Party\PlayNow;
-use App\Services\Party\ReadyBoard;
 use App\Services\Party\Reputation;
 use App\Services\Party\Tactics;
 use App\Services\Party\Teammates;
@@ -44,7 +44,7 @@ class PartyHubController extends Controller
         $data = [
             'features' => array_values(array_filter(['play_now', 'free_time', 'party_trainings', 'tactic_board', 'friends_playing', 'friend_challenges', 'friend_finder', 'players_nearby', 'player_recruit', 'game_accounts', 'teammate_reputation'], $on)),
             'play_now' => $on('play_now') ? app(PlayNow::class)->state($user) : null,
-            'games' => $this->gameOptions($user),
+            'games' => app(PartyStart::class)->games($user),
             'hours' => $on('free_time') ? ['mine' => app(FreeTime::class)->mine($user), 'best' => app(FreeTime::class)->best($user), 'days' => FreeTime::DAYS] : null,
             'trainings' => $on('party_trainings') ? app(Trainings::class)->forUser($user) : null,
             'challenges' => $on('friend_challenges') ? app(Challenges::class)->forUser($user) : null,
@@ -339,16 +339,6 @@ class PartyHubController extends Controller
             'value' => $a->value,
             'note' => $a->note,
         ])->all());
-    }
-
-    /** @return list<array{slug: string, name: string, cover: string|null}> */
-    private function gameOptions(User $user): array
-    {
-        $mine = collect(app(ReadyBoard::class)->gameOptions($user, 10))->map(fn (array $g) => ['slug' => (string) $g['slug'], 'name' => (string) $g['name'], 'cover' => $g['cover'] ?? null]);
-        $popular = Game::query()->published()->whereNotIn('slug', $mine->pluck('slug')->all())->orderByDesc('popularity')->limit(max(0, 12 - $mine->count()))->get()
-            ->map(fn (Game $g) => ['slug' => $g->slug, 'name' => $g->name, 'cover' => $g->cover]);
-
-        return array_values($mine->concat($popular)->all());
     }
 
     private function user(Request $request): User

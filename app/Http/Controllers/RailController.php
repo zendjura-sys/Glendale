@@ -15,6 +15,7 @@ use App\Models\VoiceRoom;
 use App\Services\Achievements;
 use App\Services\Engagement\LoginRewards;
 use App\Services\Engagement\Streaks;
+use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
@@ -52,6 +53,8 @@ class RailController extends Controller
             ? app(MusicCatalog::class)->listeningMap($user, array_values($contacts->pluck('id')->map(fn ($id) => (int) $id)->all()))
             : [];
 
+        $zones = app(FriendList::class)->zones($user);
+
         return response()->json([
             // Ліва колонка (Gamer Dock): картка гравця, голосові кімнати груп, друзі в грі.
             'me' => $this->me($user, $modules),
@@ -59,8 +62,7 @@ class RailController extends Controller
             // Віджети в стрічці: сезонний пропуск і топ серверів за онлайном.
             'season' => $this->season($user, $modules),
             'servers' => $this->servers($modules),
-            'in_game' => User::query()->whereIn('id', $friendIds === [] ? [0] : $friendIds)
-                ->where('last_seen_at', '>=', now()->subMinutes(10))->where('playing_until', '>', now())
+            'in_game' => User::query()->whereIn('id', $zones['playing'])
                 ->orderByDesc('last_seen_at')->limit(6)->get()
                 ->map(fn (User $u) => [...$u->toCard(), 'playing' => $u->playing()])->values(),
             'requests' => $friendships->incomingQuery($user)->latest('id')->limit(3)->get()
@@ -74,8 +76,7 @@ class RailController extends Controller
                 'listening' => $listening[$u->id] ?? null,
             ])->values(),
             'contacts_total' => count($friendIds),
-            'online' => User::query()->whereIn('id', $friendIds === [] ? [0] : $friendIds)
-                ->where('last_seen_at', '>=', now()->subMinutes(5))
+            'online' => User::query()->whereIn('id', [...$zones['playing'], ...$zones['online']])
                 ->orderByDesc('last_seen_at')->limit(16)->get()
                 ->map(fn (User $u) => $u->toCard())->values(),
             'chats' => $modules->enabled('messages')

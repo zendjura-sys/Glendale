@@ -17,6 +17,7 @@ use App\Services\Feed\Topics;
 use App\Services\Feed\WhileAway;
 use App\Services\FeedSignals;
 use App\Services\FollowAlerts;
+use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
 use App\Services\NightFeed;
 use App\Services\Onboarding\NewcomerWeek;
@@ -133,11 +134,11 @@ class FeedController extends Controller
             'hasFriends' => $hasSources,
             'posts' => Inertia::scroll(fn () => $posts->setCollection(collect($items))),
             'suggestions' => Inertia::defer(fn () => collect($this->friendships->suggestions($user, 5))
-                ->map(fn (array $s) => [...$s['user']->toCard(), 'mutual' => $s['mutual']])
+                ->map(fn (array $s) => [...$s['user']->toCard(), 'mutual' => $s['mutual'], 'reasons' => $s['reasons']])
                 ->all()),
             'onlineFriends' => Inertia::defer(fn () => User::query()
-                ->whereIn('id', $friendIds)
-                ->where('last_seen_at', '>=', now()->subMinutes(5))
+                ->whereIn('id', app(FriendList::class)->here($user))
+                ->orderByDesc('last_seen_at')
                 ->limit(12)
                 ->get()
                 ->map->toCard()
@@ -146,9 +147,7 @@ class FeedController extends Controller
             'sameGame' => app(ModuleManager::class)->enabled('games') ? app(FollowAlerts::class)->sameGame($user) : [],
             // «Граю в…» друзів — лише в режимах, де є ця можливість (у «Класиці», «Мінімалі» — ні).
             'playingNow' => ! (app(NetworkModes::class)->featuresFor($user)['playing'] ?? true) ? [] : User::query()
-                ->whereIn('id', $friendIds === [] ? [0] : $friendIds)
-                ->whereNotNull('playing_label')
-                ->where('playing_until', '>', now())
+                ->whereIn('id', app(FriendList::class)->zones($user)['playing'])
                 ->orderByDesc('playing_until')
                 ->limit(12)
                 ->get()

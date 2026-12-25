@@ -10,20 +10,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { UserCard } from '@/types';
+import { plural } from '@/lib/format';
+import type { MatchReason, UserCard } from '@/types';
 
-export type MatchReason =
-    | { type: 'game'; name: string }
-    | { type: 'time'; times: string[] }
-    | {
-          type:
-              | 'language'
-              | 'skill_same'
-              | 'skill_near'
-              | 'platform'
-              | 'mic'
-              | 'looking';
-      };
+export type { MatchReason };
 
 export type TeammateMatch = {
     user: UserCard;
@@ -84,6 +74,41 @@ export function reasonLabel(reason: MatchReason): string {
         case 'looking':
             return tr('Шукає зараз');
     }
+}
+
+/** Порад немає: чесно кажемо, що для них потрібно. */
+export function NoMatches() {
+    return (
+        <p className="px-1 text-sm text-[var(--gc-text-2)]">
+            {tr('Радимо лише тих, з ким є щось спільне.')}{' '}
+            <Link
+                href="/games"
+                className="text-[var(--gc-accent)] underline underline-offset-2"
+            >
+                {tr('Додайте свої ігри')}
+            </Link>
+        </p>
+    );
+}
+
+/** Один рядок «чому радимо»: спільні друзі, гра, час. */
+export function whyLine(person: {
+    mutual?: number;
+    reasons?: MatchReason[];
+}): string {
+    return [
+        person.mutual
+            ? `${person.mutual} ${plural(person.mutual, [
+                  'спільний друг',
+                  'спільні друзі',
+                  'спільних друзів',
+              ])}`
+            : null,
+        ...(person.reasons ?? []).map(reasonLabel),
+    ]
+        .filter(Boolean)
+        .slice(0, 2)
+        .join(' · ');
 }
 
 /** Сумісний гравець: відсоток, «чому підходить», написати й покликати в паті. */

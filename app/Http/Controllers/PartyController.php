@@ -7,11 +7,13 @@ use App\Models\GtaServer;
 use App\Models\PartyPost;
 use App\Models\PartyTimeSlot;
 use App\Services\Party\PartyBoard;
+use App\Services\Party\PartyStart;
 use App\Services\Party\PartyTimeVote;
 use App\Services\Party\Teammates;
 use App\Support\Plugins\Plugins;
 use App\Support\TeenMode;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -57,6 +59,7 @@ class PartyController extends Controller
 
         return Inertia::render('party/index', [
             'parties' => array_map(fn (PartyPost $party) => [...$this->board->card($party, $user), 'fit' => $board['fit'][$party->id] ?? null], $board['parties']),
+            'start' => app(PartyStart::class)->state($user),
             'filters' => [
                 'game' => $filters['game'] ?? null,
                 'server' => $filters['server'] ?? null,
@@ -89,6 +92,20 @@ class PartyController extends Controller
             // Автору відкритого паті — хто з підбору тімейтів підходить (спершу ті, хто шукає зараз).
             'suggestions' => $party->user_id === $user->id && $party->isOpen() && $party->members()->count() + 1 < $party->slots ? app(Teammates::class)->forParty($party, $user) : [],
         ]);
+    }
+
+    /** «Зібрати паті»: гра й друзі — створюємо (або беремо своє відкрите) й кличемо. */
+    public function start(Request $request, PartyStart $start): JsonResponse
+    {
+        $data = $request->validate([
+            'game' => ['nullable', 'string', 'max:120'],
+            'friends' => ['required', 'array', 'min:1', 'max:19'],
+            'friends.*' => ['integer', 'distinct'],
+        ]);
+        $game = isset($data['game']) ? Game::query()->published()->where('slug', $data['game'])->firstOrFail() : null;
+        $result = $start->start($request->user(), $game, array_values(array_map('intval', $data['friends'])));
+
+        return response()->json(['id' => $result['party']->id, 'href' => '/party/'.$result['party']->id, 'invited' => $result['invited']]);
     }
 
     public function store(Request $request): RedirectResponse

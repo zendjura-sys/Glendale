@@ -749,6 +749,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::post('friends/import/steam', [FriendImportController::class, 'add'])->middleware('throttle:10,1')->name('friends.import.add');
         Route::post('friends/{user}', [FriendController::class, 'store'])->middleware('throttle:60,1')->name('friends.store');
         Route::post('friends/{user}/accept', [FriendController::class, 'accept'])->name('friends.accept');
+        Route::post('friends/{user}/call', [FriendController::class, 'call'])->middleware(['module:party', 'throttle:30,1'])->name('friends.call');
         Route::put('friends/{user}/mark', [FriendController::class, 'mark'])->name('friends.mark');
         Route::delete('friends/{user}', [FriendController::class, 'destroy'])->name('friends.destroy');
     });
@@ -1528,6 +1529,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::prefix('party')->name('party.')->middleware('module:party')->whereNumber('party')->group(function () {
         Route::get('/', [PartyController::class, 'index'])->name('index');
         Route::post('/', [PartyController::class, 'store'])->middleware('throttle:10,10')->name('store');
+        Route::post('start', [PartyController::class, 'start'])->middleware('throttle:20,1')->name('start');
         Route::get('hub', [PartyHubController::class, 'hub'])->name('hub');
         Route::get('play-now', [PartyHubController::class, 'playNow'])->name('play-now');
         Route::post('play-now', [PartyHubController::class, 'playNowStart'])->middleware('throttle:20,1')->name('play-now.start');

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\User;
 use App\Services\EventCalendar;
+use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
 use App\Services\Leadership\LeaderDesk;
 use App\Services\Messenger;
@@ -26,8 +27,8 @@ class WidgetApiController extends ApiController
     public function pulse(Request $request, FriendshipService $friendships, ModuleManager $modules): JsonResponse
     {
         $user = $this->user($request);
-        $online = $friendships->friendsQuery($user)->where('last_seen_at', '>=', now()->subMinutes(5));
-        $playing = (clone $online)->where('playing_until', '>', now())->latest('last_seen_at')->limit(3)->get()
+        $zones = app(FriendList::class)->zones($user);
+        $playing = User::query()->whereIn('id', $zones['playing'])->latest('last_seen_at')->limit(3)->get()
             ->map(fn (User $friend) => ['name' => $friend->first_name ?: $friend->name, 'label' => $friend->playing()['label'] ?? null])
             ->filter(fn (array $row) => $row['label'] !== null)->values();
 
@@ -56,7 +57,7 @@ class WidgetApiController extends ApiController
             'messages' => $modules->enabled('messages') ? app(Messenger::class)->unreadConversations($user) : 0,
             'notifications' => NotifyPrefs::unreadCount($user),
             'friend_requests' => $friendships->incomingCount($user),
-            'friends_online' => $online->count(),
+            'friends_online' => count($zones['playing']) + count($zones['online']),
             'playing' => $playing,
             'quests' => $quests,
             'season' => $season,

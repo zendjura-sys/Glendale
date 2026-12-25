@@ -1259,7 +1259,7 @@ export function useNowBlocks({
             node: (
                 <Link
                     key="party-play-now"
-                    href={p.party?.href ?? '/party/hub#play'}
+                    href={p.party?.href ?? '/party'}
                     className="gc-now-tile"
                 >
                     <span className="gc-now-tile__kicker">

@@ -18,6 +18,7 @@ import 'phone.dart';
 import 'platform.dart' show isAndroid;
 import 'plus.dart';
 import 'subscription.dart';
+import 'teammates.dart' show whyLine;
 import 'affiliation_badges.dart';
 import 'api.dart';
 import 'party_hub.dart';
@@ -184,8 +185,11 @@ class FriendListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = text(user['name']) ?? text(user['first_name']) ?? tr('Гравець');
     final mutual = intOf(user['mutual']);
-    final subtitle = mutual > 0 ? '$mutual ${plural(mutual, 'спільний друг', 'спільні друзі', 'спільних друзів')}' : (text(user['city']) ?? '@${user['username']}');
+    final playing = text(mapOf(user['playing'])['label']);
+    final subtitle = playing ?? (mutual > 0 ? '$mutual ${plural(mutual, 'спільний друг', 'спільні друзі', 'спільних друзів')}' : (text(user['city']) ?? '@${user['username']}'));
     final relation = text(user['relation']) ?? 'none';
+    final here = user['zone'] == 'playing' || user['zone'] == 'online';
+    final canCall = relation == 'friends' && here && (AppScope.of(context).session.modules?.contains('party') ?? false);
     return Glass(
       padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
       child: Row(
@@ -204,11 +208,15 @@ class FriendListRow extends StatelessWidget {
                 children: [
                   FitText(name, style: body(15, weight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  FitText(subtitle, style: body(12.5, color: muted)),
+                  FitText(subtitle, style: body(12.5, color: playing != null ? green : muted)),
                 ],
               ),
             ),
           ),
+          if (canCall) ...[
+            _CallFriend(key: ValueKey('call-${user['id']}'), username: '${user['username']}'),
+            const SizedBox(width: 4),
+          ],
           if (relation != 'incoming') ...[
             RoundIcon(
               icon: LucideIcons.messageCircle,
@@ -233,6 +241,46 @@ class FriendListRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «Покликати» — запрошення в паті одним дотиком; далі кнопка веде в це паті.
+class _CallFriend extends StatefulWidget {
+  const _CallFriend({required this.username, super.key});
+  final String username;
+
+  @override
+  State<_CallFriend> createState() => _CallFriendState();
+}
+
+class _CallFriendState extends State<_CallFriend> {
+  bool busy = false;
+  int? party;
+
+  Future<void> _call() async {
+    if (party != null) {
+      context.push('/party/$party');
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      final r = await AppScope.read(context).session.api.post(Api.site('/friends/${widget.username}/call'));
+      if (!mounted) return;
+      toast(context, text(r['message']) ?? tr('Запрошення надіслано.'));
+      setState(() => party = intOf(r['party_id']));
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => RoundIcon(
+        icon: party != null ? LucideIcons.check : LucideIcons.swords,
+        size: 40,
+        onTap: busy ? null : _call,
+        tooltip: party != null ? tr('До паті') : tr('Покликати'),
+      );
 }
 
 /// Дві колонки карток без вкладеного скролу.
@@ -265,6 +313,32 @@ class TwoColumns extends StatelessWidget {
 }
 
 // ───────────────────────── Друзі ─────────────────────────
+
+/// Заголовок секції: хто грає, хто в мережі, решта.
+class _ZoneTitle extends StatelessWidget {
+  const _ZoneTitle({required this.zone, required this.counts});
+  final String zone;
+  final Map<String, dynamic> counts;
+
+  @override
+  Widget build(BuildContext context) {
+    final playing = intOf(counts['playing']);
+    final online = intOf(counts['online']);
+    final (label, count) = switch (zone) {
+      'playing' => (tr('Грають зараз'), playing),
+      'online' => (tr('У мережі'), online - playing),
+      _ => (tr('Не в мережі'), intOf(counts['all']) - online),
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+      child: Row(children: [
+        Semantics(header: true, child: Text(label, style: body(14, weight: FontWeight.w700))),
+        const SizedBox(width: 8),
+        Text('$count', style: body(14, color: muted)),
+      ]),
+    );
+  }
+}
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({this.tab = 'all', super.key});
@@ -408,11 +482,15 @@ class _FriendsScreenState extends State<FriendsScreen> {
             id: tab,
             child: Column(
               children: [
-                for (final user in users)
+                for (var i = 0; i < users.length; i++) ...[
+                  // Секції — лише в повному списку без пошуку.
+                  if (tab == 'all' && query.text.trim().isEmpty && users[i]['zone'] != null && (i == 0 || users[i - 1]['zone'] != users[i]['zone']))
+                    _ZoneTitle(zone: '${users[i]['zone']}', counts: counts),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: FriendListRow(key: ValueKey('friend-${user['id']}'), user: user, onChanged: (_) => _load(reset: true)),
+                    child: FriendListRow(key: ValueKey('friend-${users[i]['id']}'), user: users[i], onChanged: (_) => _load(reset: true)),
                   ),
+                ],
                 LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.friends),
               ],
             ),
@@ -431,13 +509,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 if (suggestions.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(tr('Рекомендацій поки немає.'), style: body(13, color: muted)),
+                    child: Text(tr('Радимо лише тих, з ким є щось спільне. Додайте свої ігри.'), style: body(13, color: muted)),
                   )
                 else
                   for (final user in suggestions)
                     UserTile(
                       user: user,
-                      subtitle: intOf(user['mutual']) > 0 ? '${user['mutual']} ${plural(intOf(user['mutual']), 'спільний друг', 'спільні друзі', 'спільних друзів')}' : null,
+                      subtitle: whyLine(user),
                       trailing: FriendAction(username: '${user['username']}', relation: 'none', compact: true),
                     ),
               ],

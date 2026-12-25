@@ -16,6 +16,7 @@ import { NewcomerWeek } from '@/components/onboarding/newcomer-week';
 import type { NewcomerData } from '@/components/onboarding/newcomer-week';
 import { Cake, Globe, Compass, Newspaper, Radio, UserPlus } from 'lucide-react';
 import type { TomorrowEvent } from '@/components/gc/feed-extras';
+import { NoMatches } from '@/components/party/teammates';
 import { FriendButton } from '@/components/gc/friend-button';
 import { PersonRow } from '@/components/gc/person-card';
 import { PostCard } from '@/components/gc/post-card';
@@ -103,7 +104,7 @@ type Props = {
     country: string | null;
     hasFriends: boolean;
     posts: ScrollData<PostItem>;
-    suggestions?: (UserCard & { mutual: number })[];
+    suggestions?: PersonCard[];
     onlineFriends?: UserCard[];
     playingNow?: UserCard[];
     picks?: {
@@ -220,21 +221,11 @@ export default function Feed({
                                 fallback={<WidgetSkeleton />}
                             >
                                 <div className="space-y-0.5">
-                                    {suggestions?.length === 0 && (
-                                        <p className="px-1 text-sm text-white/45">
-                                            {tr('Ви вже знайомі з усіма.')}{' '}
-                                            <Link
-                                                href="/people"
-                                                className="text-sky-400 underline underline-offset-2"
-                                            >
-                                                {tr('Шукати людей')}
-                                            </Link>
-                                        </p>
-                                    )}
+                                    {suggestions?.length === 0 && <NoMatches />}
                                     {(suggestions ?? []).map((person) => (
                                         <PersonRow
                                             key={person.id}
-                                            person={person as PersonCard}
+                                            person={person}
                                             action={
                                                 <FriendButton
                                                     username={person.username}

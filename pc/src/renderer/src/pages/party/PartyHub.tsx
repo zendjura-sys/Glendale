@@ -1,12 +1,11 @@
-import { Copy, Dumbbell, IdCard, Map, Megaphone, Minus, Plus, Repeat, Share2, Ticket, Trophy, Users, Zap } from 'lucide-react';
+import { Copy, Dumbbell, IdCard, Map, Megaphone, Minus, Plus, Repeat, Share2, Ticket, Trophy, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Field, Input, Loading, PageHeader, Select, useAction, useSite, useToast } from '@/components/kit';
 import { Avatar } from '@/components/ui';
-import { api, useLive, type User } from '@/lib/api';
+import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
 
 type Game = { slug: string; name: string; cover: string | null };
-type PlayNow = { searching: boolean; game: Game | null; size: number | null; waiting: number; party: { id: number; href: string; title: string } | null; sizes: number[] };
 type Training = { id: number; title: string; game: string | null; day_label: string; time: string; streak: number; today: boolean; checked: boolean; members: (User & { came: boolean })[] };
 type Challenge = { id: number; title: string; source: string; closed: boolean; table: (User & { score: number; me: boolean })[] };
 type FriendsPlaying = { game: Game & { id: number }; now: number; friends: (User & { now: boolean })[] };
@@ -14,7 +13,6 @@ type Account = { platform: string; name: string; value: string };
 type Platform = { key: string; name: string; hint: string };
 type Hub = {
     features: string[];
-    play_now: PlayNow | null;
     games: Game[];
     trainings: Training[] | null;
     challenges: Challenge[] | null;
@@ -39,78 +37,6 @@ export type PartyExtrasData = {
 
 const SITE = 'https://gamecon.online';
 
-/** «Хочу грати зараз»: черга на 3 хвилини, сервер сам збирає паті. */
-function PlayNowCard({ initial, games }: { initial: PlayNow; games: Game[] }) {
-    const [state, setState] = useState<PlayNow>(initial);
-    const live = useLive<PlayNow>(state.searching ? '/api/v1/site/party/play-now' : null, 4000);
-    const [game, setGame] = useState(games[0]?.slug ?? '');
-    const [size, setSize] = useState(2);
-    const [busy, setBusy] = useState(false);
-    const toast = useToast();
-    const nav = useNav();
-    const s = state.searching && live.data ? live.data : state;
-    const send = async (method: string, body?: unknown) => {
-        setBusy(true);
-        try {
-            setState(await api<PlayNow>(method, '/api/v1/site/party/play-now', body));
-        } catch (e) {
-            toast((e as Error).message, 'error');
-        }
-        setBusy(false);
-    };
-    return (
-        <Card
-            title={
-                <span className="flex items-center gap-2">
-                    <Zap size={15} /> Хочу грати зараз
-                </span>
-            }
-        >
-            {s.party ? (
-                <div className="flex items-center gap-3">
-                    <p className="flex-1 text-sm">Паті зібрано: {s.party.title}</p>
-                    <Button tone="primary" onClick={() => nav.go(s.party!.href)}>
-                        <Users size={14} /> До паті
-                    </Button>
-                </div>
-            ) : s.searching ? (
-                <div className="flex items-center gap-3">
-                    <p className="flex-1 text-sm">
-                        Шукаємо: {s.game?.name}. У черзі: {s.waiting}
-                    </p>
-                    <Button disabled={busy} onClick={() => void send('DELETE')}>
-                        Скасувати
-                    </Button>
-                </div>
-            ) : (
-                <div className="flex flex-wrap items-end gap-2">
-                    <Field label="Гра">
-                        <Select value={game} onChange={(e) => setGame(e.target.value)}>
-                            {games.map((g) => (
-                                <option key={g.slug} value={g.slug}>
-                                    {g.name}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
-                    <Field label="Скільки ще гравців">
-                        <Select value={size} onChange={(e) => setSize(Number(e.target.value))}>
-                            {s.sizes.map((n) => (
-                                <option key={n} value={n}>
-                                    +{n}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
-                    <Button tone="primary" disabled={busy || !game} onClick={() => void send('POST', { game, size })}>
-                        <Zap size={14} /> Шукати
-                    </Button>
-                </div>
-            )}
-        </Card>
-    );
-}
-
 export function PartyHub() {
     const page = useSite<Hub>('/party/hub');
     const { run, busy } = useAction();
@@ -123,9 +49,8 @@ export function PartyHub() {
     const on = (k: string) => h.features.includes(k);
     return (
         <div className="flex h-full flex-col">
-            <PageHeader title="Грати з друзями" subtitle={h.reputation ? `Репутація тімейта: ${h.reputation.label}` : 'Зібрати паті за хвилину'} />
+            <PageHeader title="Разом із друзями" subtitle={h.reputation ? `Репутація тімейта: ${h.reputation.label}` : 'Спільний час, тренування, виклики й тактика'} />
             <div className="grid min-h-0 flex-1 grid-cols-2 gap-4 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
-                {on('play_now') && h.play_now && <PlayNowCard initial={h.play_now} games={h.games} />}
                 {on('friends_playing') && (h.friends_playing ?? []).length > 0 && (
                     <Card title="Друзі грають">
                         {h.friends_playing!.map((row) => (
@@ -198,7 +123,12 @@ export function PartyHub() {
                     <Card title="Дошки тактик">
                         {(h.boards ?? []).length === 0 && <p className="text-sm text-white/65">Малюйте розкидки й заходи на карті разом із паті.</p>}
                         {(h.boards ?? []).map((b) => (
-                            <button key={b.id} type="button" className="flex w-full items-center gap-2 py-1.5 text-left text-sm hover:text-white" onClick={() => window.open(`${SITE}/party/boards/${b.id}`)}>
+                            <button
+                                key={b.id}
+                                type="button"
+                                className="flex w-full items-center gap-2 py-1.5 text-left text-sm hover:text-white"
+                                onClick={() => window.open(`${SITE}/party/boards/${b.id}`)}
+                            >
                                 <Map size={14} /> {b.title} <span className="text-white/65">{b.map_label}</span>
                             </button>
                         ))}
@@ -221,7 +151,11 @@ export function PartyHub() {
                                 <Field label="Ваше місто" hint="Показуємо лише місто й сервер — ніякої точної локації.">
                                     <Input value={city} onChange={(e) => setCity(e.target.value)} />
                                 </Field>
-                                <Button tone="primary" disabled={busy || !city.trim()} onClick={() => void run('PUT', '/party/nearby', { city: city.trim(), meetups: false }, 'Увімкнено.', page.reload)}>
+                                <Button
+                                    tone="primary"
+                                    disabled={busy || !city.trim()}
+                                    onClick={() => void run('PUT', '/party/nearby', { city: city.trim(), meetups: false }, 'Увімкнено.', page.reload)}
+                                >
                                     Увімкнути
                                 </Button>
                             </div>
@@ -252,7 +186,11 @@ export function PartyHub() {
                             <Field label="ID">
                                 <Input value={value} placeholder={h.platforms.find((p) => p.key === platform)?.hint} onChange={(e) => setValue(e.target.value)} />
                             </Field>
-                            <Button tone="primary" disabled={busy || !value.trim()} onClick={() => void run('PUT', '/settings/game-accounts', { platform, value: value.trim() }, 'Збережено.', () => (setValue(''), page.reload()))}>
+                            <Button
+                                tone="primary"
+                                disabled={busy || !value.trim()}
+                                onClick={() => void run('PUT', '/settings/game-accounts', { platform, value: value.trim() }, 'Збережено.', () => (setValue(''), page.reload()))}
+                            >
                                 Додати
                             </Button>
                         </div>
@@ -292,14 +230,19 @@ export function PartyExtrasCard({ id }: { id: number }) {
                 {x.board && (
                     <Button
                         onClick={() =>
-                            void (x.board!.id ? Promise.resolve({ id: x.board!.id }) : api<{ id: number }>('POST', '/api/v1/site/party/boards', { map: 'blank', party: id })).then((b) => window.open(`${SITE}/party/boards/${b.id}`))
+                            void (x.board!.id ? Promise.resolve({ id: x.board!.id }) : api<{ id: number }>('POST', '/api/v1/site/party/boards', { map: 'blank', party: id })).then((b) =>
+                                window.open(`${SITE}/party/boards/${b.id}`),
+                            )
                         }
                     >
                         <Map size={14} /> Дошка тактик
                     </Button>
                 )}
                 {x.repeat?.possible && (
-                    <Button tone={x.repeat.on ? 'primary' : undefined} onClick={() => void run('PUT', `/party/${id}/repeat`, { on: !x.repeat!.on }, x.repeat!.on ? 'Повтор вимкнено.' : 'Паті повторюватиметься щотижня.', page.reload)}>
+                    <Button
+                        tone={x.repeat.on ? 'primary' : undefined}
+                        onClick={() => void run('PUT', `/party/${id}/repeat`, { on: !x.repeat!.on }, x.repeat!.on ? 'Повтор вимкнено.' : 'Паті повторюватиметься щотижня.', page.reload)}
+                    >
                         <Repeat size={14} /> Щотижня
                     </Button>
                 )}
@@ -321,7 +264,11 @@ export function PartyExtrasCard({ id }: { id: number }) {
                         <div key={m.id} className="flex flex-wrap items-center gap-1.5 text-sm">
                             <span className="flex-1">{m.name}</span>
                             {x.review!.tags.map((t) => (
-                                <Button key={t.key} tone={m.given.includes(t.key) ? 'primary' : undefined} onClick={() => void run('POST', `/party/${id}/review/${m.id}`, { tags: [t.key] }, 'Дякуємо за відгук.', page.reload)}>
+                                <Button
+                                    key={t.key}
+                                    tone={m.given.includes(t.key) ? 'primary' : undefined}
+                                    onClick={() => void run('POST', `/party/${id}/review/${m.id}`, { tags: [t.key] }, 'Дякуємо за відгук.', page.reload)}
+                                >
                                     {t.label}
                                 </Button>
                             ))}

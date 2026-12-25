@@ -67,6 +67,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\Families;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\FollowController;
+use App\Http\Controllers\FriendController;
 use App\Http\Controllers\FriendImportController;
 use App\Http\Controllers\Fun\GameAwardsController;
 use App\Http\Controllers\Fun\GameJournalController;
@@ -703,6 +704,8 @@ Route::prefix('v1')->group(function () {
             Route::get('search/quick', [PeopleController::class, 'quick'])->middleware('throttle:120,1');
             // Імпорт друзів зі Steam (№279).
             Route::get('friends/import/steam', [FriendImportController::class, 'steam'])->middleware(['module:friends', 'throttle:20,1']);
+            Route::post('friends/{user}/call', [FriendController::class, 'call'])->middleware(['module:friends', 'module:party', 'throttle:30,1']);
+            Route::put('friends/{user}/mark', [FriendController::class, 'mark'])->middleware(['module:friends', 'throttle:60,1']);
             Route::post('friends/import/steam', [FriendImportController::class, 'add'])->middleware(['module:friends', 'throttle:10,1']);
             // GameCon SDK: документація й пісочниця оверлею (той самий контролер, що на сайті).
             Route::get('developers/sdk', [SdkPageController::class, 'index']);
@@ -1735,6 +1738,7 @@ Route::prefix('v1')->group(function () {
             });
 
             Route::prefix('party')->middleware('module:party')->whereNumber('party')->group(function () {
+                Route::post('start', [PartyController::class, 'start'])->middleware('throttle:20,1');
                 Route::get('hub', [PartyHubController::class, 'hub']);
                 Route::get('play-now', [PartyHubController::class, 'playNow']);
                 Route::post('play-now', [PartyHubController::class, 'playNowStart'])->middleware('throttle:20,1');

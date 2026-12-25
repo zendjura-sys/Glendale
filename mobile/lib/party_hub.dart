@@ -29,8 +29,7 @@ class PartyHubScreen extends StatelessWidget {
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            PageTitle(tr('Грати з друзями'), subtitle: tr('Зібрати паті за хвилину')),
-            if (features.contains('play_now')) PlayNowCard(initial: mapOf(data['play_now']), games: games, onChanged: reload),
+            PageTitle(tr('Разом із друзями'), subtitle: tr('Спільний час, тренування, виклики й тактика.')),
             if (features.contains('friends_playing')) _FriendsPlaying(rows: maps(data['friends_playing'])),
             if (features.contains('free_time') && data['hours'] != null) _Hours(hours: mapOf(data['hours']), onSaved: reload),
             if (features.contains('party_trainings')) _Trainings(rows: maps(data['trainings']), friends: maps(data['friends']), games: games, onChanged: reload),
@@ -95,121 +94,6 @@ Future<String?> _pickGame(BuildContext context, List<Map<String, dynamic>> games
       children: [for (final g in games) SelectPill(label: text(g['name']) ?? '', selected: false, onTap: () => Navigator.of(sheet).pop(text(g['slug'])))],
     ),
   );
-}
-
-/// «Хочу грати зараз»: черга на 3 хвилини, сервер сам збирає паті.
-class PlayNowCard extends StatefulWidget {
-  const PlayNowCard({required this.initial, required this.games, this.onChanged, super.key});
-  final Map<String, dynamic> initial;
-  final List<Map<String, dynamic>> games;
-  final Future<void> Function()? onChanged;
-
-  @override
-  State<PlayNowCard> createState() => _PlayNowCardState();
-}
-
-class _PlayNowCardState extends State<PlayNowCard> {
-  late Map<String, dynamic> state = widget.initial;
-  String? game;
-  int size = 2;
-  bool busy = false;
-  Timer? timer;
-
-  @override
-  void initState() {
-    super.initState();
-    game = widget.games.isEmpty ? null : text(widget.games.first['slug']);
-    _schedule();
-  }
-
-  void _schedule() {
-    timer?.cancel();
-    if (state['searching'] == true) timer = Timer.periodic(const Duration(seconds: 4), (_) => _poll());
-  }
-
-  Future<void> _poll() async {
-    try {
-      final next = await AppScope.read(context).session.api.get(Api.site('/party/play-now'));
-      if (!mounted) return;
-      setState(() => state = next);
-      if (state['searching'] != true) timer?.cancel();
-    } catch (_) {}
-  }
-
-  @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _go(Future<Map<String, dynamic>> Function() call) async {
-    setState(() => busy = true);
-    try {
-      final next = await call();
-      if (!mounted) return;
-      setState(() => state = next);
-      _schedule();
-    } catch (e) {
-      if (mounted) toast(context, e);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final api = AppScope.of(context).session.api;
-    final party = mapOf(state['party']);
-    final searching = state['searching'] == true;
-    final sizes = (state['sizes'] as List? ?? const [1, 2, 3, 4]).map((s) => intOf(s)).toList();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Glass(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(LucideIcons.zap, color: primary, size: 20),
-                const SizedBox(width: 8),
-                Expanded(child: Text(tr('Хочу грати зараз'), style: display(17))),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (party.isNotEmpty) ...[
-              Text(tr('Паті зібрано: {title}', {'title': text(party['title']) ?? ''}), style: body(14)),
-              const SizedBox(height: 10),
-              PrimaryButton(label: tr('До паті'), icon: LucideIcons.users, onPressed: () => context.push(text(party['href']) ?? '/party')),
-            ] else if (searching) ...[
-              Text(tr('Шукаємо: {game}. У черзі: {n}', {'game': text(mapOf(state['game'])['name']) ?? '', 'n': '${intOf(state['waiting'])}'}), style: body(14)),
-              const SizedBox(height: 10),
-              GhostButton(label: tr('Скасувати'), icon: LucideIcons.x, onPressed: busy ? null : () => _go(() => api.delete(Api.site('/party/play-now')))),
-            ] else ...[
-              if (widget.games.isEmpty)
-                Text(tr('Додайте ігри в профіль, щоб шукати паті.'), style: body(13, color: muted))
-              else
-                GcSelect<String>(value: game ?? '', items: [for (final g in widget.games) (text(g['slug']) ?? '', text(g['name']) ?? '')], onChanged: (v) => setState(() => game = v)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final s in sizes) SelectPill(label: s == 1 ? tr('+1 гравець') : tr('+{n} гравці', {'n': '$s'}), selected: size == s, onTap: () => setState(() => size = s)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              PrimaryButton(
-                label: tr('Шукати'),
-                icon: LucideIcons.zap,
-                busy: busy,
-                onPressed: game == null ? null : () => _go(() => api.post(Api.site('/party/play-now'), {'game': game, 'size': size})),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _FriendsPlaying extends StatelessWidget {

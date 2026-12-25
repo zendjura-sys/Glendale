@@ -65,6 +65,20 @@ export type Relation = 'none' | 'friends' | 'outgoing' | 'incoming' | 'self';
 
 export type FriendList = 'raid' | 'cinema' | 'work';
 
+/** Чому люди підходять одне одному; підпис — reasonLabel() у party/teammates. */
+export type MatchReason =
+    | { type: 'game'; name: string }
+    | { type: 'time'; times: string[] }
+    | {
+          type:
+              | 'language'
+              | 'skill_same'
+              | 'skill_near'
+              | 'platform'
+              | 'mic'
+              | 'looking';
+      };
+
 export type PersonCard = UserCard & {
     city?: string | null;
     relation?: Relation;
@@ -73,6 +87,10 @@ export type PersonCard = UserCard & {
     note?: string | null;
     list?: FriendList | null;
     markable?: boolean;
+    /** Де друг зараз: у грі, у мережі чи ні (секції списку друзів). */
+    zone?: 'playing' | 'online' | 'offline' | null;
+    /** Чому радимо цю людину. */
+    reasons?: MatchReason[];
 };
 
 export type Attachment = {

@@ -15,12 +15,13 @@ import {
     Trophy,
     UserPlus,
     Users,
-    Zap,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import type { GameOption } from '@/components/party/party-start';
+import { PartyTabs } from '@/components/party/party-tabs';
 import { tr } from '@/lib/i18n';
 
 type Card = {
@@ -28,21 +29,6 @@ type Card = {
     name: string;
     username: string;
     avatar_url: string | null;
-};
-type GameOption = { slug: string; name: string; cover: string | null };
-type PlayNowState = {
-    searching: boolean;
-    game: GameOption | null;
-    size: number | null;
-    expires_at: string | null;
-    waiting: number;
-    party: {
-        id: number;
-        href: string;
-        title: string;
-        voice_room: { id: number; name: string };
-    } | null;
-    sizes: number[];
 };
 type Best = {
     day: number;
@@ -124,7 +110,6 @@ type Recruit = Card & {
 };
 type Hub = {
     features: string[];
-    play_now: PlayNowState | null;
     games: GameOption[];
     hours: { mine: [number, number][]; best: Best[]; days: string[] } | null;
     trainings: Training[] | null;
@@ -285,119 +270,6 @@ function FriendPicker({
                     {f.name}
                 </Chip>
             ))}
-        </div>
-    );
-}
-
-/** «Хочу грати зараз»: одна кнопка — підбір 1–4 людей у ту саму гру за хвилину. */
-function PlayNow({
-    initial,
-    games,
-}: {
-    initial: PlayNowState;
-    games: GameOption[];
-}) {
-    const [state, setState] = useState(initial);
-    const [game, setGame] = useState(
-        initial.game?.slug ?? games[0]?.slug ?? '',
-    );
-    const [size, setSize] = useState(initial.size ?? 1);
-    const [busy, setBusy] = useState(false);
-
-    useEffect(() => {
-        if (!state.searching) return;
-        const timer = window.setInterval(() => {
-            void api<PlayNowState>('GET', '/party/play-now')
-                .then(setState)
-                .catch(() => undefined);
-        }, 4000);
-        return () => window.clearInterval(timer);
-    }, [state.searching]);
-
-    const start = () => {
-        setBusy(true);
-        api<PlayNowState>('POST', '/party/play-now', { game, size })
-            .then(setState)
-            .catch((e) => toast.error(errorText(e)))
-            .finally(() => setBusy(false));
-    };
-    const stop = () =>
-        void api<PlayNowState>('DELETE', '/party/play-now').then(setState);
-
-    if (state.party) {
-        return (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-400/10 p-3 ring-1 ring-emerald-400/30">
-                <div>
-                    <p className="font-semibold text-white">
-                        {tr('Паті зібрана!')}
-                    </p>
-                    <p className="text-sm text-white/60">{state.party.title}</p>
-                </div>
-                <div className="flex gap-2">
-                    <Link
-                        href={`${state.party.href}?voice=${state.party.voice_room.id}`}
-                        className="gc-pill-primary"
-                    >
-                        {tr('Зайти в голосову')}
-                    </Link>
-                    <button
-                        type="button"
-                        onClick={stop}
-                        className="text-sm text-white/55 hover:text-white"
-                    >
-                        {tr('Шукати ще')}
-                    </button>
-                </div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="space-y-3">
-            <div className="flex gap-2 overflow-x-auto pb-1">
-                {games.map((g) => (
-                    <Chip
-                        key={g.slug}
-                        on={game === g.slug}
-                        onClick={() => setGame(g.slug)}
-                    >
-                        {g.name}
-                    </Chip>
-                ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-white/55">
-                    {tr('Скільки людей шукати')}
-                </span>
-                {state.sizes.map((n) => (
-                    <Chip key={n} on={size === n} onClick={() => setSize(n)}>
-                        +{n}
-                    </Chip>
-                ))}
-            </div>
-            {state.searching ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-indigo-500/10 p-3 ring-1 ring-indigo-400/30">
-                    <p className="flex items-center gap-2 text-sm text-white">
-                        <Loader2 className="size-4 animate-spin text-indigo-300" />
-                        {tr('Шукаємо тімейтів у {game}… у черзі: {n}', {
-                            game: state.game?.name ?? '',
-                            n: state.waiting,
-                        })}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={stop}
-                        className="text-sm text-white/60 hover:text-white"
-                    >
-                        {tr('Скасувати')}
-                    </button>
-                </div>
-            ) : (
-                <Primary onClick={start} busy={busy} disabled={!game}>
-                    <Zap className="size-4" />
-                    {tr('Хочу грати зараз')}
-                </Primary>
-            )}
         </div>
     );
 }
@@ -1545,7 +1417,6 @@ function Recruit({
 }
 
 const NAV: { id: string; label: string; feature: string }[] = [
-    { id: 'play', label: tr('Грати зараз'), feature: 'play_now' },
     { id: 'friends', label: 'Друзі грають', feature: 'friends_playing' },
     { id: 'hours', label: tr('Коли вільний'), feature: 'free_time' },
     { id: 'trainings', label: 'Тренування', feature: 'party_trainings' },
@@ -1563,18 +1434,19 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
 
     return (
         <>
-            <Head title={tr('Грати з друзями')} />
-            <div className="mx-auto max-w-4xl space-y-3.5">
+            <Head title={tr('Разом із друзями')} />
+            <div className="space-y-3.5">
+                <PartyTabs />
                 <header className="gc-solid rounded-2xl p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-white">
                                 <Users className="size-6 text-indigo-300" />
-                                {tr('Грати з друзями')}
+                                {tr('Разом із друзями')}
                             </h1>
                             <p className="mt-1 text-sm text-white/55">
                                 {tr(
-                                    'Підбір за хвилину, спільний час, тренування, виклики й тактика.',
+                                    'Спільний час, тренування, виклики й тактика.',
                                 )}
                             </p>
                         </div>
@@ -1603,18 +1475,6 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                     </nav>
                 </header>
 
-                {hub.play_now && (
-                    <Section
-                        id="play"
-                        icon={<Zap />}
-                        title="Хочу грати зараз"
-                        hint={tr(
-                            'Підберемо 1–4 людей онлайн у ту саму гру — і одразу голосова кімната.',
-                        )}
-                    >
-                        <PlayNow initial={hub.play_now} games={hub.games} />
-                    </Section>
-                )}
                 {hub.friends_playing && (
                     <Section
                         id="friends"

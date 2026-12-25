@@ -52,7 +52,14 @@ function durationLabel(minutes: number): string {
  * «Готовий грати зараз»: своя кнопка з вибором гри й часу та друзі, які теж вільні.
  * Порожній (без друзів і без свого стану) показує лише кнопку.
  */
-export function ReadyToPlayCard({ className }: { className?: string }) {
+export function ReadyToPlayCard({
+    className,
+    quiet = false,
+}: {
+    className?: string;
+    /** На сторінці паті головна кнопка — інша. */
+    quiet?: boolean;
+}) {
     const on = usePlugin('ready_to_play');
     const { modules } = usePage().props;
     const reduce = useReducedMotion();
@@ -138,7 +145,12 @@ export function ReadyToPlayCard({ className }: { className?: string }) {
                     <button
                         type="button"
                         onClick={() => setOpen(true)}
-                        className="btn-glow mb-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-white"
+                        className={cn(
+                            'mb-3 flex h-10 w-full items-center justify-center gap-2 text-sm font-semibold',
+                            quiet
+                                ? 'gc-soft-btn'
+                                : 'btn-glow rounded-xl bg-primary text-white',
+                        )}
                     >
                         <Gamepad2 className="size-4" /> {tr('Я готовий грати')}
                     </button>

@@ -12,6 +12,7 @@ import 'teammates.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'party_start.dart';
 import 'party_hub.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
@@ -43,6 +44,7 @@ class _PartyBoardScreenState extends State<PartyBoardScreen> {
   String game = '';
   String server = '';
   String platform = '';
+  bool filtersOpen = false;
 
   @override
   void initState() {
@@ -82,14 +84,22 @@ class _PartyBoardScreenState extends State<PartyBoardScreen> {
     return ScreenScroll(
       onRefresh: _load,
       children: [
-        Glass(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(tr('Пошук паті'), style: display(22)),
-              const SizedBox(height: 4),
-              Text(tr('Знайдіть, з ким зіграти: гра, сервер, час і ролі. У кожної паті — своя голосова кімната.'), style: body(13, color: muted)),
-              const SizedBox(height: 12),
+        PartyStartCard(key: const ValueKey('party-start'), start: mapOf(data['start']), onLater: _create, onChanged: _load),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: GhostButton(label: tr('Підбір тімейтів'), icon: LucideIcons.radar, onPressed: () => context.push('/party/match'))),
+          const SizedBox(width: 8),
+          Expanded(child: GhostButton(label: tr('Разом із друзями'), icon: LucideIcons.users, onPressed: () => context.push('/party/hub'))),
+        ]),
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: Text(tr('Шукають гравців'), style: display(18))),
+          RoundIcon(icon: LucideIcons.slidersHorizontal, tooltip: tr('Фільтри'), filled: filtersOpen, onTap: () => setState(() => filtersOpen = !filtersOpen)),
+        ]),
+        if (filtersOpen) ...[
+          const SizedBox(height: 8),
+          Glass(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               GcSelect<String>(
                 value: game,
                 expand: true,
@@ -119,15 +129,9 @@ class _PartyBoardScreenState extends State<PartyBoardScreen> {
                   _load();
                 },
               ),
-              const SizedBox(height: 12),
-              PrimaryButton(label: tr('Шукаю паті'), icon: LucideIcons.plus, onPressed: _create),
-              const SizedBox(height: 8),
-              GhostButton(label: tr('Підбір тімейтів'), icon: LucideIcons.radar, onPressed: () => context.push('/party/match')),
-              const SizedBox(height: 8),
-              GhostButton(label: tr('Грати з друзями'), icon: LucideIcons.zap, onPressed: () => context.push('/party/hub')),
-            ],
+            ]),
           ),
-        ),
+        ],
         const SizedBox(height: 12),
         if (parties.isEmpty)
           EmptyState(icon: LucideIcons.userRoundSearch, title: tr('Поки ніхто не шукає'), text: tr('Створіть оголошення першим — друзі й гравці побачать його тут.'))

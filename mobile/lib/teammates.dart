@@ -34,6 +34,16 @@ String teammateReason(Map<String, dynamic> reason) => switch (reason['type']) {
       _ => '',
     };
 
+/// Один рядок «чому радимо»: спільні друзі, гра, час. null — причин немає.
+String? whyLine(Map<String, dynamic> person) {
+  final mutual = intOf(person['mutual']);
+  final parts = [
+    if (mutual > 0) '$mutual ${plural(mutual, 'спільний друг', 'спільні друзі', 'спільних друзів')}',
+    for (final r in maps(person['reasons'])) teammateReason(r),
+  ].where((s) => s.isNotEmpty).take(2).join(' · ');
+  return parts.isEmpty ? null : parts;
+}
+
 /// Сумісний гравець: відсоток, причини, «Написати» й «Покликати в паті».
 class TeammateTile extends StatelessWidget {
   const TeammateTile({required this.match, required this.onMessage, this.onInvite, super.key});

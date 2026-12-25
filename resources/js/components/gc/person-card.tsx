@@ -4,7 +4,7 @@ import { contentPrefetch } from '@/lib/prefetch';
 import { Link, router, usePage } from '@inertiajs/react';
 import { MapPin } from 'lucide-react';
 import { useState } from 'react';
-import { plural } from '@/lib/format';
+import { whyLine } from '@/components/party/teammates';
 import type { FriendList, PersonCard as Person } from '@/types';
 import { FriendButton } from './friend-button';
 import { JoinGameButton, PlayingBadge } from './playing';
@@ -75,15 +75,8 @@ export function PersonCard({ person }: { person: Person }) {
                 </div>
             )}
             <div className="relative mt-1 min-h-5 text-xs text-white/45">
-                {person.mutual ? (
-                    <span>
-                        {person.mutual}{' '}
-                        {plural(person.mutual, [
-                            'спільний друг',
-                            'спільні друзі',
-                            'спільних друзів',
-                        ])}
-                    </span>
+                {whyLine(person) ? (
+                    <span>{whyLine(person)}</span>
                 ) : person.city ? (
                     <span className="inline-flex items-center gap-1">
                         <MapPin className="size-3" /> {person.city}
@@ -227,9 +220,9 @@ export function PersonRow({
                         className="mt-0.5 py-0.5"
                     />
                 ) : (
-                    <div className="text-xs break-words text-white/45">
-                        {person.mutual
-                            ? `${person.mutual} ${plural(person.mutual, ['спільний друг', 'спільні друзі', 'спільних друзів'])}`
+                    <div className="text-[13px] break-words text-[var(--gc-text-2)]">
+                        {whyLine(person)
+                            ? whyLine(person)
                             : person.status ||
                               person.city ||
                               `@${person.username}`}
