@@ -45,21 +45,11 @@ jobs:
       - name: Run CI Checks
         run: composer ci:check
 
-  # Димові e2e-тести сайту (Playwright): вхід, лобі, профіль, повідомлення, кіно — на SQLite
-  # з database/seeders/E2eSeeder.php, без мережевих демо-даних. Окремо від ci, щоб іти паралельно.
+  # e2e-тести сайту (Playwright): реєстрація, оплата, сім'я, дзвінок, стрім, вхід, лобі, чат, кіно, доступність.
+  # Оточення — tests/e2e/env.sh і stack.sh (SQLite, Reverb, LiveKit, підставний банк). Паралельно з ci.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      DB_CONNECTION: sqlite
-      DB_DATABASE: ${{ github.workspace }}/database/e2e.sqlite
-      SESSION_DRIVER: file
-      CACHE_STORE: file
-      QUEUE_CONNECTION: sync
-      BROADCAST_CONNECTION: log
-      APP_URL: http://127.0.0.1:8134
-      E2E_BASE: http://127.0.0.1:8134
-
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,11 +68,11 @@ jobs:
         with:
           node-version: '26'
 
-      - name: Сайт і тестова база
+      - name: Сайт
         run: |
+          . tests/e2e/env.sh
           touch database/e2e.sqlite
           composer setup
-          php artisan db:seed --class=E2eSeeder --force
 
       - name: Playwright
         working-directory: tests/e2e
@@ -90,15 +80,15 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Сервер
+      - name: Сервер, події, відео, банк
         run: |
-          PHP_CLI_SERVER_WORKERS=4 php artisan serve --host=127.0.0.1 --port=8134 > storage/logs/serve.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8134/login && exit 0; sleep 1; done
-          cat storage/logs/serve.log; exit 1
+          . tests/e2e/env.sh
+          bash tests/e2e/stack.sh
 
-      - name: Димові тести
-        working-directory: tests/e2e
-        run: npx playwright test --trace off --project=desktop --project=phone
+      - name: Тести в браузері
+        run: |
+          . tests/e2e/env.sh
+          cd tests/e2e && npx playwright test --trace off --project=desktop --project=phone
 
       - name: Знімки й журнал при падінні
         if: failure()

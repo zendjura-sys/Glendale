@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\ApiToken;
 use App\Models\Friendship;
+use App\Models\GtaServer;
 use App\Models\User;
 use App\Services\Messenger;
 use Illuminate\Database\Seeder;
@@ -42,6 +44,10 @@ class E2eSeeder extends Seeder
             ['requester_id' => $me->id, 'addressee_id' => $friend->id],
             ['status' => Friendship::ACCEPTED, 'accepted_at' => now()],
         );
+
+        // Сервер для сім'ї та ключ «ведучого в застосунку» (хеш рядка e2e-host-token) — для flows.spec.mjs.
+        GtaServer::query()->firstOrCreate(['slug' => 'e2e-rp'], ['name' => 'E2E RP', 'status' => GtaServer::STATUS_PUBLISHED, 'platform' => 'ragemp']);
+        ApiToken::query()->firstOrCreate(['token' => hash('sha256', 'e2e-host-token')], ['user_id' => $friend->id, 'name' => 'GameCon Flutter']);
 
         $chat = $messenger->direct($me, $friend);
         if (! $chat->messages()->exists()) {

@@ -45,7 +45,7 @@ function useElapsed(since: number | null) {
 /**
  * Панель розмови (дзвінок, голосова кімната, GameCast, ефір).
  * `docked` — у ряду з нижнім меню: меню зсувається вправо, панель стоїть ліворуч на тій самій лінії.
- * Без `docked` — окремо під шапкою (екрани без нижнього меню, напр. повноекранний чат).
+ * Без `docked` — під шапкою чату (повноекранний чат без нижнього меню): її кнопки лишаються вільними.
  */
 export function VoiceBar({ docked = false }: { docked?: boolean }) {
     const voice = useVoice();
@@ -57,7 +57,7 @@ export function VoiceBar({ docked = false }: { docked?: boolean }) {
             className={
                 docked
                     ? 'gc-dock-call'
-                    : 'fixed top-[72px] right-4 left-4 z-40 sm:left-auto sm:w-[380px] md:top-[var(--gc-stick)]'
+                    : 'fixed top-[72px] right-4 left-4 z-40 sm:left-auto sm:w-[380px] md:top-[calc(var(--gc-stick)+3.75rem)]'
             }
             role="region"
             aria-label={tr('Поточна розмова')}

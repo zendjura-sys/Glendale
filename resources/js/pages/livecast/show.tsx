@@ -8,7 +8,7 @@ import {
     HeartHandshake,
     Loader2,
     LogOut,
-    Radio,
+    Play,
     Send,
     Users,
     Heart,
@@ -260,6 +260,26 @@ export default function LiveCastShow(initial: State) {
                                 />
                             ) : primary ? (
                                 <VideoMount tile={primary} />
+                            ) : !inStream && stream.status === 'live' ? (
+                                <button
+                                    type="button"
+                                    onClick={() => void connect()}
+                                    disabled={voice.status === 'connecting'}
+                                    className="group absolute inset-0 grid place-items-center text-white"
+                                >
+                                    <span className="flex flex-col items-center gap-3">
+                                        <span className="grid size-16 place-items-center rounded-full bg-rose-500 transition group-hover:scale-105">
+                                            {voice.status === 'connecting' ? (
+                                                <Loader2 className="size-7 animate-spin" />
+                                            ) : (
+                                                <Play className="size-7 translate-x-0.5 fill-current" />
+                                            )}
+                                        </span>
+                                        <span className="text-sm font-semibold">
+                                            {tr('Дивитись ефір')}
+                                        </span>
+                                    </span>
+                                </button>
                             ) : (
                                 <div className="absolute inset-0 grid place-items-center text-white/50">
                                     <p className="text-sm">
@@ -271,7 +291,7 @@ export default function LiveCastShow(initial: State) {
                                                 : tr(
                                                       'Чекаємо на відео стримера…',
                                                   )
-                                            : tr('Підключіться, щоб дивитись')}
+                                            : tr('Ефір завершено')}
                                     </p>
                                 </div>
                             )}
@@ -324,20 +344,6 @@ export default function LiveCastShow(initial: State) {
                             </div>
 
                             <div className="flex flex-wrap gap-2">
-                                {!inStream && stream.status === 'live' && (
-                                    <button
-                                        type="button"
-                                        onClick={() => void connect()}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-bold text-white"
-                                    >
-                                        {voice.status === 'connecting' ? (
-                                            <Loader2 className="size-4 animate-spin" />
-                                        ) : (
-                                            <Radio className="size-4" />
-                                        )}
-                                        {tr('Дивитись')}
-                                    </button>
-                                )}
                                 {inStream && (
                                     <button
                                         type="button"

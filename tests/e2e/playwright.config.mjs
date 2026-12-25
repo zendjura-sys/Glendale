@@ -16,12 +16,16 @@ export default defineConfig({
         trace: 'off',
         screenshot: 'only-on-failure',
         // Своя збірка Chromium (хмарне середовище): PW_CHROMIUM=/opt/pw-browsers/chromium/…
-        launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
+        launchOptions: {
+            ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
+            // Дзвінок і стрім: вигадані камера й мікрофон замість справжніх.
+            args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+        },
     },
     projects: [
         // Спершу один вхід (auth.setup.mjs), далі обидва розміри екрана з тією ж сесією.
         { name: 'setup', testMatch: 'auth.setup.mjs' },
         { name: 'desktop', dependencies: ['setup'], use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 }, storageState: '.auth/e2e.json' } },
-        { name: 'phone', dependencies: ['setup'], use: { ...devices['Pixel 7'], storageState: '.auth/e2e.json' } },
+        { name: 'phone', testIgnore: 'flows.spec.mjs', dependencies: ['setup'], use: { ...devices['Pixel 7'], storageState: '.auth/e2e.json' } },
     ],
 });

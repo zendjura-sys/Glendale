@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Cookie } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -13,6 +13,10 @@ import type { Consent } from '@/lib/consent';
 import { tr } from '@/lib/i18n';
 import { motionOr, RISE } from '@/lib/motion';
 
+/** Сторінки, де людина саме вводить: банер закрив би форму входу чи поле повідомлення. Запитаємо на наступній. */
+const TYPING =
+    /^\/(login|register|messages|forgot-password|reset-password|two-factor-challenge|recovery|gcid)(\/|$)/;
+
 /**
  * Банер згоди на cookie: обов’язкові потрібні для входу й безпеки, аналітичні (Google Analytics) —
  * лише з дозволу. На телефоні стоїть над нижнім островом, на ПК — у кутку.
@@ -21,6 +25,13 @@ import { motionOr, RISE } from '@/lib/motion';
 export function CookieConsent({ analytics }: { analytics: string | null }) {
     const reduce = useReducedMotion();
     const [choice, setChoice] = useState<Consent | null | undefined>(undefined);
+
+    const [path, setPath] = useState(() => window.location.pathname);
+
+    useEffect(
+        () => router.on('navigate', () => setPath(window.location.pathname)),
+        [],
+    );
 
     useEffect(() => {
         setChoice(readConsent());
@@ -33,7 +44,8 @@ export function CookieConsent({ analytics }: { analytics: string | null }) {
         if (choice === 'necessary') stopAnalytics();
     }, [choice, analytics]);
 
-    const open = choice === null;
+    // Без аналітики сайт має лише обов’язкові cookie — згода на них не потрібна.
+    const open = choice === null && analytics !== null && !TYPING.test(path);
 
     return (
         <AnimatePresence>
