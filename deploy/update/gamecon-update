@@ -10,6 +10,10 @@ set -euo pipefail
 CONF="${GAMECON_UPDATE_CONF:-/etc/gamecon/update.conf}"
 STATE="${GAMECON_UPDATE_STATE:-/var/lib/gamecon-deploy}"
 LIB="${GAMECON_UPDATE_LIB:-/usr/local/lib/gamecon}"
+# Журнал читають без root: переглядач під root дав би повний доступ до сервера.
+if [ "${1:-}" = log ]; then exec less -fR +G "$STATE/log"; fi
+# Звичайний користувач: sudo без пароля дозволено лише для цих двох дій (/etc/sudoers.d/gamecon-update).
+if [ "$(id -u)" != 0 ]; then exec sudo /usr/local/sbin/gamecon-update "$@"; fi
 [ -r "$CONF" ] || { echo "✗ Немає $CONF — спершу deploy/update/install.sh" >&2; exit 1; }
 # shellcheck disable=SC1090
 . "$CONF"
@@ -17,7 +21,6 @@ APP="${APP:-/var/www/gamecon}"; SRC="${SRC:-/root/gamecon-src}"
 : "${REPO:?}" "${BRANCH:?}"
 
 ACTION="${1:-update}"; BY=console
-if [ "$ACTION" = log ]; then exec less -R +G "$STATE/log"; fi
 if [ "$ACTION" = --from-site ]; then
     REQUEST="$APP/storage/app/deploy/request"
     [ -e "$REQUEST" ] || [ -L "$REQUEST" ] || exit 0
@@ -35,6 +38,17 @@ case "$ACTION" in update | rollback) ;; *) echo "✗ Невідома дія" >&
 exec 9> "$STATE/lock"
 flock -n 9 || { echo "✗ Оновлення вже йде: gamecon-update log" >&2; exit 1; }
 
+# З консолі: робота йде окремо від термінала, тож обрив зв'язку чи Ctrl+C її не зупинить.
+if [ "$BY" = console ] && [ -z "${GAMECON_DETACHED:-}" ]; then
+    : > "$STATE/log"; chmod 644 "$STATE/log"
+    exec 9>&-
+    GAMECON_DETACHED=1 setsid nohup "$0" "$ACTION" > /dev/null 2>&1 < /dev/null &
+    PID=$!
+    tail --pid="$PID" -n +1 -f "$STATE/log" 2>/dev/null || true
+    CODE=0; wait "$PID" || CODE=$?
+    exit "$CODE"
+fi
+
 revision() { head -c 160 "$APP/REVISION" 2>/dev/null | tr -d '\n\r"\\' || true; }
 STARTED=$(date -u +%FT%TZ); FROM="$(revision)"
 write_state() { # стан, код виходу
@@ -47,7 +61,7 @@ write_state() { # стан, код виходу
         chmod 644 "$STATE/history.new"; mv "$STATE/history.new" "$STATE/history.jsonl"
     fi
 }
-: > "$STATE/log"; chmod 644 "$STATE/log"
+[ -n "${GAMECON_DETACHED:-}" ] || { : > "$STATE/log"; chmod 644 "$STATE/log"; }
 write_state running
 
 run() {
