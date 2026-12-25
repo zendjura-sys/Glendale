@@ -10,9 +10,9 @@ use App\Services\FriendshipService;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Party\GameNightParty;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -70,8 +70,8 @@ class GameNightController extends Controller
                 'note' => $filter->clean(trim((string) ($data['note'] ?? '')) ?: null),
             ]);
             $night->members()->attach($friends, ['status' => 'invited']);
-            foreach (array_unique(array_map(fn ($t) => Carbon::parse($t)->toIso8601String(), $data['times'])) as $time) {
-                $night->options()->create(['kind' => 'time', 'starts_at' => Carbon::parse($time)]);
+            foreach (array_unique(array_map(fn ($t) => UserTime::parse($t)->toIso8601String(), $data['times'])) as $time) {
+                $night->options()->create(['kind' => 'time', 'starts_at' => UserTime::parse($time)]);
             }
             foreach (array_unique(array_map('intval', $data['games'] ?? [])) as $gameId) {
                 $night->options()->create(['kind' => 'game', 'game_id' => $gameId]);

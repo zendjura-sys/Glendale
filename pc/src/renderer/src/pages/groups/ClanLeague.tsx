@@ -364,7 +364,7 @@ export function ClanLeagueTab({ league, clanId, slug, reload }: { league: ClanLe
                                 tone="primary"
                                 disabled={busy || !form.opponent_id}
                                 onClick={() =>
-                                    void run('POST', `/clans/${slug}/league/challenge`, { opponent_id: Number(form.opponent_id), scheduled_at: form.scheduled_at || null, note: form.note || null }, 'Виклик надіслано — чекаємо відповіді суперника.', async () => {
+                                    void run('POST', `/clans/${slug}/league/challenge`, { opponent_id: Number(form.opponent_id), scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null, note: form.note || null }, 'Виклик надіслано — чекаємо відповіді суперника.', async () => {
                                         setChallenge(false);
                                         setForm({ opponent_id: '', scheduled_at: '', note: '' });
                                         await refresh();

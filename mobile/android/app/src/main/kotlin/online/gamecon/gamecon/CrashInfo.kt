@@ -23,6 +23,8 @@ object CrashInfo {
             "device" to "${Build.MANUFACTURER} ${Build.MODEL}".take(80),
             "low_ram" to manager.isLowRamDevice,
             "now" to System.currentTimeMillis(),
+            // Назва часового поясу («Europe/Warsaw»): сам Dart знає лише зсув.
+            "zone" to java.util.TimeZone.getDefault().id,
             "exits" to exits,
         )
     }

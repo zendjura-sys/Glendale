@@ -6,7 +6,7 @@ import { useNav } from '@/lib/nav';
 
 type Ev = {
     key: string;
-    kind: 'family' | 'clan' | 'server' | 'game';
+    kind: 'family' | 'clan' | 'community' | 'server' | 'game' | 'party' | 'cinema';
     id: number;
     title: string;
     type_label: string;
@@ -15,10 +15,11 @@ type Ev = {
     ends_at: string | null;
     all_day: boolean;
     where: { name: string; url: string };
-    status: 'going' | 'declined' | null;
+    status: 'going' | 'declined' | 'waitlist' | null;
     going_count: number;
     can_decline: boolean;
-    rsvp_url: string;
+    /** Немає — участь керується на сторінці заходу. */
+    rsvp_url: string | null;
     image: string | null;
     host?: string | null;
     url: string | null;
@@ -41,6 +42,8 @@ const KIND_TONE: Record<string, string> = {
     community: 'bg-orange-400',
     server: 'bg-emerald-400',
     game: 'bg-gc-action',
+    party: 'bg-sky-400',
+    cinema: 'bg-rose-400',
 };
 const dayKey = (d: Date): string => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const leadLabel = (m: number): string => (m >= 1440 ? `${m / 1440} доба` : m >= 60 ? `${m / 60} год` : `${m} хв`);
@@ -88,7 +91,7 @@ export function EventsPage() {
     const week = list.filter((e) => new Date(e.starts_at).getTime() - Date.now() < 7 * 86400e3).length;
     return (
         <div className="flex h-full flex-col">
-            <PageHeader title="Події" subtitle="Сім’ї, клани, сервери й ігри в одному календарі" />
+            <PageHeader title="Події" subtitle="Сім’ї, клани, сервери, ігри, паті й кіновечори в одному календарі" />
             <Tabs
                 tabs={[
                     {
@@ -140,7 +143,7 @@ export function EventsPage() {
                                         <EventCard
                                             key={e.key}
                                             e={e}
-                                            onRsvp={(g) => void run('POST', e.rsvp_url, { going: g }, g ? 'Ви йдете ✅' : 'Позначено: не піду', reload)}
+                                            onRsvp={(g) => e.rsvp_url && void run('POST', e.rsvp_url, { going: g }, g ? 'Ви йдете ✅' : 'Позначено: не піду', reload)}
                                             onDelete={() => e.delete_url && void run('DELETE', e.delete_url, undefined, 'Подію видалено.', reload)}
                                         />
                                     ))}
@@ -235,13 +238,24 @@ function EventCard({ e, onRsvp, onDelete }: { e: Ev; onRsvp: (going: boolean) =>
                 </button>
                 {e.description && <p className="mt-1 line-clamp-2 text-xs text-white/65">{e.description}</p>}
                 <div className="mt-2 flex items-center gap-1.5">
-                    <button
-                        type="button"
-                        onClick={() => onRsvp(e.status !== 'going')}
-                        className={`flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ring-1 ${e.status === 'going' ? 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/40' : 'ring-white/15 hover:bg-white/5'}`}
-                    >
-                        <Check size={13} /> {e.status === 'going' ? 'Я йду' : 'Піду'}
-                    </button>
+                    {!e.rsvp_url ? (
+                        <button
+                            type="button"
+                            disabled={!hasPage(where)}
+                            onClick={() => nav.go(e.where.url)}
+                            className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ring-1 ring-white/15 enabled:hover:bg-white/5 disabled:opacity-60"
+                        >
+                            Відкрити <ChevronRight size={13} />
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => onRsvp(e.status !== 'going')}
+                            className={`flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ring-1 ${e.status === 'going' ? 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/40' : 'ring-white/15 hover:bg-white/5'}`}
+                        >
+                            <Check size={13} /> {e.status === 'going' ? 'Я йду' : 'Піду'}
+                        </button>
+                    )}
                     {e.can_decline && e.status !== 'declined' && (
                         <button type="button" onClick={() => onRsvp(false)} className="h-8 rounded-lg px-2.5 text-xs text-white/65 ring-1 ring-white/10 hover:bg-white/5">
                             Не піду

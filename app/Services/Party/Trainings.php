@@ -39,8 +39,8 @@ class Trainings
     public function checkin(PartyTraining $training, User $user): void
     {
         abort_unless($training->members()->whereKey($user->id)->exists(), 403);
-        abort_unless(now()->dayOfWeekIso - 1 === $training->weekday, 422, 'Відмітитися можна в день тренування.');
-        PartyTrainingCheckin::query()->firstOrCreate(['party_training_id' => $training->id, 'user_id' => $user->id, 'on' => today()->toDateString()]);
+        abort_unless($this->today()->dayOfWeekIso - 1 === $training->weekday, 422, 'Відмітитися можна в день тренування.');
+        PartyTrainingCheckin::query()->firstOrCreate(['party_training_id' => $training->id, 'user_id' => $user->id, 'on' => $this->today()->toDateString()]);
     }
 
     public function leave(PartyTraining $training, User $user): void
@@ -56,10 +56,24 @@ class Trainings
     /** Дата останнього тренування, що вже минуло (або сьогоднішнього). */
     public function lastDate(PartyTraining $training): CarbonImmutable
     {
-        $today = CarbonImmutable::today();
+        $today = $this->today();
         $diff = ($today->dayOfWeekIso - 1 - $training->weekday + 7) % 7;
 
         return $today->subDays($diff);
+    }
+
+    /** Дні тренувань — за Києвом: о першій ночі «сьогодні» вже наступний день. */
+    private function today(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(now('Europe/Kyiv')->toDateString());
+    }
+
+    /** Найближчий початок тренування (сьогоднішнє — доки не мине три години). */
+    public function nextStart(PartyTraining $training): CarbonImmutable
+    {
+        $at = CarbonImmutable::parse($this->lastDate($training)->toDateString().' '.$training->time, 'Europe/Kyiv');
+
+        return ($at->lt(now()->subHours(3)) ? $at->addWeek() : $at)->utc();
     }
 
     /** Підрахунок серії за минулі тижні: зростає, лише коли були всі. */
@@ -67,7 +81,7 @@ class Trainings
     {
         $last = $this->lastDate($training);
         // Сьогоднішнє ще триває — рахуємо до попереднього.
-        $until = $last->isToday() ? $last->subWeek() : $last;
+        $until = $last->equalTo($this->today()) ? $last->subWeek() : $last;
         $from = $training->last_counted_on ? CarbonImmutable::parse($training->last_counted_on)->addWeek() : $until;
         if ($from->gt($until)) {
             return;
@@ -95,7 +109,7 @@ class Trainings
         $this->settle($training);
         $last = $this->lastDate($training);
         $came = PartyTrainingCheckin::query()->where('party_training_id', $training->id)->whereDate('on', $last)->pluck('user_id')->all();
-        $today = $last->isToday();
+        $today = $last->equalTo($this->today());
         $next = $today ? $last : $last->addWeek();
 
         return [

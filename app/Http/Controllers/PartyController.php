@@ -12,6 +12,7 @@ use App\Services\Party\PartyTimeVote;
 use App\Services\Party\Teammates;
 use App\Support\Plugins\Plugins;
 use App\Support\TeenMode;
+use App\Support\UserTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -132,7 +133,7 @@ class PartyController extends Controller
         $options = [];
         if (app(Plugins::class)->on('party_time_vote')) {
             foreach ((array) ($data['time_options'] ?? []) as $time) {
-                $options[] = Carbon::parse((string) $time);
+                $options[] = UserTime::parse((string) $time);
             }
             usort($options, fn (Carbon $a, Carbon $b) => $a <=> $b);
         }
@@ -146,7 +147,7 @@ class PartyController extends Controller
             'platform' => $data['platform'] ?? null,
             'roles' => $roles,
             'slots' => (int) $data['slots'],
-            'starts_at' => $options === [] && ($data['starts_at'] ?? null) ? Carbon::parse($data['starts_at']) : null,
+            'starts_at' => $options === [] && ($data['starts_at'] ?? null) ? UserTime::parse($data['starts_at']) : null,
             'game_id' => $game?->id,
             'gta_server_id' => $server?->id,
             'mic_required' => (bool) ($data['mic'] ?? false),

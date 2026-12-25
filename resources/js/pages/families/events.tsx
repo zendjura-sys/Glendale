@@ -1,3 +1,4 @@
+import { ZoneNote } from '@/components/events/zone-note';
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
@@ -29,7 +30,7 @@ import { Field, inputClass } from '@/components/servers/server-form';
 import { uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { FamilyShellProps, RosterEntry } from '@/types';
-import { eventDay, eventTime } from '@/lib/event-time';
+import { eventDay, eventTime, localInput, zoned } from '@/lib/event-time';
 import { tr } from '@/lib/i18n';
 
 type FamilyEvent = {
@@ -67,19 +68,9 @@ type Props = FamilyShellProps & {
     default_points: number;
 };
 
-const kyivInput = () => {
-    const d = new Date(Date.now() + 3600000);
-    const parts = new Intl.DateTimeFormat('sv-SE', {
-        timeZone: 'Europe/Kyiv',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(d);
-
-    return parts.replace(' ', 'T').slice(0, 14) + '00';
-};
+/** За годину, рівно — за годинником людини. */
+const soon = () =>
+    localInput(new Date(Date.now() + 3600000)).slice(0, 14) + '00';
 
 export default function FamilyEvents(props: Props) {
     const { family, can, events, types, roster, default_points } = props;
@@ -90,7 +81,7 @@ export default function FamilyEvents(props: Props) {
         title: '',
         type: 'meeting',
         description: '',
-        starts_at: kyivInput(),
+        starts_at: soon(),
         points: default_points,
         reward: '',
         weekly: false,
@@ -393,15 +384,19 @@ export default function FamilyEvents(props: Props) {
                         <button
                             type="button"
                             disabled={form.processing}
-                            onClick={() =>
+                            onClick={() => {
+                                form.transform((data) => ({
+                                    ...data,
+                                    starts_at: zoned(data.starts_at),
+                                }));
                                 form.post(`${base}/events`, {
                                     preserveScroll: true,
                                     onSuccess: () => {
                                         form.reset();
                                         setCreating(false);
                                     },
-                                })
-                            }
+                                });
+                            }}
                             className={btnPrimary}
                         >
                             {tr('Створити')}
@@ -449,10 +444,7 @@ export default function FamilyEvents(props: Props) {
                         />
                         {tr('Щотижня')}
                     </label>
-                    <Field
-                        label={tr('Початок (за Києвом)')}
-                        error={form.errors.starts_at}
-                    >
+                    <Field label={tr('Початок')} error={form.errors.starts_at}>
                         <input
                             type="datetime-local"
                             value={form.data.starts_at}
@@ -461,6 +453,7 @@ export default function FamilyEvents(props: Props) {
                             }
                             className={cn(inputClass, '[color-scheme:dark]')}
                         />
+                        <ZoneNote at={form.data.starts_at} />
                     </Field>
                     <Field
                         label={tr('Бали за присутність')}

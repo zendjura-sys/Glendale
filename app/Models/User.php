@@ -14,6 +14,7 @@ use App\Support\Plugins\Plugins;
 use App\Support\PlusStyle;
 use App\Support\Seasons;
 use App\Support\TeenMode;
+use App\Support\UserTime;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -84,6 +85,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $is_private
  * @property string $message_privacy
  * @property Carbon|null $last_seen_at
+ * @property string|null $timezone Часовий пояс пристрою; порожньо — Київ
  * @property Carbon|null $activity_mailed_at
  * @property Carbon|null $banned_at
  * @property string|null $ban_reason
@@ -125,7 +127,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'username', 'first_name', 'last_name', 'email', 'password',
     'status', 'about', 'city', 'country', 'birthday', 'gender', 'website', 'is_private', 'message_privacy', 'email_social',
 ])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'email', 'ban_reason', 'google_email', 'telegram_id', 'invite_code', 'invited_by', 'balance'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'email', 'ban_reason', 'google_email', 'telegram_id', 'invite_code', 'invited_by', 'balance', 'timezone'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -731,8 +733,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         }
         $from = (string) $this->pref('quiet_from', '23:00');
         $to = (string) $this->pref('quiet_to', '08:00');
-        // Години людина вказує за київським часом, сервер живе за UTC.
-        $now = now('Europe/Kyiv')->format('H:i');
+        // Години — за годинником людини, сервер живе за UTC.
+        $now = now(UserTime::zone($this))->format('H:i');
         if ($from === $to) {
             return true;
         }

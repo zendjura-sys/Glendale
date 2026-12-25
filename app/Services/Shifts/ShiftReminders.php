@@ -11,6 +11,7 @@ use App\Models\FamilyShift;
 use App\Models\FamilyShiftPartner;
 use App\Notifications\EventReminder;
 use App\Services\Families\ShiftGoals;
+use App\Support\UserTime;
 
 /**
  * Нагадування перед зміною (сім’ї й клани), якщо в налаштуваннях групи воно увімкнене: сім’ї — за годину
@@ -39,7 +40,7 @@ class ShiftReminders
                     $team = collect([$s->member])->merge($s->partners->where('status', FamilyShiftPartner::APPROVED)->pluck('member'))->filter();
                     foreach ($team as $member) {
                         $member->user?->notify(new EventReminder(
-                            'Зміна «'.$s->title.'» '.$prefix.' '.$s->starts_at->timezone('Europe/Kyiv')->format('H:i').' — '.$family->name,
+                            'Зміна «'.$s->title.'» '.$prefix.' '.UserTime::format($s->starts_at, $member->user, 'H:i').' — '.$family->name,
                             '/f/'.$family->slug.'/shifts',
                             $family->id,
                         ));
@@ -58,7 +59,7 @@ class ShiftReminders
                     return;
                 }
                 $s->member->user->notify(new EventReminder(
-                    'Зміна «'.$s->title.'» закінчується о '.$s->ends_at->timezone('Europe/Kyiv')->format('H:i').' — не забудьте відмітити «Закінчив»',
+                    'Зміна «'.$s->title.'» закінчується о '.UserTime::format($s->ends_at, $s->member->user, 'H:i').' — не забудьте відмітити «Закінчив»',
                     '/f/'.$family->slug.'/shifts',
                     $family->id,
                 ));
@@ -74,7 +75,7 @@ class ShiftReminders
                     return;
                 }
                 $s->user->notify(new EventReminder(
-                    'Зміна «'.$s->title.'» о '.$s->starts_at->timezone('Europe/Kyiv')->format('H:i').' — '.$clan->name,
+                    'Зміна «'.$s->title.'» о '.UserTime::format($s->starts_at, $s->user, 'H:i').' — '.$clan->name,
                     '/clans/'.$clan->slug.'?tab=shifts',
                 ));
                 $sent++;

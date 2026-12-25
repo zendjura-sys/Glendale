@@ -11,11 +11,11 @@ use App\Services\Clans\ClanLeague;
 use App\Services\Clans\ClanLeagueLineups;
 use App\Services\Clans\ClanLeaguePredictions;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -88,7 +88,7 @@ class ClanLeagueController extends Controller implements HasMiddleware
             $clan,
             Clan::query()->findOrFail((int) $data['opponent_id']),
             $this->user($request),
-            isset($data['scheduled_at']) ? Carbon::parse($data['scheduled_at']) : null,
+            isset($data['scheduled_at']) ? UserTime::parse($data['scheduled_at']) : null,
             isset($data['note']) ? trim($data['note']) : null,
         );
 
@@ -160,8 +160,8 @@ class ClanLeagueController extends Controller implements HasMiddleware
         $this->league->createSeason($user, [
             'title' => trim($data['title']),
             'game_id' => isset($data['game_id']) ? (int) $data['game_id'] : null,
-            'starts_at' => Carbon::parse($data['starts_at']),
-            'ends_at' => Carbon::parse($data['ends_at']),
+            'starts_at' => UserTime::parse($data['starts_at']),
+            'ends_at' => UserTime::parse($data['ends_at']),
         ]);
 
         return $this->done('Сезон створено — клани можуть подавати заявки.');

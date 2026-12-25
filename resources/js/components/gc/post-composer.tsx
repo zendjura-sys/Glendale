@@ -1,3 +1,4 @@
+import { zoned } from '@/lib/event-time';
 import { toast } from 'sonner';
 import { router, useForm, usePage } from '@inertiajs/react';
 import {
@@ -326,7 +327,9 @@ export function PostComposer({
                 ...data,
                 ...(media as { images: File[] }),
                 draft: asDraft ? 1 : 0,
-                ...(!asDraft && publishAt ? { publish_at: publishAt } : {}),
+                ...(!asDraft && publishAt
+                    ? { publish_at: zoned(publishAt) }
+                    : {}),
                 poll:
                     data.poll &&
                     data.poll.question.trim() &&

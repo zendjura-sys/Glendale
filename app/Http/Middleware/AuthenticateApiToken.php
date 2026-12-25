@@ -6,6 +6,7 @@ use App\Models\ApiToken;
 use App\Services\Analytics\ActivityMetrics;
 use App\Services\Engagement\Streaks;
 use App\Services\Push\PushNotifier;
+use App\Support\UserTime;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,8 @@ class AuthenticateApiToken
         if ($request->header('X-GameCon-Device') === 'pc') {
             Cache::put(PushNotifier::pcKey($user->id), true, now()->addSeconds(90));
         }
+
+        UserTime::remember($user, $request->header(UserTime::HEADER));
 
         // Активність у застосунку — платформа «app» (для DAU і утримання).
         app(ActivityMetrics::class)->touch($user, 'app');

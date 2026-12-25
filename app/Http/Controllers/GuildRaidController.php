@@ -6,6 +6,7 @@ use App\Models\Clan;
 use App\Models\GuildRaid;
 use App\Models\User;
 use App\Services\Clans\GuildRaids;
+use App\Support\UserTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,6 +34,7 @@ class GuildRaidController extends Controller
             'dkp' => ['required', 'integer', 'min:0', 'max:1000'],
         ]);
         abort_if($data['tanks'] + $data['healers'] + $data['dps'] === 0, 422, 'Додайте хоча б один слот.');
+        $data['starts_at'] = UserTime::parse($data['starts_at'])->toIso8601ZuluString();
         $raid = $this->raids->create($clan, $this->user($request), $data);
 
         return response()->json(['id' => $raid->id], 201);

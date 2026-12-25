@@ -657,7 +657,7 @@ export default function Shifts(props: Props) {
                     </Field>
                     <div className="grid grid-cols-2 gap-3">
                         <Field
-                            label={tr('Початок')}
+                            label={tr('Початок (за Києвом)')}
                             error={form.errors.starts_at}
                         >
                             <input

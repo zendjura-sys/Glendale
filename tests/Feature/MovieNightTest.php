@@ -38,7 +38,7 @@ class MovieNightTest extends TestCase
         $b = Movie::query()->create(['slug' => 'alien', 'type' => 'movie', 'title' => 'Чужий', 'is_published' => true]);
 
         $night = $this->actingAs($host)->postJson('/cinema/nights', [
-            'title' => 'П’ятниця', 'starts_at' => '2026-12-12 20:00:00', 'movies' => [$a->id, $b->id], 'guests' => [$friend->id, $stranger->id],
+            'title' => 'П’ятниця', 'starts_at' => '2026-12-12T20:00:00Z', 'movies' => [$a->id, $b->id], 'guests' => [$friend->id, $stranger->id],
         ])->assertCreated()->assertJsonCount(2, 'night.guests')->json('night');
         Notification::assertSentTo($friend, MovieNightNotice::class);
         Notification::assertNotSentTo($stranger, MovieNightNotice::class);

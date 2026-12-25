@@ -1,3 +1,4 @@
+import { ZoneNote } from '@/components/events/zone-note';
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 
@@ -9,7 +10,7 @@ import { CalendarDays, Check, Download, Trash2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
-import { eventTime } from '@/lib/event-time';
+import { eventTime, zoned } from '@/lib/event-time';
 
 import { tr } from '@/lib/i18n';
 
@@ -49,6 +50,10 @@ export function EventsTab({
                     <form
                         onSubmit={(e) => {
                             e.preventDefault();
+                            form.transform((data) => ({
+                                ...data,
+                                starts_at: zoned(data.starts_at),
+                            }));
                             form.post(`${base}/events`, {
                                 preserveScroll: true,
                                 onSuccess: () => form.reset(),
@@ -84,6 +89,7 @@ export function EventsTab({
                             placeholder={tr('Деталі (необов’язково)')}
                             className={cn(area, 'sm:col-span-2')}
                         />
+                        <ZoneNote at={form.data.starts_at} />
                         {form.errors.starts_at && (
                             <p className="text-xs text-red-400 sm:col-span-2">
                                 {form.errors.starts_at}

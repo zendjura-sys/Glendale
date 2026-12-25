@@ -9,6 +9,7 @@ use App\Services\Broadcasts\Recordings;
 use App\Services\Feed\Topics;
 use App\Services\Shows\LiveShows;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,6 +68,9 @@ class LiveShowController extends Controller
             'scheduled_at' => ['nullable', 'date', 'before:+30 days'],
             'record' => ['nullable', 'boolean'],
         ], ['topics.max' => 'Можна додати щонайбільше '.LiveShow::MAX_TOPICS.' тем.']);
+        if (! empty($data['scheduled_at'])) {
+            $data['scheduled_at'] = UserTime::parse($data['scheduled_at'])->toIso8601ZuluString();
+        }
         $user = $request->user();
         $active = LiveShow::query()->where('host_id', $user->id)->where('status', LiveShow::LIVE)->exists();
         abort_if($active && empty($data['scheduled_at']), 422, 'У вас уже є шоу в ефірі — завершіть його спершу.');

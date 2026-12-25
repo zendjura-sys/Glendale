@@ -17,6 +17,7 @@ use App\Services\Moderation\ContentFilter;
 use App\Services\Stories;
 use App\Support\Plugins\Plugins;
 use App\Support\TeenMode;
+use App\Support\UserTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -108,8 +109,8 @@ class CommunityHubController extends Controller
             'address' => ($data['kind'] ?? null) === CommunityEvent::MEETUP ? trim((string) ($data['address'] ?? '')) : null,
             'capacity' => ($data['kind'] ?? null) === CommunityEvent::MEETUP ? ($data['capacity'] ?? null) : null,
             'ticket_price' => $paid ? (int) $data['ticket_price'] : 0,
-            'starts_at' => Carbon::parse($data['starts_at']),
-            'ends_at' => isset($data['ends_at']) ? Carbon::parse($data['ends_at']) : null,
+            'starts_at' => UserTime::parse($data['starts_at']),
+            'ends_at' => isset($data['ends_at']) ? UserTime::parse($data['ends_at']) : null,
         ]);
         CommunityLog::record($community, $request->user(), 'event.create', null, $event->title);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Подію додано в календар.']);

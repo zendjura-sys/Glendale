@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Services\Cinema\MovieNights;
 use App\Services\FriendshipService;
 use App\Support\Plugins\Plugins;
-use Carbon\CarbonImmutable;
+use App\Support\UserTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -47,7 +47,7 @@ class MovieNightController extends Controller
         $night = $this->nights->create(
             $request->user(),
             trim($data['title']),
-            CarbonImmutable::parse($data['starts_at']),
+            UserTime::parse($data['starts_at'])->toImmutable(),
             array_values(array_map('intval', $data['movies'])),
             array_values(array_map('intval', $data['guests'])),
         );

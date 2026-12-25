@@ -185,6 +185,7 @@ Future<void> main() async {
   if (isAndroid) {
     unawaited(const MethodChannel('gamecon/app').invokeMapMethod<String, dynamic>('crashInfo', {'since': prefs.getInt(ErrorReporter.exitsKey) ?? 0}).then((info) {
       if (info == null) return;
+      if (info['zone'] is String) Api.zone = info['zone'] as String;
       ErrorReporter.instance?.recordExits(info);
       // Слабкий телефон: менше розпакованих картинок у пам’яті.
       if (info['low_ram'] == true) PaintingBinding.instance.imageCache.maximumSizeBytes = 40 << 20;

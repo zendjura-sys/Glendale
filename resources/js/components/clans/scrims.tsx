@@ -1,9 +1,10 @@
+import { ZoneNote } from '@/components/events/zone-note';
 import { router } from '@inertiajs/react';
 import { CalendarClock, Plus, Swords } from 'lucide-react';
 import { useState } from 'react';
 import { ClanLogo } from '@/components/clans/clan-logo';
 import { EmptyState } from '@/components/gc/widget';
-import { eventTime } from '@/lib/event-time';
+import { eventTime, zoned } from '@/lib/event-time';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -226,11 +227,11 @@ function ScrimRow({ scrim, base }: { scrim: Scrim; base: string }) {
                     className="flex flex-wrap items-end gap-2"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        act('reschedule', { starts_at: time });
+                        act('reschedule', { starts_at: zoned(time) });
                     }}
                 >
                     <label className="block min-w-52 flex-1 text-xs text-white/50">
-                        {tr('Новий час (Київ)')}
+                        {tr('Новий час')}
                         <input
                             type="datetime-local"
                             required
@@ -238,6 +239,7 @@ function ScrimRow({ scrim, base }: { scrim: Scrim; base: string }) {
                             onChange={(e) => setTime(e.target.value)}
                             className={cn(input, 'mt-1')}
                         />
+                        <ZoneNote at={time} />
                     </label>
                     <button type="submit" className={main}>
                         {tr('Запропонувати')}
@@ -323,16 +325,24 @@ export function ScrimsTab({
                     className="gc-solid space-y-3 rounded-2xl p-3.5"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        router.post(`${base}/matches`, data, {
-                            preserveScroll: true,
-                            onStart: () => setBusy(true),
-                            onFinish: () => setBusy(false),
-                            onError: (err) => setErrors(err),
-                            onSuccess: () => {
-                                setErrors({});
-                                setData({ tag: '', starts_at: '', note: '' });
+                        router.post(
+                            `${base}/matches`,
+                            { ...data, starts_at: zoned(data.starts_at) },
+                            {
+                                preserveScroll: true,
+                                onStart: () => setBusy(true),
+                                onFinish: () => setBusy(false),
+                                onError: (err) => setErrors(err),
+                                onSuccess: () => {
+                                    setErrors({});
+                                    setData({
+                                        tag: '',
+                                        starts_at: '',
+                                        note: '',
+                                    });
+                                },
                             },
-                        });
+                        );
                     }}
                 >
                     <div>
@@ -359,7 +369,7 @@ export function ScrimsTab({
                             />
                         </label>
                         <label className="block text-xs text-white/50">
-                            {tr('Час (Київ)')}
+                            {tr('Час')}
                             <input
                                 type="datetime-local"
                                 required

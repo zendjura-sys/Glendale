@@ -12,6 +12,7 @@ use App\Services\Servers\TournamentPredictions;
 use App\Services\Servers\Tournaments;
 use App\Services\Servers\TournamentSpectator;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -116,6 +117,8 @@ class TournamentController extends Controller implements HasMiddleware
             'ends_at.after' => 'Завершення має бути пізніше за старт.',
             'starts_at.after' => 'Старт не може бути в минулому.',
         ]);
+        $data['starts_at'] = UserTime::parse($data['starts_at']);
+        $data['ends_at'] = isset($data['ends_at']) ? UserTime::parse($data['ends_at']) : null;
         $tournament = $this->tournaments->create($server, $request->user(), $data);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Турнір створено.']);
 

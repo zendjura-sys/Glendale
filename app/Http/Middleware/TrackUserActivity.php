@@ -6,6 +6,7 @@ use App\Services\Analytics\ActivityMetrics;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Engagement\Streaks;
 use App\Services\Push\PushNotifier;
+use App\Support\UserTime;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,6 +40,7 @@ class TrackUserActivity
 
         if ($user) {
             $security->touch($request, $user);
+            UserTime::remember($user, $request->cookie(UserTime::COOKIE));
             app(ActivityMetrics::class)->touch($user, 'web', $request);
             // Людина за комп’ютером: push на телефон трохи зачекає — раптом прочитає тут.
             if (($request->header('X-Inertia') !== null || ! $request->isMethod('GET')) && preg_match('/Android|iPhone|iPad|Mobile/i', (string) $request->userAgent()) !== 1) {

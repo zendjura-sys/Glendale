@@ -1,3 +1,4 @@
+import { eventTime, localInput, zoned } from '@/lib/event-time';
 import { Head, router } from '@inertiajs/react';
 import { Plus, Save, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
@@ -52,7 +53,7 @@ const themeLabel = (t: string): string =>
 function blank(): Draft {
     const now = new Date();
     const end = new Date(now.getTime() + 14 * 86_400_000);
-    const fmt = (d: Date) => d.toISOString().slice(0, 16);
+    const fmt = localInput;
 
     return {
         slug: '',
@@ -84,6 +85,11 @@ export default function AdminSiteEvents({
     const save = (e: FormEvent) => {
         e.preventDefault();
         if (!draft) return;
+        const data = {
+            ...draft,
+            starts_at: zoned(draft.starts_at),
+            ends_at: zoned(draft.ends_at),
+        };
         const opts = {
             preserveScroll: true,
             onSuccess: () => {
@@ -93,9 +99,9 @@ export default function AdminSiteEvents({
             onError: (errs: Record<string, string>) => setErrors(errs),
         };
         if (draft.id) {
-            router.put(`/admin/site-events/${draft.id}`, draft, opts);
+            router.put(`/admin/site-events/${draft.id}`, data, opts);
         } else {
-            router.post('/admin/site-events', draft, opts);
+            router.post('/admin/site-events', data, opts);
         }
     };
 
@@ -447,8 +453,8 @@ export default function AdminSiteEvents({
                                     )}
                                 </div>
                                 <div className="text-xs text-white/50">
-                                    {row.starts_at.replace('T', ' ')} —{' '}
-                                    {row.ends_at.replace('T', ' ')} ·{' '}
+                                    {eventTime(row.starts_at)} —{' '}
+                                    {eventTime(row.ends_at)} ·{' '}
                                     {tr('забрали: {n}', { n: row.claimers })}
                                 </div>
                             </div>
@@ -472,6 +478,8 @@ export default function AdminSiteEvents({
                                     setDraft({
                                         ...row,
                                         description: row.description ?? '',
+                                        starts_at: localInput(row.starts_at),
+                                        ends_at: localInput(row.ends_at),
                                     })
                                 }
                             >

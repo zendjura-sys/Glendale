@@ -7,9 +7,9 @@ use App\Models\ClanMatch;
 use App\Models\ClanMember;
 use App\Models\User;
 use App\Notifications\ClanScrimNotice;
+use App\Support\UserTime;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -61,7 +61,7 @@ class ClanScrims
             'status' => ClanMatch::PENDING, 'proposed_by_clan_id' => $clan->id, 'created_by' => $user->id,
         ]);
         $this->clans->log($clan, $user, 'scrim', "Скрім запропоновано: {$other->display_name}, {$this->when($at)}");
-        $this->notifyManagers($other, $match, "{$clan->display_name} пропонує скрім: {$this->when($at)}", $user->id);
+        $this->notifyManagers($other, $match, fn (string $zone) => "{$clan->display_name} пропонує скрім: {$this->when($at, $zone)}", $user->id);
 
         return $match;
     }
@@ -75,7 +75,7 @@ class ClanScrims
         $this->move($match, ClanMatch::PENDING, ['status' => ClanMatch::ACCEPTED]);
         $other = $match->other($clan);
         $this->clans->log($clan, $user, 'scrim', "Скрім прийнято: {$other->display_name}");
-        $this->notifyManagers($other, $match, "{$clan->display_name} погодився на скрім: {$this->when($match->starts_at)}", $user->id);
+        $this->notifyManagers($other, $match, fn (string $zone) => "{$clan->display_name} погодився на скрім: {$this->when($match->starts_at, $zone)}", $user->id);
         foreach ([$clan, $other] as $side) {
             $this->clans->announce($side, "⚔️ Скрім: {$match->clan->tag} vs {$match->opponent->tag} — {$this->when($match->starts_at)}");
         }
@@ -101,7 +101,7 @@ class ClanScrims
         $this->move($match, $match->status, ['status' => ClanMatch::PENDING, 'starts_at' => $at, 'proposed_by_clan_id' => $clan->id, 'reminded_at' => null]);
         $other = $match->other($clan);
         $this->clans->log($clan, $user, 'scrim', "Скрім із {$other->display_name}: новий час {$this->when($at)}");
-        $this->notifyManagers($other, $match, "{$clan->display_name} пропонує інший час скріму: {$this->when($at)}", $user->id);
+        $this->notifyManagers($other, $match, fn (string $zone) => "{$clan->display_name} пропонує інший час скріму: {$this->when($at, $zone)}", $user->id);
     }
 
     public function cancel(Clan $clan, ClanMatch $match, User $user): void
@@ -212,7 +212,11 @@ class ClanScrims
                 }
                 foreach ([$m->clan, $m->opponent] as $side) {
                     $users = User::query()->whereIn('id', $side->activeMembers()->pluck('user_id'))->get();
-                    Notification::send($users, new ClanScrimNotice("Скрім скоро: {$m->clan->tag} vs {$m->opponent->tag} о {$m->starts_at->copy()->timezone(self::TZ)->format('H:i')}", $m->note ?? '', $this->url($side)));
+                    UserTime::notify($users, function (string $zone) use ($m, $side) {
+                        $time = $m->starts_at->setTimezone($zone)->format('H:i');
+
+                        return new ClanScrimNotice("Скрім скоро: {$m->clan->tag} vs {$m->opponent->tag} о {$time}", $m->note ?? '', $this->url($side));
+                    });
                 }
                 $done++;
             });
@@ -311,12 +315,12 @@ class ClanScrims
         }
     }
 
-    private function notifyManagers(Clan $clan, ClanMatch $match, string $text, int $actorId): void
+    private function notifyManagers(Clan $clan, ClanMatch $match, string|callable $text, int $actorId): void
     {
         $users = $clan->activeMembers()->with('user')->where('user_id', '!=', $actorId)->get()
             ->filter(fn (ClanMember $m) => $this->clans->can($m, $clan, 'events.manage'))
             ->map(fn (ClanMember $m) => $m->user)->filter();
-        Notification::send($users, new ClanScrimNotice($text, $match->note ?? '', $this->url($clan), $actorId));
+        UserTime::notify($users, fn (string $zone) => new ClanScrimNotice(is_string($text) ? $text : $text($zone), $match->note ?? '', $this->url($clan), $actorId));
     }
 
     private function score(ClanMatch $match): string
@@ -324,9 +328,9 @@ class ClanScrims
         return "{$match->clan->tag} {$match->score_home}:{$match->score_away} {$match->opponent->tag}";
     }
 
-    private function when(CarbonInterface $at): string
+    private function when(CarbonInterface $at, string $zone = self::TZ): string
     {
-        return $at->copy()->timezone(self::TZ)->format('d.m H:i');
+        return $at->copy()->setTimezone($zone)->format('d.m H:i');
     }
 
     private function url(Clan $clan): string

@@ -1,3 +1,5 @@
+import { ZoneNote } from '@/components/events/zone-note';
+import { zoned } from '@/lib/event-time';
 import { Link, useForm } from '@inertiajs/react';
 import { Gauge, Trophy, UsersRound } from 'lucide-react';
 import { ServerIcon } from '@/components/servers/server-icon';
@@ -178,6 +180,11 @@ export function CreateTournamentDialog({
                     className="grid gap-3"
                     onSubmit={(event) => {
                         event.preventDefault();
+                        form.transform((data) => ({
+                            ...data,
+                            starts_at: zoned(data.starts_at),
+                            ends_at: zoned(data.ends_at),
+                        }));
                         form.post(`/servers/${serverSlug}/tournaments`, {
                             onSuccess: () => onOpenChange(false),
                         });
@@ -333,7 +340,7 @@ export function CreateTournamentDialog({
                     )}
                     <div className="grid gap-3 sm:grid-cols-2">
                         <label className="text-xs text-white/55">
-                            {tr('Старт (Київ)')}
+                            {tr('Старт')}
                             <input
                                 type="datetime-local"
                                 required
@@ -343,10 +350,11 @@ export function CreateTournamentDialog({
                                 }
                                 className={cn(input, 'mt-1')}
                             />
+                            <ZoneNote at={form.data.starts_at} />
                         </label>
                         {challenge && (
                             <label className="text-xs text-white/55">
-                                {tr('Завершення (Київ)')}
+                                {tr('Завершення')}
                                 <input
                                     type="datetime-local"
                                     required

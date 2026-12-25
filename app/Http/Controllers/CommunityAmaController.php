@@ -10,6 +10,7 @@ use App\Models\CommunityMember;
 use App\Models\User;
 use App\Notifications\AccountNotice;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,7 +61,7 @@ class CommunityAmaController extends Controller
             'host_id' => $host->id,
             'created_by' => $user->id,
             'title' => trim($data['title']),
-            'starts_at' => $data['starts_at'] ?? null,
+            'starts_at' => isset($data['starts_at']) ? UserTime::parse($data['starts_at']) : null,
             'status' => CommunityAma::OPEN,
         ]);
         CommunityLog::record($community, $user, 'ama.create', $host->id === $user->id ? null : $host, $ama->title);

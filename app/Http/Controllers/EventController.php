@@ -25,17 +25,24 @@ use Inertia\Response;
  */
 class EventController extends Controller
 {
-    public const KINDS = ['family' => 'Сім’ї', 'clan' => 'Клани', 'community' => 'Спільноти', 'server' => 'Сервери', 'game' => 'Ігри'];
+    public const KINDS = ['family' => 'Сім’ї', 'clan' => 'Клани', 'community' => 'Спільноти', 'server' => 'Сервери', 'game' => 'Ігри', 'party' => 'Паті', 'cinema' => 'Кіно'];
 
     public function __construct(private readonly EventCalendar $calendar) {}
 
     public function index(Request $request): Response|JsonResponse
     {
         $data = $request->validate(['kind' => ['nullable', Rule::in(array_keys(self::KINDS))]]);
+        $events = $this->calendar->upcoming($this->user($request), $data['kind'] ?? null);
+        $kinds = self::KINDS;
+        // У застосунку для Android розділу «Кіно» немає — кіновечору там нікуди вести.
+        if ($request->attributes->has('api_token_id') && $request->header('X-GameCon-Device') !== 'pc') {
+            $events = array_values(array_filter($events, fn (array $e) => $e['kind'] !== 'cinema'));
+            unset($kinds['cinema']);
+        }
         $props = [
-            'events' => $this->calendar->upcoming($this->user($request), $data['kind'] ?? null),
+            'events' => $events,
             'kind' => $data['kind'] ?? null,
-            'kinds' => array_filter(self::KINDS, fn (string $key) => app(ModuleManager::class)->enabled(EventCalendar::SOURCES[$key]), ARRAY_FILTER_USE_KEY),
+            'kinds' => array_filter($kinds, fn (string $key) => app(ModuleManager::class)->enabled(EventCalendar::SOURCES[$key]), ARRAY_FILTER_USE_KEY),
             'releasesOn' => app(ModuleManager::class)->enabled('games'),
             'reminder_lead' => EventCalendar::leadOf($this->user($request)),
             'reminder_leads' => EventCalendar::REMIND_LEADS,

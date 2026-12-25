@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\LivecastNotice;
 use App\Services\FriendshipService;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -517,7 +518,7 @@ class LiveCastExtras
             $schedule->update(['announced_at' => now()]);
             $host = $schedule->host;
             $at = $schedule->starts_at->copy()->setTimezone('Europe/Kyiv')->format('H:i');
-            $text = '🔴 Ефір LiveCast о '.$at.': '.$schedule->title.($schedule->category ? ' · '.$schedule->category : '');
+            $text = '🔴 Ефір LiveCast о '.$at.' (Київ): '.$schedule->title.($schedule->category ? ' · '.$schedule->category : '');
             Post::query()->create([
                 'author_id' => $host->id,
                 'wall_type' => $host->getMorphClass(),
@@ -527,7 +528,7 @@ class LiveCastExtras
                 'comments_enabled' => true,
             ]);
             foreach (User::query()->whereIn('id', $this->friendships->friendIds($host))->get() as $friend) {
-                $friend->notify(new LivecastNotice('livecast_soon', 'проведе ефір о '.$at, '/livecast', $host->id, $schedule->title));
+                $friend->notify(new LivecastNotice('livecast_soon', 'проведе ефір о '.UserTime::format($schedule->starts_at, $friend, 'H:i'), '/livecast', $host->id, $schedule->title));
             }
         }
 

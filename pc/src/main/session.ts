@@ -70,6 +70,8 @@ export class Session {
                     ...(isUpload(body) ? {} : { 'Content-Type': 'application/json' }),
                     'X-Locale': 'uk',
                     'X-GameCon-Device': 'pc',
+                    // Нагадування й сповіщення називають час за годинником комп’ютера.
+                    'X-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone,
                     'User-Agent': 'GameCon-PC/1.2611',
                     ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
                 },

@@ -1,3 +1,4 @@
+import { zoned } from '@/lib/event-time';
 import { formatText } from '@/components/gc/inline-format';
 import { Link, router } from '@inertiajs/react';
 import {
@@ -582,7 +583,7 @@ function ChallengeForm({
                     `/clans/${slug}/league/challenge`,
                     {
                         opponent_id: Number(data.opponent_id),
-                        scheduled_at: data.scheduled_at || null,
+                        scheduled_at: zoned(data.scheduled_at) || null,
                         note: data.note || null,
                     },
                     {

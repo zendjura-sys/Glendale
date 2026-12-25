@@ -7,6 +7,7 @@ use App\Models\MovieNight;
 use App\Models\User;
 use App\Notifications\MovieNightNotice;
 use App\Services\FriendshipService;
+use App\Support\UserTime;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -48,7 +49,7 @@ class MovieNights
 
         $text = $host->name.' кличе на кіновечір «'.$title.'» — проголосуйте за фільм';
         foreach (User::query()->whereIn('id', $guests)->get() as $guest) {
-            $guest->notify(new MovieNightNotice($text, $this->url($night), $host->id, $startsAt->timezone('Europe/Kyiv')->format('d.m H:i')));
+            $guest->notify(new MovieNightNotice($text, $this->url($night), $host->id, UserTime::format($startsAt, $guest, 'd.m H:i')));
         }
 
         return $night;

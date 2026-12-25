@@ -1,9 +1,13 @@
+import { ZoneNote } from '@/components/events/zone-note';
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Link, router, useForm } from '@inertiajs/react';
 import {
     CalendarDays,
+    ArrowRight,
     Check,
+    Clapperboard,
+    Headset,
     Crown,
     Download,
     ExternalLink,
@@ -15,13 +19,20 @@ import {
     X,
     Ticket,
 } from 'lucide-react';
-import { kyivHint, localDay, localTime } from '@/lib/event-time';
+import { kyivHint, localDay, localTime, zoned } from '@/lib/event-time';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export type CalendarEvent = {
     key: string;
-    kind: 'family' | 'clan' | 'community' | 'server' | 'game';
+    kind:
+        | 'family'
+        | 'clan'
+        | 'community'
+        | 'server'
+        | 'game'
+        | 'party'
+        | 'cinema';
     id: number;
     title: string;
     type_label: string;
@@ -33,7 +44,8 @@ export type CalendarEvent = {
     capacity?: number | null;
     going_count: number;
     can_decline: boolean;
-    rsvp_url: string;
+    /** Немає — участь керується на сторінці заходу (паті, рейд, зміна…). */
+    rsvp_url: string | null;
     host?: string | null;
     is_official?: boolean;
     can_delete?: boolean;
@@ -57,6 +69,8 @@ const KIND_ICON = {
     community: UsersRound,
     server: Server,
     game: Gamepad2,
+    party: Headset,
+    cinema: Clapperboard,
 } as const;
 
 /** Підпис кнопки зовнішнього посилання: трансляція, Discord чи сайт. */
@@ -72,13 +86,14 @@ function EventCard({ event }: { event: CalendarEvent }) {
     const Icon = KIND_ICON[event.kind];
     const game = event.kind === 'game';
     const rsvp = (going: boolean) =>
+        event.rsvp_url &&
         router.post(event.rsvp_url, event.kind === 'clan' ? {} : { going }, {
             preserveScroll: true,
         });
 
     return (
         <article className="gc-solid flex flex-wrap items-start gap-3 rounded-2xl p-3.5 sm:flex-nowrap">
-            <div className="gc-solid-2 flex w-14 shrink-0 flex-col items-center rounded-xl py-2">
+            <div className="gc-solid-2 flex w-[4.5rem] shrink-0 flex-col items-center rounded-xl py-2">
                 {event.all_day ? (
                     <span className="text-center text-xs leading-tight font-semibold text-white">
                         {tr('Весь')}
@@ -92,7 +107,7 @@ function EventCard({ event }: { event: CalendarEvent }) {
                 )}
                 {!event.all_day && kyivHint(event.starts_at) && (
                     <span
-                        className="text-[11px] text-white/40"
+                        className="text-xs whitespace-nowrap text-white/55"
                         title={tr('За Києвом')}
                     >
                         {tr('Київ')} {kyivHint(event.starts_at)}
@@ -105,12 +120,14 @@ function EventCard({ event }: { event: CalendarEvent }) {
                     <span className="gc-solid-2 rounded-md px-1.5 py-0.5 text-white/70">
                         {event.type_label}
                     </span>
-                    <Link
-                        href={event.where.url}
-                        className="truncate hover:text-white"
-                    >
-                        {event.where.name}
-                    </Link>
+                    {event.where.name !== event.type_label && (
+                        <Link
+                            href={event.where.url}
+                            className="truncate hover:text-white"
+                        >
+                            {event.where.name}
+                        </Link>
+                    )}
                     {event.host && <span>· {event.host}</span>}
                 </p>
                 <h3 className="mt-1 font-semibold text-white">{event.title}</h3>
@@ -133,10 +150,13 @@ function EventCard({ event }: { event: CalendarEvent }) {
                     </p>
                 )}
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/45">
-                    <span className="inline-flex items-center gap-1">
-                        <UsersRound className="size-3.5" />{' '}
-                        {game ? tr('Цікаво') : tr('Іде')}: {event.going_count}
-                    </span>
+                    {(event.rsvp_url || event.going_count > 0) && (
+                        <span className="inline-flex items-center gap-1">
+                            <UsersRound className="size-3.5" />{' '}
+                            {game ? tr('Цікаво') : tr('Іде')}:{' '}
+                            {event.going_count}
+                        </span>
+                    )}
                     {event.url && (
                         <a
                             href={event.url}
@@ -159,7 +179,14 @@ function EventCard({ event }: { event: CalendarEvent }) {
                 />
             )}
             <div className="flex w-full items-center gap-1.5 sm:w-auto">
-                {event.ticket_url ? (
+                {!event.rsvp_url ? (
+                    <Link
+                        href={event.where.url}
+                        className="gc-solid-2 inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-white/75 transition hover:bg-white/10 sm:flex-none"
+                    >
+                        {tr('Відкрити')} <ArrowRight className="size-4" />
+                    </Link>
+                ) : event.ticket_url ? (
                     <Link
                         href={event.ticket_url}
                         className={cn(
@@ -304,6 +331,10 @@ export function ServerEventForm({
         <form
             onSubmit={(e) => {
                 e.preventDefault();
+                form.transform((data) => ({
+                    ...data,
+                    starts_at: zoned(data.starts_at),
+                }));
                 form.post(`/events/server/${serverSlug}`, {
                     preserveScroll: true,
                     onSuccess: () =>
@@ -353,7 +384,7 @@ export function ServerEventForm({
                 value={form.data.starts_at}
                 onChange={(e) => form.setData('starts_at', e.target.value)}
                 className={input}
-                aria-label={tr('Початок (Київ)')}
+                aria-label={tr('Початок')}
             />
             <textarea
                 value={form.data.description}
@@ -371,6 +402,7 @@ export function ServerEventForm({
                 />
                 {tr('Щотижня')}
             </label>
+            <ZoneNote at={form.data.starts_at} />
             {(form.errors.starts_at || form.errors.title) && (
                 <p className="text-xs text-red-400 sm:col-span-2">
                     {form.errors.starts_at ?? form.errors.title}
@@ -409,6 +441,10 @@ export function GameEventForm({
         <form
             onSubmit={(e) => {
                 e.preventDefault();
+                form.transform((data) => ({
+                    ...data,
+                    starts_at: zoned(data.starts_at),
+                }));
                 form.post(`/events/game/${gameSlug}`, {
                     preserveScroll: true,
                     onSuccess: () =>
@@ -443,7 +479,7 @@ export function GameEventForm({
                 value={form.data.starts_at}
                 onChange={(e) => form.setData('starts_at', e.target.value)}
                 className={input}
-                aria-label={tr('Початок (Київ)')}
+                aria-label={tr('Початок')}
             />
             <input
                 value={form.data.url}
@@ -459,6 +495,7 @@ export function GameEventForm({
                 placeholder={tr('Деталі (необов’язково)')}
                 className="input-glass w-full rounded-xl px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none sm:col-span-2"
             />
+            <ZoneNote at={form.data.starts_at} />
             {(form.errors.starts_at ||
                 form.errors.title ||
                 form.errors.url) && (

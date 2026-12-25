@@ -28,6 +28,7 @@ use App\Services\Leadership\Leadership;
 use App\Services\Partners\Packs;
 use App\Services\Search\SmartSearch;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -477,7 +478,7 @@ class ClanController extends Controller
         $start = Carbon::parse($data['starts_at'], 'Europe/Kyiv')->utc();
         $minutes = (int) round((float) $data['hours'] * 60);
         for ($w = 0; $w < (int) ($data['repeat_weeks'] ?? 1); $w++) {
-            $from = $start->copy()->addWeeks($w);
+            $from = UserTime::addWeeks($start, $w);
             ClanShift::query()->create([
                 'clan_id' => $clan->id, 'title' => trim($data['title']), 'starts_at' => $from,
                 'ends_at' => $from->copy()->addMinutes($minutes), 'user_id' => $userId, 'created_by' => $actor->user_id,

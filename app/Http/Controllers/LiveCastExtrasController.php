@@ -10,10 +10,10 @@ use App\Services\Broadcasts\LiveCastExtras;
 use App\Services\Broadcasts\LiveCastService;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
@@ -223,7 +223,7 @@ class LiveCastExtrasController extends Controller
             'category' => ['nullable', 'string', 'max:60'],
             'starts_at' => ['required', 'date'],
         ]);
-        $this->extras->schedule($request->user(), $data['title'], $data['category'] ?? null, Carbon::parse($data['starts_at']));
+        $this->extras->schedule($request->user(), $data['title'], $data['category'] ?? null, UserTime::parse($data['starts_at']));
 
         return $this->schedule($request);
     }

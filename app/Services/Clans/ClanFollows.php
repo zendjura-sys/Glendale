@@ -7,9 +7,9 @@ use App\Models\ClanLeagueMatch;
 use App\Models\User;
 use App\Notifications\ClanLeagueNotice;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -105,8 +105,11 @@ class ClanFollows
             ->whereBetween('scheduled_at', [now(), now()->addMinutes(self::REMIND_MINUTES)])->limit(100)->get();
         foreach ($matches as $match) {
             $match->forceFill(['reminded_at' => now()])->save();
-            $time = $match->scheduled_at?->timezone('Europe/Kyiv')->format('H:i');
-            $this->notify($match, "Скоро матч: {$match->home->display_name} — {$match->away->display_name} о {$time}.");
+            $this->notify($match, function (string $zone) use ($match) {
+                $time = $match->scheduled_at?->setTimezone($zone)->format('H:i');
+
+                return "Скоро матч: {$match->home->display_name} — {$match->away->display_name} о {$time}.";
+            });
             $count++;
         }
 
@@ -117,8 +120,11 @@ class ClanFollows
     public function scheduled(ClanLeagueMatch $match): void
     {
         if ($this->on() && $match->scheduled_at !== null) {
-            $time = $match->scheduled_at->timezone('Europe/Kyiv')->format('d.m H:i');
-            $this->notify($match, "Новий матч ліги: {$match->home->display_name} — {$match->away->display_name}, {$time}.");
+            $this->notify($match, function (string $zone) use ($match) {
+                $time = $match->scheduled_at?->setTimezone($zone)->format('d.m H:i');
+
+                return "Новий матч ліги: {$match->home->display_name} — {$match->away->display_name}, {$time}.";
+            });
         }
     }
 
@@ -178,12 +184,10 @@ class ClanFollows
         return array_values($matches->map(fn (ClanLeagueMatch $m) => [...$m->toCard(), 'comments' => (int) ($counts[$m->id] ?? 0)])->all());
     }
 
-    private function notify(ClanLeagueMatch $match, string $text): void
+    private function notify(ClanLeagueMatch $match, string|callable $text): void
     {
         $ids = DB::table('clan_follows')->whereIn('clan_id', [$match->home_clan_id, $match->away_clan_id])->distinct()->pluck('user_id');
         $users = User::query()->whereIn('id', $ids)->get();
-        if ($users->isNotEmpty()) {
-            Notification::send($users, new ClanLeagueNotice($text, "{$match->home->display_name} — {$match->away->display_name}", '/clans/following', null));
-        }
+        UserTime::notify($users, fn (string $zone) => new ClanLeagueNotice(is_string($text) ? $text : $text($zone), "{$match->home->display_name} — {$match->away->display_name}", '/clans/following', null));
     }
 }

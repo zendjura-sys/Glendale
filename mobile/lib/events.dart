@@ -14,12 +14,12 @@ import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 
-final _kindIcons = {'family': LucideIcons.crown, 'clan': LucideIcons.swords, 'community': LucideIcons.users, 'server': LucideIcons.server, 'game': LucideIcons.gamepad2};
+final _kindIcons = {'family': LucideIcons.crown, 'clan': LucideIcons.swords, 'community': LucideIcons.users, 'server': LucideIcons.server, 'game': LucideIcons.gamepad2, 'party': LucideIcons.headset, 'cinema': LucideIcons.clapperboard};
 
 final _months = [tr('січня'), tr('лютого'), tr('березня'), tr('квітня'), tr('травня'), tr('червня'), tr('липня'), tr('серпня'), tr('вересня'), tr('жовтня'), tr('листопада'), tr('грудня')];
 final _weekdays = [tr('понеділок'), tr('вівторок'), tr('середа'), tr('четвер'), tr('пʼятниця'), tr('субота'), tr('неділя')];
 
-/// Календар: події сімей, кланів, спільнот, серверів та ігор (Discord і IGDB підтягуються самі); «піду / не піду» — через ті самі дії сайту.
+/// Один календар: події сімей, кланів, спільнот, серверів, ігор, паті й кіновечорів; «піду / не піду» — через ті самі дії сайту.
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
 
@@ -30,6 +30,7 @@ class EventsScreen extends StatefulWidget {
 class _EventsScreenState extends State<EventsScreen> {
   Map<String, dynamic>? data;
   String kind = '';
+  DateTime? day;
 
   Api get api => AppScope.read(context).session.api;
 
@@ -55,6 +56,12 @@ class _EventsScreenState extends State<EventsScreen> {
     if (await attempt(context, () => api.post(Api.site(url), body))) await _load();
   }
 
+  Future<void> _lead(int minutes) async {
+    if (await attempt(context, () => api.put(Api.site('/events/reminder'), {'lead': minutes}))) await _load();
+  }
+
+  static String _leadLabel(int minutes) => minutes >= 1440 ? tr('За добу') : (minutes >= 60 ? tr('За годину') : tr('За {minutes} хв', {'minutes': minutes}));
+
   @override
   Widget build(BuildContext context) {
     final d = data;
@@ -62,9 +69,13 @@ class _EventsScreenState extends State<EventsScreen> {
     final events = maps(d['events']);
     final kinds = mapOf(d['kinds']);
     final days = <String, List<Map<String, dynamic>>>{};
+    final counts = <DateTime, int>{};
     for (final e in events) {
       final at = DateTime.tryParse(text(e['starts_at']) ?? '')?.toLocal();
       if (at == null) continue;
+      final date = DateTime(at.year, at.month, at.day);
+      counts[date] = (counts[date] ?? 0) + 1;
+      if (day != null && date != day) continue;
       final label = '${_weekdays[at.weekday - 1]}, ${at.day} ${_months[at.month - 1]}';
       (days[label] ??= []).add(e);
     }
@@ -72,20 +83,25 @@ class _EventsScreenState extends State<EventsScreen> {
     return ScreenScroll(
       onRefresh: _load,
       children: [
-        PageTitle(tr('Календар подій'), trailing: RoundIcon(icon: LucideIcons.calendarClock, tooltip: tr('Релізи і сезони'), onTap: () => context.push('/events/releases')), subtitle: tr('Події ваших сімей, кланів, спільнот, серверів та ігор. Події ігор з IGDB підтягуються самі. Перед початком прийде нагадування.')),
+        PageTitle(tr('Календар подій'), trailing: RoundIcon(icon: LucideIcons.calendarClock, tooltip: tr('Релізи і сезони'), onTap: () => context.push('/events/releases')), subtitle: tr('Усе заплановане в одному місці. Час — за годинником вашого телефона.')),
         ChipRow(
           options: [('', tr('Усі')), for (final e in kinds.entries) (e.key, '${e.value}')],
           selected: kind,
           onSelect: (v) {
-            setState(() => kind = v);
+            setState(() {
+              kind = v;
+              day = null;
+            });
             _load();
           },
         ),
+        const SizedBox(height: 10),
+        _DayStrip(counts: counts, day: day, onPick: (v) => setState(() => day = v)),
         const SizedBox(height: 12),
-        if (events.isEmpty)
+        if (days.isEmpty)
           EmptyState(
             icon: LucideIcons.calendarDays,
-            title: tr('Найближчих подій немає'),
+            title: day == null ? tr('Найближчих подій немає') : tr('Цього дня подій немає'),
             text: kind == 'game' ? tr('Шоукейси, трансляції й виходи ігор з’являються тут автоматично.') : tr('Події з’являються, коли їх створюють у сім’ї, клані, спільноті або на сторінці сервера.'),
           ),
         for (final day in days.entries) ...[
@@ -95,7 +111,71 @@ class _EventsScreenState extends State<EventsScreen> {
           ),
           for (final e in day.value) Padding(padding: const EdgeInsets.only(bottom: 8), child: EventTile(event: e, onRsvp: (going) => _rsvp(e, going))),
         ],
+        if (d['reminder_leads'] is List) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            Icon(LucideIcons.bell, size: 18, color: primary),
+            const SizedBox(width: 10),
+            Expanded(child: Text(tr('Нагадати перед початком'), style: body(14, weight: FontWeight.w600))),
+            GcSelect<int>(
+              value: intOf(d['reminder_lead']),
+              items: [for (final m in d['reminder_leads'] as List) (intOf(m), _leadLabel(intOf(m)))],
+              onChanged: (v) => v == null ? null : _lead(v),
+            ),
+          ]),
+        ],
       ],
+    );
+  }
+}
+
+/// Два тижні стрічкою: крапка — того дня щось є; дотик лишає в списку тільки цей день.
+class _DayStrip extends StatelessWidget {
+  const _DayStrip({required this.counts, required this.day, required this.onPick});
+  final Map<DateTime, int> counts;
+  final DateTime? day;
+  final ValueChanged<DateTime?> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (var i = 0; i < 14; i++) _cell(DateTime(now.year, now.month, now.day + i), Theme.of(context).colorScheme.onPrimary),
+      ]),
+    );
+  }
+
+  Widget _cell(DateTime date, Color onAccent) {
+    final on = date == day;
+    final count = counts[date] ?? 0;
+    final color = on ? onAccent : (count > 0 ? ink : muted);
+
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Semantics(
+        button: true,
+        selected: on,
+        label: '${_weekdays[date.weekday - 1]}, ${date.day} ${_months[date.month - 1]} · ${tr('Подій: {n}', {'n': count})}',
+        excludeSemantics: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onPick(on ? null : date),
+          child: Container(
+            width: 48,
+            height: 64,
+            decoration: BoxDecoration(color: on ? primary : raised, borderRadius: BorderRadius.circular(14)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(_weekdays[date.weekday - 1].substring(0, 2), style: body(12, color: color)),
+              Text('${date.day}', style: body(16, color: color, weight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: count == 0 ? Colors.transparent : (on ? onAccent : primary))),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -148,7 +228,7 @@ class EventTile extends StatelessWidget {
               if (text(event['description']) != null) FitText(text(event['description'])!, style: body(13, color: muted), maxLines: 2),
               const SizedBox(height: 4),
               Wrap(spacing: 12, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text('${isGame ? 'Цікаво' : 'Іде'}: ${event['going_count'] ?? 0}', style: body(12, color: faint)),
+                if (event['rsvp_url'] != null || intOf(event['going_count']) > 0) Text('${isGame ? tr('Цікаво') : tr('Іде')}: ${event['going_count'] ?? 0}', style: body(12, color: faint)),
                 if (link != null)
                   GestureDetector(
                     onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
@@ -165,7 +245,10 @@ class EventTile extends StatelessWidget {
             ]),
           ),
         ]),
-      child: event['ticket_url'] != null
+      child: event['rsvp_url'] == null
+          // Паті, рейд, зміна…: участь — на сторінці самого заходу.
+          ? GhostButton(label: tr('Відкрити'), icon: LucideIcons.arrowRight, compact: true, onPressed: () => context.push(appPathFor(text(where['url']))))
+          : event['ticket_url'] != null
           ? Text(status == 'going' ? tr('Ваш квиток — на сторінці зустрічі') : tr('Вхід за квитком'), style: body(13, color: soft))
           : Row(children: [
           Expanded(

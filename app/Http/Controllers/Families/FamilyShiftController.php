@@ -13,6 +13,7 @@ use App\Services\Families\FamilyChat;
 use App\Services\Families\FamilyNotifier;
 use App\Services\Families\ShiftGoals;
 use App\Services\Shifts\ShiftReminders;
+use App\Support\UserTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -129,14 +130,14 @@ class FamilyShiftController extends FamilyBaseController
         $weeks = (int) ($data['repeat_weeks'] ?? 1);
         DB::transaction(function () use ($family, $actor, $data, $assignee, $start, $minutes, $weeks, $goal) {
             for ($w = 0; $w < $weeks; $w++) {
-                $from = $start->addWeeks($w);
+                $from = UserTime::addWeeks($start, $w);
                 FamilyShift::query()->create([
                     'family_id' => $family->id,
                     'title' => trim($data['title']),
                     'note' => isset($data['note']) ? trim($data['note']) : null,
                     'goal' => $goal,
                     'starts_at' => $from,
-                    'ends_at' => $from->addMinutes($minutes),
+                    'ends_at' => $from->copy()->addMinutes($minutes),
                     'member_id' => $assignee?->id,
                     'created_by' => $actor->id,
                 ]);

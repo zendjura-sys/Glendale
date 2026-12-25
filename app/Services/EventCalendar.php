@@ -16,16 +16,22 @@ use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\GameEventRsvp;
 use App\Models\GtaServer;
+use App\Models\PartyPost;
+use App\Models\PartyTraining;
 use App\Models\ServerEvent;
 use App\Models\ServerEventRsvp;
 use App\Models\User;
 use App\Notifications\EventReminder;
+use App\Services\Events\PersonalPlans;
 use App\Services\Families\FamilyGate;
 use App\Services\Moderation\ContentFilter;
+use App\Services\Party\Trainings;
 use App\Services\Servers\ServerPartnerships;
 use App\Support\NetworkModes;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
+use App\Support\UserTime;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -34,14 +40,14 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Календар подій: сім’ї, клани, сервери GTA й ігри в одній стрічці, «піду / не піду»,
+ * Календар подій: сім’ї, клани, сервери GTA, ігри, паті й кіновечори в одній стрічці, «піду / не піду»,
  * нагадування за пів години до початку. Події сімей і кланів живуть у своїх розділах —
  * тут лише збираємо їх разом і додаємо події серверів.
  */
 class EventCalendar
 {
     /** Розділ кожного джерела подій. */
-    public const SOURCES = ['family' => 'families', 'clan' => 'clans', 'community' => 'communities', 'server' => 'servers', 'game' => 'games'];
+    public const SOURCES = ['family' => 'families', 'clan' => 'clans', 'community' => 'communities', 'server' => 'servers', 'game' => 'games', 'party' => 'party', 'cinema' => 'cinema'];
 
     /** За скільки хвилин до початку нагадуємо. */
     public const REMIND_MINUTES = 30;
@@ -55,7 +61,7 @@ class EventCalendar
     /** Організатор «адміністрація сервера» у формі події (доступний власнику сервера-партнера). */
     public const SERVER_HOST = 0;
 
-    public function __construct(private readonly FamilyGate $gate, private readonly SiteSettings $settings) {}
+    public function __construct(private readonly FamilyGate $gate, private readonly SiteSettings $settings, private readonly PersonalPlans $plans, private readonly Trainings $trainings) {}
 
     /**
      * Найближчі події для людини, від найранішої.
@@ -160,7 +166,9 @@ class EventCalendar
             $query->limit(200)->get()->each(fn (GameEvent $e) => $items->push($this->gameItem($e, $user)));
         }
 
-        return array_values($items->sortBy('starts_at')->values()->all());
+        $kinds = array_values(array_filter($kind === null ? array_keys(self::SOURCES) : [$kind], $has));
+
+        return array_values($items->merge($this->plans->between($user, $kinds, $from, $to))->sortBy('starts_at')->values()->all());
     }
 
     /**
@@ -372,6 +380,27 @@ class EventCalendar
                     fn (string $left) => "⏰ {$e->server?->name}: {$left} «{$e->title}»", '/events');
             });
 
+        // Паті з призначеним часом — автору й усім, хто приєднався (ігровий вечір теж має своє паті).
+        PartyPost::query()->with(['user', 'members.user'])->whereNull('closed_at')->whereBetween('starts_at', $horizon)->limit(500)->get()
+            ->each(function (PartyPost $p) use (&$count) {
+                if ($p->starts_at !== null) {
+                    $count += $this->remindAt('party', $p->id, $p->starts_at,
+                        fn () => $p->members->pluck('user')->push($p->user)->filter()->unique('id')->values(),
+                        fn (string $left) => "⏰ {$left}: паті «{$p->title}»", '/party/'.$p->id);
+                }
+            });
+
+        if (app(Plugins::class)->on('party_trainings')) {
+            PartyTraining::query()->with('members')->limit(1000)->get()->each(function (PartyTraining $t) use (&$count, $horizon) {
+                $at = $this->trainings->nextStart($t);
+                if ($at->between(...$horizon)) {
+                    // Тренування щотижневе: у журналі — свій запис на кожну дату (вид — до 10 знаків).
+                    $count += $this->remindAt('tr'.$at->format('ymd'), $t->id, $at, fn () => $t->members,
+                        fn (string $left) => "⏰ {$left}: тренування «{$t->title}»", '/party/hub#trainings');
+                }
+            });
+        }
+
         // Шоукейси, трансляції й турніри — тим, хто записався.
         GameEvent::query()->where('all_day', false)->whereBetween('starts_at', $horizon)->get()
             ->each(function (GameEvent $e) use (&$count) {
@@ -576,6 +605,15 @@ class EventCalendar
                 return $e ? ['uid' => "game-{$e->id}", 'title' => $e->title, 'description' => $e->description, 'starts_at' => $e->starts_at, 'ends_at' => $e->ends_at, 'all_day' => $e->all_day, 'url' => $e->url ?? $base.'/events?kind=game'] : null;
         }
 
+        // Паті, вечори, рейди, зміни…: лише те, що людина бачить у своєму календарі.
+        $tab = PersonalPlans::KINDS[$kind] ?? null;
+        foreach ($tab === null ? [] : $this->plans->between($user, [$tab], now()->subHours(3), now()->addDays(self::DAYS)) as $item) {
+            if ($item['key'] === $kind.':'.$id) {
+                return ['uid' => "{$kind}-{$id}", 'title' => $item['type_label'].': '.$item['title'], 'description' => $item['where']['name'], 'starts_at' => CarbonImmutable::parse($item['starts_at']),
+                    'ends_at' => $item['ends_at'] === null ? null : CarbonImmutable::parse($item['ends_at']), 'all_day' => false, 'url' => $base.$item['where']['url']];
+            }
+        }
+
         return null;
     }
 
@@ -661,19 +699,33 @@ class EventCalendar
      */
     private function remindEach(FamilyEvent|ClanEvent|CommunityEvent|ServerEvent|GameEvent $event, string $kind, callable $recipients, callable $text, string $url, ?int $familyId = null, ?string $rsvp = null): int
     {
-        $minutes = now()->diffInMinutes($event->starts_at, false);
+        $sent = $this->remindAt($kind, $event->id, $event->starts_at, $recipients, $text, $url, $familyId, $rsvp);
+        if ($sent > 0 && ! $event instanceof CommunityEvent && $event->reminded_at === null) {
+            $event->update(['reminded_at' => now()]);
+        }
+
+        return $sent;
+    }
+
+    /**
+     * @param  callable(): Collection<int, User>  $recipients
+     * @param  callable(string): string  $text
+     */
+    private function remindAt(string $kind, int $id, CarbonInterface $startsAt, callable $recipients, callable $text, string $url, ?int $familyId = null, ?string $rsvp = null): int
+    {
+        $minutes = now()->diffInMinutes($startsAt, false);
         $due = array_values(array_filter(self::REMIND_LEADS, fn (int $lead) => $minutes <= $lead));
         if ($minutes < 0 || $due === []) {
             return 0;
         }
-        $sent = DB::table('event_reminder_log')->where('kind', $kind)->where('event_id', $event->id)->pluck('lead_minutes')
+        $sent = DB::table('event_reminder_log')->where('kind', $kind)->where('event_id', $id)->pluck('lead_minutes')
             ->map(fn ($lead) => (int) $lead)->all();
         $fresh = array_values(array_diff($due, $sent));
         if ($fresh === []) {
             return 0;
         }
         DB::table('event_reminder_log')->insertOrIgnore(array_map(
-            fn (int $lead) => ['kind' => $kind, 'event_id' => $event->id, 'lead_minutes' => $lead, 'created_at' => now()],
+            fn (int $lead) => ['kind' => $kind, 'event_id' => $id, 'lead_minutes' => $lead, 'created_at' => now()],
             $fresh,
         ));
 
@@ -681,16 +733,13 @@ class EventCalendar
         if ($users->isEmpty()) {
             return 0;
         }
-        $this->send($users, $text($this->leftLabel($event->starts_at)), $url, $familyId, $rsvp);
-        if (! $event instanceof CommunityEvent && $event->reminded_at === null) {
-            $event->update(['reminded_at' => now()]);
-        }
+        UserTime::notify($users, fn (string $zone) => new EventReminder($text($this->leftLabel($startsAt, $zone)), $url, $familyId, $rsvp));
 
         return 1;
     }
 
-    /** «За 25 хв», «За 2 год» чи «Завтра о 19:00» (за Києвом). */
-    private function leftLabel(CarbonInterface $startsAt): string
+    /** «За 25 хв», «За 2 год» чи «Завтра о 19:00» — за годинником людини. */
+    private function leftLabel(CarbonInterface $startsAt, string $zone): string
     {
         $minutes = $this->minutesLeft($startsAt);
         if ($minutes < 90) {
@@ -700,9 +749,9 @@ class EventCalendar
             return 'За '.(int) round($minutes / 60).' год';
         }
 
-        $local = $startsAt->copy()->setTimezone('Europe/Kyiv');
+        $local = $startsAt->copy()->setTimezone($zone);
 
-        return ($local->isSameDay(now('Europe/Kyiv')) ? 'Сьогодні о ' : 'Завтра о ').$local->format('H:i');
+        return ($local->isSameDay(now($zone)) ? 'Сьогодні о ' : 'Завтра о ').$local->format('H:i');
     }
 
     /**

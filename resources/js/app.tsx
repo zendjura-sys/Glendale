@@ -1,3 +1,4 @@
+import { viewerZone } from '@/lib/event-time';
 import type { VisitOptions } from '@inertiajs/core';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { countVisit } from '@/lib/lobby-use';
@@ -121,6 +122,8 @@ function SplashDone({
     useEffect(() => {
         // Часовий пояс пристрою — для нічного режиму стрічки (23:00–06:00 за місцевим часом).
         document.cookie = `gc_tz=${-new Date().getTimezoneOffset()}; path=/; max-age=31536000; samesite=lax`;
+        // Назва поясу — щоб нагадування й сповіщення називали час за годинником людини.
+        document.cookie = `gc_zone=${viewerZone()}; path=/; max-age=31536000; samesite=lax`;
         syncDataSaverFlag(
             Boolean(dataSaver) ||
                 Boolean(

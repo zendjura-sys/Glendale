@@ -342,7 +342,7 @@ class ClanLeagueTest extends TestCase
         $this->actingAs($fan)->get(route('clans.show', $home))->assertInertia(fn (Assert $page) => $page->where('follow.on', true)->where('follow.count', 1));
         $this->actingAs($fan)->get(route('clans.following'))->assertInertia(fn (Assert $page) => $page->component('clans/following')->has('clans', 1)->has('upcoming', 0));
 
-        $this->actingAs($homeLeader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id, 'scheduled_at' => now()->addMinutes(40)->toDateTimeString()])->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id, 'scheduled_at' => now()->addMinutes(40)->toIso8601String()])->assertRedirect();
         $match = ClanLeagueMatch::query()->sole();
         // Обговорення відкривається, коли виклик прийнято.
         $this->actingAs($fan)->postJson(route('clans.league.matches.comment', $match->id), ['body' => 'Наві виграють'])->assertInvalid(['body']);

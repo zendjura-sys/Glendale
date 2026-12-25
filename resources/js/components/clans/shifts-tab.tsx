@@ -99,7 +99,8 @@ export function ShiftsTab({
                             onChange={(e) =>
                                 form.setData('starts_at', e.target.value)
                             }
-                            aria-label={tr('Початок')}
+                            aria-label={tr('Початок (за Києвом)')}
+                            title={tr('Початок (за Києвом)')}
                             className={input}
                         />
                         <input

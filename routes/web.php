@@ -1359,7 +1359,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::get('releases', [EventController::class, 'releases'])->middleware('module:games')->name('releases');
         Route::put('reminder', [EventController::class, 'reminder'])->name('reminder');
         Route::post('feed/reset', [EventController::class, 'resetFeed'])->name('feed.reset');
-        Route::get('{kind}/{id}.ics', [EventController::class, 'calendarFile'])->whereIn('kind', ['family', 'clan', 'community', 'server', 'game'])->whereNumber('id')->name('ics');
+        Route::get('{kind}/{id}.ics', [EventController::class, 'calendarFile'])->where('kind', '[a-z]+')->whereNumber('id')->name('ics');
         Route::post('server/{server}', [EventController::class, 'storeServer'])->middleware('throttle:20,1')->name('server.store');
         Route::post('server/{event}/rsvp', [EventController::class, 'rsvpServer'])->whereNumber('event')->name('server.rsvp');
         Route::delete('server/{event}', [EventController::class, 'destroyServer'])->whereNumber('event')->name('server.destroy');

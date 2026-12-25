@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SiteEvent;
 use App\Services\Events\SiteEvents;
 use App\Services\Quests\SeasonPass;
+use App\Support\UserTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -30,8 +31,8 @@ class SiteEventController extends Controller
                 'title' => $e->title,
                 'description' => $e->description,
                 'theme' => $e->theme,
-                'starts_at' => $e->starts_at->format('Y-m-d\TH:i'),
-                'ends_at' => $e->ends_at->format('Y-m-d\TH:i'),
+                'starts_at' => $e->starts_at->toIso8601String(),
+                'ends_at' => $e->ends_at->toIso8601String(),
                 'tasks' => $e->tasks,
                 'goal_metric' => $e->goal_metric,
                 'goal_target' => $e->goal_target,
@@ -103,6 +104,8 @@ class SiteEventController extends Controller
 
         return [
             ...$data,
+            'starts_at' => UserTime::parse($data['starts_at']),
+            'ends_at' => UserTime::parse($data['ends_at']),
             'slug' => $data['slug'] ?: ($event->slug ?? Str::slug(Str::ascii($data['title'])).'-'.now()->format('Y')),
             'tasks' => array_values(array_map(fn ($t) => ['metric' => $t['metric'], 'target' => (int) $t['target']], $data['tasks'])),
             'reward' => array_values(array_map(fn ($r) => ['type' => $r['type'], 'value' => $r['value']], $data['reward'])),

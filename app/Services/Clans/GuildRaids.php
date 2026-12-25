@@ -9,8 +9,8 @@ use App\Models\GuildRaidSignup;
 use App\Models\User;
 use App\Notifications\GuildRaidNotice;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -41,7 +41,11 @@ class GuildRaids
         $this->ensureManager($clan, $user);
         $raid = GuildRaid::query()->create([...$data, 'clan_id' => $clan->id, 'created_by' => $user->id, 'status' => GuildRaid::OPEN]);
         $this->clans->log($clan, $user, 'raids', "Призначено рейд «{$raid->title}»");
-        $this->notifyMembers($clan, $raid, "Новий рейд «{$raid->title}» — {$raid->starts_at->timezone('Europe/Kyiv')->format('d.m H:i')}. Запишіться на слот.", $user->id);
+        $this->notifyMembers($clan, $raid, function (string $zone) use ($raid) {
+            $time = $raid->starts_at->setTimezone($zone)->format('d.m H:i');
+
+            return "Новий рейд «{$raid->title}» — {$time}. Запишіться на слот.";
+        }, $user->id);
 
         return $raid;
     }
@@ -220,7 +224,11 @@ class GuildRaids
             ->whereBetween('starts_at', [now(), now()->addMinutes(self::REMIND_MINUTES)])->limit(50)->get() as $raid) {
             $raid->update(['reminded_at' => now()]);
             $users = $raid->signups->where('slot', GuildRaidSignup::MAIN)->map(fn (GuildRaidSignup $s) => $s->user)->filter()->values();
-            Notification::send($users, new GuildRaidNotice("Рейд «{$raid->title}» о {$raid->starts_at->timezone('Europe/Kyiv')->format('H:i')} — збір за годину.", $raid->clan->display_name, $this->url($raid->clan), null));
+            UserTime::notify($users, function (string $zone) use ($raid) {
+                $time = $raid->starts_at->setTimezone($zone)->format('H:i');
+
+                return new GuildRaidNotice("Рейд «{$raid->title}» о {$time} — збір за годину.", $raid->clan->display_name, $this->url($raid->clan), null);
+            });
             $count++;
         }
 
@@ -271,10 +279,10 @@ class GuildRaids
         ]);
     }
 
-    private function notifyMembers(Clan $clan, GuildRaid $raid, string $text, ?int $actorId): void
+    private function notifyMembers(Clan $clan, GuildRaid $raid, string|callable $text, ?int $actorId): void
     {
         $ids = ClanMember::query()->where('clan_id', $clan->id)->where('status', ClanMember::STATUS_ACTIVE)->where('user_id', '!=', $actorId ?? 0)->pluck('user_id');
-        Notification::send(User::query()->whereIn('id', $ids)->get(), new GuildRaidNotice($text, $clan->display_name, $this->url($clan), $actorId));
+        UserTime::notify(User::query()->whereIn('id', $ids)->get(), fn (string $zone) => new GuildRaidNotice(is_string($text) ? $text : $text($zone), $clan->display_name, $this->url($clan), $actorId));
     }
 
     private function ensureManager(Clan $clan, User $user): void

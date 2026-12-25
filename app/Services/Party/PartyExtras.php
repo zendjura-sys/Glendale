@@ -22,6 +22,7 @@ use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
 use App\Services\InviteLinks;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -75,7 +76,7 @@ class PartyExtras
             ->where('starts_at', '<=', now())->where('starts_at', '>', now()->subDays(8))
             ->whereNotExists(fn ($q) => $q->from('party_posts as next')->whereColumn('next.repeat_of_id', 'party_posts.id'))
             ->each(function (PartyPost $old) use (&$n) {
-                $starts = $old->starts_at->copy()->addWeek();
+                $starts = UserTime::addWeeks($old->starts_at);
                 $next = PartyPost::query()->create([
                     ...$old->only(['user_id', 'game_id', 'gta_server_id', 'title', 'note', 'platform', 'roles', 'slots', 'mic_required', 'language', 'age_min', 'style']),
                     'starts_at' => $starts, 'expires_at' => $starts->copy()->addHours(PartyBoard::HOURS),
@@ -84,7 +85,8 @@ class PartyExtras
                 $old->update(['repeat_weekly' => false]);
                 foreach ($old->members as $m) {
                     PartyMember::query()->create(['party_post_id' => $next->id, 'user_id' => $m->user_id, 'role' => $m->role]);
-                    $m->user->notify(new PartyNotice('party_repeat', 'Паті «'.$next->title.'» знову '.FreeTime::DAYS[$starts->dayOfWeekIso - 1].', '.$starts->format('H:i'), '/party/'.$next->id, 'Повторюване паті — ви вже в складі.', $old->user));
+                    $local = $starts->copy()->setTimezone(UserTime::zone($m->user));
+                    $m->user->notify(new PartyNotice('party_repeat', 'Паті «'.$next->title.'» знову '.FreeTime::DAYS[$local->dayOfWeekIso - 1].', '.$local->format('H:i'), '/party/'.$next->id, 'Повторюване паті — ви вже в складі.', $old->user));
                 }
                 $n++;
             });

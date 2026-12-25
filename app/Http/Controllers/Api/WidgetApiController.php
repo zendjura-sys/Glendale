@@ -42,7 +42,7 @@ class WidgetApiController extends ApiController
         }
 
         // Найближча подія з календаря людини (сім’я, клан, сервер, ігри) — спершу ті, куди записалась.
-        $events = array_values(array_filter(app(EventCalendar::class)->upcoming($user), fn (array $e) => isset($e['starts_at']) && strtotime((string) $e['starts_at']) >= now()->subMinutes(30)->getTimestamp()));
+        $events = array_values(array_filter(app(EventCalendar::class)->upcoming($user), fn (array $e) => $e['kind'] !== 'cinema' && isset($e['starts_at']) && strtotime((string) $e['starts_at']) >= now()->subMinutes(30)->getTimestamp()));
         usort($events, fn (array $a, array $b) => [($a['status'] ?? null) === 'going' ? 0 : 1, strtotime((string) $a['starts_at'])] <=> [($b['status'] ?? null) === 'going' ? 0 : 1, strtotime((string) $b['starts_at'])]);
         $next = $events[0] ?? null;
 

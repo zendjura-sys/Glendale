@@ -1,3 +1,4 @@
+import { zoned } from '@/lib/event-time';
 import { usePage } from '@inertiajs/react';
 import {
     MentionMenu,
@@ -409,7 +410,7 @@ export function Composer({
                 body: trimmed,
                 images,
                 files: docs,
-                publishAt: publishAt || null,
+                publishAt: zoned(publishAt) || null,
                 vanish,
                 once: once && images.length === 1 && docs.length === 0,
                 card,

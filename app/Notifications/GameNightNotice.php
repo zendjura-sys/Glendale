@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\GameNight;
 use App\Models\User;
 use App\Notifications\Concerns\QuietHours;
+use App\Support\UserTime;
 use Illuminate\Notifications\Notification;
 
 /** Ігровий вечір: запрошення (invite) або остаточні час і гра (set). */
@@ -29,7 +30,7 @@ class GameNightNotice extends Notification
      */
     public function toArray(object $notifiable): array
     {
-        $when = $this->night->starts_at?->timezone(config('app.timezone'))->format('d.m H:i');
+        $when = $this->night->starts_at === null ? null : UserTime::format($this->night->starts_at, $notifiable instanceof User ? $notifiable : null, 'd.m H:i');
 
         return [
             'kind' => 'game_night_'.$this->type,

@@ -1320,7 +1320,7 @@ class EventsTab extends StatelessWidget {
             GcSelect<String>(value: type, expand: true, items: [for (final e in types.entries) (e.key, '${e.value}')], onChanged: (v) => set(() => type = v ?? type)),
             const SizedBox(height: 8),
             GhostButton(
-              label: tr('{day} {v}, {v2}:{v3} (Київ)', {'day': when.day, 'v': monthsGenitive[when.month - 1], 'v2': when.hour.toString().padLeft(2, '0'), 'v3': when.minute.toString().padLeft(2, '0')}),
+              label: tr('{day} {v}, {v2}:{v3}', {'day': when.day, 'v': monthsGenitive[when.month - 1], 'v2': when.hour.toString().padLeft(2, '0'), 'v3': when.minute.toString().padLeft(2, '0')}),
               icon: LucideIcons.clock,
               onPressed: () async {
                 final day = await pickGlassDate(context: context, initialDate: when, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 365)));
@@ -1345,12 +1345,11 @@ class EventsTab extends StatelessWidget {
       ),
     );
     if (ok != true || !context.mounted) return;
-    String two(int v) => v.toString().padLeft(2, '0');
     await ctx.act(context, () => ctx.api.post(ctx.path('events'), {
           'title': title.text.trim(),
           'type': type,
           'description': description.text.trim(),
-          'starts_at': '${when.year}-${two(when.month)}-${two(when.day)} ${two(when.hour)}:${two(when.minute)}',
+          'starts_at': when.toUtc().toIso8601String(),
           'points': int.tryParse(points.text.trim()),
           if (reward.text.trim().isNotEmpty) 'reward': reward.text.trim(),
         }));
