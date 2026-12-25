@@ -1717,6 +1717,8 @@ Route::prefix('v1')->group(function () {
             });
 
             Route::get('level', [LevelController::class, 'index'])->middleware('throttle:30,1');
+            // POST: відповідь одразу позначає моменти побаченими.
+            Route::post('level/fresh', [LevelController::class, 'fresh'])->middleware('throttle:30,1');
             Route::get('streams/live', LiveNowController::class)->middleware('throttle:60,1');
             Route::get('transparency', TransparencyController::class)->middleware('throttle:60,1');
             Route::get('rewards', [LoginRewardController::class, 'index'])->middleware('module:quests');

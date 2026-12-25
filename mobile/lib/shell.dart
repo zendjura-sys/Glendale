@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'account.dart';
+import 'achievement_moment.dart';
 import 'chrome.dart';
 import 'connect.dart';
 import 'alert_widget.dart';
@@ -308,7 +309,7 @@ class _AppShellState extends SafeState<AppShell> {
     return AppScope(
       session: widget.session,
       player: widget.player,
-      child: Stage(
+      child: AchievementWatch(session: widget.session, child: Stage(
         child: ListenableBuilder(
           listenable: Listenable.merge([widget.player, widget.session, VoiceCall.instance, ?GameConnect.instance]),
           builder: (context, _) {
@@ -449,7 +450,7 @@ class _AppShellState extends SafeState<AppShell> {
             );
           },
         ),
-      ),
+      )),
     );
   }
 }

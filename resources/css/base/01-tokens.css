@@ -808,6 +808,20 @@ html[data-palette='copper'] {
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Обкладинка чи аватар з картки перелітає на сторінку (lib/shared-art.ts). */
+::view-transition-group(gc-art) {
+    z-index: 10;
+    animation-duration: 0.31s;
+    animation-timing-function: cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+::view-transition-old(gc-art),
+::view-transition-new(gc-art) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    overflow: clip;
+}
+
 /* Шапка, меню, плеєр лишаються на місці. */
 ::view-transition-group(gc-topbar) {
     z-index: 40;

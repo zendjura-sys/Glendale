@@ -117,6 +117,15 @@ class Session extends ChangeNotifier {
   int? get myId => me?['id'] is int ? me!['id'] as int : int.tryParse('${me?['id']}');
   bool get isAdmin => me?['role'] == 'admin';
 
+  /// «Живе скло»: вікна виростають з кнопок, шапка профілю стискається в капсулу. Для всіх — плагін (типово вимкнено);
+  /// адміністратор може перевірити рух на своєму телефоні раніше: Налаштування → Під вас.
+  bool get glassMotion => pluginOn('glass_motion') || glassMotionTrial;
+  bool get glassMotionTrial => isAdmin && prefs.getBool('glass.motion') == true;
+  void setGlassMotionTrial(bool on) {
+    unawaited(prefs.setBool('glass.motion', on));
+    notifyListeners();
+  }
+
   /// Команда: адміністратор або модератор (його розділи визначає сервер).
   bool get isStaff => isAdmin || me?['role'] == 'moderator';
 

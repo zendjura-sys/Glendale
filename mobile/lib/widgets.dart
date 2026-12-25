@@ -1,5 +1,6 @@
 export 'ui/provider_mark.dart';
 import 'core/safe_state.dart';
+import 'ui/morph_menu.dart';
 import 'ui/menu.dart';
 import 'ui/flat_glass.dart';
 import 'dart:math' as math;
@@ -93,19 +94,19 @@ class GradientText extends StatelessWidget {
 /// Картка — матове скло iOS: справжнє розмиття фону з насиченням, матова тонировка, грань,
 /// спільна плоска матова поверхня.
 class Glass extends StatelessWidget {
-  const Glass({required this.child, this.padding = const EdgeInsets.all(11), this.radius = AppRadii.card, this.onTap, this.gradient, this.border, this.overlay, super.key});
+  const Glass({required this.child, this.padding = const EdgeInsets.all(11), this.radius = AppRadii.card, this.onTap, this.onLongPress, this.gradient, this.border, this.overlay, super.key});
   final Widget child;
   /// Шар поверх картки на весь її розмір (напр. жива рамка GameCon+).
   final Widget? overlay;
   final EdgeInsets padding;
   final double radius;
-  final VoidCallback? onTap;
+  final VoidCallback? onTap, onLongPress;
   final Gradient? gradient;
   final Color? border;
 
   @override
   Widget build(BuildContext context) {
-    final glass = ArcticGlassContainer(width: double.infinity, padding: padding, radius: radius, fill: gradient, borderColor: border, onTap: onTap, child: child);
+    final glass = ArcticGlassContainer(onLongPress: onLongPress, width: double.infinity, padding: padding, radius: radius, fill: gradient, borderColor: border, onTap: onTap, child: child);
     return overlay == null ? glass : Stack(children: [glass, Positioned.fill(child: overlay!)]);
   }
 }
@@ -1459,7 +1460,7 @@ class _StickerViewState extends SafeState<StickerView> {
 // ───────────────────────── Завантаження даних ─────────────────────────
 
 class Remote extends StatefulWidget {
-  const Remote({required this.load, required this.builder, this.watch, this.id, this.like = SkeletonLike.listing, super.key});
+  const Remote({required this.load, required this.builder, this.loading, this.watch, this.id, this.like = SkeletonLike.listing, super.key});
 
   /// Під якою назвою пам’ятати будову екрана для скелетона і що показати першого разу.
   final String? id;
@@ -1467,6 +1468,9 @@ class Remote extends StatefulWidget {
   final Future<Map<String, dynamic>> Function() load;
   final Widget Function(Map<String, dynamic> data, Future<void> Function() reload) builder;
   final Object? watch;
+
+  /// Замість скелетона, коли частина екрана вже відома (обкладинка з картки).
+  final WidgetBuilder? loading;
 
   @override
   State<Remote> createState() => _RemoteState();
@@ -1513,7 +1517,7 @@ class _RemoteState extends SafeState<Remote> {
         if (snapshot.connectionState != ConnectionState.done) {
           // Під час перезавантаження показуємо попередні дані, щоб екран не блимав.
           if (_last != null) return widget.builder(_last!, _reload);
-          return ScreenSkeleton(id: widget.id, like: widget.like);
+          return widget.loading?.call(context) ?? ScreenSkeleton(id: widget.id, like: widget.like);
         }
         if (snapshot.hasError) {
           final error = snapshot.error;
@@ -1949,8 +1953,33 @@ class _ToastCardState extends SafeState<_ToastCard> with TickerProviderStateMixi
 ///
 /// [form] — шторка з полями: вміст гортається над клавіатурою й має звичайні відступи.
 /// Якщо в будь-якій шторці щось набрали, випадковий дотик повз неї спершу перепитає.
-Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle, required Widget Function(BuildContext sheet) builder, bool form = false, double? height}) {
+/// [from] — контекст кнопки: з увімкненим «Живим склом» вікно виростає з неї, а не виїжджає знизу.
+Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle, required Widget Function(BuildContext sheet) builder, bool form = false, double? height, BuildContext? from}) {
   if (!context.mounted) return Future.value();
+  if (canMorph(context, from)) {
+    return showMorph<T>(
+      context,
+      from: from!,
+      height: height,
+      width: height == null ? null : double.infinity,
+      label: title,
+      builder: (menu) => _KeepTyped(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: display(19)),
+                if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(subtitle, style: body(13, color: muted).copyWith(height: 1.4))),
+              ]),
+            )
+          else
+            const SizedBox(height: 12),
+          Flexible(child: form ? SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), child: Builder(builder: builder)) : Builder(builder: builder)),
+        ]),
+      ),
+    );
+  }
   final scope = context.getInheritedWidgetOfExactType<AppScope>();
   return showModalBottomSheet<T>(
     context: context,

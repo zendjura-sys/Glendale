@@ -25,6 +25,8 @@ import 'state.dart';
 import 'theme.dart';
 import 'track_edit.dart';
 import 'ui/flat_glass.dart';
+import 'ui/lift_menu.dart';
+import 'ui/shared_art.dart';
 import 'widgets.dart';
 
 // Спільні частини розділу «Музика» в стилі Apple Music — як components/am/* на сайті:
@@ -490,7 +492,7 @@ class AlbumTile extends StatelessWidget {
     return Tile(
       width: width ?? tileWidth(context),
       onTap: () => context.push(albumPath(artist, title)),
-      art: Artwork(url: text(album['cover_url']), seed: '$artist|$title', icon: LucideIcons.disc3),
+      art: SharedArt(tag: SharedArt.album(artist, title), child: Artwork(url: text(album['cover_url']), seed: '$artist|$title', icon: LucideIcons.disc3)),
       title: title,
       subtitle: showYear && album['year'] != null ? '${album['year']}' : artistOf(artist, '—'),
     );
@@ -629,11 +631,12 @@ class SongRow extends StatefulWidget {
 
 class _SongRowState extends SafeState<SongRow> {
   Map<String, dynamic> get track => widget.tracks[widget.index];
+  final _card = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     final player = AppScope.of(context).player;
-    return ListenableBuilder(
+    return RepaintBoundary(key: _card, child: ListenableBuilder(
       listenable: musicRowListenable(player),
       builder: (context, _) {
         final on = player.isCurrentCard(track);
@@ -642,7 +645,7 @@ class _SongRowState extends SafeState<SongRow> {
           opacity: dimmedOffline(track) ? 0.4 : 1,
           child: InkWell(
           onTap: () => playTracks(context, widget.tracks, widget.index),
-          onLongPress: _menu,
+          onLongPress: () => _menu(_card.currentContext),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: widget.horizontal, vertical: 5),
             child: Row(children: [
@@ -678,14 +681,14 @@ class _SongRowState extends SafeState<SongRow> {
           ),
         );
       },
-    );
+    ));
   }
 
-  Future<void> _menu() async {
+  Future<void> _menu([BuildContext? card]) async {
     await showTrackMenu(context, track, onChanged: () {
       if (mounted) setState(() {});
       widget.onChanged?.call();
-    }, onRemove: widget.onRemove, removeLabel: widget.removeLabel);
+    }, onRemove: widget.onRemove, removeLabel: widget.removeLabel, card: card);
   }
 }
 
@@ -741,7 +744,7 @@ class PlayShuffle extends StatelessWidget {
 /// Меню «⋯» треку, як TrackMenu на сайті: медіатека, зірочка, плейлист, черга, станція, альбом,
 /// виконавець, текст, стіна, «Слухати разом», Spotify, сайт станції, редагування й видалення.
 /// [beforeNavigate] — що зробити перед переходом на іншу сторінку (плеєр «Зараз грає» згортається).
-Future<void> showTrackMenu(BuildContext context, Map<String, dynamic> track, {VoidCallback? onChanged, VoidCallback? onRemove, String? removeLabel, VoidCallback? beforeNavigate}) async {
+Future<void> showTrackMenu(BuildContext context, Map<String, dynamic> track, {VoidCallback? onChanged, VoidCallback? onRemove, String? removeLabel, VoidCallback? beforeNavigate, BuildContext? card}) async {
   final scope = AppScope.read(context);
   final api = scope.session.api;
   final player = scope.player;
@@ -758,9 +761,12 @@ Future<void> showTrackMenu(BuildContext context, Map<String, dynamic> track, {Vo
 
   final inLibrary = track['in_library'] == true, starred = track['favorite'] == true;
   final known = !radio && artist != null && !junkMeta(artist);
-  final choice = await showGcSheet<String>(
+  final choice = await showCardMenu<String>(
     context,
+    card: card,
+    title: text(track['title']),
     builder: (sheet) => _TrackMenu(
+      lifted: ModalRoute.of(sheet) is! ModalBottomSheetRoute,
       track: track,
       subtitle: [artistOf(artist, '—'), ?album].join(' · '),
       quick: [
@@ -856,7 +862,9 @@ typedef _TrackAction = ({String id, IconData icon, String label});
 
 /// Коротке меню: чотири часті дії плитками, під ними кілька рядків, решта — за «Ще» в тій самій шторці.
 class _TrackMenu extends StatefulWidget {
-  const _TrackMenu({required this.track, required this.subtitle, required this.quick, required this.main, required this.more});
+  const _TrackMenu({this.lifted = false, required this.track, required this.subtitle, required this.quick, required this.main, required this.more});
+  /// Меню стоїть під самою карткою треку: шапка з обкладинкою була б повтором.
+  final bool lifted;
   final Map<String, dynamic> track;
   final String subtitle;
   final List<({String id, IconData icon, String label, bool on})> quick;
@@ -892,10 +900,11 @@ class _TrackMenuState extends SafeState<_TrackMenu> {
     final few = widget.main.length < 3;
     final actions = few ? [...widget.main, ...widget.more] : (rest ? widget.more : widget.main);
     final red = palette.isLight ? const Color(0xFFBE123C) : dangerSoft;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+    final content = SingleChildScrollView(
+      primary: false,
+      padding: widget.lifted ? const EdgeInsets.all(10) : const EdgeInsets.fromLTRB(14, 4, 14, 6),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
+        if (!widget.lifted) ...[Row(children: [
           SizedBox(width: 48, child: Artwork(url: text(widget.track['cover_url']) ?? text(widget.track['cover']), seed: widget.track['id'] ?? '', radius: 12)),
           const SizedBox(width: 12),
           Expanded(
@@ -907,7 +916,7 @@ class _TrackMenuState extends SafeState<_TrackMenu> {
           ),
           RoundIcon(icon: LucideIcons.x, size: 40, tooltip: tr('Закрити'), onTap: () => Navigator.maybePop(context)),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 12)],
         if (!rest && widget.quick.isNotEmpty) ...[
           IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
@@ -952,6 +961,7 @@ class _TrackMenuState extends SafeState<_TrackMenu> {
         ),
       ]),
     );
+    return widget.lifted ? FlatGlass(radius: 24, floating: true, child: content) : content;
   }
 }
 

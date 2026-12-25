@@ -477,7 +477,7 @@ export default function GameShow({
             >
                 <div className="relative flex min-h-[300px] flex-col justify-start overflow-hidden sm:min-h-[340px]">
                     <div
-                        className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]"
+                        className="gc-art-landing absolute inset-0 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]"
                         aria-hidden
                     >
                         {d.artworks?.[0] ? (

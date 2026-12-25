@@ -33,6 +33,9 @@ import 'state.dart';
 import 'theme.dart';
 import 'game_stats.dart';
 import 'site_parity.dart';
+import 'ui/header_capsule.dart';
+import 'ui/lift_menu.dart';
+import 'ui/shared_art.dart';
 import 'widgets.dart';
 import 'compatibility.dart';
 import 'i18n.dart';
@@ -242,7 +245,7 @@ class PersonCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Avatar(url: text(user['avatar_url']), name: name, size: 56, online: user['is_online'] == true),
+          SharedArt(tag: 'u:${user['username']}', child: Avatar(url: text(user['avatar_url']), name: name, size: 56, online: user['is_online'] == true)),
           const SizedBox(height: 8),
           FitText(
             name,
@@ -275,13 +278,15 @@ class FriendListRow extends StatelessWidget {
     final relation = text(user['relation']) ?? 'none';
     final here = user['zone'] == 'playing' || user['zone'] == 'online';
     final canCall = relation == 'friends' && here && (AppScope.of(context).session.modules?.contains('party') ?? false);
-    return Glass(
+    return RepaintBoundary(
+      child: Builder(builder: (card) => Glass(
+      onLongPress: () => _menu(context, card, name, relation),
       padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
       child: Row(
         children: [
           GestureDetector(
             onTap: () => context.push('/u/${user['username']}'),
-            child: Avatar(url: text(user['avatar_url']), name: name, size: 48, online: user['is_online'] == true),
+            child: SharedArt(tag: 'u:${user['username']}', child: Avatar(url: text(user['avatar_url']), name: name, size: 48, online: user['is_online'] == true)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -306,14 +311,7 @@ class FriendListRow extends StatelessWidget {
             RoundIcon(
               icon: LucideIcons.messageCircle,
               size: 40,
-              onTap: () async {
-                try {
-                  final chat = await AppScope.of(context).session.api.post('/api/v1/messages/with/${user['username']}');
-                  if (context.mounted) context.push('/messages/${chat['id']}');
-                } catch (e) {
-                  if (context.mounted) toast(context, e);
-                }
-              },
+              onTap: () => _write(context),
               tooltip: tr('Написати'),
             ),
             const SizedBox(width: 4),
@@ -324,7 +322,47 @@ class FriendListRow extends StatelessWidget {
           ),
         ],
       ),
+      )),
     );
+  }
+
+  Future<void> _write(BuildContext context) async {
+    try {
+      final chat = await AppScope.read(context).session.api.post('/api/v1/messages/with/${user['username']}');
+      if (context.mounted) context.push('/messages/${chat['id']}');
+    } catch (e) {
+      if (context.mounted) toast(context, e);
+    }
+  }
+
+  /// Довге натискання: усе про людину поруч із її карткою.
+  Future<void> _menu(BuildContext context, BuildContext? card, String name, String relation) async {
+    final friends = relation == 'friends';
+    final choice = await showCardMenu<String>(context, card: card, framed: true, title: name, builder: (menu) {
+      SheetAction action(IconData icon, String label, String key, {Color? color}) => SheetAction(icon: icon, label: label, color: color, onTap: () => Navigator.pop(menu, key));
+      return Padding(
+        padding: cardMenuPadding(menu),
+        child: SheetActions(children: [
+          action(LucideIcons.userRound, tr('Відкрити профіль'), 'open'),
+          if (relation != 'incoming') action(LucideIcons.messageCircle, tr('Написати'), 'write'),
+          if (friends) action(LucideIcons.tag, tr('Нотатка й список'), 'mark'),
+          if (friends) action(LucideIcons.userRoundMinus, tr('Видалити з друзів'), 'remove', color: dangerSoft),
+        ]),
+      );
+    });
+    if (choice == null || !context.mounted) return;
+    switch (choice) {
+      case 'open':
+        await context.push('/u/${user['username']}');
+      case 'write':
+        await _write(context);
+      case 'mark':
+        final saved = await showGcSheet<bool>(context, title: tr('Нотатка й список'), subtitle: tr('Бачите лише ви.'), builder: (_) => _FriendMarkForm(user: user));
+        if (saved == true) onChanged?.call(relation);
+      case 'remove':
+        if (!await confirm(context, tr('Видалити з друзів?'), action: tr('Видалити'), danger: true) || !context.mounted) return;
+        if (await attempt(context, () => AppScope.read(context).session.api.delete('/api/v1/friends/${user['username']}'))) onChanged?.call('none');
+    }
   }
 }
 
@@ -989,7 +1027,13 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ArtLanding(key: ValueKey('art-$name'), tag: 'u:$name', builder: _page);
+
+  static Widget _same(Widget? child) => child!;
+
+  static bool _compactHeader(BuildContext context) => MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(16) > 19;
+
+  Widget _page(BuildContext context, Widget Function(Widget? child)? art) {
     if (error != null && page == null) {
       return Center(
         child: Padding(
@@ -999,6 +1043,23 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
       );
     }
     final data = page;
+    if (data == null && art != null) {
+      final compact = _compactHeader(context);
+      return ScreenScroll(belowHeader: true, children: [
+        Glass(
+          padding: EdgeInsets.zero,
+          radius: 26,
+          child: Container(
+            height: (compact ? 168.0 : 192.0) + 68,
+            alignment: Alignment.bottomLeft,
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 96),
+            child: SizedBox.square(dimension: compact ? 66 : 88, child: art(null)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const LoadingSkeleton(like: SkeletonLike.feed, rows: 2),
+      ]);
+    }
     if (data == null) return ScreenSkeleton(id: 'profile.${name == AppScope.read(context).session.me?['username'] ? 'own' : 'other'}', like: SkeletonLike.profile);
 
     final profile = mapOf(data['profile']);
@@ -1019,7 +1080,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
     final soundtrack = mapOf(profile['skin_track']);
     final trackUrl = absolute(soundtrack['url']);
     final skin = absolute(profile['skin_image']) != null;
-    final compactHeader = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(16) > 19;
+    final compactHeader = _compactHeader(context);
 
     final headerHeight = self ? 216.0 : (compactHeader ? 168.0 : 192.0);
     const statusInset = 12.0;
@@ -1027,7 +1088,12 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
     final statusY = headerHeight + statusInset;
     final cover = absolute(profile['skin_image']) ?? text(profile['cover_url']);
 
-    return ScreenScroll(
+    return HeaderCapsule(
+      enabled: session.glassMotion,
+      extent: headerHeight,
+      title: fullName,
+      leading: Avatar(url: text(profile['avatar_url']), name: fullName, size: 40, online: profile['is_online'] == true),
+      child: ScreenScroll(
       onRefresh: _load,
       belowHeader: true,
       children: [
@@ -1164,14 +1230,14 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
                                 onTap: self ? () => _avatarMenu(text(profile['avatar_url']) != null) : null,
                                 child: Stack(
                                   children: [
-                                    Avatar(
+                                    (art ?? _same)(Avatar(
                                       url: text(profile['avatar_url']),
                                       name: fullName,
                                       size: compactHeader ? 66 : 88,
                                       ring: true,
                                       online: profile['is_online'] == true,
                                       frame: avatarFrameOf(profile),
-                                    ),
+                                    )),
                                     if (uploading) const Positioned.fill(child: Center(child: CircularProgressIndicator(strokeWidth: 2.4))),
                                   ],
                                 ),
@@ -1427,7 +1493,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
                               width: 62,
                               child: Column(
                                 children: [
-                                  Avatar(url: text(friend['avatar_url']), name: text(friend['name']) ?? '?', size: 54, online: friend['is_online'] == true),
+                                  SharedArt(tag: 'u:${friend['username']}', child: Avatar(url: text(friend['avatar_url']), name: text(friend['name']) ?? '?', size: 54, online: friend['is_online'] == true)),
                                   const SizedBox(height: 6),
                                   FitText(text(friend['first_name']) ?? '', style: body(12, color: soft)),
                                 ],
@@ -1567,7 +1633,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
           LoadMore(more: pager.more, onMore: _more),
         ],
       ],
-    );
+    ));
   }
 
   /// Блоки сторінки: порядок і що сховано вибирає власник, порожні стоять останніми, решта — за кнопкою.

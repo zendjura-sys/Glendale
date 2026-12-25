@@ -321,7 +321,11 @@ export function FamilyShell({
                             tabIndex={-1}
                             aria-hidden
                         >
-                            <FamilyLogo family={family} size="md" />
+                            <FamilyLogo
+                                family={family}
+                                size="md"
+                                className="gc-art-landing"
+                            />
                         </Link>
                         <div className="min-w-0 flex-1">
                             <h1 className="flex min-w-0 items-center gap-1.5 text-lg leading-tight font-extrabold tracking-[-0.02em] sm:text-xl">

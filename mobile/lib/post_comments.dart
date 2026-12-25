@@ -263,7 +263,7 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
         children: [
           GestureDetector(
             onTap: () => context.push('/u/${user['username']}'),
-            child: Avatar(url: text(user['avatar_url']), name: name, size: 32),
+            child: SharedArt(tag: 'u:${user['username']}', child: Avatar(url: text(user['avatar_url']), name: name, size: 32)),
           ),
           const SizedBox(width: 10),
           Expanded(

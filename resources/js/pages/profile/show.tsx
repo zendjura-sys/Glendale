@@ -706,7 +706,7 @@ export default function ProfileShow({
                 )}
 
                 <div className="gc-ph-body">
-                    <div className="gc-ph-avatar group">
+                    <div className="gc-ph-avatar gc-art-landing group">
                         <UserAvatar
                             user={profile}
                             size="xl"

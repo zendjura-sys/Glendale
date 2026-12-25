@@ -359,7 +359,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                 AccountSettings(),
                 ..._linked(),
               ],
-            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), ..._notifications()],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const _GlassMotionTrial(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), ..._notifications()],
             'app' => [
                 SettingsGroupLabel(tr('Віджети'), first: true),
                 const FamilyWidgetSettings(),
@@ -1319,4 +1319,30 @@ class _DeleteAccountDialogState extends SafeState<_DeleteAccountDialog> {
           ),
         ],
       );
+}
+
+/// Лише для адміністратора: перевірити новий рух на своєму телефоні, перш ніж увімкнути всім.
+class _GlassMotionTrial extends StatelessWidget {
+  const _GlassMotionTrial();
+
+  @override
+  Widget build(BuildContext context) {
+    final session = AppScope.of(context).session;
+    if (!session.isAdmin || session.pluginOn('glass_motion')) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Glass(
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('Живе скло (перевірка)'), style: body(15, weight: FontWeight.w600)),
+            subtitle: Text(tr('Вікна виростають з кнопок, шапка профілю стискається в капсулу. Поки що бачите лише ви; усім вмикає плагін «Живе скло» в адмінці.'), style: body(12.5, color: muted)),
+            value: session.glassMotionTrial,
+            onChanged: session.setGlassMotionTrial,
+          ),
+        ),
+      ),
+    );
+  }
 }

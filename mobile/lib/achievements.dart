@@ -9,7 +9,7 @@ import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 
-const _icons = <String, IconData>{
+const achievementIcons = <String, IconData>{
   'pen-line': LucideIcons.penLine,
   'newspaper': LucideIcons.newspaper,
   'users-round': LucideIcons.usersRound,
@@ -148,7 +148,7 @@ class _AchievementsPanelState extends SafeState<AchievementsPanel> {
             color: earned ? gold.withValues(alpha: 0.15) : fg.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(15),
           ),
-          child: Icon(_icons[b['icon']] ?? LucideIcons.award, size: 21, color: earned ? gold : faint),
+          child: Icon(achievementIcons[b['icon']] ?? LucideIcons.award, size: 21, color: earned ? gold : faint),
         ),
         const SizedBox(height: 5),
         FitText(text(b['title']) ?? '', style: body(11, color: earned ? soft : faint), textAlign: TextAlign.center, maxLines: 2),

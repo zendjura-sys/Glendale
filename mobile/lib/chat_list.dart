@@ -152,7 +152,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
               padding: const EdgeInsets.only(right: 8),
               child: RoundIcon(icon: LucideIcons.layoutPanelLeft, tooltip: tr('Хаб'), color: soft, onTap: () => context.push('/hub')),
             ),
-          RoundIcon(icon: LucideIcons.squarePen, tooltip: tr('Нове повідомлення'), onTap: () => showNewConversation(context)),
+          Builder(builder: (button) => RoundIcon(icon: LucideIcons.squarePen, tooltip: tr('Нове повідомлення'), onTap: () => showNewConversation(context, from: button))),
         ]),
         const SizedBox(height: 12),
         GcField(controller: query, label: tr('Пошук за назвою або @ніком'), icon: LucideIcons.search, dense: true, pill: true, onChanged: (_) => setState(() {})),
@@ -189,8 +189,8 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
                   _ConversationRow(
                     key: ValueKey(conversation['id']),
                     conversation: conversation,
-                    onActions: () async {
-                      if (await showConversationActions(context, conversation, folders: folders) && mounted) await _load(quiet: true);
+                    onActions: (card) async {
+                      if (await showConversationActions(context, conversation, folders: folders, card: card) && mounted) await _load(quiet: true);
                     },
                     active: split && intOf(conversation['id']) == selected,
                     onOpen: split ? () => setState(() => selected = intOf(conversation['id'])) : null,
@@ -208,7 +208,7 @@ class _ConversationRow extends StatefulWidget {
   final Map<String, dynamic> conversation;
   final bool active;
   final VoidCallback? onOpen;
-  final VoidCallback? onActions;
+  final ValueChanged<BuildContext>? onActions;
 
   @override
   State<_ConversationRow> createState() => _ConversationRowState();
@@ -216,6 +216,7 @@ class _ConversationRow extends StatefulWidget {
 
 class _ConversationRowState extends SafeState<_ConversationRow> {
   String draft = '';
+  final _card = GlobalKey();
 
   @override
   void initState() {
@@ -267,10 +268,12 @@ class _ConversationRowState extends SafeState<_ConversationRow> {
             TextSpan(text: prefix, style: body(13, color: soft.withValues(alpha: 0.8))),
             TextSpan(text: text(last?['preview']) ?? tr('Немає повідомлень')),
           ]);
-    return InkWell(
+    return RepaintBoundary(
+      key: _card,
+      child: InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: widget.onOpen ?? () => context.push('/messages/${conversation['id']}'),
-      onLongPress: widget.onActions,
+      onLongPress: widget.onActions == null ? null : () => widget.onActions!(_card.currentContext!),
       child: Container(
         decoration: BoxDecoration(
           color: widget.active ? primary.withValues(alpha: .14) : unread > 0 ? const Color(0xff7487ff).withValues(alpha: .12) : null,
@@ -320,13 +323,15 @@ class _ConversationRowState extends SafeState<_ConversationRow> {
         ),
       ),
       ),
+      ),
     );
   }
 }
 
-Future<void> showNewConversation(BuildContext context) async {
+Future<void> showNewConversation(BuildContext context, {BuildContext? from}) async {
   final id = await showGcSheet<int>(
     context,
+    from: from,
     title: tr('Нове повідомлення'),
     subtitle: tr('Оберіть друга, якому хочете написати, або створіть груповий чат.'),
     height: MediaQuery.sizeOf(context).height * 0.82,

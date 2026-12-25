@@ -19,14 +19,15 @@ import 'music_ui.dart';
 import 'offline_music.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'ui/shared_art.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
 
 // Сторінки розділу «Музика», як на сайті (pages/music/*): виконавець, альбом, мікс, жанр, чарти,
 // Replay, розділи медіатеки й пошук. Дані — з мосту /api/v1/site/music/*.
 
-Widget _page(BuildContext context, String path, Widget Function(Map<String, dynamic> data, Future<void> Function() reload) builder) {
-  return Remote(id: skeletonPath(path), like: SkeletonLike.shelves, load: () => AppScope.read(context).session.api.get(Api.site(path)), builder: builder);
+Widget _page(BuildContext context, String path, Widget Function(Map<String, dynamic> data, Future<void> Function() reload) builder, {WidgetBuilder? loading}) {
+  return Remote(loading: loading, id: skeletonPath(path), like: SkeletonLike.shelves, load: () => AppScope.read(context).session.api.get(Api.site(path)), builder: builder);
 }
 
 String _songs(int n) => tr('{n} пісень', {'n': n});
@@ -307,7 +308,15 @@ class MusicAlbumScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _page(context, '/music/album?${Uri(queryParameters: {'artist': artist, 'title': title}).query}', (data, reload) {
+    return ArtLanding(tag: SharedArt.album(artist, title), builder: (context, art) => _page(context, '/music/album?${Uri(queryParameters: {'artist': artist, 'title': title}).query}', loading: art == null ? null : (_) => MusicList(children: [
+        const LargeTitle('', back: true),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 48), child: AspectRatio(aspectRatio: 1, child: art(null))),
+        const SizedBox(height: 16),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: gutter), child: Text(title, textAlign: TextAlign.center, style: display(22))),
+        const SizedBox(height: 24),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: gutter), child: ListSkeleton(like: SkeletonLike.tracks)),
+      ]), (data, reload) {
+      Widget place(Widget cover) => art?.call(cover) ?? cover;
       final album = mapOf(data['album']);
       final tracks = maps(album['tracks']);
       final more = maps(album['more_by']);
@@ -318,7 +327,7 @@ class MusicAlbumScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 48),
           child: DecoratedBox(
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
-            child: Artwork(url: text(album['cover_url']), seed: '$artist|$title', radius: 12, icon: LucideIcons.disc3),
+            child: place(Artwork(url: text(album['cover_url']), seed: '$artist|$title', radius: 12, icon: LucideIcons.disc3)),
           ),
         ),
         const SizedBox(height: 16),
@@ -358,7 +367,7 @@ class MusicAlbumScreen extends StatelessWidget {
           Shelf(children: [for (final a in more) AlbumTile(album: a, showYear: true)]),
         ],
       ]);
-    });
+    }));
   }
 }
 

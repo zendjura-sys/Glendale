@@ -327,6 +327,7 @@ class _UserMenu extends StatelessWidget {
     final username = text(me['username']) ?? session.username;
     final choice = await showGcSheet<String>(
       context,
+      from: context,
       builder: (sheet) {
         MenuTile item(String value, IconData icon, String label, {String? hint, Color? color, bool chevron = false}) =>
             MenuTile(icon: icon, label: label, hint: hint, color: color, chevron: chevron, onTap: () => Navigator.pop(sheet, value));

@@ -15,6 +15,7 @@ import 'clans.dart';
 import 'events.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'ui/shared_art.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'extras.dart';
@@ -253,7 +254,7 @@ class _GamesScreenState extends SafeState<GamesScreen> {
                 radius: 18,
                 onTap: () => context.push('/games/${g['slug']}'),
                 child: Row(children: [
-                  GameCover(g),
+                  SharedArt(tag: 'game:${g['slug']}', child: GameCover(g)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -314,7 +315,12 @@ class GameScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(id: 'game', like: SkeletonLike.game,
+    return ArtLanding(tag: 'game:$slug', builder: (context, art) => Remote(id: 'game', like: SkeletonLike.game,
+      loading: art == null ? null : (_) => ScreenScroll(children: [
+        ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(24)), child: SizedBox(height: 300, child: art(null))),
+        const SizedBox(height: 12),
+        const LoadingSkeleton(like: SkeletonLike.fields),
+      ]),
       load: () => api.get('/api/v1/games/$slug'),
       builder: (data, reload) {
         final game = mapOf(data['game']);
@@ -392,7 +398,7 @@ class GameScreen extends StatelessWidget {
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            _GameHero(game: game, poster: artwork ?? text(game['cover']), ages: _strings(d['age_ratings']), accent: accent, base: base),
+            _GameHero(art: art, game: game, poster: artwork ?? text(game['cover']), ages: _strings(d['age_ratings']), accent: accent, base: base),
             if (game['id'] != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -590,7 +596,7 @@ class GameScreen extends StatelessWidget {
           ],
         );
       },
-    );
+    ));
   }
 }
 
@@ -604,8 +610,29 @@ Color? hexColor(dynamic value) {
 
 /// Постер гри на всю ширину: назва, рік, платформи й оцінка зверху, знизу постер розчиняється у фон.
 /// Кольори — свотчі Palette API, які рахує сервер (ті самі, що й на сайті).
+/// Постер, що розчиняється донизу.
+class _GamePoster extends StatelessWidget {
+  const _GamePoster(this.url);
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.expand(
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.black, Colors.black, Colors.transparent],
+            stops: [0, 0.45, 1],
+          ).createShader(rect),
+          child: url != null ? NetImage(url) : Container(color: raised),
+        ),
+      );
+}
+
 class _GameHero extends StatelessWidget {
-  const _GameHero({required this.game, required this.poster, required this.ages, required this.accent, this.base});
+  const _GameHero({this.art, required this.game, required this.poster, required this.ages, required this.accent, this.base});
+  final Widget Function(Widget? child)? art;
   final Map<String, dynamic> game;
   final String? poster;
   final List<String> ages;
@@ -641,16 +668,7 @@ class _GameHero extends StatelessWidget {
             height: 300,
             width: double.infinity,
             child: Stack(fit: StackFit.expand, children: [
-              ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.black, Colors.black, Colors.transparent],
-                  stops: [0, 0.45, 1],
-                ).createShader(rect),
-                child: poster != null ? NetImage(poster) : Container(color: raised),
-              ),
+              art?.call(_GamePoster(poster)) ?? _GamePoster(poster),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(

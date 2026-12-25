@@ -16,6 +16,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { formatSelection, installKeyboardGuard } from '@/lib/keyboard';
 import { installModalFocus } from '@/lib/modal-focus';
+import { liftArt, watchSharedArt } from '@/lib/shared-art';
 import { startSmoothScroll } from '@/lib/smooth-scroll';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import { SPRING_SMOOTH } from '@/lib/motion';
@@ -97,10 +98,23 @@ if (
     document.documentElement.dataset.vt = '1';
     const startViewTransition = document.startViewTransition.bind(document);
 
+    watchSharedArt();
+
     document.startViewTransition = (callbackOptions) => {
         document.documentElement.classList.add('gc-vt');
-        const transition = startViewTransition(callbackOptions);
-        const clear = () => document.documentElement.classList.remove('gc-vt');
+        const art = typeof callbackOptions === 'function' ? liftArt() : null;
+        const transition = startViewTransition(
+            art && typeof callbackOptions === 'function'
+                ? async () => {
+                      await callbackOptions();
+                      art.land();
+                  }
+                : callbackOptions,
+        );
+        const clear = () => {
+            document.documentElement.classList.remove('gc-vt');
+            art?.clear();
+        };
         transition.finished.then(clear, clear);
 
         return transition;

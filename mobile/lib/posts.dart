@@ -29,6 +29,8 @@ import 'state.dart';
 import 'theme.dart';
 import 'track_edit.dart';
 import 'zoom_photo.dart';
+import 'ui/shared_art.dart';
+import 'ui/morph_menu.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'language_picker.dart';
@@ -148,11 +150,12 @@ class _PostCardState extends SafeState<PostCard> {
     toast(context, tr('Посилання скопійовано.'));
   }
 
-  Future<void> _menu() async {
+  Future<void> _menu(BuildContext button) async {
     final can = mapOf(post['can']);
     final api = AppScope.read(context).session.api;
     final choice = await showGcSheet<String>(
       context,
+      from: button,
       builder: (sheet) => Padding(
         padding: EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: SheetActions(children: [
@@ -345,7 +348,7 @@ class _PostCardState extends SafeState<PostCard> {
               children: [
                 GestureDetector(
                   onTap: openWho,
-                  child: Avatar(url: text(who['avatar_url']), name: name, size: 44, online: publisher == null && author['is_online'] == true, square: publisher != null, frame: publisher == null ? avatarFrameOf(author) : null),
+                  child: SharedArt(tag: publisher == null ? 'u:${author['username']}' : null, child: Avatar(url: text(who['avatar_url']), name: name, size: 44, online: publisher == null && author['is_online'] == true, square: publisher != null, frame: publisher == null ? avatarFrameOf(author) : null)),
                 ),
                 SizedBox(width: 12),
                 Expanded(
@@ -415,11 +418,12 @@ class _PostCardState extends SafeState<PostCard> {
                     ],
                   ),
                 ),
-                IconButton(tooltip: tr('Дії з дописом'), 
-                  onPressed: _menu,
+                Builder(builder: (button) => IconButton(
+                  tooltip: tr('Дії з дописом'),
+                  onPressed: () => _menu(button),
                   icon: Icon(LucideIcons.ellipsis, color: muted),
                   visualDensity: VisualDensity.compact,
-                ),
+                )),
               ],
             ),
         child: Column(
@@ -613,6 +617,34 @@ class ReactionButton extends StatelessWidget {
     if (box == null) return;
     final anchor = box.localToGlobal(Offset.zero);
     HapticFeedback.selectionClick();
+    Widget strip(BuildContext menu) => Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (id, glyph, label) in reactionGlyphs)
+                        Tooltip(
+                          message: tr(label),
+                          child: InkResponse(
+                            onTap: () => Navigator.of(menu).pop(id),
+                            radius: 24,
+                            child: Container(
+                              width: 48,
+                              height: 44,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: reaction == id ? fg.withValues(alpha: 0.12) : null, shape: BoxShape.circle),
+                              child: Text(glyph, style: const TextStyle(fontSize: 24)),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+    if (canMorph(context, context)) {
+      final picked = await showMorph<String>(context, from: context, width: 5 * 48.0 + 12, radius: 30, label: tr('Реакція'), builder: strip);
+      if (picked != null) onPick(picked);
+      return;
+    }
     final picked = await showGeneralDialog<String>(
       context: context,
       barrierDismissible: true,
@@ -631,29 +663,7 @@ class ReactionButton extends StatelessWidget {
               child: GlassSurface(
                 floating: true,
                 radius: 30,
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final (id, glyph, label) in reactionGlyphs)
-                        Tooltip(
-                          message: tr(label),
-                          child: InkResponse(
-                            onTap: () => Navigator.of(ctx).pop(id),
-                            radius: 24,
-                            child: Container(
-                              width: 48,
-                              height: 44,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(color: reaction == id ? fg.withValues(alpha: 0.12) : null, shape: BoxShape.circle),
-                              child: Text(glyph, style: const TextStyle(fontSize: 24)),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+                child: strip(ctx),
               ),
             ),
           ],

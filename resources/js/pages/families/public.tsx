@@ -112,7 +112,7 @@ export default function FamilyPublic({
                         <FamilyLogo
                             family={family}
                             size="xl"
-                            className="-mt-12 ring-4 ring-(--gc-l1)"
+                            className="gc-art-landing -mt-12 ring-4 ring-(--gc-l1)"
                         />
                         <div className="min-w-[14rem] flex-1 pt-3">
                             <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-bold text-white sm:text-3xl">

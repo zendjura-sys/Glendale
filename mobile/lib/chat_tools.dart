@@ -7,6 +7,8 @@ import 'i18n.dart';
 import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'ui/flat_glass.dart';
+import 'ui/lift_menu.dart';
 import 'ui/menu.dart';
 import 'widgets.dart';
 
@@ -21,19 +23,21 @@ List<String> chatFolders(List<Map<String, dynamic>> conversations) =>
 String _abc(String name) => name.toLowerCase().replaceAll('ґ', 'г~').replaceAll('є', 'е~').replaceAll('і', 'и~').replaceAll('ї', 'и~~');
 
 /// Дії над бесідою зі списку (довгий дотик). Повертає true, якщо щось змінилося.
-Future<bool> showConversationActions(BuildContext context, Map<String, dynamic> chat, {required List<String> folders}) async {
+Future<bool> showConversationActions(BuildContext context, Map<String, dynamic> chat, {required List<String> folders, BuildContext? card}) async {
   final session = AppScope.read(context).session;
   final base = '/messages/${chat['id']}';
   final pinned = chat['pinned'] == true;
   final muted = chat['is_muted'] == true;
   final folder = text(chat['folder']);
-  final choice = await showGcSheet<String>(
+  final choice = await showCardMenu<String>(
     context,
+    card: card,
+    peek: chat['last_message'] is Map ? _ChatPeek(intOf(chat['id'])) : null,
     title: text(chat['title']) ?? tr('Бесіда'),
     builder: (sheet) {
       Widget action(IconData icon, String label, String key) => SheetAction(icon: icon, label: label, onTap: () => Navigator.pop(sheet, key));
       return Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+        padding: cardMenuPadding(sheet),
         child: SheetActions(children: [
           action(pinned ? LucideIcons.pinOff : LucideIcons.pin, pinned ? tr('Відкріпити') : tr('Закріпити'), 'pin'),
           action(muted ? LucideIcons.bell : LucideIcons.bellOff, muted ? tr('Увімкнути сповіщення') : tr('Вимкнути сповіщення'), 'mute'),
@@ -50,6 +54,73 @@ Future<bool> showConversationActions(BuildContext context, Map<String, dynamic> 
     'unread' => attempt(context, () => session.api.post(Api.site('$base/unread'))),
     _ => pickChatFolder(context, intOf(chat['id']), current: folder, folders: folders),
   };
+}
+
+/// Останні повідомлення над меню бесіди. Читаємо лише історію: «прочитано» ставить тільки відкритий чат.
+class _ChatPeek extends StatefulWidget {
+  const _ChatPeek(this.chat);
+  final int chat;
+
+  @override
+  State<_ChatPeek> createState() => _ChatPeekState();
+}
+
+class _ChatPeekState extends SafeState<_ChatPeek> {
+  List<Map<String, dynamic>>? messages;
+  bool failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final data = await AppScope.read(context).session.api.get('/api/v1/messages/${widget.chat}/history');
+        final all = maps(data['messages']);
+        if (mounted) setState(() => messages = all.sublist(all.length > 4 ? all.length - 4 : 0));
+      } catch (_) {
+        if (mounted) setState(() => failed = true);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (failed || messages?.isEmpty == true) return const SizedBox.shrink();
+    final me = AppScope.read(context).session.myId;
+    return FlatGlass(
+      radius: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: messages == null
+          ? SizedBox(height: 72, child: Center(child: Text(tr('Завантаження…'), style: body(13, color: soft))))
+          : Private(
+              child: SingleChildScrollView(
+                reverse: true,
+                primary: false,
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 7, children: [
+                  for (final m in messages!)
+                    Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                          text: '${_author(m, me)}: ',
+                          style: body(13.5, weight: FontWeight.w700),
+                        ),
+                        TextSpan(text: text(m['preview']) ?? text(m['body']) ?? ''),
+                      ]),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: body(13.5),
+                    ),
+                ]),
+              ),
+            ),
+    );
+  }
+
+  String _author(Map<String, dynamic> m, int? me) {
+    final user = mapOf(m['user']);
+    if (me != null && intOf(user['id']) == me) return tr('Ви');
+    return text(mapOf(m['bot'])['name']) ?? text(mapOf(m['guest'])['name']) ?? text(user['first_name']) ?? text(user['name']) ?? tr('Гравець');
+  }
 }
 
 Future<bool> pickChatFolder(BuildContext context, int conversation, {required String? current, required List<String> folders}) async {

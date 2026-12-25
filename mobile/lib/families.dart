@@ -28,6 +28,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'voice_room.dart';
 import 'listen_rooms.dart';
+import 'ui/shared_art.dart';
 import 'widgets.dart';
 import 'group_features.dart';
 import 'leader.dart';
@@ -397,7 +398,7 @@ class _MyFamilyCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       onTap: () => context.push('/families/${family['slug']}'),
       child: Row(children: [
-        FamilyLogo(family: family, size: 56),
+        SharedArt(tag: 'family:${family['slug']}', child: FamilyLogo(family: family, size: 56)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -431,7 +432,7 @@ class FamilyCard extends StatelessWidget {
     return Glass(
       onTap: () => context.push('/families/${family['slug']}'),
       child: Row(children: [
-        FamilyLogo(family: family, size: 72),
+        SharedArt(tag: 'family:${family['slug']}', child: FamilyLogo(family: family, size: 72)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -871,9 +872,22 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ArtLanding(tag: 'family:${widget.slug}', builder: _page);
+
+  Widget _page(BuildContext context, Widget Function(Widget? child)? art) {
     final page = data;
     if (page == null) {
+      if (error == null && art != null) {
+        return ScreenScroll(children: [
+          Glass(
+            padding: const EdgeInsets.fromLTRB(12, 90, 6, 14),
+            radius: 24,
+            child: Align(alignment: Alignment.centerLeft, child: SizedBox.square(dimension: 52, child: art(null))),
+          ),
+          const SizedBox(height: 12),
+          const LoadingSkeleton(like: SkeletonLike.group),
+        ]);
+      }
       return error == null
           ? const ScreenSkeleton(id: 'family', like: SkeletonLike.group)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.crown, title: tr('Сім’я недоступна'), text: '$error', action: tr('Спробувати знову'), onAction: load)));
@@ -1074,7 +1088,7 @@ class FamilyIdentityBanner extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 90, 6, 14),
               child: CommunityIdentity(
-                logo: FamilyLogo(family: family, size: 52),
+                logo: ArtLanding.place(context, FamilyLogo(family: family, size: 52)),
                 tag: null,
                 name: text(family['name']) ?? '',
                 verified: verified,

@@ -1023,7 +1023,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
                 if (!group && session.pluginOn('chat_streaks')) StreakFlame(conversationId: widget.id),
                 if (chat['is_muted'] == true) Icon(LucideIcons.bellOff, size: 16, color: muted, semanticLabel: tr('Сповіщення вимкнено.')),
                 _CallButton(chat: chat, conversation: widget.id),
-                IconButton(tooltip: tr('Меню бесіди'), onPressed: _chatMenu, icon: Icon(LucideIcons.ellipsisVertical, color: muted)),
+                Builder(builder: (button) => IconButton(tooltip: tr('Меню бесіди'), onPressed: () => _chatMenu(button), icon: Icon(LucideIcons.ellipsisVertical, color: muted))),
               ]),
             ),
             Divider(height: 1, color: line),
@@ -1383,7 +1383,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
   }
 
   /// Меню бесіди: матеріали, фон, боти (групи), «Підсумок від ШІ» і відомості про бесіду.
-  Future<void> _chatMenu() async {
+  Future<void> _chatMenu(BuildContext button) async {
     final session = AppScope.read(context).session;
     final chat = conversation ?? const <String, dynamic>{};
     final group = chat['type'] == 'group';
@@ -1393,6 +1393,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
     final bots = group && chatCanModerate(chat) && chatBotsOn(session);
     final choice = await showGcSheet<String>(
       context,
+      from: button,
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: SheetActions(children: [

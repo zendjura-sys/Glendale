@@ -51,6 +51,48 @@ class ProfileLevel
     }
 
     /**
+     * Що відсвяткувати в застосунку: новий рівень і бейджі, відкриті після попереднього запиту. Кожне віддається раз;
+     * перший запит лише ставить точку відліку.
+     *
+     * @return array{level: array{level: int, title: string}|null, badges: list<array{key: string, title: string, icon: string, rarity: float|null}>}
+     */
+    public function fresh(User $user): array
+    {
+        $level = $this->sync($user);
+        $data = $this->achievements->for($user);
+        $earned = collect($data['badges'])->where('earned', true)->keyBy('key');
+        $seen = $user->pref('moments_seen');
+        $first = ! is_array($seen);
+        $before = $first ? [] : (array) ($seen['badges'] ?? []);
+        $new = $first ? collect() : $earned->except($before);
+        $up = ! $first && $level > (int) ($seen['level'] ?? $level);
+
+        if ($first || $up || $new->isNotEmpty()) {
+            // Старі ключі лишаються: вимкнений на час розділ не зробить давній бейдж «новим».
+            $user->mergePref(['moments_seen' => [
+                'level' => max($level, (int) ($seen['level'] ?? 0)),
+                'badges' => array_values(array_unique([...$before, ...$earned->keys()->all()])),
+            ]]);
+        }
+
+        $badges = [];
+        foreach ($new as $badge) {
+            $rarity = $badge['rarity'] ?? null;
+            $badges[] = [
+                'key' => (string) $badge['key'],
+                'title' => (string) $badge['title'],
+                'icon' => (string) $badge['icon'],
+                'rarity' => is_numeric($rarity) ? (float) $rarity : null,
+            ];
+        }
+
+        return [
+            'level' => $up ? ['level' => $level, 'title' => $data['title']] : null,
+            'badges' => $badges,
+        ];
+    }
+
+    /**
      * Сторінка «Рівень і досвід».
      *
      * @return array<string, mixed>
