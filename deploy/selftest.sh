@@ -58,6 +58,13 @@ touch "$GAMECON_APP/storage/selftest.sqlite"
 chown -R "$OWNER":www-data "$GAMECON_APP"
 sudo -u "$OWNER" php "$GAMECON_APP/artisan" key:generate --force > /dev/null
 bash "$GAMECON_APP/deploy/fix-perms.sh" "$GAMECON_APP" > /dev/null
+# Консольні шаблони, які на живому сайті створили черга й розклад (www-data): старші за код із клону (25.12.2026).
+sudo -u www-data php "$GAMECON_APP/artisan" view:cache > /dev/null
+CLI_VIEWS="$GAMECON_APP/storage/framework/views-cli"
+find "$CLI_VIEWS" -mindepth 2 -type f -name '*.php' -exec cp -t "$CLI_VIEWS" {} +
+chown -R www-data:www-data "$CLI_VIEWS"
+find "$CLI_VIEWS" -type f -exec touch -d 2026-01-01 {} +
+[ -n "$(find "$CLI_VIEWS" -type f -print -quit)" ] || { echo "✗ Немає консольних шаблонів для проби" >&2; exit 1; }
 chown root:root "$GAMECON_APP/bootstrap/cache"
 chmod 755 "$GAMECON_APP/bootstrap/cache"
 echo "<?php return ['stale/package' => ['providers' => ['Stale\\\\Package\\\\Provider']]];" > "$GAMECON_APP/bootstrap/cache/packages.php"

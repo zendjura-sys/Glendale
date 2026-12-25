@@ -73,7 +73,8 @@ fi
 php artisan migrate --force
 php artisan db:seed --force
 php artisan storage:link 2>/dev/null || true
-php artisan optimize
+# Шаблони не збираємо: сайт має власну теку й збирає їх сам, а fix_perms нижче однаково чистить обидві.
+php artisan optimize --except=views
 # Кеш щойно очищено разом із позначкою «вузол лежить» — перевіряємо edge одразу.
 php artisan edge:check || true
 

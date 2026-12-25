@@ -89,7 +89,8 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
             $compiler = $this->app->make('blade.compiler');
-            $path = storage_path('framework/views-cli');
+            // Кожному uid — своя тека: деплой, черга й root не натрапляють на чужі файли (зірваний деплой 25.12.2026).
+            $path = storage_path('framework/views-cli/'.(function_exists('posix_geteuid') ? posix_geteuid() : 'cli'));
             if (! is_dir($path)) {
                 @mkdir($path, 0775, true);
             }

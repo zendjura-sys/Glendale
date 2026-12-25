@@ -25,7 +25,7 @@ mkdir -p bootstrap/cache
 rm -f bootstrap/cache/*.php
 php artisan package:discover --ansi >/dev/null
 php artisan optimize:clear >/dev/null
-php artisan optimize >/dev/null
+php artisan optimize --except=views >/dev/null
 find "$APP" \( -path "$APP/storage" -o -path "$APP/bootstrap/cache" \) -prune -o -exec chown -h "$OWNER":www-data {} +
 bash "$APP/deploy/fix-perms.sh" "$APP"
 systemctl reload "php$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')-fpm"
