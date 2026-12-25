@@ -976,7 +976,7 @@ export function PostComposer({
                                         anonymous: event.target.checked,
                                     })
                                 }
-                                className="size-4 accent-sky-500"
+                                className="gc-switch gc-switch--compact"
                                 aria-label={tr('Анонімне опитування')}
                             />
                         </label>

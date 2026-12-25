@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
-import { Check, ChevronRight, Video } from 'lucide-react';
+import { Check, ChevronRight, SmilePlus, Video } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { update as updateAppearance } from '@/routes/appearance';
@@ -595,7 +595,6 @@ export default function Appearance({
                             checked={form.data.seasonal}
                             onChange={(on) => form.setData('seasonal', on)}
                         />
-                        <QuickReaction />
                         <SnowSwitch />
                         <EventFrameSwitch />
                     </SettingsRows>
@@ -741,6 +740,7 @@ export default function Appearance({
                 )}
 
                 <SettingsCard list title={tr('Зручність')}>
+                    <QuickReaction />
                     <DataSaverSwitch />
                     <ColorVisionPicker />
                     <SimpleModeSwitch />
@@ -1012,35 +1012,38 @@ function QuickReaction() {
     };
 
     return (
-        <div className="py-3">
-            <p className="text-sm font-medium text-white">
-                {tr('Реакція подвійним дотиком')}
-            </p>
-            <p className="mt-0.5 text-xs text-white/50">
-                {tr('по повідомленню; ще раз — знімає')}
-            </p>
-            <div
-                role="radiogroup"
-                aria-label={tr('Реакція подвійним дотиком')}
-                className="mt-2 flex flex-wrap gap-1"
-            >
-                {[...REACTIONS, ''].map((emoji) => (
-                    <button
-                        key={emoji || 'off'}
-                        type="button"
-                        role="radio"
-                        aria-checked={value === emoji}
-                        onClick={() => choose(emoji)}
-                        className={cn(
-                            'grid h-10 min-w-10 place-items-center rounded-xl px-2 text-lg transition hover:bg-[var(--gc-l3)]',
-                            value === emoji && 'bg-primary/25',
-                            !emoji && 'text-sm text-white/70',
-                        )}
-                    >
-                        {emoji || tr('Вимкнено')}
-                    </button>
-                ))}
-            </div>
+        <div className="gc-row pb-3">
+            <SettingsSwitch
+                icon={<SmilePlus />}
+                label={tr('Реакція подвійним дотиком')}
+                hint={tr('По повідомленню; ще раз — знімає.')}
+                checked={value !== ''}
+                onChange={(on) => choose(on ? '❤️' : '')}
+            />
+            {value !== '' && (
+                <div
+                    role="radiogroup"
+                    aria-label={tr('Реакція подвійним дотиком')}
+                    className="grid max-w-md grid-cols-8 gap-1 sm:pl-8"
+                >
+                    {REACTIONS.map((emoji) => (
+                        <button
+                            key={emoji}
+                            type="button"
+                            role="radio"
+                            aria-checked={value === emoji}
+                            aria-label={emoji}
+                            onClick={() => choose(emoji)}
+                            className={cn(
+                                'grid h-11 place-items-center rounded-xl text-xl transition hover:bg-[var(--gc-l3)]',
+                                value === emoji && 'bg-primary/20',
+                            )}
+                        >
+                            {emoji}
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

@@ -202,8 +202,8 @@ export default function PlusPage({
                         </Link>
                     </p>
                     {state.active && (
-                        <div className="gc-solid-2 mt-3 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3">
-                            <Check className="size-5 text-emerald-300" />
+                        <div className="gc-solid-2 mt-3 flex items-center gap-3 rounded-2xl px-4 py-3">
+                            <Check className="size-5 shrink-0 text-emerald-300" />
                             <span className="text-sm text-(--gc-text)">
                                 {state.until
                                     ? tr('GameCon+ активний до {date}', {

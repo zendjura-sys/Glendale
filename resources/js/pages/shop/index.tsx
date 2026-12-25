@@ -183,7 +183,7 @@ export default function Shop({ items }: { items: Item[] }) {
                                             </button>
                                         ) : (
                                             <div className="space-y-2">
-                                                <p className="text-center text-sm tabular-nums">
+                                                <p className="text-sm font-medium text-white/70 tabular-nums">
                                                     {tr('{n} ₴', {
                                                         n: item.price,
                                                     })}

@@ -187,24 +187,26 @@ export default function Servers({
                                     'ПК і мобільні проєкти з живим онлайном. Іконки, онлайн і Discord оновлюються автоматично. Не знайшли свій сервер — додайте його.',
                                 )}
                             </p>
-                            {tournamentsOn && (
-                                <Link
-                                    href="/tournaments"
-                                    className="gc-solid-2 mt-3 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white transition hover:bg-white/10"
-                                >
-                                    <Trophy className="size-4" />
-                                    {tr('Турніри й челенджі')}
-                                </Link>
-                            )}
-                            {seekOn && (
-                                <Link
-                                    href="/servers/seek"
-                                    className="gc-solid-2 mt-3 ml-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white transition hover:bg-white/10"
-                                >
-                                    <Search className="size-4" />
-                                    {tr('Шукаємо сервер / бізнес')}
-                                </Link>
-                            )}
+                            <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+                                {tournamentsOn && (
+                                    <Link
+                                        href="/tournaments"
+                                        className="gc-solid-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white transition hover:bg-white/10"
+                                    >
+                                        <Trophy className="size-4" />
+                                        {tr('Турніри й челенджі')}
+                                    </Link>
+                                )}
+                                {seekOn && (
+                                    <Link
+                                        href="/servers/seek"
+                                        className="gc-solid-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white transition hover:bg-white/10"
+                                    >
+                                        <Search className="size-4" />
+                                        {tr('Шукаємо сервер / бізнес')}
+                                    </Link>
+                                )}
+                            </div>
                         </div>
                         <div className="grid w-full grid-cols-3 gap-2 sm:w-auto">
                             {[

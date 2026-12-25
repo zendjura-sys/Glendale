@@ -667,17 +667,7 @@ function EngineSwitch({ engine, on }: { engine: Engine; on: boolean }) {
                     { preserveScroll: true },
                 )
             }
-            className={cn(
-                'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors after:absolute after:-inset-2.5',
-                on ? 'bg-primary' : 'bg-white/15',
-            )}
-        >
-            <span
-                className={cn(
-                    'inline-block size-5 rounded-full bg-white shadow transition-transform motion-reduce:transition-none',
-                    on ? 'translate-x-[18px]' : 'translate-x-0.5',
-                )}
-            />
-        </button>
+            className="gc-switch gc-switch--compact"
+        />
     );
 }

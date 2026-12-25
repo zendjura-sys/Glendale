@@ -68,7 +68,7 @@ export function GcIdCard({ gcid }: { gcid: GcIdSummary }) {
                     apps: gcid.apps.map((a) => tr(a)).join(', '),
                 })}
                 {gcid.since &&
-                    ` ${tr('З {date}.', { date: formatDate(gcid.since) })}`}
+                    ` ${tr('З {date}.', { date: formatDate(gcid.since) }).replace('..', '.')}`}
             </p>
 
             <div className="relative mt-4 grid gap-2 sm:grid-cols-3">

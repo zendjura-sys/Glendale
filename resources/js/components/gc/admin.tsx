@@ -97,19 +97,8 @@ export function Toggle({
             aria-label={label}
             disabled={disabled}
             onClick={() => onChange(!checked)}
-            className={cn(
-                // Перемикач лишається 44×24, а натискати можна на 44×44.
-                "relative h-6 w-11 shrink-0 rounded-full transition after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] disabled:cursor-not-allowed disabled:opacity-40",
-                checked ? 'bg-sky-500' : 'bg-white/10',
-            )}
-        >
-            <span
-                className={cn(
-                    'absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition',
-                    checked && 'translate-x-5',
-                )}
-            />
-        </button>
+            className="gc-switch"
+        />
     );
 }
 

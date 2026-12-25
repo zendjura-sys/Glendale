@@ -46,17 +46,13 @@ function TopPick({ item }: { item: StationCard | MixCard }) {
         ? stationTitle(item)
         : mixTitle(item.key);
     const art = (
-        <div className="relative overflow-hidden rounded-[12px]">
-            <MixArt
-                colors={item.colors}
-                covers={item.covers}
-                label={title}
-                className="aspect-[4/5] rounded-[12px]"
-            />
-            <span className="am-footnote absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/50 to-transparent px-3 pt-10 pb-3 text-white/90">
-                {subtitle}
-            </span>
-        </div>
+        <MixArt
+            colors={item.colors}
+            covers={item.covers}
+            label={title}
+            note={subtitle}
+            className="aspect-[4/5] rounded-[12px]"
+        />
     );
 
     return (

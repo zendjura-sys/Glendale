@@ -240,7 +240,10 @@ export function JoinButton({
                 )}
             >
                 <Check className="size-4 text-emerald-300" />
-                {isPublic ? tr('Ви підписані') : tr('Ви учасник')}
+                {/* У вузькому списку кнопка не відбирає місце в назви: лишається галочка. */}
+                <span className={cn(size === 'sm' && 'max-sm:sr-only')}>
+                    {isPublic ? tr('Ви підписані') : tr('Ви учасник')}
+                </span>
                 <ChevronDown className="size-4 text-white/45" />
             </DropdownMenuTrigger>
             <DropdownMenuContent

@@ -132,9 +132,7 @@ function ReadyToggle() {
                           : tr('Друзі побачать, що ви вільні')}
                 </span>
             </span>
-            <span className={cn('gc-switch', mine && 'is-on')} aria-hidden>
-                <span />
-            </span>
+            <span className={cn('gc-switch', mine && 'is-on')} aria-hidden />
         </button>
     );
 }

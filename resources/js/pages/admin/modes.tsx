@@ -453,7 +453,7 @@ export default function AdminModes({
                                 <label className="flex min-h-11 items-center gap-3 rounded-xl bg-black/20 px-3 py-2 text-sm text-white">
                                     <input
                                         type="checkbox"
-                                        className="gc-switch"
+                                        className="gc-switch gc-switch--compact"
                                         checked={mode.look?.motion !== false}
                                         onChange={(e) =>
                                             patch({
@@ -516,7 +516,7 @@ export default function AdminModes({
                                                     >
                                                         <input
                                                             type="checkbox"
-                                                            className="gc-switch"
+                                                            className="gc-switch gc-switch--compact"
                                                             checked={
                                                                 !mode.plugins_off.includes(
                                                                     item.key,

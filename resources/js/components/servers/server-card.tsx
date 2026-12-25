@@ -55,7 +55,7 @@ export function ConnectButton({
             ) : (
                 <Copy className="size-3 shrink-0" />
             )}
-            <span className="text-left break-all">{value}</span>
+            <span className="min-w-0 truncate">{value}</span>
         </button>
     );
 }

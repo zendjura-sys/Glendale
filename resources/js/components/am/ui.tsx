@@ -187,12 +187,15 @@ export function MixArt({
     colors,
     covers,
     label,
+    note,
     className,
     icon,
 }: {
     colors: [string, string] | string[];
     covers?: string[];
     label: string;
+    /** Другий рядок під назвою на обкладинці. */
+    note?: string;
     className?: string;
     icon?: ReactNode;
 }) {
@@ -204,7 +207,7 @@ export function MixArt({
             // Градієнт завжди темний — підпис лишається білим і у світлій темі.
             data-on-dark
             className={cn(
-                'am-art relative aspect-square w-full overflow-hidden',
+                'am-art [container-type:inline-size] relative aspect-square w-full overflow-hidden',
                 className,
             )}
             style={{
@@ -240,8 +243,13 @@ export function MixArt({
                     {icon}
                 </div>
             )}
-            <p className="[container-type:inline-size] absolute right-[9%] bottom-[8%] left-[9%] text-[clamp(15px,9cqw,26px)] leading-[1.05] font-bold tracking-tight text-white drop-shadow-[0_1px_8px_rgb(0_0_0/0.35)]">
+            <p className="absolute right-[9%] bottom-[8%] left-[9%] text-[clamp(15px,9cqw,26px)] leading-[1.05] font-bold tracking-tight text-white drop-shadow-[0_1px_8px_rgb(0_0_0/0.35)]">
                 {label}
+                {note && (
+                    <span className="am-footnote mt-1 block font-normal tracking-normal text-white/90">
+                        {note}
+                    </span>
+                )}
             </p>
         </div>
     );

@@ -109,7 +109,7 @@ export default function NotificationsPage() {
                         <div
                             role="tablist"
                             aria-label={tr('Розділи')}
-                            className="-mx-1 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-1 pb-1"
+                            className="-mx-1 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-1 py-0.5"
                         >
                             {[{ key: '', label: 'Усі' }, ...filters].map(
                                 (f) => (

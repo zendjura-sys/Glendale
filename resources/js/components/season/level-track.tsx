@@ -248,7 +248,14 @@ function Cell({
     onClaim?: () => void;
 }) {
     if (!reward) {
-        return <div className="h-24 rounded-xl" />;
+        return (
+            <div
+                aria-hidden
+                className="gc-solid-2 grid h-24 place-items-center rounded-xl text-white/25"
+            >
+                —
+            </div>
+        );
     }
     const claimable = reached && allowed && !claimed;
 

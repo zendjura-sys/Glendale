@@ -140,7 +140,7 @@ export default function Families({
                                 <Link
                                     key={f.id}
                                     href={`/f/${f.slug}`}
-                                    className="gc-family-card flex items-center gap-4 p-4"
+                                    className="gc-family-card flex! items-center gap-4 p-4"
                                 >
                                     <FamilyLogo family={f} size="lg" />
                                     <div className="min-w-0 flex-1">

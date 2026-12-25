@@ -503,53 +503,108 @@
 }
 
 /*
- * Перемикач (стиль Dune: капсула з бігунком, увімкнений — світиться теплим акцентом).
- * Це звичайний <input type="checkbox" class="gc-switch">: клавіатура, форма й доступність — без змін.
+ * Єдиний перемикач сайту — матовий, без скла, тіней і обводок (зразок власника «Матовий SVG-тумблер»).
+ * Увімкнений має колір акценту й галочку, тож стан видно не лише за кольором. Працює на
+ * <input type="checkbox">, на <button role="switch"> і на позначці всередині такої кнопки (клас is-on).
+ * Щільні панелі — .gc-switch--compact (36×20). Розміри й колір — лише тут.
  */
 .gc-switch {
+    --u: 1px;
+    --track: color-mix(in oklab, var(--foreground) 15%, transparent);
+    --thumb: color-mix(in oklab, var(--foreground) 62%, transparent);
     position: relative;
+    display: inline-block;
     flex: none;
-    width: 46px;
-    height: 26px;
+    width: calc(44 * var(--u));
+    height: calc(24 * var(--u));
+    margin: 0;
+    padding: 0;
     appearance: none;
+    border: 0;
     border-radius: 999px;
-    background: rgb(0 0 0 / 0.35);
-    box-shadow:
-        inset 0 1px 2px rgb(0 0 0 / 0.5),
-        inset 0 0 0 1px rgb(255 255 255 / 0.07);
+    background: var(--track);
+    box-shadow: none;
     cursor: pointer;
-    transition: background-color 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s ease;
+}
+[data-theme='light'] .gc-switch {
+    --track: color-mix(in oklab, var(--foreground) 26%, transparent);
+    --thumb: #fff;
+}
+.gc-switch--compact {
+    --u: 0.8333px;
 }
 .gc-switch::before {
     content: '';
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.4);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+    top: calc(3 * var(--u));
+    left: calc(3 * var(--u));
+    width: calc(18 * var(--u));
+    height: calc(18 * var(--u));
+    border-radius: 999px;
+    background: var(--thumb);
     transition:
-        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 0.25s ease,
-        box-shadow 0.25s ease;
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.2s ease;
 }
-.gc-switch:checked {
-    background: color-mix(in oklab, var(--primary) 30%, rgb(0 0 0 / 0.35));
+/* Галочка на доріжці: «промальовується» зліва направо, коли перемикач вмикають. */
+.gc-switch::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(24 * var(--u));
+    height: calc(24 * var(--u));
+    background: var(--primary-foreground);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 12.2 11 14.7l4.6-4.9'/%3E%3C/svg%3E")
+        center / 100% no-repeat;
+    clip-path: inset(0 70% 0 0);
+    opacity: 0;
+    transition:
+        clip-path 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.04s,
+        opacity 0.15s ease;
 }
-.gc-switch:checked::before {
-    transform: translateX(20px);
+@media (hover: hover) {
+    .gc-switch:hover:not(:disabled) {
+        --track: color-mix(in oklab, var(--foreground) 22%, transparent);
+    }
+    [data-theme='light'] .gc-switch:hover:not(:disabled) {
+        --track: color-mix(in oklab, var(--foreground) 34%, transparent);
+    }
+}
+.gc-switch:is(:checked, .is-on, [aria-checked='true']) {
     background: var(--primary);
-    box-shadow:
-        0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent),
-        0 0 16px 2px color-mix(in oklab, var(--primary) 70%, transparent);
+}
+.gc-switch:is(:checked, .is-on, [aria-checked='true'])::before {
+    transform: translateX(calc(20 * var(--u)));
+    background: var(--primary-foreground);
+}
+.gc-switch:is(:checked, .is-on, [aria-checked='true'])::after {
+    clip-path: inset(0);
+    opacity: 0.9;
+}
+.gc-switch:active:not(:disabled)::before {
+    width: calc(22 * var(--u));
+}
+.gc-switch:is(:checked, .is-on, [aria-checked='true']):active:not(
+        :disabled
+    )::before {
+    transform: translateX(calc(16 * var(--u)));
 }
 .gc-switch:focus-visible {
     outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline-offset: 3px;
 }
 .gc-switch:disabled {
-    opacity: 0.45;
+    opacity: 0.42;
     cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+    .gc-switch,
+    .gc-switch::before,
+    .gc-switch::after {
+        transition: none;
+    }
 }

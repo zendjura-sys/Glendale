@@ -1,14 +1,12 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { AtSign, Globe, MapPin } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+import { countChanges, PendingBar } from '@/components/settings/pending-bar';
 import { SettingsCard, SettingsRow } from '@/layouts/settings/layout';
-import { usePlayer } from '@/lib/player';
-import { cn, floatingAboveNav } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { send } from '@/routes/verification';
 import { StreamSettings } from '@/components/streams/stream';
 import type { StreamInfo } from '@/components/streams/stream';
@@ -48,7 +46,6 @@ export default function Profile({
     stream,
 }: Props) {
     const { auth, modules } = usePage().props;
-    const playing = usePlayer().current !== null;
     const form = useForm<ProfileForm>({
         first_name: profile.first_name ?? '',
         last_name: profile.last_name ?? '',
@@ -63,12 +60,14 @@ export default function Profile({
         website: profile.website ?? '',
     });
     const { data, setData, errors, processing } = form;
+    // Від збереженого рахуються зміни й до нього повертає «Скасувати».
+    const [saved, setSaved] = useState(data);
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
         form.submit(ProfileController.update(), {
             preserveScroll: true,
-            onSuccess: () => form.setDefaults(),
+            onSuccess: () => setSaved(form.data),
         });
     };
 
@@ -76,7 +75,7 @@ export default function Profile({
         <>
             <Head title={tr('Налаштування профілю')} />
 
-            <form onSubmit={submit} className="space-y-7">
+            <form id="profile-form" onSubmit={submit} className="space-y-7">
                 <SettingsCard
                     list
                     title={tr('Основне')}
@@ -341,27 +340,16 @@ export default function Profile({
                         </div>
                     </SettingsRow>
                 </SettingsCard>
-
-                <div
-                    className={cn(
-                        'glass-strong sticky z-10 flex items-center justify-end gap-3 rounded-xl p-3',
-                        floatingAboveNav(playing),
-                    )}
-                >
-                    {form.recentlySuccessful && (
-                        <span className="text-sm text-emerald-300">
-                            {tr('Збережено')}
-                        </span>
-                    )}
-                    <Button
-                        disabled={processing || !form.isDirty}
-                        data-test="update-profile-button"
-                    >
-                        {processing && <Spinner />}
-                        {tr('Зберегти зміни')}
-                    </Button>
-                </div>
             </form>
+            <PendingBar
+                count={countChanges(data, saved)}
+                processing={processing}
+                form="profile-form"
+                onDiscard={() => {
+                    setData(saved);
+                    form.clearErrors();
+                }}
+            />
         </>
     );
 }

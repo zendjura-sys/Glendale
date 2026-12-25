@@ -98,19 +98,19 @@ export function PhotoSortBar() {
                     type="button"
                     disabled={busy !== null}
                     onClick={() => input.current?.click()}
-                    className="gc-ghost-btn inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50 sm:flex-none"
+                    className="gc-ghost-btn inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold whitespace-nowrap disabled:opacity-50 sm:flex-none sm:px-4"
                 >
                     <Upload className="size-4" />
                     {busy === 'upload'
                         ? tr('Завантажуємо…')
-                        : tr('Завантажити фото')}
+                        : tr('Додати фото')}
                 </button>
                 <button
                     type="button"
                     disabled={busy !== null}
                     onClick={() => void sort()}
                     title={tr('ШІ розкладе фото по альбомах за категоріями')}
-                    className="gc-ghost-btn inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50 sm:flex-none"
+                    className="gc-ghost-btn inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold whitespace-nowrap disabled:opacity-50 sm:flex-none sm:px-4"
                 >
                     <Sparkles className="size-4 text-primary" />
                     {busy === 'sort' ? tr('Розкладаємо…') : tr('Розкласти ШІ')}

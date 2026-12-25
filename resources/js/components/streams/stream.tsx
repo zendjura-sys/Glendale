@@ -145,7 +145,7 @@ export function StreamSettings({ stream }: { stream: StreamInfo | null }) {
                             ? 'twitch.tv/nickname'
                             : 'youtube.com/@channel'
                     }
-                    className="input-glass h-11 min-w-0 flex-1 rounded-xl px-3.5 text-sm text-white placeholder:text-white/30 focus:outline-none"
+                    className="input-glass h-11 min-w-0 shrink-0 rounded-xl px-3.5 text-sm text-white placeholder:text-white/30 focus:outline-none sm:flex-1 sm:shrink"
                 />
                 <button
                     type="submit"

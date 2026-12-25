@@ -300,39 +300,6 @@
     outline: 2px solid var(--gc-accent);
     outline-offset: 2px;
 }
-.gc-switch {
-    position: relative;
-    flex-shrink: 0;
-    width: 56px;
-    height: 32px;
-    border-radius: 9999px;
-    background: var(--gc-l3);
-    transition: background-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.gc-switch > span {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 26px;
-    height: 26px;
-    border-radius: 9999px;
-    background: #fff;
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
-    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.gc-switch.is-on {
-    background: var(--gc-accent-strong);
-}
-.gc-switch.is-on > span {
-    transform: translateX(24px);
-}
-@media (prefers-reduced-motion: reduce) {
-    .gc-switch,
-    .gc-switch > span {
-        transition: none;
-    }
-}
-
 /* ---------- «Для вас»: бенто — форма картки за вмістом, мінімальні проміжки й радіуси ---------- */
 .gc-bento {
     display: grid;

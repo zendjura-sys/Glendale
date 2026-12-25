@@ -261,7 +261,7 @@ export function SectionsPicker({
             )}
 
             <details className="group rounded-2xl bg-white/[0.04] p-4">
-                <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-white">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-white">
                     <Plus className="size-4 text-primary transition-transform group-open:rotate-45" />
                     {tr('Додаткові функції')}
                     {value.extra.length > 0 && (
@@ -269,7 +269,7 @@ export function SectionsPicker({
                             {value.extra.length}
                         </span>
                     )}
-                    <span className="ml-auto text-xs font-normal text-white/45">
+                    <span className="w-full pl-6 text-xs font-normal text-white/45 sm:ml-auto sm:w-auto sm:pl-0">
                         {tr('працюють разом з обраним режимом')}
                     </span>
                 </summary>

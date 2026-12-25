@@ -190,11 +190,11 @@ export function PartyStart({
                 </ul>
             )}
 
-            <fieldset>
+            <fieldset className="min-w-0">
                 <legend className="mb-2 text-sm font-semibold text-[var(--gc-text)]">
                     {tr('Гра')}
                 </legend>
-                <div className="flex gap-2 overflow-x-auto pb-1">
+                <div className="flex [scrollbar-width:none] gap-2 overflow-x-auto p-0.5">
                     {start.games.map((g) => (
                         <button
                             key={g.slug}
@@ -209,7 +209,7 @@ export function PartyStart({
                 </div>
             </fieldset>
 
-            <fieldset>
+            <fieldset className="min-w-0">
                 <legend className="mb-2 text-sm font-semibold text-[var(--gc-text)]">
                     {tr('Друзі в мережі')}
                 </legend>

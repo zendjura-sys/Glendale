@@ -478,7 +478,7 @@ export default function GamesIndex({
                 </div>
 
                 {(collectionsOn || modeList.length > 0) && (
-                    <div className="-mx-1 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-1">
+                    <div className="-mx-1 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-1 py-0.5">
                         {collectionsOn &&
                             (
                                 [

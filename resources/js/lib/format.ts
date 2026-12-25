@@ -111,7 +111,10 @@ export function dayLabel(iso: string): string {
 }
 
 export function formatDate(iso: string, withYear = true): string {
-    return (withYear ? dayMonthYear : dayMonth).format(parse(iso));
+    // «2027 р.» не розривається між рядками.
+    return (withYear ? dayMonthYear : dayMonth)
+        .format(parse(iso))
+        .replace(' р.', '\u00a0р.');
 }
 
 /** День і час, минулий чи майбутній: «Сьогодні, 19:00», «26 грудня, 09:00». */

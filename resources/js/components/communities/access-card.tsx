@@ -114,7 +114,7 @@ export function AccessCard({
                                     : tr('Від 4 символів')
                             }
                             autoComplete="new-password"
-                            className="input-glass h-11 min-w-0 flex-1 rounded-xl px-3.5 text-sm text-white placeholder:text-white/30 focus:outline-none"
+                            className="input-glass h-11 min-w-0 shrink-0 rounded-xl px-3.5 text-sm text-white placeholder:text-white/30 focus:outline-none sm:flex-1 sm:shrink"
                         />
                         {access.has_password && (
                             <button

@@ -1,6 +1,7 @@
 import { Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { tr } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { playBootChime, setSoundsEnabled } from '@/lib/sound-fx';
 
 /** Перемикач «Звуки інтерфейсу» в меню «Система» (акорд входу й тихе клацання вкладок). */
@@ -35,12 +36,8 @@ export function SoundRow() {
             <span className="flex-1">{tr('Звуки інтерфейсу (OS Chime)')}</span>
             <span
                 aria-hidden
-                className={`relative h-5 w-9 rounded-full transition-colors ${on ? 'bg-sky-500' : 'bg-white/15'}`}
-            >
-                <span
-                    className={`absolute top-0.5 size-4 rounded-full bg-white transition-transform ${on ? 'translate-x-4' : 'translate-x-0.5'}`}
-                />
-            </span>
+                className={cn('gc-switch gc-switch--compact', on && 'is-on')}
+            />
         </button>
     );
 }

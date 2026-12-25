@@ -105,37 +105,41 @@ export default function ClansIndex({
             <SpaceNavigation
                 current={filters.type === 'guild' ? 'guild' : 'clans'}
             />
-            <div className="mb-4 flex flex-wrap items-center gap-3">
-                <h1 className="flex flex-1 items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
+            <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+                <h1 className="flex min-w-0 flex-1 items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
                     <Swords className="size-6 text-sky-400" />{' '}
                     {filters.type ? types[filters.type] : tr('Клани й гільдії')}
                 </h1>
-                {following && (
-                    <Link
-                        href="/clans/following"
-                        className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
-                    >
-                        <Bell className="size-4 text-sky-300" /> {tr('Стежу')}
-                    </Link>
-                )}
-                {league && (
-                    <Link
-                        href="/clans/league"
-                        className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
-                    >
-                        <Trophy className="size-4 text-amber-300" />{' '}
-                        {tr('Ліга кланів')}
-                    </Link>
-                )}
-                {hall && (
-                    <Link
-                        href="/hall-of-fame"
-                        className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
-                    >
-                        <Medal className="size-4 text-amber-300" />{' '}
-                        {tr('Зал слави')}
-                    </Link>
-                )}
+                {/* На телефоні «Створити» — поруч із назвою, решта — рядком нижче. */}
+                <div className="order-1 flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto sm:gap-3">
+                    {following && (
+                        <Link
+                            href="/clans/following"
+                            className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
+                        >
+                            <Bell className="size-4 text-sky-300" />{' '}
+                            {tr('Стежу')}
+                        </Link>
+                    )}
+                    {league && (
+                        <Link
+                            href="/clans/league"
+                            className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
+                        >
+                            <Trophy className="size-4 text-amber-300" />{' '}
+                            {tr('Ліга кланів')}
+                        </Link>
+                    )}
+                    {hall && (
+                        <Link
+                            href="/hall-of-fame"
+                            className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
+                        >
+                            <Medal className="size-4 text-amber-300" />{' '}
+                            {tr('Зал слави')}
+                        </Link>
+                    )}
+                </div>
                 <Link
                     href="/clans/create"
                     className="btn-glow inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold"

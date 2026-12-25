@@ -346,6 +346,11 @@ html[data-theme='light'] #gc-boot-root {
     grid-template-columns: repeat(auto-fill, minmax(0, 340px));
     justify-content: start;
 }
+@media (max-width: 767px) {
+    .gc-family-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 .gc-family-card {
     border-radius: 8px;
     background: var(--gc-l1);
