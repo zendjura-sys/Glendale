@@ -13,7 +13,8 @@ LIB="${GAMECON_UPDATE_LIB:-/usr/local/lib/gamecon}"
 # Журнал читають без root: переглядач під root дав би повний доступ до сервера.
 if [ "${1:-}" = log ]; then exec less -fR +G "$STATE/log"; fi
 # Звичайний користувач: sudo без пароля дозволено лише для цих двох дій (/etc/sudoers.d/gamecon-update).
-if [ "$(id -u)" != 0 ]; then exec sudo /usr/local/sbin/gamecon-update "$@"; fi
+# Своя тека стану (тести) — root не потрібен: sudo все одно відкидає ці змінні.
+if [ "$(id -u)" != 0 ] && [ -z "${GAMECON_UPDATE_STATE:-}" ]; then exec sudo /usr/local/sbin/gamecon-update "$@"; fi
 [ -r "$CONF" ] || { echo "✗ Немає $CONF — спершу deploy/update/install.sh" >&2; exit 1; }
 # shellcheck disable=SC1090
 . "$CONF"
