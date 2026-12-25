@@ -357,9 +357,10 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
                 path: ':id',
                 builder: (context, state) {
                   final id = int.tryParse(state.pathParameters['id']!) ?? 0;
+                  final message = int.tryParse(state.uri.queryParameters['m'] ?? '');
                   return MessagesScreen.splits(context)
-                      ? MessagesScreen(key: ValueKey('split-$id'), selected: id)
-                      : ChatScreen(key: ValueKey(state.pathParameters['id']), id: id);
+                      ? MessagesScreen(key: ValueKey('split-$id'), selected: id, message: message)
+                      : ChatScreen(key: ValueKey(state.pathParameters['id']), id: id, message: message);
                 },
               ),
             ],

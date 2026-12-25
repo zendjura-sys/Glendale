@@ -8,21 +8,24 @@ import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
 import 'state.dart';
+import 'sticker_maker.dart';
 import 'theme.dart';
 import 'ui/menu.dart';
 import 'widgets.dart';
 
 /// Стікери групи: учасники надсилають їх у чатах, керівники додають, дають коди й прибирають.
+/// `type: 'user'` — особистий набір: ним користується лише власник.
 Future<void> showGroupStickers(BuildContext context, {required String type, required int id}) => showGcSheet<void>(
       context,
-      title: tr('Стікери й емодзі групи'),
+      title: type == 'user' ? tr('Мої стікери') : tr('Стікери й емодзі групи'),
       subtitle: tr('Стікер із кодом — ще й емодзі: напишіть :код: у повідомленні.'),
-      builder: (_) => _GroupStickers(path: Api.site('/stickers/group/$type/$id')),
+      builder: (_) => _GroupStickers(path: Api.site('/stickers/group/$type/$id'), own: type == 'user'),
     );
 
 class _GroupStickers extends StatefulWidget {
-  const _GroupStickers({required this.path});
+  const _GroupStickers({required this.path, required this.own});
   final String path;
+  final bool own;
 
   @override
   State<_GroupStickers> createState() => _GroupStickersState();
@@ -62,6 +65,16 @@ class _GroupStickersState extends SafeState<_GroupStickers> {
     if (mounted) setState(() => busy = false);
   }
 
+  /// Стікер зі свого фото: вирізаний на телефоні одразу йде в цей набір.
+  Future<void> _fromPhoto() async {
+    final bytes = await makeSticker(context);
+    if (bytes == null || !mounted) return;
+    setState(() => busy = true);
+    final ok = await attempt(context, () => api.upload(widget.path, {}, [http.MultipartFile.fromBytes('stickers[]', bytes, filename: 'sticker.png')]), success: tr('Стікер додано.'));
+    if (ok) await _load();
+    if (mounted) setState(() => busy = false);
+  }
+
   Future<void> _edit(Map<String, dynamic> sticker) async {
     final choice = await showGcSheet<String>(
       context,
@@ -97,7 +110,7 @@ class _GroupStickersState extends SafeState<_GroupStickers> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (stickers.isEmpty)
-          QuietEmpty(icon: LucideIcons.sticker, text: manage ? tr('Завантажте перші стікери — і їх зможуть надсилати всі учасники.') : tr('Керівники ще не додали стікерів.'))
+          QuietEmpty(icon: LucideIcons.sticker, text: widget.own ? tr('Виберіть фото — застосунок сам виріже людину чи предмет.') : manage ? tr('Завантажте перші стікери — і їх зможуть надсилати всі учасники.') : tr('Керівники ще не додали стікерів.'))
         else
           GridView.count(
             crossAxisCount: 4,
@@ -123,7 +136,12 @@ class _GroupStickersState extends SafeState<_GroupStickers> {
           ),
         if (manage) ...[
           const SizedBox(height: 14),
-          PrimaryButton(label: tr('Додати стікери'), icon: LucideIcons.upload, busy: busy, onPressed: room <= 0 ? null : () => _upload(room)),
+          if (AppScope.read(context).session.pluginOn('personal_stickers')) ...[
+            PrimaryButton(label: tr('Створити з фото'), icon: LucideIcons.scissors, busy: busy, onPressed: room <= 0 ? null : _fromPhoto),
+            const SizedBox(height: 8),
+            GhostButton(label: tr('Додати готові файли'), icon: LucideIcons.upload, onPressed: busy || room <= 0 ? null : () => _upload(room)),
+          ] else
+            PrimaryButton(label: tr('Додати стікери'), icon: LucideIcons.upload, busy: busy, onPressed: room <= 0 ? null : () => _upload(room)),
           const SizedBox(height: 6),
           Text(tr('PNG, WebP, GIF або WebM до 512 КБ. Лишилося місць: {n}', {'n': room < 0 ? 0 : room}), textAlign: TextAlign.center, style: body(12, color: muted)),
         ],

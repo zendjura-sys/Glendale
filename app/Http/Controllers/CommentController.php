@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\CheckImage;
 use App\Models\Comment;
 use App\Models\Like;
 use App\Models\Movie;
@@ -12,16 +13,21 @@ use App\Notifications\PostInteraction;
 use App\Services\CommunityWall;
 use App\Services\Feed\SlowMode;
 use App\Services\FriendshipService;
+use App\Services\ImageStorage;
 use App\Services\Mentions;
 use App\Services\Moderation\ContentFilter;
+use App\Services\Moderation\NsfwCheck;
 use App\Services\Moderation\ToxicComments;
 use App\Services\PhotoService;
 use App\Services\PostPresenter;
 use App\Services\ReactionDigest;
 use App\Support\CommentOrder;
+use App\Support\Plugins\Plugins;
+use App\Support\Settings\SiteSettings;
 use App\Support\Stickers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -62,12 +68,17 @@ class CommentController extends Controller
         $this->authorizeView($request, $post);
         abort_unless($post->comments_enabled, 403, 'Коментарі вимкнено.');
 
+        $maxKb = (int) app(SiteSettings::class)->get('max_upload_mb') * 1024;
         $data = $request->validate([
-            'body' => ['nullable', 'string', 'max:2000', 'required_without:sticker'],
+            'body' => ['nullable', 'string', 'max:2000', 'required_without_all:sticker,image'],
             'parent_id' => ['nullable', 'integer'],
             'spoiler' => ['sometimes', 'boolean'],
             'sticker' => ['nullable', 'string', Rule::in(array_keys(Stickers::ITEMS))],
-        ]);
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:'.$maxKb],
+        ], ['image.max' => 'Картинка завелика: до '.intdiv($maxKb, 1024).' МБ.']);
+        if ($request->hasFile('image')) {
+            app(Plugins::class)->ensure('comment_images');
+        }
 
         $filter = app(ContentFilter::class);
         $filter->ensureCanPost($user);
@@ -83,13 +94,19 @@ class CommentController extends Controller
             ? $post->comments()->whereKey($data['parent_id'])->value('id')
             : null;
 
-        $comment = DB::transaction(function () use ($post, $user, $data, $parentId) {
+        $file = $request->file('image');
+        $image = $file instanceof UploadedFile ? app(ImageStorage::class)->store($file, 'comments', 1600) : null;
+
+        $comment = DB::transaction(function () use ($post, $user, $data, $parentId, $image) {
             $comment = $post->comments()->create([
                 'user_id' => $user->id,
                 'parent_id' => $parentId,
                 'body' => $data['body'],
                 'spoiler' => (bool) ($data['spoiler'] ?? false),
                 'sticker' => $data['sticker'] ?? null,
+                'image_path' => $image['path'] ?? null,
+                'image_width' => $image['width'] ?? null,
+                'image_height' => $image['height'] ?? null,
             ]);
             $post->increment('comments_count');
 
@@ -97,10 +114,13 @@ class CommentController extends Controller
         });
 
         app(ToxicComments::class)->check($comment, $original);
+        if ($image !== null && app(NsfwCheck::class)->configured()) {
+            CheckImage::dispatch('comment_image', $comment->id);
+        }
         app(SlowMode::class)->afterComment($post);
 
         if ($post->author_id !== $user->id && $comment->hidden_at === null) {
-            $excerpt = $comment->spoiler ? 'Спойлер' : ($comment->body !== '' ? Str::limit($comment->body, 80) : Stickers::emoji($comment->sticker));
+            $excerpt = $comment->spoiler ? 'Спойлер' : $this->excerpt($comment);
             // Кілька коментарів до того самого запису — одне сповіщення «N людей прокоментували».
             app(ReactionDigest::class)->record($post->author, new PostInteraction(PostInteraction::COMMENT, $user, $post, $excerpt));
         }
@@ -110,7 +130,7 @@ class CommentController extends Controller
         if ($parent && $comment->hidden_at === null && ! in_array($parent->user_id, [$user->id, $post->author_id], true)
             && ! app(Mentions::class)->people($comment->body, $user)->contains('id', $parent->user_id)
             && ! UserBlock::between($parent->user, $user)) {
-            $excerpt = $comment->spoiler ? 'Спойлер' : ($comment->body !== '' ? Str::limit($comment->body, 80) : Stickers::emoji($comment->sticker));
+            $excerpt = $comment->spoiler ? 'Спойлер' : $this->excerpt($comment);
             $parent->user->notify(new PostInteraction(PostInteraction::REPLY, $user, $post, $excerpt));
         }
 
@@ -121,6 +141,15 @@ class CommentController extends Controller
             'comments_count' => $post->fresh()->comments_count,
             'slow_mode' => app(SlowMode::class)->card($post->fresh()),
         ], 201);
+    }
+
+    private function excerpt(Comment $comment): ?string
+    {
+        return match (true) {
+            $comment->body !== '' => Str::limit($comment->body, 80),
+            $comment->image_path !== null => 'Фотографія',
+            default => Stickers::emoji($comment->sticker),
+        };
     }
 
     /** Повільний режим коментарів запису: автор запису або персонал. */

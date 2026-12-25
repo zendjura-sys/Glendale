@@ -114,6 +114,23 @@ export function formatDate(iso: string, withYear = true): string {
     return (withYear ? dayMonthYear : dayMonth).format(parse(iso));
 }
 
+/** День і час, минулий чи майбутній: «Сьогодні, 19:00», «26 грудня, 09:00». */
+export function dayTime(iso: string): string {
+    return `${dayLabel(iso)}, ${clockTime(iso)}`;
+}
+
+const monthYear = new Intl.DateTimeFormat(LOCALE, {
+    month: 'long',
+    year: 'numeric',
+});
+
+/** Заголовок місяця: «Грудень 2026 р.». */
+export function monthLabel(iso: string): string {
+    const text = monthYear.format(parse(iso));
+
+    return text.charAt(0).toLocaleUpperCase(LOCALE) + text.slice(1);
+}
+
 const SHORT = [
     { at: 1e9, suffix: 'B' },
     { at: 1e6, suffix: 'M' },

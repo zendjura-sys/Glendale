@@ -111,7 +111,7 @@ class _SwipeToReplyState extends SafeState<_SwipeToReply> with SingleTickerProvi
 }
 
 /// Той самий набір, що `MessageReaction::EMOJI` і пікер реакцій на сайті.
-const _messageReactions = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
+const messageReactions = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
 
 /// Опитування в груповому чаті — як chat-poll на сайті.
 class _ChatPollCard extends StatefulWidget {
@@ -408,6 +408,7 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = text(message['type']) ?? 'text';
+    final quick = AppScope.read(context).session.quickReaction;
     if (type == 'system') {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 20),
@@ -625,7 +626,12 @@ class _Bubble extends StatelessWidget {
                       meta,
                     ]),
                   ),
-                GestureDetector(onLongPress: onMenu, child: bubble),
+                DoubleTapReact(
+                  emoji: quick,
+                  onLongPress: onMenu,
+                  onReact: !canReact || quick.isEmpty || onToggle == null ? null : () => onToggle!(quick),
+                  child: bubble,
+                ),
                 if (maps(message['role_pick']) case final picks when picks.isNotEmpty) RolePickButtons(items: picks, mine: mine, onPick: canReact ? onToggle : null),
                 _ReactionRow(reactions: maps(message['reactions']), own: own && !channel, mine: mine, canReact: canReact, onToggle: onToggle, onAdd: onAdd),
               ],
@@ -652,7 +658,7 @@ class _ReactionPicker extends StatelessWidget {
         spacing: 2,
         runSpacing: 2,
         children: [
-          for (final emoji in _messageReactions)
+          for (final emoji in messageReactions)
             GestureDetector(
               onTap: () => onPick(emoji),
               child: Semantics(
@@ -802,7 +808,9 @@ class _FileChip extends StatelessWidget {
   }
 }
 
-/// Голосове повідомлення: власний маленький програвач (не чіпає музичну чергу).
+String voiceUrl(Map<String, dynamic> clip) => absolute(clip['url']) ?? '${Api.root}/api/v1/messages/attachments/${clip['id']}';
+
+/// Голосове повідомлення: грає спільний [VoicePlayer], музична черга лишається на місці.
 class _VoiceClip extends StatefulWidget {
   const _VoiceClip({required this.clip, required this.own, required this.conversationId, required this.messageId});
   final int conversationId;
@@ -815,46 +823,16 @@ class _VoiceClip extends StatefulWidget {
 }
 
 class _VoiceClipState extends SafeState<_VoiceClip> {
-  AudioPlayer? player;
-  bool playing = false;
-  double progress = 0;
-
-  @override
-  void dispose() {
-    player?.dispose();
-    super.dispose();
-  }
-
   Future<void> _toggle() async {
-    if (player == null) {
-      final session = AppScope.read(context).session;
-      // Без локального проксі just_audio: він працює через http://127.0.0.1, а Android блокує такий трафік.
-      final audio = AudioPlayer(useProxyForRequestHeaders: false);
-      player = audio;
-      audio.playerStateStream.listen((state) {
-        if (!mounted) return;
-        setState(() => playing = state.playing && state.processingState != ProcessingState.completed);
-        if (state.processingState == ProcessingState.completed) {
-          audio.pause();
-          audio.seek(Duration.zero);
-        }
-      });
-      audio.positionStream.listen((position) {
-        final total = audio.duration?.inMilliseconds ?? 0;
-        if (mounted && total > 0) setState(() => progress = (position.inMilliseconds / total).clamp(0, 1));
-      });
-      final url = absolute(widget.clip['url']) ?? '${Api.root}/api/v1/messages/attachments/${widget.clip['id']}';
-      try {
-        await audio.setUrl(url, headers: {if (session.token != null) 'Authorization': 'Bearer ${session.token}'});
-      } catch (e) {
-        // Наступне натискання пробує ще раз з новим програвачем.
-        player = null;
-        await audio.dispose();
-        if (mounted) toast(context, tr('Не вдалося відтворити запис.'));
-        return;
-      }
+    final session = AppScope.read(context).session;
+    try {
+      await VoicePlayer.instance.toggle(
+        (message: widget.messageId, url: voiceUrl(widget.clip)),
+        {if (session.token != null) 'Authorization': 'Bearer ${session.token}'},
+      );
+    } catch (e) {
+      if (mounted) toast(context, tr('Не вдалося відтворити запис.'));
     }
-    playing ? await player!.pause() : await player!.play();
   }
 
   /// Розшифровка (плагін voice_transcripts): сервер розпізнає раз і зберігає.
@@ -880,6 +858,12 @@ class _VoiceClipState extends SafeState<_VoiceClip> {
     final canTranscribe = transcript != null || AppScope.read(context).session.pluginOn('voice_transcripts');
     final waveform = (widget.clip['waveform'] is List ? (widget.clip['waveform'] as List) : const []).map((v) => (v is num ? v / 100 : 0.3).clamp(0.08, 1.0)).toList();
     final bars = waveform.isEmpty ? List<double>.filled(28, 0.35) : waveform;
+    return ListenableBuilder(listenable: VoicePlayer.instance, builder: (context, _) {
+    final voice = VoicePlayer.instance;
+    final mine = voice.current == widget.messageId;
+    final playing = mine && voice.playing;
+    final progress = mine ? voice.progress : 0.0;
+    final speed = voice.speed == 1.5 ? '1,5×' : '${voice.speed.toInt()}×';
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -894,9 +878,12 @@ class _VoiceClipState extends SafeState<_VoiceClip> {
           ),
         )),
         const SizedBox(width: 8),
-        SizedBox(
-          width: 130,
-          height: 26,
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: mine ? (d) => unawaited(voice.seek(d.localPosition.dx / 112)) : null,
+          child: SizedBox(
+          width: 112,
+          height: 32,
           child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
             for (var i = 0; i < bars.length && i < 40; i++)
               Expanded(
@@ -912,8 +899,21 @@ class _VoiceClipState extends SafeState<_VoiceClip> {
                 ),
               ),
           ]),
+          ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
+        // Швидкість одна для всіх голосових і пам'ятається.
+        Semantics(
+          button: true,
+          label: tr('Швидкість голосових: {n}', {'n': speed}),
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => unawaited(voice.cycleSpeed()),
+            child: SizedBox(width: 40, height: 36, child: Center(child: Text(speed, style: body(12.5, color: widget.own ? fgSoft : muted, weight: FontWeight.w700)))),
+          ),
+        ),
+        const SizedBox(width: 2),
         Text(duration(widget.clip['duration']), style: body(11.5, color: widget.own ? fgSoft : muted)),
         if (canTranscribe) ...[
           const SizedBox(width: 4),
@@ -937,6 +937,7 @@ class _VoiceClipState extends SafeState<_VoiceClip> {
         ),
       ]),
     );
+    });
   }
 }
 

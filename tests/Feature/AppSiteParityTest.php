@@ -514,6 +514,13 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->postJson("{$base}/messages/{$root->id}/favorite")->assertOk()->assertJsonPath('starred', true);
         $this->withToken($token)->postJson("{$base}/messages/{$root->id}/forward", ['conversation_id' => $direct->id])->assertCreated()->assertJsonPath('message.body', 'Хто сьогодні?');
         $this->withToken($token)->postJson("{$base}/unread")->assertOk();
+        $this->withToken($token)->getJson("{$base}/around/{$root->id}")->assertOk()->assertJsonFragment(['body' => 'Хто сьогодні?']);
+        $reminder = $this->withToken($token)->postJson("{$base}/messages/{$root->id}/remind", ['preset' => 'hour'])->assertSuccessful()->json('reminder.id');
+        $this->withToken($token)->getJson('/api/v1/site/messages/reminders')->assertOk()->assertJsonPath('items.0.id', $reminder);
+        $this->withToken($token)->deleteJson("/api/v1/site/messages/reminders/{$reminder}")->assertOk();
+        $this->withToken($token)->putJson('/api/v1/site/settings/reaction', ['emoji' => '🔥'])->assertOk();
+        $this->withToken($token)->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.quick_reaction', '🔥');
+        $this->withToken($token)->getJson("/api/v1/site/stickers/group/user/{$owner->id}")->assertOk();
 
         $opened = $this->withToken($token)->getJson("/api/v1/messages/{$chat->id}")->assertOk()
             ->assertJsonPath('conversation.folder', 'Ігри')->assertJsonPath('conversation.pinned', true)

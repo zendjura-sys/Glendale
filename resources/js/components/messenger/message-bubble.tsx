@@ -26,6 +26,7 @@ import {
     Forward,
     Languages,
     Star,
+    AlarmClock,
     AlertCircle,
     Check,
     CheckCheck,
@@ -56,9 +57,7 @@ import { PartyInvite, parsePartyInvite } from './party-invite';
 import { tr } from '@/lib/i18n';
 import { useProfanityMask } from '@/lib/profanity';
 import { usePlugin } from '@/lib/plugins';
-
-/** Ті самі, що MessageReaction::EMOJI на сервері. */
-const REACTIONS = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
+import { REACTIONS, useQuickReaction } from '@/lib/quick-reaction';
 
 export type BubbleActions = {
     onReply: (message: ChatMessage) => void;
@@ -72,6 +71,8 @@ export type BubbleActions = {
     /** Реакція (той самий емодзі ще раз — прибрати). */
     onReact?: (message: ChatMessage, emoji: string | null) => void;
     onStar: (message: ChatMessage) => void;
+    /** Нагадати про повідомлення (лише собі). */
+    onRemind?: (message: ChatMessage) => void;
     onJump: (id: number) => void;
     onOpenImage: (items: ChatAttachment[], index: number) => void;
     onMediaLoad: () => void;
@@ -232,6 +233,7 @@ export function MessageBubble({
     const reactionsOn = usePlugin('message_reactions');
     const me = usePage().props.auth.user?.id;
     const [reactOpen, setReactOpen] = useState(false);
+    const quick = useQuickReaction();
     const reactions = message.reactions ?? [];
     const mine =
         reactions.find((r) => me !== undefined && r.user_ids.includes(me))
@@ -321,6 +323,19 @@ export function MessageBubble({
         }
         setToolsOpen((open) => !open);
     };
+    // Подвійний клік — улюблена реакція; ще раз — знімає.
+    const quickReact = (e: React.MouseEvent) => {
+        if (
+            !quick ||
+            !reactionsOn ||
+            pending ||
+            (e.target as HTMLElement).closest('a, button, audio, video, input')
+        ) {
+            return;
+        }
+        window.getSelection()?.removeAllRanges();
+        actions.onReact?.(message, quick === mine ? null : quick);
+    };
 
     return (
         <div
@@ -373,6 +388,8 @@ export function MessageBubble({
                 )}
             >
                 <div
+                    role="presentation"
+                    onDoubleClick={quickReact}
                     data-on-dark={own && !bare ? '' : undefined}
                     className={cn(
                         'relative min-w-0 transition-shadow duration-500',
@@ -966,6 +983,16 @@ export function MessageBubble({
                                     message.starred && 'fill-current',
                                 )}
                             />
+                        </button>
+                    )}
+                    {actions.onRemind && message.type !== 'system' && (
+                        <button
+                            type="button"
+                            className={toolButton}
+                            onClick={() => actions.onRemind?.(message)}
+                            title={tr('Нагадати')}
+                        >
+                            <AlarmClock className="size-3.5" />
                         </button>
                     )}
                     {canDelete && (

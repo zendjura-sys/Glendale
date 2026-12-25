@@ -113,6 +113,7 @@ use App\Http\Controllers\LobbyNowController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\LoginRewardController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MessageReminderController;
 use App\Http\Controllers\MessengerController;
 use App\Http\Controllers\MomentController;
 use App\Http\Controllers\MovieNightController;
@@ -1088,6 +1089,7 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/partner', [PartnerController::class, 'show']);
             Route::post('settings/partner', [PartnerController::class, 'store'])->middleware('throttle:5,10');
             Route::put('settings/theme', [AppearanceController::class, 'theme']);
+            Route::put('settings/reaction', [AppearanceController::class, 'reaction'])->middleware('throttle:30,1');
             Route::put('settings/density', [AppearanceController::class, 'density'])->middleware('throttle:30,1');
             Route::get('settings/security-check', [SecurityCenterController::class, 'check']);
             Route::post('settings/security/not-me', [SecurityCenterController::class, 'notMe'])->middleware('throttle:5,1');
@@ -1282,6 +1284,10 @@ Route::prefix('v1')->group(function () {
                 Route::post('{conversation}/messages/{message}/favorite', [MessageController::class, 'favorite'])->middleware('throttle:60,1');
                 Route::post('{conversation}/members', [MessengerController::class, 'addMembers']);
                 Route::delete('{conversation}/members/{user}', [MessengerController::class, 'removeMember']);
+                Route::get('reminders', [MessageReminderController::class, 'index'])->middleware('throttle:60,1');
+                Route::delete('reminders/{reminder}', [MessageReminderController::class, 'destroy'])->whereNumber('reminder');
+                Route::post('{conversation}/messages/{message}/remind', [MessageReminderController::class, 'store'])->middleware('throttle:30,1');
+                Route::get('{conversation}/around/{message}', [MessengerController::class, 'around'])->whereNumber(['conversation', 'message'])->middleware('throttle:60,1');
                 Route::get('{conversation}/shared', [ChatToolsController::class, 'shared'])->middleware('throttle:120,1');
                 Route::post('{conversation}/members/{user}/restrict', [ChatToolsController::class, 'restrict']);
                 Route::delete('{conversation}/members/{user}/restrict', [ChatToolsController::class, 'lift']);

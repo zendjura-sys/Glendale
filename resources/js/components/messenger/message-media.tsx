@@ -29,6 +29,27 @@ import { toast } from 'sonner';
 let playing: HTMLAudioElement | null = null;
 
 const SPEEDS = [1, 1.5, 2] as const;
+const SPEED_KEY = 'gc-voice-speed';
+
+/** Остання вибрана швидкість голосових — одна для всіх чатів. */
+function savedSpeed(): (typeof SPEEDS)[number] {
+    try {
+        const value = Number(localStorage.getItem(SPEED_KEY));
+
+        return SPEEDS.find((speed) => speed === value) ?? 1;
+    } catch {
+        return 1;
+    }
+}
+
+/** Дослухали голосове — вмикаємо наступне нижче в чаті. */
+function playNextVoice(box: HTMLElement | null): void {
+    const all = [
+        ...document.querySelectorAll<HTMLElement>('[data-voice-play]'),
+    ];
+    const index = all.findIndex((button) => box?.contains(button));
+    if (index >= 0) all[index + 1]?.click();
+}
 
 export function VoicePlayer({
     attachment,
@@ -70,7 +91,8 @@ export function VoicePlayer({
     const [isPlaying, setPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
     const [current, setCurrent] = useState(0);
-    const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
+    const [speed, setSpeed] = useState(savedSpeed);
+    const box = useRef<HTMLDivElement>(null);
     const duration = attachment.duration ?? 0;
     const bars = attachment.waveform?.length
         ? attachment.waveform
@@ -93,6 +115,7 @@ export function VoicePlayer({
             setPlaying(false);
             setProgress(0);
             setCurrent(0);
+            playNextVoice(box.current);
         };
         const onPause = () => setPlaying(false);
         const onPlay = () => setPlaying(true);
@@ -118,7 +141,10 @@ export function VoicePlayer({
         if (audio.paused) {
             if (playing && playing !== audio) playing.pause();
             playing = audio;
-            audio.playbackRate = speed;
+            // Швидкість могли змінити на іншому голосовому.
+            const now = savedSpeed();
+            setSpeed(now);
+            audio.playbackRate = now;
             void audio.play();
         } else {
             audio.pause();
@@ -161,13 +187,22 @@ export function VoicePlayer({
     const cycleSpeed = () => {
         const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
         setSpeed(next);
+        try {
+            localStorage.setItem(SPEED_KEY, String(next));
+        } catch {
+            // Приватний режим: швидкість діє лише зараз.
+        }
         if (audioRef.current) audioRef.current.playbackRate = next;
     };
 
     return (
-        <div className="flex w-[min(280px,62vw)] items-center gap-2.5 py-0.5">
+        <div
+            ref={box}
+            className="flex w-[min(280px,62vw)] items-center gap-2.5 py-0.5"
+        >
             <button
                 type="button"
+                data-voice-play
                 onClick={toggle}
                 className={cn(
                     'flex size-10 shrink-0 items-center justify-center rounded-full transition hover:scale-105',

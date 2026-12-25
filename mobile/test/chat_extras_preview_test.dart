@@ -251,14 +251,14 @@ void main() {
         return {'message': 'Гостя заблоковано.'};
       }
       if (path.endsWith('/shared')) {
-        final kind = request.url.queryParameters['kind'] ?? 'media';
+        final kind = request.url.queryParameters['kind'] ?? 'photos';
         if (kind == 'links') {
           return {
             'items': [
               {'id': '4-abc', 'message_id': 4, 'url': 'https://example.com/raid', 'host': 'example.com', 'author': 'ШІ', 'created_at': '2026-10-31T18:00:00Z'},
             ],
             'next': null,
-            'counts': {'media': 1, 'files': 0, 'links': 1, 'voice': 0},
+            'counts': {'photos': 1, 'videos': 0, 'files': 0, 'links': 1, 'voice': 0},
           };
         }
         return {
@@ -266,7 +266,7 @@ void main() {
             {'id': 9, 'message_id': 4, 'type': 'image', 'url': 'https://gamecon.online/storage/a.jpg', 'author': 'ШІ', 'created_at': '2026-10-31T18:00:00Z'},
           ],
           'next': null,
-          'counts': {'media': 1, 'files': 0, 'links': 1, 'voice': 0},
+          'counts': {'photos': 1, 'videos': 0, 'files': 0, 'links': 1, 'voice': 0},
         };
       }
       if (path.endsWith('/api/v1/messages/5')) {
@@ -319,8 +319,10 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
-      expect(find.text('Медіа'), findsOneWidget);
+      expect(find.text('Відео'), findsOneWidget);
       expect(find.text('Посилання'), findsOneWidget);
+      await tester.ensureVisible(find.text('Посилання'));
+      await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(find.text('Посилання'));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 50));

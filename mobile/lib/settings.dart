@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/menu.dart';
+import 'chat.dart' show messageReactions;
 import 'sound_fx.dart';
 import 'backgrounds.dart';
 import 'package:go_router/go_router.dart';
@@ -359,7 +360,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                 AccountSettings(),
                 ..._linked(),
               ],
-            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const _GlassMotionTrial(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), ..._notifications()],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const _GlassMotionTrial(), const SizedBox(height: 12), const QuickReactionPicker(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), ..._notifications()],
             'app' => [
                 SettingsGroupLabel(tr('Віджети'), first: true),
                 const FamilyWidgetSettings(),
@@ -1319,6 +1320,46 @@ class _DeleteAccountDialogState extends SafeState<_DeleteAccountDialog> {
           ),
         ],
       );
+}
+
+/// Реакція, яку ставить подвійний дотик по повідомленню чи допису.
+class QuickReactionPicker extends StatelessWidget {
+  const QuickReactionPicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final session = AppScope.of(context).session;
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) => Glass(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Реакція подвійним дотиком'), style: body(15, weight: FontWeight.w600)),
+          Text(tr('По повідомленню чи допису; ще раз — знімає.'), style: body(12.5, color: muted)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 2, runSpacing: 2, children: [
+            for (final emoji in [...messageReactions, ''])
+              Semantics(
+                button: true,
+                selected: session.quickReaction == emoji,
+                label: emoji.isEmpty ? tr('Вимкнено') : tr('Реакція {emoji}', {'emoji': emoji}),
+                excludeSemantics: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: () => attempt(context, () => session.setQuickReaction(emoji)),
+                  child: Container(
+                    height: 44,
+                    constraints: const BoxConstraints(minWidth: 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(color: session.quickReaction == emoji ? fg.withValues(alpha: 0.18) : null, borderRadius: BorderRadius.circular(22)),
+                    child: Center(widthFactor: 1, child: Text(emoji.isEmpty ? tr('Вимкнено') : emoji, style: emoji.isEmpty ? body(13.5, weight: FontWeight.w600) : const TextStyle(fontSize: 22))),
+                  ),
+                ),
+              ),
+          ]),
+        ]),
+      ),
+    );
+  }
 }
 
 /// Лише для адміністратора: перевірити новий рух на своєму телефоні, перш ніж увімкнути всім.

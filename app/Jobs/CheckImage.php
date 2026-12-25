@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Comment;
 use App\Models\Photo;
 use App\Models\PostAttachment;
 use App\Services\Moderation\NsfwCheck;
@@ -25,6 +26,8 @@ class CheckImage implements ShouldQueue
             $check->checkPhoto($photo);
         } elseif ($this->kind === 'post_image' && ($attachment = PostAttachment::query()->find($this->id))) {
             $check->checkPostImage($attachment);
+        } elseif ($this->kind === 'comment_image' && ($comment = Comment::query()->find($this->id))) {
+            $check->checkCommentImage($comment);
         }
     }
 }

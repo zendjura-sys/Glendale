@@ -1,4 +1,4 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import { Check, ChevronRight, Video } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
@@ -34,6 +34,7 @@ import {
     videoSource,
 } from '@/lib/backgrounds';
 import { tr } from '@/lib/i18n';
+import { REACTIONS, useQuickReaction } from '@/lib/quick-reaction';
 import { useSnow } from '@/lib/snow';
 import { EventFrameSwitch } from '@/components/gc/engagement';
 import { SKINS, THEMES } from '@/lib/skins';
@@ -594,6 +595,7 @@ export default function Appearance({
                             checked={form.data.seasonal}
                             onChange={(on) => form.setData('seasonal', on)}
                         />
+                        <QuickReaction />
                         <SnowSwitch />
                         <EventFrameSwitch />
                     </SettingsRows>
@@ -991,6 +993,54 @@ function DarkSchedule() {
                     className="gc-field h-10"
                 />
             </label>
+        </div>
+    );
+}
+
+/** Улюблена реакція: ставиться подвійним кліком чи дотиком. Діє одразу. */
+function QuickReaction() {
+    const [value, setValue] = useState(useQuickReaction());
+    const choose = (emoji: string) => {
+        const before = value;
+        setValue(emoji);
+        api('PUT', '/settings/reaction', { emoji })
+            .then(() => router.reload({ only: ['auth'] }))
+            .catch(() => {
+                setValue(before);
+                toast.error(tr('Не вдалося зберегти.'));
+            });
+    };
+
+    return (
+        <div className="py-3">
+            <p className="text-sm font-medium text-white">
+                {tr('Реакція подвійним дотиком')}
+            </p>
+            <p className="mt-0.5 text-xs text-white/50">
+                {tr('по повідомленню; ще раз — знімає')}
+            </p>
+            <div
+                role="radiogroup"
+                aria-label={tr('Реакція подвійним дотиком')}
+                className="mt-2 flex flex-wrap gap-1"
+            >
+                {[...REACTIONS, ''].map((emoji) => (
+                    <button
+                        key={emoji || 'off'}
+                        type="button"
+                        role="radio"
+                        aria-checked={value === emoji}
+                        onClick={() => choose(emoji)}
+                        className={cn(
+                            'grid h-10 min-w-10 place-items-center rounded-xl px-2 text-lg transition hover:bg-[var(--gc-l3)]',
+                            value === emoji && 'bg-primary/25',
+                            !emoji && 'text-sm text-white/70',
+                        )}
+                    >
+                        {emoji || tr('Вимкнено')}
+                    </button>
+                ))}
+            </div>
         </div>
     );
 }

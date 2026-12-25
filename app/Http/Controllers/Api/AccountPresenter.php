@@ -150,6 +150,8 @@ class AccountPresenter
             'home_layout' => MemoriesController::layout($user),
             'lobby_categories' => MemoriesController::categories($user),
             'feed_compact' => (bool) $user->pref('feed_compact'),
+            // Реакція на подвійний дотик; порожньо — вимкнено.
+            'quick_reaction' => (string) $user->pref('quick_reaction', '❤️'),
             'simple_ui' => (bool) $user->pref('simple_ui'),
             'tour_pending' => NewcomerController::tourPending($user),
             'accent' => is_string($user->pref('accent')) ? $user->pref('accent') : null,

@@ -106,6 +106,11 @@ export type CommentItem = {
     body: string;
     spoiler?: boolean;
     sticker?: string | null;
+    image?: {
+        url: string;
+        width: number | null;
+        height: number | null;
+    } | null;
     is_pinned?: boolean;
     can_pin?: boolean;
     parent_id: number | null;

@@ -18,12 +18,15 @@ use Illuminate\Support\Carbon;
  * @property int|null $parent_id
  * @property string $body
  * @property string|null $sticker
+ * @property string|null $image_path
+ * @property int|null $image_width
+ * @property int|null $image_height
  * @property bool $spoiler
  * @property bool $is_pinned
  * @property int $likes_count
  * @property Carbon $created_at
  */
-#[Fillable(['post_id', 'photo_id', 'movie_id', 'user_id', 'parent_id', 'body', 'spoiler', 'is_pinned', 'sticker', 'toxicity', 'hidden_at', 'hidden_reason', 'restored_by'])]
+#[Fillable(['post_id', 'photo_id', 'movie_id', 'user_id', 'parent_id', 'body', 'spoiler', 'is_pinned', 'sticker', 'image_path', 'image_width', 'image_height', 'toxicity', 'hidden_at', 'hidden_reason', 'restored_by'])]
 class Comment extends Model
 {
     use SoftDeletes;

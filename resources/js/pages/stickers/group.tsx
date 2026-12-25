@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ChevronLeft, Sticker, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { StickerMedia } from '@/components/gc/stickers';
+import { forgetPacks } from '@/components/messenger/emoji-panel';
 import { EmptyState } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
 
@@ -40,6 +41,7 @@ export default function GroupStickers({
             {
                 forceFormData: true,
                 preserveScroll: true,
+                onSuccess: forgetPacks,
                 onFinish: () => {
                     setBusy(false);
                     if (input.current) input.current.value = '';
@@ -78,9 +80,13 @@ export default function GroupStickers({
                             {tr('Стікери й емодзі')}
                         </h1>
                         <p className="mt-1 text-sm text-white/50">
-                            {tr(
-                                'Учасники надсилають їх у будь-якому чаті, а під стікером усі бачать, звідки він. Стікер із кодом — ще й емодзі: напишіть :код: у повідомленні.',
-                            )}
+                            {group.type === 'user'
+                                ? tr(
+                                      'Ваш власний набір: надсилайте в будь-якому чаті. Застосунок GameCon уміє вирізати стікер просто з фото.',
+                                  )
+                                : tr(
+                                      'Учасники надсилають їх у будь-якому чаті, а під стікером усі бачать, звідки він. Стікер із кодом — ще й емодзі: напишіть :код: у повідомленні.',
+                                  )}
                         </p>
                     </div>
                     {can_manage && (
@@ -110,11 +116,15 @@ export default function GroupStickers({
                         icon={Sticker}
                         title={tr('Набору ще немає')}
                         text={
-                            can_manage
+                            group.type === 'user'
                                 ? tr(
-                                      'Завантажте перші стікери — і їх зможуть надсилати всі учасники.',
+                                      'Додайте перший стікер — він з’явиться у виборі стікерів чату.',
                                   )
-                                : tr('Керівники ще не додали стікерів.')
+                                : can_manage
+                                  ? tr(
+                                        'Завантажте перші стікери — і їх зможуть надсилати всі учасники.',
+                                    )
+                                  : tr('Керівники ще не додали стікерів.')
                         }
                     />
                 ) : (

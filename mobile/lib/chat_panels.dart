@@ -155,12 +155,22 @@ class _StickerPickerState extends SafeState<_StickerPicker> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        final data = await AppScope.read(context).session.api.get('/api/v1/messages/stickers');
-        if (mounted) setState(() => packs = maps(data['packs']));
-      } catch (_) {}
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await AppScope.read(context).session.api.get('/api/v1/messages/stickers');
+      if (mounted) setState(() => packs = maps(data['packs']));
+    } catch (_) {}
+  }
+
+  /// «Мої стікери»: створити з фото, прибрати; після закриття набір уже у виборі.
+  Future<void> _mine() async {
+    final id = AppScope.read(context).session.myId;
+    if (id == null) return;
+    await showGroupStickers(context, type: 'user', id: id);
+    if (mounted) await _load();
   }
 
   @override
@@ -169,15 +179,23 @@ class _StickerPickerState extends SafeState<_StickerPicker> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Column(children: [
-        Segmented(
-          scroll: true,
-          options: [
-            SegmentOption('emoji', tr('Емодзі')),
-            for (final p in packs) SegmentOption('pack-${p['id']}', text(p['name']) ?? tr('Стікери')),
+        Row(children: [
+          Expanded(
+            child: Segmented(
+              scroll: true,
+              options: [
+                SegmentOption('emoji', tr('Емодзі')),
+                for (final p in packs) SegmentOption('pack-${p['id']}', text(p['name']) ?? tr('Стікери')),
+              ],
+              selected: tab,
+              onSelect: (value) => setState(() => tab = value),
+            ),
+          ),
+          if (AppScope.read(context).session.pluginOn('personal_stickers')) ...[
+            const SizedBox(width: 8),
+            RoundIcon(icon: LucideIcons.plus, onTap: _mine, size: 40, tooltip: tr('Мої стікери')),
           ],
-          selected: tab,
-          onSelect: (value) => setState(() => tab = value),
-        ),
+        ]),
         const SizedBox(height: 12),
         Expanded(
           child: pack == null

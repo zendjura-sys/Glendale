@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\MessageReaction;
 use App\Models\User;
 use App\Services\Feed\FeedTaste;
 use App\Services\Feed\KeywordAlerts;
@@ -363,6 +364,16 @@ class AppearanceController extends Controller
         $user->forceFill(['preferences' => [...($user->preferences ?? []), 'feed_compact' => (bool) $data['compact']]])->save();
 
         return response()->json(['ok' => true, 'compact' => (bool) $data['compact']]);
+    }
+
+    /** Улюблена реакція: її ставить подвійний дотик по повідомленню чи допису. Порожньо — подвійний дотик вимкнено. */
+    public function reaction(Request $request): JsonResponse
+    {
+        $data = $request->validate(['emoji' => ['present', 'nullable', 'string', Rule::in(MessageReaction::EMOJI)]]);
+        $user = $request->user();
+        $user->forceFill(['preferences' => [...($user->preferences ?? []), 'quick_reaction' => (string) $data['emoji']]])->save();
+
+        return response()->json(['ok' => true, 'emoji' => (string) $data['emoji']]);
     }
 
     /** Падаючий сніг новорічного сезону: окремо від решти святкових прикрас. */

@@ -109,7 +109,7 @@ class GroupStickerController extends Controller
 
     private function guard(string $type): void
     {
-        app(Plugins::class)->ensure('group_stickers');
+        app(Plugins::class)->ensure($type === 'user' ? 'personal_stickers' : 'group_stickers');
         abort_unless(in_array($type, GroupStickers::OWNERS, true), 404);
     }
 

@@ -60,7 +60,7 @@ String appPathFor(String? sitePath) {
       return '/communities/${rest(1)}${['members', 'settings', 'photos', 'channels', 'calendar', 'log'].contains(sub) ? '/$sub' : ''}${sub == 'members' ? query : ''}';
     case 'messages':
       if (rest(1) == 'saved') return '/starred';
-      return parts.length > 1 && int.tryParse(rest(1)) != null ? '/messages/${rest(1)}' : '/messages';
+      return parts.length > 1 && int.tryParse(rest(1)) != null ? '/messages/${rest(1)}$query' : '/messages';
     case 'posts':
       return rest(1) == 'drafts' ? '/drafts' : '/posts/${rest(1)}';
     case 'phone':

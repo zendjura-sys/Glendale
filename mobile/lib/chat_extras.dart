@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'group_features.dart' show monthTitle;
 import 'i18n.dart';
 import 'posts.dart';
 import 'state.dart';
@@ -357,7 +358,7 @@ Future<void> showChatShared(BuildContext context, {required int conversationId, 
   return showGcSheet<void>(
     context,
     title: tr('Матеріали чату'),
-    subtitle: tr('Усе, чим ділилися в бесіді. Натисніть, щоб відкрити.'),
+    subtitle: tr('Усе, чим ділилися в бесіді. Утримуйте, щоб перейти до повідомлення.'),
     height: MediaQuery.sizeOf(context).height * 0.82,
     builder: (sheet) => ChatSharedPanel(
       conversationId: conversationId,
@@ -379,8 +380,9 @@ class ChatSharedPanel extends StatefulWidget {
 }
 
 class _ChatSharedPanelState extends SafeState<ChatSharedPanel> {
-  static const _kinds = ['media', 'files', 'links', 'voice'];
-  String kind = 'media';
+  static const _kinds = ['photos', 'videos', 'files', 'voice', 'links'];
+  String kind = 'photos';
+  bool get _grid => kind == 'photos' || kind == 'videos';
   List<Map<String, dynamic>> items = [];
   Map<String, int> counts = {};
   int? next;
@@ -390,7 +392,7 @@ class _ChatSharedPanelState extends SafeState<ChatSharedPanel> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load('media'));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load('photos'));
   }
 
   Future<void> _load(String which, {int? before}) async {
@@ -432,13 +434,15 @@ class _ChatSharedPanelState extends SafeState<ChatSharedPanel> {
     'files' => tr('Файли'),
     'links' => tr('Посилання'),
     'voice' => tr('Голосові'),
-    _ => tr('Медіа'),
+    'videos' => tr('Відео'),
+    _ => tr('Фото'),
   };
 
   IconData _icon(String value) => switch (value) {
     'files' => LucideIcons.file,
     'links' => LucideIcons.link,
     'voice' => LucideIcons.mic,
+    'videos' => LucideIcons.video,
     _ => LucideIcons.image,
   };
 
@@ -456,17 +460,11 @@ class _ChatSharedPanelState extends SafeState<ChatSharedPanel> {
   }
 
   Future<void> _open(Map<String, dynamic> item) async {
-    if (kind == 'media') {
-      final type = text(item['type']);
-      final photos = [
-        for (final row in items)
-          if (text(row['type']) != 'video_note') ?absolute(row['url']),
-      ];
+    if (kind == 'videos') return widget.onJump(intOf(item['message_id']));
+    if (kind == 'photos') {
+      final photos = [for (final row in items) ?absolute(row['url'])];
       final url = absolute(item['url']);
-      if (type == 'video_note' || url == null || photos.isEmpty) {
-        widget.onJump(intOf(item['message_id']));
-        return;
-      }
+      if (url == null) return widget.onJump(intOf(item['message_id']));
       final index = photos.indexOf(url);
       await Navigator.of(context).push(
         MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoViewer(urls: photos, initial: index < 0 ? 0 : index)),
@@ -522,82 +520,101 @@ class _ChatSharedPanelState extends SafeState<ChatSharedPanel> {
     ]);
   }
 
+  Widget _tile(Map<String, dynamic> item) {
+    final url = absolute(item['url']);
+    final photo = kind == 'photos';
+    return Semantics(
+      button: true,
+      label: photo ? tr('Відкрити фото') : tr('Перейти до повідомлення'),
+      onLongPressHint: photo ? tr('Перейти до повідомлення') : null,
+      child: GestureDetector(
+        onTap: () => _open(item),
+        // Утримання фото веде до самого повідомлення.
+        onLongPress: () => widget.onJump(intOf(item['message_id'])),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: ColoredBox(
+            color: ink.withValues(alpha: 0.06),
+            child: photo && url != null
+                ? NetImage(url)
+                : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(LucideIcons.play, color: soft),
+                    const SizedBox(height: 6),
+                    Text(_voice(item['duration']) ?? shortStamp(item['created_at']), style: body(12, color: soft)),
+                  ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(Map<String, dynamic> item) {
+    final title = kind == 'links'
+        ? (text(item['url']) ?? '')
+        : kind == 'voice'
+            ? tr('Голосове повідомлення')
+            : (text(item['name']) ?? tr('Файл'));
+    final meta = [
+      if (kind == 'links') text(item['host']),
+      if (kind == 'files') _size(item['size']),
+      if (kind == 'voice') _voice(item['duration']),
+      text(item['author']),
+      shortStamp(item['created_at']),
+    ].whereType<String>().where((part) => part.isNotEmpty).join(' · ');
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
+        child: Icon(_icon(kind), size: 18, color: soft),
+      ),
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
+      subtitle: meta.isEmpty ? null : Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
+      trailing: kind == 'voice'
+          ? IconButton(
+              tooltip: tr('До повідомлення'),
+              onPressed: () => widget.onJump(intOf(item['message_id'])),
+              icon: Icon(LucideIcons.cornerUpLeft, size: 18, color: muted),
+            )
+          : IconButton(
+              tooltip: kind == 'links' ? tr('Відкрити') : tr('Завантажити'),
+              onPressed: () => _open(item),
+              icon: Icon(kind == 'links' ? LucideIcons.externalLink : LucideIcons.download, size: 18, color: muted),
+            ),
+      onTap: () => _open(item),
+      onLongPress: () => widget.onJump(intOf(item['message_id'])),
+    ),
+    );
+  }
+
   Widget _body() {
     if (items.isEmpty && loading) {
-      return LoadingSkeleton(id: 'chat_shared.$kind', like: kind == 'media' ? SkeletonLike.shots : SkeletonLike.rows);
+      return LoadingSkeleton(id: 'chat_shared.$kind', like: _grid ? SkeletonLike.shots : SkeletonLike.rows);
     }
     if (items.isEmpty) {
       return Center(child: Text(tr('Тут поки нічого немає.'), style: body(14, color: muted)));
     }
-    final list = kind == 'media'
-        ? GridView.builder(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: 6),
-            itemCount: items.length,
-            itemBuilder: (context, i) {
-              final item = items[i];
-              final url = absolute(item['url']);
-              return TapLabel(tr('Відкрити'), child: GestureDetector(
-                onTap: () => _open(item),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: ColoredBox(
-                    color: ink.withValues(alpha: 0.06),
-                    child: text(item['type']) == 'video_note' || url == null
-                        ? Icon(text(item['type']) == 'video_note' ? LucideIcons.video : LucideIcons.image, color: muted)
-                        : NetImage(url),
-                  ),
-                ),
-              ));
-            },
-          )
-        : ListView.separated(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => Divider(height: 1, color: line),
-            itemBuilder: (context, i) {
-              final item = items[i];
-              final title = kind == 'links'
-                  ? (text(item['url']) ?? '')
-                  : kind == 'voice'
-                      ? tr('Голосове повідомлення')
-                      : (text(item['name']) ?? tr('Файл'));
-              final meta = [
-                if (kind == 'links') text(item['host']),
-                if (kind == 'files') _size(item['size']),
-                if (kind == 'voice') _voice(item['duration']),
-                text(item['author']),
-                shortStamp(item['created_at']),
-              ].whereType<String>().where((part) => part.isNotEmpty).join(' · ');
-              return Material(
-                type: MaterialType.transparency,
-                child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(_icon(kind), size: 18, color: soft),
-                ),
-                title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
-                subtitle: meta.isEmpty ? null : Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
-                trailing: kind == 'voice'
-                    ? IconButton(
-                        tooltip: tr('До повідомлення'),
-                        onPressed: () => widget.onJump(intOf(item['message_id'])),
-                        icon: Icon(LucideIcons.cornerUpLeft, size: 18, color: muted),
-                      )
-                    : IconButton(
-                        tooltip: kind == 'links' ? tr('Відкрити') : tr('Завантажити'),
-                        onPressed: () => _open(item),
-                        icon: Icon(kind == 'links' ? LucideIcons.externalLink : LucideIcons.download, size: 18, color: muted),
-                      ),
-                onTap: () => _open(item),
-                onLongPress: () => widget.onJump(intOf(item['message_id'])),
-              ),
-              );
-            },
-          );
+    final months = <(String, List<Map<String, dynamic>>)>[];
+    for (final item in items) {
+      final at = DateTime.tryParse(text(item['created_at']) ?? '')?.toLocal();
+      final title = at == null ? '' : monthTitle('${at.year}-${at.month.toString().padLeft(2, '0')}');
+      if (months.isEmpty || months.last.$1 != title) months.add((title, []));
+      months.last.$2.add(item);
+    }
+    final list = CustomScrollView(slivers: [
+      for (final (title, rows) in months) ...[
+        SliverPadding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), sliver: SliverToBoxAdapter(child: Text(title, style: body(13.5, color: soft, weight: FontWeight.w700)))),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(_grid ? 12 : 8, 0, _grid ? 12 : 8, 8),
+          sliver: _grid
+              ? SliverGrid.count(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: 6, children: [for (final item in rows) _tile(item)])
+              : SliverList.builder(itemCount: rows.length, itemBuilder: (_, i) => _row(rows[i])),
+        ),
+      ],
+    ]);
     return Column(children: [
       Expanded(child: list),
       if (loading) const LinearProgressIndicator(minHeight: 2),

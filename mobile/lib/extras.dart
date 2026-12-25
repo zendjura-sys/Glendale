@@ -20,6 +20,7 @@ import 'state.dart';
 import 'streamer_media.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'chat_reminders.dart';
 import 'skeletons.dart';
 import 'reports.dart';
 
@@ -834,6 +835,7 @@ class _SavedMessagesScreenState extends SafeState<SavedMessagesScreen> with _Sit
       onRefresh: load,
       children: [
         PageTitle(tr('Обрані повідомлення')),
+        if (AppScope.read(context).session.pluginOn('message_reminders')) const MyReminders(),
         if (items.isEmpty) EmptyState(icon: LucideIcons.star, title: tr('Обраних повідомлень немає'), text: tr('Позначайте важливі повідомлення зірочкою в чаті — вони з’являться тут.')),
         for (final item in items)
           Padding(

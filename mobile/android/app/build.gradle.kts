@@ -85,6 +85,8 @@ dependencies {
     add("phoneImplementation", "androidx.credentials:credentials-play-services-auth:1.5.0")
     // Play Integrity: сигнал антиспаму під час входу й реєстрації (AppIntegrity.kt).
     add("phoneImplementation", "com.google.android.play:integrity:1.7.0")
+    // Стікер із фото: вирізання на телефоні. Сама модель — у сервісах Google Play, застосунок росте менш ніж на 1 МБ.
+    add("phoneImplementation", "com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     add("wearImplementation", "androidx.wear.tiles:tiles:1.4.1")
     add("wearImplementation", "androidx.wear.protolayout:protolayout:1.2.1")
     add("wearImplementation", "com.google.guava:guava:33.4.8-android")

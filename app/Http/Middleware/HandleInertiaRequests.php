@@ -163,6 +163,8 @@ class HandleInertiaRequests extends Middleware
                     'palette' => $user->palette(),
                     // Компактна стрічка (№297).
                     'feed_compact' => (bool) $user->pref('feed_compact'),
+                    // Реакція на подвійний дотик; порожньо — вимкнено.
+                    'quick_reaction' => (string) $user->pref('quick_reaction', '❤️'),
                     'simple_ui' => (bool) $user->pref('simple_ui'),
                     // Тур по розділах (№278): сам — новим акаунтам, поки не пройдуть.
                     'tour_pending' => NewcomerController::tourPending($user),

@@ -15,6 +15,7 @@ use App\Support\PlusStyle;
 use App\Support\Seasons;
 use App\Support\TeenMode;
 use App\Support\UserTime;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -726,7 +727,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /** Соціальні сповіщення мовчать у цьому вікні (може переходити через північ). */
-    public function inQuietHours(): bool
+    public function inQuietHours(?CarbonInterface $at = null): bool
     {
         if (! app(Plugins::class)->on('quiet_hours') || ! $this->pref('quiet_enabled')) {
             return false;
@@ -734,7 +735,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         $from = (string) $this->pref('quiet_from', '23:00');
         $to = (string) $this->pref('quiet_to', '08:00');
         // Години — за годинником людини, сервер живе за UTC.
-        $now = now(UserTime::zone($this))->format('H:i');
+        $now = ($at ?? now())->copy()->setTimezone(UserTime::zone($this))->format('H:i');
         if ($from === $to) {
             return true;
         }

@@ -82,6 +82,14 @@ class MessengerController extends Controller
         return response()->json($this->presenter->history($conversation, $before, $request->user()));
     }
 
+    /** Старе повідомлення з розмовою навколо: «Перейти до повідомлення», коли до нього тисячі рядків. */
+    public function around(Request $request, Conversation $conversation, int $message): JsonResponse
+    {
+        $this->participant($conversation, $request->user());
+
+        return response()->json(['messages' => $this->presenter->around($conversation, $message, $request->user())]);
+    }
+
     public function saved(Request $request): Response
     {
         $user = $request->user();
@@ -104,7 +112,7 @@ class MessengerController extends Controller
                     'preview' => $card['preview'],
                     'author' => $message->user?->first_name,
                     'created_at' => $card['created_at'],
-                    'href' => '/messages/'.$message->conversation_id,
+                    'href' => "/messages/{$message->conversation_id}?m={$message->id}",
                 ];
             })
             ->filter()

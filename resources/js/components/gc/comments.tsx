@@ -4,11 +4,13 @@ import { useDraft, writeDraft } from '@/lib/drafts';
 import {
     CornerDownRight,
     EyeOff,
+    ImageIcon,
     Pin,
     SendHorizontal,
     Timer,
     Smile,
     Trash2,
+    X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -89,6 +91,28 @@ export function Comments({
     const [sort, setSort] = useState<CommentSort>('old');
     const [sticker, setSticker] = useState<string | null>(null);
     const [pickingSticker, setPickingSticker] = useState(false);
+    const imagesOn =
+        usePlugin('comment_images') &&
+        /^\/posts\/\d+\/comments$/.test(endpoint);
+    const [image, setImage] = useState<{ file: File; url: string } | null>(
+        null,
+    );
+    const imageInput = useRef<HTMLInputElement>(null);
+    useEffect(
+        () => () => {
+            if (image) URL.revokeObjectURL(image.url);
+        },
+        [image],
+    );
+    const pickImage = (files: FileList | null | undefined): boolean => {
+        const file = [...(files ?? [])].find((f) =>
+            f.type.startsWith('image/'),
+        );
+        if (!imagesOn || !file) return false;
+        setImage({ file, url: URL.createObjectURL(file) });
+
+        return true;
+    };
     const inputRef = useRef<HTMLTextAreaElement>(null);
     // «Відповісти цитатою» з тексту запису: цитата на початку поля, курсор — під нею.
     useEffect(() => {
@@ -122,20 +146,34 @@ export function Comments({
     };
 
     const submit = async () => {
-        if ((!body.trim() && !sticker) || sending) return;
+        if ((!body.trim() && !sticker && !image) || sending) return;
         setSending(true);
+        const form = new FormData();
+        if (image) {
+            form.set('image', image.file);
+            form.set('body', body);
+            form.set('spoiler', spoiler ? '1' : '0');
+            if (sticker) form.set('sticker', sticker);
+            if (replyTo) form.set('parent_id', String(replyTo.id));
+        }
 
         try {
             const response = await api<{
                 comment: CommentItem;
                 comments_count: number;
                 slow_mode?: typeof slow;
-            }>('POST', endpoint, {
-                body,
-                parent_id: replyTo?.id ?? null,
-                spoiler,
-                sticker,
-            });
+            }>(
+                'POST',
+                endpoint,
+                image
+                    ? form
+                    : {
+                          body,
+                          parent_id: replyTo?.id ?? null,
+                          spoiler,
+                          sticker,
+                      },
+            );
             setComments((list) => [...list, response.comment]);
             onCountChange(response.comments_count);
             if (response.slow_mode !== undefined) {
@@ -148,6 +186,7 @@ export function Comments({
             writeDraft(`comment:${endpoint}`, '');
             setSpoiler(false);
             setSticker(null);
+            setImage(null);
             setPickingSticker(false);
             setReplyTo(null);
         } catch (error) {
@@ -368,6 +407,12 @@ export function Comments({
                                     )
                                 )}
                             </p>
+                        )}
+                        {comment.image && !comment.hidden && (
+                            <CommentImage
+                                image={comment.image}
+                                spoiler={!!comment.spoiler}
+                            />
                         )}
                     </div>
                     <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pl-2 text-xs text-white/40">
@@ -599,6 +644,24 @@ export function Comments({
                                 />
                             </div>
                         )}
+                        {image && (
+                            <div className="flex items-start gap-2 px-3 pt-2.5">
+                                <img
+                                    src={image.url}
+                                    alt={tr('Картинка до коментаря')}
+                                    className="max-h-32 rounded-xl object-contain"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setImage(null)}
+                                    aria-label={tr('Прибрати картинку')}
+                                    title={tr('Прибрати картинку')}
+                                    className="flex size-8 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                                >
+                                    <X className="size-4" />
+                                </button>
+                            </div>
+                        )}
                         {/* Один рядок: стікер, текст, спойлер і «надіслати» — без зайвих рамок. */}
                         <div className="flex items-end gap-0.5 px-1">
                             <button
@@ -618,7 +681,41 @@ export function Comments({
                             >
                                 <Smile className="size-[18px]" />
                             </button>
+                            {imagesOn && (
+                                <>
+                                    <input
+                                        ref={imageInput}
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp,image/gif"
+                                        hidden
+                                        onChange={(event) => {
+                                            pickImage(event.target.files);
+                                            event.target.value = '';
+                                        }}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            imageInput.current?.click()
+                                        }
+                                        title={tr('Картинка або GIF')}
+                                        aria-label={tr('Картинка або GIF')}
+                                        className={cn(
+                                            'mb-1 flex size-8 shrink-0 items-center justify-center rounded-xl transition hover:bg-[var(--gc-l3)]',
+                                            image
+                                                ? 'text-sky-400'
+                                                : 'text-white/60',
+                                        )}
+                                    >
+                                        <ImageIcon className="size-[18px]" />
+                                    </button>
+                                </>
+                            )}
                             <textarea
+                                onPaste={(event) => {
+                                    if (pickImage(event.clipboardData.files))
+                                        event.preventDefault();
+                                }}
                                 ref={inputRef}
                                 rows={1}
                                 autoFocus={autoFocus}
@@ -636,7 +733,7 @@ export function Comments({
                                         void submit();
                                     }
                                 }}
-                                placeholder={tr('Написати коментар…')}
+                                placeholder={tr('Ваш коментар…')}
                                 className="[field-sizing:content] max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-sm text-white placeholder:text-white/50 focus:outline-none"
                             />
                             <button
@@ -658,7 +755,7 @@ export function Comments({
                                 type="button"
                                 onClick={submit}
                                 disabled={
-                                    (!body.trim() && !sticker) ||
+                                    (!body.trim() && !sticker && !image) ||
                                     sending ||
                                     cooldown > 0
                                 }
@@ -678,6 +775,46 @@ export function Comments({
                 </div>
             )}
         </div>
+    );
+}
+
+/** Картинка чи GIF у коментарі; під спойлером — закрита до дотику. */
+function CommentImage({
+    image,
+    spoiler,
+}: {
+    image: NonNullable<CommentItem['image']>;
+    spoiler: boolean;
+}) {
+    const [open, setOpen] = useState(!spoiler);
+    if (!open) {
+        return (
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="gc-solid-2 mt-1.5 rounded-xl px-3 py-2 text-sm text-white/70 hover:text-white"
+            >
+                {tr('Картинка зі спойлером — показати')}
+            </button>
+        );
+    }
+
+    return (
+        <a
+            href={image.url}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1.5 block w-fit"
+        >
+            <img
+                src={image.url}
+                width={image.width ?? undefined}
+                height={image.height ?? undefined}
+                alt={tr('Картинка до коментаря')}
+                loading="lazy"
+                className="h-auto max-h-64 w-auto max-w-full rounded-xl"
+            />
+        </a>
     );
 }
 

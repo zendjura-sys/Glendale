@@ -82,13 +82,21 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
 
   Future<void> _send() async {
     final value = input.text.trim();
-    if (value.isEmpty || sending) return;
+    final picture = image;
+    if ((value.isEmpty && picture == null) || sending) return;
     setState(() => sending = true);
     try {
-      final data = await api.post(widget.endpoint, {'body': value, 'parent_id': replyTo?['id'], if (spoiler) 'spoiler': true});
+      final data = picture == null
+          ? await api.post(widget.endpoint, {'body': value, 'parent_id': replyTo?['id'], if (spoiler) 'spoiler': true})
+          : await api.upload(
+              widget.endpoint,
+              {'body': value, if (replyTo != null) 'parent_id': '${replyTo!['id']}', if (spoiler) 'spoiler': '1'},
+              [await http.MultipartFile.fromPath('image', picture.path, filename: picture.name)],
+            );
       if (data['comment'] is Map) comments.add(mapOf(data['comment']));
       widget.onCount(intOf(data['comments_count'], comments.length));
       input.clear();
+      image = null;
       spoiler = false;
       replyTo = null;
     } catch (e) {
@@ -96,6 +104,30 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
     } finally {
       if (mounted) setState(() => sending = false);
     }
+  }
+
+  /// Одна картинка чи GIF до коментаря (лише під дописами).
+  XFile? image;
+  bool get _images => widget.endpoint.startsWith('/api/v1/posts/') && AppScope.read(context).session.pluginOn('comment_images');
+
+  Future<void> _pickImage() async {
+    var from = 'gallery';
+    if (await clipboardHasImage() && mounted) {
+      from = await showGcSheet<String>(
+            context,
+            builder: (sheet) => Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+              child: SheetActions(children: [
+                SheetAction(icon: LucideIcons.clipboardPaste, label: tr('Вставити картинку'), onTap: () => Navigator.pop(sheet, 'paste')),
+                SheetAction(icon: LucideIcons.image, label: tr('Вибрати фото'), onTap: () => Navigator.pop(sheet, 'gallery')),
+              ]),
+            ),
+          ) ??
+          '';
+    }
+    if (!mounted || from.isEmpty) return;
+    final picked = from == 'paste' ? await clipboardImage() : await MediaPick.image(imageQuality: 88, maxWidth: 1600);
+    if (picked != null && mounted) setState(() => image = picked);
   }
 
   Future<void> _remove(Map<String, dynamic> comment) async {
@@ -218,6 +250,14 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
                 ],
               ),
             ),
+          if (image case final picture?)
+            Padding(
+              padding: const EdgeInsets.only(left: 44, bottom: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ClipRRect(borderRadius: BorderRadius.circular(14), child: Image(image: XFileImage(picture), height: 96, fit: BoxFit.cover)),
+                IconButton(tooltip: tr('Прибрати картинку'), onPressed: () => setState(() => image = null), icon: Icon(LucideIcons.x, size: 19, color: muted)),
+              ]),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -227,14 +267,16 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
                 child: GlassTextField(child: TextField(
                   controller: input,
                   focusNode: focus,
+                  contentInsertionConfiguration: _images ? imageInsertion((picture) => mounted ? setState(() => image = picture) : null) : null,
                   minLines: 1,
                   maxLines: 5,
                   style: body(16),
                   decoration: InputDecoration(
-                    hintText: tr('Написати коментар…'),
+                    hintText: tr('Ваш коментар…'),
                     hintStyle: body(14.5, color: faint),
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    suffixIcon: _images ? IconButton(tooltip: tr('Картинка або GIF'), visualDensity: VisualDensity.compact, onPressed: _pickImage, icon: Icon(LucideIcons.image, size: 20, color: muted)) : null,
 
                   ),
                 )),
@@ -250,6 +292,26 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _picture(Map<String, dynamic> picture) {
+    final url = absolute(picture['url']);
+    final width = intOf(picture['width']);
+    final height = intOf(picture['height']);
+    final ratio = width > 0 && height > 0 ? (width / height).clamp(0.6, 2.4) : 1.4;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      child: TapLabel(
+        tr('Картинка до коментаря'),
+        child: GestureDetector(
+          onTap: url == null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoViewer(urls: [url], initial: 0))),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 230, maxHeight: 260),
+            child: AspectRatio(aspectRatio: ratio.toDouble(), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: NetImage(url))),
+          ),
+        ),
+      ),
     );
   }
 
@@ -296,8 +358,8 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
                         _reveal(LucideIcons.eyeOff, [tr('Коментар приховано'), ?text(mapOf(comment['hidden'])['reason']), tr('Показати')].join(' · '), '${comment['id']}')
                       else if (comment['spoiler'] == true && !shown.contains('s${comment['id']}'))
                         _reveal(LucideIcons.eyeOff, tr('Спойлер — торкніться, щоб показати'), 's${comment['id']}')
-                      else
-                      Translatable(
+                      else ...[
+                      if ((text(comment['body']) ?? '').isNotEmpty || parent != null) Translatable(
                         api: AppScope.read(context).session.api,
                         type: 'comment',
                         id: intOf(comment['id']),
@@ -316,6 +378,8 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
                           style: body(14, color: ink.withValues(alpha: 0.88)).copyWith(height: 1.35),
                         ),
                       ),
+                      if (comment['image'] is Map) _picture(mapOf(comment['image'])),
+                      ],
                     ],
                   ),
                 ),

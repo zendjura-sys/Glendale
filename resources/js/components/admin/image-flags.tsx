@@ -7,7 +7,7 @@ import type { UserCard } from '@/types';
 
 export type ImageFlagItem = {
     id: number;
-    kind: 'photo' | 'post_image';
+    kind: 'photo' | 'post_image' | 'comment_image';
     url: string;
     score: number;
     user: UserCard | null;

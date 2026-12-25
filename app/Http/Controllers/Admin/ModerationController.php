@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\ReportOutcome;
 use App\Http\Controllers\Controller;
 use App\Models\Appeal;
+use App\Models\Comment;
 use App\Models\Feedback;
 use App\Models\ImageFlag;
 use App\Models\Message;
@@ -21,6 +22,7 @@ use App\Services\Moderation\PeopleModeration;
 use App\Services\Moderation\ReporterTrust;
 use App\Services\Moderation\ReportSubjects;
 use App\Services\Moderation\Strikes;
+use App\Services\Moderation\ToxicComments;
 use App\Services\PhotoService;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
@@ -147,7 +149,11 @@ class ModerationController extends Controller
                 'url' => Storage::disk('public')->url($flag->path),
                 'score' => $flag->score,
                 'user' => $flag->user?->toCard(),
-                'href' => $flag->kind === 'post_image' ? (($postId = PostAttachment::query()->whereKey($flag->subject_id)->value('post_id')) ? '/posts/'.$postId : null) : null,
+                'href' => ($postId = match ($flag->kind) {
+                    'post_image' => PostAttachment::query()->whereKey($flag->subject_id)->value('post_id'),
+                    'comment_image' => Comment::query()->whereKey($flag->subject_id)->value('post_id'),
+                    default => null,
+                }) ? '/posts/'.$postId : null,
                 'created_at' => $flag->created_at->toIso8601String(),
             ])->values();
 
@@ -387,8 +393,12 @@ class ModerationController extends Controller
                 app(PhotoService::class)->delete($photo);
             } elseif ($flag->kind === 'post_image' && ($attachment = PostAttachment::query()->find($flag->subject_id))) {
                 $attachment->delete();
+            } elseif ($flag->kind === 'comment_image') {
+                Comment::query()->whereKey($flag->subject_id)->update(['image_path' => null]);
             }
             Storage::disk('public')->delete($flag->path);
+        } elseif ($flag->kind === 'comment_image' && ($comment = Comment::query()->find($flag->subject_id)) && $request->user() instanceof User) {
+            app(ToxicComments::class)->restore($comment, $request->user());
         }
         $flag->update(['status' => $data['action'] === 'remove' ? ImageFlag::REMOVED : ImageFlag::KEPT]);
         Log::info('admin: image flag resolved', ['flag' => $flag->id, 'action' => $data['action'], 'user' => $flag->user_id, 'by' => $request->user()?->id]);

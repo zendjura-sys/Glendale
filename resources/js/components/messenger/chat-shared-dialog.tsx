@@ -5,6 +5,7 @@ import {
     Image as ImageIcon,
     Link2,
     Mic,
+    Video,
 } from 'lucide-react';
 import { ListSkeleton } from '@/components/gc/skeletons';
 import type { LucideIcon } from 'lucide-react';
@@ -16,13 +17,13 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
-import { formatBytes, formatDate } from '@/lib/format';
+import { formatBytes, formatDate, monthLabel } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { DocPreviewDialog } from './doc-preview';
 import type { PreviewFile, PreviewKind } from './doc-preview';
 
-type Kind = 'media' | 'files' | 'links' | 'voice';
+type Kind = 'photos' | 'videos' | 'files' | 'links' | 'voice';
 
 type SharedItem = {
     id: number | string;
@@ -46,14 +47,15 @@ type Page = {
 };
 
 const KINDS: { value: Kind; icon: LucideIcon }[] = [
-    { value: 'media', icon: ImageIcon },
+    { value: 'photos', icon: ImageIcon },
+    { value: 'videos', icon: Video },
     { value: 'files', icon: FileText },
-    { value: 'links', icon: Link2 },
     { value: 'voice', icon: Mic },
+    { value: 'links', icon: Link2 },
 ];
 
 /**
- * «Матеріали чату»: фото й кружки, файли, посилання й голосові з бесіди.
+ * «Матеріали чату»: фото, відео, файли, голосові й посилання з бесіди, за місяцями.
  * Клік по елементу — перехід до повідомлення в історії.
  */
 export function ChatSharedDialog({
@@ -67,7 +69,7 @@ export function ChatSharedDialog({
     onOpenChange: (open: boolean) => void;
     onJump: (messageId: number) => void;
 }) {
-    const [kind, setKind] = useState<Kind>('media');
+    const [kind, setKind] = useState<Kind>('photos');
     const [items, setItems] = useState<SharedItem[]>([]);
     const [next, setNext] = useState<number | null>(null);
     const [counts, setCounts] = useState<Record<Kind, number> | null>(null);
@@ -97,11 +99,20 @@ export function ChatSharedDialog({
     }, [open, kind, load]);
 
     const labels: Record<Kind, string> = {
-        media: tr('Медіа'),
+        photos: tr('Фото'),
+        videos: tr('Відео'),
         files: tr('Файли'),
         links: tr('Посилання'),
         voice: tr('Голосові'),
     };
+    const grid = kind === 'photos' || kind === 'videos';
+    const months: { title: string; items: SharedItem[] }[] = [];
+    for (const item of items) {
+        const title = monthLabel(item.created_at);
+        const last = months.at(-1);
+        if (last?.title === title) last.items.push(item);
+        else months.push({ title, items: [item] });
+    }
     const jump = (id: number) => {
         onOpenChange(false);
         window.setTimeout(() => onJump(id), 150);
@@ -156,136 +167,165 @@ export function ChatSharedDialog({
                             </p>
                         )}
 
-                        {kind === 'media' && items.length > 0 && (
-                            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-                                {items.map((item) => (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => jump(item.message_id)}
-                                        aria-label={tr(
-                                            'Перейти до повідомлення',
-                                        )}
-                                        className="group gc-solid-2 relative aspect-square overflow-hidden rounded-lg"
-                                    >
-                                        {item.type === 'video_note' ? (
-                                            <video
-                                                src={item.url}
-                                                muted
-                                                preload="metadata"
-                                                className="size-full rounded-full object-cover p-1"
-                                            />
-                                        ) : (
-                                            <img
-                                                src={item.url}
-                                                alt=""
-                                                loading="lazy"
-                                                className="size-full object-cover transition group-hover:scale-[1.03]"
-                                            />
-                                        )}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-
-                        {kind !== 'media' && items.length > 0 && (
-                            <ul className="divide-y divide-white/[0.06]">
-                                {items.map((item) => (
-                                    <li
-                                        key={item.id}
-                                        className="flex items-center gap-3 py-2.5"
-                                    >
-                                        <span className="gc-solid-2 flex size-10 shrink-0 items-center justify-center rounded-xl text-white/60">
-                                            {kind === 'files' ? (
-                                                <FileText className="size-4" />
-                                            ) : kind === 'links' ? (
-                                                <Link2 className="size-4" />
-                                            ) : (
-                                                <Mic className="size-4" />
-                                            )}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                jump(item.message_id)
-                                            }
-                                            className="min-w-0 flex-1 text-left"
-                                        >
-                                            <span className="block truncate text-sm font-medium text-white">
-                                                {kind === 'links'
-                                                    ? item.url
-                                                    : kind === 'voice'
-                                                      ? tr(
-                                                            'Голосове повідомлення',
-                                                        )
-                                                      : (item.name ??
-                                                        tr('Файл'))}
-                                            </span>
-                                            <span className="block truncate text-xs text-white/45">
-                                                {[
-                                                    kind === 'links'
-                                                        ? item.host
-                                                        : kind === 'files'
-                                                          ? formatBytes(
-                                                                item.size,
-                                                            )
-                                                          : item.duration
-                                                            ? `${Math.floor(item.duration / 60)}:${String(item.duration % 60).padStart(2, '0')}`
-                                                            : null,
-                                                    item.author,
-                                                    formatDate(
-                                                        item.created_at,
-                                                        false,
-                                                    ),
-                                                ]
-                                                    .filter(Boolean)
-                                                    .join(' · ')}
-                                            </span>
-                                        </button>
-                                        {kind === 'files' && item.preview && (
+                        {months.map((month) => (
+                            <section key={month.title} className="mb-4">
+                                <h3 className="py-2 text-sm font-semibold text-white/70">
+                                    {month.title}
+                                </h3>
+                                {grid && (
+                                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+                                        {month.items.map((item) => (
                                             <button
+                                                key={item.id}
                                                 type="button"
                                                 onClick={() =>
-                                                    setPreview({
-                                                        id: Number(item.id),
-                                                        name: item.name,
-                                                        url: item.url,
-                                                        size: item.size,
-                                                        preview: item.preview,
-                                                    })
+                                                    jump(item.message_id)
                                                 }
-                                                aria-label={tr('Переглянути')}
-                                                title={tr('Переглянути')}
-                                                className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white/55 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                                                aria-label={tr(
+                                                    'Перейти до повідомлення',
+                                                )}
+                                                className="group gc-solid-2 relative aspect-square overflow-hidden rounded-lg"
                                             >
-                                                <Eye className="size-4" />
+                                                {kind === 'videos' ? (
+                                                    <video
+                                                        src={item.url}
+                                                        muted
+                                                        preload="metadata"
+                                                        className={cn(
+                                                            'size-full object-cover',
+                                                            item.type ===
+                                                                'video_note' &&
+                                                                'rounded-full p-1',
+                                                        )}
+                                                    />
+                                                ) : (
+                                                    <img
+                                                        src={item.url}
+                                                        alt=""
+                                                        loading="lazy"
+                                                        className="size-full object-cover transition group-hover:scale-[1.03]"
+                                                    />
+                                                )}
                                             </button>
-                                        )}
-                                        {kind === 'files' && (
-                                            <a
-                                                href={item.url}
-                                                download={item.name ?? true}
-                                                aria-label={tr('Завантажити')}
-                                                title={tr('Завантажити')}
-                                                className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white/55 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                                        ))}
+                                    </div>
+                                )}
+
+                                {!grid && (
+                                    <ul className="divide-y divide-white/[0.06]">
+                                        {month.items.map((item) => (
+                                            <li
+                                                key={item.id}
+                                                className="flex items-center gap-3 py-2.5"
                                             >
-                                                <Download className="size-4" />
-                                            </a>
-                                        )}
-                                        {kind === 'links' && (
-                                            <a
-                                                href={item.url}
-                                                target="_blank"
-                                                rel="noopener noreferrer nofollow"
-                                                className="shrink-0 text-xs font-semibold text-sky-400 hover:underline"
-                                            >
-                                                {tr('Відкрити')}
-                                            </a>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+                                                <span className="gc-solid-2 flex size-10 shrink-0 items-center justify-center rounded-xl text-white/60">
+                                                    {kind === 'files' ? (
+                                                        <FileText className="size-4" />
+                                                    ) : kind === 'links' ? (
+                                                        <Link2 className="size-4" />
+                                                    ) : (
+                                                        <Mic className="size-4" />
+                                                    )}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        jump(item.message_id)
+                                                    }
+                                                    className="min-w-0 flex-1 text-left"
+                                                >
+                                                    <span className="block truncate text-sm font-medium text-white">
+                                                        {kind === 'links'
+                                                            ? item.url
+                                                            : kind === 'voice'
+                                                              ? tr(
+                                                                    'Голосове повідомлення',
+                                                                )
+                                                              : (item.name ??
+                                                                tr('Файл'))}
+                                                    </span>
+                                                    <span className="block truncate text-xs text-white/45">
+                                                        {[
+                                                            kind === 'links'
+                                                                ? item.host
+                                                                : kind ===
+                                                                    'files'
+                                                                  ? formatBytes(
+                                                                        item.size,
+                                                                    )
+                                                                  : item.duration
+                                                                    ? `${Math.floor(item.duration / 60)}:${String(item.duration % 60).padStart(2, '0')}`
+                                                                    : null,
+                                                            item.author,
+                                                            formatDate(
+                                                                item.created_at,
+                                                                false,
+                                                            ),
+                                                        ]
+                                                            .filter(Boolean)
+                                                            .join(' · ')}
+                                                    </span>
+                                                </button>
+                                                {kind === 'files' &&
+                                                    item.preview && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setPreview({
+                                                                    id: Number(
+                                                                        item.id,
+                                                                    ),
+                                                                    name: item.name,
+                                                                    url: item.url,
+                                                                    size: item.size,
+                                                                    preview:
+                                                                        item.preview,
+                                                                })
+                                                            }
+                                                            aria-label={tr(
+                                                                'Переглянути',
+                                                            )}
+                                                            title={tr(
+                                                                'Переглянути',
+                                                            )}
+                                                            className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white/55 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                                                        >
+                                                            <Eye className="size-4" />
+                                                        </button>
+                                                    )}
+                                                {kind === 'files' && (
+                                                    <a
+                                                        href={item.url}
+                                                        download={
+                                                            item.name ?? true
+                                                        }
+                                                        aria-label={tr(
+                                                            'Завантажити',
+                                                        )}
+                                                        title={tr(
+                                                            'Завантажити',
+                                                        )}
+                                                        className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white/55 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                                                    >
+                                                        <Download className="size-4" />
+                                                    </a>
+                                                )}
+                                                {kind === 'links' && (
+                                                    <a
+                                                        href={item.url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer nofollow"
+                                                        className="shrink-0 text-xs font-semibold text-sky-400 hover:underline"
+                                                    >
+                                                        {tr('Відкрити')}
+                                                    </a>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </section>
+                        ))}
 
                         {loading && (
                             <div className="pt-3">

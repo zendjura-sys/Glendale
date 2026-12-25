@@ -34,6 +34,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('settings/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
     Route::put('settings/theme', [AppearanceController::class, 'theme'])->name('appearance.theme');
     Route::put('settings/snow', [AppearanceController::class, 'snow'])->middleware('throttle:30,1')->name('appearance.snow');
+    Route::put('settings/reaction', [AppearanceController::class, 'reaction'])->middleware('throttle:30,1')->name('appearance.reaction');
     Route::put('settings/density', [AppearanceController::class, 'density'])->middleware('throttle:30,1')->name('appearance.density');
     // Безпека: перевірка одним екраном, «Це не я», довірені друзі (група 13).
     Route::get('settings/security-check', [SecurityCenterController::class, 'check'])->name('security.check');

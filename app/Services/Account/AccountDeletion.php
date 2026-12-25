@@ -38,6 +38,7 @@ class AccountDeletion
         ['photos', 'user_id', ['path'], 'public'],
         ['stories', 'user_id', ['path'], 'public'],
         ['articles', 'user_id', ['cover_path', 'carousel_poster_path'], 'public'],
+        ['comments', 'user_id', ['image_path'], 'public'],
         ['posts', 'author_id', ['carousel_poster_path'], 'public'],
         ['moments', 'user_id', ['video_path', 'vertical_path', 'thumbnail'], 'public'],
         ['playlists', 'user_id', ['cover_path'], 'public'],

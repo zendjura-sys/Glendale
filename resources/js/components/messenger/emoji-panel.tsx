@@ -1,9 +1,16 @@
 import { StickerMedia } from '@/components/gc/stickers';
-import { Link } from '@inertiajs/react';
-import { Clock3, Lock, Smile, Sticker as StickerIcon } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    Clock3,
+    Lock,
+    Plus,
+    Smile,
+    Sticker as StickerIcon,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { EMOJI_CATEGORIES, recentEmoji, rememberEmoji } from '@/lib/emoji';
+import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { StickerItem, StickerPackItem } from '@/types';
 import { tr } from '@/lib/i18n';
@@ -22,6 +29,11 @@ function loadPacks(): Promise<StickerPackItem[]> {
         });
 
     return packsCache;
+}
+
+/** Набір змінили — наступне відкриття завантажить свіжий. */
+export function forgetPacks(): void {
+    packsCache = null;
 }
 
 const RECENT_STICKERS = 'gc.stickers.recent';
@@ -190,6 +202,8 @@ function EmojiGrid({ onPick }: { onPick: (emoji: string) => void }) {
 }
 
 function StickerGrid({ onPick }: { onPick: (sticker: StickerItem) => void }) {
+    const ownOn = usePlugin('personal_stickers');
+    const me = usePage().props.auth.user;
     const [packs, setPacks] = useState<StickerPackItem[] | null>(null);
     const [failed, setFailed] = useState(false);
     const [recent] = useState<StickerItem[]>(recentStickers);
@@ -253,6 +267,16 @@ function StickerGrid({ onPick }: { onPick: (sticker: StickerItem) => void }) {
                         />
                     </button>
                 ))}
+                {ownOn && me && (
+                    <Link
+                        href={`/stickers/group/user/${me.id}`}
+                        aria-label={tr('Мої стікери')}
+                        title={tr('Мої стікери')}
+                        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-white/60 transition hover:bg-white/10 hover:text-white"
+                    >
+                        <Plus className="size-4" />
+                    </Link>
+                )}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
                 {failed ? (

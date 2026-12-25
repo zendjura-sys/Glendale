@@ -300,6 +300,30 @@ class MessengerPresenter
     }
 
     /**
+     * Повідомлення й розмова навколо нього — коли до нього далеко гортати.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function around(Conversation $conversation, int $messageId, User $viewer): array
+    {
+        $query = fn () => $conversation->messages()
+            ->with(['user', 'attachments', 'reactions', 'replyTo.user', 'replyTo.attachments'])
+            ->where(fn ($q) => $q->whereNull('publish_at')->orWhere('publish_at', '<=', now()))
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+        $target = $query()->whereKey($messageId)->first();
+        abort_if($target === null, 404, 'Повідомлення вже немає.');
+        $near = fn () => $query()->where(fn ($q) => $target->thread_root_id === null
+            ? $q->whereNull('thread_root_id')
+            : $q->where('thread_root_id', $target->thread_root_id)->orWhere('id', $target->thread_root_id));
+        $before = $near()->where('id', '<', $messageId)->orderByDesc('id')->limit(15)->get()->reverse();
+        $after = $near()->where('id', '>', $messageId)->orderBy('id')->limit(15)->get();
+        $all = $before->concat([$target])->concat($after);
+        $this->preloadContacts($all->concat($all->pluck('replyTo')->filter()));
+
+        return array_values($all->map(fn (Message $m) => $this->message($m))->all());
+    }
+
+    /**
      * Останні повідомлення (або старіші за $beforeId) у хронологічному порядку.
      *
      * @return array{messages: list<array<string, mixed>>, has_more: bool}

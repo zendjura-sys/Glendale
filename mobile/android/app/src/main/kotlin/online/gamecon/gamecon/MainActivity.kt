@@ -32,15 +32,19 @@ class MainActivity : AudioServiceActivity() {
 
     private val passkeys = AppPasskeys()
     private val integrity = AppIntegrity()
+    private val cutout = PhotoCutout()
+    private var voiceNear: VoiceNear? = null
 
     override fun onDestroy() {
         passkeys.cancel()
+        voiceNear?.stop()
         super.onDestroy()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // SHA-1 підпису встановленого застосунку — для діагностики входу через Google (DEVELOPER_ERROR).
+        val voiceEvents = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/voice")
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/app").setMethodCallHandler { call, result ->
             when (call.method) {
                 "passkeyAvailable" -> result.success(passkeys.available)
@@ -48,6 +52,20 @@ class MainActivity : AudioServiceActivity() {
                 "integrityToken" -> integrity.token(this, call.argument<String>("project"), call.argument<String>("data"), result)
                 "wearTiles" -> {
                     WearTiles.update(this, call.arguments<Map<String, String>>() ?: emptyMap())
+                    result.success(null)
+                }
+                // Стікер із фото: вирізає людину чи предмет на телефоні, повертає шлях до PNG.
+                "photoCutout" -> cutout.cut(this, call.arguments as? String, result)
+                // Картинка з буфера обміну: чи є (без читання вмісту) і копія в кеші.
+                "clipboardHasImage" -> result.success(clipboardImageType() != null)
+                "clipboardImage" -> result.success(copyClipboardImage())
+                // Голосове біля вуха: звук у динамік розмови, екран гасне.
+                "voiceNear" -> {
+                    if (call.arguments == true) {
+                        (voiceNear ?: VoiceNear(this) { near -> voiceEvents.invokeMethod("near", near) }.also { voiceNear = it }).start()
+                    } else {
+                        voiceNear?.stop()
+                    }
                     result.success(null)
                 }
                 "crashInfo" -> result.success(CrashInfo.read(this, call.argument<Number>("since")?.toLong() ?: 0L))
@@ -129,6 +147,25 @@ class MainActivity : AudioServiceActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private val clipboard get() = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+
+    /** Лише тип: сам вміст буфера читаємо тоді, коли людина натиснула «Вставити». */
+    private fun clipboardImageType(): String? = clipboard.primaryClipDescription?.let { about ->
+        (0 until about.mimeTypeCount).map(about::getMimeType).firstOrNull { it in setOf("image/png", "image/jpeg", "image/gif", "image/webp") }
+    }
+
+    private fun copyClipboardImage(): String? {
+        val type = clipboardImageType() ?: return null
+        val uri = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri ?: return null
+        return try {
+            val file = java.io.File(cacheDir, "paste-${System.currentTimeMillis()}.${type.substringAfter('/').replace("jpeg", "jpg")}")
+            contentResolver.openInputStream(uri)?.use { from -> file.outputStream().use { from.copyTo(it) } } ?: return null
+            file.path
+        } catch (_: Exception) {
+            null
         }
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Moderation;
 
+use App\Models\Comment;
 use App\Models\ImageFlag;
 use App\Models\Photo;
 use App\Models\PostAttachment;
@@ -88,6 +89,16 @@ class NsfwCheck
         $score = $this->score($attachment->path);
         if ($score !== null && $score >= self::FLAG) {
             $this->flag('post_image', $attachment->id, $attachment->post?->author_id, $attachment->path, $score);
+        }
+    }
+
+    /** Відверте фото в коментарі — ховаємо коментар до рішення модератора. */
+    public function checkCommentImage(Comment $comment): void
+    {
+        $score = $comment->image_path === null ? null : $this->score($comment->image_path);
+        if ($score !== null && $score >= self::FLAG) {
+            $comment->forceFill(['hidden_at' => now(), 'hidden_reason' => 'Відверте фото'])->save();
+            $this->flag('comment_image', $comment->id, $comment->user_id, (string) $comment->image_path, $score);
         }
     }
 

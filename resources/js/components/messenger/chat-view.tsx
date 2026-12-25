@@ -59,7 +59,9 @@ import type {
 import { Composer } from './composer';
 import { ChatMenu } from './chat-menu';
 import { ConversationAvatar } from './conversation-avatar';
+import { MessageAroundDialog } from './message-around-dialog';
 import { MessageBubble, SystemMessage } from './message-bubble';
+import { RemindDialog } from './remind-dialog';
 import { ReportDialog } from './report-dialog';
 import { ChatBackdrop, ChatBackgroundDialog } from './chat-background';
 import { AiSummaryDialog } from './ai-summary-dialog';
@@ -169,6 +171,9 @@ export function ChatView({
         index: number;
     } | null>(null);
     const [highlight, setHighlight] = useState<number | null>(null);
+    const [around, setAround] = useState<number | null>(null);
+    const [reminding, setReminding] = useState<ChatMessage | null>(null);
+    const remindersOn = usePlugin('message_reminders');
     const [newBelow, setNewBelow] = useState(0);
 
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -959,7 +964,8 @@ export function ChatView({
         onJump: (id) => {
             const node = document.getElementById(`message-${id}`);
             if (!node) {
-                toast(tr('Повідомлення далеко в історії.'));
+                // Далеко в історії — показуємо його разом із розмовою навколо.
+                setAround(id);
 
                 return;
             }
@@ -967,6 +973,7 @@ export function ChatView({
             setHighlight(id);
             window.setTimeout(() => setHighlight(null), 1600);
         },
+        onRemind: remindersOn ? setReminding : undefined,
         onOpenImage: (items: ChatAttachment[], index) =>
             setLightbox({
                 items: items.map((item) => ({ ...item, type: 'image' })),
@@ -987,6 +994,19 @@ export function ChatView({
                 ? (message) => setBanningGuest(message)
                 : undefined,
     };
+
+    // «?m=…» зі сповіщення чи обраного: одразу до потрібного повідомлення.
+    const target = Number(
+        new URLSearchParams(usePage().url.split('?')[1] ?? '').get('m'),
+    );
+    const jumpRef = useRef(actions.onJump);
+    jumpRef.current = actions.onJump;
+    useEffect(() => {
+        if (!target) return;
+        const timer = window.setTimeout(() => jumpRef.current(target), 250);
+
+        return () => window.clearTimeout(timer);
+    }, [target, active.id]);
 
     const onTyping = () => {
         const now = Date.now();
@@ -1605,6 +1625,16 @@ export function ChatView({
                 <ReportDialog
                     url={reportUrl}
                     onClose={() => setReportUrl(null)}
+                />
+                <MessageAroundDialog
+                    conversationId={active.id}
+                    messageId={around}
+                    onClose={() => setAround(null)}
+                />
+                <RemindDialog
+                    conversationId={active.id}
+                    message={reminding}
+                    onClose={() => setReminding(null)}
                 />
                 {mediaPanelOn && (
                     <ChatSharedDialog

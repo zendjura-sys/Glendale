@@ -418,6 +418,11 @@ class PostPresenter
             'body' => $comment->body,
             'spoiler' => $comment->spoiler,
             'sticker' => Stickers::emoji($comment->sticker),
+            'image' => $comment->image_path === null ? null : [
+                'url' => Storage::disk('public')->url($comment->image_path),
+                'width' => $comment->image_width,
+                'height' => $comment->image_height,
+            ],
             'is_pinned' => (bool) $comment->is_pinned,
             'parent_id' => $comment->parent_id,
             'likes_count' => $comment->likes_count,

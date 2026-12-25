@@ -17,11 +17,11 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Власні стікери й емодзі сім'ї, клану чи сервера. Надсилати можуть учасники групи (у будь-якому чаті),
- * а бейдж «учасник …» під стікером бачать усі. Емодзі — стікер із кодом: `:код:` у тексті стає картинкою.
+ * а бейдж «учасник …» під стікером бачать усі. Набір `user` — особистий: ним користується лише власник. Емодзі — стікер із кодом: `:код:` у тексті стає картинкою.
  */
 class GroupStickers
 {
-    public const OWNERS = ['family', 'clan', 'server'];
+    public const OWNERS = ['family', 'clan', 'server', 'user'];
 
     public const MAX = 60;
 
@@ -30,11 +30,11 @@ class GroupStickers
     /**
      * Групи людини: [тип => [id, …]]. Сервер — той, де в людини активна сім'я.
      *
-     * @return array{family: list<int>, clan: list<int>, server: list<int>}
+     * @return array{family: list<int>, clan: list<int>, server: list<int>, user: list<int>}
      */
     public function groupsOf(User $user): array
     {
-        return Cache::remember('group-stickers:groups:'.$user->id, 60, function () use ($user) {
+        $groups = Cache::remember('group-stickers:groups:'.$user->id, 60, function () use ($user) {
             $families = array_values(array_map('intval', FamilyMember::query()->where('user_id', $user->id)->where('status', FamilyMember::STATUS_ACTIVE)->pluck('family_id')->all()));
 
             return [
@@ -43,6 +43,14 @@ class GroupStickers
                 'server' => array_values(array_unique(array_map('intval', Family::query()->whereIn('id', $families)->whereNotNull('server_id')->pluck('server_id')->all()))),
             ];
         });
+        $on = $this->plugins->on('group_stickers');
+
+        return [
+            'family' => $on ? $groups['family'] : [],
+            'clan' => $on ? $groups['clan'] : [],
+            'server' => $on ? $groups['server'] : [],
+            'user' => $this->plugins->on('personal_stickers') ? [$user->id] : [],
+        ];
     }
 
     public function isMember(User $user, string $type, int $id): bool
@@ -57,9 +65,6 @@ class GroupStickers
      */
     public function packsFor(User $user): array
     {
-        if (! $this->plugins->on('group_stickers')) {
-            return [];
-        }
         $groups = $this->groupsOf($user);
         $packs = StickerPack::query()->active()->whereHas('stickers')->with('stickers')
             ->where(function ($q) use ($groups) {
@@ -74,18 +79,10 @@ class GroupStickers
             'name' => $pack->name,
             'is_plus' => false,
             'community' => null,
-            'group' => $this->groupCard((string) $pack->owner_type, (int) $pack->owner_id),
+            'group' => $pack->owner_type === 'user' ? null : $this->groupCard((string) $pack->owner_type, (int) $pack->owner_id),
             'stickers' => array_values($pack->stickers->map->toCard()->all()),
             'locked' => false,
         ])->all());
-    }
-
-    /** Чи може людина надіслати стікер із набору групи. */
-    public function canUse(User $user, Sticker $sticker): bool
-    {
-        $pack = $sticker->pack;
-
-        return $pack !== null && $pack->owner_type !== null && $this->plugins->on('group_stickers') && $this->isMember($user, $pack->owner_type, (int) $pack->owner_id);
     }
 
     /**
@@ -97,7 +94,7 @@ class GroupStickers
     {
         $pack = $sticker->pack;
 
-        return $pack?->owner_type === null ? null : $this->groupCard($pack->owner_type, (int) $pack->owner_id);
+        return $pack?->owner_type === null || $pack->owner_type === 'user' ? null : $this->groupCard($pack->owner_type, (int) $pack->owner_id);
     }
 
     /**
@@ -107,7 +104,7 @@ class GroupStickers
      */
     public function emojiIn(User $user, string $body): array
     {
-        if (preg_match_all('/:([a-z0-9_]{2,32}):/', $body, $m) === 0 || ! $this->plugins->on('group_stickers')) {
+        if (preg_match_all('/:([a-z0-9_]{2,32}):/', $body, $m) === 0) {
             return [];
         }
         $groups = $this->groupsOf($user);
@@ -136,18 +133,20 @@ class GroupStickers
 
             return match (true) {
                 $owner instanceof Family => ['type' => $type, 'id' => $id, 'name' => $owner->name, 'url' => '/families/'.$owner->slug],
+                $owner instanceof User => ['type' => $type, 'id' => $id, 'name' => 'Мої стікери', 'url' => '/u/'.$owner->username],
                 $owner instanceof Clan => ['type' => $type, 'id' => $id, 'name' => $owner->name, 'url' => '/clans/'.$owner->slug],
                 default => ['type' => $type, 'id' => $id, 'name' => $owner->name, 'url' => '/servers/'.$owner->slug],
             };
         });
     }
 
-    public function owner(string $type, int $id): Family|Clan|GtaServer|null
+    public function owner(string $type, int $id): Family|Clan|GtaServer|User|null
     {
         return match ($type) {
             'family' => Family::query()->find($id),
             'clan' => Clan::query()->find($id),
             'server' => GtaServer::query()->find($id),
+            'user' => User::query()->find($id),
             default => null,
         };
     }
@@ -163,7 +162,7 @@ class GroupStickers
             return true;
         }
 
-        return app(VoiceRooms::class)->canManage($user, $owner);
+        return $owner instanceof User ? $owner->is($user) : app(VoiceRooms::class)->canManage($user, $owner);
     }
 
     public function forget(User $user): void

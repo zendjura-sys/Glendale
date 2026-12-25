@@ -117,6 +117,22 @@ class Session extends ChangeNotifier {
   int? get myId => me?['id'] is int ? me!['id'] as int : int.tryParse('${me?['id']}');
   bool get isAdmin => me?['role'] == 'admin';
 
+  /// Реакція на подвійний дотик; порожньо — вимкнено.
+  String get quickReaction => me == null ? '' : (me!['quick_reaction'] as String? ?? '❤️');
+  Future<void> setQuickReaction(String emoji) async {
+    final before = quickReaction;
+    me?['quick_reaction'] = emoji;
+    notifyListeners();
+    try {
+      await api.put(Api.site('/settings/reaction'), {'emoji': emoji});
+      _rememberMe();
+    } catch (_) {
+      me?['quick_reaction'] = before;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   /// «Живе скло»: вікна виростають з кнопок, шапка профілю стискається в капсулу. Для всіх — плагін (типово вимкнено);
   /// адміністратор може перевірити рух на своєму телефоні раніше: Налаштування → Під вас.
   bool get glassMotion => pluginOn('glass_motion') || glassMotionTrial;

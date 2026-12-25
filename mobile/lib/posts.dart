@@ -31,10 +31,12 @@ import 'track_edit.dart';
 import 'zoom_photo.dart';
 import 'ui/shared_art.dart';
 import 'ui/morph_menu.dart';
+import 'double_tap.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'language_picker.dart';
 import 'skeletons.dart';
+import 'image_input.dart';
 import 'media_pick.dart';
 import 'speak.dart';
 import 'ui/glass_controls.dart';
@@ -335,6 +337,7 @@ class _PostCardState extends SafeState<PostCard> {
       }
     }
 
+    final quick = AppScope.read(context).session.quickReaction;
     return Padding(
       padding: EdgeInsets.only(bottom: 12),
       // Допис — цільна картка (NotchedCard): автор на рівні мітки «Допис», одна фігура без шва.
@@ -429,6 +432,16 @@ class _PostCardState extends SafeState<PostCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Подвійний дотик по вмісту — улюблена реакція; посилання й фото спрацьовують як і раніше.
+            DoubleTapReact(
+              emoji: quick,
+              behavior: HitTestBehavior.opaque,
+              onReact: postReactionFor(quick) == null ? null : () => _react(postReactionFor(quick)!),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
             if (bodyText.isNotEmpty && lang != null && lang != I18n.locale.split('-').first)
               Padding(
                 padding: EdgeInsets.only(top: 10),
@@ -521,6 +534,10 @@ class _PostCardState extends SafeState<PostCard> {
                 padding: EdgeInsets.only(top: 10),
                 child: Pill(label: tr('Для підписників'), icon: LucideIcons.lock),
               ),
+                  ],
+                ),
+              ),
+            ),
             SizedBox(height: 14),
             Row(
               children: [

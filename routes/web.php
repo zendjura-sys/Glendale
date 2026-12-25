@@ -107,6 +107,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\LoginRewardController;
 use App\Http\Controllers\Mail\UnsubscribeController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MessageReminderController;
 use App\Http\Controllers\MessengerController;
 use App\Http\Controllers\MomentController;
 use App\Http\Controllers\MonobankWebhookController;
@@ -815,6 +816,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::get('contacts', [MessengerController::class, 'contacts'])->name('contacts');
         Route::get('stickers', [MessageController::class, 'stickers'])->name('stickers');
         Route::get('saved', [MessengerController::class, 'saved'])->name('saved');
+        Route::get('reminders', [MessageReminderController::class, 'index'])->name('reminders');
+        Route::delete('reminders/{reminder}', [MessageReminderController::class, 'destroy'])->whereNumber('reminder')->name('reminders.destroy');
         Route::get('cards', [MessageController::class, 'cards'])->middleware('throttle:60,1')->name('cards');
         Route::get('attachments/{attachment}', [MessageController::class, 'download'])->whereNumber('attachment')->name('attachments.download');
         Route::get('attachments/{attachment}/once', [ChatExtrasController::class, 'once'])->whereNumber('attachment')->middleware('throttle:30,1')->name('attachments.once');
@@ -825,6 +828,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::whereNumber(['conversation', 'message'])->group(function () {
             Route::get('{conversation}', [MessengerController::class, 'show'])->name('show');
             Route::get('{conversation}/history', [MessengerController::class, 'history'])->name('history');
+            Route::get('{conversation}/around/{message}', [MessengerController::class, 'around'])->withoutScopedBindings()->middleware('throttle:60,1')->name('around');
+            Route::post('{conversation}/messages/{message}/remind', [MessageReminderController::class, 'store'])->middleware('throttle:30,1')->name('remind');
             Route::get('{conversation}/catch-up', [MessengerController::class, 'catchUp'])->middleware('throttle:60,1')->name('catch-up');
             Route::post('{conversation}', [MessageController::class, 'store'])->middleware(['throttle:60,1', 'once'])->name('store');
             Route::post('{conversation}/settings', [MessengerController::class, 'update'])->name('update');

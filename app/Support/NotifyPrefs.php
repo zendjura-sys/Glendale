@@ -142,10 +142,10 @@ class NotifyPrefs
         return $type === null || self::enabled($user, $type);
     }
 
-    /** Види, що турбують і в тихі години: тривога, нагадування про подію, новий вхід в акаунт. */
+    /** Види, що турбують і в тихі години: тривога, нагадування (подія, повідомлення), новий вхід в акаунт. */
     public static function loud(string $kind): bool
     {
-        return str_starts_with($kind, 'air_alert') || in_array($kind, ['event_reminder', 'new_login'], true);
+        return str_starts_with($kind, 'air_alert') || in_array($kind, ['event_reminder', 'message_reminder', 'new_login'], true);
     }
 
     /** Розділ виду сповіщення (для вимкнення розділу цілком) або null, якщо вид загальний. */

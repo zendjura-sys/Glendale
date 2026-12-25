@@ -11,7 +11,6 @@ import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,6 +22,11 @@ import 'chat_bots.dart';
 import 'chat_cards.dart';
 import 'chat_extras.dart';
 import 'chat_fun.dart';
+import 'chat_reminders.dart';
+import 'double_tap.dart';
+import 'group_stickers.dart';
+import 'image_input.dart';
+import 'voice_player.dart';
 import 'chat_tools.dart';
 import 'listen_together.dart';
 import 'offline.dart';
@@ -46,8 +50,11 @@ part 'chat_bubbles.dart';
 part 'chat_panels.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({required this.id, super.key});
+  const ChatScreen({required this.id, this.message, super.key});
   final int id;
+
+  /// Відкрити на цьому повідомленні (нагадування, обране).
+  final int? message;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -93,9 +100,20 @@ class _ChatScreenState extends SafeState<ChatScreen> {
     super.initState();
     recorder.addListener(_onRecorder);
     recorder.onLimit = () => _stopVoice(send: true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       _armDrafts();
-      _load();
+      final app = AppScope.read(context);
+      VoicePlayer.instance
+        ..prefs = app.session.prefs
+        ..next = _voiceAfter
+        ..pauseMusic = () {
+          if (!app.player.playing) return false;
+          unawaited(app.player.pause());
+          return true;
+        }
+        ..resumeMusic = () => unawaited(app.player.toggle(forcePlay: true));
+      await _load();
+      if (mounted && widget.message != null && messages.isNotEmpty) await _jumpTo(widget.message!);
     });
     unawaited(Push.instance?.seenChat(widget.id));
     Outbox.instance.addListener(_onOutbox);
@@ -117,7 +135,37 @@ class _ChatScreenState extends SafeState<ChatScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant ChatScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.message != null && widget.message != old.message && messages.isNotEmpty) unawaited(_jumpTo(widget.message!));
+  }
+
+  /// Наступне голосове нижче в чаті: вмикається саме, коли дограло попереднє.
+  VoiceItem? _voiceAfter(int message) {
+    Map<String, dynamic>? best;
+    for (final m in messages) {
+      final id = intOf(m['id']);
+      if (id <= message || (best != null && id > intOf(best['id']))) continue;
+      if (maps(m['attachments']).any((a) => a['type'] == 'voice')) best = m;
+    }
+    if (best == null) return null;
+    return (message: intOf(best['id']), url: voiceUrl(maps(best['attachments']).firstWhere((a) => a['type'] == 'voice')));
+  }
+
+  /// Картинка чи GIF з клавіатури або буфера — у прев'ю над полем.
+  void _addImage(XFile image) {
+    if (!mounted || editing != null) return;
+    if (images.length + files.length >= 10) return toast(context, tr('До одного повідомлення — не більше 10 файлів.'));
+    setState(() => images.add(image));
+  }
+
+  @override
   void dispose() {
+    if (VoicePlayer.instance.next == _voiceAfter) {
+      VoicePlayer.instance.next = null;
+      // Після кадру: сповіщати про зміни, поки екран розбирається, не можна.
+      scheduleMicrotask(VoicePlayer.instance.stop);
+    }
     Outbox.instance.removeListener(_onOutbox);
     poll?.cancel();
     _draftTimer?.cancel();
@@ -526,6 +574,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
 
   /// Прокручує до повідомлення, на яке відповіли, підвантажуючи старіші за потреби.
   Future<void> _jumpTo(int id) async {
+    var pages = 0;
     for (var attempt = 0; attempt < 40 && mounted; attempt++) {
       final target = bubbleKeys[id]?.currentContext;
       if (target != null && target.mounted) {
@@ -536,26 +585,37 @@ class _ChatScreenState extends SafeState<ChatScreen> {
         if (mounted && flashId == id) setState(() => flashId = null);
         return;
       }
-      if (!scroll.hasClients) return;
+      // Щойно завантажили бесіду — список ще не намальовано.
+      if (!scroll.hasClients) {
+        await WidgetsBinding.instance.endOfFrame;
+        continue;
+      }
       final position = scroll.position;
       final known = messages.any((m) => intOf(m['id']) == id);
-      if (position.pixels >= position.maxScrollExtent - 1 && !hasMore && !known) break;
+      // Недалеке догортуємо, далеке показуємо окремо разом із розмовою навколо.
+      if (!known && (pages >= 3 || (position.pixels >= position.maxScrollExtent - 1 && !hasMore))) break;
       scroll.jumpTo(math.min(position.pixels + position.viewportDimension * 0.8, position.maxScrollExtent));
-      if (!known) await _older();
+      if (!known) {
+        pages++;
+        await _older();
+      }
       await WidgetsBinding.instance.endOfFrame;
     }
-    if (mounted) toast(context, tr('Повідомлення не знайдено.'));
+    if (mounted) await showMessageAround(context, conversation: widget.id, message: id);
   }
 
   Future<void> _attach() async {
     final group = mapOf(conversation)['type'] == 'group';
     final modules = AppScope.read(context).session.modules;
+    final copied = await clipboardHasImage();
+    if (!mounted) return;
     final choice = await showGcSheet<String>(
       context,
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           _AttachOption(icon: LucideIcons.image, title: tr('Фото'), subtitle: 'JPG, PNG, WebP, GIF', onTap: () => Navigator.pop(sheet, 'photo')),
+          if (copied) _AttachOption(icon: LucideIcons.clipboardPaste, title: tr('Вставити картинку'), subtitle: tr('Скопійовану в буфер'), onTap: () => Navigator.pop(sheet, 'paste')),
           if (AppScope.read(context).session.pluginOn('view_once'))
             _AttachOption(icon: LucideIcons.eye, title: tr('Фото на один перегляд'), subtitle: tr('Відкриється лише раз'), onTap: () => Navigator.pop(sheet, 'once')),
           _AttachOption(icon: LucideIcons.file, title: tr('Файл'), subtitle: tr('до 50 МБ'), onTap: () => Navigator.pop(sheet, 'file')),
@@ -574,6 +634,9 @@ class _ChatScreenState extends SafeState<ChatScreen> {
       case 'photo':
         final picked = await MediaPick.images(imageQuality: 88);
         if (picked.isNotEmpty) setState(() => images.addAll(picked.take(10 - images.length - files.length)));
+      case 'paste':
+        final pasted = await clipboardImage();
+        if (pasted != null) _addImage(pasted);
       case 'file':
         final result = await MediaPick.files(allowMultiple: true);
         if (result.isNotEmpty) setState(() => files.addAll(result.take(10 - images.length - files.length)));
@@ -774,6 +837,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
           if (canPin) SheetAction(icon: LucideIcons.pin, label: pinned ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
           if (canForward) SheetAction(icon: LucideIcons.forward, label: tr('Переслати'), onTap: () => Navigator.pop(sheet, 'forward')),
           if (canStar) SheetAction(icon: LucideIcons.star, label: message['starred'] == true ? tr('Прибрати з обраних') : tr('В обрані'), onTap: () => Navigator.pop(sheet, 'star')),
+          if (!system && session.pluginOn('message_reminders')) SheetAction(icon: LucideIcons.alarmClock, label: tr('Нагадати'), onTap: () => Navigator.pop(sheet, 'remind')),
           if (hasText) SheetAction(icon: LucideIcons.copy, label: tr('Копіювати текст'), onTap: () => Navigator.pop(sheet, 'copy')),
           if (own && hasText && message['type'] == 'text') SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати'), onTap: () => Navigator.pop(sheet, 'edit')),
           if (own) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
@@ -785,7 +849,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
       ),
     );
     if (!mounted || choice == null) return;
-    if (_messageReactions.contains(choice)) {
+    if (messageReactions.contains(choice)) {
       final mine = _myReaction(message);
       await _react(message, choice == mine ? null : choice);
       return;
@@ -811,6 +875,8 @@ class _ChatScreenState extends SafeState<ChatScreen> {
         } catch (e) {
           if (mounted) toast(context, e);
         }
+      case 'remind':
+        await remindMessage(context, conversation: widget.id, message: intOf(message['id']));
       case 'reply':
         _reply(message);
       case 'copy':
@@ -1355,6 +1421,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
       textAlignVertical: TextAlignVertical.center,
       controller: input,
       focusNode: focus,
+      contentInsertionConfiguration: imageInsertion(_addImage),
       minLines: 1,
       maxLines: 5,
       textCapitalization: TextCapitalization.sentences,
