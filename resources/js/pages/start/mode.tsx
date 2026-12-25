@@ -122,7 +122,7 @@ export default function StartMode({
                     className="mt-8 flex items-center justify-center gap-2 text-center text-sm text-white/50"
                 >
                     <Settings2 className="size-4 shrink-0" />
-                    {tr('Передумаєш — Налаштування → Вигляд → Мій GameCon.')}
+                    {tr('Передумаєте — Налаштування → Вигляд → Мій GameCon.')}
                 </m.p>
             </main>
 

@@ -1,32 +1,31 @@
-import { Head } from '@inertiajs/react';
-import {
-    BellRing,
-    Layers,
-    MessageCircle,
-    QrCode as QrIcon,
-    Shield,
-    Sparkles,
-} from 'lucide-react';
+import { Head, Link } from '@inertiajs/react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import qrcode from 'qrcode-generator';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+    hasGuide,
+    InstallSteps,
+    Steps,
+} from '@/components/app-promo/install-guides';
+import type { DownloadFile } from '@/components/app-promo/install-guides';
 import {
     DESKTOP_STORES,
     MOBILE_STORES,
     StoreButton,
+    STORES,
 } from '@/components/app-promo/store-buttons';
 import type { StoreKey } from '@/components/app-promo/store-buttons';
-import { InstallGuides } from '@/components/app-promo/install-guides';
-import type { DownloadFile } from '@/components/app-promo/install-guides';
 import { currentDevice, useAppLabel } from '@/lib/app-platforms';
 import type { Device } from '@/lib/app-platforms';
+import { formatBytes } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 
 type Props = {
     links: Partial<Record<StoreKey, string>>;
-    version: string | null;
     screens: string[];
     files: Partial<Record<StoreKey, DownloadFile>>;
+    /** Google Play поки лише приймає попередню реєстрацію. */
+    preregister: boolean;
 };
 
 /** Що підходить платформі найкраще — у порядку переваги. */
@@ -46,44 +45,14 @@ const PREFERRED: Record<Device, StoreKey[]> = {
     other: [],
 };
 
-/** Група кнопок («На телефон» / «На комп'ютер»); кнопки без посилань не показуємо. */
-function StoreGroup({
-    title,
-    keys,
-    links,
-    preferred,
-}: {
-    title: string;
-    keys: StoreKey[];
-    links: Partial<Record<StoreKey, string>>;
-    preferred: StoreKey | null;
-}) {
-    const available = keys.filter((k) => links[k]);
-    if (available.length === 0) return null;
-    const sorted =
-        preferred && available.includes(preferred)
-            ? [preferred, ...available.filter((k) => k !== preferred)]
-            : available;
-
-    return (
-        <div className="mt-6">
-            <p className="mb-2.5 text-xs font-semibold text-white/50">
-                {title}
-            </p>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-                {sorted.map((key) => (
-                    <StoreButton
-                        key={key}
-                        store={key}
-                        url={links[key] as string}
-                        highlight={key === preferred}
-                        className="w-full"
-                    />
-                ))}
-            </div>
-        </div>
-    );
-}
+const DEVICE_NAME: Record<Device, string> = {
+    ios: 'iPhone',
+    android: 'Android',
+    windows: 'Windows',
+    macos: 'macOS',
+    linux: 'Linux',
+    other: '',
+};
 
 /** QR-код сторінки: відсканувати з комп'ютера й одразу відкрити на телефоні. */
 function PageQr({ value }: { value: string }) {
@@ -173,154 +142,249 @@ function PhoneShowcase({ screens }: { screens: string[] }) {
     );
 }
 
-const FEATURES = [
-    {
-        icon: Shield,
-        tone: 'text-amber-400',
-        title: () => tr('Сім’ї та команди'),
-        text: () =>
-            tr(
-                'Штаб, спільний банк і звіти — у кишені, зі значком біля імені.',
-            ),
-    },
-    {
-        icon: MessageCircle,
-        tone: 'text-sky-400',
-        title: () => tr('Чати й голос'),
-        text: () =>
-            tr('Групи, канали, дзвінки й голосові кімнати для всієї компанії.'),
-    },
-    {
-        icon: Layers,
-        tone: 'text-emerald-400',
-        title: () => tr('Твоє лобі'),
-        text: () =>
-            tr(
-                'Головна з віджетів, які ти розставляєш сам, і живі кнопки «що зараз».',
-            ),
-    },
-    {
-        icon: BellRing,
-        tone: 'text-red-400',
-        title: () => tr('Сповіщення й тривоги'),
-        text: () => tr('Push про відповіді, заходи сім’ї та мапу тривог.'),
-    },
-];
+/** Розмір і версія файлу — те, що справді завантажиться. */
+function FileFacts({ file }: { file?: DownloadFile }) {
+    if (!file) return null;
 
-/** Сторінка застосунку: магазини, де він є, пряме завантаження, QR для телефона й знімки екранів. */
-export default function AppDownload({ links, version, screens, files }: Props) {
-    const [device, setDevice] = useState<Device>('other');
-    useEffect(() => setDevice(currentDevice()), []);
+    return (
+        <p className="mt-2.5 text-sm text-[var(--gc-text-2)] tabular-nums">
+            {[
+                file.version && tr('Версія {v}', { v: file.version }),
+                formatBytes(file.size),
+            ]
+                .filter(Boolean)
+                .join(' · ')}
+        </p>
+    );
+}
 
-    // Магазин чи файл для платформи людини — першим у своїй групі й з яскравішою гранню.
-    const preferred = PREFERRED[device].find((k) => links[k]) ?? null;
-    const any = Object.values(links).some(Boolean);
-    const mobileDevice = device === 'android' || device === 'ios';
-    const groups = [
-        { title: tr('На телефон і планшет'), keys: MOBILE_STORES },
-        { title: tr('На комп’ютер'), keys: DESKTOP_STORES },
-    ];
-    if (!mobileDevice && device !== 'other') groups.reverse();
-    const pageUrl =
-        typeof window === 'undefined'
-            ? '/app'
-            : `${window.location.origin}/app`;
+/** Застосунку для iPhone немає, але сайт із головного екрана працює так само: своє вікно й сповіщення. */
+function IphoneSteps() {
+    return (
+        <Steps
+            steps={[
+                tr('Відкрийте цю сторінку в Safari.'),
+                tr('Натисніть «Поділитися» — квадрат зі стрілкою вгору.'),
+                tr('Виберіть «На початковий екран» і натисніть «Додати».'),
+                tr('Відкрийте GameCon з іконки й увійдіть у свій акаунт.'),
+            ]}
+        />
+    );
+}
+
+/** Одна адреса для всіх: сторінка сама пропонує застосунок для пристрою, з якого її відкрили. */
+export default function AppDownload({
+    links,
+    screens,
+    files,
+    preregister,
+}: Props) {
+    const device = useSyncExternalStore<Device>(
+        () => () => {},
+        currentDevice,
+        () => 'other',
+    );
+    const wanted =
+        device === 'android' && preregister
+            ? [...PREFERRED.android].reverse()
+            : PREFERRED[device];
+    const main = wanted.find((k) => links[k]) ?? null;
+    const others = [...MOBILE_STORES, ...DESKTOP_STORES].filter(
+        (k) => links[k] && k !== main,
+    );
+    const phone = device === 'android' || device === 'ios';
+    const phoneApp = MOBILE_STORES.some((k) => links[k]);
+    const pcApp = DESKTOP_STORES.some((k) => links[k]);
+    const [open, setOpen] = useState<StoreKey | null>(null);
+    const origin = typeof window === 'undefined' ? '' : window.location.origin;
+    const address = `${origin}/download`;
+    const name = DEVICE_NAME[device];
 
     return (
         <>
             <Head title={useAppLabel()} />
-            <div className="mx-auto max-w-5xl px-4 pt-4 pb-16 sm:px-6">
-                <section className="gc-solid relative overflow-hidden rounded-[28px] p-6 sm:p-10">
-                    <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.25),transparent_70%)]" />
-                    <div className="relative grid items-center gap-10 md:grid-cols-[1fr_auto]">
-                        <div>
-                            <div className="flex items-center gap-3">
-                                <img
-                                    src="/images/app/logo.webp"
-                                    alt=""
-                                    width={64}
-                                    height={64}
-                                    className="gc-float size-16 rounded-[18px] shadow-[0_0_24px_rgba(56,189,248,0.4)]"
-                                />
-                                {version && (
-                                    <span className="rounded-full bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-400 tabular-nums">
-                                        {tr('Версія {v}', { v: version })}
-                                    </span>
-                                )}
-                            </div>
-                            <h1 className="mt-3.5 font-display text-3xl leading-tight font-bold tracking-tight text-white sm:text-[40px]">
-                                {tr('GameCon у вашій кишені')}
-                            </h1>
-                            <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/70">
-                                {tr(
-                                    'Один акаунт для сайту й телефона: стрічка, друзі, спільноти, сім’ї й чати — усе, що ви робите тут, одразу видно в застосунку.',
-                                )}
-                            </p>
+            <div className="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-6">
+                <section className="grid items-center gap-10 md:grid-cols-[1fr_auto]">
+                    <div>
+                        <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-balance text-[var(--gc-text)] sm:text-[42px]">
+                            {main || device === 'ios'
+                                ? tr('GameCon для {device}', { device: name })
+                                : tr('GameCon на телефоні й комп’ютері')}
+                        </h1>
+                        <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--gc-text-2)]">
+                            {phone || !pcApp
+                                ? tr(
+                                      'Чати, дзвінки й сповіщення завжди поруч. Акаунт той самий, що й на сайті.',
+                                  )
+                                : tr(
+                                      'Чати поверх гри, запис екрана й голосові кімнати в одному вікні. Акаунт той самий, що й на сайті.',
+                                  )}
+                        </p>
 
-                            {any ? (
-                                groups.map((g) => (
-                                    <StoreGroup
-                                        key={g.title}
-                                        title={g.title}
-                                        keys={g.keys}
-                                        links={links}
-                                        preferred={preferred}
-                                    />
-                                ))
-                            ) : (
-                                <p className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-sky-500/10 px-4 py-3 text-sm text-sky-300">
-                                    <Sparkles className="size-4" />
+                        {main && (
+                            <div className="mt-6">
+                                <StoreButton
+                                    store={main}
+                                    url={links[main] as string}
+                                    highlight
+                                    className="w-full justify-center sm:w-auto sm:min-w-72"
+                                />
+                                <FileFacts file={files[main]} />
+                            </div>
+                        )}
+                        {!main && device === 'ios' && (
+                            <div className="mt-6 max-w-xl">
+                                <p className="mb-4 font-semibold text-[var(--gc-text)]">
                                     {tr(
-                                        'Застосунок от-от з’явиться в магазинах — заходьте трохи згодом.',
+                                        'Застосунку для iPhone ще немає. Додайте сайт на головний екран: він відкриється окремим вікном і надсилатиме сповіщення.',
                                     )}
                                 </p>
-                            )}
-
-                            {!mobileDevice &&
-                                MOBILE_STORES.some((k) => links[k]) && (
-                                    <div className="mt-8 flex items-center gap-4 rounded-2xl bg-[var(--gc-l2)] p-4">
-                                        <PageQr value={pageUrl} />
-                                        <div>
-                                            <p className="flex items-center gap-2 font-semibold text-white">
-                                                <QrIcon className="size-4 text-sky-400" />
-                                                {tr('Наведіть камеру телефона')}
-                                            </p>
-                                            <p className="mt-1 text-sm text-white/60">
-                                                {tr(
-                                                    'Відкриється ця сторінка — із кнопкою саме вашого магазину.',
-                                                )}
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-                        </div>
-
-                        <PhoneShowcase screens={screens} />
-                    </div>
-                </section>
-
-                <InstallGuides links={links} files={files} />
-
-                <section className="mt-6 grid gap-3 sm:grid-cols-2">
-                    {FEATURES.map((f) => (
-                        <div
-                            key={f.title()}
-                            className="gc-solid flex gap-3.5 rounded-[22px] p-5"
-                        >
-                            <f.icon
-                                className={`mt-0.5 size-6 shrink-0 ${f.tone}`}
-                            />
-                            <div>
-                                <h2 className="font-semibold text-white">
-                                    {f.title()}
-                                </h2>
-                                <p className="mt-1 text-sm leading-relaxed text-white/60">
-                                    {f.text()}
-                                </p>
+                                <IphoneSteps />
                             </div>
-                        </div>
-                    ))}
+                        )}
+                        {!main && device !== 'ios' && (
+                            <p className="mt-6 max-w-xl text-[15px] text-[var(--gc-text)]">
+                                {others.length > 0
+                                    ? name
+                                        ? tr(
+                                              'Для {device} програми ще немає — користуйтеся сайтом. Для інших пристроїв вона готова:',
+                                              { device: name },
+                                          )
+                                        : tr('Виберіть свій пристрій:')
+                                    : tr(
+                                          'Застосунок от-от з’явиться в магазинах — заходьте трохи згодом.',
+                                      )}
+                            </p>
+                        )}
+                    </div>
+                    <PhoneShowcase screens={screens} />
                 </section>
+
+                {main && hasGuide(main) && (
+                    <section
+                        aria-labelledby="install"
+                        className="gc-solid mt-10 rounded-2xl p-5 sm:p-7"
+                    >
+                        <h2
+                            id="install"
+                            className="mb-5 font-display text-xl font-bold text-[var(--gc-text)]"
+                        >
+                            {tr('Як встановити')}
+                        </h2>
+                        <InstallSteps store={main} file={files[main]} />
+                    </section>
+                )}
+
+                {(!phone && phoneApp) || (phone && pcApp) ? (
+                    <section className="gc-solid mt-4 flex flex-wrap items-center gap-5 rounded-2xl p-5 sm:p-7">
+                        {!phone && <PageQr value={address} />}
+                        <div className="min-w-0 flex-1 basis-60">
+                            <h2 className="font-display text-xl font-bold text-[var(--gc-text)]">
+                                {phone
+                                    ? tr('А для комп’ютера?')
+                                    : tr('А для телефона?')}
+                            </h2>
+                            <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--gc-text-2)]">
+                                {phone
+                                    ? tr(
+                                          'Відкрийте на комп’ютері цю саму адресу — сторінка запропонує програму для нього:',
+                                      )
+                                    : tr(
+                                          'Наведіть камеру телефона на код. Відкриється ця сама сторінка з потрібною кнопкою.',
+                                      )}
+                            </p>
+                            <p className="mt-2 font-semibold break-all text-[var(--gc-text)] select-all">
+                                {address.replace(/^https?:\/\//, '')}
+                            </p>
+                        </div>
+                    </section>
+                ) : null}
+
+                {others.length > 0 && (
+                    <section
+                        aria-labelledby="others"
+                        className="gc-solid mt-4 rounded-2xl px-5 pt-5 pb-2 sm:px-7"
+                    >
+                        <h2
+                            id="others"
+                            className="font-display text-xl font-bold text-[var(--gc-text)]"
+                        >
+                            {tr('Усі способи встановити')}
+                        </h2>
+                        <ul className="mt-2 divide-y divide-[var(--gc-hairline)]">
+                            {others.map((key) => (
+                                <li key={key} className="py-3">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                                        {STORES[key].mark()}
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-semibold text-[var(--gc-text)]">
+                                                {STORES[key].name}
+                                            </p>
+                                            <FileFacts file={files[key]} />
+                                        </div>
+                                        {hasGuide(key) && (
+                                            <button
+                                                type="button"
+                                                aria-expanded={open === key}
+                                                onClick={() =>
+                                                    setOpen(
+                                                        open === key
+                                                            ? null
+                                                            : key,
+                                                    )
+                                                }
+                                                className="h-11 px-2 text-sm font-medium text-[var(--gc-accent)] hover:underline"
+                                            >
+                                                {tr('Як встановити')}
+                                            </button>
+                                        )}
+                                        <a
+                                            href={links[key]}
+                                            target={
+                                                STORES[key].external
+                                                    ? '_blank'
+                                                    : undefined
+                                            }
+                                            rel={
+                                                STORES[key].external
+                                                    ? 'noopener noreferrer'
+                                                    : undefined
+                                            }
+                                            download={
+                                                STORES[key].external
+                                                    ? undefined
+                                                    : true
+                                            }
+                                            aria-label={`${STORES[key].external ? tr('Відкрити') : tr('Завантажити')}: ${STORES[key].name}`}
+                                            className="inline-flex h-11 items-center rounded-xl bg-[var(--gc-l3)] px-4 text-sm font-semibold text-[var(--gc-text)] hover:brightness-95"
+                                        >
+                                            {STORES[key].external
+                                                ? tr('Відкрити')
+                                                : tr('Завантажити')}
+                                        </a>
+                                    </div>
+                                    {open === key && (
+                                        <div className="pt-4 pb-3">
+                                            <InstallSteps
+                                                store={key}
+                                                file={files[key]}
+                                            />
+                                        </div>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                <p className="mt-6 text-center">
+                    <Link
+                        href="/changelog"
+                        className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--gc-accent)] hover:underline"
+                    >
+                        {tr('Що нового в останніх версіях')}
+                    </Link>
+                </p>
             </div>
         </>
     );

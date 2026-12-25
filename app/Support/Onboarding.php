@@ -7,21 +7,22 @@ use App\Services\Phones\PhoneNumbers;
 use App\Support\Modules\ModuleManager;
 
 /**
- * Перші кроки новачка (сайт і застосунок однаково): номер → режим соцмережі → ігри й сервери.
+ * Перші кроки новачка (сайт і застосунок однаково): режим соцмережі → ігри й сервери.
+ * Номер телефону — не обов'язковий крок: його пропонує лобі, коли людина вже освоїлася.
  * step() каже, який крок зараз, або null — онбординг пройдено.
  */
 class Onboarding
 {
+    /** За скільки годин після реєстрації лобі вперше пропонує номер. */
+    public const PHONE_AFTER_HOURS = 24;
+
     public function __construct(private readonly PhoneNumbers $phones, private readonly NetworkModes $modes) {}
 
-    /** 'phone' | 'mode' | 'interests' | null */
+    /** 'mode' | 'interests' | null */
     public function step(User $user): ?string
     {
         if ($user->pref('onboarded') !== false) {
             return null;
-        }
-        if ($this->phoneStepPending($user)) {
-            return 'phone';
         }
         if ($user->pref('network_mode') === null) {
             return 'mode';
@@ -31,10 +32,11 @@ class Onboarding
         return in_array('games', $visible, true) || in_array('servers', $visible, true) ? 'interests' : null;
     }
 
-    /** Новачок ще не пройшов крок номера (і модуль «Телефон» увімкнено). */
-    public function phoneStepPending(User $user): bool
+    /** Чи пропонувати номер у лобі: не в перший день, лише тому, хто його не має й не відмовився. */
+    public function phoneOffer(User $user): bool
     {
-        return $user->pref('onboarded') === false && $user->pref('phone_step') !== 'done'
+        return $user->pref('onboarded') !== false && $user->pref('phone_prompt') !== false
+            && $user->created_at?->lt(now()->subHours(self::PHONE_AFTER_HOURS)) === true
             && app(ModuleManager::class)->enabled('phone') && $this->phones->current($user) === null;
     }
 }

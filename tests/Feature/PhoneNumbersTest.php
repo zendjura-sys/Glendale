@@ -190,8 +190,8 @@ class PhoneNumbersTest extends TestCase
     {
         $fresh = User::factory()->create();
         $fresh->mergePref(['onboarded' => false]);
-        // Реєстрація → номер → режим → далі.
-        $this->actingAs($fresh)->get('/start')->assertRedirect('/start/phone');
+        // Номер — не обов'язковий крок, але сторінка вибору лишається.
+        $this->actingAs($fresh)->get('/start')->assertRedirect('/start/mode');
         $this->actingAs($fresh)->get('/start/phone')->assertInertia(fn (Assert $page) => $page->component('start/phone')->where('codes.random', '555'));
         $this->actingAs($fresh)->postJson('/phone/random')->assertOk();
         $this->actingAs($fresh)->post('/start/phone')->assertRedirect('/start/mode');
@@ -200,6 +200,12 @@ class PhoneNumbersTest extends TestCase
         // Поки новачок проходить тур по лобі, вікно номера не заважає.
         $newcomer = User::factory()->create();
         $this->actingAs($newcomer)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('phonePrompt', false));
+
+        // Тур пройдено, та перший день ще триває — номер почекає; на другий день лобі його пропонує.
+        $newcomer->mergePref(['tour_done' => true]);
+        $this->actingAs($newcomer)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('phonePrompt', false));
+        $newcomer->forceFill(['created_at' => now()->subHours(25)])->save();
+        $this->actingAs($newcomer)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('phonePrompt', true));
 
         $old = User::factory()->create(['created_at' => now()->subMonth()]);
         $this->actingAs($old)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('phonePrompt', true));

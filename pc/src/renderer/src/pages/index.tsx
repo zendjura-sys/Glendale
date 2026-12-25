@@ -43,6 +43,7 @@ const FriendsPage = lazyPage(() => import('./social/FriendsPage'), 'FriendsPage'
 const NotificationsPage = lazyPage(() => import('./social/NotificationsPage'), 'NotificationsPage');
 const ProfilePage = lazyPage(() => import('./social/ProfilePage'), 'ProfilePage');
 const PcPage = lazyPage(() => import('./pc/PcPage'), 'PcPage');
+const ChangelogPage = lazyPage(() => import('./pc/Changelog'), 'ChangelogPage');
 const DraftReportPage = lazyPage(() => import('./pc/DraftReport'), 'DraftReportPage');
 const PostPage = lazyPage(() => import('./social/PostPage'), 'PostPage');
 const SavedPage = lazyPage(() => import('./social/SavedPage'), 'SavedPage');
@@ -91,6 +92,7 @@ export function resolvePage(path: string): ReactNode | null {
     if (p === '/cinema') return <CinemaList />;
     if ((m = p.match(/^\/cinema\/([^/]+)$/))) return <MovieView key={m[1]} slug={m[1]} />;
     if (p === '/pc') return <PcPage />;
+    if (p === '/changelog') return <ChangelogPage />;
     if (p === '/pc/report') return <DraftReportPage family={new URLSearchParams(query).get('family')} />;
     if (p === '/games') return <GamesList />;
     if ((m = p.match(/^\/games\/([^/]+)$/))) return <GamePage key={m[1]} slug={m[1]} />;

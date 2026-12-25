@@ -39,6 +39,12 @@ class YearInReview
         };
     }
 
+    /** Рік для банера в лобі: акаунтові, якому менш як місяць, підсумовувати ще нічого. */
+    public function bannerFor(?User $user): ?int
+    {
+        return $user?->created_at?->gt(now()->subMonth()) === true ? null : $this->season();
+    }
+
     /** Рік для людини: у сезон — для всіх, поза ним — лише адміністраторові (попередній перегляд). */
     public function yearFor(User $user): ?int
     {

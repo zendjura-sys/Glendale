@@ -26,7 +26,7 @@ export function PublicShell({
                     narrow ? 'max-w-[860px]' : 'max-w-[1120px]',
                 )}
             >
-                <main id="main-content">
+                <main id="main-content" tabIndex={-1} className="outline-none">
                     <NavigationSkeleton>{children}</NavigationSkeleton>
                 </main>
                 <SiteFooter />

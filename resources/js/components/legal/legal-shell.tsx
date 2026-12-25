@@ -132,7 +132,11 @@ export function LegalShell({
                             </Link>
                         ))}
                     </nav>
-                    <main className="min-w-0" id="main-content">
+                    <main
+                        className="min-w-0 outline-none"
+                        id="main-content"
+                        tabIndex={-1}
+                    >
                         {children}
                     </main>
                 </div>

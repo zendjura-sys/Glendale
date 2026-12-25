@@ -30,6 +30,7 @@ use App\Http\Controllers\Bots\BotApiController;
 use App\Http\Controllers\Bots\BotController;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\CharacterController;
 use App\Http\Controllers\ChatBotController;
 use App\Http\Controllers\ChatExtrasController;
@@ -348,6 +349,8 @@ Route::prefix('v1')->group(function () {
     Route::post('app/errors', [AppErrorController::class, 'store'])->middleware('throttle:20,1');
     // Мова застосунку: словник його рядків (мова — з X-Locale або Accept-Language).
     Route::get('i18n', [LocaleController::class, 'app'])->middleware('throttle:60,1');
+    // «Що нового»: та сама історія, що й на сайті; ?on=android|pc — лише своє.
+    Route::get('changelog', [ChangelogController::class, 'entries'])->middleware('throttle:60,1');
     // Фони екрана входу застосунку (Адмінка → Дизайн) — без авторизації.
     Route::get('auth-images', fn () => response()->json(collect(AuthImages::urls())->only(['app_phone', 'app_tablet'])))->middleware('throttle:60,1');
     // Довідка відкрита й без входу — застосунок показує її на екрані «Довідка».

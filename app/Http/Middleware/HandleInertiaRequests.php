@@ -29,12 +29,14 @@ use App\Services\Spotify\SpotifyClient;
 use App\Services\Wrapped\YearInReview;
 use App\Support\AuthImages;
 use App\Support\Backgrounds;
+use App\Support\Changelog\Changelog;
 use App\Support\ColorVision;
 use App\Support\I18n\Locales;
 use App\Support\LiveCast\StreamerMode;
 use App\Support\Modules\ModuleManager;
 use App\Support\NetworkModes;
 use App\Support\NotifyPrefs;
+use App\Support\Onboarding;
 use App\Support\Plugins\Plugins;
 use App\Support\Seasons;
 use App\Support\Settings\SiteSettings;
@@ -108,6 +110,8 @@ class HandleInertiaRequests extends Middleware
                 'name' => $this->settings->get('site_name'),
                 // Версія сайту й кодова назва релізу (config/release.php).
                 'release' => config('release'),
+                // Найновіший запис «Що нового» — для крапки в меню.
+                'news' => Changelog::latest(),
                 'tagline' => $this->settings->get('tagline'),
                 'description' => $this->settings->seoDescription(),
                 // Магазини застосунку (Адмінка → Дизайн): лише ті, де вказано посилання.
@@ -126,7 +130,7 @@ class HandleInertiaRequests extends Middleware
                 // Завантаження музики: ліміт і формати (кнопка «Завантажити» в розділі «Музика»).
                 'music_upload' => ['max_mb' => (int) $this->settings->get('music_max_track_mb'), 'formats' => Track::uploadFormats()],
                 // «Підсумки року» відкриті (грудень — січень): банер у стрічці й пункт меню.
-                'wrapped' => app(Plugins::class)->on('wrapped') ? app(YearInReview::class)->season() : null,
+                'wrapped' => app(Plugins::class)->on('wrapped') ? app(YearInReview::class)->bannerFor($request->user()) : null,
                 'social' => [
                     'discord' => app(DiscordOAuth::class)->configured(),
                     'google' => app(FirebaseAuth::class)->clientConfig(),
@@ -219,9 +223,7 @@ class HandleInertiaRequests extends Middleware
             'siteEvent' => fn () => $user ? app(SiteEvents::class)->banner() : null,
             // Вікно «Отримайте номер» для акаунтів без номера (після онбордингу; «Пізніше» — більше не показуємо).
             // Поки йде тур по лобі — не показуємо: новачок бачить одне вікно за раз, номер запропонуємо потім. Лише в лобі: в інші розділи людина йде за справою.
-            'phonePrompt' => fn () => $user !== null && $request->is('feed') && $this->modules->enabled('phone') && $user->pref('onboarded') !== false
-                && $user->pref('phone_prompt') !== false && ! NewcomerController::tourPending($user)
-                && app(PhoneNumbers::class)->current($user) === null,
+            'phonePrompt' => fn () => $user !== null && $request->is('feed') && ! NewcomerController::tourPending($user) && app(Onboarding::class)->phoneOffer($user),
             // Фірмовий фон з адмінки (картинки для ПК і телефона) або null.
             'siteBackground' => fn () => Backgrounds::image(),
             // Режим «очима людини»: банер з кнопкою виходу.

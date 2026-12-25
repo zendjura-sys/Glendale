@@ -116,14 +116,20 @@ class TeamController extends Controller
         $cohort = fn () => User::query()->where('created_at', '>=', $since);
         $friend = fn ($q) => $q->whereExists(fn ($e) => $e->select(DB::raw(1))->from('friendships')->where('status', 'accepted')
             ->where(fn ($w) => $w->whereColumn('friendships.requester_id', 'users.id')->orWhereColumn('friendships.addressee_id', 'users.id')));
+        // Перша дія — підписка на гру чи сервер, спільнота, друг, повідомлення або запис.
+        $has = fn (string $table, string $column) => fn ($e) => $e->select(DB::raw(1))->from($table)->whereColumn("{$table}.{$column}", 'users.id');
+        $acted = fn ($q) => $q->where(fn ($w) => $w->whereExists($has('follows', 'user_id'))->orWhereExists($has('community_members', 'user_id'))
+            ->orWhereExists($has('friendships', 'requester_id'))->orWhereExists($has('messages', 'user_id'))->orWhereExists($has('posts', 'author_id')));
+        $nextDay = DB::connection()->getDriverName() === 'sqlite' ? "last_seen_at > datetime(created_at, '+1 day')" : 'last_seen_at > created_at + interval 1 day';
         $steps = [
             ['key' => 'registered', 'label' => 'Зареєструвалися', 'count' => $cohort()->count()],
             ['key' => 'verified', 'label' => 'Підтвердили пошту', 'count' => $cohort()->whereNotNull('email_verified_at')->count()],
+            ['key' => 'mode', 'label' => 'Обрали режим', 'count' => $cohort()->whereNotNull('preferences->network_mode')->count()],
             ['key' => 'onboarded', 'label' => 'Пройшли знайомство', 'count' => $cohort()->where('preferences->onboarded', true)->count()],
+            ['key' => 'acted', 'label' => 'Зробили першу дію', 'count' => $acted($cohort())->count()],
             ['key' => 'friend', 'label' => 'Додали друга', 'count' => $friend($cohort())->count()],
             ['key' => 'posted', 'label' => 'Опублікували запис', 'count' => $cohort()->whereExists(fn ($e) => $e->select(DB::raw(1))->from('posts')->whereColumn('posts.author_id', 'users.id')->where('is_draft', false))->count()],
-            ['key' => 'returned', 'label' => 'Повернулися наступного дня', 'count' => $cohort()->whereNotNull('last_seen_at')->get(['id', 'created_at', 'last_seen_at'])
-                ->filter(fn (User $u) => $u->last_seen_at !== null && $u->last_seen_at->greaterThan($u->created_at->copy()->addDay()))->count()],
+            ['key' => 'returned', 'label' => 'Повернулися наступного дня', 'count' => $cohort()->whereRaw($nextDay)->count()],
         ];
 
         return Inertia::render('admin/funnel', ['days' => $days, 'steps' => $steps]);

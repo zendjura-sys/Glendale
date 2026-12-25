@@ -12,6 +12,7 @@ import {
     Link,
     usePage,
 } from '@inertiajs/react';
+import { NewcomerWeek } from '@/components/onboarding/newcomer-week';
 import type { NewcomerData } from '@/components/onboarding/newcomer-week';
 import { Cake, Globe, Compass, Newspaper, Radio, UserPlus } from 'lucide-react';
 import type { TomorrowEvent } from '@/components/gc/feed-extras';
@@ -120,6 +121,7 @@ const NEARBY_BLOCKS = ['playing', 'contacts', 'online'];
 
 export default function Feed({
     whileAway = null,
+    newcomer = null,
     night = false,
     tab,
     tomorrow,
@@ -694,6 +696,11 @@ export default function Feed({
             b.node !== false &&
             shownIn(selected, b.category, b.sub),
     );
+    // Новачкові спершу люди: без друзів решта блоків ще порожня.
+    if (newcomer) {
+        const people = blocks.findIndex((b) => b.key === 'suggestions');
+        if (people > 0) blocks.unshift(...blocks.splice(people, 1));
+    }
     const catalog = engagement?.catalog ?? [];
     const quiet = use
         ? idleBlocks(
@@ -755,6 +762,11 @@ export default function Feed({
                     </div>
                 </div>
             </LiveBlock>
+            {newcomer && (
+                <LiveBlock wide badge={tr('Перші кроки')} category="friends">
+                    <NewcomerWeek data={newcomer} />
+                </LiveBlock>
+            )}
             {night && (
                 <LiveBlock wide badge={tr('Ніч')} category="feed">
                     <NightFeedBanner night={night} />

@@ -138,6 +138,8 @@ test('стрім: ведуча виходить в ефір, глядач бач
         await room.localParticipant.enableCameraAndMicrophone();
     }, access);
 
+    // Без дозволу на медіа Chromium ховає місцеву адресу, і з'єднання всередині однієї машини залежить від випадку.
+    await page.context().grantPermissions(media.permissions);
     await page.goto(`/livecast/${id}`);
     await page.getByRole('button', { name: 'Дивитись ефір' }).click();
     await expect.poll(() => page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('video')].map((v) => v.videoWidth))), { timeout: 30_000 }).toBeGreaterThan(100);

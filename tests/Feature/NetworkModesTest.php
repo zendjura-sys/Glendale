@@ -65,9 +65,7 @@ class NetworkModesTest extends TestCase
         $user = User::query()->where('email', 'olena@example.com')->firstOrFail();
 
         $this->actingAs($user)->get('/feed')->assertRedirect('/start');
-        // Реєстрація → номер → режим.
-        $this->actingAs($user)->get('/start')->assertRedirect('/start/phone');
-        $this->actingAs($user)->post('/start/phone')->assertRedirect('/start/mode');
+        // Реєстрація → режим: номер телефону в обов'язковому шляху не питаємо.
         $this->actingAs($user)->get('/start')->assertRedirect('/start/mode');
         $this->actingAs($user)->get('/start/mode')->assertOk()
             ->assertInertia(fn ($page) => $page->component('start/mode')->has('modes', 6));

@@ -16,8 +16,11 @@ class AppDownloadController extends Controller
         return Inertia::render('app/index', [
             'links' => (object) $settings->appLinks(),
             // Розмір і контрольна сума завантажених у адмінці файлів — для перевірки після завантаження.
-            'files' => (object) collect(AppFiles::all($settings))->map(fn (array $f) => ['name' => $f['name'], 'size' => $f['size'], 'sha256' => $f['sha256']])->all(),
-            'version' => self::version(),
+            'files' => (object) collect(AppFiles::all($settings))->map(fn (array $f) => [
+                'name' => $f['name'], 'size' => $f['size'], 'sha256' => $f['sha256'], 'version' => AppFiles::version($f['name']),
+            ])->all(),
+            // У Google Play поки лише попередня реєстрація — тоді на Android спершу пропонуємо файл.
+            'preregister' => $settings->playStoreBadge() === 'preregister',
             'screens' => ['01-menu', '02-chats', '05-music', '07-cinema'],
         ])->withViewData(PageSeo::app($settings->appLinks(), self::version(), $settings->appPlatforms()));
     }

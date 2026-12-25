@@ -19,6 +19,7 @@ use App\Http\Controllers\BioLinksController;
 use App\Http\Controllers\Bots;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\CharacterController;
 use App\Http\Controllers\ChatBotController;
 use App\Http\Controllers\ChatExtrasController;
@@ -289,7 +290,10 @@ Route::get('privacy', [LegalController::class, 'privacy'])->name('legal.privacy'
 Route::get('refund-policy', [LegalController::class, 'refund'])->name('legal.refund');
 Route::get('pricing', [LegalController::class, 'pricing'])->name('legal.pricing');
 // Журнал змін (№285) — відкритий усім.
-Route::inertia('changelog', 'changelog')->name('changelog');
+Route::get('changelog', [ChangelogController::class, 'index'])->name('changelog');
+Route::get('changelog/entries', [ChangelogController::class, 'entries'])->middleware('throttle:60,1')->name('changelog.entries');
+// Коротка адреса сторінки застосунку: зручно назвати вголос чи дати другові.
+Route::redirect('download', '/app');
 Route::get('sitemap.xml', SitemapController::class)->middleware('throttle:30,1')->name('sitemap');
 Route::get('sitemaps/{part}.xml', [SitemapController::class, 'part'])->where('part', '[a-z]+(-[0-9]+)?')->middleware('throttle:60,1')->name('sitemap.part');
 Route::get('contacts', [LegalController::class, 'contacts'])->name('legal.contacts');

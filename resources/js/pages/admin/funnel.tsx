@@ -14,6 +14,12 @@ export default function AdminFunnel({
     steps: Step[];
 }) {
     const top = Math.max(1, steps[0]?.count ?? 1);
+    // Крок, на якому губиться найбільше людей.
+    const lost = steps.map((step, i) =>
+        i > 0 ? steps[i - 1].count - step.count : 0,
+    );
+    const worst = Math.max(0, ...lost);
+    const worstStep = worst > 0 ? steps[lost.indexOf(worst)] : null;
 
     return (
         <>
@@ -37,7 +43,7 @@ export default function AdminFunnel({
                         className={cn(
                             'h-9 rounded-xl px-3 text-sm',
                             days === d
-                                ? 'bg-primary text-white'
+                                ? 'bg-primary text-primary-foreground'
                                 : 'gc-solid-2 text-white/70 hover:text-white',
                         )}
                     >
@@ -45,6 +51,14 @@ export default function AdminFunnel({
                     </button>
                 ))}
             />
+            {worstStep && (
+                <p className="gc-solid-2 mb-3 rounded-2xl px-4 py-3 text-sm text-[var(--gc-text)]">
+                    {tr(
+                        'Найбільше людей губиться перед кроком «{step}»: {n}.',
+                        { step: tr(worstStep.label), n: worst },
+                    )}
+                </p>
+            )}
             <section className="gc-solid space-y-3 rounded-2xl p-3.5">
                 {steps.map((step, i) => {
                     const share = Math.round((step.count / top) * 100);
@@ -70,7 +84,12 @@ export default function AdminFunnel({
                             </div>
                             <div className="gc-solid-2 h-3 overflow-hidden rounded-full">
                                 <div
-                                    className="h-full rounded-full bg-sky-400"
+                                    className={cn(
+                                        'h-full rounded-full',
+                                        step === worstStep
+                                            ? 'bg-rose-400'
+                                            : 'bg-sky-400',
+                                    )}
                                     style={{ width: `${share}%` }}
                                 />
                             </div>

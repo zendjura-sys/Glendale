@@ -54,11 +54,18 @@ class AppFiles
                 'size' => is_int($file['size'] ?? null) ? $file['size'] : 0,
                 'sha256' => is_string($file['sha256'] ?? null) ? $file['sha256'] : '',
                 'uploaded_at' => is_string($file['uploaded_at'] ?? null) ? $file['uploaded_at'] : '',
-                'url' => Storage::disk('public')->url($file['path']),
+                // Адреса того самого сайту, який відкрила людина: чуже ім'я сервера в посиланні лякає.
+                'url' => url((string) parse_url(Storage::disk('public')->url($file['path']), PHP_URL_PATH)),
             ];
         }
 
         return $files;
+    }
+
+    /** Версія з назви файлу: «gamecon_1_2612_6_1.apk» → 1.2612.6.1. Іншої правди про викладений файл немає. */
+    public static function version(string $name): ?string
+    {
+        return preg_match('/(\d+[._]\d{4}[._]\d+(?:[._]\d+)?)(?!\d)/', $name, $m) === 1 ? str_replace('_', '.', $m[1]) : null;
     }
 
     /** Чи дозволена назва файлу для платформи (за закінченням). */

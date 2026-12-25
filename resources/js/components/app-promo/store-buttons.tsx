@@ -253,7 +253,7 @@ export function StoreButton({
                 'group relative inline-flex h-14 items-center gap-3 rounded-2xl pr-5 pl-3.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 active:scale-[0.98]',
                 // Рекомендована для пристрою — суцільна акцентна; решта — скло, як інші кнопки сайту.
                 highlight
-                    ? 'bg-[linear-gradient(135deg,#1d4ed8,#0ea5e9)] text-white shadow-[0_12px_32px_-12px_rgb(14_165_233/0.7)] hover:brightness-110'
+                    ? 'bg-primary text-primary-foreground hover:brightness-110'
                     : 'glass text-white hover:bg-white/[0.08]',
                 className,
             )}
@@ -269,8 +269,8 @@ export function StoreButton({
             <span className="leading-tight">
                 <span
                     className={cn(
-                        'block text-[11px]',
-                        highlight ? 'text-white/75' : 'text-white/55',
+                        'block text-xs',
+                        highlight ? 'opacity-80' : 'text-white/55',
                     )}
                 >
                     {s.top()}

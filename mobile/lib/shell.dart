@@ -205,7 +205,7 @@ class _AppShellState extends State<AppShell> {
     widget.session.addListener(_onSession);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onSession();
-      // Новачок — спершу перші кроки (номер, режим, ігри), як на сайті.
+      // Новачок — спершу перші кроки (режим, ігри), як на сайті.
       if (mounted && text(widget.session.me?['onboarding']) != null) {
         context.go('/start');
       } else if (mounted && widget.session.me != null && !isWearFormFactor(context)) {

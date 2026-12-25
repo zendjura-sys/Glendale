@@ -1,5 +1,5 @@
 import { PartnerCard } from '@/components/CommunityTabs';
-import { ArrowDown, ArrowUp, ExternalLink, LogOut, RotateCcw, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, LogOut, RotateCcw, Sparkles, X } from 'lucide-react';
 import { GcIdCard } from '@/components/GcId';
 import { ColorVisionPicker } from '@/components/ColorVision';
 import { ProfileSkinPicker } from '@/components/ProfileSkins';
@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { useState } from 'react';
 import { useSettings } from '@/lib/layout';
 import { useMe } from '@/lib/me';
+import { useNav } from '@/lib/nav';
 import { SocialSettings } from '@/components/ProfileSocial';
 import type { ReactNode } from 'react';
 
@@ -28,6 +29,7 @@ const SITE = 'https://gamecon.online';
 /** Налаштування програми: які модулі показувати (лише з увімкнених розділів), оверлей у грі, автозапуск. */
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
     const [settings, update] = useSettings();
+    const nav = useNav();
     const { sections, plugins } = useMe();
     if (!settings) return null;
     const modules = availableModules(sections, plugins);
@@ -115,7 +117,17 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                     </label>
                     <p className="px-3 text-xs text-white/65">Ctrl+K — пошук і дії · Ctrl+Shift+G — показати GameCon · Ctrl+Shift+O — режим віджетів · Ctrl+Shift+S — скриншот гри в альбом · Ctrl+Shift+D: кадр у чернетку звіту · Ctrl+Shift+Y: відповісти в чат з гри · Ctrl+Shift+M — мікрофон</p>
                 </Group>
-                <button type="button" onClick={() => void window.gamecon.session.logout()} className="mt-5 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-rose-300 hover:bg-rose-500/10">
+                <button
+                    type="button"
+                    onClick={() => {
+                        onClose();
+                        nav.go('/changelog');
+                    }}
+                    className="mt-5 flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-white/5"
+                >
+                    <Sparkles size={15} /> Що нового
+                </button>
+                <button type="button" onClick={() => void window.gamecon.session.logout()} className="mt-1 flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm text-rose-300 hover:bg-rose-500/10">
                     <LogOut size={15} /> Вийти з акаунта
                 </button>
             </div>

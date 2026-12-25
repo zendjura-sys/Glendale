@@ -15,10 +15,13 @@ type Step = {
     targets: string[];
     title: () => string;
     text: () => string;
+    /** Показуємо й новачкові; решта кроків — лише коли тур відкрили з довідки. */
+    first?: boolean;
 };
 
 const STEPS: Step[] = [
     {
+        first: true,
         targets: ['.gc-lobby-hero'],
         title: () => tr('Це ваше лобі'),
         text: () =>
@@ -43,6 +46,7 @@ const STEPS: Step[] = [
             ),
     },
     {
+        first: true,
         targets: ['[data-tour="create"]'],
         title: () => tr('Створити'),
         text: () => tr('Допис, фото чи опитування — одним натиском.'),
@@ -53,6 +57,7 @@ const STEPS: Step[] = [
         text: () => tr('Люди, спільноти й дописи — почніть вводити.'),
     },
     {
+        first: true,
         targets: ['[data-tour="menu"]'],
         title: () => tr('Меню'),
         text: () =>
@@ -83,7 +88,7 @@ function targetOf(step: Step): HTMLElement | null {
 
 /**
  * Інтерактивний тур по розділах (№278): підсвічує лобі, вибір категорій, розділи, «+», пошук
- * і меню. Сам — новим акаунтам один раз; знову — з довідки (/feed?tour=1). Кроки без
+ * і меню. Новачкові сам показує три головні кроки один раз; повний — з довідки (/feed?tour=1). Кроки без
  * видимого елемента (вимкнений розділ, інший режим) пропускаються.
  */
 export function SiteTour() {
@@ -108,7 +113,9 @@ export function SiteTour() {
 
                 return;
             }
-            steps.current = STEPS.filter((step) => targetOf(step) !== null);
+            steps.current = STEPS.filter(
+                (step) => (asked || step.first) && targetOf(step) !== null,
+            );
             if (steps.current.length > 0) {
                 setIndex(0);
                 setActive(true);

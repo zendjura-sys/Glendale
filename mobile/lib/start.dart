@@ -10,7 +10,7 @@ import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-// Перші кроки новачка — як /start на сайті: номер → режим соцмережі → ігри й сервери.
+// Перші кроки новачка — як /start на сайті: режим соцмережі → ігри й сервери (номер — пізніше, у «Телефоні»).
 // Крок приходить із сервера (/me.onboarding), тож сайт і застосунок ведуть людину однаково.
 
 class StartScreen extends StatefulWidget {
@@ -46,20 +46,10 @@ class _StartScreenState extends State<StartScreen> {
         final api = session.api;
         final skip = TextButton(onPressed: busy ? null : () => _run(() => api.post(Api.site('/start/skip'))), child: Text(tr('Пропустити'), style: body(14, color: muted)));
         return ScreenScroll(children: [
-          PageTitle(tr('Ласкаво просимо в GameCon!'), subtitle: tr('Кілька кроків — і стрічка буде саме для вас.')),
+          PageTitle(tr('Ласкаво просимо в GameCon!'), subtitle: tr('Два кроки — і лобі буде саме для вас.')),
           _Steps(step: step),
           const SizedBox(height: 12),
           switch (step) {
-            'phone' => Glass(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  CardTitle(tr('Ваш номер у GameCon'), icon: LucideIcons.phone),
-                  Text(tr('Безкоштовний внутрішній номер: дзвінки й повідомлення друзям за номером. Можна взяти зараз або пізніше.'), style: body(13.5, color: soft)),
-                  const SizedBox(height: 12),
-                  PrimaryButton(label: tr('Отримати номер'), icon: LucideIcons.phone, onPressed: () => context.push('/phone')),
-                  const SizedBox(height: 8),
-                  GhostButton(label: tr('Далі'), onPressed: busy ? null : () => _run(() => api.post(Api.site('/start/phone')))),
-                ]),
-              ),
             'mode' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(tr('Що вам цікаво? Режим показує потрібні розділи — змінити можна будь-коли в налаштуваннях.'), style: body(13.5, color: soft)),
                 const SizedBox(height: 10),
@@ -80,8 +70,8 @@ class _Steps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const order = ['phone', 'mode', 'interests'];
-    final labels = [tr('Номер'), tr('Режим'), tr('Ігри')];
+    const order = ['mode', 'interests'];
+    final labels = [tr('Режим'), tr('Ігри')];
     final at = order.indexOf(step);
     return Row(children: [
       for (var i = 0; i < order.length; i++) ...[

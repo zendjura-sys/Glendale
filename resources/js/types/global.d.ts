@@ -61,6 +61,7 @@ declare module '@inertiajs/core' {
                 };
                 translate: boolean;
                 /** Версія сайту й кодова назва релізу. */
+                news: string;
                 release: {
                     version: string;
                     codename: string;

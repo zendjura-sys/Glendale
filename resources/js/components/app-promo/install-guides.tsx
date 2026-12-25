@@ -1,18 +1,17 @@
-import { ChevronDown } from 'lucide-react';
-import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { STORES } from '@/components/app-promo/store-buttons';
 import type { StoreKey } from '@/components/app-promo/store-buttons';
-import { formatBytes } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 
 /** Файл, завантажений в адмінці: розмір і SHA-256 для перевірки. */
-export type DownloadFile = { name: string; size: number; sha256: string };
+export type DownloadFile = {
+    name: string;
+    size: number;
+    sha256: string;
+    version: string | null;
+};
 
 type Guide = {
     key: StoreKey;
-    file: string;
     steps: () => ReactNode[];
     note?: () => string;
 };
@@ -29,9 +28,8 @@ function Cmd({ children }: { children: string }) {
 const GUIDES: Guide[] = [
     {
         key: 'apk',
-        file: '.apk',
         steps: () => [
-            tr('Натисніть «APK для Android» і дочекайтеся завантаження файлу.'),
+            tr('Завантажте файл APK і дочекайтеся кінця.'),
             tr(
                 'Відкрийте файл у сповіщенні про завантаження або в застосунку «Файли» → «Завантаження».',
             ),
@@ -48,9 +46,8 @@ const GUIDES: Guide[] = [
     },
     {
         key: 'windows',
-        file: '.exe / .msix',
         steps: () => [
-            tr('Натисніть «Windows» і збережіть інсталятор.'),
+            tr('Завантажте інсталятор.'),
             tr('Відкрийте завантажений файл (зазвичай у теці «Завантаження»).'),
             tr(
                 'Якщо з’явиться вікно SmartScreen «Windows захистив ваш ПК», натисніть «Докладніше» → «Однаково запустити».',
@@ -69,9 +66,8 @@ const GUIDES: Guide[] = [
     },
     {
         key: 'macos',
-        file: '.dmg',
         steps: () => [
-            tr('Натисніть «macOS» і відкрийте завантажений файл .dmg.'),
+            tr('Завантажте файл .dmg і відкрийте його.'),
             tr(
                 'У вікні, що відкрилося, перетягніть значок GameCon у теку «Програми» (Applications).',
             ),
@@ -90,9 +86,8 @@ const GUIDES: Guide[] = [
     },
     {
         key: 'linux',
-        file: '.deb / .AppImage',
         steps: () => [
-            tr('Натисніть «Linux / Ubuntu» і збережіть файл.'),
+            tr('Завантажте файл.'),
             <>
                 {tr(
                     'Пакет .deb (Ubuntu, Debian, Mint): двічі клацніть файл і натисніть «Встановити» в «Центрі програм» — або в терміналі:',
@@ -117,114 +112,63 @@ const GUIDES: Guide[] = [
     },
 ];
 
-/** Покрокові інструкції встановлення для файлів, що завантажуються напряму (лише ті, де є посилання). */
-export function InstallGuides({
-    links,
-    files = {},
+/** Кроки встановлення для файлу; для магазинів їх немає — магазин усе робить сам. */
+export function hasGuide(key: StoreKey): boolean {
+    return GUIDES.some((g) => g.key === key);
+}
+
+export function InstallSteps({
+    store,
+    file,
 }: {
-    links: Partial<Record<StoreKey, string>>;
-    files?: Partial<Record<StoreKey, DownloadFile>>;
+    store: StoreKey;
+    file?: DownloadFile;
 }) {
-    const reduce = useReducedMotion();
-    const guides = GUIDES.filter((g) => links[g.key]);
-    const [open, setOpen] = useState<StoreKey | null>(null);
-    if (guides.length === 0) return null;
+    const guide = GUIDES.find((g) => g.key === store);
+    if (!guide) return null;
 
     return (
-        <section className="gc-solid mt-6 rounded-[22px] p-5 sm:p-6">
-            <h2 className="font-display text-lg font-bold tracking-tight text-white">
-                {tr('Як встановити без магазину')}
-            </h2>
-            <p className="mt-1 text-sm text-white/60">
-                {tr(
-                    'Покрокові інструкції для файлів, які ви завантажуєте прямо з сайту.',
-                )}
-            </p>
-            <div className="mt-4 divide-y divide-white/[0.06]">
-                {guides.map((g) => {
-                    const s = STORES[g.key];
-                    const isOpen = open === g.key;
+        <>
+            <Steps steps={guide.steps()} />
+            {guide.note && (
+                <p className="mt-4 rounded-xl bg-[var(--gc-l2)] px-4 py-3 text-sm leading-relaxed text-[var(--gc-text-2)]">
+                    {guide.note()}
+                </p>
+            )}
+            {file?.sha256 && (
+                <details className="mt-3 text-sm text-[var(--gc-text-2)]">
+                    <summary className="flex min-h-11 cursor-pointer items-center">
+                        {tr('Перевірити, що файл справжній')}
+                    </summary>
+                    <p>
+                        {tr(
+                            'Контрольна сума SHA-256 — звірте, щоб переконатися, що файл не підмінено:',
+                        )}
+                        <span className="mt-1 block font-mono text-xs break-all text-[var(--gc-text)] select-all">
+                            {file.sha256}
+                        </span>
+                    </p>
+                </details>
+            )}
+        </>
+    );
+}
 
-                    return (
-                        <div key={g.key}>
-                            <button
-                                type="button"
-                                onClick={() => setOpen(isOpen ? null : g.key)}
-                                aria-expanded={isOpen}
-                                className="flex min-h-14 w-full items-center gap-3 py-3 text-left"
-                            >
-                                {s.mark()}
-                                <span className="min-w-0 flex-1">
-                                    <span className="block font-semibold text-white">
-                                        {s.name}
-                                    </span>
-                                    <span className="block text-xs text-white/50 tabular-nums">
-                                        {files[g.key]
-                                            ? `${files[g.key]!.name} · ${formatBytes(files[g.key]!.size)}`
-                                            : g.file}
-                                    </span>
-                                </span>
-                                <ChevronDown
-                                    className={`size-5 shrink-0 text-white/60 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                                />
-                            </button>
-                            <AnimatePresence initial={false}>
-                                {isOpen && (
-                                    <m.div
-                                        initial={
-                                            reduce
-                                                ? false
-                                                : { height: 0, opacity: 0 }
-                                        }
-                                        animate={{ height: 'auto', opacity: 1 }}
-                                        exit={
-                                            reduce
-                                                ? undefined
-                                                : { height: 0, opacity: 0 }
-                                        }
-                                        transition={{
-                                            duration: 0.22,
-                                            ease: [0.22, 1, 0.36, 1],
-                                        }}
-                                        className="overflow-hidden"
-                                    >
-                                        <ol className="space-y-3 pb-4 pl-1">
-                                            {g.steps().map((step, i) => (
-                                                <li
-                                                    key={i}
-                                                    className="flex gap-3 text-sm leading-relaxed text-white/80"
-                                                >
-                                                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-sky-500/15 text-xs font-bold text-sky-400 tabular-nums">
-                                                        {i + 1}
-                                                    </span>
-                                                    <span className="min-w-0 flex-1">
-                                                        {step}
-                                                    </span>
-                                                </li>
-                                            ))}
-                                        </ol>
-                                        {files[g.key]?.sha256 && (
-                                            <p className="mb-3 text-xs text-white/55">
-                                                {tr(
-                                                    'Контрольна сума SHA-256 — звірте, щоб переконатися, що файл не підмінено:',
-                                                )}
-                                                <span className="mt-1 block font-mono text-[11px] break-all text-white/70 select-all">
-                                                    {files[g.key]!.sha256}
-                                                </span>
-                                            </p>
-                                        )}
-                                        {g.note && (
-                                            <p className="mb-4 rounded-xl bg-sky-500/10 px-3 py-2 text-xs leading-relaxed text-sky-200">
-                                                {g.note()}
-                                            </p>
-                                        )}
-                                    </m.div>
-                                )}
-                            </AnimatePresence>
-                        </div>
-                    );
-                })}
-            </div>
-        </section>
+/** Нумеровані кроки: порядок тут важливий. */
+export function Steps({ steps }: { steps: ReactNode[] }) {
+    return (
+        <ol className="space-y-3">
+            {steps.map((step, i) => (
+                <li
+                    key={i}
+                    className="flex gap-3 text-[15px] leading-relaxed text-[var(--gc-text)]"
+                >
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground tabular-nums">
+                        {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 pt-0.5">{step}</span>
+                </li>
+            ))}
+        </ol>
     );
 }

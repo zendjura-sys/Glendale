@@ -41,8 +41,8 @@ class TeamTest extends TestCase
         $this->actingAs($admin)->get('/admin/funnel?days=30')->assertInertia(fn (Assert $p) => $p
             ->component('admin/funnel')
             ->where('steps.0.count', 2)
-            ->where('steps.2.count', 1)
-            ->where('steps.4.count', 1));
+            ->where('steps.3.count', 1)
+            ->where('steps.4.count', 1)->where('steps.4.key', 'acted')->where('steps.6.count', 1));
     }
 
     public function test_view_as_is_read_only_and_hides_private_areas(): void

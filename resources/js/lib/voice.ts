@@ -638,6 +638,8 @@ async function connect(
         next.on(RoomEvent.Disconnected, (reason) => {
             if (room !== next) return;
             const before = state;
+            // Перша спроба під'єднатися не вдалася: прибирає й пробує ще раз сам connect нижче.
+            if (before.status === 'connecting') return;
             cleanup();
             if (reason === DisconnectReason.PARTICIPANT_REMOVED) {
                 toast(tr('Вас виключили з голосової кімнати'));

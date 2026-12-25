@@ -1054,8 +1054,9 @@ export default function AdminLayout({ children }: PropsWithChildren) {
 
                 <main
                     id="main-content"
+                    tabIndex={-1}
                     className={cn(
-                        'relative px-4 py-6 transition-[margin] duration-300 sm:px-6 lg:px-8 lg:py-8',
+                        'relative px-4 py-6 transition-[margin] duration-300 outline-none sm:px-6 lg:px-8 lg:py-8',
                         rail ? 'lg:ml-[92px]' : 'lg:ml-[276px]',
                         current && 'pb-28 lg:pb-28',
                     )}

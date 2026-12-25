@@ -8,7 +8,6 @@ use App\Models\GtaServer;
 use App\Models\User;
 use App\Support\Modules\ModuleManager;
 use App\Support\NetworkModes;
-use App\Support\Onboarding;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,10 +17,7 @@ class StartController extends Controller
 {
     public function index(Request $request): Response|RedirectResponse
     {
-        // Онбординг: реєстрація → номер → режим соцмережі → ігри й сервери (лише якщо режим їх показує).
-        if (app(Onboarding::class)->phoneStepPending($request->user())) {
-            return redirect()->route('start.phone');
-        }
+        // Онбординг: реєстрація → режим соцмережі → ігри й сервери (лише якщо режим їх показує).
         if ($request->user()->pref('network_mode') === null) {
             return redirect()->route('start.mode');
         }
@@ -81,7 +77,7 @@ class StartController extends Controller
         return $this->afterMode($user, $modes);
     }
 
-    /** Перший крок після реєстрації — «Твій номер»: випадковий безкоштовний або купити гарний. */
+    /** «Твій номер»: випадковий безкоштовний або купити гарний. З обов'язкового шляху новачка прибрано, номер пропонує лобі. */
     public function phone(Request $request, PhoneController $phone): Response
     {
         return Inertia::render('start/phone', $phone->pickerProps($request->user()));
