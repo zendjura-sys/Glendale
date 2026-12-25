@@ -21,7 +21,7 @@ import {
     type TournamentCard,
 } from '@/components/tournaments/tournament-ui';
 import { clockTime, formatDate, initials } from '@/lib/format';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
 import {
@@ -120,7 +120,7 @@ type Props = {
 const when = (iso: string) => `${formatDate(iso, false)}, ${clockTime(iso)}`;
 
 const number = (value: number) =>
-    value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    value.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
 
 export function EntryAvatar({
     entry,

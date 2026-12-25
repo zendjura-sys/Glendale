@@ -58,7 +58,7 @@ import type { FamilyShellProps } from '@/types';
 import { CommunityVerification } from '@/components/gc/community-verification';
 import { DeleteZone } from '@/components/gc/delete-zone';
 import { PlaceDialog } from '@/components/alerts/alert-place';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { GroupBots } from '@/components/bots/group-bots';
 
 type Settings = {
@@ -817,7 +817,7 @@ function ServerPanel({
             {server.next_at && (
                 <p className="mt-2 text-xs text-white/45">
                     {tr('Наступна зміна — {date}', {
-                        date: new Date(server.next_at).toLocaleString(),
+                        date: new Date(server.next_at).toLocaleString(LOCALE),
                     })}
                 </p>
             )}

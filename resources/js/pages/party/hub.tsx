@@ -22,7 +22,7 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import type { GameOption } from '@/components/party/party-start';
 import { PartyTabs } from '@/components/party/party-tabs';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 
 type Card = {
     id: number;
@@ -606,7 +606,7 @@ function Challenges({
                                     : tr('Нічия')
                                 : tr('до {date}', {
                                       date: new Date(c.ends_at).toLocaleString(
-                                          undefined,
+                                          LOCALE,
                                           {
                                               day: 'numeric',
                                               month: 'short',

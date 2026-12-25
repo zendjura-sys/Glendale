@@ -70,7 +70,7 @@ class HelpCenterTest extends TestCase
         foreach ($categories as $category) {
             $this->assertMatchesRegularExpression('/^[a-z0-9-]+$/', $category['slug']);
             $this->assertGreaterThanOrEqual(3, count($category['articles']), $category['slug']);
-            $this->assertLessThanOrEqual(10, count($category['articles']), $category['slug']);
+            $this->assertLessThanOrEqual(20, count($category['articles']), $category['slug']);
             $slugs = array_column($category['articles'], 'slug');
             $this->assertSame(count($slugs), count(array_unique($slugs)), $category['slug']);
 
@@ -152,5 +152,20 @@ class HelpCenterTest extends TestCase
         $this->assertStringNotContainsString('<loc>'.url('/help/music').'</loc>', $xml);
         $this->assertStringContainsString('<loc>'.url('/help/start/app-login').'</loc>', $xml);
         $this->assertNotFalse(simplexml_load_string($xml));
+    }
+
+    public function test_app_gets_help_without_site_prices_and_payments(): void
+    {
+        $this->app['config']->set('app.locale', 'uk');
+        $plus = collect($this->getJson('/api/v1/help')->assertOk()->assertJsonPath('version', HelpCatalog::VERSION)->json('categories'))
+            ->firstWhere('slug', 'plus');
+        $slugs = array_column($plus['articles'], 'slug');
+
+        // Правила Google Play: у застосунку жодних цін і оплат поза Play.
+        $this->assertNotContains('buy-site', $slugs);
+        $this->assertNotContains('shop', $slugs);
+        $this->assertContains('in-app', $slugs);
+        $this->getJson('/api/v1/help/plus/shop')->assertNotFound();
+        $this->get('/help/plus/shop')->assertOk();
     }
 }

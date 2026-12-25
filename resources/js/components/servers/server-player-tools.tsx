@@ -4,7 +4,7 @@ import { Check, KeyRound, Loader2, Sparkles, Target } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export type WhitelistInfo = {
@@ -518,7 +518,7 @@ export function StatusTab({
     card: { json: string; embed: string } | null;
 }) {
     const fmt = (iso: string) =>
-        new Date(iso).toLocaleString(undefined, {
+        new Date(iso).toLocaleString(LOCALE, {
             day: 'numeric',
             month: 'short',
             hour: '2-digit',

@@ -22,7 +22,7 @@ import {
 import { SectionHeader, Shelf } from '@/components/am/ui';
 import { TrackCover } from '@/components/music/track-cover';
 import { api } from '@/lib/api';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { playQueue, playStation, shuffled } from '@/lib/player';
 import { cn } from '@/lib/utils';
 import type { AlbumCard, ArtistCard, LocalTrack, StationCard } from '@/types';
@@ -62,7 +62,7 @@ function formatFactDate(value: string | null): string | null {
     if (!y) return null;
     if (!m || !d) return String(y);
 
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+    return new Date(y, m - 1, d).toLocaleDateString(LOCALE, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -164,13 +164,13 @@ function About({
         facts.push({
             icon: Users,
             label: tr('Підписники у Spotify'),
-            value: info.followers.toLocaleString(),
+            value: info.followers.toLocaleString(LOCALE),
         });
     if (artist.listeners > 0)
         facts.push({
             icon: Users,
             label: tr('Слухачів у GameCon за місяць'),
-            value: artist.listeners.toLocaleString(),
+            value: artist.listeners.toLocaleString(LOCALE),
         });
 
     const title = (

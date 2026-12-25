@@ -3,7 +3,7 @@ import { ExternalLink, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { BotComponentRow, BotEmbed, ChatMessage } from '@/types/messenger';
 
@@ -108,7 +108,9 @@ export function BotEmbeds({ embeds }: { embeds: BotEmbed[] }) {
                             {[
                                 embed.footer?.text,
                                 embed.timestamp
-                                    ? new Date(embed.timestamp).toLocaleString()
+                                    ? new Date(embed.timestamp).toLocaleString(
+                                          LOCALE,
+                                      )
                                     : null,
                             ]
                                 .filter(Boolean)

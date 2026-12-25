@@ -15,7 +15,7 @@ import { membersLabel } from '@/components/communities/community-card';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { CommunityCard } from '@/types';
 
@@ -335,7 +335,7 @@ export default function CommunityGuest({
 }
 
 function GuestLine({ message }: { message: GuestMessage }) {
-    const time = new Date(message.created_at).toLocaleTimeString([], {
+    const time = new Date(message.created_at).toLocaleTimeString(LOCALE, {
         hourCycle: 'h23',
         hour: '2-digit',
         minute: '2-digit',

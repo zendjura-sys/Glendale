@@ -7,6 +7,7 @@ import { openFeedback, ReleaseLine } from '@/components/gc/site-extras';
 import {
     HelpBadge,
     HelpContact,
+    HelpEdition,
     HelpRow,
     HelpShell,
     plainText,
@@ -23,13 +24,20 @@ import { blurSwap } from '@/lib/motion';
 type Props = {
     categories: (HelpCategoryBrief & { articles: HelpArticleBrief[] })[];
     popular: HelpLinkItem[];
+    updated: string;
+    version: string;
 };
 
 const norm = (s: string) =>
     plainText(s).toLocaleLowerCase().replace(/[’'ʼ]/g, '’');
 
 /** Головна довідки: пошук по статтях (у браузері), популярне й розділи. */
-export default function HelpIndex({ categories, popular }: Props) {
+export default function HelpIndex({
+    categories,
+    popular,
+    updated,
+    version,
+}: Props) {
     const signedIn = !!usePage().props.auth?.user;
     const { site } = usePage().props;
     const [query, setQuery] = useState('');
@@ -185,6 +193,11 @@ export default function HelpIndex({ categories, popular }: Props) {
             )}
 
             <HelpContact onFeedback={openFeedback} />
+            <HelpEdition
+                version={version}
+                updated={updated}
+                className="mt-6 px-1"
+            />
         </HelpShell>
     );
 }

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,6 +34,8 @@ const _helpIcons = <String, IconData>{
   'sparkles': LucideIcons.sparkles,
   'pen-line': LucideIcons.penLine,
   'smartphone': LucideIcons.smartphone,
+  'monitor': LucideIcons.monitor,
+  'code': LucideIcons.code,
   'shield-check': LucideIcons.shieldCheck,
   'scale': LucideIcons.scale,
   'life-buoy': LucideIcons.lifeBuoy,
@@ -98,6 +101,7 @@ class HelpScreen extends StatelessWidget {
             ),
           const SizedBox(height: 6),
           const _AskSupport(),
+          _HelpEdition(d),
         ],
       ),
     );
@@ -177,9 +181,72 @@ class HelpArticleScreen extends StatelessWidget {
             ],
             const SizedBox(height: 6),
             const _AskSupport(),
+            _HelpEdition(d),
           ],
         );
       },
+    );
+  }
+}
+
+/// Версія й дата довідки — видно, наскільки свіжий текст.
+class _HelpEdition extends StatelessWidget {
+  const _HelpEdition(this.data);
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final version = text(data['version']);
+    if (version == null) return const SizedBox.shrink();
+    final at = DateTime.tryParse(text(data['updated']) ?? '');
+    final day = at == null ? '' : ' · ${'${at.day}'.padLeft(2, '0')}.${'${at.month}'.padLeft(2, '0')}.${at.year}';
+    return Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text('${tr('Версія довідки')} $version$day', style: body(12, color: muted)));
+  }
+}
+
+/// Скриншот статті: картинка із сайту й пояснення, що на ній де. Натиск — на весь екран.
+class _HelpShot extends StatelessWidget {
+  const _HelpShot(this.block);
+  final Map<String, dynamic> block;
+
+  @override
+  Widget build(BuildContext context) {
+    final shot = text(block['shot']);
+    if (shot == null) return const SizedBox.shrink();
+    final src = '${Api.root}/images/help/$shot.webp';
+    final alt = text(block['alt']) ?? '';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Semantics(
+          image: true,
+          button: true,
+          label: alt,
+          child: GestureDetector(
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (dialog) => GestureDetector(
+                onTap: () => Navigator.pop(dialog),
+                child: InteractiveViewer(maxScale: 5, child: Center(child: CachedNetworkImage(imageUrl: src))),
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 420),
+                child: CachedNetworkImage(
+                  imageUrl: src,
+                  fit: BoxFit.contain,
+                  placeholder: (_, _) => Container(height: 180, color: raised),
+                  errorWidget: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
+        ),
+        for (final p in maps(block['pins']))
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('• ${text(p['text']) ?? ''}', style: body(13, color: muted))),
+      ]),
     );
   }
 }
@@ -219,6 +286,8 @@ class _HelpBlock extends StatelessWidget {
               ),
           ]),
         );
+      case 'shot':
+        return _HelpShot(block);
       case 'tip':
       case 'note':
         final tip = type == 'tip';

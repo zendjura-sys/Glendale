@@ -2,7 +2,7 @@ import { HeartPulse } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export type Balance = {
@@ -132,7 +132,7 @@ export function PlayBalanceCard({ initial }: { initial: Balance }) {
                                 />
                                 <span className="text-[10px] text-white/45">
                                     {new Date(d.day).toLocaleDateString(
-                                        undefined,
+                                        LOCALE,
                                         { weekday: 'short' },
                                     )}
                                 </span>

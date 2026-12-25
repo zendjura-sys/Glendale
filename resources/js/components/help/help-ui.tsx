@@ -7,6 +7,7 @@ import {
     Gamepad2,
     Info,
     LifeBuoy,
+    Monitor,
     Lightbulb,
     MessageCircle,
     Music,
@@ -27,7 +28,7 @@ import { HelpShot } from '@/components/help/help-shot';
 import type { HelpShotPin } from '@/components/help/help-shot';
 import type { ReactNode } from 'react';
 import { PublicShell } from '@/layouts/public-layout';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** Блок статті довідки (App\Support\Help\HelpCatalog). */
@@ -64,7 +65,30 @@ const icons: Record<string, LucideIcon> = {
     scale: Scale,
     'life-buoy': LifeBuoy,
     'pen-line': PenLine,
+    monitor: Monitor,
 };
+
+/** Версія й дата довідки: на головній та під кожною статтею. */
+export function HelpEdition({
+    version,
+    updated,
+    className,
+}: {
+    version: string;
+    updated: string;
+    className?: string;
+}) {
+    return (
+        <p className={cn('text-xs text-white/60', className)}>
+            {tr('Версія довідки')} {version} · {tr('Оновлено')}:{' '}
+            {new Date(updated).toLocaleDateString(LOCALE, {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            })}
+        </p>
+    );
+}
 
 function HelpIcon({ name, ...props }: { name: string } & LucideProps) {
     const Icon = icons[name] ?? LifeBuoy;

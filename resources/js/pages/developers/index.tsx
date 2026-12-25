@@ -29,7 +29,7 @@ import { BotPanel } from '@/components/developers/bot-panel';
 import { ProtectPanel } from '@/components/developers/protect-panel';
 import type { ProtectInfo } from '@/components/developers/protect-panel';
 import type { BotInfo } from '@/components/developers/bot-panel';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 type DevApp = {
@@ -196,9 +196,9 @@ function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
                     <p className="mt-1 text-sm text-white/60">
                         {pro.active && pro.until
                             ? tr('Діє до {date}', {
-                                  date: new Date(
-                                      pro.until,
-                                  ).toLocaleDateString(),
+                                  date: new Date(pro.until).toLocaleDateString(
+                                      LOCALE,
+                                  ),
                               })
                             : tr(
                                   '{price} ₴ за {days} днів, оплата карткою через plata by mono',
@@ -1002,10 +1002,10 @@ function GraceLine({
             <Clock className="size-3.5" />
             {what === 'secret'
                 ? tr('Старий секрет ще діє до {time}', {
-                      time: new Date(until).toLocaleString(),
+                      time: new Date(until).toLocaleString(LOCALE),
                   })
                 : tr('Старий токен бота ще діє до {time}', {
-                      time: new Date(until).toLocaleString(),
+                      time: new Date(until).toLocaleString(LOCALE),
                   })}
             <button
                 type="button"

@@ -13,7 +13,7 @@ import {
 import { useEffect } from 'react';
 import { PageHeader, StatCard } from '@/components/gc/admin';
 import { formatDate } from '@/lib/format';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 type Language = {
@@ -139,7 +139,7 @@ export default function AdminLanguages({
                     }
                     hint={
                         deepl.usage
-                            ? `${deepl.usage.used.toLocaleString()} / ${deepl.usage.limit.toLocaleString()}`
+                            ? `${deepl.usage.used.toLocaleString(LOCALE)} / ${deepl.usage.limit.toLocaleString(LOCALE)}`
                             : deepl.configured
                               ? tr('немає даних')
                               : tr('ключ не додано')
@@ -158,7 +158,7 @@ export default function AdminLanguages({
                     }
                     hint={
                         azure.configured
-                            ? `${azure.usage.used.toLocaleString()} / ${azure.usage.limit.toLocaleString()}`
+                            ? `${azure.usage.used.toLocaleString(LOCALE)} / ${azure.usage.limit.toLocaleString(LOCALE)}`
                             : tr('ключ не додано')
                     }
                     icon={Cloud}
@@ -515,8 +515,10 @@ function EnginesCard({
                                   )
                           : deepl.usage
                             ? tr('{used} з {limit} символів цього місяця', {
-                                  used: deepl.usage.used.toLocaleString(),
-                                  limit: deepl.usage.limit.toLocaleString(),
+                                  used: deepl.usage.used.toLocaleString(LOCALE),
+                                  limit: deepl.usage.limit.toLocaleString(
+                                      LOCALE,
+                                  ),
                               })
                             : tr('немає даних')}
                 </p>
@@ -568,8 +570,8 @@ function EnginesCard({
                 {azure.configured && (
                     <p className="mt-1 text-xs text-white/50">
                         {tr('{used} з {limit} символів цього місяця', {
-                            used: azure.usage.used.toLocaleString(),
-                            limit: azure.usage.limit.toLocaleString(),
+                            used: azure.usage.used.toLocaleString(LOCALE),
+                            limit: azure.usage.limit.toLocaleString(LOCALE),
                         })}
                         {' · '}
                         {tr('обнулиться {date}', {

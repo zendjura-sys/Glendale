@@ -31,7 +31,7 @@ import {
     STORES,
 } from '@/components/app-promo/store-buttons';
 import type { StoreKey } from '@/components/app-promo/store-buttons';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 
 type Theme = {
     id: number;
@@ -1409,7 +1409,7 @@ function AppFileUpload({
                         <p className="mt-0.5 text-(--gc-text-2) tabular-nums">
                             {formatBytes(file.size)}
                             {file.uploaded_at &&
-                                ` · ${new Date(file.uploaded_at).toLocaleString()}`}
+                                ` · ${new Date(file.uploaded_at).toLocaleString(LOCALE)}`}
                         </p>
                         <p
                             className="mt-0.5 font-mono text-[11px] break-all text-(--gc-text-2)"

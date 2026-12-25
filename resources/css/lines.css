@@ -1743,6 +1743,8 @@ html:not([data-theme='light']) .gc-phone {
 
 /* ---------- Футер: одна картка зі смугою шести ліній ---------- */
 .gc-site-footer {
+    /* Розкладка залежить від ширини підвалу, а не вікна: у вузькій колонці (довідка) стовпчики не налазять. */
+    container-type: inline-size;
     margin-top: 48px;
     color: var(--gc-text-2);
     font-size: 0.9375rem;
@@ -1831,7 +1833,7 @@ html:not([data-theme='light']) .gc-phone {
         justify-content: flex-start;
     }
 }
-@media (min-width: 768px) {
+@container (min-width: 680px) {
     .gc-site-footer__grid {
         grid-template-columns: 1fr 1fr;
         gap: 40px;
@@ -1849,7 +1851,7 @@ html:not([data-theme='light']) .gc-phone {
         padding: 18px 40px 22px;
     }
 }
-@media (min-width: 1100px) {
+@container (min-width: 1000px) {
     .gc-site-footer__grid {
         grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.2fr) auto;
         gap: 56px;

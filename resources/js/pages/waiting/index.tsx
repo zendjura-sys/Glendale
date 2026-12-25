@@ -2,7 +2,7 @@ import { thumb } from '@/lib/thumb';
 import { Head, Link } from '@inertiajs/react';
 import { Clapperboard, Gamepad2, Hourglass, Users } from 'lucide-react';
 import { CinemaNav } from '@/components/cinema/cinema-nav';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 
 type Item = {
     kind: 'movie' | 'game';
@@ -87,7 +87,7 @@ export default function Waiting({ items }: { items: Item[] }) {
                                         <p className="text-xs text-white/50">
                                             {item.type}
                                             {item.release_on &&
-                                                ` · ${new Date(item.release_on).toLocaleDateString()}`}
+                                                ` · ${new Date(item.release_on).toLocaleDateString(LOCALE)}`}
                                         </p>
                                         {item.friends > 0 && (
                                             <p className="mt-0.5 flex items-center gap-1 text-xs text-sky-300">

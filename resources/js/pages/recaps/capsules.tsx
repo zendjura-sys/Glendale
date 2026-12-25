@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { api } from '@/lib/api';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import type { UserCard } from '@/types';
 
 type Capsule = {
@@ -28,7 +28,7 @@ type Props = {
 };
 
 const date = (iso: string): string =>
-    new Date(iso).toLocaleDateString(undefined, {
+    new Date(iso).toLocaleDateString(LOCALE, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',

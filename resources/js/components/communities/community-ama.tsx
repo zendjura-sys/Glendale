@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { Widget } from '@/components/gc/widget';
 import { api } from '@/lib/api';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
 
@@ -227,7 +227,7 @@ function AmaCard({
                             <>
                                 {' · '}
                                 {new Date(ama.starts_at).toLocaleString(
-                                    undefined,
+                                    LOCALE,
                                     {
                                         day: 'numeric',
                                         month: 'short',

@@ -19,8 +19,8 @@ class HelpController extends Controller
 {
     /** Статті «Популярне» на головній довідки. */
     private const POPULAR = [
-        'start/registration', 'start/app-login', 'start/two-factor', 'music/upload',
-        'cinema/watch', 'feed/composer', 'safety/sessions', 'support/tickets',
+        'start/registration', 'start/lobby', 'start/modes', 'start/app-login', 'groups/party',
+        'pc/install', 'safety/recovery-friends', 'support/tickets',
     ];
 
     /** Ключ сесії: статті, на які відвідувач уже відповів (щоб не накручувати лічильник). */
@@ -38,7 +38,18 @@ class HelpController extends Controller
         return $this->page('help/index', [
             'categories' => $categories,
             'popular' => $this->help->related(self::POPULAR),
+            ...$this->edition(),
         ], 'Довідка', 'Відповіді на питання про GameCon: реєстрація, профіль, друзі й чати, сім’ї, клани й спільноти, голосові кімнати, GameCon+ і безпека.');
+    }
+
+    /**
+     * Версія й дата довідки — щоб було видно, наскільки свіжий текст.
+     *
+     * @return array{updated: string, version: string}
+     */
+    private function edition(): array
+    {
+        return ['updated' => HelpCatalog::UPDATED, 'version' => HelpCatalog::VERSION];
     }
 
     public function category(string $category): Response|JsonResponse
@@ -83,7 +94,7 @@ class HelpController extends Controller
             'prev' => $sibling($index - 1),
             'next' => $sibling($index + 1),
             'voted' => $voted[$this->key($section['slug'], $entry['slug'])] ?? null,
-            'updated' => HelpCatalog::UPDATED,
+            ...$this->edition(),
         ], $entry['title'], $entry['summary'], [
             'seoType' => 'article',
             'seoBreadcrumbs' => [

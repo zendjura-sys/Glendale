@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 
 type BotLimits = {
     commands: number;
@@ -239,7 +239,7 @@ export default function DeveloperPro({ pro }: { pro: Pro }) {
                                 {tr('Dev Pro діє до {date}', {
                                     date: new Date(
                                         pro.until,
-                                    ).toLocaleDateString(),
+                                    ).toLocaleDateString(LOCALE),
                                 })}
                             </p>
                         )}

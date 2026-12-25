@@ -200,7 +200,11 @@ export default function Awards(props: Props) {
             ? tr(
                   'Голосування до {date}. Оберіть гру в кожній номінації — голос можна змінити.',
                   {
-                      date: formatDate(`${props.closes_on}T12:00:00`),
+                      // «2026 р.» уже з крапкою — у реченні вийшло б дві.
+                      date: formatDate(`${props.closes_on}T12:00:00`).replace(
+                          /\.$/,
+                          '',
+                      ),
                   },
               )
             : phase === 'soon'

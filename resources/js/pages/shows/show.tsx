@@ -22,7 +22,7 @@ import { ShowPerson } from '@/components/shows/show-person';
 import { StreamAiPanel } from '@/components/shows/stream-ai-panel';
 import { Input } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { joinShow, leaveVoice, toggleMic, useVoice } from '@/lib/voice';
 import type { ShowCard } from '@/pages/shows/index';
@@ -186,7 +186,7 @@ export default function ShowPage(initial: State) {
                                 date: show.scheduled_at
                                     ? new Date(
                                           show.scheduled_at,
-                                      ).toLocaleString([], {
+                                      ).toLocaleString(LOCALE, {
                                           day: 'numeric',
                                           month: 'long',
                                           hour: '2-digit',

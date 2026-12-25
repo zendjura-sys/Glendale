@@ -85,6 +85,9 @@ const C = (name) => (p) =>
         .first();
 const L = (name) => (p) =>
     p.locator('main').getByRole('link', { name }).first();
+/** Кнопка будь-якої ролі (вкладка, перемикач, пункт меню) за текстом. */
+const BT = (text) => (p) =>
+    p.locator('button:visible', { hasText: text }).first();
 /** Блок-картка навколо заголовка. */
 const CARD = (name) => (p) =>
     H(name)(p).locator(
@@ -165,27 +168,34 @@ const SHOTS = [
     },
     {
         id: 'post-pc',
-        url: '/dashboard',
+        url: '/olena.kovalenko',
         device: PC,
         prepare: async (p) => {
-            const post = p.locator('article').first();
+            const post = p
+                .locator('article', { hasText: 'Збираємо вечір' })
+                .first();
             await post.scrollIntoViewIfNeeded();
             await p.evaluate(() => window.scrollBy(0, -120));
             await p.waitForTimeout(600);
         },
-        clip: (p) => p.locator('article').first(),
+        clip: (p) =>
+            p.locator('article', { hasText: 'Збираємо вечір' }).first(),
         regions: {
             author: (p) =>
-                p.locator('article').first().locator('a.font-semibold').first(),
+                p
+                    .locator('article', { hasText: 'Збираємо вечір' })
+                    .first()
+                    .locator('a.font-semibold')
+                    .first(),
             more: (p) =>
                 p
-                    .locator('article')
+                    .locator('article', { hasText: 'Збираємо вечір' })
                     .first()
                     .locator('button:has(svg.lucide-ellipsis)')
                     .first(),
             actions: (p) =>
                 p
-                    .locator('article')
+                    .locator('article', { hasText: 'Збираємо вечір' })
                     .first()
                     .locator('footer, [data-post-actions]')
                     .first(),
@@ -193,7 +203,7 @@ const SHOTS = [
     },
     {
         id: 'post-album',
-        url: '/mark',
+        url: '/anastasiia.kravchenko',
         device: PC,
         prepare: async (p) => {
             const post = p
@@ -237,12 +247,12 @@ const SHOTS = [
         url: '/c/gamecon/log',
         device: PC,
         regions: {
-            list: (p) => p.locator('main ol').first(),
+            list: (p) => p.locator('main li, main article').first(),
         },
     },
     {
         id: 'family-charter',
-        url: '/f/scaletta-family/charter',
+        url: '/f/scaletta-family?open=charter',
         device: PC,
         prepare: scrollTo((p) => p.locator('[data-charter-text]'), 220),
         regions: {
@@ -291,7 +301,7 @@ const SHOTS = [
     },
     {
         id: 'family-shift-partners',
-        url: '/f/scaletta-family/shifts',
+        url: '/f/scaletta-family?open=shifts',
         device: PC,
         prepare: scrollTo(
             (p) => p.locator('[data-shift-partners]').first(),
@@ -373,31 +383,6 @@ const SHOTS = [
         },
     },
     {
-        id: 'listen-together',
-        url: '/dashboard',
-        device: PC,
-        prepare: async (p) => {
-            const contacts = p
-                .locator('section', {
-                    has: p.getByRole('heading', { name: 'Контакти' }),
-                })
-                .first();
-            await contacts.scrollIntoViewIfNeeded();
-            await p.waitForTimeout(800);
-        },
-        clip: (p) =>
-            p
-                .locator('section', {
-                    has: p.getByRole('heading', { name: 'Контакти' }),
-                })
-                .first(),
-        regions: {
-            track: (p) => p.getByText(/^♪ /).first(),
-            join: (p) =>
-                p.getByRole('button', { name: /^Слухати разом з/ }).first(),
-        },
-    },
-    {
         id: 'family-weekly',
         url: '/dashboard',
         device: PC,
@@ -453,28 +438,13 @@ const SHOTS = [
     },
     {
         id: 'contact-privacy',
-        url: '/settings/profile',
+        url: '/settings/privacy-check',
         device: PC,
-        prepare: async (p) => {
-            await p
-                .getByText('Хто може додавати мене в бесіди')
-                .scrollIntoViewIfNeeded();
-            await p.evaluate(() => window.scrollBy(0, -160));
-            await p.waitForTimeout(800);
-        },
+        prepare: scrollTo(H('Хто може писати вам'), 160),
         regions: {
-            messages: (p) =>
-                p
-                    .getByText('Хто може писати мені')
-                    .locator('xpath=ancestor::*[.//button][1]'),
-            calls: (p) =>
-                p
-                    .getByText('Хто може дзвонити мені')
-                    .locator('xpath=ancestor::*[.//button][1]'),
-            groups: (p) =>
-                p
-                    .getByText('Хто може додавати мене в бесіди')
-                    .locator('xpath=ancestor::*[.//button][1]'),
+            messages: CARD('Хто може писати вам'),
+            calls: CARD('Хто може дзвонити вам'),
+            groups: CARD('Групові бесіди'),
         },
     },
     {
@@ -482,8 +452,6 @@ const SHOTS = [
         url: '/developers',
         device: PC,
         regions: {
-            new: (p) =>
-                p.getByRole('button', { name: 'Новий застосунок' }).first(),
             sdk: (p) => p.getByRole('link', { name: 'Плагіни й SDK' }).first(),
             servers: (p) =>
                 p.getByRole('link', { name: 'Для серверів GTA' }).first(),
@@ -996,7 +964,7 @@ const SHOTS = [
     },
     {
         id: 'post-menu-own',
-        url: '/dashboard',
+        url: '/mark',
         device: PC,
         prepare: async (p) => {
             const post = p.locator('article').first();
@@ -1015,23 +983,23 @@ const SHOTS = [
     },
     {
         id: 'messages',
-        url: '/messages/10',
+        url: '/messages/2',
         device: PC,
         regions: {
             new: B('Нове повідомлення'),
-            list: T('Рейд у п’ятницю'),
+            list: L(/GameCon Cup/),
             attach: B('Прикріпити'),
             info: B('Інформація про бесіду'),
         },
     },
     {
         id: 'chat-header',
-        url: '/messages/10',
+        url: '/messages/2',
         device: PC,
         regions: {
-            receipts: B('Звіти про прочитання'),
+            search: B('Пошук у чаті'),
             more: B('Ще'),
-            ai: B('ШІ-редактор'),
+            info: B('Інформація про бесіду'),
         },
     },
     {
@@ -1039,23 +1007,17 @@ const SHOTS = [
         url: '/messages/1',
         device: PC,
         regions: {
-            call: (p) =>
-                p
-                    .locator('main')
-                    .getByRole('button', {
-                        name: /Зателефонувати|Дзвінок|Подзвонити/,
-                    })
-                    .first(),
-            listen: B('Слухати музику разом'),
+            call: B(/Зателефонувати|Дзвінок|Подзвонити/),
+            more: B('Ще'),
         },
     },
     {
         id: 'chat-voice',
-        url: '/messages/10',
+        url: '/messages/2',
         device: PC,
         regions: {
             voice: B('Записати голосове'),
-            circle: B('Записати відеокружок'),
+            emoji: B('Емодзі та стікери'),
             gif: B('GIF'),
         },
     },
@@ -1072,11 +1034,16 @@ const SHOTS = [
     },
     {
         id: 'chat-pins',
-        url: '/messages/10',
+        url: '/messages/2',
         device: PC,
+        prepare: async (p) => {
+            await B('Ще')(p).click();
+            await p.waitForTimeout(900);
+        },
         regions: {
-            pin: B('Закріпити'),
-            more: B('Ще'),
+            pin: (p) => p.getByText('Закріпити чат угорі'),
+            note: (p) => p.getByText('Додати нотатку'),
+            together: (p) => p.getByText('Слухати музику разом'),
         },
     },
     {
@@ -1095,12 +1062,8 @@ const SHOTS = [
         device: PC,
         regions: {
             add: B('Подія'),
-            month: (p) =>
-                p
-                    .locator('main')
-                    .getByRole('link', { name: 'Наступний місяць' })
-                    .first(),
             next: H('Найближчі'),
+            month: C('Наступний місяць'),
         },
     },
     {
@@ -1108,9 +1071,8 @@ const SHOTS = [
         url: '/families',
         device: PC,
         regions: {
-            create: C('Створити сім’ю'),
-            mine: H('Мої сім’ї'),
-            catalog: H('Каталог сімей'),
+            create: C(/Створити сім/),
+            mine: T('Scaletta Family'),
         },
     },
     {
@@ -1118,9 +1080,9 @@ const SHOTS = [
         url: '/clans',
         device: PC,
         regions: {
-            create: C('Створити'),
-            filter: B('Гільдія'),
-            list: T('Night Wolves'),
+            create: C(/Створити/),
+            filter: C(/Гільдії/),
+            list: T('Нічні Соколи'),
         },
     },
     {
@@ -1139,7 +1101,7 @@ const SHOTS = [
         url: '/party',
         device: PC,
         regions: {
-            match: C('Підбір тиммейтів'),
+            match: C('Підбір тімейтів'),
             ready: B('Я готовий грати'),
             now: H('Готові грати зараз'),
         },
@@ -1177,11 +1139,10 @@ const SHOTS = [
         id: 'server-owner',
         url: '/servers/quant-rp',
         device: PC,
-        prepare: scrollTo(H('Новини власника'), 200),
+        prepare: scrollTo(H('Офіційні новини сервера'), 200),
         regions: {
-            news: H('Новини власника'),
-            claim: B('Це мій сервер'),
-            badge: H('Значок перевіреного сервера'),
+            news: H('Офіційні новини сервера'),
+            manage: C(/Опублікувати/),
         },
     },
     {
@@ -1198,8 +1159,13 @@ const SHOTS = [
         id: 'playing-status',
         url: '/dashboard',
         device: PC,
+        prepare: async (p) => {
+            await p.locator('.gc-rail__item--me').click();
+            await p.waitForTimeout(1200);
+        },
         regions: {
-            status: (p) => p.locator('main').getByText('Граю зараз').first(),
+            status: (p) =>
+                p.getByRole('menu').getByText('Засновник GameCon').first(),
         },
     },
     {
@@ -1242,7 +1208,7 @@ const SHOTS = [
         regions: {
             tabs: C('Популярні'),
             mine: C('Мої'),
-            list: T('Найкраща фантастика'),
+            list: T('Короткі мультфільми на вечір'),
         },
     },
     {
@@ -1327,9 +1293,8 @@ const SHOTS = [
         url: '/music/radio',
         device: PC,
         regions: {
-            mine: T('Твоя станція'),
+            mine: T('Ваша станція'),
             together: C('Слухати радіо разом'),
-            groups: T('Станція «Scaletta Family»'),
         },
     },
     {
@@ -1338,7 +1303,17 @@ const SHOTS = [
         device: PC,
         prepare: async (p) => {
             // «Пристрої» з’являються, коли відкрито ще один пристрій: друга вкладка й буде ним.
-            const other = await p.context().newPage();
+            const other = await (
+                await p
+                    .context()
+                    .browser()
+                    .newContext({
+                        storageState: {
+                            cookies: await p.context().cookies(),
+                            origins: [],
+                        },
+                    })
+            ).newPage();
             await other.goto(BASE + '/music/charts');
             await other.waitForTimeout(2500);
             await p.bringToFront();
@@ -1360,7 +1335,8 @@ const SHOTS = [
         regions: {
             add: B('Додати момент'),
             week: B('Найкраще за тиждень'),
-            winners: H('Минулі переможці'),
+            like: B('Подобається'),
+            friends: B('Друзі'),
         },
     },
     {
@@ -1397,7 +1373,7 @@ const SHOTS = [
         device: PC,
         regions: {
             title: H('Вікторина дня'),
-            answer: B('ПК'),
+            answer: BT('Виживання'),
         },
     },
     {
@@ -1422,8 +1398,8 @@ const SHOTS = [
         url: '/games/awards',
         device: PC,
         regions: {
-            year: C('2025'),
-            nominee: T('Counter-Strike 2'),
+            title: H(/Гра року/),
+            pick: B('Обрати гру'),
         },
     },
     {
@@ -1439,7 +1415,10 @@ const SHOTS = [
         url: '/plus',
         device: PC,
         regions: {
-            buy: B('Підписатися'),
+            buy: (p) =>
+                p
+                    .getByRole('button', { name: /Продовжити|Підписатися/ })
+                    .first(),
             billing: L('Оплата й підписки'),
             compare: L('Порівняти всі підписки'),
         },
@@ -1457,15 +1436,20 @@ const SHOTS = [
         id: 'plus-style',
         url: '/plus',
         device: PC,
-        prepare: scrollTo(H('Оформлення'), 160),
+        prepare: scrollTo(
+            (p) => p.getByText('Значок і колір ніку').first(),
+            260,
+        ),
         regions: {
-            style: H('Оформлення'),
+            style: (p) => p.getByText('Значок і колір ніку').first(),
+            frame: (p) => p.getByText('Анімований профіль').first(),
         },
     },
     {
         id: 'plus-billing',
         url: '/plus/billing',
         device: PC,
+        prepare: scrollTo(H('Автопродовження'), 200),
         regions: {
             auto: H('Автопродовження'),
             cards: H('Збережені картки'),
@@ -1485,9 +1469,17 @@ const SHOTS = [
         id: 'video-cover',
         url: '/mark',
         device: PC,
+        prepare: async (p) => {
+            await p
+                .locator('button[aria-label="Меню профілю"]')
+                .first()
+                .click();
+            await p.getByText('Інструменти сторінки').click();
+            await p.waitForTimeout(1200);
+        },
         regions: {
-            video: B('Відеообкладинка'),
-            cover: B('Змінити обкладинку'),
+            video: (p) => p.getByText('Відеообкладинка').first(),
+            cover: (p) => p.getByText('Змінити обкладинку').first(),
         },
     },
     {
@@ -1495,18 +1487,17 @@ const SHOTS = [
         url: '/podcasts',
         device: PC,
         regions: {
-            create: B('Свій подкаст'),
+            create: C('Свій подкаст'),
             cats: B('Кіберспорт'),
-            show: T('Патч-нотатки'),
+            show: T(/Нічна зміна/),
         },
     },
     {
         id: 'account-notify',
-        url: '/settings/account',
+        url: '/settings/notifications',
         device: PC,
         regions: {
-            browser: H('Сповіщення в браузері'),
-            bots: H('Telegram і Discord'),
+            browser: H('Сповіщення'),
         },
     },
     {
@@ -1523,22 +1514,19 @@ const SHOTS = [
         id: 'nav-settings',
         url: '/settings/navigation',
         device: PC,
+        prepare: scrollTo(H('Розумний режим'), 140),
         regions: {
-            bar: H('У панелі'),
-            up: B('Вище'),
-            menu: H('У меню'),
+            smart: H('Розумний режим'),
+            bar: H('Нижня панель (навбар)'),
         },
     },
     {
         id: 'quiet-hours',
-        url: '/settings/appearance',
+        url: '/settings/notifications',
         device: PC,
-        prepare: scrollTo(
-            (p) => p.locator('main').getByText('Тихі години').first(),
-            200,
-        ),
+        prepare: scrollTo(H('Тихі години'), 200),
         regions: {
-            quiet: (p) => p.locator('main').getByText('Тихі години').first(),
+            quiet: H('Тихі години'),
         },
     },
     {
@@ -1555,9 +1543,8 @@ const SHOTS = [
         id: 'teen-mode',
         url: '/settings/account',
         device: PC,
-        prepare: scrollTo(H('Образливі слова'), 160),
+        prepare: scrollTo(H('Підлітковий режим'), 200),
         regions: {
-            words: H('Образливі слова'),
             teen: H('Підлітковий режим'),
         },
     },
@@ -1621,8 +1608,8 @@ const SHOTS = [
         url: '/help',
         device: PC,
         regions: {
+            search: (p) => p.locator('main input').first(),
             popular: H('Популярне'),
-            sections: H('Розділи'),
         },
     },
     {
@@ -1648,7 +1635,7 @@ const SHOTS = [
     },
     {
         id: 'languages',
-        url: '/settings/appearance',
+        url: '/settings/social',
         device: PC,
         prepare: scrollTo(
             (p) => p.locator('main').getByText('Мови, якими говорю').first(),
@@ -1664,8 +1651,467 @@ const SHOTS = [
         url: '/status',
         device: PC,
         regions: {
-            now: (p) => p.locator('main').getByRole('heading').first(),
+            now: H('Усе працює'),
             history: H('Останні 30 днів'),
+        },
+    },
+    {
+        id: 'nav-modes',
+        url: '/settings/navigation',
+        device: PC,
+        regions: {
+            ready: BT('Готові режими'),
+            own: BT('Зібрати свій'),
+            modes: BT(/^Геймер/),
+        },
+    },
+    {
+        id: 'search-palette',
+        url: '/dashboard',
+        device: PC,
+        prepare: async (p) => {
+            await p.keyboard.press('Control+k');
+            await p.waitForTimeout(1500);
+        },
+        regions: {
+            dialog: (p) => p.getByRole('dialog').first(),
+        },
+    },
+    {
+        id: 'gcid',
+        url: '/settings/account',
+        device: PC,
+        regions: {
+            copy: B('Скопіювати номер GC ID'),
+        },
+    },
+    {
+        id: 'settings-search',
+        url: '/settings/profile',
+        device: PC,
+        prepare: async (p) => {
+            await p.locator('main input[type=search]').first().fill('пошта');
+            await p.waitForTimeout(900);
+        },
+        regions: {
+            find: (p) => p.locator('main input[type=search]').first(),
+            menu: L(/^Профіль/),
+        },
+    },
+    {
+        id: 'topic',
+        url: '/t/%D0%BA%D0%BE%D0%BE%D0%BF',
+        device: PC,
+        regions: {
+            follow: B(/Стежити/),
+        },
+    },
+    {
+        id: 'discussions',
+        url: '/discussions',
+        device: PC,
+        regions: {
+            new: B('Нова тема'),
+            sort: B('Активні'),
+            cats: B('Кіно'),
+        },
+    },
+    {
+        id: 'articles',
+        url: '/articles',
+        device: PC,
+        regions: {
+            write: L('Написати статтю'),
+            card: L(/Перший рейд/),
+        },
+    },
+    {
+        id: 'photo-tools',
+        url: '/photos/u/mark',
+        device: PC,
+        regions: {
+            sort: B(/Розкласти/),
+            same: B('Схожі фото'),
+            map: L('Карта спогадів'),
+        },
+    },
+    {
+        id: 'ready',
+        url: '/dashboard',
+        device: PC,
+        regions: {
+            ready: BT(/Готовий грати/),
+            friends: H('Свої поруч'),
+        },
+    },
+    {
+        id: 'hub',
+        url: '/hub',
+        device: PC,
+        regions: {
+            spaces: L(/Scaletta Family · Сім/),
+            filters: B('Непрочитані'),
+            new: B('Нове повідомлення'),
+        },
+    },
+    {
+        id: 'meme',
+        url: '/memes/new',
+        device: PC,
+        regions: {
+            pick: (p) => p.locator('main img').first(),
+            publish: B(/Опублікувати/),
+        },
+    },
+    {
+        id: 'chat-info',
+        url: '/messages/2',
+        device: PC,
+        prepare: async (p) => {
+            await B('Інформація про бесіду')(p).click();
+            await p.waitForTimeout(1500);
+        },
+        regions: {
+            auto: (p) =>
+                p.getByRole('dialog').getByText('Автомодерація').first(),
+            slow: (p) =>
+                p.getByRole('dialog').getByText('Повільний режим').first(),
+            add: (p) =>
+                p.getByRole('dialog').getByText('Додати учасників').first(),
+            admin: (p) =>
+                p.getByRole('dialog').getByText('Зробити адміном').first(),
+        },
+    },
+    {
+        id: 'voice-rooms',
+        url: '/c/gamecon',
+        device: PC,
+        prepare: scrollTo(H('Голосові кімнати'), 160),
+        regions: {
+            rooms: B('Вітальня'),
+            new: B('Нова кімната'),
+        },
+    },
+    {
+        id: 'community-channels',
+        url: '/c/gamecon/channels/2',
+        device: PC,
+        regions: {
+            list: L(/балачки/),
+            new: B('Новий канал'),
+            settings: B('Налаштування каналу'),
+        },
+    },
+    {
+        id: 'leader',
+        url: '/leader',
+        device: PC,
+        regions: {
+            groups: B(/Нічні Соколи/),
+            requests: H('Заявки'),
+            check: H('Чекає перевірки'),
+            away: H('Давно не заходили'),
+        },
+    },
+    {
+        id: 'family-shifts',
+        url: '/f/scaletta-family?open=shifts',
+        device: PC,
+        prepare: scrollTo(T(/Доставка вантажів/), 260),
+        regions: {
+            list: T(/Ранкова зміна|Доставка вантажів/),
+        },
+    },
+    {
+        id: 'clan-league',
+        url: '/clans/league',
+        device: PC,
+        regions: {
+            table: L(/Нічні Соколи/),
+            matches: H('Матчі сезону'),
+        },
+    },
+    {
+        id: 'guild-raids',
+        url: '/clans/sribna-varta?tab=raids',
+        device: PC,
+        prepare: scrollTo(T('Цитадель Льодової Корони'), 220),
+        regions: {
+            raid: T('Цитадель Льодової Корони'),
+        },
+    },
+    {
+        id: 'tournament',
+        url: '/tournaments/1',
+        device: PC,
+        regions: {
+            join: B(/Взяти участь|Записати|Я буду|Вийти з турніру/),
+            players: H(/Учасник/),
+        },
+    },
+    {
+        id: 'party-hub',
+        url: '/party/hub',
+        device: PC,
+        regions: {
+            tabs: L('Коли вільний'),
+            free: H('Коли я вільний'),
+        },
+    },
+    {
+        id: 'server-community',
+        url: '/servers/quant-rp',
+        device: PC,
+        prepare: scrollTo(T('Додати нічні автобуси'), 260),
+        regions: {
+            tabs: BT(/Петиції/),
+        },
+    },
+    {
+        id: 'server-manage',
+        url: '/servers/quant-rp/manage',
+        device: PC,
+        regions: {
+            tabs: B('Заявки'),
+            counters: B(/Відкриті петиції/),
+            views: H('Перегляди за 30 днів'),
+        },
+    },
+    {
+        id: 'game-page',
+        url: '/games/counter-strike-2',
+        device: PC,
+        regions: {
+            status: B('Граю'),
+            goals: H('Мої цілі'),
+        },
+    },
+    {
+        id: 'deals',
+        url: '/games/deals',
+        device: PC,
+        regions: {
+            notify: B('Сповіщати про роздачі'),
+            card: H('Затишний острів'),
+        },
+    },
+    {
+        id: 'steam-import',
+        url: '/games/steam-import',
+        device: PC,
+        regions: {
+            connect: L('Підключити Steam'),
+        },
+    },
+    {
+        id: 'movie-night',
+        url: '/cinema/nights',
+        device: PC,
+        regions: {
+            form: (p) => p.locator('main input').first(),
+            friends: B('Андрій Бондаренко'),
+            send: B('Покликати друзів'),
+        },
+    },
+    {
+        id: 'cinema-import',
+        url: '/cinema/import',
+        device: PC,
+        regions: {
+            sites: B('MyAnimeList'),
+            find: B('Знайти тайтли'),
+        },
+    },
+    {
+        id: 'music-rooms',
+        url: '/music/rooms',
+        device: PC,
+        regions: {
+            friends: B('З друзями'),
+            groups: B(/Scaletta Family/),
+        },
+    },
+    {
+        id: 'playlist',
+        url: '/music/playlists/1',
+        device: PC,
+        regions: {
+            play: B('Слухати'),
+            more: B('Ще'),
+        },
+    },
+    {
+        id: 'livecast',
+        url: '/livecast',
+        device: PC,
+        regions: {
+            tabs: BT('Записи'),
+            plan: H('Розклад ефірів'),
+            kit: L('Медіакит'),
+        },
+    },
+    {
+        id: 'gamecast',
+        url: '/shows',
+        device: PC,
+        regions: {
+            create: B('Створити кімнату'),
+            live: H('Зараз в ефірі'),
+            soon: H('Незабаром'),
+        },
+    },
+    {
+        id: 'rewards',
+        url: '/rewards',
+        device: PC,
+        regions: {
+            take: B('Забрати нагороду дня'),
+        },
+    },
+    {
+        id: 'cards',
+        url: '/cards',
+        device: PC,
+        regions: {
+            open: B(/Відкрити набір/),
+            dust: B(/Розщепити/),
+            filter: B(/^Шутер/),
+        },
+    },
+    {
+        id: 'capsule',
+        url: '/capsules',
+        device: PC,
+        regions: {
+            to: BT('Другу'),
+            when: BT('Через рік'),
+            close: B('Закрити капсулу'),
+        },
+    },
+    {
+        id: 'plus-compare',
+        url: '/plus/compare',
+        device: PC,
+        regions: {
+            cards: H('Клан+'),
+            buy: C('Підключити'),
+        },
+    },
+    {
+        id: 'shop',
+        url: '/shop',
+        device: PC,
+        regions: {
+            frames: H('Рамки аватара'),
+            buy: B('Купити'),
+        },
+    },
+    {
+        id: 'account-type',
+        url: '/settings/account-type',
+        device: PC,
+        regions: {
+            types: B('Стрімер'),
+            verify: H('Верифікація'),
+        },
+    },
+    {
+        id: 'media-kit',
+        url: '/media-kit',
+        device: PC,
+        regions: {
+            link: B(/за посиланням/),
+            pdf: B('PDF'),
+            numbers: H('Аудиторія'),
+        },
+    },
+    {
+        id: 'partner',
+        url: '/settings/partner',
+        device: PC,
+        regions: {
+            programs: B(/^Амбасадор/),
+        },
+    },
+    {
+        id: 'dev-bots',
+        url: '/developers/bots',
+        device: PC,
+        regions: {
+            demo: H('Спробувати зараз'),
+            nav: L('Швидкий старт'),
+        },
+    },
+    {
+        id: 'gcid-protect',
+        url: '/gcid-protect',
+        device: PC,
+        regions: {
+            get: L('Отримати сертифікат'),
+            chain: H('Ланцюг довіри'),
+        },
+    },
+    {
+        id: 'parental',
+        url: '/settings/parental',
+        device: PC,
+        regions: {
+            invite: B('Запросити'),
+        },
+    },
+    {
+        id: 'recovery',
+        url: '/account-recovery',
+        device: PC,
+        guest: true,
+        regions: {
+            ways: (p) => p.getByText('Попросити друзів').first(),
+        },
+    },
+    {
+        id: 'my-reports',
+        url: '/settings/reports',
+        device: PC,
+        regions: {
+            title: H('Мої скарги'),
+        },
+    },
+    {
+        id: 'alerts',
+        url: '/alerts',
+        device: PC,
+        prepare: scrollTo(T('Тривога зараз'), 160),
+        regions: {
+            layers: B(/^Тривоги/),
+            now: T('Тривога зараз'),
+        },
+    },
+    {
+        id: 'changelog',
+        url: '/changelog',
+        device: PC,
+        regions: {
+            filter: C('Усе'),
+            title: (p) => p.locator('main h2').first(),
+        },
+    },
+    {
+        id: 'ideas',
+        url: '/ideas',
+        device: PC,
+        regions: {
+            new: B('Запропонувати'),
+            vote: B(/Голосувати|^\\d+$/),
+            state: T(/У планах|Робимо|Зроблено/),
+        },
+    },
+    {
+        id: 'pc-page',
+        url: '/pc',
+        device: PC,
+        regions: {
+            keys: H('Гарячі клавіші'),
+            dnd: H('«Не турбувати» в грі'),
         },
     },
 ];
@@ -1756,7 +2202,12 @@ async function capture(browser, state, shot, manifest) {
         }
         // Довідка живе весь рік — без святкових прикрас.
         await p.addStyleTag({
-            content: '[class*="season-"]{display:none !important}',
+            content:
+                '[class*="season-"],.santa-hat{display:none !important}' +
+                // Плеєр лишився з музичних кадрів — в інших він закриває сторінку.
+                (shot.id.startsWith('music')
+                    ? ''
+                    : '.gc-player-dock{display:none !important}'),
         });
         await tidy(p);
         if (shot.prepare) await shot.prepare(p);
@@ -1764,7 +2215,7 @@ async function capture(browser, state, shot, manifest) {
         // Фрагмент сторінки: плаваюча шапка сайту не повинна перекривати кадр.
         if (shot.clip) {
             await p.addStyleTag({
-                content: '.app-header-wrapper{visibility:hidden !important}',
+                content: '.gc-lobby-top,.gc-rail{visibility:hidden !important}',
             });
         }
         const view = p.viewportSize();

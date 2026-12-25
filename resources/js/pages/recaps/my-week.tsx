@@ -12,7 +12,7 @@ import {
 import type { ReactNode } from 'react';
 import { PlayBalanceCard } from '@/components/recaps/play-balance';
 import type { Balance } from '@/components/recaps/play-balance';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 
 type Week = {
     from: string;
@@ -43,7 +43,7 @@ type Month = {
 
 /** Підсумок місяця в кіно й музиці: скільки, ≈ годин, улюблені жанри. */
 function MonthCard({ month }: { month: Month }) {
-    const title = new Date(`${month.month}-01`).toLocaleDateString(undefined, {
+    const title = new Date(`${month.month}-01`).toLocaleDateString(LOCALE, {
         month: 'long',
         year: 'numeric',
     });
@@ -128,7 +128,7 @@ function Tile({
 
 /** «Мій тиждень»: коротка історія останніх 7 днів — ігри, друзі, моменти, записи, XP. */
 export default function MyWeekPage({ week }: { week: Week }) {
-    const range = `${new Date(week.from).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })} — ${new Date(week.to).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`;
+    const range = `${new Date(week.from).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })} — ${new Date(week.to).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}`;
 
     return (
         <>

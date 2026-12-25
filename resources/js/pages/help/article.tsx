@@ -6,6 +6,7 @@ import { openFeedback } from '@/components/gc/site-extras';
 import {
     HelpBlocks,
     HelpContact,
+    HelpEdition,
     HelpCrumbs,
     HelpRow,
     HelpShell,
@@ -16,7 +17,7 @@ import type {
     HelpCategoryBrief,
     HelpLinkItem,
 } from '@/components/help/help-ui';
-import { LOCALE, tr } from '@/lib/i18n';
+import { tr } from '@/lib/i18n';
 import { blurSwap } from '@/lib/motion';
 
 type Sibling = { slug: string; title: string } | null;
@@ -34,6 +35,7 @@ type Props = {
     next: Sibling;
     voted: 'up' | 'down' | null;
     updated: string;
+    version: string;
 };
 
 /** Стаття довідки: крихти, кроки, поради, «Чи допомогла стаття?» і пов’язані статті. */
@@ -45,6 +47,7 @@ export default function HelpArticle({
     next,
     voted,
     updated,
+    version,
 }: Props) {
     const reduce = useReducedMotion();
     const [busy, setBusy] = useState(false);
@@ -110,14 +113,11 @@ export default function HelpArticle({
                     </nav>
                 )}
                 <HelpBlocks blocks={article.blocks} />
-                <p className="mt-6 text-xs text-white/40">
-                    {tr('Оновлено')}:{' '}
-                    {new Date(updated).toLocaleDateString(LOCALE, {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                    })}
-                </p>
+                <HelpEdition
+                    version={version}
+                    updated={updated}
+                    className="mt-6"
+                />
             </article>
 
             <section

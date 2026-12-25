@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 
@@ -92,7 +92,7 @@ export function AuthorStatsButton({ className }: { className?: string }) {
                                     >
                                         <Icon className="size-4 text-white/40" />
                                         <p className="mt-1.5 font-display text-xl font-semibold text-white tabular-nums">
-                                            {value.toLocaleString()}
+                                            {value.toLocaleString(LOCALE)}
                                         </p>
                                         <p className="text-xs text-white/45">
                                             {label}

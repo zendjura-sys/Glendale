@@ -24,7 +24,7 @@ import { FamilyShell } from '@/components/families/family-shell';
 import { Modal, Panel, btnGhost, btnPrimary } from '@/components/families/ui';
 import { selectClass } from '@/components/gc/admin';
 import { Field, inputClass } from '@/components/servers/server-form';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { FamilyShellProps, RosterEntry } from '@/types';
 
@@ -489,7 +489,7 @@ export default function Shifts(props: Props) {
                                                                     s.checked_in_at ??
                                                                         s.starts_at,
                                                                 ).toLocaleTimeString(
-                                                                    [],
+                                                                    LOCALE,
                                                                     {
                                                                         hour: '2-digit',
                                                                         minute: '2-digit',
@@ -498,7 +498,7 @@ export default function Shifts(props: Props) {
                                                                 to: new Date(
                                                                     s.checked_out_at,
                                                                 ).toLocaleTimeString(
-                                                                    [],
+                                                                    LOCALE,
                                                                     {
                                                                         hour: '2-digit',
                                                                         minute: '2-digit',

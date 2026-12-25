@@ -8,7 +8,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { api, ApiError } from '@/lib/api';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import type { ChatMessage } from '@/types/messenger';
 
 type Streak = { count: number; best: number; today: boolean; at_risk: boolean };
@@ -236,9 +236,9 @@ export function ChatSearchDialog({
                                 >
                                     <span className="block text-xs text-(--gc-text-2)">
                                         {m.user?.name} ·{' '}
-                                        {new Date(
-                                            m.created_at,
-                                        ).toLocaleString()}
+                                        {new Date(m.created_at).toLocaleString(
+                                            LOCALE,
+                                        )}
                                     </span>
                                     {item && (
                                         <span className="flex items-center gap-2">

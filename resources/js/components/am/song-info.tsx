@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/dialog';
 import { TrackCover } from '@/components/music/track-cover';
 import { formatDuration } from '@/lib/format';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import type { LocalTrack, TrackCard } from '@/types';
 import { QualityBadge } from './ui';
 
@@ -38,7 +38,7 @@ function formatLine(audio: NonNullable<LocalTrack['audio']>): string {
         codecName(audio.codec),
         audio.sample_rate &&
             tr('{n} кГц', {
-                n: (audio.sample_rate / 1000).toLocaleString(undefined, {
+                n: (audio.sample_rate / 1000).toLocaleString(LOCALE, {
                     maximumFractionDigits: 1,
                 }),
             }),
@@ -143,7 +143,7 @@ export function SongInfoDialog({
                             )}
                             {local && local.plays_count > 0 && (
                                 <Row label={tr('Прослуховувань')}>
-                                    {local.plays_count.toLocaleString()}
+                                    {local.plays_count.toLocaleString(LOCALE)}
                                 </Row>
                             )}
                             {track.source === 'spotify' && (

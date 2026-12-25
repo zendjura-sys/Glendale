@@ -19,7 +19,7 @@ import {
     RecordingsList,
 } from '@/components/recordings/recordings-list';
 import { Input } from '@/components/ui/input';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
@@ -326,7 +326,7 @@ function when(iso: string | null): { day: string; time: string } {
     const tomorrow = new Date(now);
     tomorrow.setDate(now.getDate() + 1);
     const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-    const time = d.toLocaleTimeString([], {
+    const time = d.toLocaleTimeString(LOCALE, {
         hour: '2-digit',
         minute: '2-digit',
         hourCycle: 'h23',
@@ -335,7 +335,7 @@ function when(iso: string | null): { day: string; time: string } {
         ? tr('Сьогодні')
         : same(d, tomorrow)
           ? tr('Завтра')
-          : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+          : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 
     return { day, time };
 }
