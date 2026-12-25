@@ -717,10 +717,9 @@ class CommunityWikiScreen extends StatelessWidget {
     final bodyText = TextEditingController(text: text(current?['body']) ?? '');
     final saved = await showGcSheet<bool>(
       context,
+      form: true,
       title: current == null ? tr('Нова сторінка') : tr('Редагувати сторінку'),
-      builder: (sheet) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           GcField(controller: title, label: tr('Назва')),
           const SizedBox(height: 10),
           GcField(controller: bodyText, label: tr('Текст'), maxLines: 10),
@@ -734,7 +733,6 @@ class CommunityWikiScreen extends StatelessWidget {
             },
           ),
         ]),
-      ),
     );
     title.dispose();
     bodyText.dispose();
@@ -799,11 +797,10 @@ class CommunityCalendarScreen extends StatelessWidget {
     DateTime? at;
     final saved = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Нова подія'),
       builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        builder: (sheet, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             GcField(controller: title, label: tr('Назва події')),
             const SizedBox(height: 10),
             // Офлайн-зустріч (група 15): адреса й місткість, реєстрація з QR-квитком.
@@ -857,7 +854,6 @@ class CommunityCalendarScreen extends StatelessWidget {
               },
             ),
           ]),
-        ),
       ),
     );
     title.dispose();
@@ -1121,11 +1117,10 @@ class CommunityChannelsScreen extends StatelessWidget {
     final forums = AppScope.read(context).session.pluginOn('community_forums');
     final saved = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Новий канал'),
       builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        builder: (sheet, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             GcField(controller: name, label: tr('Назва каналу')),
             const SizedBox(height: 10),
             Segmented(
@@ -1144,7 +1139,6 @@ class CommunityChannelsScreen extends StatelessWidget {
               },
             ),
           ]),
-        ),
       ),
     );
     name.dispose();
@@ -1385,7 +1379,7 @@ class _BioLinksScreenState extends State<BioLinksScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(children: [
-                Expanded(child: Column(children: [GcField(controller: r.$1, label: tr('Назва'), dense: true), const SizedBox(height: 6), GcField(controller: r.$2, label: 'https://…', dense: true)])),
+                Expanded(child: Column(children: [GcField(controller: r.$1, label: tr('Назва'), dense: true), const SizedBox(height: 6), GcField(controller: r.$2, label: 'https://…', dense: true, keyboard: TextInputType.url)])),
                 Column(children: [
                   IconButton(tooltip: tr('Прибрати'), onPressed: () => setState(() => list.removeAt(i)), icon: NeonIcon(LucideIcons.x, color: muted)),
                   Text(tr('{n} клік.', {'n': '${r.$3}'}), style: body(11, color: faint)),

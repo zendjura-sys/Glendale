@@ -85,6 +85,7 @@ Future<void> editLiveGoals(BuildContext context, Api api, int id, Map<String, dy
   final widget = '${Api.root}/embed/livecast/$id/goals';
   await showGcSheet<void>(
     context,
+    form: true,
     title: tr('Цілі ефіру'),
     subtitle: tr('До 3 цілей — глядачі бачать прогрес, а віджет можна додати в студію.'),
     builder: (sheet) => StatefulBuilder(
@@ -212,6 +213,7 @@ Future<void> openLivePoll(BuildContext context, Api api, int id, StateCb onState
   final options = TextEditingController();
   await showGcSheet<void>(
     context,
+    form: true,
     title: tr('«Ставка ефіру»'),
     subtitle: tr('Глядачі голосують 3 хвилини, переможець — у чаті.'),
     builder: (sheet) => Column(
@@ -579,6 +581,7 @@ class _LiveScheduleBoxState extends State<LiveScheduleBox> {
     final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final ok = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Запланувати ефір'),
       subtitle: tr('За годину до старту — анонс у стрічці, друзям — сповіщення.'),
       builder: (sheet) => Column(

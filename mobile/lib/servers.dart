@@ -409,7 +409,7 @@ class _SuggestServerState extends State<_SuggestServer> {
         const SizedBox(height: 10),
         LabeledField(label: 'Discord', child: GcField(controller: discord, label: tr('discord.gg/код'))),
         const SizedBox(height: 10),
-        LabeledField(label: 'Telegram', child: GcField(controller: telegram, label: tr('https://t.me/… або @канал'))),
+        LabeledField(label: 'Telegram', child: GcField(controller: telegram, label: tr('https://t.me/… або @канал'), keyboard: TextInputType.url)),
         const SizedBox(height: 10),
         LabeledField(label: tr('Адреса підключення'), child: GcField(controller: connect, label: tr('ip:port або домен:port'))),
         const SizedBox(height: 16),

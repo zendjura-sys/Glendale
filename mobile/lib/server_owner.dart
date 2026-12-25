@@ -44,8 +44,10 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
         ];
         final active = tabs.any((t) => t.id == tab) ? tab : 'overview';
 
-        Future<void> post(String path, Map<String, dynamic> body, String success) async {
-          if (await attempt(context, () => api.post(Api.site('$_base$path'), body), success: success)) await reload();
+        Future<bool> post(String path, Map<String, dynamic> body, String success) async {
+          final ok = await attempt(context, () => api.post(Api.site('$_base$path'), body), success: success);
+          if (ok) await reload();
+          return ok;
         }
 
         return ScreenScroll(onRefresh: reload, children: [
@@ -125,7 +127,7 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
     ];
   }
 
-  List<Widget> _whitelist(Map<String, dynamic> d, Future<void> Function(String, Map<String, dynamic>, String) post) {
+  List<Widget> _whitelist(Map<String, dynamic> d, Future<bool> Function(String, Map<String, dynamic>, String) post) {
     final questions = (d['questions'] as List? ?? const []).map((q) => '$q').toList();
     return [
       Glass(
@@ -142,6 +144,7 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
                 final ctrl = TextEditingController(text: questions.join('\n'));
                 final ok = await showGcSheet<bool>(
                   context,
+                  form: true,
                   title: tr('Питання анкети'),
                   builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     GcField(controller: ctrl, label: tr('Кожне питання — з нового рядка (до 10)'), maxLines: 10, minLines: 4),
@@ -185,7 +188,7 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
     ];
   }
 
-  List<Widget> _quests(List<Map<String, dynamic>> quests, Map<String, dynamic> kinds, Future<void> Function(String, Map<String, dynamic>, String) post) {
+  List<Widget> _quests(List<Map<String, dynamic>> quests, Map<String, dynamic> kinds, Future<bool> Function(String, Map<String, dynamic>, String) post) {
     Future<void> create() async {
       var kind = 'streak';
       final title = TextEditingController();
@@ -194,8 +197,22 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
       final code = TextEditingController();
       final xp = TextEditingController(text: '20');
       final reward = TextEditingController();
-      final ok = await showGcSheet<bool>(
+      Future<bool> send() async {
+        if (!filled(context, {tr('Назва'): title})) return false;
+        return post('/quests', {
+          'title': title.text.trim(),
+          'description': desc.text.trim(),
+          'kind': kind,
+          'target': int.tryParse(target.text) ?? 1,
+          if (kind == 'code') 'code': code.text.trim(),
+          'xp': int.tryParse(xp.text) ?? 20,
+          'reward': reward.text.trim(),
+        }, tr('Квест додано.'));
+      }
+
+      await showGcSheet<bool>(
         context,
+        form: true,
         title: tr('Новий квест'),
         builder: (sheet) => StatefulBuilder(
           builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -211,20 +228,10 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
             const SizedBox(height: 8),
             GcField(controller: reward, label: tr('Нагорода в грі (необов’язково)')),
             const SizedBox(height: 10),
-            PrimaryButton(label: tr('Додати квест'), onPressed: () => Navigator.pop(sheet, true)),
+            SendButton(label: tr('Додати квест'), send: send),
           ]),
         ),
       );
-      if (ok != true || title.text.trim().isEmpty) return;
-      await post('/quests', {
-        'title': title.text.trim(),
-        'description': desc.text.trim(),
-        'kind': kind,
-        'target': int.tryParse(target.text) ?? 1,
-        if (kind == 'code') 'code': code.text.trim(),
-        'xp': int.tryParse(xp.text) ?? 20,
-        'reward': reward.text.trim(),
-      }, tr('Квест додано.'));
     }
 
     return [

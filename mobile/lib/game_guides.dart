@@ -179,6 +179,7 @@ Future<void> writeGuide(BuildContext context, String slug, Future<void> Function
   final body = TextEditingController();
   final saved = await showGcSheet<bool>(
     context,
+    form: true,
     title: tr('Новий гід'),
     builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       GcField(controller: title, label: tr('Назва гіда'), autofocus: true),

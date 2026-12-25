@@ -46,6 +46,7 @@ class _GameReviewsSectionState extends State<GameReviewsSection> {
     final criteria = <String, int>{for (final e in mapOf(mine['criteria']).entries) e.key: intOf(e.value)};
     final saved = await showGcSheet<bool>(
       context,
+      form: true,
       title: mine.isEmpty ? tr('Написати огляд') : tr('Редагувати мій огляд'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

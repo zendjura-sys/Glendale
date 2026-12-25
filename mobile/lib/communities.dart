@@ -349,6 +349,7 @@ class _JoinButtonState extends State<JoinButton> {
     var busy = false;
     final next = await showGcSheet<String>(
       context,
+      form: true,
       title: tr('Анкета вступу'),
       subtitle: tr('Адміністрація прочитає відповіді й вирішить щодо заявки.'),
       builder: (sheet) => StatefulBuilder(
@@ -380,7 +381,7 @@ class _JoinButtonState extends State<JoinButton> {
 
           final ready = answers.every((field) => field.text.trim().isNotEmpty);
           return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -427,6 +428,7 @@ class _JoinButtonState extends State<JoinButton> {
     var busy = false;
     final next = await showGcSheet<String>(
       context,
+      form: true,
       title: tr('Спільнота з паролем'),
       subtitle: tr('Введіть пароль, який дала адміністрація, — і одразу станете учасником.'),
       builder: (sheet) => StatefulBuilder(
@@ -451,7 +453,7 @@ class _JoinButtonState extends State<JoinButton> {
           }
 
           return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

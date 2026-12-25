@@ -180,6 +180,7 @@ class _CommunityQuizScreenState extends State<CommunityQuizScreen> {
     addQuestion();
     final saved = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Нова вікторина'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [

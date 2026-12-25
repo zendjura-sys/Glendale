@@ -119,15 +119,14 @@ Future<Map<String, dynamic>?> askProbation(BuildContext context, Map<String, dyn
   final reason = TextEditingController();
   final action = await showGcSheet<String>(
     context,
+    form: true,
     title: tr('Випробувальний термін'),
     subtitle: probation == null
         ? tr('Поки він триває, ранг сам не підвищується. Наприкінці ви отримаєте нагадування.')
         : probation['due'] == true
         ? tr('Термін сплив {date}. Зарахуйте, продовжте або попрощайтеся.', {'date': _day(probation['until'])})
         : tr('Триває до {date}.', {'date': _day(probation['until'])}),
-    builder: (sheet) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         GcField(controller: days, label: tr('Днів'), keyboard: TextInputType.number),
         const SizedBox(height: 8),
         GcField(controller: reason, label: tr('Коментар (побачить учасник)')),
@@ -144,7 +143,6 @@ Future<Map<String, dynamic>?> askProbation(BuildContext context, Map<String, dyn
           ]),
         ],
       ]),
-    ),
   );
   final count = int.tryParse(days.text.trim());
   final note = reason.text.trim();
@@ -205,35 +203,36 @@ class ClanScrimsPanel extends StatelessWidget {
     final manage = board['can_manage'] == true;
     final total = intOf(record['wins']) + intOf(record['draws']) + intOf(record['losses']);
 
-    Future<void> post(String path, [Map<String, dynamic>? payload]) async {
+    Future<bool> post(String path, [Map<String, dynamic>? payload]) async {
       final api = AppScope.read(context).session.api;
-      if (await attempt(context, () => api.post(Api.site('/clans/$slug/matches$path'), payload))) await onChanged();
+      final ok = await attempt(context, () => api.post(Api.site('/clans/$slug/matches$path'), payload));
+      if (ok) await onChanged();
+      return ok;
     }
 
     Future<void> propose() async {
       final tag = TextEditingController();
       final note = TextEditingController();
-      final ok = await showGcSheet<bool>(
+      Future<bool> send() async {
+        if (!filled(context, {tr('Тег суперника'): tag})) return false;
+        final when = await _pickTime(context);
+        if (when == null || !context.mounted) return false;
+        return post('', {'tag': tag.text.trim(), if (note.text.trim().isNotEmpty) 'note': note.text.trim(), 'starts_at': when.toUtc().toIso8601String()});
+      }
+
+      await showGcSheet<bool>(
         context,
+        form: true,
         title: tr('Запропонувати скрім'),
         subtitle: tr('Тренувальний матч: суперник погоджується або пропонує інший час. На рейтинг ліги не впливає.'),
-        builder: (sheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             GcField(controller: tag, label: tr('Тег суперника')),
             const SizedBox(height: 8),
             GcField(controller: note, label: tr('Нотатка: карта, формат')),
             const SizedBox(height: 14),
-            PrimaryButton(label: tr('Обрати час'), icon: LucideIcons.calendarClock, onPressed: () => Navigator.pop(sheet, true)),
+            SendButton(label: tr('Обрати час'), icon: LucideIcons.calendarClock, send: send),
           ]),
-        ),
       );
-      final body = {'tag': tag.text.trim(), if (note.text.trim().isNotEmpty) 'note': note.text.trim()};
-      tag.dispose();
-      note.dispose();
-      if (ok != true || body['tag']!.isEmpty || !context.mounted) return;
-      final when = await _pickTime(context);
-      if (when != null && context.mounted) await post('', {...body, 'starts_at': when.toUtc().toIso8601String()});
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -266,7 +265,7 @@ class ClanScrimsPanel extends StatelessWidget {
 class ScrimCard extends StatelessWidget {
   const ScrimCard({required this.scrim, required this.act, super.key});
   final Map<String, dynamic> scrim;
-  final Future<void> Function(String path, [Map<String, dynamic>? payload]) act;
+  final Future<bool> Function(String path, [Map<String, dynamic>? payload]) act;
 
   @override
   Widget build(BuildContext context) {
@@ -280,33 +279,36 @@ class ScrimCard extends StatelessWidget {
     final diff = status == 'finished' ? _diff(s) ?? 0 : 0;
     final tone = mine ? gold : (diff > 0 ? green : (diff < 0 ? dangerSoft : muted));
 
-    Future<void> send(String action, [Map<String, dynamic>? payload]) => act('/${s['id']}/$action', payload);
+    Future<bool> decide(String action, [Map<String, dynamic>? payload]) => act('/${s['id']}/$action', payload);
 
     Future<void> report() async {
       final a = TextEditingController();
       final b = TextEditingController();
-      final ok = await showGcSheet<bool>(
+      Future<bool> send() async {
+        final h = int.tryParse(a.text.trim());
+        final w = int.tryParse(b.text.trim());
+        if (h == null || w == null) {
+          toast(context, tr('Вкажіть рахунок числами'), kind: ToastKind.error);
+          return false;
+        }
+        return decide('report', {'score_home': h, 'score_away': w});
+      }
+
+      await showGcSheet<bool>(
         context,
+        form: true,
         title: tr('Внести рахунок'),
         subtitle: tr('Суперник має підтвердити його.'),
-        builder: (sheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               Expanded(child: GcField(controller: a, label: text(home['tag']) ?? '', keyboard: TextInputType.number)),
               const SizedBox(width: 8),
               Expanded(child: GcField(controller: b, label: text(away['tag']) ?? '', keyboard: TextInputType.number)),
             ]),
             const SizedBox(height: 14),
-            PrimaryButton(label: tr('Надіслати'), onPressed: () => Navigator.pop(sheet, true)),
+            SendButton(label: tr('Надіслати'), send: send),
           ]),
-        ),
       );
-      final h = int.tryParse(a.text.trim());
-      final w = int.tryParse(b.text.trim());
-      a.dispose();
-      b.dispose();
-      if (ok == true && h != null && w != null) await send('report', {'score_home': h, 'score_away': w});
     }
 
     Widget side(Map<String, dynamic> c, {bool right = false}) {
@@ -338,12 +340,12 @@ class ScrimCard extends StatelessWidget {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (status == 'pending' && mine) ...[
-              PrimaryButton(label: tr('Погодитись'), expand: false, compact: true, onPressed: () => send('accept')),
-              GhostButton(label: tr('Відмовитись'), expand: false, compact: true, onPressed: () => send('decline')),
+              PrimaryButton(label: tr('Погодитись'), expand: false, compact: true, onPressed: () => decide('accept')),
+              GhostButton(label: tr('Відмовитись'), expand: false, compact: true, onPressed: () => decide('decline')),
             ],
             if (status == 'reported' && mine) ...[
-              PrimaryButton(label: tr('Підтвердити рахунок'), expand: false, compact: true, onPressed: () => send('confirm')),
-              GhostButton(label: tr('Рахунок не той'), expand: false, compact: true, onPressed: () => send('dispute')),
+              PrimaryButton(label: tr('Підтвердити рахунок'), expand: false, compact: true, onPressed: () => decide('confirm')),
+              GhostButton(label: tr('Рахунок не той'), expand: false, compact: true, onPressed: () => decide('dispute')),
             ],
             if (status == 'accepted' && s['started'] == true) PrimaryButton(label: tr('Внести рахунок'), expand: false, compact: true, onPressed: report),
             if (open)
@@ -353,7 +355,7 @@ class ScrimCard extends StatelessWidget {
                 compact: true,
                 onPressed: () async {
                   final when = await _pickTime(context);
-                  if (when != null) await send('reschedule', {'starts_at': when.toUtc().toIso8601String()});
+                  if (when != null) await decide('reschedule', {'starts_at': when.toUtc().toIso8601String()});
                 },
               ),
             if (open && !(status == 'pending' && mine))
@@ -362,7 +364,7 @@ class ScrimCard extends StatelessWidget {
                 expand: false,
                 compact: true,
                 onPressed: () async {
-                  if (await confirm(context, tr('Скасувати скрім?'), action: tr('Скасувати'), danger: true)) await send('cancel');
+                  if (await confirm(context, tr('Скасувати скрім?'), action: tr('Скасувати'), danger: true)) await decide('cancel');
                 },
               ),
           ]),

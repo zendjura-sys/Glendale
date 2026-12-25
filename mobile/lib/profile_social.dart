@@ -1131,28 +1131,34 @@ class _SharedCollectionsCardState extends State<SharedCollectionsCard> {
   }
 
   Future<void> _create() async {
-    final field = TextEditingController();
-    final ok = await showGcSheet<bool>(
+    final title = TextEditingController();
+    Future<bool> send() async {
+      if (title.text.trim().length < 2) {
+        toast(context, tr('Напишіть назву'), kind: ToastKind.error);
+        return false;
+      }
+      final r = mapOf(await api.post(Api.site('/shared-collections'), {'scope': widget.scope, 'scope_id': widget.id, 'title': title.text.trim()}));
+      if (!mounted) return true;
+      setState(() {
+        list = [mapOf(r['collection']), ...?list];
+        active = intOf(mapOf(r['collection'])['id']);
+      });
+      return true;
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Нова дошка'),
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GcField(controller: field, label: tr('Назва добірки'), autofocus: true),
+          GcField(controller: title, label: tr('Назва добірки'), autofocus: true),
           const SizedBox(height: 12),
-          PrimaryButton(label: tr('Створити'), onPressed: () => Navigator.of(sheet).pop(true)),
+          SendButton(label: tr('Створити'), send: send),
         ],
       ),
     );
-    final title = field.text;
-    field.dispose();
-    if (ok != true || title.trim().length < 2 || !mounted) return;
-    final r = mapOf(await api.post(Api.site('/shared-collections'), {'scope': widget.scope, 'scope_id': widget.id, 'title': title.trim()}));
-    if (!mounted) return;
-    setState(() {
-      list = [mapOf(r['collection']), ...?list];
-      active = intOf(mapOf(r['collection'])['id']);
-    });
   }
 
   Future<void> _add() async {
@@ -1162,8 +1168,24 @@ class _SharedCollectionsCardState extends State<SharedCollectionsCard> {
     final url = TextEditingController();
     final topicField = TextEditingController();
     var kind = 'link';
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Назва'): title})) return false;
+      final r = mapOf(
+        await api.post(Api.site('/shared-collections/$id/items'), {
+          'kind': kind,
+          'title': title.text.trim(),
+          'url': url.text.trim(),
+          'topic': topicField.text.trim().isEmpty ? null : topicField.text.trim(),
+        }),
+      );
+      final c = mapOf(r['collection']);
+      if (mounted) setState(() => list = [for (final x in list!) intOf(x['id']) == intOf(c['id']) ? c : x]);
+      return true;
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Додати в добірку'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, set) => Column(
@@ -1177,30 +1199,11 @@ class _SharedCollectionsCardState extends State<SharedCollectionsCard> {
             const SizedBox(height: 8),
             GcField(controller: topicField, label: tr('Тема')),
             const SizedBox(height: 12),
-            PrimaryButton(label: tr('Додати'), onPressed: () => Navigator.of(sheet).pop(true)),
+            SendButton(label: tr('Додати'), send: send),
           ],
         ),
       ),
     );
-    if (ok == true && mounted) {
-      try {
-        final r = mapOf(
-          await api.post(Api.site('/shared-collections/$id/items'), {
-            'kind': kind,
-            'title': title.text.trim(),
-            'url': url.text.trim(),
-            'topic': topicField.text.trim().isEmpty ? null : topicField.text.trim(),
-          }),
-        );
-        final c = mapOf(r['collection']);
-        if (mounted) setState(() => list = [for (final x in list!) intOf(x['id']) == intOf(c['id']) ? c : x]);
-      } catch (e) {
-        if (mounted) toast(context, e);
-      }
-    }
-    title.dispose();
-    url.dispose();
-    topicField.dispose();
   }
 
   @override

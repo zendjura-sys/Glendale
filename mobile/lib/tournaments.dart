@@ -164,30 +164,35 @@ class TournamentView extends StatelessWidget {
   final Api api;
   final Future<void> Function() reload;
 
-  Future<void> _act(BuildContext context, Future<dynamic> Function() action, {String? success}) async {
-    if (await attempt(context, action, success: success)) await reload();
+  Future<bool> _act(BuildContext context, Future<dynamic> Function() action, {String? success}) async {
+    final ok = await attempt(context, action, success: success);
+    if (ok) await reload();
+    return ok;
   }
 
   /// Ефір турніру: коментатор (нік GameCon) і посилання на Twitch чи YouTube.
   Future<void> _broadcast(BuildContext context, dynamic id, Map<String, dynamic>? broadcast) async {
     final commentator = TextEditingController(text: text(mapOf(broadcast?['commentator'])['username']) ?? '');
     final stream = TextEditingController(text: text(broadcast?['stream_url']) ?? '');
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      return _act(context, () => api.post(Api.site('/tournaments/$id/broadcast'), {
+        'commentator': commentator.text.trim().isEmpty ? null : commentator.text.trim(),
+        'stream_url': stream.text.trim().isEmpty ? null : stream.text.trim(),
+      }));
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Ефір турніру'),
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         GcField(controller: commentator, label: tr('Коментатор — нік на GameCon')),
         const SizedBox(height: 10),
-        GcField(controller: stream, label: tr('Трансляція — посилання на Twitch чи YouTube')),
+        GcField(controller: stream, label: tr('Трансляція — посилання на Twitch чи YouTube'), keyboard: TextInputType.url),
         const SizedBox(height: 14),
-        PrimaryButton(label: tr('Зберегти'), onPressed: () => Navigator.pop(sheet, true)),
+        SendButton(label: tr('Зберегти'), send: send),
       ]),
     );
-    if (ok != true || !context.mounted) return;
-    await _act(context, () => api.post(Api.site('/tournaments/$id/broadcast'), {
-      'commentator': commentator.text.trim().isEmpty ? null : commentator.text.trim(),
-      'stream_url': stream.text.trim().isEmpty ? null : stream.text.trim(),
-    }));
   }
 
   /// Кліп глядача в «Моменти» турніру.
@@ -594,6 +599,7 @@ class TournamentView extends StatelessWidget {
     final live = match['live'] == true;
     final winner = await showGcSheet<int>(
       context,
+      form: true,
       title: tr('Хто переміг?'),
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (match['dispute'] is Map) ...[
@@ -631,9 +637,15 @@ class TournamentView extends StatelessWidget {
     );
     if (winner == null || !context.mounted) return;
     final url = Api.site('/tournaments/$id/matches/${match['id']}');
-    if (winner == -4) return _act(context, () => api.post('$url/replay'), success: tr('Матч чекає перегравання.'));
+    if (winner == -4) {
+      await _act(context, () => api.post('$url/replay'), success: tr('Матч чекає перегравання.'));
+      return;
+    }
     if (winner == -5) return _noShow(context, url, a, b);
-    if (winner == -6) return _act(context, () => api.delete('$url/dispute'));
+    if (winner == -6) {
+      await _act(context, () => api.delete('$url/dispute'));
+      return;
+    }
     if (winner == -3) {
       final url = await askText(context, tr('Матч на Faceit'), hint: tr('Посилання на кімнату Faceit'), action: tr('Прив’язати'));
       if (url == null || url.trim().isEmpty || !context.mounted) return;
@@ -651,8 +663,24 @@ class TournamentView extends StatelessWidget {
     final value = TextEditingController();
     final note = TextEditingController();
     XFile? proof;
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      final number = double.tryParse(value.text.trim().replaceAll(',', '.'));
+      if (number == null) {
+        toast(context, tr('Вкажіть результат числом.'), kind: ToastKind.error);
+        return false;
+      }
+      final files = [if (proof != null) await http.MultipartFile.fromPath('proof', proof!.path, filename: proof!.name)];
+      if (!context.mounted) return false;
+      return _act(
+        context,
+        () => api.upload(Api.site('/tournaments/$id/submissions'), {'value': '$number', if (note.text.trim().isNotEmpty) 'note': note.text.trim()}, files),
+        success: tr('Результат надіслано на перевірку.'),
+      );
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Надіслати результат'),
       subtitle: tr('Організатор перевірить і зарахує результат.'),
       builder: (sheet) => StatefulBuilder(
@@ -670,22 +698,9 @@ class TournamentView extends StatelessWidget {
             },
           ),
           const SizedBox(height: 14),
-          PrimaryButton(label: tr('Надіслати'), icon: LucideIcons.send, onPressed: () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Надіслати'), icon: LucideIcons.send, send: send),
         ]),
       ),
-    );
-    final number = double.tryParse(value.text.trim().replaceAll(',', '.'));
-    if (ok != true || !context.mounted) return;
-    if (number == null) {
-      toast(context, tr('Вкажіть результат числом.'), kind: ToastKind.error);
-      return;
-    }
-    final files = [if (proof != null) await http.MultipartFile.fromPath('proof', proof!.path, filename: proof!.name)];
-    if (!context.mounted) return;
-    await _act(
-      context,
-      () => api.upload(Api.site('/tournaments/$id/submissions'), {'value': '$number', if (note.text.trim().isNotEmpty) 'note': note.text.trim()}, files),
-      success: tr('Результат надіслано на перевірку.'),
     );
   }
 

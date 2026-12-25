@@ -124,11 +124,10 @@ class _ForumScreenState extends State<ForumScreen> {
     var sending = false;
     final id = await showGcSheet<int>(
       context,
+      form: true,
       title: tr('Нова тема'),
       builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        builder: (sheet, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             GcField(controller: title, label: tr('Назва теми'), autofocus: true, onChanged: (_) => setSheet(() {})),
             const SizedBox(height: 10),
             GcField(controller: about, label: tr('Текст (необов’язково)'), minLines: 4, maxLines: 8),
@@ -152,7 +151,6 @@ class _ForumScreenState extends State<ForumScreen> {
                     },
             ),
           ]),
-        ),
       ),
     );
     title.dispose();

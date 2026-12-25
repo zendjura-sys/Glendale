@@ -72,10 +72,9 @@ Future<String?> editChatNote(BuildContext context, int conversationId, String? c
   String? saved;
   await showGcSheet<void>(
     context,
+    form: true,
     title: tr('Нотатка до чату'),
-    builder: (sheet) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('Бачите лише ви. Наприклад: «днюха 5 березня», «грає на сервері EU».'), style: body(13, color: muted)),
         const SizedBox(height: 10),
         GcField(controller: field, label: tr('Нотатка'), maxLines: 6, minLines: 3),
@@ -93,7 +92,6 @@ Future<String?> editChatNote(BuildContext context, int conversationId, String? c
           },
         ),
       ]),
-    ),
   );
   return saved;
 }

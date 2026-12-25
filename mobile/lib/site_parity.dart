@@ -534,6 +534,7 @@ class MySetupCard extends StatelessWidget {
     final api = AppScope.read(context).session.api;
     final saved = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Мій сетап'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [

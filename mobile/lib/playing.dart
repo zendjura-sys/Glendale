@@ -341,7 +341,7 @@ class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with Widg
               if (steamInfo['linked'] != true) ...[
                 const SizedBox(height: 8),
                 Row(children: [
-                  Expanded(child: GcField(controller: steam, label: tr('Посилання на профіль Steam'), dense: true)),
+                  Expanded(child: GcField(controller: steam, label: tr('Посилання на профіль Steam'), keyboard: TextInputType.url, dense: true)),
                   const SizedBox(width: 8),
                   PrimaryButton(
                     label: tr('Прив’язати'),

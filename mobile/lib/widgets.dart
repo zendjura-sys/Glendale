@@ -259,6 +259,99 @@ class PrimaryButton extends StatelessWidget {
       ArcticGlassButton(label: label, onPressed: onPressed, icon: icon, expand: expand, compact: compact, busy: busy);
 }
 
+/// Головна кнопка форми в шторці: чекає відповіді сервера й закриває шторку лише після успіху.
+/// Не вийшло — форма лишається з усім, що людина ввела.
+class SendButton extends StatefulWidget {
+  const SendButton({required this.label, required this.send, this.icon, super.key});
+  final String label;
+  final IconData? icon;
+
+  /// `true` — надіслано; `null` замість дії — кнопка вимкнена.
+  final Future<bool> Function()? send;
+
+  @override
+  State<SendButton> createState() => _SendButtonState();
+}
+
+class _SendButtonState extends State<SendButton> {
+  bool busy = false;
+
+  Future<void> _press() async {
+    if (busy) return;
+    setState(() => busy = true);
+    var ok = false;
+    try {
+      ok = await widget.send!();
+    } catch (e) {
+      if (mounted) toast(context, e, kind: ToastKind.error);
+    }
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PrimaryButton(label: widget.label, icon: widget.icon, busy: busy, onPressed: widget.send == null ? null : _press);
+}
+
+/// Чи заповнено обов'язкові поля: про перше порожнє кажемо людині, форму не закриваємо.
+bool filled(BuildContext context, Map<String, TextEditingController> fields) {
+  for (final MapEntry(key: label, value: field) in fields.entries) {
+    if (field.text.trim().isNotEmpty) continue;
+    toast(context, tr('Заповніть поле «{name}»', {'name': label}), kind: ToastKind.error);
+    return false;
+  }
+  return true;
+}
+
+/// Береже набране в шторці: закрити змахом, дотиком повз чи «Назад» можна лише після підтвердження.
+/// Кнопки самої форми (`Navigator.pop`) закривають її без запитань.
+class _KeepTyped extends StatefulWidget {
+  const _KeepTyped({required this.child});
+  final Widget child;
+
+  static _KeepTypedState? of(BuildContext context) => context.findAncestorStateOfType<_KeepTypedState>();
+
+  @override
+  State<_KeepTyped> createState() => _KeepTypedState();
+}
+
+class _KeepTypedState extends State<_KeepTyped> {
+  /// Поля шторки та їхній початковий текст.
+  final _fields = <TextEditingController, String>{};
+  bool typed = false;
+
+  void edited(TextEditingController field, String before) {
+    _fields.putIfAbsent(field, () => before);
+    final now = _fields.entries.any((e) => e.key.text.trim().isNotEmpty && e.key.text.trim() != e.value.trim());
+    if (now != typed && mounted) setState(() => typed = now);
+  }
+
+  Future<void> _ask() async {
+    // Після надсилання поле могли очистити з коду — перевіряємо ще раз.
+    typed = _fields.entries.any((e) => e.key.text.trim().isNotEmpty && e.key.text.trim() != e.value.trim());
+    if (typed && !await confirm(context, tr('Закрити й втратити введене?'), action: tr('Закрити'), danger: true)) return;
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !typed,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) _ask();
+    },
+    // Змах униз закриває шторку повз PopScope, тому з набраним текстом перехоплюємо його.
+    child: GestureDetector(
+      onVerticalDragEnd: typed ? (d) => (d.primaryVelocity ?? 0) > 300 ? _ask() : null : null,
+      onVerticalDragUpdate: typed ? (_) {} : null,
+      child: widget.child,
+    ),
+  );
+}
+
 /// Скляна другорядна кнопка («Редагувати профіль», «Написати»).
 class GhostButton extends StatelessWidget {
   GhostButton({required this.label, required this.onPressed, this.icon, this.leading, this.expand = true, this.compact = false, Color? color, this.iconColor, super.key}) : color = color ?? ink;
@@ -389,10 +482,12 @@ class GcField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassTextField(radius: pill ? 999 : 16, child: _field());
+    return GlassTextField(radius: pill ? 999 : 16, child: _Typing(controller: controller, search: pill || icon == LucideIcons.search, builder: (empty) => _field(floating: !empty && !pill && icon == null && label.isNotEmpty && !LabeledField.names(context))));
   }
 
-  Widget _field() {
+  /// [floating] — у полі є текст: підказка стає дрібним підписом над ним, висота та сама.
+  /// Якщо підпис уже стоїть над полем ([LabeledField]) або поле пояснює значок, другий не потрібен.
+  Widget _field({required bool floating}) {
     final single = obscure || maxLines == 1;
     final style = body(16).copyWith(height: 1.3);
     return TextField(
@@ -410,7 +505,10 @@ class GcField extends StatelessWidget {
       style: style,
       decoration: InputDecoration(
         constraints: single ? const BoxConstraints(minHeight: 48) : null,
-        hintText: label,
+        labelText: floating ? label : null,
+        floatingLabelStyle: body(16, color: muted),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        hintText: floating ? null : label,
         hintStyle: style.copyWith(color: muted),
         prefixIcon: icon == null ? null : Icon(icon, color: muted, size: 18),
         suffixIcon: suffixIcon,
@@ -418,11 +516,58 @@ class GcField extends StatelessWidget {
         prefixStyle: style.copyWith(color: muted),
         filled: false,
         isDense: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: dense ? 11 : 15),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: (dense ? 11 : 15) - (floating ? 7.25 : 0)),
         border: InputBorder.none,
       ),
     );
   }
+}
+
+/// Помічає, що людина почала писати: шторка тоді не закриється без запитання. Пошук не рахуємо.
+class _Typing extends StatefulWidget {
+  const _Typing({required this.controller, required this.search, required this.builder});
+  final TextEditingController controller;
+  final bool search;
+  final Widget Function(bool empty) builder;
+
+  @override
+  State<_Typing> createState() => _TypingState();
+}
+
+class _TypingState extends State<_Typing> {
+  late String before = widget.controller.text;
+
+  late bool empty = before.isEmpty;
+
+  void _changed() {
+    _KeepTyped.of(context)?.edited(widget.controller, before);
+    if (empty != widget.controller.text.isEmpty) setState(() => empty = !empty);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.search) widget.controller.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(_Typing old) {
+    super.didUpdateWidget(old);
+    if (old.controller == widget.controller) return;
+    old.controller.removeListener(_changed);
+    before = widget.controller.text;
+    empty = before.isEmpty;
+    if (!widget.search) widget.controller.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(empty);
 }
 
 /// Поле з підписом зверху (форми налаштувань).
@@ -431,6 +576,8 @@ class LabeledField extends StatelessWidget {
   final String label;
   final Widget child;
   final String? hint;
+
+  static bool names(BuildContext context) => context.findAncestorWidgetOfExactType<LabeledField>() != null;
 
   @override
   Widget build(BuildContext context) {
@@ -1718,7 +1865,10 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
 }
 
 /// Шторка знизу зі скляним фоном, ручкою й заголовком.
-Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle, required Widget Function(BuildContext sheet) builder, bool scroll = true, double? height}) {
+///
+/// [form] — шторка з полями: вміст гортається над клавіатурою й має звичайні відступи.
+/// Якщо в будь-якій шторці щось набрали, випадковий дотик повз неї спершу перепитає.
+Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle, required Widget Function(BuildContext sheet) builder, bool form = false, double? height}) {
   final scope = context.getInheritedWidgetOfExactType<AppScope>();
   return showModalBottomSheet<T>(
     context: context,
@@ -1752,11 +1902,18 @@ Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle
                       ],
                     ),
                   ),
-                  Padding(padding: EdgeInsets.only(top: 2, right: 6), child: RoundIcon(icon: LucideIcons.x, size: 36, tooltip: tr('Закрити'), onTap: () => Navigator.pop(sheet))),
+                  Padding(padding: EdgeInsets.only(top: 2, right: 6), child: RoundIcon(icon: LucideIcons.x, size: 36, tooltip: tr('Закрити'), onTap: () => Navigator.maybePop(sheet))),
                 ],
               ),
             ),
-          Flexible(child: builder(sheet)),
+          Flexible(
+            child: form
+                ? SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: SizedBox(width: double.infinity, child: builder(sheet)),
+                  )
+                : builder(sheet),
+          ),
         ],
       );
       final keyboard = MediaQuery.viewInsetsOf(sheet).bottom;
@@ -1773,7 +1930,7 @@ Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle
       );
       }
 
-      final inner = Builder(builder: build);
+      final inner = _KeepTyped(child: Builder(builder: build));
       return scope == null ? inner : AppScope(session: scope.session, player: scope.player, child: inner);
     },
   );

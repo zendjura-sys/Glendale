@@ -191,14 +191,19 @@ class _QueueTabState extends State<QueueTab> {
   Future<void> _pay(Map<String, dynamic> cashout) async {
     final comment = TextEditingController();
     XFile? proof;
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      final files = [if (proof != null) await http.MultipartFile.fromPath('proof', proof!.path, filename: proof!.name)];
+      if (!mounted) return false;
+      return ctx.act(context, () => ctx.api.upload(ctx.path('bank/cashouts/${cashout['id']}/pay'), {if (comment.text.trim().isNotEmpty) 'comment': comment.text.trim()}, files), keep: const {'tab': 'cashouts'});
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Видати {v}', {'v': hryvnia(cashout['amount'])}),
       subtitle: '${mapOf(cashout['member'])['display']}${text(cashout['note']) != null ? ' · «${cashout['note']}»' : ''}',
       builder: (sheet) => StatefulBuilder(
-        builder: (context, set) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        builder: (context, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             GcField(controller: comment, label: tr('Коментар (необов’язково)')),
             const SizedBox(height: 10),
             GhostButton(
@@ -210,15 +215,10 @@ class _QueueTabState extends State<QueueTab> {
               },
             ),
             const SizedBox(height: 14),
-            PrimaryButton(label: tr('Підтвердити видачу'), icon: LucideIcons.check, onPressed: () => Navigator.pop(sheet, true)),
+            SendButton(label: tr('Підтвердити видачу'), icon: LucideIcons.check, send: send),
           ]),
-        ),
       ),
     );
-    if (ok != true || !mounted) return;
-    final files = [if (proof != null) await http.MultipartFile.fromPath('proof', proof!.path, filename: proof!.name)];
-    if (!mounted) return;
-    await ctx.act(context, () => ctx.api.upload(ctx.path('bank/cashouts/${cashout['id']}/pay'), {if (comment.text.trim().isNotEmpty) 'comment': comment.text.trim()}, files), keep: const {'tab': 'cashouts'});
   }
 
   Future<void> _cancel(Map<String, dynamic> cashout) async {
@@ -657,14 +657,22 @@ class WarehouseTab extends StatelessWidget {
     final quantity = TextEditingController(text: '1');
     final comment = TextEditingController();
     XFile? proof;
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      final files = [if (proof != null) await http.MultipartFile.fromPath('proof', proof!.path, filename: proof!.name)];
+      if (!context.mounted || !filled(context, {tr('Кількість'): quantity})) return false;
+      return ctx.act(
+        context,
+        () => ctx.api.upload(ctx.path('warehouse/move'), {'item_id': '${item['id']}', 'action': action, 'quantity': quantity.text.trim(), if (comment.text.trim().isNotEmpty) 'comment': comment.text.trim()}, files),
+      );
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: '${action == 'take' ? 'Взяти' : 'Покласти'}: ${item['name']}',
       subtitle: tr('На складі {v} {v2}{v3}', {'v': item['quantity'], 'v2': item['unit'] ?? tr('шт'), 'v3': item['hourly_quota'] != null ? ' · ${tr('квота {n}/год', {'n': item['hourly_quota']})}' : ''}),
       builder: (sheet) => StatefulBuilder(
-        builder: (context, set) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             GcField(controller: quantity, label: tr('Кількість'), keyboard: TextInputType.number),
             const SizedBox(height: 8),
             GcField(controller: comment, label: tr('Коментар (необов’язково)')),
@@ -678,17 +686,9 @@ class WarehouseTab extends StatelessWidget {
               },
             ),
             const SizedBox(height: 14),
-            PrimaryButton(label: action == 'take' ? tr('Взяти') : tr('Покласти'), onPressed: () => Navigator.pop(sheet, true)),
+            SendButton(label: action == 'take' ? tr('Взяти') : tr('Покласти'), send: send),
           ]),
-        ),
       ),
-    );
-    if (ok != true || !context.mounted) return;
-    final files = [if (proof != null) await http.MultipartFile.fromPath('proof', proof!.path, filename: proof!.name)];
-    if (!context.mounted) return;
-    await ctx.act(
-      context,
-      () => ctx.api.upload(ctx.path('warehouse/move'), {'item_id': '${item['id']}', 'action': action, 'quantity': quantity.text.trim(), if (comment.text.trim().isNotEmpty) 'comment': comment.text.trim()}, files),
     );
   }
 
@@ -702,7 +702,22 @@ class WarehouseTab extends StatelessWidget {
     final comment = TextEditingController();
     var category = text(item?['category']) ?? (categories.keys.isEmpty ? 'other' : categories.keys.first);
     var archived = item?['is_archived'] == true;
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Назва'): name})) return false;
+      final payload = {
+        'category': category,
+        'name': name.text.trim(),
+        'unit': unit.text.trim().isEmpty ? null : unit.text.trim(),
+        'quantity': int.tryParse(quantity.text.trim()),
+        'hourly_quota': int.tryParse(quota.text.trim()),
+        'min_stock': int.tryParse(minStock.text.trim()),
+        if (item != null) 'is_archived': archived,
+        if (item != null && comment.text.trim().isNotEmpty) 'comment': comment.text.trim(),
+      };
+      return ctx.act(context, () => item == null ? ctx.api.post(ctx.path('warehouse/items'), payload) : ctx.api.patch(ctx.path('warehouse/items/${item['id']}'), payload));
+    }
+
+    await showGcSheet<bool>(
       context,
       title: item == null ? tr('Нова позиція') : tr('Редагувати позицію'),
       builder: (sheet) => StatefulBuilder(
@@ -730,23 +745,11 @@ class WarehouseTab extends StatelessWidget {
               SwitchListTile(contentPadding: EdgeInsets.zero, value: archived, title: Text(tr('В архіві'), style: body(14)), onChanged: (v) => set(() => archived = v)),
             ],
             const SizedBox(height: 12),
-            PrimaryButton(label: tr('Зберегти'), onPressed: () => Navigator.pop(sheet, true)),
+            SendButton(label: tr('Зберегти'), send: send),
           ]),
         ),
       ),
     );
-    if (ok != true || !context.mounted) return;
-    final payload = {
-      'category': category,
-      'name': name.text.trim(),
-      'unit': unit.text.trim().isEmpty ? null : unit.text.trim(),
-      'quantity': int.tryParse(quantity.text.trim()),
-      'hourly_quota': int.tryParse(quota.text.trim()),
-      'min_stock': int.tryParse(minStock.text.trim()),
-      if (item != null) 'is_archived': archived,
-      if (item != null && comment.text.trim().isNotEmpty) 'comment': comment.text.trim(),
-    };
-    await ctx.act(context, () => item == null ? ctx.api.post(ctx.path('warehouse/items'), payload) : ctx.api.patch(ctx.path('warehouse/items/${item['id']}'), payload));
   }
 
   @override
@@ -1011,7 +1014,18 @@ class _MembersTabState extends State<MembersTab> {
     final matrix = {for (final e in mapOf(ctx.data['matrix']).entries) e.key: {for (final r in (e.value as List? ?? const [])) intOf(r)}};
     final controllers = {for (var r = 1; r <= 10; r++) r: TextEditingController(text: '${titles['$r'] ?? ''}')};
     final editable = ctx.allowed('ranks.manage');
-    final saved = await showGcSheet<bool>(
+    Future<bool> send() async {
+      return ctx.act(
+        context,
+        () => ctx.api.put(ctx.path('ranks'), {
+          'titles': [for (var r = 1; r <= 10; r++) controllers[r]!.text.trim()],
+          'matrix': {for (final e in matrix.entries) e.key: (e.value.toList()..sort())},
+        }),
+        keep: const {'tab': 'members'},
+      );
+    }
+
+    await showGcSheet<bool>(
       context,
       title: tr('Ранги й права'),
       subtitle: tr('Ранг 10 і власник можуть усе. Позначте, які ранги мають кожне право.'),
@@ -1044,18 +1058,9 @@ class _MembersTabState extends State<MembersTab> {
                 ]),
               ]),
             ),
-          if (editable) PrimaryButton(label: tr('Зберегти'), onPressed: () => Navigator.pop(sheet, true)),
+          if (editable) SendButton(label: tr('Зберегти'), send: send),
         ]),
       ),
-    );
-    if (saved != true || !mounted) return;
-    await ctx.act(
-      context,
-      () => ctx.api.put(ctx.path('ranks'), {
-        'titles': [for (var r = 1; r <= 10; r++) controllers[r]!.text.trim()],
-        'matrix': {for (final e in matrix.entries) e.key: (e.value.toList()..sort())},
-      }),
-      keep: const {'tab': 'members'},
     );
   }
 
@@ -1307,7 +1312,19 @@ class EventsTab extends StatelessWidget {
     final reward = TextEditingController();
     var type = types.keys.isEmpty ? 'meeting' : types.keys.first;
     var when = DateTime.now().add(const Duration(hours: 2));
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Назва'): title})) return false;
+      return ctx.act(context, () => ctx.api.post(ctx.path('events'), {
+        'title': title.text.trim(),
+        'type': type,
+        'description': description.text.trim(),
+        'starts_at': when.toUtc().toIso8601String(),
+        'points': int.tryParse(points.text.trim()),
+        if (reward.text.trim().isNotEmpty) 'reward': reward.text.trim(),
+      }));
+    }
+
+    await showGcSheet<bool>(
       context,
       title: tr('Нова подія'),
       subtitle: tr('Подію буде анонсовано в чаті сім’ї.'),
@@ -1339,20 +1356,11 @@ class EventsTab extends StatelessWidget {
               Expanded(child: GcField(controller: reward, label: tr('Нагорода, ₴'), keyboard: TextInputType.number, dense: true)),
             ]),
             const SizedBox(height: 14),
-            PrimaryButton(label: tr('Створити'), onPressed: () => Navigator.pop(sheet, true)),
+            SendButton(label: tr('Створити'), send: send),
           ]),
         ),
       ),
     );
-    if (ok != true || !context.mounted) return;
-    await ctx.act(context, () => ctx.api.post(ctx.path('events'), {
-          'title': title.text.trim(),
-          'type': type,
-          'description': description.text.trim(),
-          'starts_at': when.toUtc().toIso8601String(),
-          'points': int.tryParse(points.text.trim()),
-          if (reward.text.trim().isNotEmpty) 'reward': reward.text.trim(),
-        }));
   }
 
   Future<void> _close(BuildContext context, Map<String, dynamic> event) async {
@@ -1934,8 +1942,22 @@ class ShiftsTab extends StatelessWidget {
     String? goalType;
     String? goalTier;
     final goalCount = TextEditingController(text: '1');
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (title.text.trim().length < 2) {
+        toast(context, tr('Напишіть назву'), kind: ToastKind.error);
+        return false;
+      }
+      return ctx.act(context, () => ctx.api.post(ctx.path('shifts'), {
+        'title': title.text.trim(),
+        'starts_at': start.toUtc().toIso8601String(),
+        'hours': hours,
+        if (goalType != null) ...{'goal_type': goalType, 'goal_tier': goalTier, 'goal_count': int.tryParse(goalCount.text) ?? 1},
+      }));
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Нова зміна'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -1983,17 +2005,10 @@ class ShiftsTab extends StatelessWidget {
             GcField(controller: goalCount, label: tr('Скільки разів (кожному)'), keyboard: TextInputType.number),
           ],
           const SizedBox(height: 12),
-          PrimaryButton(label: tr('Створити'), onPressed: () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Створити'), send: send),
         ]),
       ),
     );
-    if (ok != true || !context.mounted || title.text.trim().length < 2) return;
-    await ctx.act(context, () => ctx.api.post(ctx.path('shifts'), {
-          'title': title.text.trim(),
-          'starts_at': start.toUtc().toIso8601String(),
-          'hours': hours,
-          if (goalType != null) ...{'goal_type': goalType, 'goal_tier': goalTier, 'goal_count': int.tryParse(goalCount.text) ?? 1},
-        }));
   }
 
   @override

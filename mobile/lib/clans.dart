@@ -478,8 +478,10 @@ class _ClanScreenState extends State<ClanScreen> {
     }
   }
 
-  Future<void> _act(String path, [Map<String, dynamic>? body]) async {
-    if (await attempt(context, () => api.post(Api.site('$base$path'), body))) await _load();
+  Future<bool> _act(String path, [Map<String, dynamic>? body]) async {
+    final ok = await attempt(context, () => api.post(Api.site('$base$path'), body));
+    if (ok) await _load();
+    return ok;
   }
 
   /// «Стежити»: кнопка й лічильник змінюються одразу, сервер підтверджує, помилка — відкат.
@@ -836,8 +838,14 @@ class _ClanScreenState extends State<ClanScreen> {
     final title = TextEditingController();
     final text_ = TextEditingController();
     var pinned = false;
-    final sent = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Заголовок'): title, tr('Текст новини'): text_})) return false;
+      return _act('/news', {'title': title.text.trim(), 'body': text_.text.trim(), 'is_pinned': pinned});
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Нова новина'),
       builder: (sheet) => StatefulBuilder(
         builder: (context, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -845,13 +853,10 @@ class _ClanScreenState extends State<ClanScreen> {
           const SizedBox(height: 8),
           GcField(controller: text_, label: tr('Текст новини'), maxLines: 8, minLines: 4),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: pinned, activeThumbColor: primary, title: Text(tr('Закріпити'), style: body(14)), onChanged: (v) => setSheet(() => pinned = v)),
-          PrimaryButton(label: tr('Опублікувати'), onPressed: () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Опублікувати'), send: send),
         ]),
       ),
     );
-    if (sent == true) await _act('/news', {'title': title.text.trim(), 'body': text_.text.trim(), 'is_pinned': pinned});
-    title.dispose();
-    text_.dispose();
   }
 
   List<Widget> _events(Map<String, dynamic> d, Map<String, dynamic> can) {
@@ -899,8 +904,14 @@ class _ClanScreenState extends State<ClanScreen> {
     final time = await pickGlassTime(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))));
     if (time == null || !mounted) return;
     final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    final sent = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Назва'): title})) return false;
+      return _act('/events', {'title': title.text.trim(), 'description': details.text.trim(), 'starts_at': at.toUtc().toIso8601String()});
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Новий захід'),
       subtitle: tr('{v}.{v2} о {v3}', {'v': at.day.toString().padLeft(2, '0'), 'v2': at.month.toString().padLeft(2, '0'), 'v3': time.format(context)}),
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -908,12 +919,9 @@ class _ClanScreenState extends State<ClanScreen> {
         const SizedBox(height: 8),
         GcField(controller: details, label: tr('Деталі (необов’язково)'), maxLines: 4, minLines: 2),
         const SizedBox(height: 12),
-        PrimaryButton(label: tr('Створити захід'), onPressed: () => Navigator.pop(sheet, true)),
+        SendButton(label: tr('Створити захід'), send: send),
       ]),
     );
-    if (sent == true) await _act('/events', {'title': title.text.trim(), 'description': details.text.trim(), 'starts_at': at.toUtc().toIso8601String()});
-    title.dispose();
-    details.dispose();
   }
 
   List<Widget> _treasury(Map<String, dynamic> d, Map<String, dynamic> clan, Map<String, dynamic> can) {
@@ -923,8 +931,14 @@ class _ClanScreenState extends State<ClanScreen> {
     Future<void> money(String path, String title, String hint) async {
       final amount = TextEditingController();
       final comment = TextEditingController();
-      final ok = await showGcSheet<bool>(
+      Future<bool> send() async {
+        if (!filled(context, {tr('Сума'): amount})) return false;
+        return _act(path, {'amount': int.tryParse(amount.text.trim()) ?? 0, 'comment': comment.text.trim()});
+      }
+
+      await showGcSheet<bool>(
         context,
+        form: true,
         title: title,
         subtitle: path == '/contributions' ? tr('Внесок зараховується після підтвердження скарбником.') : null,
         builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -932,12 +946,9 @@ class _ClanScreenState extends State<ClanScreen> {
           const SizedBox(height: 8),
           GcField(controller: comment, label: hint),
           const SizedBox(height: 12),
-          PrimaryButton(label: tr('Готово'), onPressed: () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Готово'), send: send),
         ]),
       );
-      if (ok == true) await _act(path, {'amount': int.tryParse(amount.text.trim()) ?? 0, 'comment': comment.text.trim()});
-      amount.dispose();
-      comment.dispose();
     }
 
     return [

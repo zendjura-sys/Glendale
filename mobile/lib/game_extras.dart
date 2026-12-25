@@ -329,10 +329,9 @@ class _PcCheck extends StatelessWidget {
     final ram = TextEditingController(text: pc['ram'] == null ? '' : '${pc['ram']}');
     final saved = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Мій ПК'),
-      builder: (sheet) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           GcField(controller: cpu, label: tr('Процесор: напр. Ryzen 5 5600')),
           const SizedBox(height: 10),
           GcField(controller: gpu, label: tr('Відеокарта: напр. RTX 3060')),
@@ -348,7 +347,6 @@ class _PcCheck extends StatelessWidget {
             },
           ),
         ]),
-      ),
     );
     cpu.dispose();
     gpu.dispose();

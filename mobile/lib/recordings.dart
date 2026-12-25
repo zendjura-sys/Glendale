@@ -231,6 +231,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
     final start = (_now - 15).clamp(0, 1 << 31);
     await showGcSheet<void>(
       context,
+      form: true,
       title: tr('Вирізати момент'),
       subtitle: video
           ? tr('Кліп до {n} секунд з’явиться в Моментах після обробки.', {'n': '$maxClip'})

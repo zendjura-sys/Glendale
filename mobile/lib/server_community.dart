@@ -47,33 +47,44 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
     return ok;
   }
 
-  Future<Map<String, String>?> _form(String title, List<(String, String, int)> fields, {String action = 'Надіслати'}) async {
+  Future<void> _form(String title, List<(String, String, int)> fields, Future<bool> Function(Map<String, String> v) onSend, {String action = 'Надіслати', String required = 'title'}) async {
     final controllers = {for (final f in fields) f.$1: TextEditingController()};
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      final needed = fields.firstWhere((f) => f.$1 == required);
+      if (!filled(context, {needed.$2: controllers[required]!})) return false;
+      return onSend({for (final e in controllers.entries) e.key: e.value.text.trim()});
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: title,
       builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final f in fields) ...[
           GcField(controller: controllers[f.$1]!, label: f.$2, maxLines: f.$3, minLines: f.$3 > 1 ? 2 : null),
           const SizedBox(height: 8),
         ],
-        PrimaryButton(label: tr(action), onPressed: () => Navigator.pop(sheet, true)),
+        SendButton(label: tr(action), send: send),
       ]),
     );
-    if (ok != true) return null;
-    return {for (final e in controllers.entries) e.key: e.value.text.trim()};
   }
 
   Future<void> _newPetition() async {
-    final v = await _form(tr('Петиція власнику'), [('title', tr('Що пропонуєте змінити'), 1), ('body', tr('Чому це важливо для гравців'), 4)], action: 'Подати петицію');
-    if (v != null && v['title']!.isNotEmpty) await _post('/petitions', v, success: tr('Петицію створено.'));
+    await _form(tr('Петиція власнику'), [('title', tr('Що пропонуєте змінити'), 1), ('body', tr('Чому це важливо для гравців'), 4)],
+        (v) => _post('/petitions', v, success: tr('Петицію створено.')), action: 'Подати петицію');
   }
 
   Future<void> _answer(Map<String, dynamic> p) async {
     String status = 'accepted';
     final answer = TextEditingController();
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Відповідь'): answer})) return false;
+      return _post('/petitions/${p['id']}/answer', {'status': status, 'answer': answer.text.trim()}, success: tr('Відповідь опубліковано.'));
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Офіційна відповідь'),
       builder: (sheet) => StatefulBuilder(
         builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -85,11 +96,10 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
           const SizedBox(height: 8),
           GcField(controller: answer, label: tr('Офіційна відповідь'), maxLines: 4, minLines: 2),
           const SizedBox(height: 10),
-          PrimaryButton(label: tr('Опублікувати відповідь'), onPressed: () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Опублікувати відповідь'), send: send),
         ]),
       ),
     );
-    if (ok == true && answer.text.trim().isNotEmpty) await _post('/petitions/${p['id']}/answer', {'status': status, 'answer': answer.text.trim()}, success: tr('Відповідь опубліковано.'));
   }
 
   Future<void> _newBug() async {
@@ -97,8 +107,23 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
     final bodyCtrl = TextEditingController();
     final coords = TextEditingController();
     XFile? shot;
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Що зламалось'): title})) return false;
+      final api = AppScope.read(context).session.api;
+      final files = shot == null ? <http.MultipartFile>[] : [await http.MultipartFile.fromPath('image', shot!.path)];
+      if (!mounted) return false;
+      final sent = await attempt(
+        context,
+        () => api.upload(Api.site('$_base/bugs'), {'title': title.text.trim(), 'body': bodyCtrl.text.trim(), 'coords': coords.text.trim()}, files),
+        success: tr('Дякуємо! Власник побачить звіт.'),
+      );
+      if (sent) await _load();
+      return sent;
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Повідомити про баг'),
       builder: (sheet) => StatefulBuilder(
         builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -117,26 +142,17 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
             },
           ),
           const SizedBox(height: 10),
-          PrimaryButton(label: tr('Надіслати'), onPressed: () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Надіслати'), send: send),
         ]),
       ),
     );
-    if (ok != true || title.text.trim().isEmpty || !mounted) return;
-    final api = AppScope.read(context).session.api;
-    final files = shot == null ? <http.MultipartFile>[] : [await http.MultipartFile.fromPath('image', shot!.path)];
-    if (!mounted) return;
-    final sent = await attempt(
-      context,
-      () => api.upload(Api.site('$_base/bugs'), {'title': title.text.trim(), 'body': bodyCtrl.text.trim(), 'coords': coords.text.trim()}, files),
-      success: tr('Дякуємо! Власник побачить звіт.'),
-    );
-    if (sent) await _load();
   }
 
   Future<void> _bugStatus(Map<String, dynamic> b, Map<String, dynamic> statuses) async {
     final note = TextEditingController();
     final picked = await showGcSheet<String>(
       context,
+      form: true,
       title: tr('Статус звіту'),
       builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         GcField(controller: note, label: tr('Коментар гравцю (необов’язково)')),
@@ -153,8 +169,19 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
     DateTime date = DateTime.now();
     final title = TextEditingController();
     final bodyCtrl = TextEditingController();
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Що сталося'): title})) return false;
+      return _post('/chronicle', {
+        'kind': kind,
+        'title': title.text.trim(),
+        'body': bodyCtrl.text.trim(),
+        'happened_on': '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+      }, success: manage ? tr('Додано в історію.') : tr('Надіслано на перевірку.'));
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: manage ? tr('Додати подію') : tr('Запропонувати подію'),
       builder: (sheet) => StatefulBuilder(
         builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -175,18 +202,10 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
           const SizedBox(height: 8),
           GcField(controller: bodyCtrl, label: tr('Подробиці'), maxLines: 3, minLines: 2),
           const SizedBox(height: 10),
-          PrimaryButton(label: tr('Зберегти'), onPressed: () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Зберегти'), send: send),
         ]),
       ),
     );
-    if (ok == true && title.text.trim().isNotEmpty) {
-      await _post('/chronicle', {
-        'kind': kind,
-        'title': title.text.trim(),
-        'body': bodyCtrl.text.trim(),
-        'happened_on': '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
-      }, success: manage ? tr('Додано в історію.') : tr('Надіслано на перевірку.'));
-    }
   }
 
   @override
@@ -392,9 +411,13 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
             icon: LucideIcons.clipboardCheck,
             compact: true,
             onPressed: () async {
-              final v = await _form(tr('Заявка у вайтлист'), [('character_name', tr('Ім’я персонажа'), 1), for (var i = 0; i < questions.length; i++) ('q$i', questions[i], 3)], action: 'Подати заявку');
-              if (v == null) return;
-              await _post('/whitelist', {'character_name': v['character_name'], 'answers': [for (var i = 0; i < questions.length; i++) v['q$i'] ?? '']}, success: tr('Заявку надіслано.'));
+              await _form(
+                tr('Заявка у вайтлист'),
+                [('character_name', tr('Ім’я персонажа'), 1), for (var i = 0; i < questions.length; i++) ('q$i', questions[i], 3)],
+                (v) => _post('/whitelist', {'character_name': v['character_name'], 'answers': [for (var i = 0; i < questions.length; i++) v['q$i'] ?? '']}, success: tr('Заявку надіслано.')),
+                action: 'Подати заявку',
+                required: 'character_name',
+              );
             },
           ),
         ),
@@ -430,17 +453,15 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
                     icon: const Icon(LucideIcons.keyRound, size: 16),
                     label: Text(tr('Ввести код')),
                     onPressed: () async {
-                      final v = await _form(tr('Код з гри'), [('code', tr('Код з гри'), 1)], action: 'Перевірити');
-                      if (v == null || v['code']!.isEmpty || !mounted) return;
                       final api = AppScope.read(context).session.api;
-                      try {
+                      await _form(tr('Код з гри'), [('code', tr('Код з гри'), 1)], (v) async {
                         final r = mapOf(await api.post(Api.site('$_base/quests/${q['id']}/code'), {'code': v['code']}));
-                        if (!mounted) return;
-                        toast(context, r['ok'] == true ? tr('Квест виконано: +{xp} XP', {'xp': '${q['xp']}'}) : tr('Код не підходить.'));
-                        await _load();
-                      } catch (e) {
-                        if (mounted) toast(context, e);
-                      }
+                        if (!mounted) return true;
+                        final ok = r['ok'] == true;
+                        toast(context, ok ? tr('Квест виконано: +{xp} XP', {'xp': '${q['xp']}'}) : tr('Код не підходить.'), kind: ok ? ToastKind.success : ToastKind.error);
+                        if (ok) await _load();
+                        return ok;
+                      }, action: 'Перевірити', required: 'code');
                     },
                   ),
                 ),
@@ -529,17 +550,15 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
         icon: LucideIcons.sparkles,
         compact: true,
         onPressed: () async {
-          final v = await _form(tr('Квента персонажа'), [
+          final api = AppScope.read(context).session.api;
+          Map<String, dynamic>? draft;
+          await _form(tr('Квента персонажа'), [
             ('name', tr('Ім’я персонажа'), 1),
             ('age', tr('Вік'), 1),
             ('occupation', tr('Заняття'), 1),
             ('traits', tr('Характер, минуле, мета — кілька слів'), 3),
             for (var i = 0; i < questions.length; i++) ('q$i', questions[i], 2),
-          ], action: 'Написати квенту');
-          if (v == null || v['name']!.isEmpty || !mounted) return;
-          final api = AppScope.read(context).session.api;
-          Map<String, dynamic> draft;
-          try {
+          ], (v) async {
             draft = mapOf(await api.post(Api.site('$_base/backstory'), {
               'name': v['name'],
               'age': int.tryParse(v['age'] ?? ''),
@@ -547,16 +566,18 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
               'traits': v['traits'],
               'answers': [for (var i = 0; i < questions.length; i++) v['q$i'] ?? ''],
             }));
-          } catch (e) {
-            if (mounted) toast(context, e);
-            return;
-          }
-          if (!mounted) return;
-          final bio = TextEditingController(text: text(draft['bio']) ?? '');
-          final story = TextEditingController(text: text(draft['story']) ?? '');
+            return true;
+          }, action: 'Написати квенту', required: 'name');
+          if (draft == null || !mounted) return;
+          final bio = TextEditingController(text: text(draft!['bio']) ?? '');
+          final story = TextEditingController(text: text(draft!['story']) ?? '');
           var character = characters.isEmpty ? 0 : (characters.first['id'] as num).toInt();
-          final save = await showGcSheet<bool>(
+          Future<bool> send() =>
+              attempt(context, () => api.post(Api.site('$_base/backstory/save'), {'character_id': character, 'bio': bio.text.trim(), 'story': story.text.trim()}), success: tr('Квенту збережено в персонажа.'));
+
+          await showGcSheet<bool>(
             context,
+            form: true,
             title: tr('Чернетка квенти'),
             builder: (sheet) => StatefulBuilder(
               builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -570,14 +591,11 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
                   if (characters.length > 1)
                     Segmented(options: [for (final c in characters) SegmentOption('${c['id']}', text(c['name']) ?? '')], selected: '$character', onSelect: (id) => set(() => character = int.parse(id))),
                   const SizedBox(height: 8),
-                  PrimaryButton(label: tr('Зберегти в персонажа'), onPressed: () => Navigator.pop(sheet, true)),
+                  SendButton(label: tr('Зберегти в персонажа'), send: send),
                 ],
               ]),
             ),
           );
-          if (save == true && mounted) {
-            await attempt(context, () => api.post(Api.site('$_base/backstory/save'), {'character_id': character, 'bio': bio.text.trim(), 'story': story.text.trim()}), success: tr('Квенту збережено в персонажа.'));
-          }
         },
       ),
     ];
@@ -604,8 +622,16 @@ class ServerSeekScreen extends StatelessWidget {
           var kind = 'server';
           final title = TextEditingController();
           final bodyCtrl = TextEditingController();
-          final ok = await showGcSheet<bool>(
+          Future<bool> send() async {
+            if (!filled(context, {tr('Заголовок'): title})) return false;
+            final ok = await attempt(context, () => api.post(Api.site('/servers/seek'), {'owner_type': author['type'], 'owner_id': author['id'], 'kind': kind, 'title': title.text.trim(), 'body': bodyCtrl.text.trim()}), success: tr('Оголошення опубліковано.'));
+            if (ok) await reload();
+            return ok;
+          }
+
+          await showGcSheet<bool>(
             context,
+            form: true,
             title: tr('Нове оголошення'),
             builder: (sheet) => StatefulBuilder(
               builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -619,29 +645,31 @@ class ServerSeekScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 GcField(controller: bodyCtrl, label: tr('Склад, онлайн, що важливо'), maxLines: 4, minLines: 2),
                 const SizedBox(height: 10),
-                PrimaryButton(label: tr('Опублікувати'), onPressed: () => Navigator.pop(sheet, true)),
+                SendButton(label: tr('Опублікувати'), send: send),
               ]),
             ),
           );
-          if (ok != true || !context.mounted) return;
-          if (await attempt(context, () => api.post(Api.site('/servers/seek'), {'owner_type': author['type'], 'owner_id': author['id'], 'kind': kind, 'title': title.text.trim(), 'body': bodyCtrl.text.trim()}), success: tr('Оголошення опубліковано.'))) {
-            await reload();
-          }
         }
 
         Future<void> reply(Map<String, dynamic> post) async {
           final ctrl = TextEditingController();
-          final ok = await showGcSheet<bool>(
+          Future<bool> send() async {
+            if (!filled(context, {tr('Що пропонує ваш сервер'): ctrl})) return false;
+            final ok = await attempt(context, () => api.post(Api.site('/servers/seek/${post['id']}/reply'), {'server_id': servers.first['id'], 'body': ctrl.text.trim()}), success: tr('Відгук надіслано.'));
+            if (ok) await reload();
+            return ok;
+          }
+
+          await showGcSheet<bool>(
             context,
+            form: true,
             title: tr('Відгукнутися'),
             builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               GcField(controller: ctrl, label: tr('Що пропонує ваш сервер'), maxLines: 3, minLines: 2),
               const SizedBox(height: 10),
-              PrimaryButton(label: tr('Відгукнутися'), onPressed: () => Navigator.pop(sheet, true)),
+              SendButton(label: tr('Відгукнутися'), send: send),
             ]),
           );
-          if (ok != true || !context.mounted) return;
-          if (await attempt(context, () => api.post(Api.site('/servers/seek/${post['id']}/reply'), {'server_id': servers.first['id'], 'body': ctrl.text.trim()}), success: tr('Відгук надіслано.'))) await reload();
         }
 
         return ScreenScroll(onRefresh: reload, children: [

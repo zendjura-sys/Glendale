@@ -60,7 +60,6 @@ class _AwardsBodyState extends State<_AwardsBody> {
       context,
       title: text(category['label']),
       subtitle: text(category['hint']),
-      scroll: false,
       height: MediaQuery.sizeOf(context).height * 0.8,
       builder: (sheet) => _Picker(category: category),
     );
@@ -290,11 +289,10 @@ class GamerIdsPanel extends StatelessWidget {
     if (!context.mounted) return;
     final saved = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Ігрові ID'),
       subtitle: tr('Видно всім, хто бачить ваш профіль. Порожнє поле — не показувати.'),
-      builder: (sheet) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final f in fields)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -313,7 +311,6 @@ class GamerIdsPanel extends StatelessWidget {
             },
           ),
         ]),
-      ),
     );
     if (saved == true) onSaved();
   }

@@ -53,6 +53,7 @@ class _GameCastScreenState extends State<GameCastScreen> {
     final canRecord = recordingsOn(context);
     final id = await showGcSheet<int>(
       context,
+      form: true,
       title: tr('Створити кімнату'),
       subtitle: tr('Ведучі на сцені, слухачі піднімають руку за хвилину на питання.'),
       builder: (sheet) => Column(

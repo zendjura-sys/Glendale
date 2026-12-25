@@ -282,12 +282,11 @@ class _CommunityVerificationCardState extends State<CommunityVerificationCard> {
     final note = TextEditingController();
     await showGcSheet<void>(
       context,
+      form: true,
       title: tr('Значок верифікації'),
       subtitle: tr('Спільнота вже працює повністю — значок лише показує, що її підтверджено.'),
       builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        builder: (sheet, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final entry in kinds.entries)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -338,7 +337,6 @@ class _CommunityVerificationCardState extends State<CommunityVerificationCard> {
               },
             ),
           ]),
-        ),
       ),
     );
   }

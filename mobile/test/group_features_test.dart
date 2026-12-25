@@ -51,13 +51,16 @@ void main() {
 
   testWidgets('картка скріму показує лише доречні дії', (tester) async {
     final sent = <String>[];
-    await tester.pumpWidget(_app(ScrimCard(scrim: _scrim('pending', turn: true), act: (path, [_]) async => sent.add(path))));
+    await tester.pumpWidget(_app(ScrimCard(scrim: _scrim('pending', turn: true), act: (path, [_]) async {
+        sent.add(path);
+        return true;
+      })));
     expect(find.text('Погодитись'), findsOneWidget);
     expect(find.text('Скасувати'), findsNothing);
     await tester.tap(find.text('Погодитись'));
     expect(sent, ['/7/accept']);
 
-    await tester.pumpWidget(_app(ScrimCard(scrim: _scrim('finished', score: [13, 7]), act: (path, [_]) async {})));
+    await tester.pumpWidget(_app(ScrimCard(scrim: _scrim('finished', score: [13, 7]), act: (path, [_]) async => true)));
     expect(find.text('Інший час'), findsNothing);
     expect(find.text('13:7'), findsOneWidget);
   });
@@ -73,7 +76,7 @@ void main() {
           child: Column(children: [
             DailyTasksCard(_daily),
             const ProbationCard({'until': '2026-12-30T10:00:00Z', 'days_left': 4, 'due': false, 'mentor': 'Peter_Clemenza'}),
-            ScrimCard(scrim: _scrim('reported', turn: true, score: [13, 10]), act: (path, [_]) async {}),
+            ScrimCard(scrim: _scrim('reported', turn: true, score: [13, 10]), act: (path, [_]) async => true),
           ]),
         ),
       ),

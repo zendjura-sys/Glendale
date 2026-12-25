@@ -351,7 +351,7 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
         if (manage) ...[
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: GcField(controller: partner, label: tr('Посилання чи адреса спільноти'), dense: true)),
+            Expanded(child: GcField(controller: partner, label: tr('Посилання чи адреса спільноти'), keyboard: TextInputType.url, dense: true)),
             const SizedBox(width: 8),
             PrimaryButton(
               label: tr('Запросити'),

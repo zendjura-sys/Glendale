@@ -176,6 +176,7 @@ class _StudioRemoteScreenState extends State<StudioRemoteScreen> {
     final field = TextEditingController();
     final raw = await showGcSheet<String>(
       context,
+      form: true,
       title: tr('Посилання пульта стріму'),
       subtitle: tr('Скопіюйте його в студії ПК під QR-кодом.'),
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

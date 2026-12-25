@@ -1004,9 +1004,11 @@ class _GuildRaidsPanelState extends State<GuildRaidsPanel> {
     }
   }
 
-  Future<void> _post(String path, Map<String, dynamic> body) async {
+  Future<bool> _post(String path, Map<String, dynamic> body) async {
     final api = AppScope.read(context).session.api;
-    if (await attempt(context, () => api.post(Api.site('$_base$path'), body))) await _load();
+    final ok = await attempt(context, () => api.post(Api.site('$_base$path'), body));
+    if (ok) await _load();
+    return ok;
   }
 
   static String _when(String? iso) {
@@ -1026,8 +1028,19 @@ class _GuildRaidsPanelState extends State<GuildRaidsPanel> {
     final time = await pickGlassTime(context: context, initialTime: const TimeOfDay(hour: 20, minute: 0));
     if (time == null || !mounted) return;
     final starts = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Назва'): title})) return false;
+      return _post('', {
+        'title': title.text.trim(),
+        'note': note.text.trim(),
+        'starts_at': starts.toUtc().toIso8601String(),
+        for (final e in counts.entries) e.key: int.tryParse(e.value.text) ?? 0,
+      });
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Рейд на {when}', {'when': _when(starts.toIso8601String())}),
       builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         GcField(controller: title, label: tr('Назва рейду')),
@@ -1041,16 +1054,9 @@ class _GuildRaidsPanelState extends State<GuildRaidsPanel> {
         const SizedBox(height: 8),
         GcField(controller: note, label: tr('Збір, вимоги, тактика'), maxLines: 3, minLines: 2),
         const SizedBox(height: 12),
-        PrimaryButton(label: tr('Призначити'), icon: LucideIcons.calendarPlus, onPressed: () => Navigator.pop(sheet, true)),
+        SendButton(label: tr('Призначити'), icon: LucideIcons.calendarPlus, send: send),
       ]),
     );
-    if (ok != true || !mounted) return;
-    await _post('', {
-      'title': title.text.trim(),
-      'note': note.text.trim(),
-      'starts_at': starts.toUtc().toIso8601String(),
-      for (final e in counts.entries) e.key: int.tryParse(e.value.text) ?? 0,
-    });
   }
 
   Future<void> _complete(Map<String, dynamic> raid) async {
@@ -1081,8 +1087,18 @@ class _GuildRaidsPanelState extends State<GuildRaidsPanel> {
     final item = TextEditingController();
     final cost = TextEditingController(text: '0');
     int? who;
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (who == null) {
+        toast(context, tr('Оберіть, кому видати'), kind: ToastKind.error);
+        return false;
+      }
+      if (!filled(context, {tr('Здобич'): item})) return false;
+      return _post('/${raid['id']}/loot', {'user_id': who, 'item': item.text.trim(), 'cost': int.tryParse(cost.text) ?? 0});
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Видати здобич'),
       builder: (sheet) => StatefulBuilder(
         builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1099,11 +1115,10 @@ class _GuildRaidsPanelState extends State<GuildRaidsPanel> {
           const SizedBox(height: 8),
           GcField(controller: cost, label: tr('Ціна в DKP'), keyboard: TextInputType.number),
           const SizedBox(height: 12),
-          PrimaryButton(label: tr('Видати'), icon: LucideIcons.gem, onPressed: () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Видати'), icon: LucideIcons.gem, send: send),
         ]),
       ),
     );
-    if (ok == true && who != null && mounted) await _post('/${raid['id']}/loot', {'user_id': who, 'item': item.text.trim(), 'cost': int.tryParse(cost.text) ?? 0});
   }
 
   @override

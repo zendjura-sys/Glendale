@@ -51,11 +51,10 @@ class _IdeasScreenState extends State<IdeasScreen> {
     final api = AppScope.read(context).session.api;
     final sent = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Запропонувати ідею'),
       subtitle: tr('Коротко: що додати чи змінити й навіщо. Інші проголосують.'),
-      builder: (sheet) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           GcField(controller: title, label: tr('Назва ідеї')),
           const SizedBox(height: 10),
           GcField(controller: details, label: tr('Подробиці (необов’язково)'), maxLines: 4),
@@ -69,7 +68,6 @@ class _IdeasScreenState extends State<IdeasScreen> {
             },
           ),
         ]),
-      ),
     );
     title.dispose();
     details.dispose();
@@ -198,12 +196,11 @@ class _DuelsScreenState extends State<DuelsScreen> {
     String? game;
     final sent = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Викликати на дуель'),
       subtitle: tr('Домовтеся про умови; після гри обидва вкажуть переможця.'),
       builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        builder: (sheet, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             GcField(controller: user, label: tr('Нік суперника'), icon: LucideIcons.atSign),
             const SizedBox(height: 10),
             GcSelect<String?>(
@@ -223,7 +220,6 @@ class _DuelsScreenState extends State<DuelsScreen> {
               },
             ),
           ]),
-        ),
       ),
     );
     user.dispose();

@@ -678,6 +678,7 @@ class _BotInstallScreenState extends State<BotInstallScreen> {
     String? reason;
     final sent = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Що не так з ботом?'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

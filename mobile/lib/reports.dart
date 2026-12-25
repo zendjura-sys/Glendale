@@ -40,14 +40,21 @@ Future<void> _report(BuildContext context, String title, String path, Map<String
   final api = AppScope.read(context).session.api;
   final comment = TextEditingController();
   var reason = '';
-  final send = await showGcSheet<bool>(
+  Future<bool> send() async {
+    return attempt(
+      context,
+      () => api.post(path, {...target, 'reason': reason, 'comment': comment.text.trim()}),
+      success: tr('Дякуємо! Рішення з’явиться в «Моїх скаргах».'),
+    );
+  }
+
+  await showGcSheet<bool>(
     context,
+    form: true,
     title: title,
     subtitle: tr('Людина не дізнається, хто поскаржився. Рішення буде в «Моїх скаргах».'),
     builder: (sheet) => StatefulBuilder(
-      builder: (sheet, setSheet) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      builder: (sheet, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final (id, label) in _reasons)
             Semantics(
               inMutuallyExclusiveGroup: true,
@@ -62,18 +69,9 @@ Future<void> _report(BuildContext context, String title, String path, Map<String
           const SizedBox(height: 8),
           GcField(controller: comment, label: tr('Що сталося (необов’язково)'), maxLines: 4, minLines: 2),
           const SizedBox(height: 12),
-          PrimaryButton(label: tr('Надіслати скаргу'), onPressed: reason.isEmpty ? null : () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Надіслати скаргу'), send: reason.isEmpty ? null : send),
         ]),
-      ),
     ),
-  );
-  final note = comment.text.trim();
-  WidgetsBinding.instance.addPostFrameCallback((_) => comment.dispose());
-  if (send != true || !context.mounted) return;
-  await attempt(
-    context,
-    () => api.post(path, {...target, 'reason': reason, 'comment': note}),
-    success: tr('Дякуємо! Рішення з’явиться в «Моїх скаргах».'),
   );
 }
 

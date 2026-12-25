@@ -58,6 +58,7 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
     final canRecord = recordingsOn(context);
     final id = await showGcSheet<int>(
       context,
+      form: true,
       title: 'LiveCast',
       subtitle: tr('Стрім камерою або екраном. Донати — Donatik і Donatello.'),
       builder: (sheet) => Column(

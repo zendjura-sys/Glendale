@@ -486,6 +486,7 @@ class JournalScreen extends StatelessWidget {
     Map<String, dynamic>? game;
     await showGcSheet<void>(
       context,
+      form: true,
       title: tr('Новий запис'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

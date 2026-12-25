@@ -44,12 +44,11 @@ class _PartnerCardState extends State<PartnerCard> {
     final note = TextEditingController();
     await showGcSheet<void>(
       context,
+      form: true,
       title: tr('Партнерська програма'),
       subtitle: tr('Програма відкриває свої платні функції безкоштовно. Кожну заявку розглядає адміністрація.'),
       builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        builder: (sheet, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final p in programs)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -96,7 +95,6 @@ class _PartnerCardState extends State<PartnerCard> {
               },
             ),
           ]),
-        ),
       ),
     );
   }

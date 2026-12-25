@@ -1702,6 +1702,7 @@ class ProfileTrackPanel extends StatelessWidget {
 
     final saved = await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Пісня профілю'),
       subtitle: tr('Зі своїх треків і медіатеки. Сама не вмикається — лише після натискання.'),
       builder: (sheet) => StatefulBuilder(builder: (sheet, setSheet) {
@@ -1716,7 +1717,7 @@ class ProfileTrackPanel extends StatelessWidget {
         }
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: EdgeInsets.zero,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             GcField(
               controller: search,

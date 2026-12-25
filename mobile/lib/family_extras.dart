@@ -77,19 +77,23 @@ class WikiTab extends StatelessWidget {
   Future<void> _edit(BuildContext context, Map<String, dynamic>? page) async {
     final title = TextEditingController(text: text(page?['title']) ?? '');
     final bodyText = TextEditingController(text: text(page?['body']) ?? '');
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Назва'): title})) return false;
+      return ctx.act(context, () => ctx.api.post(ctx.path('wiki'), {'slug': text(page?['slug']) ?? '', 'title': title.text.trim(), 'body': bodyText.text}));
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: page == null ? tr('Нова сторінка') : tr('Редагувати'),
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         GcField(controller: title, label: tr('Назва сторінки')),
         const SizedBox(height: 10),
         GcField(controller: bodyText, label: tr('Текст сторінки'), maxLines: 10, minLines: 5),
         const SizedBox(height: 12),
-        PrimaryButton(label: tr('Зберегти'), onPressed: () => Navigator.pop(sheet, true)),
+        SendButton(label: tr('Зберегти'), send: send),
       ]),
     );
-    if (ok != true || !context.mounted || title.text.trim().isEmpty) return;
-    await ctx.act(context, () => ctx.api.post(ctx.path('wiki'), {'slug': text(page?['slug']) ?? '', 'title': title.text.trim(), 'body': bodyText.text}));
   }
 
   @override
@@ -150,8 +154,13 @@ class RelationsTab extends StatelessWidget {
     var type = 'alliance';
     int? other;
     final note = TextEditingController();
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      return ctx.act(context, () => ctx.api.post(ctx.path('relations'), {'type': type, 'other_family_id': other, 'note': note.text.trim()}));
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Новий союз чи війна'),
       subtitle: tr('Лише сім’ї вашого сервера. Союз діє, коли друга сім’я прийме пропозицію; війна починається одразу.'),
       builder: (sheet) => StatefulBuilder(
@@ -171,12 +180,10 @@ class RelationsTab extends StatelessWidget {
           const SizedBox(height: 10),
           GcField(controller: note, label: tr('Умови чи причина (необов’язково)')),
           const SizedBox(height: 12),
-          PrimaryButton(label: type == 'war' ? tr('Оголосити війну') : tr('Запропонувати союз'), onPressed: other == null ? null : () => Navigator.pop(sheet, true)),
+          SendButton(label: type == 'war' ? tr('Оголосити війну') : tr('Запропонувати союз'), send: other == null ? null : send),
         ]),
       ),
     );
-    if (ok != true || other == null || !context.mounted) return;
-    await ctx.act(context, () => ctx.api.post(ctx.path('relations'), {'type': type, 'other_family_id': other, 'note': note.text.trim()}));
   }
 
   @override
@@ -302,8 +309,26 @@ class PollsTab extends StatelessWidget {
     var secret = false;
     var quorum = 50;
     var hours = 48;
-    final ok = await showGcSheet<bool>(
+    Future<bool> send() async {
+      if (!filled(context, {tr('Питання'): question})) return false;
+      return ctx.act(
+        context,
+        () => ctx.api.post(ctx.path('polls'), {
+          'kind': election ? 'election' : 'decision',
+          'question': question.text.trim(),
+          'options': [for (final o in options) o.text.trim()],
+          'candidates': picked.toList(),
+          'secret': secret,
+          'quorum': quorum,
+          'min_rank': 1,
+          'hours': hours,
+        }),
+      );
+    }
+
+    await showGcSheet<bool>(
       context,
+      form: true,
       title: tr('Нове голосування'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -360,23 +385,9 @@ class PollsTab extends StatelessWidget {
             ),
           ]),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: secret, onChanged: (v) => set(() => secret = v), title: Text(tr('Таємне голосування'))),
-          PrimaryButton(label: tr('Почати голосування'), onPressed: () => Navigator.pop(sheet, true)),
+          SendButton(label: tr('Почати голосування'), send: send),
         ]),
       ),
-    );
-    if (ok != true || !context.mounted || question.text.trim().isEmpty) return;
-    await ctx.act(
-      context,
-      () => ctx.api.post(ctx.path('polls'), {
-        'kind': election ? 'election' : 'decision',
-        'question': question.text.trim(),
-        'options': [for (final o in options) o.text.trim()],
-        'candidates': picked.toList(),
-        'secret': secret,
-        'quorum': quorum,
-        'min_rank': 1,
-        'hours': hours,
-      }),
     );
   }
 
@@ -476,8 +487,22 @@ class AssetsTab extends StatelessWidget {
     var kind = text(asset?['kind']) ?? 'car';
     var condition = text(asset?['condition']) ?? 'good';
     int? owner = asset?['owner'] == null ? null : intOf(mapOf(asset!['owner'])['id']);
-    final action = await showGcSheet<String>(
+    Future<bool> send() async {
+      if (!synced && !filled(context, {tr('Назва'): name})) return false;
+      final payload = {
+        'kind': kind,
+        'name': name.text.trim(),
+        'details': details.text.trim(),
+        'condition': condition,
+        'note': note.text.trim(),
+        'owner_member_id': owner,
+      };
+      return ctx.act(context, () => asset == null ? ctx.api.post(ctx.path('assets'), payload) : ctx.api.patch(ctx.path('assets/${intOf(asset['id'])}'), payload));
+    }
+
+    final remove = false == await showGcSheet<bool>(
       context,
+      form: true,
       title: asset == null ? tr('Нове майно') : tr('Редагувати майно'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -516,27 +541,14 @@ class AssetsTab extends StatelessWidget {
           const SizedBox(height: 10),
           GcField(controller: note, label: tr('Примітка')),
           const SizedBox(height: 12),
-          PrimaryButton(label: tr('Зберегти'), onPressed: () => Navigator.pop(sheet, 'save')),
+          SendButton(label: tr('Зберегти'), send: send),
           if (asset != null && !synced)
-            TextButton(onPressed: () => Navigator.pop(sheet, 'delete'), child: Text(tr('Списати'), style: body(13, color: danger))),
+            TextButton(onPressed: () => Navigator.pop(sheet, false), child: Text(tr('Списати'), style: body(13, color: danger))),
         ]),
       ),
     );
-    if (action == null || !context.mounted) return;
-    if (action == 'delete') {
-      await ctx.act(context, () => ctx.api.delete(ctx.path('assets/${intOf(asset!['id'])}'), {}));
-      return;
-    }
-    if (!synced && name.text.trim().isEmpty) return;
-    final payload = {
-      'kind': kind,
-      'name': name.text.trim(),
-      'details': details.text.trim(),
-      'condition': condition,
-      'note': note.text.trim(),
-      'owner_member_id': owner,
-    };
-    await ctx.act(context, () => asset == null ? ctx.api.post(ctx.path('assets'), payload) : ctx.api.patch(ctx.path('assets/${intOf(asset['id'])}'), payload));
+    if (!remove || !context.mounted) return;
+    await ctx.act(context, () => ctx.api.delete(ctx.path('assets/${intOf(asset!['id'])}'), {}));
   }
 
   @override
