@@ -672,6 +672,7 @@ Route::prefix('v1')->group(function () {
         // ПК-програма купує пакети карткою через monobank (не застосунок Android — там лише Google Play).
         Route::post('pc/billing/purchase', [BillingController::class, 'purchaseFromPc'])->middleware('throttle:10,1');
         Route::prefix('site')->middleware(BridgeSiteAction::class)->group(function () {
+            require __DIR__.'/admin-app.php';
             // Великі файли частинами (мобільний клієнт і сайт користуються тим самим).
             Route::prefix('uploads')->middleware('throttle:600,1')->group(function () {
                 Route::post('/', [UploadController::class, 'store'])->middleware('throttle:60,1');

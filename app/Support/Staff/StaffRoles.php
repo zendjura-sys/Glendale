@@ -52,6 +52,10 @@ class StaffRoles
     public static function sectionOf(Request $request): ?string
     {
         $segments = $request->segments();
+        // Застосунок ходить через міст: /api/v1/site/admin/… — ті самі розділи.
+        if (array_slice($segments, 0, 3) === ['api', 'v1', 'site']) {
+            $segments = array_slice($segments, 3);
+        }
 
         return ($segments[0] ?? null) === 'admin' ? ($segments[1] ?? null) : null;
     }

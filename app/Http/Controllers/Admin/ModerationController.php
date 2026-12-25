@@ -391,21 +391,24 @@ class ModerationController extends Controller
             Storage::disk('public')->delete($flag->path);
         }
         $flag->update(['status' => $data['action'] === 'remove' ? ImageFlag::REMOVED : ImageFlag::KEPT]);
+        Log::info('admin: image flag resolved', ['flag' => $flag->id, 'action' => $data['action'], 'user' => $flag->user_id, 'by' => $request->user()?->id]);
         Inertia::flash('toast', ['type' => 'success', 'message' => $data['action'] === 'remove' ? 'Фото видалено.' : 'Фото залишено з розмиттям.']);
 
         return back();
     }
 
-    public function readFeedback(Feedback $feedback): RedirectResponse
+    public function readFeedback(Request $request, Feedback $feedback): RedirectResponse
     {
         $feedback->update(['status' => Feedback::READ]);
+        Log::info('admin: feedback read', ['feedback' => $feedback->id, 'by' => $request->user()?->id]);
 
         return back();
     }
 
-    public function unmute(User $user): RedirectResponse
+    public function unmute(Request $request, User $user): RedirectResponse
     {
         $this->reports->unmute($user);
+        Log::info('admin: user unmuted', ['user' => $user->id, 'by' => $request->user()?->id]);
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$user->name} знову може писати."]);
 
         return back();

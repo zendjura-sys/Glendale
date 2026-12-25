@@ -74,7 +74,7 @@ class DashboardController extends Controller
      *
      * @return list<array{key: string, count: int, href: string}>
      */
-    private function waiting(): array
+    public function waiting(): array
     {
         $reports = fn (bool $child): int => MessageReport::query()->where('status', MessageReport::PENDING)->where('reason', $child ? '=' : '!=', 'child_safety')->distinct()->count('message_id')
             + UserReport::query()->where('status', UserReport::PENDING)->where('reason', $child ? '=' : '!=', 'child_safety')->distinct()->count('user_id');

@@ -109,6 +109,7 @@ class UserController extends Controller
         }
 
         $user->save();
+        Log::info('admin: user updated', ['user' => $user->id, 'changes' => array_diff_key($data, ['birthday' => null]), 'by' => $actor->id]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Користувача {$user->name} оновлено."]);
 
@@ -147,6 +148,7 @@ class UserController extends Controller
         abort_if($user->is($request->user()), 422, 'Не можна видалити себе.');
 
         $user->delete();
+        Log::info('admin: user deleted', ['user' => $user->id, 'by' => $request->user()?->id]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Користувача видалено.']);
 

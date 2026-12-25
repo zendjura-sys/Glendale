@@ -50,7 +50,7 @@ export default function AdminSystem({
     backups,
     backup_stale,
     backup_cloud,
-    errors,
+    log: errors,
     queue,
     show,
     stats,
@@ -66,7 +66,7 @@ export default function AdminSystem({
             error: string | null;
         } | null;
     };
-    errors: ErrorRow[];
+    log: ErrorRow[];
     queue: Queue;
     show: 'open' | 'resolved';
     stats: { open: number; today: number };

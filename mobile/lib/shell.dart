@@ -81,6 +81,10 @@ String appPathFor(String? sitePath) {
       return '/$head';
     case 'help':
       return path;
+    case 'admin':
+      // Чого немає в застосунку, те відкриває огляд адмінки.
+      if (rest(1) == 'support' && int.tryParse(rest(2)) != null) return '/admin/support/${rest(2)}';
+      return const ['moderation', 'users', 'verification', 'posts', 'system', 'support'].contains(rest(1)) ? '/admin/${rest(1)}' : '/admin';
     case 'season-events':
       return parts.length > 1 ? '/season-events/${rest(1)}' : '/season-events';
     case 'streams':

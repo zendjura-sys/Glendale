@@ -117,6 +117,9 @@ class Session extends ChangeNotifier {
   int? get myId => me?['id'] is int ? me!['id'] as int : int.tryParse('${me?['id']}');
   bool get isAdmin => me?['role'] == 'admin';
 
+  /// Команда: адміністратор або модератор (його розділи визначає сервер).
+  bool get isStaff => isAdmin || me?['role'] == 'moderator';
+
   String get _navKey => 'nav.tabs.${myId ?? 0}';
 
   /// Розділи нижньої панелі, які обрав цей акаунт.

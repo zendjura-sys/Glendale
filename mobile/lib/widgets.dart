@@ -1817,22 +1817,40 @@ Future<bool> confirm(BuildContext context, String title, {String? text, String a
 }
 
 /// Діалог з одним полем (причина відмови, назва тощо).
-Future<String?> askText(BuildContext context, String title, {String hint = '', String initial = '', String action = 'Зберегти', int maxLines = 1}) async {
-  final controller = TextEditingController(text: initial);
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (dialog) => GlassAlert(
-      title: Text(title),
-      content: GcField(controller: controller, label: hint, maxLines: maxLines, autofocus: true),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(tr('Скасувати'), style: body(14, color: muted))),
-        TextButton(onPressed: () => Navigator.pop(dialog, true), child: Text(tr(action), style: body(14, color: primary, weight: FontWeight.w700))),
-      ],
-    ),
+Future<String?> askText(BuildContext context, String title, {String hint = '', String initial = '', String action = 'Зберегти', int maxLines = 1}) =>
+    showDialog<String>(
+      context: context,
+      builder: (_) => _AskText(title: title, hint: hint, initial: initial, action: action, maxLines: maxLines),
+    );
+
+/// Поле живе разом із вікном: під час закриття (анімація) воно ще малюється.
+class _AskText extends StatefulWidget {
+  const _AskText({required this.title, required this.hint, required this.initial, required this.action, required this.maxLines});
+  final String title, hint, initial, action;
+  final int maxLines;
+
+  @override
+  State<_AskText> createState() => _AskTextState();
+}
+
+class _AskTextState extends State<_AskText> {
+  late final controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassAlert(
+    title: Text(widget.title),
+    content: GcField(controller: controller, label: widget.hint, maxLines: widget.maxLines, autofocus: true),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Скасувати'), style: body(14, color: muted))),
+      TextButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr(widget.action), style: body(14, color: primary, weight: FontWeight.w700))),
+    ],
   );
-  final value = controller.text.trim();
-  controller.dispose();
-  return ok == true ? value : null;
 }
 
 /// Виконує дію з тостом про помилку; повертає true, якщо вдалося.

@@ -36,7 +36,7 @@ class SystemOpsTest extends TestCase
 
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->get('/admin/system')->assertInertia(fn (Assert $p) => $p
-            ->component('admin/system')->where('stats.open', 2)->has('errors', 2));
+            ->component('admin/system')->where('stats.open', 2)->has('log', 2));
         $id = (int) DB::table('error_logs')->where('message', 'База не відповідає')->value('id');
         $this->actingAs($admin)->post("/admin/system/errors/{$id}/resolve")->assertRedirect();
         $this->actingAs($admin)->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('stats.open', 1));

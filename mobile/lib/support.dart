@@ -283,7 +283,7 @@ class _AskSupport extends StatelessWidget {
 
 // ——— Підтримка ———
 
-String _statusLabel(String? status) => switch (status) {
+String supportStatusLabel(String? status) => switch (status) {
       'answered' => tr('Є відповідь'),
       'closed' => tr('Закрито'),
       _ => tr('Чекає відповіді'),
@@ -349,7 +349,7 @@ class _SupportScreenState extends State<SupportScreen> {
                       minLeadingWidth: 8,
                       title: FitText('#${t['id']} · ${t['subject']}', style: body(14, weight: FontWeight.w600)),
                       subtitle: Text('${t['category_label']} · ${ago(t['updated_at'])}', style: body(12, color: muted)),
-                      trailing: Text(_statusLabel(text(t['status'])), style: body(12, color: _statusColor(text(t['status'])), weight: FontWeight.w600)),
+                      trailing: Text(supportStatusLabel(text(t['status'])), style: body(12, color: _statusColor(text(t['status'])), weight: FontWeight.w600)),
                       onTap: () async {
                         await context.push('/support/${t['id']}');
                         if (mounted) setState(() => _version++);
@@ -492,8 +492,8 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            PageTitle('#${t['id']} · ${t['subject']}', subtitle: '${t['category_label']} · ${_statusLabel(status)}'),
-            for (final m in maps(d['messages'])) _Bubble(message: m),
+            PageTitle('#${t['id']} · ${t['subject']}', subtitle: '${t['category_label']} · ${supportStatusLabel(status)}'),
+            for (final m in maps(d['messages'])) SupportBubble(message: m),
             if (status == 'closed') ...[
               const SizedBox(height: 6),
               Glass(
@@ -555,25 +555,29 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message});
+class SupportBubble extends StatelessWidget {
+  const SupportBubble({required this.message, this.staffView = false, super.key});
   final Map<String, dynamic> message;
+
+  /// Очима команди: наші відповіді праворуч, нотатки для своїх позначені.
+  final bool staffView;
 
   @override
   Widget build(BuildContext context) {
     final staff = message['from_staff'] == true;
     final author = mapOf(message['author']);
+    final token = AppScope.read(context).session.token;
     final files = message['files'] is List ? (message['files'] as List).map((e) => '$e').toList() : <String>[];
     return Align(
-      alignment: staff ? Alignment.centerLeft : Alignment.centerRight,
+      alignment: staff == staffView ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        decoration: BoxDecoration(color: staff ? raised : activeGlass, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: staff == staffView ? activeGlass : raised, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            '${author.isEmpty ? tr('Підтримка GameCon') : text(author['name'])}${staff && author.isNotEmpty ? ' · ${tr('підтримка')}' : ''} · ${shortStamp(message['created_at'])}',
+            '${author.isEmpty ? tr('Підтримка GameCon') : text(author['name'])}${message['internal'] == true ? ' · ${tr('нотатка для своїх')}' : staff && author.isNotEmpty ? ' · ${tr('підтримка')}' : ''} · ${shortStamp(message['created_at'])}',
             style: body(11.5, color: muted),
           ),
           const SizedBox(height: 4),
@@ -581,7 +585,18 @@ class _Bubble extends StatelessWidget {
           for (final url in files)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: ClipRRect(borderRadius: BorderRadius.circular(12), child: NetImage('${Api.root}$url', height: 160, radius: 12)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                // Знімок приватний: віддається лише за входом застосунку.
+                child: Image.network(
+                  '${Api.root}${Api.site(url)}',
+                  headers: {if (token != null) 'Authorization': 'Bearer $token', 'Accept': 'image/*'},
+                  height: 200,
+                  fit: BoxFit.contain,
+                  semanticLabel: tr('Знімок екрана'),
+                  errorBuilder: (_, _, _) => Text(tr('Знімок не відкрився'), style: body(13, color: muted)),
+                ),
+              ),
             ),
         ]),
       ),

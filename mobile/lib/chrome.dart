@@ -346,7 +346,7 @@ class _UserMenu extends StatelessWidget {
               item('theme', LucideIcons.palette, tr('Тема')),
               item('language', LucideIcons.languages, tr('Мова')),
               item('support', LucideIcons.headset, tr('Звернення до підтримки')),
-              if (session.isAdmin) item('admin', LucideIcons.layoutDashboard, tr('Адмін-панель')),
+              if (session.isStaff) item('admin', LucideIcons.layoutDashboard, tr('Адмінка'), chevron: true),
             ]),
             MenuGroup(children: [
               if (session.accountSwitcherOn) item('accounts', LucideIcons.usersRound, tr('Змінити акаунт')),
@@ -366,7 +366,7 @@ class _UserMenu extends StatelessWidget {
       case 'profile':
         context.go('/profile');
       case 'admin':
-        launchUrl(Uri.parse('${Api.root}/admin'), mode: LaunchMode.externalApplication);
+        context.push('/admin');
       case 'support':
         context.push('/support');
       case 'theme':

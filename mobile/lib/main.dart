@@ -96,6 +96,10 @@ import 'push.dart';
 import 'boot_splash.dart';
 import 'verify_email.dart';
 import 'chrome.dart' show signOut;
+import 'admin.dart';
+import 'admin_moderation.dart';
+import 'admin_people.dart';
+import 'admin_support.dart';
 import 'my_center.dart';
 import 'gamify.dart';
 import 'sound_fx.dart';
@@ -862,6 +866,24 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(path: '/leader', builder: (_, _) => const LeaderScreen()),
           GoRoute(path: '/hall-of-fame', builder: (_, _) => const HallOfFameScreen()),
+          // Адмінка: права перевіряє сервер, тут лише не показуємо порожніх екранів стороннім.
+          GoRoute(
+            path: '/admin',
+            redirect: (_, _) => session.isStaff ? null : '/feed',
+            builder: (_, _) => const AdminScreen(),
+            routes: [
+              GoRoute(path: 'moderation', builder: (_, state) => AdminModerationScreen(tab: state.uri.queryParameters['tab'])),
+              GoRoute(path: 'users', builder: (_, _) => const AdminUsersScreen()),
+              GoRoute(path: 'verification', builder: (_, _) => const AdminVerificationScreen()),
+              GoRoute(path: 'posts', builder: (_, _) => const AdminPostsScreen()),
+              GoRoute(path: 'system', builder: (_, _) => const AdminSystemScreen()),
+              GoRoute(
+                path: 'support',
+                builder: (_, _) => const AdminSupportScreen(),
+                routes: [GoRoute(path: ':id', builder: (_, state) => AdminTicketScreen(id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0))],
+              ),
+            ],
+          ),
           GoRoute(path: '/my-center', builder: (_, _) => MyCenterScreen(session: session)),
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
           GoRoute(

@@ -63,7 +63,8 @@ class SystemController extends Controller
             'backup_stale' => $list === [] || strtotime($list[0]['created_at']) < now()->subDays(2)->getTimestamp(),
             // Хмарна копія (№268): чи підключено й як пройшла остання відправка.
             'backup_cloud' => ['ready' => $backups->cloudReady(), 'last' => $backups->cloudStatus()],
-            'errors' => $errors,
+            // Не `errors`: це службове поле Inertia (помилки форм), міст застосунку його прибирає.
+            'log' => $errors,
             'queue' => $queue,
             'show' => $show,
             'stats' => [

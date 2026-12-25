@@ -7,6 +7,7 @@ use App\Models\Post;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -54,7 +55,7 @@ class PostController extends Controller
         ]);
     }
 
-    public function destroy(int $post): RedirectResponse
+    public function destroy(Request $request, int $post): RedirectResponse
     {
         $model = Post::withTrashed()->findOrFail($post);
 
@@ -65,15 +66,17 @@ class PostController extends Controller
             $model->delete();
             $message = 'Запис переміщено в кошик.';
         }
+        Log::info('admin: post deleted', ['post' => $post, 'forever' => ! $model->exists, 'by' => $request->user()?->id]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return back();
     }
 
-    public function restore(int $post): RedirectResponse
+    public function restore(Request $request, int $post): RedirectResponse
     {
         Post::onlyTrashed()->findOrFail($post)->restore();
+        Log::info('admin: post restored', ['post' => $post, 'by' => $request->user()?->id]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Запис відновлено.']);
 
