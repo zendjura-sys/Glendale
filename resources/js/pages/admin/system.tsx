@@ -4,6 +4,7 @@ import {
     Archive,
     Bug,
     Check,
+    CheckCheck,
     DatabaseBackup,
     Download,
     ListChecks,
@@ -331,6 +332,27 @@ export default function AdminSystem({
                             {tab === 'open' ? tr('Відкриті') : tr('Вирішені')}
                         </button>
                     ))}
+                    {show === 'open' && errors.length > 1 && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                confirm(
+                                    tr(
+                                        'Позначити всі помилки вирішеними? Якщо якась повториться, вона знову зʼявиться тут.',
+                                    ),
+                                ) &&
+                                router.post(
+                                    '/admin/system/errors/resolve-all',
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            }
+                            className="flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm text-white/60 hover:text-white"
+                        >
+                            <CheckCheck className="size-4" />
+                            {tr('Вирішити всі')}
+                        </button>
+                    )}
                     {show === 'resolved' && errors.length > 0 && (
                         <button
                             type="button"

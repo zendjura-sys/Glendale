@@ -111,7 +111,8 @@ export default function AuthLayout({
 
             <main
                 id="main-content"
-                className="relative mx-auto grid max-w-[1240px] items-start gap-10 px-4 pt-24 pb-12 sm:px-5 lg:min-h-dvh lg:grid-cols-[1fr_minmax(0,460px)] lg:items-center lg:gap-16 lg:pt-32"
+                tabIndex={-1}
+                className="relative mx-auto grid max-w-[1240px] items-start gap-10 px-4 pt-24 pb-12 outline-none sm:px-5 lg:min-h-dvh lg:grid-cols-[1fr_minmax(0,460px)] lg:items-center lg:gap-16 lg:pt-32"
             >
                 <section className="hidden lg:block">
                     <AnimatePresence mode="wait" initial={false}>

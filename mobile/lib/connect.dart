@@ -209,11 +209,19 @@ class GameConnect extends ChangeNotifier with WidgetsBindingObserver {
     if (_foreground && _timer?.isActive != true && _running == null) unawaited(heartbeat());
   }
 
-  /// Наступне опитування: 3 с на екрані, 10 с у фоні під час відтворення, інакше — до повернення.
+  /// Як часто озиватися, поки застосунок на екрані. Кожні 3 с — лише коли музикою справді можуть керувати
+  /// з іншого пристрою; порожній плеєр не будить ні телефон, ні сервер (docs/load-test.md).
+  Duration get _pace {
+    final others = devices.where((d) => d.id != deviceId);
+    if (others.any((d) => d.state != null) || (others.isNotEmpty && player.current != null)) return const Duration(seconds: 3);
+    return Duration(seconds: player.current != null ? 10 : 25);
+  }
+
+  /// Наступне опитування: на екрані — за [_pace], 10 с у фоні під час відтворення, інакше — до повернення.
   void _arm() {
     _timer?.cancel();
     if (!_started || session.token == null) return;
-    final every = _foreground ? const Duration(seconds: 3) : (player.playing ? const Duration(seconds: 10) : null);
+    final every = _foreground ? _pace : (player.playing ? const Duration(seconds: 10) : null);
     if (every != null) _timer = Timer(every, () => unawaited(heartbeat()));
   }
 

@@ -43,6 +43,7 @@ use App\Support\Staff\StaffRoles;
 use App\Support\TeenMode;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Inertia\Support\Header;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -80,6 +81,11 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        // Фонові запити (дзвіночок, лобі, плеєр) отримують JSON, а не сторінку: спільні дані їм не потрібні,
+        // а готувались вони більшу частину часу такого запиту.
+        if ($request->expectsJson() && ! $request->hasHeader(Header::INERTIA)) {
+            return [];
+        }
         $user = $request->user();
 
         return [
@@ -126,7 +132,7 @@ class HandleInertiaRequests extends Middleware
                     'google' => app(FirebaseAuth::class)->clientConfig(),
                 ],
             ],
-            'auth' => [
+            'auth' => fn () => [
                 'user' => $user ? [
                     ...$user->toCard(),
                     'last_name' => $user->last_name,

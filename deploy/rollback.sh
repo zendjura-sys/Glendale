@@ -4,6 +4,7 @@
 # База лишається нинішньою: міграції лише додають, а повернення бази стерло б усе, що люди написали після оновлення.
 # Копія бази перед оновленням — у файлі, який назве скрипт.
 set -euo pipefail
+umask 002
 
 APP="${GAMECON_APP:-/var/www/gamecon}"
 PREV="${GAMECON_PREV:-/root/gamecon-prev}"
@@ -13,12 +14,14 @@ OWNER=$(stat -c %U "$APP")
 
 echo "→ Повертаю: $(cat "$PREV/REVISION" 2>/dev/null || echo 'попередня версія')"
 (cd "$APP" && php artisan down --retry=5 >/dev/null 2>&1) || true
-trap '(cd "$APP" && php artisan up >/dev/null 2>&1) || true' EXIT
-rsync -a --delete \
+systemctl stop gamecon-queue gamecon-scheduler 2>/dev/null || true
+trap '(cd "$APP" && php artisan up >/dev/null 2>&1) || true; systemctl start gamecon-queue gamecon-scheduler 2>/dev/null || true' EXIT
+rsync -a --delete-after \
     --exclude='/.git' --exclude='/.env' --exclude='/storage/' --exclude='/node_modules/' --exclude='/public/storage' \
-    --exclude='/bootstrap/cache/*.php' --exclude='/public/build/assets/' --exclude='/.db-backup' "$PREV/" "$APP/"
+    --exclude='/bootstrap/cache/' --exclude='/public/build/assets/' --exclude='/.db-backup' "$PREV/" "$APP/"
 rsync -a "$PREV/public/build/assets/" "$APP/public/build/assets/"
 cd "$APP"
+mkdir -p bootstrap/cache
 rm -f bootstrap/cache/*.php
 php artisan package:discover --ansi >/dev/null
 php artisan optimize:clear >/dev/null

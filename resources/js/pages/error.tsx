@@ -67,7 +67,8 @@ export default function ErrorPage({
         <VkProvider>
             <main
                 id="main-content"
-                className="flex min-h-dvh items-center justify-center px-4 py-10"
+                tabIndex={-1}
+                className="flex min-h-dvh items-center justify-center px-4 py-10 outline-none"
             >
                 <Head title={`${status} · ${title}`} />
                 <m.section

@@ -10,6 +10,8 @@
 #
 # Клон береться з теки, де лежить цей скрипт; .env, storage, vendor і node_modules на сервері не чіпаємо.
 set -euo pipefail
+# Файли, які створить artisan (журнал, кеш), мають бути доступні на запис і групі www-data.
+umask 002
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 APP="${GAMECON_APP:-/var/www/gamecon}"
@@ -24,7 +26,7 @@ echo "→ Код: $(git -C "$SRC" log -1 --format='%h %s'), папка: $APP, в
 env_get() { grep -E "^$1=" "$APP/.env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
 DB=$(env_get DB_DATABASE); U=$(env_get DB_USERNAME); P=$(env_get DB_PASSWORD); H=$(env_get DB_HOST)
 BACKUP="$(dirname "$PREV")"/gamecon-$(date +%F-%H%M).sql.gz
-mysqldump -h"${H:-127.0.0.1}" -u"$U" -p"$P" --single-transaction "$DB" | gzip > "$BACKUP"
+(umask 077; mysqldump -h"${H:-127.0.0.1}" -u"$U" -p"$P" --single-transaction "$DB" | gzip > "$BACKUP")
 if [ "$(stat -c %s "$BACKUP")" -lt 1000 ]; then
     echo "✗ Бекап підозріло малий: $BACKUP — зупиняюсь" >&2
     exit 1
@@ -48,14 +50,18 @@ echo "✓ Нову версію зібрано"
 
 # 3. Попередня версія — поруч, щоб повернутися за секунди (без .env, файлів людей і node_modules).
 CODE_EXCLUDES=(--exclude='/.git' --exclude='/.env' --exclude='/storage/' --exclude='/node_modules/'
-    --exclude='/public/storage' --exclude='/bootstrap/cache/*.php')
+    --exclude='/public/storage' --exclude='/bootstrap/cache/')
 mkdir -p "$PREV"
 rsync -a --delete "${CODE_EXCLUDES[@]}" "$APP/" "$PREV/"
 echo "$BACKUP" > "$PREV/.db-backup"
 
 # 4. Заміна. Старі файли збірки (/build/assets) лишаються на два тижні: відкриті вкладки ще просять їх.
+# bootstrap/cache не копіюємо зовсім: rsync від root переписав би власника самої теки, artisan не зміг би в неї
+# писати, і деплой відкотився б (так було 23–25 грудня 2026).
 STARTED=$(date +%s)
 (cd "$APP" && php artisan down --retry=5 >/dev/null 2>&1) || true
+# Черга й розклад не мають працювати на напівзаміненому коді. Знову їх запускає remote.sh, а при збої — rollback.sh.
+systemctl stop gamecon-queue gamecon-scheduler 2>/dev/null || true
 git -C "$SRC" log -1 --format='%h %s' > "$SRC/REVISION"
 rsync -a --delete "${CODE_EXCLUDES[@]}" --exclude='/public/build/assets/' "$SRC/" "$APP/"
 mkdir -p "$APP/public/build/assets"
@@ -66,8 +72,17 @@ own_code() {
     find "$APP" \( -path "$APP/storage" -o -path "$APP/bootstrap/cache" \) -prune -o -exec chown -h "$OWNER":www-data {} +
 }
 own_code
+# Теку лікуємо й після попередніх невдалих деплоїв; кеш старої версії може згадувати пакети, яких уже немає.
+mkdir -p "$APP/bootstrap/cache"
+chown "$OWNER":www-data "$APP/bootstrap/cache"
+chmod 2775 "$APP/bootstrap/cache"
+rm -f "$APP"/bootstrap/cache/*.php
 
 cd "$APP"
+not_updated() {
+    echo "" >&2
+    echo "✗✗✗ САЙТ НЕ ОНОВЛЕНО — працює попередня версія. Причина — у рядках вище." >&2
+}
 apply() {
     if [ "$OWNER" != root ] && sudo -n -u "$OWNER" sudo -n true 2>/dev/null; then
         sudo -u "$OWNER" env PREBUILT=1 GAMECON_APP="$APP" INSTALL_LIBRETRANSLATE="${INSTALL_LIBRETRANSLATE:-}" bash deploy/remote.sh || return 1
@@ -81,6 +96,7 @@ apply() {
 if ! apply; then
     echo "✗ Оновлення обірвалося — повертаю попередню версію" >&2
     bash "$SRC/deploy/rollback.sh"
+    not_updated
     exit 1
 fi
 echo "✓ Сайт був закритий $(($(date +%s) - STARTED)) с"
@@ -92,8 +108,9 @@ find "$APP/public/build/assets" -type f -mtime +14 -delete
 if ! bash deploy/smoke.sh && ! { sleep 10; bash deploy/smoke.sh; }; then
     echo "✗ У браузері нова версія зламана — повертаю попередню" >&2
     bash "$SRC/deploy/rollback.sh"
+    not_updated
     exit 1
 fi
 
-echo "✅ Готово. Відкат бази за потреби: gunzip -c $BACKUP | mysql -u$U -p $DB"
+echo "✅ Готово, сайт оновлено: $(cat REVISION). Відкат бази за потреби: gunzip -c $BACKUP | mysql -u$U -p $DB"
 echo "   Повернути попередню версію: bash $APP/deploy/rollback.sh"

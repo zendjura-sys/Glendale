@@ -83,6 +83,8 @@ const DEVICE_KEY = 'gc.device';
 const LEADER_KEY = 'gc.connect.leader';
 const SNAPSHOT_KEY = 'gc.connect.snapshot';
 const BEAT_MS = 10_000;
+/** Плеєр порожній — озиваємось рідше: команди однаково приходять подією, а сервер не гріється дарма. */
+const IDLE_BEAT_MS = 50_000;
 const LEADER_STALE_MS = 25_000;
 const STALE_MS = 30_000;
 
@@ -281,8 +283,23 @@ function localState(p: PlayerState, withQueue: boolean) {
     return state;
 }
 
+let beatAt = 0;
+
+/** За розкладом: грає чи стоїть трек — щоразу, порожній плеєр — раз на IDLE_BEAT_MS. */
+function beat() {
+    const idle = !getPlayerState().current && !reported;
+    if (idle && Date.now() - beatAt < IDLE_BEAT_MS - 1000) {
+        // Місце головної вкладки все одно підтверджуємо.
+        isLeader();
+
+        return;
+    }
+    void heartbeat();
+}
+
 async function heartbeat(withQueue = false): Promise<void> {
     if (!started || !isLeader()) return;
+    beatAt = Date.now();
     const p = getPlayerState();
     const body: Record<string, unknown> = {
         device_id: deviceId,
@@ -379,7 +396,7 @@ export function startConnect(): () => void {
     started++;
     if (started === 1) {
         unsubscribePlayer = subscribePlayer(onPlayer);
-        beatTimer = setInterval(() => void heartbeat(), BEAT_MS);
+        beatTimer = setInterval(beat, BEAT_MS);
         document.addEventListener('visibilitychange', onVisible);
         window.addEventListener('pagehide', onLeave);
         window.addEventListener('storage', onStorage);

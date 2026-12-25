@@ -54,6 +54,9 @@ class NetworkModes
     /** Модулі, додані після появи режимів: у збережених раніше режимах їх ще не було. */
     private const ADDED_LATER = ['phone'];
 
+    /** @var array{0: mixed, 1: array{default: string, modes: list<Mode>}}|null */
+    private ?array $parsed = null;
+
     public function __construct(
         private readonly SiteSettings $settings,
         private readonly ModuleManager $modules,
@@ -99,6 +102,21 @@ class NetworkModes
     public function config(): array
     {
         $stored = $this->settings->get(self::SETTING);
+        // Режими питають десятки разів за запит — розбираємо налаштування один раз, доки їх не змінили.
+        if ($this->parsed !== null && $this->parsed[0] === $stored) {
+            return $this->parsed[1];
+        }
+        $config = $this->parse($stored);
+        $this->parsed = [$stored, $config];
+
+        return $config;
+    }
+
+    /**
+     * @return array{default: string, modes: list<Mode>}
+     */
+    private function parse(mixed $stored): array
+    {
         $modes = is_array($stored) && is_array($stored['modes'] ?? null)
             ? array_values(array_filter(array_map(fn ($mode) => $this->normalize($mode), $stored['modes'])))
             : $this->presets();
@@ -479,7 +497,7 @@ class NetworkModes
      */
     public function moduleKeys(): array
     {
-        return array_values($this->modules->all()->keys()->all());
+        return $this->modules->keys();
     }
 
     /**
@@ -494,7 +512,7 @@ class NetworkModes
 
     private function isCore(string $key): bool
     {
-        return (bool) ($this->modules->all()->get($key)['core'] ?? false);
+        return $this->modules->isCore($key);
     }
 
     /**

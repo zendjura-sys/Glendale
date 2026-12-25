@@ -45,6 +45,7 @@ use App\Support\Mail\AccountMail;
 use App\Support\Mail\MailBrand;
 use App\Support\Mail\MailCategory;
 use App\Support\Modules\ModuleManager;
+use App\Support\NetworkModes;
 use App\Support\NotifyPrefs;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
@@ -102,6 +103,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Experiments::class);
         $this->app->scoped(CommunityPermissions::class);
         $this->app->singleton(ModuleManager::class, fn () => new ModuleManager(config('modules')));
+        $this->app->scoped(NetworkModes::class);
         $this->app->singleton(SiteSettings::class);
         $this->app->scoped(Translations::class);
         // Повідомлення валідації для мов без файлів у lang/ — з каталогу перекладів.

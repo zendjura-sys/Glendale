@@ -3,6 +3,7 @@
 # PREBUILT=1 (ставить server-deploy.sh) — vendor і public/build уже зібрано й скопійовано: сайт закритий лише
 # на міграції й кеші, тобто на секунди. Без нього (deploy.sh) збираємо тут, як раніше.
 set -euo pipefail
+umask 002
 APP="${GAMECON_APP:-/var/www/gamecon}"
 PREBUILT="${PREBUILT:-0}"
 cd "$APP"
@@ -45,14 +46,21 @@ fi
 if [ "$PREBUILT" != 1 ]; then
     composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress --no-scripts
 fi
-php artisan down --retry=15 >/dev/null 2>&1 || true
+# server-deploy.sh уже закрив сайт від root — повторний down упав би на чужому файлі й потрапив у журнал помилок.
+[ -f storage/framework/down ] || php artisan down --retry=15 >/dev/null 2>&1 || true
 
 # Завжди перед підйомом сайту (клод 7684343a / 68c1b85a): views → www-data, інакше 500 на touch().
 # У EXIT — навіть якщо деплой обірветься між optimize і кінцем скрипта.
 fix_perms() {
     sudo bash deploy/fix-perms.sh "$APP"
 }
-trap 'fix_perms; php artisan up >/dev/null 2>&1 || true' EXIT
+# Збій під час server-deploy.sh: сайт лишається закритим ще на мить — його відкриє rollback.sh уже зі старою версією.
+finish() {
+    local code=$?
+    fix_perms || true
+    if [ "$code" = 0 ] || [ "$PREBUILT" != 1 ]; then php artisan up >/dev/null 2>&1 || true; fi
+}
+trap finish EXIT
 
 composer run-script post-autoload-dump --no-interaction
 # Кеш маршрутів від попереднього релізу: без очищення Wayfinder під час збірки не бачить нових маршрутів.

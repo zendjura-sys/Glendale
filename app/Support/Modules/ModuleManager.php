@@ -54,6 +54,21 @@ class ModuleManager
             });
     }
 
+    /**
+     * Ключі всіх розділів — без побудови описів (потрібні десятки разів за запит).
+     *
+     * @return list<string>
+     */
+    public function keys(): array
+    {
+        return array_keys($this->definitions);
+    }
+
+    public function isCore(string $key): bool
+    {
+        return (bool) ($this->definitions[$key]['core'] ?? false);
+    }
+
     public function exists(string $key): bool
     {
         return array_key_exists($key, $this->definitions);

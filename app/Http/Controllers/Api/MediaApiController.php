@@ -293,7 +293,7 @@ class MediaApiController extends ApiController
 
         match ($sort) {
             'popular' => $catalog->orderByDesc('views_count'),
-            'rating' => $catalog->orderByRaw('coalesce(rating_imdb, rating_tmdb, rating_shikimori, 0) desc'),
+            'rating' => $catalog->orderByDesc('score'),
             'year' => $catalog->orderByDesc('year'),
             default => $catalog->orderByDesc('created_at'),
         };

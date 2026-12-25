@@ -90,6 +90,10 @@ jobs:
           . tests/e2e/env.sh
           cd tests/e2e && npx playwright test --trace off --project=desktop --project=phone
 
+      # Справжні скрипти деплою на тимчасовій теці: оновлення проходить, зламана версія відкочується.
+      - name: Пробний деплой
+        run: sudo bash deploy/selftest.sh "$(id -un)"
+
       - name: Знімки й журнал при падінні
         if: failure()
         uses: actions/upload-artifact@v4

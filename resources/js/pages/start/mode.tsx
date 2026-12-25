@@ -76,7 +76,8 @@ export default function StartMode({
 
             <main
                 id="main-content"
-                className="relative mx-auto flex min-h-dvh max-w-6xl flex-col px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-36 sm:px-6"
+                tabIndex={-1}
+                className="relative mx-auto flex min-h-dvh max-w-6xl flex-col px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-36 outline-none sm:px-6"
             >
                 <m.div {...rise(0)} className="flex justify-center">
                     <Logo />

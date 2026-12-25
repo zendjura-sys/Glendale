@@ -11,7 +11,8 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 SMOKE_DIR="${SMOKE_DIR:-/root/.cache/gamecon-smoke}"
 PW_VERSION=1.50.1
-[ $# -gt 0 ] || set -- https://gamecon.online/ https://gamecon.online/login
+# shellcheck disable=SC2086 # адреси розділено пробілами
+[ $# -gt 0 ] || set -- ${SMOKE_URLS:-https://gamecon.online/ https://gamecon.online/login}
 
 mkdir -p "$SMOKE_DIR"
 if [ ! -d "$SMOKE_DIR/node_modules/playwright-core" ]; then

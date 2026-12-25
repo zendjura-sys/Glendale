@@ -48,15 +48,22 @@ class LinkChecker
      */
     public function collect(): int
     {
+        // Каталог — сотні тисяч адрес: пишемо порціями, а не збираємо все в пам'яті (раніше команда падала щоночі).
         $rows = [];
-        $add = function (string $source, int $id, string $field, ?string $url, ?string $label) use (&$rows) {
+        $total = 0;
+        $now = now()->toDateTimeString();
+        $add = function (string $source, int $id, string $field, ?string $url, ?string $label) use (&$rows, &$total, $now) {
             $url = trim((string) $url);
             if ($url === '') {
                 return;
             }
             $kind = str_starts_with($url, 'http://') || str_starts_with($url, 'https://') ? 'remote' : 'file';
             $hash = sha1("{$source}:{$id}:{$field}:{$url}");
-            $rows[$hash] = ['hash' => $hash, 'source' => $source, 'source_id' => $id, 'field' => $field, 'kind' => $kind, 'url' => Str::limit($url, 2000, ''), 'label' => Str::limit((string) $label, 150), 'created_at' => now(), 'updated_at' => now()];
+            $rows[$hash] = ['hash' => $hash, 'source' => $source, 'source_id' => $id, 'field' => $field, 'kind' => $kind, 'url' => Str::limit($url, 2000, ''), 'label' => Str::limit((string) $label, 150), 'created_at' => $now, 'updated_at' => $now];
+            if (count($rows) >= 500) {
+                $total += $this->store($rows);
+                $rows = [];
+            }
         };
 
         Game::query()->where('is_published', true)->select(['id', 'name', 'cover', 'links'])->chunkById(500, function ($games) use ($add) {
@@ -77,8 +84,14 @@ class LinkChecker
         Community::query()->whereNotNull('website')->select(['id', 'name', 'website'])->chunkById(500, fn ($items) => $items->each(fn (Community $c) => $add('community', $c->id, 'website', $c->website, $c->name)));
         GameGiveaway::query()->where('active', true)->select(['id', 'title', 'image'])->get()->each(fn (GameGiveaway $g) => $add('giveaway', $g->id, 'image', $g->image, $g->title));
 
-        foreach (array_chunk(array_values($rows), 500) as $chunk) {
-            DB::table('link_checks')->insertOrIgnore($chunk);
+        return $total + $this->store($rows);
+    }
+
+    /** @param  array<string, array<string, mixed>>  $rows */
+    private function store(array $rows): int
+    {
+        if ($rows !== []) {
+            DB::table('link_checks')->insertOrIgnore(array_values($rows));
         }
 
         return count($rows);

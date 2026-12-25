@@ -470,7 +470,11 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                               : 'pb-32 md:pb-4',
                     )}
                 >
-                    <main id="main-content" className="gc-vt-main min-w-0">
+                    <main
+                        id="main-content"
+                        tabIndex={-1}
+                        className="gc-vt-main min-w-0 outline-none"
+                    >
                         <ViewAsBanner />
                         <IncidentBanner />
                         <AlertBanner />

@@ -106,6 +106,16 @@ class SystemController extends Controller
         return back();
     }
 
+    /** Позначити всі відкриті вирішеними: після оновлення сайту видно лише те, що повторилося (воно відкриється знову). */
+    public function resolveAll(Request $request): RedirectResponse
+    {
+        $count = DB::table('error_logs')->whereNull('resolved_at')->update(['resolved_at' => now()]);
+        Log::info('system: all errors resolved', ['count' => $count, 'by' => $request->user()?->id]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Усі помилки позначено вирішеними. Якщо якась повториться, вона знову зʼявиться тут.']);
+
+        return back();
+    }
+
     /** Повторити задачу, що впала (або всі, якщо uuid = all). */
     public function retryJob(Request $request, string $uuid): RedirectResponse
     {

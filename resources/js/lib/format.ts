@@ -15,11 +15,20 @@ const timeOnly = new Intl.DateTimeFormat(LOCALE, {
     minute: '2-digit',
 });
 
+/** Сирий час із бази («2026-12-24 01:25:00») — це UTC сервера, а не час людини. */
+function parse(iso: string): Date {
+    return new Date(
+        /^\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d)?$/.test(iso)
+            ? `${iso.replace(' ', 'T')}Z`
+            : iso,
+    );
+}
+
 /**
  * «щойно», «5 хв тому», «вчора о 14:20», «12 березня о 09:10».
  */
 export function timeAgo(iso: string): string {
-    const date = new Date(iso);
+    const date = parse(iso);
     const seconds = Math.round((Date.now() - date.getTime()) / 1000);
 
     if (seconds < 45) {
@@ -61,14 +70,14 @@ const shortDay = new Intl.DateTimeFormat(LOCALE, {
 });
 
 export function clockTime(iso: string): string {
-    return timeOnly.format(new Date(iso));
+    return timeOnly.format(parse(iso));
 }
 
 /**
  * Час у списку бесід: «14:20», «вчора», «12 бер.», «12.03.24».
  */
 export function shortTime(iso: string): string {
-    const date = new Date(iso);
+    const date = parse(iso);
     const today = new Date();
     const yesterday = new Date();
     yesterday.setDate(today.getDate() - 1);
@@ -90,7 +99,7 @@ export function shortTime(iso: string): string {
  * Роздільник днів у чаті: «Сьогодні», «Вчора», «12 березня».
  */
 export function dayLabel(iso: string): string {
-    const date = new Date(iso);
+    const date = parse(iso);
     const today = new Date();
     const yesterday = new Date();
     yesterday.setDate(today.getDate() - 1);
@@ -102,7 +111,7 @@ export function dayLabel(iso: string): string {
 }
 
 export function formatDate(iso: string, withYear = true): string {
-    return (withYear ? dayMonthYear : dayMonth).format(new Date(iso));
+    return (withYear ? dayMonthYear : dayMonth).format(parse(iso));
 }
 
 const SHORT = [

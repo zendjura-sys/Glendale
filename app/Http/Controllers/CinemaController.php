@@ -99,7 +99,7 @@ class CinemaController extends Controller
 
         match ($sort) {
             'popular' => $catalog->orderByDesc('views_count'),
-            'rating' => $catalog->orderByRaw('coalesce(rating_imdb, rating_tmdb, rating_shikimori, 0) desc'),
+            'rating' => $catalog->orderByDesc('score'),
             'year' => $catalog->orderByDesc('year'),
             // «Нещодавно оновлені» — де нещодавно з'явилися нові серії чи озвучки, а не коли змінили запис.
             'updated' => $catalog->orderByDesc(
@@ -138,7 +138,7 @@ class CinemaController extends Controller
                 ['key' => 'continue', 'title' => 'Продовжити перегляд', 'movies' => $this->watching($user)],
                 $plugins->on('watch_later') ? ['key' => 'later', 'title' => 'Буду дивитися', 'movies' => $this->cards($this->listQuery($user, 'planned')->limit(12)->get())] : null,
                 ['key' => 'popular', 'title' => 'Популярне зараз', 'movies' => $this->cards(Movie::query()->published()->orderByDesc('views_count')->orderByDesc('id')->limit(16)->get())],
-                ['key' => 'top', 'title' => 'Найвищий рейтинг', 'movies' => $this->cards(Movie::query()->published()->orderByRaw('coalesce(rating_imdb, rating_tmdb, rating_shikimori, 0) desc')->limit(16)->get())],
+                ['key' => 'top', 'title' => 'Найвищий рейтинг', 'movies' => $this->cards(Movie::query()->published()->orderByDesc('score')->limit(16)->get())],
             ])),
             'types' => collect(Movie::TYPES)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values(),
             'typeCounts' => Movie::query()->published()->selectRaw('type, count(*) as aggregate')->groupBy('type')->pluck('aggregate', 'type')->map(fn ($v) => (int) $v),

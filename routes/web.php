@@ -1872,6 +1872,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::post('system/backups', [Admin\SystemController::class, 'backup'])->middleware('throttle:3,10')->name('system.backup');
         Route::get('system/backups/{name}', [Admin\SystemController::class, 'download'])->where('name', 'gamecon-\d{8}-\d{6}\.sql\.gz')->name('system.backups.download');
         Route::post('system/errors/{error}/resolve', [Admin\SystemController::class, 'resolve'])->whereNumber('error')->name('system.errors.resolve');
+        Route::post('system/errors/resolve-all', [Admin\SystemController::class, 'resolveAll'])->name('system.errors.resolve-all');
         Route::delete('system/errors', [Admin\SystemController::class, 'clear'])->name('system.errors.clear');
         Route::post('system/jobs/{uuid}/retry', [Admin\SystemController::class, 'retryJob'])->where('uuid', 'all|[0-9a-f-]{36}')->middleware('throttle:20,1')->name('system.jobs.retry');
         Route::delete('system/jobs/{uuid}', [Admin\SystemController::class, 'forgetJob'])->where('uuid', 'all|[0-9a-f-]{36}')->name('system.jobs.forget');

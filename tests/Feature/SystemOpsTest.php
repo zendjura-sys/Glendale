@@ -43,6 +43,13 @@ class SystemOpsTest extends TestCase
         // Повторилася — знову відкрита.
         $journal->record($boom());
         $this->assertNull(DB::table('error_logs')->where('id', $id)->value('resolved_at'));
+
+        // «Вирішити всі» — лише адміністратор; повторення відкриває помилку знову.
+        $this->actingAs(User::factory()->create())->post('/admin/system/errors/resolve-all')->assertForbidden();
+        $this->actingAs($admin)->post('/admin/system/errors/resolve-all')->assertRedirect();
+        $this->assertSame(0, DB::table('error_logs')->whereNull('resolved_at')->count());
+        $journal->record($boom());
+        $this->assertSame(1, DB::table('error_logs')->whereNull('resolved_at')->count());
     }
 
     public function test_backups_are_admin_only_and_downloadable(): void

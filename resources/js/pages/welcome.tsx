@@ -331,7 +331,11 @@ export default function Welcome({
             <Seasonal />
             <GuestHeader />
 
-            <main id="main-content" className="gc-home relative">
+            <main
+                id="main-content"
+                tabIndex={-1}
+                className="gc-home relative outline-none"
+            >
                 <section className="gc-home-hero">
                     <div>
                         <h1 className="gc-home-h1">

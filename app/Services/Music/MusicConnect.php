@@ -27,6 +27,9 @@ class MusicConnect
     /** Пристрій без heartbeat довше — прихований. */
     public const STALE_SECONDS = 30;
 
+    /** Пристрій без плеєра озивається рідше (раз на 50 с), тож і зниклим вважається пізніше. */
+    public const IDLE_STALE_SECONDS = 75;
+
     /** Скільки команда чекає на пристрій. */
     public const COMMAND_TTL = 60;
 
@@ -356,7 +359,7 @@ class MusicConnect
      */
     private function fresh(array $device, CarbonInterface $now): bool
     {
-        return (int) $device['last_seen'] >= $now->getTimestamp() - self::STALE_SECONDS;
+        return (int) $device['last_seen'] >= $now->getTimestamp() - (($device['state'] ?? null) === null ? self::IDLE_STALE_SECONDS : self::STALE_SECONDS);
     }
 
     /**

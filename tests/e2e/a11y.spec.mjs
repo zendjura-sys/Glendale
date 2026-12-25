@@ -73,7 +73,8 @@ test('перший Tab веде до вмісту', async ({ page }) => {
     const skip = page.locator('a[href="#main-content"]').first();
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#main-content$/);
+    // Не адреса: поки лобі довантажує блоки, Inertia може повернути її без якоря. Важливо, куди перейшов фокус.
+    await expect(page.locator('#main-content')).toBeFocused();
 });
 
 test('сповіщення: фокус усередині, Escape повертає його на кнопку', async ({ page }) => {
