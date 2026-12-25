@@ -702,7 +702,7 @@ class Segmented extends StatelessWidget {
             AnimatedLucideIcon(
               active: on,
               child: TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: on ? accent : muted),
+                tween: ColorTween(end: on ? accent : soft),
                 duration: _motion,
                 builder: (_, color, _) => Icon(option.icon, size: 16, color: color),
               ),
@@ -711,7 +711,7 @@ class Segmented extends StatelessWidget {
           ],
           AnimatedDefaultTextStyle(
             duration: _motion,
-            style: body(12, color: on ? ink : muted, weight: FontWeight.w600).copyWith(height: 1.2),
+            style: body(12, color: on ? ink : soft, weight: FontWeight.w600).copyWith(height: 1.2),
             child: Text(option.label, maxLines: 1, softWrap: false),
           ),
           if (option.count != null) ...[
@@ -719,7 +719,7 @@ class Segmented extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(5)),
-              child: Text('${option.count}', maxLines: 1, softWrap: false, style: body(10.5, color: muted, weight: FontWeight.w600)),
+              child: Text('${option.count}', maxLines: 1, softWrap: false, style: body(11, color: ink, weight: FontWeight.w600)),
             ),
           ],
         ],
@@ -1035,11 +1035,11 @@ class Avatar extends StatelessWidget {
   final bool square;
 
   static final _palette = [
-    [Color(0xFF6B8AFD), Color(0xFF8FA5FF)],
-    [Color(0xFF4F8BFF), Color(0xFF38E1FF)],
-    [Color(0xFF38BDF8), Color(0xFF8FA5FF)],
-    [Color(0xFF34D399), Color(0xFF4F8BFF)],
-    [Color(0xFFF5C451), Color(0xFFF0734A)],
+    [Color(0xFF4A63D8), Color(0xFF6A7BEA)],
+    [Color(0xFF2F66DB), Color(0xFF1787B8)],
+    [Color(0xFF187BB3), Color(0xFF6272E0)],
+    [Color(0xFF148562), Color(0xFF3A6EDB)],
+    [Color(0xFFA9691A), Color(0xFFCC5230)],
   ];
 
   static String initials(String name) {

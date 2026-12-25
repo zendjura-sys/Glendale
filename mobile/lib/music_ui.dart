@@ -341,8 +341,8 @@ class MixArt extends StatelessWidget {
             GridView.count(crossAxisCount: 2, physics: const NeverScrollableScrollPhysics(), padding: EdgeInsets.zero, children: [for (final c in covers.take(4)) NetImage(c)])
           else if (covers.isNotEmpty)
             NetImage(covers.first),
-          // Обкладинки — у справжніх кольорах; лише м'яке затемнення знизу під підпис (як на сайті).
-          if (covers.isNotEmpty)
+          // Обкладинки — у справжніх кольорах; лише м'яке затемнення знизу під підпис (і на світлому градієнті теж).
+          if (covers.isNotEmpty || label.isNotEmpty)
             const Align(
               alignment: Alignment.bottomCenter,
               child: FractionallySizedBox(
@@ -360,7 +360,7 @@ class MixArt extends StatelessWidget {
                 Text(label, style: display(16, color: Colors.white).copyWith(height: 1.15), maxLines: 2, overflow: TextOverflow.ellipsis)
               else
                 FitText(label, style: display(16, color: Colors.white).copyWith(height: 1.1), maxLines: 3, wrap: false),
-              if (footnote != null) Padding(padding: const EdgeInsets.only(top: 4), child: FitText(footnote!, style: body(12, color: Colors.white70), maxLines: 2, wrap: false)),
+              if (footnote != null) Padding(padding: const EdgeInsets.only(top: 4), child: FitText(footnote!, style: body(12, color: Colors.white), maxLines: 2, wrap: false)),
             ]),
           ),
         ]),
@@ -1235,7 +1235,7 @@ class LinkRow extends StatelessWidget {
           Expanded(child: Text(label, style: body(17, weight: FontWeight.w500))),
           if (count != null) Text('$count', style: body(15, color: muted)),
           const SizedBox(width: 4),
-          Icon(LucideIcons.chevronRight, size: 18, color: faint),
+          Icon(LucideIcons.chevronRight, size: 18, color: muted),
         ]),
       ),
     );

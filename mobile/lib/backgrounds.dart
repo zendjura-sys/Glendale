@@ -16,6 +16,7 @@ import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'subscription.dart';
+import 'wallpaper_tone.dart';
 import 'widgets.dart';
 
 // Фон застосунку — той самий, що на сайті (App\Support\Backgrounds): фірмовий фон з Адмінка → Дизайн
@@ -82,16 +83,21 @@ class UserBackdrop extends StatelessWidget {
         final poster = text(video['poster']);
         final skin = isAndroid ? session.skinFor(path) : null;
         final local = isAndroid ? session.localWallpaper : null;
+        // Нерухоме фото, яке можна виміряти; відео й градієнтні сцени лишаються зі звичайним затемненням.
+        (String, ImageProvider)? photo;
         Widget scene;
         if (bg.isEmpty) {
+          photo = ('asset:lobby', const AssetImage('assets/brand/lobby.webp'));
           // Login artwork is the fallback only. Respect an explicit "none".
           scene = Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: const Alignment(.4, 0),
               errorBuilder: (_, _, _) => const SizedBox.shrink());
         } else if (src != null && bg['motion'] != false && !MediaQuery.disableAnimationsOf(context)) {
           scene = _VideoBackdrop(key: ValueKey(src), url: src, poster: poster);
         } else if (poster != null) {
+          photo = (poster, NetworkImage(poster));
           scene = Image.network(poster, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink());
         } else if (preset == 'custom' && url != null) {
+          photo = (url, NetworkImage(url));
           scene = Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink());
         } else {
           final layers = _scene(preset);
@@ -104,21 +110,21 @@ class UserBackdrop extends StatelessWidget {
           frameBuilder: (_, child, frame, _) => frame == null ? fallback : child,
           errorBuilder: (_, _, _) => fallback,
         );
-        if (local != null) scene = over(FileImage(File(local)), scene, 'personal-wallpaper');
-        if (skin != null) scene = over(CachedNetworkImageProvider(skin), scene, 'profile-wallpaper');
-        // Легке затемнення (у світлій темі — висвітлення): текст і скло читаються на будь-якому фоні.
+        if (local != null) {
+          photo = (local, FileImage(File(local)));
+          scene = over(photo.$2, scene, 'personal-wallpaper');
+        }
+        if (skin != null) {
+          photo = (skin, CachedNetworkImageProvider(skin));
+          scene = over(photo.$2, scene, 'profile-wallpaper');
+        }
+        // Затемнення (у світлій темі — висвітлення) рівно таке, щоб текст читався саме на цьому фоні.
         return Stack(fit: StackFit.expand, children: [
           ColorFiltered(
             colorFilter: palette.isLight ? FrostedGlassTheme.wallpaperLight : FrostedGlassTheme.wallpaperDark,
             child: scene,
           ),
-          DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-            begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            stops: const [0, .38, .68, 1],
-            colors: palette.isLight
-                ? const [Color(0x80ffffff), Color(0x80ffffff), Color(0x85ffffff), Color(0x8cffffff)]
-                : const [Color(0x47000000), Color(0x47000000), Color(0x4d000000), Color(0x59000000)],
-          ))),
+          WallpaperVeil(prefs: session.prefs, light: palette.isLight, id: photo?.$1, provider: photo?.$2),
         ]);
       },
     );

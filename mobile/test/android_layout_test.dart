@@ -27,11 +27,12 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 void main() {
   final out = Platform.environment['GC_SHOTS'];
   setUpAll(() async {
-    if (out != null) await loadTestFonts();
+    await loadTestFonts();
   });
   final data = {
     'quests': List.generate(4, (i) => {'id': i}),
@@ -227,6 +228,7 @@ void main() {
               expect(find.byType(NotificationRow), findsNWidgets(4));
               expect(badgeForeground(Colors.white), Colors.black);
             }
+            await expectReadable(tester);
             if (out != null) {
               await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
               await tester.pump(const Duration(milliseconds: 300));

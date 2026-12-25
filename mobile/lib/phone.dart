@@ -381,7 +381,10 @@ class _DialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: Opacity(
       opacity: onTap == null && !busy ? 0.4 : 1,
       child: Material(
         color: color,
@@ -398,6 +401,7 @@ class _DialButton extends StatelessWidget {
             ]),
           ),
         ),
+      ),
       ),
     );
   }

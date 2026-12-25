@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 void main() {
   test('Ukrainian agreement follows the actor, including private profiles', () {
@@ -26,7 +27,7 @@ void main() {
   });
   final out = Platform.environment['GC_SHOTS'];
   setUpAll(() async {
-    if (out != null) await loadTestFonts();
+    await loadTestFonts();
   });
   testWidgets('канал збірки, згода, рахунок і підтвердження сервера', (
     tester,
@@ -124,6 +125,7 @@ void main() {
         );
         await tester.tap(find.byType(CheckboxListTile));
         await tester.pumpAndSettle();
+        await expectReadable(tester);
         if (out != null) {
           await tester.runAsync(() async {
             final boundary =

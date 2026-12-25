@@ -23,6 +23,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 class _HubApi extends Api {
   _HubApi() : super(() => null);
@@ -122,7 +123,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -433,6 +433,7 @@ void main() {
     expect(tester.getTopLeft(find.text('Розташування розділів')).dy, greaterThan(48));
     expect(find.text('Розташування розділів'), findsOneWidget);
     expect(find.text('Карусель'), findsOneWidget);
+    await expectReadable(tester);
     if (out != null) {
       await tester.runAsync(() async {
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -462,7 +463,7 @@ void main() {
       ),
     ]);
     final key = GlobalKey();
-    await tester.pumpWidget(RepaintBoundary(key: key, child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router)));
+    await tester.pumpWidget(RepaintBoundary(key: key, child: ListenableBuilder(listenable: session, builder: (_, _) => MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router))));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Темна'), findsOneWidget);
     expect(find.text('Скасувати'), findsOneWidget);
@@ -475,6 +476,8 @@ void main() {
     expect(palette.isLight, isTrue);
     expect(find.text('1 зміна'), findsOneWidget);
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await tester.pump(const Duration(seconds: 6));
+    await expectReadable(tester);
     if (out != null) {
       await tester.runAsync(() async {
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -518,6 +521,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1200));
     expect(find.text('Вигляд збережено.'), findsOneWidget);
     expect(find.text('Не вдалося зберегти зміни.'), findsOneWidget);
+    await expectReadable(tester);
     if (out != null) {
       await tester.runAsync(() async {
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -575,6 +579,8 @@ void main() {
     await tester.tap(find.text('1'));
     await tester.pump();
     expect(find.text('+777 (05) 1'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await expectReadable(tester);
     if (out != null) {
       await tester.runAsync(() async {
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

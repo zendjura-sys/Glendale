@@ -11,6 +11,8 @@ import 'package:gamecon/lyrics.dart';
 import 'package:gamecon/state.dart';
 import 'package:gamecon/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/fonts.dart';
+import 'support/readable.dart';
 
 Future<void> _font(String family, String path) async {
   final loader = FontLoader(family)..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())));
@@ -18,6 +20,7 @@ Future<void> _font(String family, String path) async {
 }
 
 void main() {
+  setUpAll(loadTestFonts);
   final out = Platform.environment['GC_SHOTS'];
 
   test('караоке: мітки LRC, службові теги й повтори приспіву', () {
@@ -106,6 +109,7 @@ void main() {
       expect(find.text('Neon Skyline'), findsOneWidget);
       expect(find.text('Nightdrive Kyiv'), findsOneWidget);
       expect(find.text('Hi-Res без втрат'), findsOneWidget);
+      await expectReadable(tester);
       if (out != null) {
         await tester.runAsync(() async {
           final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -131,6 +135,7 @@ void main() {
       expect(player.crossfade, 6);
       expect(player.sleepMinutesLeft, 30);
       player.setSleep();
+      await expectReadable(tester);
       if (out != null) {
         await tester.runAsync(() async {
           final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

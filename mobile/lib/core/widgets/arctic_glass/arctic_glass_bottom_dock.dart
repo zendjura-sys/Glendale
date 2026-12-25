@@ -3,7 +3,7 @@ import '../../theme/glass_theme.dart';
 
 import 'arctic_fit_text.dart';
 
-import '../../../theme.dart' show palette, ink, muted, body;
+import '../../../theme.dart' show palette, ink, body;
 import '../../theme/arctic_glass_theme.dart';
 import '../../theme/motion_tokens.dart';
 import 'arctic_glass_container.dart';
@@ -142,7 +142,8 @@ class ArcticDockTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
-    final idle = palette.isLight ? ink.withValues(alpha: 0.55) : muted;
+    // Під доком пропливають яскраві обкладинки: повний колір тексту, інакше підпис зникає.
+    final idle = palette.isLight ? ink.withValues(alpha: 0.62) : ink;
     // Активна вкладка — основний текст поверх індигової капсули (DockActivePill).
     final on = ink;
     final color = active ? on : idle;

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/api.dart';
+import 'package:gamecon/core/theme/glass_theme.dart';
 import 'package:gamecon/feed.dart';
 import 'package:gamecon/seasonal.dart';
 import 'package:gamecon/state.dart';
@@ -14,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 Map<String, dynamic> _user(int id, String name) => {'id': id, 'name': name, 'first_name': name.split(' ').first, 'username': 'user$id', 'avatar_url': null};
 
@@ -111,7 +113,9 @@ void main() {
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale), disableAnimations: true),
               child: Stack(children: [
-                Positioned.fill(child: CustomPaint(painter: _Wallpaper())),
+                // Затемнення — як у UserBackdrop для строкатого фото.
+                Positioned.fill(child: ColorFiltered(colorFilter: light ? FrostedGlassTheme.wallpaperLight : FrostedGlassTheme.wallpaperDark, child: CustomPaint(painter: _Wallpaper()))),
+                Positioned.fill(child: ColoredBox(color: light ? const Color(0xA6FFFFFF) : const Color(0x24000000))),
                 const Positioned.fill(child: SeasonBackdrop(season: 'newyear')),
                 Positioned.fill(child: child!),
               ]),
@@ -124,6 +128,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
       }
       expect(tester.takeException(), isNull);
+      await expectReadable(tester);
       if (out != null) {
         await tester.runAsync(() async {
           final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 2);

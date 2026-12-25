@@ -47,7 +47,7 @@ String _incidentLabel(String status) => switch (status) {
 Color _healthColor(String status) => switch (status) {
   'degraded' => palette.isLight ? const Color(0xFFB45309) : const Color(0xFFFCD34D),
   'down' => palette.isLight ? const Color(0xFFDC2626) : const Color(0xFFF87171),
-  _ => palette.isLight ? const Color(0xFF059669) : const Color(0xFF34D399),
+  _ => palette.isLight ? const Color(0xFF047857) : const Color(0xFF34D399),
 };
 
 String _stamp(String? iso) {

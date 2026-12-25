@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 /// Адмінка в застосунку: черги відкривають потрібний розділ, кожне рішення питає причину й іде на сервер.
 const _user = {'id': 7, 'name': 'Олег Коваль', 'username': 'oleg', 'avatar_url': null};
@@ -145,6 +146,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pumpAndSettle();
+      await expectReadable(tester);
       if (out != null) {
         await tester.runAsync(() async {
           final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();

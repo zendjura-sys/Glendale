@@ -10,11 +10,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 void main() {
   final out = Platform.environment['GC_SHOTS'];
   setUpAll(() async {
-    if (out != null) await loadTestFonts();
+    await loadTestFonts();
   });
 
   for (final light in [false, true]) {
@@ -58,6 +59,7 @@ void main() {
       await tester.ensureVisible(find.text('Видалити'));
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.text('Видалити')).dy, greaterThan(tester.getTopLeft(find.text('В архів')).dy));
+      await expectReadable(tester);
       if (out != null) {
         await tester.runAsync(() async {
           final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 2);

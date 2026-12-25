@@ -20,6 +20,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 final _saved = <Map<String, dynamic>>[];
 var _pro = true;
@@ -66,7 +67,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -191,6 +191,7 @@ void main() {
       final sheet = tester.state<ScrollableState>(find.ancestor(of: find.text('Що дає GameCon+'), matching: find.byType(Scrollable)).first);
       sheet.position.jumpTo(sheet.position.maxScrollExtent);
       await tester.pump(const Duration(milliseconds: 300));
+      await expectReadable(tester);
       if (out != null) {
         await tester.runAsync(() async {
           final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

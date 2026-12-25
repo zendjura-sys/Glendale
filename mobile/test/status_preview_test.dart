@@ -18,6 +18,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 Map<String, dynamic> _respond(http.Request request) {
   if (request.url.path.endsWith('/site/status')) {
@@ -57,7 +58,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -98,6 +98,7 @@ void main() {
         }
         expect(find.text('Частина функцій працює повільніше'), findsOneWidget);
         expect(find.text('Фонові задачі й сповіщення'), findsOneWidget);
+        await expectReadable(tester);
         if (out != null) {
           await tester.runAsync(() async {
             final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

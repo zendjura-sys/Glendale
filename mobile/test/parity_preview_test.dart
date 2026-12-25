@@ -23,6 +23,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 Map<String, dynamic> _user(int id, String name) => {'id': id, 'username': 'u$id', 'name': name, 'first_name': name.split(' ').first};
 Map<String, dynamic> _game(String slug, String name) => {'slug': slug, 'name': name, 'category_label': 'ПК', 'cover': null};
@@ -156,7 +157,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -239,6 +239,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 350));
             expect(find.text('загальний'), findsOneWidget);
           }
+          await expectReadable(tester);
           if (out != null) {
             await tester.runAsync(() async {
               final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

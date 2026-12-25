@@ -57,7 +57,7 @@ const neonPalette = GcPalette(
   ink: AppColors.textPrimary,
   soft: Color(0xFFE3E4E6),
   muted: Color(0xFFE0E0E0),
-  faint: Color(0xFFB9B9B9),
+  faint: Color(0xFFC9C9C9),
   primary: Color(0xFFFFFFFF),
   card: Color(0x1FFFFFFF),
   cardTop: Color(0xFF242424),
@@ -125,9 +125,9 @@ const pink = Color(0xFFF43F5E);
 const cyan = AppColors.accentCyan;
 const gold = Color(0xFFF59E0B);
 // «Добре» й «погано» залежать від режиму для дальтоників (color_vision.dart).
-Color get green => cvdGood(const Color(0xFF10B981));
+Color get green => cvdGood(palette.isLight ? const Color(0xFF047857) : const Color(0xFF10B981));
 Color get danger => cvdBad(const Color(0xFFF43F5E));
-const dangerSoft = Color(0xFFFF8FA3);
+const dangerSoft = Color(0xFFFFA0B1);
 
 /// Скляна поверхня (`.glass` стилю «GameCon»): матове скло без рамки.
 Color get card => palette.card;

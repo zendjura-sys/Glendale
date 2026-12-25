@@ -20,6 +20,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 Map<String, dynamic> _track(int id, String title, String artist, {String? album, String? quality}) => {
       'source': 'local',
@@ -154,7 +155,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -246,6 +246,7 @@ void main() {
             await tester.pump();
             expect(find.text('Тиша'), findsNothing);
           }
+          await expectReadable(tester);
           if (out != null) {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 450)));
             await tester.pump(const Duration(milliseconds: 250));

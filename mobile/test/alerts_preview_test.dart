@@ -18,6 +18,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 Map<String, dynamic> _region(String slug, String name, double lat, double lng, [String? type, String? alert, List<String> alerts = const [], List<String> levels = const [], String? scale]) => {
   'alert': alert ?? (type == null ? 'CLEAR' : 'AIR'),
@@ -94,7 +95,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -152,6 +152,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
         expect(find.text(expected), findsWidgets);
+        await expectReadable(tester);
         if (out != null) {
           await tester.runAsync(() async {
             final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

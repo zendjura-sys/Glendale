@@ -18,6 +18,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 Map<String, dynamic> _user(int id, String name) => {'id': id, 'username': 'u$id', 'name': name, 'avatar_url': null};
 final _top = [
@@ -72,7 +73,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -144,6 +144,7 @@ void main() {
               await tester.pump(const Duration(milliseconds: 100));
             }
           }
+          await expectReadable(tester);
           if (out != null) {
             await tester.runAsync(() async {
               final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

@@ -102,7 +102,7 @@ class ClanTile extends StatelessWidget {
 }
 
 InlineSpan _clanTitle(Map<String, dynamic> clan) => TextSpan(children: [
-      if (text(clan['tag']) != null) TextSpan(text: '[${clan['tag']}] ', style: body(15, color: gold, weight: FontWeight.w800)),
+      if (text(clan['tag']) != null) TextSpan(text: '[${clan['tag']}] ', style: body(15, weight: FontWeight.w800)),
       TextSpan(text: text(clan['name']) ?? text(clan['display_name']) ?? '', style: body(15, weight: FontWeight.w700)),
       if (clan['plus'] == true)
         WidgetSpan(

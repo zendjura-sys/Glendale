@@ -16,10 +16,11 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 void main() {
   final out = Platform.environment['GC_SHOTS'];
-  if (out != null) setUpAll(loadTestFonts);
+  setUpAll(loadTestFonts);
 
   testWidgets('GameCon Family filters topics and opens a scoped composer', (tester) async {
     final queries = <Uri>[];
@@ -58,6 +59,7 @@ void main() {
         await pump();
         expect(queries.single.queryParameters['forum'], 'families');
         expect(find.text('Взаємодопомога'), findsNWidgets(2));
+        await expectReadable(tester);
         if (out != null) {
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
           await tester.pump();

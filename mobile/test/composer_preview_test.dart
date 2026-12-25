@@ -19,6 +19,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 class _Feed extends StatelessWidget {
   const _Feed();
@@ -31,7 +32,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -79,6 +79,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Тільки мені'), findsOneWidget);
         }
+        await expectReadable(tester);
         if (out != null) {
           await tester.runAsync(() async {
             final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

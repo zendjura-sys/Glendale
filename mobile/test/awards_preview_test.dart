@@ -17,6 +17,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 Map<String, dynamic> _game(int id, String slug, String name, [int percent = 0]) => {'id': id, 'slug': slug, 'name': name, 'cover': null, 'year': 2026, 'genres': ['Шутер'], 'percent': percent, 'votes': percent};
 
@@ -62,7 +63,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -115,6 +115,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
         expect(find.text(expected), findsWidgets);
+        await expectReadable(tester);
         if (out != null) {
           await tester.runAsync(() async {
             final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

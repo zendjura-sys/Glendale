@@ -671,7 +671,7 @@ class _LibrarySectionScreenState extends SafeState<LibrarySectionScreen> {
                 const SizedBox(width: 14),
                 Expanded(child: FitText(text(a['name']) ?? '', style: body(16, weight: FontWeight.w500))),
                 Text(_songs(intOf(a['tracks_count'])), style: body(12.5, color: muted)),
-                Icon(LucideIcons.chevronRight, size: 18, color: faint),
+                Icon(LucideIcons.chevronRight, size: 18, color: muted),
               ]),
             ),
           ));

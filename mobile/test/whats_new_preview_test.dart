@@ -14,6 +14,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 final shot = GlobalKey();
 
@@ -21,7 +22,6 @@ void main() {
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
-    if (out == null) return;
     await loadTestFonts();
   });
 
@@ -74,6 +74,7 @@ void main() {
     expect(find.text('Менше зайвого, більше свого'), findsOneWidget);
     expect(find.text('Лобі підлаштовується під вас'), findsOneWidget);
     expect(find.text('Зміна номер 9'), findsNothing);
+    await expectReadable(tester);
     if (out != null) {
       await tester.runAsync(() async {
         final boundary = shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;

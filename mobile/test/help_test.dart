@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 const _article = {
   'article': {
@@ -71,6 +72,7 @@ void main() {
       expect(find.text('• «Готовий грати» — друзі побачать, що ви вільні.'), findsOneWidget);
       expect(find.text('Версія довідки 3.0.0 · 25.12.2026'), findsOneWidget);
       expect(find.byWidgetPredicate((w) => w is CachedNetworkImage && w.imageUrl == '${Api.root}/images/help/home-pc.webp'), findsOneWidget);
+      await expectReadable(tester);
       if (out != null) {
         await tester.runAsync(() async {
           final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
@@ -79,6 +81,8 @@ void main() {
         });
       }
       await tester.pumpWidget(const SizedBox());
+      // Кеш картинок прибирає за собою за 10 секунд.
+      await tester.pump(const Duration(seconds: 11));
     }, () => MockClient((request) async => http.Response(jsonEncode(request.url.path == '/api/v1/help/start/lobby' ? _article : <String, Object>{}), 200, headers: {'content-type': 'application/json; charset=utf-8'})));
   });
 }

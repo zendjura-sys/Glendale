@@ -13,6 +13,7 @@ import 'package:gamecon/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 class _Player extends TrackPlayer {
   @override
@@ -84,6 +85,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Пауза'), findsOneWidget);
     final out = Platform.environment['GC_SHOTS'];
+    await expectReadable(tester);
     if (out != null) {
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 300));

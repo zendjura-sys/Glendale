@@ -18,6 +18,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+import 'support/readable.dart';
 
 class _Catalogs extends StatelessWidget {
   const _Catalogs();
@@ -38,7 +39,7 @@ class _Catalogs extends StatelessWidget {
 void main() {
   final out = Platform.environment['GC_SHOTS'];
   setUpAll(() async {
-    if (out != null) await loadTestFonts();
+    await loadTestFonts();
   });
 
   for (final light in [false, true]) {
@@ -64,6 +65,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(find.text('213 онлайн'), findsOneWidget);
       expect(find.text('Набір відкрито'), findsOneWidget);
+      await expectReadable(tester);
       if (out != null) {
         await tester.runAsync(() async {
           final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
