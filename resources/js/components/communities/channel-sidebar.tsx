@@ -1,6 +1,7 @@
 import { thumb } from '@/lib/thumb';
 import { Link, router } from '@inertiajs/react';
 import {
+    CircleHelp,
     ArrowLeft,
     ChevronDown,
     FolderPlus,
@@ -156,7 +157,7 @@ export function ChannelSidebar({
     };
 
     const row = (channel: ChannelCard, categoryId: number | null) => {
-        const Icon = CHANNEL_ICONS[channel.type];
+        const Icon = CHANNEL_ICONS[channel.type] ?? CircleHelp;
         const active = channel.id === activeId;
         const key = `ch-${channel.id}`;
 

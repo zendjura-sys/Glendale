@@ -1,6 +1,7 @@
 import { thumb } from '@/lib/thumb';
 import { Link } from '@inertiajs/react';
 import {
+    CircleHelp,
     History,
     Clapperboard,
     Gamepad2,
@@ -565,7 +566,7 @@ export function ContinueList({
             }
         >
             {items.map((item, i) => {
-                const Icon = KIND_ICON[item.kind];
+                const Icon = KIND_ICON[item.kind] ?? CircleHelp;
                 const body = (
                     <>
                         <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white/[0.06] text-white/50">

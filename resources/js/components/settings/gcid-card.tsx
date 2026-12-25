@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import {
+    CircleHelp,
     BadgeCheck,
     Check,
     Copy,
@@ -72,7 +73,7 @@ export function GcIdCard({ gcid }: { gcid: GcIdSummary }) {
 
             <div className="relative mt-4 grid gap-2 sm:grid-cols-3">
                 {gcid.methods.map((m) => {
-                    const Icon = ICONS[m.provider];
+                    const Icon = ICONS[m.provider] ?? CircleHelp;
                     return (
                         <div
                             key={m.provider}

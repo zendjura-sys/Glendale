@@ -59,7 +59,12 @@ export function LargeTitle({
                 </Link>
             )}
             <div className="flex items-end justify-between gap-3">
-                <h1 className="am-large-title min-w-0 truncate">{title}</h1>
+                {/* Порожній заголовок — назву показує сама сторінка нижче. */}
+                {title ? (
+                    <h1 className="am-large-title min-w-0 truncate">{title}</h1>
+                ) : (
+                    <span />
+                )}
                 {actions && (
                     <div className="flex shrink-0 items-center gap-2 pb-1">
                         {actions}

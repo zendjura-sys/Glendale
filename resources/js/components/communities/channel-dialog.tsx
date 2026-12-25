@@ -1,6 +1,7 @@
 import { formatText } from '@/components/gc/inline-format';
 import { router } from '@inertiajs/react';
 import {
+    CircleHelp,
     Hash,
     Lock,
     Megaphone,
@@ -282,7 +283,9 @@ export function ChannelDialog({
                     </span>
                     <div className="relative">
                         {(() => {
-                            const Icon = CHANNEL_ICONS[channel?.type ?? type];
+                            const Icon =
+                                CHANNEL_ICONS[channel?.type ?? type] ??
+                                CircleHelp;
 
                             return (
                                 <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/35" />

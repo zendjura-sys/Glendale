@@ -153,9 +153,12 @@ function Showcase({
                                     setPicked(v);
                                     setIndex(0);
                                 }}
-                                className={`inline-flex h-11 min-w-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold sm:px-4 ${v === view ? 'bg-primary text-primary-foreground' : 'text-[var(--gc-text-2)] hover:text-[var(--gc-text)]'}`}
+                                className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold max-sm:flex-1 max-sm:px-2 sm:px-4 ${v === view ? 'bg-primary text-primary-foreground' : 'text-[var(--gc-text-2)] hover:text-[var(--gc-text)]'}`}
                             >
-                                <Icon className="size-4 shrink-0" aria-hidden />
+                                <Icon
+                                    className="size-4 shrink-0 max-sm:hidden"
+                                    aria-hidden
+                                />
                                 {VIEW[v].label()}
                             </button>
                         );

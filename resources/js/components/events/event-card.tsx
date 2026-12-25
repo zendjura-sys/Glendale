@@ -3,6 +3,7 @@ import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Link, router, useForm } from '@inertiajs/react';
 import {
+    CircleHelp,
     CalendarDays,
     ArrowRight,
     Check,
@@ -83,7 +84,7 @@ const linkLabel = (url: string) =>
 
 /** Подія з календаря: де, коли, хто йде, «піду / не піду». Дії йдуть у розділи сім’ї, клану, спільноти чи сервера. */
 function EventCard({ event }: { event: CalendarEvent }) {
-    const Icon = KIND_ICON[event.kind];
+    const Icon = KIND_ICON[event.kind] ?? CircleHelp;
     const game = event.kind === 'game';
     const rsvp = (going: boolean) =>
         event.rsvp_url &&

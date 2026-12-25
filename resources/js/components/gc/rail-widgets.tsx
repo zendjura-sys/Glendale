@@ -76,11 +76,15 @@ export type RailData = {
 /** Дані бічної колонки (/me/rail), оновлення раз на хвилину. */
 export function useRail(enabled = true) {
     const [data, setData] = useState<RailData | null>(null);
+    const [failed, setFailed] = useState(false);
     const load = useCallback(
         () =>
             api<RailData>('GET', '/me/rail')
-                .then(setData)
-                .catch(() => undefined),
+                .then((rail) => {
+                    setData(rail);
+                    setFailed(false);
+                })
+                .catch(() => setFailed(true)),
         [],
     );
     useEffect(() => {
@@ -90,7 +94,7 @@ export function useRail(enabled = true) {
         return () => window.clearInterval(timer);
     }, [enabled, load]);
 
-    return { data, reload: load };
+    return { data, failed, reload: load };
 }
 
 function Heading({ title, count }: { title: string; count: number }) {

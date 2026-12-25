@@ -2,6 +2,7 @@ import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Head, InfiniteScroll, Link, router, usePage } from '@inertiajs/react';
 import { GridSkeleton } from '@/components/gc/skeletons';
 import {
+    CircleHelp,
     Compass,
     Crown,
     Flame,
@@ -370,7 +371,7 @@ export default function Communities({
 
 /** Добірка над каталогом: компактні плитки в ряд, гортаються вбік. */
 function ExploreSection({ section }: { section: Section }) {
-    const Icon = SECTION_ICONS[section.key];
+    const Icon = SECTION_ICONS[section.key] ?? CircleHelp;
     const title = {
         season: tr('Лідери сезону запрошень'),
         active: tr('Зараз активні'),

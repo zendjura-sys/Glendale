@@ -31,6 +31,17 @@ test.describe('гість', () => {
         await expect(page).toHaveURL(/\/login/);
         await expect(page.locator('input[name=email]')).toBeVisible();
     });
+
+    // Відкриті сторінки мають свою оболонку: оболонка мережі без акаунта падає.
+    for (const path of ['/bots', '/developers/pro', '/developers/bots', '/gcid-protect', '/changelog', '/games', '/app', '/olena.e2e/card']) {
+        test(`гість відкриває ${path}`, async ({ page }) => {
+            const errors = watchErrors(page);
+            await page.goto(path);
+            await expect(page.locator('h1').first()).toBeVisible();
+            await expect(page.getByText('Щось пішло не так')).toHaveCount(0);
+            expect(errors).toEqual([]);
+        });
+    }
 });
 
 // Сесія вже є (проєкт setup) — без повторного входу.

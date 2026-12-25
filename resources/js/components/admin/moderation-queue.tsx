@@ -1,4 +1,5 @@
 import {
+    CircleHelp,
     AlertTriangle,
     Gavel,
     ImageIcon,
@@ -74,7 +75,7 @@ export function ModerationQueue({ items }: { items: QueueItem[] }) {
             </p>
             <ol className="space-y-1.5">
                 {items.map((item) => {
-                    const Icon = ICONS[item.kind];
+                    const Icon = ICONS[item.kind] ?? CircleHelp;
 
                     return (
                         <li key={`${item.kind}-${item.id}`}>

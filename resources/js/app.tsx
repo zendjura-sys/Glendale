@@ -231,33 +231,6 @@ function BootSkeleton({ name }: { name: string }) {
     );
 }
 
-/** Сторінки, які бачать гості (без входу). */
-const PUBLIC_PAGES = new Set([
-    'changelog',
-    'profile/show',
-    'profile/frozen',
-    'games/index',
-    'games/show',
-    'communities/index',
-    'communities/guest',
-    // Турнір за посиланням /t/{id}: сітка й результати без реєстрації.
-    'tournaments/show',
-    // Медіакит стримера за посиланням для спонсорів.
-    'media-kit/show',
-    'status',
-    'transparency',
-    'app/index',
-    'public/entity',
-    'public/directory',
-    // Розробникам: документація й плагіни відкриті гостям.
-    'developers/index',
-    'developers/oauth',
-    'developers/plugins',
-    'developers/plugin',
-    'developers/sdk',
-    'developers/ideas',
-]);
-
 void createInertiaApp({
     title: (title) => (title ? `${title} · ${appName}` : appName),
     layout: (name, page) => {
@@ -267,11 +240,6 @@ void createInertiaApp({
                 !(page?.props as { auth?: { user?: unknown } } | undefined)
                     ?.auth?.user:
                 return null;
-            // Профілі й ігри відкриті гостям і пошуковикам — легка оболонка без макета сайту.
-            case PUBLIC_PAGES.has(name) &&
-                !(page?.props as { auth?: { user?: unknown } } | undefined)
-                    ?.auth?.user:
-                return PublicLayout;
             case name === 'welcome':
             case name === 'error':
             case name === 'wrapped':
@@ -292,8 +260,13 @@ void createInertiaApp({
                 return [SocialLayout, MusicLayout];
             case name.startsWith('settings/'):
                 return [SocialLayout, SettingsLayout];
+            // Гість (без входу): легка оболонка. Оболонка мережі без акаунта не працює.
             default:
-                return SocialLayout;
+                return (
+                    page?.props as { auth?: { user?: unknown } } | undefined
+                )?.auth?.user
+                    ? SocialLayout
+                    : PublicLayout;
         }
     },
     strictMode: true,

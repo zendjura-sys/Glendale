@@ -152,16 +152,15 @@ const SHOTS = [
         device: PHONE,
         regions: {
             search: (p) => p.locator('.ios-header-search:visible').first(),
-            whatsnew: (p) =>
-                p.locator('.gc-rail button[aria-label="Що нового"]'),
             bell: (p) => p.locator('header button[aria-label^="Сповіщення"]'),
             hero: (p) => p.locator('.gc-lobby-hero').first(),
             ready: (p) => p.locator('.gc-ready-toggle').first(),
-            'tab-profile': (p) => p.locator('nav.gc-live-dock a').nth(0),
-            'tab-feed': (p) => p.locator('nav.gc-live-dock a').nth(1),
-            create: (p) => p.locator('.gc-dock-create').first(),
-            'tab-chat': (p) => p.locator('nav.gc-live-dock a').nth(2),
-            'tab-friends': (p) => p.locator('nav.gc-live-dock a').nth(3),
+            'tab-profile': (p) => p.locator('.gc-profile-capsule').first(),
+            create: (p) => p.locator('header .gc-header-create').first(),
+            'tab-feed': (p) => p.locator('nav.gc-live-dock a').nth(0),
+            'tab-chat': (p) => p.locator('nav.gc-live-dock a').nth(1),
+            'tab-friends': (p) => p.locator('nav.gc-live-dock a').nth(2),
+            menu: (p) => p.locator('nav.gc-live-dock .gc-dock-menu'),
         },
     },
     {
@@ -845,14 +844,15 @@ const SHOTS = [
     {
         id: 'register',
         url: '/register',
-        device: PC,
+        // Форма вища за екран: кнопка й перехід до входу мають бути в кадрі.
+        device: { ...PC, viewport: { width: 1440, height: 1000 } },
         guest: true,
         regions: {
-            name: (p) => p.getByLabel("Ім'я").first(),
-            email: (p) => p.getByLabel('Електронна пошта').first(),
-            password: (p) => p.getByLabel('Пароль', { exact: true }).first(),
+            name: (p) => p.locator('input[name=first_name]'),
+            email: (p) => p.locator('input[name=email]'),
+            password: (p) => p.locator('input[name=password]'),
             create: (p) =>
-                p.getByRole('button', { name: 'Створити акаунт' }).first(),
+                p.getByRole('button', { name: 'Створити GC ID' }).first(),
             login: (p) => p.getByRole('link', { name: /Уже є акаунт/ }).first(),
         },
     },
@@ -872,7 +872,7 @@ const SHOTS = [
                 p.getByRole('button', { name: 'Ключ доступу' }).first(),
             email: (p) => p.getByLabel('Електронна пошта').first(),
             forgot: (p) =>
-                p.getByRole('link', { name: 'Забули пароль?' }).first(),
+                p.getByRole('link', { name: 'Не можу увійти' }).first(),
             submit: (p) =>
                 p.getByRole('button', { name: 'Увійти', exact: true }).first(),
         },
@@ -1439,9 +1439,9 @@ const SHOTS = [
         url: '/plus',
         device: PC,
         regions: {
-            buy: B('Продовжити'),
+            buy: B('Підписатися'),
             billing: L('Оплата й підписки'),
-            compare: L('Порівняти тарифи й часті питання'),
+            compare: L('Порівняти всі підписки'),
         },
     },
     {
@@ -1450,7 +1450,7 @@ const SHOTS = [
         device: PC,
         regions: {
             title: (p) =>
-                p.getByRole('heading', { name: 'GameCon у вашій кишені' }),
+                p.getByRole('heading', { name: /GameCon на телефоні/ }),
         },
     },
     {
@@ -1514,7 +1514,8 @@ const SHOTS = [
         url: '/app',
         device: PC,
         regions: {
-            qr: (p) => p.getByLabel('QR-код сторінки застосунку').first(),
+            view: (p) =>
+                p.getByRole('button', { name: 'Комп’ютер' }).locator('..'),
             shots: (p) => p.getByRole('button', { name: 'Знімок 1' }).first(),
         },
     },
@@ -1671,19 +1672,30 @@ const SHOTS = [
 
 /** Входимо один раз і ділимо сесію між кадрами (вхід має ліміт спроб). */
 async function login(browser) {
-    const ctx = await browser.newContext(PC);
+    const ctx = await browser.newContext({ ...PC, serviceWorkers: 'block' });
     const p = await ctx.newPage();
-    await p.goto(BASE + '/login');
+    await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await p.fill('input[name=email]', EMAIL);
     await p.fill('input[name=password]', PASSWORD);
     await p.press('input[name=password]', 'Enter');
+    // Без входу всі кадри були б сторінкою входу — краще зупинитися одразу.
+    await p.waitForURL((url) => !url.pathname.startsWith('/login'), {
+        timeout: 30000,
+    });
     await p.waitForTimeout(2500);
     await p.evaluate(() => {
         [...document.querySelectorAll('button')]
             .find((b) => b.textContent.includes('Лише обов'))
             ?.click();
     });
-    await p.waitForTimeout(500);
+    // Знайомство з лобі й пропозиція номера закривають сторінку — у кадрах вони зайві.
+    for (const name of ['Пропустити', 'Пізніше']) {
+        await p
+            .getByRole('button', { name })
+            .click({ timeout: 5000 })
+            .catch(() => undefined);
+        await p.waitForTimeout(1500);
+    }
     const state = await ctx.storageState();
     await ctx.close();
 
@@ -1724,6 +1736,7 @@ async function capture(browser, state, shot, manifest) {
     {
         const ctx = await browser.newContext({
             ...shot.device,
+            serviceWorkers: 'block',
             colorScheme: 'dark',
             locale: 'uk-UA',
             reducedMotion: 'reduce',
@@ -1736,6 +1749,15 @@ async function capture(browser, state, shot, manifest) {
             .goto(BASE + shot.url, { waitUntil: 'networkidle' })
             .catch(() => undefined);
         await p.waitForTimeout(2500);
+        // Немає сторінки в демо-даних — лишаємо попередній кадр, а не знімок «404».
+        if (await p.getByText('Сторінку не знайдено').count()) {
+            await ctx.close();
+            throw new Error('сторінки немає в демо-даних');
+        }
+        // Довідка живе весь рік — без святкових прикрас.
+        await p.addStyleTag({
+            content: '[class*="season-"]{display:none !important}',
+        });
         await tidy(p);
         if (shot.prepare) await shot.prepare(p);
 

@@ -37,31 +37,34 @@ export function FpsReports({ slug }: { slug: string }) {
         fps: '',
     });
     const [open, setOpen] = useState(false);
+    const [failed, setFailed] = useState(false);
 
     const load = useCallback(
         (resolution?: string, preset?: string) =>
             void api<FpsData>(
                 'GET',
                 `/games/${slug}/fps?resolution=${resolution ?? ''}&preset=${preset ?? ''}`,
-            ).then((d) => {
-                setData(d);
-                setForm((f) =>
-                    f.gpu
-                        ? f
-                        : {
-                              ...f,
-                              gpu: d.mine?.gpu ?? d.pc?.gpu ?? '',
-                              cpu: d.mine?.cpu ?? d.pc?.cpu ?? '',
-                              fps: d.mine ? String(d.mine.fps) : '',
-                          },
-                );
-            }),
+            )
+                .then((d) => {
+                    setData(d);
+                    setForm((f) =>
+                        f.gpu
+                            ? f
+                            : {
+                                  ...f,
+                                  gpu: d.mine?.gpu ?? d.pc?.gpu ?? '',
+                                  cpu: d.mine?.cpu ?? d.pc?.cpu ?? '',
+                                  fps: d.mine ? String(d.mine.fps) : '',
+                              },
+                    );
+                })
+                .catch(() => setFailed(true)),
         [slug],
     );
 
     useEffect(() => load(), [load]);
 
-    if (data === null) return <RowSkeleton avatar="none" />;
+    if (data === null) return failed ? null : <RowSkeleton avatar="none" />;
     const best = Math.max(1, ...data.rows.map((r) => r.fps));
 
     return (

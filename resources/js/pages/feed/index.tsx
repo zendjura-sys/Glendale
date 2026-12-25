@@ -155,7 +155,7 @@ export default function Feed({
     const engagement = usePage().props.engagement;
     const liveOn = useFeature('live');
     // Spacepark: праворуч заявки в друзі й контакти (дані /me/rail).
-    const { data: rail, reload: reloadRail } = useRail();
+    const { data: rail, failed: railFailed, reload: reloadRail } = useRail();
     // Віджети потрібні для «Продовжити» на всіх екранах і для третьої колонки на ПК.
     const widgets = useSideWidgets();
     // Тривоги для картки в стрічці (лише Україна — сервер сам вирішує, чи показувати).
@@ -713,7 +713,7 @@ export default function Feed({
             <LiveBlock full>
                 <div className="gc-lobby-hero-block grid gap-4">
                     <LobbyHero rail={rail} events={tomorrow ?? []} />
-                    {near && (
+                    {near && (rail || !railFailed) && (
                         <NearbyFriends
                             data={rail}
                             party={modules.includes('party')}

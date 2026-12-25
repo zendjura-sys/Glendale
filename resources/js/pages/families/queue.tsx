@@ -1,6 +1,7 @@
 import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
+    CircleHelp,
     AlertTriangle,
     Check,
     CheckCheck,
@@ -266,7 +267,8 @@ export default function FamilyQueue(props: Props) {
                                 className="max-h-[65vh] overflow-y-auto p-2"
                             >
                                 {reports.map((r, i) => {
-                                    const Icon = reportIcons[r.type];
+                                    const Icon =
+                                        reportIcons[r.type] ?? CircleHelp;
 
                                     return (
                                         <div

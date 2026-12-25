@@ -158,7 +158,7 @@ export function LevelTrack({ levels, level, plus, onClaim, busy }: Props) {
             className="-mx-1 [scrollbar-width:thin] overflow-x-auto px-1 pb-2"
         >
             <div className="flex w-max gap-2">
-                <div className="flex w-16 shrink-0 flex-col gap-2 text-[11px] font-semibold text-white/50">
+                <div className="flex w-20 shrink-0 flex-col gap-2 text-[11px] font-semibold text-white/50">
                     <span className="flex h-24 items-center">
                         {tr('Безкоштовно')}
                     </span>

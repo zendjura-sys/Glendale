@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { CircleCheck, CircleX, Clock3 } from 'lucide-react';
+import { CircleHelp, CircleCheck, CircleX, Clock3 } from 'lucide-react';
 import { SettingsCard } from '@/layouts/settings/layout';
 import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -37,7 +37,7 @@ export default function MyReports({ reports }: { reports: Report[] }) {
                 ) : (
                     <ul className="divide-y divide-white/[.08]">
                         {reports.map((report) => {
-                            const Icon = ICONS[report.status];
+                            const Icon = ICONS[report.status] ?? CircleHelp;
                             return (
                                 <li
                                     key={report.id}

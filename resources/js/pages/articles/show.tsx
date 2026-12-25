@@ -223,9 +223,14 @@ export default function ArticleShow({
                     </div>
                 </section>
             )}
-            <div className="mx-auto mt-4 w-full max-w-5xl">
-                <Discussions subject={{ type: 'article', id: article.id }} />
-            </div>
+            {/* Чернетку ще ніхто не бачить — обговорювати нічого. */}
+            {article.is_published && (
+                <div className="mx-auto mt-4 w-full max-w-5xl">
+                    <Discussions
+                        subject={{ type: 'article', id: article.id }}
+                    />
+                </div>
+            )}
         </>
     );
 }

@@ -1,6 +1,7 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import {
+    CircleHelp,
     ArrowLeftRight,
     Crown,
     Film,
@@ -122,7 +123,7 @@ function StatusLine({
     return (
         <>
             {list.map((item) => {
-                const Icon = KIND_ICON[item.kind];
+                const Icon = KIND_ICON[item.kind] ?? CircleHelp;
 
                 return (
                     <span

@@ -109,6 +109,7 @@ export function Discussions({
     const [open, setOpen] = useState<number | null>(null);
     const [creating, setCreating] = useState(false);
     const [page, setPage] = useState(1);
+    const [failed, setFailed] = useState(false);
 
     const query = subject
         ? `type=${subject.type}&id=${subject.id}`
@@ -121,10 +122,14 @@ export function Discussions({
             `/discussions/list?${query}&sort=${sort}&page=${page}`,
         )
             .then((data) => {
-                if (request.current === current) setList(data);
+                if (request.current !== current) return;
+                setList(data);
+                setFailed(false);
             })
             .catch(() => {
-                if (request.current === current) setList(null);
+                if (request.current !== current) return;
+                setList(null);
+                setFailed(true);
             });
     }, [query, sort, page]);
     useEffect(load, [load]);
@@ -209,7 +214,20 @@ export function Discussions({
                     }}
                 />
             )}
-            {list === null ? null : list.discussions.data.length === 0 ? (
+            {list === null ? (
+                failed && (
+                    <div className="py-6 text-center text-sm text-white/65">
+                        <p>{tr('Не вдалося завантажити обговорення.')}</p>
+                        <button
+                            type="button"
+                            onClick={load}
+                            className="gc-soft-btn mt-3 h-9 rounded-xl px-4 font-semibold"
+                        >
+                            {tr('Спробувати ще раз')}
+                        </button>
+                    </div>
+                )
+            ) : list.discussions.data.length === 0 ? (
                 <p className="py-6 text-center text-sm text-white/50">
                     {tr('Тем ще немає — почніть першу.')}
                 </p>

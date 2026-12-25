@@ -1,4 +1,5 @@
 import {
+    CircleHelp,
     AlertTriangle,
     Briefcase,
     CheckCircle2,
@@ -93,7 +94,7 @@ export function ReportRow({
     report: FamilyReportItem;
     meId: number;
 }) {
-    const Icon = reportIcons[report.type];
+    const Icon = reportIcons[report.type] ?? CircleHelp;
     const similar = !!report.flags?.similar_reports;
     // Плитка-статус ліворуч: схожий скрін — червона, схвалено — зелена, інакше — тип звіту.
     const box = similar

@@ -24,9 +24,12 @@ export function Discussions({ subject, compact = false, initialOpen }: { subject
     const [page, setPage] = useState(1);
     const [open, setOpen] = useState<number | null>(initialOpen ?? null);
     const [creating, setCreating] = useState(false);
+    const [failed, setFailed] = useState(false);
     const q = subject ? `type=${subject.type}&id=${subject.id}` : `category=${category}`;
     const load = useCallback(async () => {
-        setList(await call<List>('GET', `/list?${q}&sort=${sort}&page=${page}`).catch(() => null));
+        const next = await call<List>('GET', `/list?${q}&sort=${sort}&page=${page}`).catch(() => null);
+        setList(next);
+        setFailed(next === null);
     }, [q, sort, page]);
     useEffect(() => {
         void load();
@@ -62,7 +65,15 @@ export function Discussions({ subject, compact = false, initialOpen }: { subject
                 </div>
             )}
             {creating && <NewTopic subject={subject} categories={list?.categories ?? {}} category={category} onDone={(id) => (setCreating(false), setOpen(id))} />}
-            {!list && <Loading id="discussions.Discussions" like="rows" />}
+            {!list && !failed && <Loading id="discussions.Discussions" like="rows" />}
+            {!list && failed && (
+                <div className="grid justify-items-center gap-3 py-6 text-sm text-white/70">
+                    Не вдалося завантажити обговорення.
+                    <Button small onClick={() => void load()}>
+                        Спробувати ще раз
+                    </Button>
+                </div>
+            )}
             {list?.discussions.data.length === 0 && <p className="py-6 text-center text-sm text-white/65">Тем ще немає — почніть першу.</p>}
             <div className="divide-y divide-white/[0.06]">
                 {list?.discussions.data.slice(0, compact ? 5 : undefined).map((d) => (

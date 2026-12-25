@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Crown, MessagesSquare, Swords, X } from 'lucide-react';
+import { CircleHelp, Crown, MessagesSquare, Swords, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Modal } from '@/components/families/ui';
 import { api } from '@/lib/api';
@@ -55,7 +55,7 @@ export function ShareGroupDialog({
             {groups.length > 0 && (
                 <ul className="mb-4 space-y-2">
                     {groups.map((g) => {
-                        const Icon = ICON[g.scope];
+                        const Icon = ICON[g.scope] ?? CircleHelp;
                         return (
                             <li
                                 key={g.id}
@@ -94,7 +94,7 @@ export function ShareGroupDialog({
             ) : (
                 <ul className="max-h-80 space-y-1 overflow-y-auto">
                     {free?.map((o) => {
-                        const Icon = ICON[o.scope];
+                        const Icon = ICON[o.scope] ?? CircleHelp;
                         return (
                             <li key={`${o.scope}-${o.id}`}>
                                 <button

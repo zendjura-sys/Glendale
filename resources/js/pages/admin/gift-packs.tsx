@@ -446,6 +446,7 @@ function PackRow({
                     ×{pack.gifts_count}
                 </span>
                 <Toggle
+                    label={tr('Набір у продажу: {name}', { name: pack.name })}
                     checked={pack.is_active}
                     onChange={(on) =>
                         router.patch(

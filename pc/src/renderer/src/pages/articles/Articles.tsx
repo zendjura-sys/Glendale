@@ -176,10 +176,12 @@ export function ArticleView({ slug }: { slug: string }) {
                     </div>
                     {a.excerpt && <p className="mb-4 text-lg text-white/70">{a.excerpt}</p>}
                     <div ref={body} className={PROSE} dangerouslySetInnerHTML={{ __html: a.html }} />
-                    <div className="mt-8">
-                        <h2 className="mb-3 text-lg font-bold">Обговорення</h2>
-                        <Discussions subject={{ type: 'article', id: a.id }} />
-                    </div>
+                    {a.is_published !== false && (
+                        <div className="mt-8">
+                            <h2 className="mb-3 text-lg font-bold">Обговорення</h2>
+                            <Discussions subject={{ type: 'article', id: a.id }} />
+                        </div>
+                    )}
                 </article>
                 <aside className="space-y-4 pt-1">
                     {a.toc.length > 1 && (
