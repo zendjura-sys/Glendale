@@ -132,6 +132,16 @@ String? videoSourceFor(BuildContext context, Map<String, dynamic> video) {
   return tablet ? (desktop ?? mobile) : (mobile ?? desktop);
 }
 
+/// Відеообкладинка профілю: той самий тихий відеопрогравач по колу (кадр обкладинки лишається під ним).
+class CoverVideo extends StatelessWidget {
+  const CoverVideo(this.url, {this.poster, super.key});
+  final String url;
+  final String? poster;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context) ? (poster == null ? const SizedBox.shrink() : NetImage(poster)) : _VideoBackdrop(url: url, poster: poster);
+}
+
 /// Відеофон GameCon+: файл з бібліотеки, без звуку, по колу, на весь екран (обрізаний як cover).
 class _VideoBackdrop extends StatefulWidget {
   const _VideoBackdrop({required this.url, this.poster, super.key});

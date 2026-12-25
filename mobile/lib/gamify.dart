@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'i18n.dart';
+import 'phone.dart' show pickFriend;
 import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -321,6 +322,20 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
   bool mine = true;
   bool loadingMore = false;
 
+  /// Кристали на відкриття набору й шанс, який вони дають (рахує сервер).
+  int boost = 0;
+  Object? highChance;
+
+  Future<void> _boost(int crystals) async {
+    setState(() => boost = crystals);
+    try {
+      final got = await api.get(Api.site('/cards/chance?crystals=$crystals'));
+      if (mounted && boost == crystals) setState(() => highChance = got['high']);
+    } catch (e) {
+      if (mounted) toast(context, e, kind: ToastKind.error);
+    }
+  }
+
   String _query([Object? after]) => Uri(queryParameters: {
         'have': mine ? 'owned' : 'all',
         'theme': ?collection,
@@ -375,6 +390,9 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
   void _details(Map<String, dynamic> c) {
     final key = text(c['key'])!;
     final copies = intOf(c['copies']);
+    final shards = intOf(data?['shards']);
+    final friends = maps(data?['friends']);
+    final craft = [for (final r in maps(data?['ranks'])) if (r['rank'] == c['rarity']) intOf(r['craft'])].firstOrNull ?? 0;
     showGcSheet<void>(
       context,
       title: text(c['name']),
@@ -390,6 +408,32 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
             run('showcase', () => api.post(Api.site('/cards/$key/showcase')));
           },
         ),
+        if (copies > 1 && friends.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          GhostButton(
+            label: tr('Подарувати другові'),
+            icon: LucideIcons.gift,
+            onPressed: () async {
+              final friend = await pickFriend(sheet, friends, title: tr('Кому подарувати картку?'));
+              if (friend == null || !sheet.mounted) return;
+              Navigator.pop(sheet);
+              await run('gift', () => api.post(Api.site('/cards/$key/gift'), {'user_id': friend['id']}), success: tr('Картку подаровано.'));
+            },
+          ),
+        ],
+        if (copies == 0 && craft > 0) ...[
+          PrimaryButton(
+            label: tr('Створити за {n} кристалів', {'n': craft}),
+            icon: LucideIcons.gem,
+            onPressed: shards < craft
+                ? null
+                : () {
+                    Navigator.pop(sheet);
+                    run('craft', () => api.post(Api.site('/cards/$key/craft')), success: tr('Картку створено.'));
+                  },
+          ),
+          if (shards < craft) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('У вас {n} кристалів', {'n': shards}), textAlign: TextAlign.center, style: body(12.5, color: muted))),
+        ],
         if (copies > 1) ...[
           const SizedBox(height: 8),
           GhostButton(
@@ -428,8 +472,30 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
             label: ready ? tr('Відкрити набір ({n} картки)', {'n': intOf(d['pack_size'], 4)}) : tr('Новий набір о {time}', {'time': '${next.hour.toString().padLeft(2, '0')}:${next.minute.toString().padLeft(2, '0')}'}),
             icon: LucideIcons.layers,
             busy: busy == 'open',
-            onPressed: ready ? () => _reveal(api.post(Api.site('/cards/open'), {'crystals': 0}), 'open') : null,
+            onPressed: ready ? () => _reveal(api.post(Api.site('/cards/open'), {'crystals': boost.clamp(0, intOf(d['shards']))}), 'open') : null,
           ),
+          if (ready && intOf(d['shards']) >= 100) ...[
+            const SizedBox(height: 12),
+            Text(tr('Додати кристалів — більший шанс на рідкісну картку'), style: body(12.5, color: muted)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final n in {0, 100, 500, 1000, 5000, 10000, 50000}.where((n) => n <= intOf(d['shards'])))
+                SelectPill(label: n == 0 ? tr('Без кристалів') : compact(n), selected: boost == n, onTap: () => _boost(n)),
+            ]),
+            if (highChance != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Шанс на ранг R і вище: {n}%', {'n': highChance}), style: body(12.5, weight: FontWeight.w600))),
+          ],
+          if (intOf(d['duplicates']) > 0) ...[
+            const SizedBox(height: 10),
+            GhostButton(
+              label: tr('Розщепити всі дублікати'),
+              icon: LucideIcons.gem,
+              onPressed: () async {
+                if (await confirm(context, tr('Розщепити всі дублікати?'), text: tr('Лишиться по одній картці кожного виду, решта стане кристалами.'), action: tr('Розщепити')) && mounted) {
+                  await run('dust', () => api.post(Api.site('/cards/dust')));
+                }
+              },
+            ),
+          ],
         ]),
       ),
       if (drops.isNotEmpty) ...[

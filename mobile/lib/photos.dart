@@ -16,6 +16,7 @@ import 'theme.dart';
 import 'zoom_photo.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'phone.dart' show chooseFriend;
 import 'skeletons.dart';
 import 'media_pick.dart';
 import 'upload_queue.dart';
@@ -545,6 +546,12 @@ class _AlbumScreenState extends State<AlbumScreen> {
     }
   }
 
+  Future<void> _contributor(Map<String, dynamic> person, bool add) async {
+    if (!mounted) return;
+    final path = Api.site('/albums/${widget.id}/contributors');
+    if (await attempt(context, () => add ? api.post(path, {'username': person['username']}) : api.delete('$path/${person['username']}'))) await _load(reset: true);
+  }
+
   Future<void> _upload() async {
     final limit = intOf(mapOf(page?['limits'])['upload'], 30);
     final picked = await MediaPick.images(imageQuality: 90, limit: limit);
@@ -623,6 +630,30 @@ class _AlbumScreenState extends State<AlbumScreen> {
               if (privacy != null) Pill(label: privacy.$2, icon: privacy.$1),
               if (album['comments_enabled'] == false) Pill(label: tr('Без коментарів'), icon: LucideIcons.messageCircleOff),
             ]),
+            if (maps(data['contributors']).isNotEmpty || (can['manage'] == true && owner['type'] != 'community')) ...[
+              const SizedBox(height: 12),
+              Text(tr('Спільний альбом'), style: body(12.5, color: muted)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final person in maps(data['contributors']))
+                  InputChip(
+                    avatar: Avatar(url: text(person['avatar_url']), name: text(person['name']) ?? '?', size: 22),
+                    label: Text(text(person['name']) ?? ''),
+                    onPressed: () => context.push('/u/${person['username']}'),
+                    onDeleted: can['manage'] == true || intOf(person['id']) == AppScope.read(context).session.myId ? () => _contributor(person, false) : null,
+                    deleteButtonTooltipMessage: tr('Прибрати з альбому'),
+                  ),
+                if (can['manage'] == true)
+                  ActionChip(
+                    avatar: Icon(LucideIcons.userRoundPlus, size: 16, color: accent),
+                    label: Text(tr('Додати друга')),
+                    onPressed: () async {
+                      final friend = await chooseFriend(context, title: tr('Хто ще додаватиме фото?'), except: {for (final p in maps(data['contributors'])) p['username']});
+                      if (friend != null) await _contributor(friend, true);
+                    },
+                  ),
+              ]),
+            ],
             if (can['upload'] == true) ...[
               const SizedBox(height: 14),
               PrimaryButton(label: uploading ? tr('Завантажуємо…') : tr('Додати фото'), icon: LucideIcons.imagePlus, busy: uploading, onPressed: uploading ? null : _upload),
@@ -735,6 +766,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: SheetActions(children: [
           if (can['edit'] == true) SheetAction(icon: LucideIcons.textAlignStart, label: tr('Змінити підпис'), onTap: () => Navigator.pop(sheet, 'caption')),
+          if (can['edit'] == true) SheetAction(icon: LucideIcons.userRoundPlus, label: tr('Позначити друга'), onTap: () => Navigator.pop(sheet, 'tag')),
           if (can['cover'] == true && photo['is_cover'] != true) SheetAction(icon: LucideIcons.image, label: tr('Зробити обкладинкою альбому'), onTap: () => Navigator.pop(sheet, 'cover')),
           if (foreign) SheetAction(icon: LucideIcons.flag, label: tr('Поскаржитися'), onTap: () => Navigator.pop(sheet, 'report')),
           if (can['delete'] == true) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити фото'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
@@ -747,6 +779,10 @@ class _PhotoScreenState extends State<PhotoScreen> {
         final caption = await askText(context, tr('Підпис до фото'), initial: text(photo['caption']) ?? '', maxLines: 3);
         if (caption == null || !mounted) return;
         if (await attempt(context, () => api.patch(Api.site('/photos/$id'), {'caption': caption}))) _load();
+      case 'tag':
+        final friend = await chooseFriend(context, title: tr('Хто на фото?'), except: {for (final t in maps(photo['tags'])) t['username']});
+        if (friend == null || !mounted) return;
+        if (await attempt(context, () => api.post(Api.site('/photos/$id/tags'), {'username': friend['username']}))) _load();
       case 'report':
         await reportContent(context, 'photo', id);
       case 'cover':
@@ -826,6 +862,24 @@ class _PhotoScreenState extends State<PhotoScreen> {
                           Text(compact(photo['views_count']), style: body(12, color: faint)),
                         ]),
                         if (text(photo['caption']) != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(text(photo['caption'])!, style: body(14, color: soft))),
+                        if (maps(photo['tags']).isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Wrap(spacing: 6, runSpacing: 6, children: [
+                            for (final person in maps(photo['tags']))
+                              InputChip(
+                                avatar: Avatar(url: text(person['avatar_url']), name: text(person['name']) ?? '?', size: 22),
+                                label: Text(text(person['name']) ?? ''),
+                                onPressed: () => context.push('/u/${person['username']}'),
+                                // Прибрати позначку може автор фото й сама людина.
+                                onDeleted: can['edit'] == true || intOf(person['id']) == AppScope.read(context).session.myId
+                                    ? () async {
+                                        if (await attempt(context, () => api.delete(Api.site('/photos/$id/tags/${person['username']}')))) _load();
+                                      }
+                                    : null,
+                                deleteButtonTooltipMessage: tr('Прибрати позначку'),
+                              ),
+                          ]),
+                        ],
                         const SizedBox(height: 8),
                         CommentsThread(
                           key: ValueKey('photo-comments-$id'),

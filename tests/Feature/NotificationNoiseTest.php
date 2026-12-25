@@ -152,7 +152,7 @@ class NotificationNoiseTest extends TestCase
             $this->assertSame('2 нові сповіщення на GameCon', $mail->subjectLine);
             $this->assertCount(2, $mail->lines);
             $html = $mail->render();
-            $this->assertStringContainsString($olena->name, $html);
+            $this->assertStringContainsString(e($olena->name), $html);
             $this->assertStringContainsString('гарно', $html);
 
             return true;

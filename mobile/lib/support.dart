@@ -834,6 +834,63 @@ class PodcastsScreen extends StatelessWidget {
   }
 }
 
+/// Новий випуск: назва, опис і аудіофайл із телефона.
+class _EpisodeForm extends StatefulWidget {
+  const _EpisodeForm({required this.podcast});
+  final int podcast;
+
+  @override
+  State<_EpisodeForm> createState() => _EpisodeFormState();
+}
+
+class _EpisodeFormState extends State<_EpisodeForm> {
+  final title = TextEditingController();
+  final description = TextEditingController();
+  PickedFile? audio;
+  bool busy = false;
+
+  @override
+  void dispose() {
+    title.dispose();
+    description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    setState(() => busy = true);
+    final ok = await attempt(
+      context,
+      () async => AppScope.read(context).session.api.upload(
+        Api.site('/podcasts/${widget.podcast}/episodes'),
+        {'title': title.text.trim(), 'description': description.text.trim()},
+        [await http.MultipartFile.fromPath('audio', audio!.path, filename: audio!.name)],
+      ),
+    );
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (ok) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LabeledField(label: tr('Назва'), child: GcField(controller: title, label: tr('Назва'), onChanged: (_) => setState(() {}))),
+          LabeledField(label: tr('Опис'), child: GcField(controller: description, label: tr('Про що випуск'), minLines: 2, maxLines: 5)),
+          GhostButton(
+            label: audio?.name ?? tr('Обрати аудіо'),
+            icon: LucideIcons.fileAudio,
+            onPressed: () async {
+              final picked = await MediaPick.files(type: FileType.custom, allowedExtensions: ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav']);
+              if (picked.isNotEmpty && mounted) setState(() => audio = picked.first);
+            },
+          ),
+          const SizedBox(height: 12),
+          PrimaryButton(label: tr('Опублікувати'), icon: LucideIcons.check, busy: busy, onPressed: audio == null || title.text.trim().length < 3 ? null : _send),
+        ]),
+      );
+}
+
 /// Подкаст: підписка й випуски, які грають у плеєрі застосунку.
 class PodcastScreen extends StatefulWidget {
   const PodcastScreen({required this.id, super.key});
@@ -895,6 +952,13 @@ class _PodcastScreenState extends State<PodcastScreen> {
                 if (mounted) setState(() => _version++);
               },
             ),
+            if (d['own'] == true) ...[
+              const SizedBox(height: 8),
+              GhostButton(label: tr('Новий випуск'), icon: LucideIcons.upload, onPressed: () async {
+                final done = await showGcSheet<bool>(context, title: tr('Новий випуск'), subtitle: tr('Підписники отримають сповіщення.'), builder: (_) => _EpisodeForm(podcast: widget.id));
+                if (done == true) await reload();
+              }),
+            ],
             const SizedBox(height: 14),
             if (episodes.isEmpty) EmptyState(icon: LucideIcons.headphones, title: tr('Випусків поки немає')),
             for (var i = 0; i < episodes.length; i++)
@@ -915,6 +979,15 @@ class _PodcastScreenState extends State<PodcastScreen> {
                         Text('${shortStamp(episodes[i]['created_at'])} · ${duration(episodes[i]['duration'])}', style: body(12, color: muted)),
                       ]),
                     ),
+                    if (d['own'] == true)
+                      IconButton(
+                        tooltip: tr('Видалити випуск'),
+                        icon: Icon(LucideIcons.trash2, size: 18, color: muted),
+                        onPressed: () async {
+                          if (!await confirm(context, tr('Видалити випуск «{title}»?', {'title': episodes[i]['title']}), action: tr('Видалити'), danger: true) || !context.mounted) return;
+                          if (await attempt(context, () => api.delete(Api.site('/podcasts/${widget.id}/episodes/${episodes[i]['id']}')))) await reload();
+                        },
+                      ),
                   ]),
                 ),
               ),

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\NotificationController;
+use App\Models\FriendMark;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Auth\SocialLogin;
@@ -54,6 +55,7 @@ class SocialApiController extends ApiController
         };
 
         $friendTab = ! in_array($tab, ['requests', 'outgoing'], true);
+        $marks = FriendMark::query()->where('user_id', $user->id)->get()->keyBy('friend_id');
         $users = ($friendTab ? $list->order($query, $zones) : $query->orderByDesc('last_seen_at'))->paginate(24);
 
         return response()->json([
@@ -64,6 +66,9 @@ class SocialApiController extends ApiController
                 'zone' => $friendTab ? $list->zone($u, $zones) : null,
                 'relation' => $relation,
                 'mutual' => $this->friendships->mutualCount($user, $u),
+                'alias' => $marks->get($u->id)?->nickname,
+                'note' => $marks->get($u->id)?->note,
+                'list' => $marks->get($u->id)?->list,
             ])->values()->all()),
             'counts' => [
                 'all' => count($this->friendships->friendIds($user)),
@@ -102,7 +107,7 @@ class SocialApiController extends ApiController
         $q = trim((string) $request->query('q', ''));
         $city = trim((string) $request->query('city', ''));
 
-        $users = User::query()
+        $users = TeenMode::hideFrom(User::query(), $viewer)
             ->whereNull('banned_at')->whereNull('frozen_at')
             ->whereKeyNot($viewer->id)
             ->when($q !== '', fn (Builder $query) => SmartSearch::apply($query, ['name', 'username', 'first_name', 'last_name'], $q))
@@ -133,7 +138,7 @@ class SocialApiController extends ApiController
         }
 
         $viewer = $this->user($request);
-        $users = User::query()
+        $users = TeenMode::hideFrom(User::query(), $viewer)
             ->whereNull('banned_at')->whereNull('frozen_at')
             ->whereKeyNot($viewer->id)
             ->tap(fn (Builder $query) => SmartSearch::apply($query, ['name', 'username', 'first_name', 'last_name'], $q))

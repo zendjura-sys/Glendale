@@ -18,7 +18,9 @@ import 'theme.dart';
 import 'voice_live.dart';
 import 'ui/menu.dart';
 import 'widgets.dart';
+import 'group_stickers.dart';
 import 'i18n.dart';
+import 'invite_share.dart';
 
 /// Висота панелі розмови над міні-плеєром.
 const voiceBarExtent = 64.0;
@@ -823,6 +825,7 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
       context,
       title: text(room['name']),
       builder: (sheet) => SheetActions(children: [
+        SheetAction(icon: LucideIcons.link, label: tr('Запросити за посиланням'), onTap: () => Navigator.pop(sheet, 'invite')),
         SheetAction(icon: LucideIcons.pencil, label: tr('Перейменувати'), onTap: () => Navigator.pop(sheet, 'rename')),
         if (stageOn)
           SheetAction(icon: LucideIcons.presentation, label: stage ? tr('Вимкнути сцену') : tr('Зробити сценою'), onTap: () => Navigator.pop(sheet, 'stage')),
@@ -833,7 +836,9 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
     );
     if (!mounted || action == null) return;
     final id = intOf(room['id']);
-    if (action == 'rename') {
+    if (action == 'invite') {
+      await shareInvite(context, '/voice/rooms/$id/invite-link', name: text(room['name']));
+    } else if (action == 'rename') {
       final name = (await askText(context, tr('Нова назва'), initial: text(room['name']) ?? ''))?.trim();
       if (name != null && name.isNotEmpty) await _run(() => api.patch('/api/v1/voice/rooms/$id', {'name': name}));
     } else if (action == 'stage') {
@@ -884,6 +889,8 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
             Icon(LucideIcons.volume2, size: 18, color: primary),
             const SizedBox(width: 8),
             Expanded(child: Text(tr('Голосові кімнати'), style: body(15, weight: FontWeight.w700))),
+            if (AppScope.read(context).session.pluginOn('group_stickers') && const ['family', 'clan', 'server'].contains(widget.type))
+              IconButton(onPressed: () => showGroupStickers(context, type: widget.type, id: widget.id), icon: Icon(LucideIcons.sticker, size: 20, color: muted), tooltip: tr('Стікери групи')),
             if (manage) IconButton(onPressed: _create, icon: Icon(LucideIcons.plus, size: 20, color: muted), tooltip: tr('Нова кімната')),
           ]),
           if (!enabled)

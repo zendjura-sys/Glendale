@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:gc_overlay_picker/gc_overlay_picker.dart';
 import 'package:image_picker/image_picker.dart';
 
+export 'package:file_picker/file_picker.dart' show FileType;
 export 'package:image_picker/image_picker.dart' show CameraDevice, ImageSource, XFile;
 
 /// Вибраний файл: шлях до копії в кеші застосунку й назва, яку бачить людина.

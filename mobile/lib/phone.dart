@@ -615,7 +615,7 @@ Future<Map<String, dynamic>?> pickFriend(BuildContext context, List<Map<String, 
     builder: (sheet) => friends.isEmpty
         ? Padding(
             padding: EdgeInsets.all(20),
-            child: EmptyState(icon: LucideIcons.usersRound, title: tr('Поки немає друзів'), text: tr('Додайте друзів — і зможете дарувати їм номери.'), boxed: false),
+            child: EmptyState(icon: LucideIcons.usersRound, title: tr('Поки немає друзів'), text: tr('Додайте друзів — і вони з’являться тут.'), boxed: false),
           )
         : Column(children: [
             for (final friend in friends)
@@ -627,6 +627,18 @@ Future<Map<String, dynamic>?> pickFriend(BuildContext context, List<Map<String, 
               ),
           ]),
   );
+}
+
+/// Те саме, коли списку друзів на екрані немає: спершу беремо його з сервера.
+Future<Map<String, dynamic>?> chooseFriend(BuildContext context, {required String title, Set<Object?> except = const {}}) async {
+  try {
+    final data = await AppScope.read(context).session.api.get('/api/v1/friends?tab=all&page=1');
+    if (!context.mounted) return null;
+    return await pickFriend(context, [for (final u in Listing.parse(data['users']).items) if (!except.contains(u['username'])) u], title: title);
+  } catch (e) {
+    if (context.mounted) toast(context, e);
+    return null;
+  }
 }
 
 // ───────────────────────── Купити гарний номер ─────────────────────────

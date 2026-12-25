@@ -537,7 +537,17 @@ class _Questions extends StatelessWidget {
             for (final a in maps(q['answers']).take(3))
               Padding(
                 padding: const EdgeInsets.only(top: 6, left: 10),
-                child: Text('— ${text(a['body']) ?? ''}', style: body(13, color: a['id'] == q['solved_answer_id'] ? green : soft)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('— ${text(a['body']) ?? ''}', style: body(13, color: a['id'] == q['solved_answer_id'] ? green : soft)),
+                  if (q['own'] == true)
+                    TextButton(
+                      onPressed: () async {
+                        await attempt(context, () => api.post(Api.site('$base/questions/${q['id']}/solve'), {'answer_id': a['id'] == q['solved_answer_id'] ? null : a['id']}));
+                        await reload();
+                      },
+                      child: Text(a['id'] == q['solved_answer_id'] ? tr('Зняти позначку') : tr('Це допомогло'), style: body(12.5, color: accent)),
+                    ),
+                ]),
               ),
             TextButton(
               onPressed: () async {

@@ -24,6 +24,7 @@ use App\Models\MovieList;
 use App\Models\MovieSource;
 use App\Models\PartyPost;
 use App\Models\PartyTimeSlot;
+use App\Models\PhotoAlbum;
 use App\Models\Post;
 use App\Models\QuestClaim;
 use App\Models\Season;
@@ -1718,7 +1719,7 @@ class AppSiteParityTest extends TestCase
         $homeToken = $this->app_token($homeLeader);
         $awayToken = $this->app_token($awayLeader);
         foreach ([[$homeToken, 'Natus', 'navi'], [$awayToken, 'Virtus', 'vp']] as [$token, $name, $tag]) {
-            $this->withToken($token)->postJson('/api/v1/site/clans', ['type' => 'clan', 'name' => $name, 'tag' => $tag, 'game_id' => $game->id, 'features' => ['news'], 'join_mode' => 'request'])->assertOk();
+            $this->withToken($token)->postJson('/api/v1/site/clans', ['type' => 'clan', 'name' => $name, 'tag' => $tag, 'type' => 'clan', 'game_id' => $game->id, 'features' => ['news'], 'join_mode' => 'request'])->assertOk();
         }
         $home = Clan::query()->where('tag', 'NAVI')->sole();
         $away = Clan::query()->where('tag', 'VP')->sole();
@@ -1841,5 +1842,135 @@ class AppSiteParityTest extends TestCase
         foreach (['leader', 'music/connect/resume', 'cinema/{movie}/broken'] as $path) {
             $this->assertTrue($paths->has('api/v1/site/'.$path), $path);
         }
+    }
+
+    public function test_app_manages_community_like_site(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $service = app(CommunityService::class);
+        $community = $service->create($owner, ['name' => 'Рейдери', 'type' => 'group', 'privacy' => 'open', 'category' => 'games']);
+        $service->join($community, $member);
+        $community->update(['premoderation' => true]);
+        $base = '/api/v1/site/c/'.$community->slug;
+        $as = fn (User $user) => $this->withToken($this->app_token($user));
+        $post = Post::factory()->create(['author_id' => $member->id, 'wall_type' => $community->getMorphClass(), 'wall_id' => $community->id, 'is_pending' => true]);
+        $other = Post::factory()->create(['author_id' => $member->id, 'wall_type' => $community->getMorphClass(), 'wall_id' => $community->id, 'is_pending' => true]);
+
+        $as($member)->postJson("$base/queue/{$post->id}")->assertForbidden();
+        $as($owner)->getJson($base)->assertOk()->assertJsonCount(2, 'queue');
+        $as($owner)->postJson("$base/queue/{$post->id}")->assertOk();
+        $as($owner)->deleteJson("$base/queue/{$other->id}")->assertOk();
+        $this->assertFalse((bool) $post->fresh()->is_pending);
+
+        $before = (int) $community->memberships()->where('user_id', $member->id)->value('points');
+        $as($owner)->postJson("$base/points/{$member->id}", ['points' => 25])->assertOk();
+        $this->assertSame($before + 25, (int) $community->memberships()->where('user_id', $member->id)->value('points'));
+        $as($member)->postJson("$base/points/{$member->id}", ['points' => 25])->assertForbidden();
+
+        $as($owner)->postJson("$base/invite-link")->assertOk()->assertJsonStructure(['url']);
+        $as($member)->postJson("$base/invite-link")->assertForbidden();
+
+        $as($owner)->postJson("$base/wiki", ['title' => 'Гайд', 'body' => 'Перша версія'])->assertOk();
+        $slug = (string) DB::table('community_wiki_pages')->value('slug');
+        $as($owner)->postJson("$base/wiki", ['slug' => $slug, 'title' => 'Гайд', 'body' => 'Друга версія'])->assertOk();
+        $revision = (int) DB::table('community_wiki_revisions')->min('id');
+        $as($owner)->postJson("$base/wiki/$slug/revert/$revision")->assertOk();
+        $this->assertSame('Перша версія', DB::table('community_wiki_pages')->value('body'));
+    }
+
+    public function test_app_people_search_saves_query_and_hides_teens_from_adults(): void
+    {
+        $me = User::factory()->create(['birthday' => now()->subYears(30)]);
+        $adult = User::factory()->create(['name' => 'Олег Дорослий', 'first_name' => 'Олег', 'birthday' => now()->subYears(25)]);
+        $teen = User::factory()->create(['name' => 'Олег Юний', 'first_name' => 'Олег', 'birthday' => now()->subYears(15)]);
+        $as = fn () => $this->withToken($this->app_token($me));
+
+        foreach (['/api/v1/people?q=Олег', '/api/v1/site/people?q=Олег'] as $url) {
+            $as()->getJson($url)->assertOk()->assertJsonPath('users.data.0.id', $adult->id)->assertJsonCount(1, 'users.data');
+        }
+        $found = $as()->getJson('/api/v1/search?q=Олег')->assertOk()->json('users');
+        $this->assertNotContains($teen->id, array_column($found, 'id'));
+
+        $as()->postJson('/api/v1/site/people/saved', ['q' => 'Олег', 'online' => true])->assertOk();
+        $as()->getJson('/api/v1/site/people')->assertOk()->assertJsonPath('saved.q', 'Олег')->assertJsonPath('saved.online', true);
+    }
+
+    public function test_app_marks_friends_shares_albums_and_tags_photos(): void
+    {
+        $me = User::factory()->create();
+        $friend = User::factory()->create();
+        $friends = app(FriendshipService::class);
+        $friends->request($me, $friend);
+        $friends->accept($friend, $me);
+        $as = fn (User $user) => $this->withToken($this->app_token($user));
+
+        $as($me)->putJson("/api/v1/site/friends/{$friend->username}/mark", ['nickname' => 'Танк', 'note' => 'Із рейду', 'list' => 'raid'])->assertOk();
+        $as($me)->getJson('/api/v1/friends')->assertOk()->assertJsonPath('users.data.0.alias', 'Танк')->assertJsonPath('users.data.0.list', 'raid');
+
+        $album = PhotoAlbum::query()->forceCreate(['owner_type' => $me->getMorphClass(), 'owner_id' => $me->id, 'title' => 'Рейд', 'privacy' => 'friends']);
+        $as($me)->postJson("/api/v1/site/albums/{$album->id}/contributors", ['username' => $friend->username])->assertOk();
+        $as($me)->getJson("/api/v1/site/albums/{$album->id}")->assertOk()->assertJsonPath('contributors.0.username', $friend->username);
+        $photo = $album->photos()->create(['user_id' => $me->id, 'path' => 'p.jpg', 'width' => 10, 'height' => 10]);
+        $as($me)->postJson("/api/v1/site/photos/{$photo->id}/tags", ['username' => $friend->username])->assertSuccessful();
+        $this->assertSame(1, $photo->tags()->count());
+        $as($friend)->deleteJson("/api/v1/site/photos/{$photo->id}/tags/{$friend->username}")->assertOk();
+        $this->assertSame(0, $photo->tags()->count());
+        $as($me)->deleteJson("/api/v1/site/albums/{$album->id}/contributors/{$friend->username}")->assertOk();
+        $this->assertSame(0, $album->contributors()->count());
+    }
+
+    public function test_app_pins_comment_under_own_post_only(): void
+    {
+        $me = User::factory()->create();
+        $post = Post::factory()->create(['author_id' => $me->id]);
+        $comment = $post->comments()->create(['user_id' => User::factory()->create()->id, 'body' => 'Гарно!']);
+        $as = fn (User $user) => $this->withToken($this->app_token($user));
+
+        $as(User::factory()->create())->postJson("/api/v1/site/comments/{$comment->id}/pin")->assertForbidden();
+        $as($me)->postJson("/api/v1/site/comments/{$comment->id}/pin")->assertOk()->assertJsonPath('is_pinned', true);
+    }
+
+    public function test_app_clan_leader_invites_and_makes_allies(): void
+    {
+        $game = Game::query()->first() ?? Game::query()->create(['name' => 'CS 2', 'slug' => 'cs-2', 'letter' => 'C', 'category' => 'shooter']);
+        $make = function (string $name, string $tag) use ($game): array {
+            $owner = User::factory()->create();
+            $clan = Clan::query()->create(['name' => $name, 'slug' => strtolower($tag), 'tag' => $tag, 'type' => 'clan', 'game_id' => $game->id, 'owner_id' => $owner->id, 'features' => []]);
+            $clan->members()->create(['user_id' => $owner->id, 'status' => 'active', 'rank' => 5, 'joined_at' => now()]);
+
+            return [$owner, $clan];
+        };
+        [$one, $first] = $make('Вовки', 'VLK');
+        [$two, $second] = $make('Соколи', 'SKL');
+        $as = fn (User $user) => $this->withToken($this->app_token($user));
+
+        $as($one)->postJson("/api/v1/site/clans/{$first->slug}/invite-link")->assertOk()->assertJsonStructure(['url']);
+        $as($two)->postJson("/api/v1/site/clans/{$first->slug}/allies", ['tag' => 'SKL'])->assertForbidden();
+        $as($one)->postJson("/api/v1/site/clans/{$first->slug}/allies", ['tag' => 'SKL'])->assertOk();
+        $request = $as($two)->getJson("/api/v1/site/clans/{$second->slug}")->assertOk()->json('alliance_requests.0.id');
+        $as($two)->postJson("/api/v1/site/clans/{$second->slug}/allies/$request/accept")->assertOk();
+        $as($one)->getJson("/api/v1/site/clans/{$first->slug}")->assertOk()->assertJsonPath('allies.0.slug', $second->slug);
+    }
+
+    public function test_app_changes_wishlist_privacy_together_and_podcast_episodes(): void
+    {
+        Storage::fake('public');
+        $me = User::factory()->create();
+        $as = fn (User $user) => $this->withToken($this->app_token($user));
+
+        $as($me)->putJson('/api/v1/site/me/wishlist-visibility', ['visibility' => 'none'])->assertOk();
+        $as($me)->getJson('/api/v1/site/games/deals')->assertOk()->assertJsonPath('wishlist_visibility', 'none');
+        $as($me)->postJson('/api/v1/site/me/together', ['off' => true])->assertOk()->assertJsonPath('off', true);
+        // Відеообкладинка — лише з GameCon+.
+        $as($me)->post('/api/v1/site/me/cover-video', ['video' => UploadedFile::fake()->create('c.mp4', 100, 'video/mp4')], ['Accept' => 'application/json'])->assertForbidden();
+
+        $id = (int) DB::table('podcasts')->insertGetId(['user_id' => $me->id, 'title' => 'Ігрові новини', 'category' => 'games', 'created_at' => now(), 'updated_at' => now()]);
+        $audio = fn () => UploadedFile::fake()->create('one.mp3', 200, 'audio/mpeg');
+        $as(User::factory()->create())->post("/api/v1/site/podcasts/$id/episodes", ['title' => 'Чужий', 'audio' => $audio()], ['Accept' => 'application/json'])->assertForbidden();
+        $as($me)->post("/api/v1/site/podcasts/$id/episodes", ['title' => 'Перший', 'audio' => $audio()], ['Accept' => 'application/json'])->assertOk();
+        $episode = $as($me)->getJson("/api/v1/site/podcasts/$id")->assertOk()->assertJsonPath('own', true)->json('episodes.0.id');
+        $as($me)->deleteJson("/api/v1/site/podcasts/$id/episodes/$episode")->assertOk();
+        $this->assertSame(0, DB::table('podcast_episodes')->count());
     }
 }

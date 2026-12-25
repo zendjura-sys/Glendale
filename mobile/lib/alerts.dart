@@ -4,7 +4,6 @@ import 'skeletons.dart';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';

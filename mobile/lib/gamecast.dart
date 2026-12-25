@@ -415,7 +415,25 @@ class _GameCastShowScreenState extends State<GameCastShowScreen> {
             ],
           ],
           SectionLabel(tr('Сцена')),
-          _PeopleStrip(people: maps(data['stage']), empty: tr('Нікого на сцені')),
+          _PeopleStrip(
+            people: maps(data['stage']),
+            empty: tr('Нікого на сцені'),
+            onRemove: canManage ? (p) => _act(() => api.delete(Api.site('/shows/${widget.id}/speakers/${p['id']}'))) : null,
+          ),
+          if (canManage) ...[
+            const SizedBox(height: 8),
+            GhostButton(
+              label: tr('Додати спікера'),
+              icon: LucideIcons.userRoundPlus,
+              compact: true,
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final nick = (await askText(context, tr('Додати спікера'), hint: tr('Нікнейм'), action: tr('Додати')))?.trim().replaceFirst('@', '');
+                      if (nick != null && nick.isNotEmpty) await _act(() => api.post(Api.site('/shows/${widget.id}/speakers'), {'username': nick}));
+                    },
+            ),
+          ],
           if (maps(data['guests']).isNotEmpty) ...[
             SectionLabel(tr('Гості з питанням')),
             for (final g in maps(data['guests']))
@@ -454,7 +472,10 @@ class _GameCastShowScreenState extends State<GameCastShowScreen> {
 }
 
 class _PeopleStrip extends StatelessWidget {
-  const _PeopleStrip({required this.people, required this.empty});
+  const _PeopleStrip({required this.people, required this.empty, this.onRemove});
+
+  /// Ведучий прибирає спікера зі сцени (себе — ні).
+  final ValueChanged<Map<String, dynamic>>? onRemove;
   final List<Map<String, dynamic>> people;
   final String empty;
 
@@ -472,7 +493,11 @@ class _PeopleStrip extends StatelessWidget {
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
               leading: Avatar(url: text(p['avatar_url']), name: text(p['name']) ?? '?', size: 36),
               title: Text(text(p['name']) ?? '', style: body(14, weight: FontWeight.w600)),
-              trailing: text(p['role']) == 'host' ? Icon(LucideIcons.crown, size: 16, color: gold) : null,
+              trailing: text(p['role']) == 'host'
+                  ? Icon(LucideIcons.crown, size: 16, color: gold)
+                  : onRemove != null
+                      ? IconButton(tooltip: tr('Прибрати зі сцени'), icon: Icon(LucideIcons.x, size: 18, color: muted), onPressed: () => onRemove!(p))
+                      : null,
               onTap: () => context.push('/u/${p['username']}'),
             ),
         ],

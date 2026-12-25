@@ -9,6 +9,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'chat_bots.dart';
+import 'community_admin.dart';
+import 'invite_share.dart';
 import 'community_shell.dart';
 import 'parity.dart';
 import 'family_cards.dart';
@@ -963,6 +965,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
             GhostButton(label: tr('Поскаржитися на спільноту'), icon: LucideIcons.flag, compact: true, color: muted, onPressed: () => reportContent(context, 'community', intOf(c['id']))),
           ],
           ] else ...[
+          if (maps(page?['queue']).isNotEmpty) ...[
+            PostQueueCard(slug: widget.slug, posts: maps(page?['queue']), onChanged: _load),
+          ],
           if (intOf(page?['my_pending']) > 0) ...[
             const SizedBox(height: 10),
             Text(tr('Ваших записів на перевірці: {count}', {'count': page?['my_pending']}), style: body(12.5, color: gold)),
@@ -1249,6 +1254,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
           for (final role in ['admin', 'editor', 'member'])
             if (role != member['role']) SheetAction(icon: LucideIcons.idCard, label: tr('Зробити: {v}', {'v': communityRoles[role]}), onTap: () => Navigator.pop(sheet, 'role:$role')),
           if (myRole == 'owner') SheetAction(icon: LucideIcons.crown, label: tr('Передати права власника'), color: gold, onTap: () => Navigator.pop(sheet, 'role:owner')),
+          if (AppScope.read(context).session.pluginOn('community_points')) SheetAction(icon: LucideIcons.star, label: tr('Додати або зняти бали'), onTap: () => Navigator.pop(sheet, 'points')),
           SheetAction(icon: LucideIcons.userRoundMinus, label: tr('Видалити зі спільноти'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'remove')),
         ]),
       ),
@@ -1256,6 +1262,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     if (choice == null || !mounted) return;
     if (choice == 'profile') {
       context.push('/u/$username');
+    } else if (choice == 'points') {
+      if (await grantCommunityPoints(context, api, widget.slug, member) && mounted) _load(reset: true);
     } else if (choice == 'remove') {
       if (await confirm(context, tr('Видалити {v}?', {'v': member['name']}), action: tr('Видалити'), danger: true)) await _act(() => api.delete(Api.site('/c/${widget.slug}/members/$username')));
     } else if (choice.startsWith('role:')) {
@@ -1608,6 +1616,22 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
         ),
         const SizedBox(height: 14),
         PrimaryButton(label: tr('Зберегти'), icon: LucideIcons.check, busy: busy, onPressed: _save),
+        if (data['extras'] is Map) ...[
+          const SizedBox(height: 14),
+          CommunityRulesCard(
+            key: ValueKey('rules-${data['extras'].hashCode}'),
+            slug: widget.slug,
+            extras: mapOf(data['extras']),
+            slowModes: [for (final s in (data['slowModes'] as List? ?? const [])) intOf(s)],
+            onSaved: _load,
+          ),
+        ],
+        if (data['access'] is Map) ...[
+          const SizedBox(height: 14),
+          CommunityAccessCard(key: ValueKey('access-${data['access'].hashCode}'), slug: widget.slug, access: mapOf(data['access']), closed: c['privacy'] == 'closed', onSaved: _load),
+        ],
+        const SizedBox(height: 10),
+        InviteShareButton(path: '/c/${widget.slug}/invite-link', name: text(c['name'])),
         const SizedBox(height: 10),
         GhostButton(label: tr('Учасники й заявки'), icon: LucideIcons.usersRound, onPressed: () => context.push('/communities/${widget.slug}/members')),
         if (intOf(mapOf(data['community'])['id']) > 0) ...[const SizedBox(height: 14), GroupBotsCard(type: 'community', id: intOf(mapOf(data['community'])['id']))],

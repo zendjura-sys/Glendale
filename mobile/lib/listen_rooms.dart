@@ -10,6 +10,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'ui/menu.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
 
@@ -70,6 +71,20 @@ class _ListenRoomPanelState extends State<ListenRoomPanel> {
     } catch (_) {}
   }
 
+  /// Хто в групі може відкрити кімнату: усі, керівники або ніхто.
+  Future<void> _policy() async {
+    final who = await showGcSheet<String>(
+      context,
+      title: tr('Хто запускає музику'),
+      builder: (sheet) => SheetActions(children: [
+        for (final (key, label) in [('all', tr('Усі учасники')), ('admins', tr('Лише керівники')), ('off', tr('Вимкнено'))])
+          SheetAction(icon: status?['policy'] == key ? LucideIcons.circleCheck : LucideIcons.circle, label: label, onTap: () => Navigator.pop(sheet, key)),
+      ]),
+    );
+    if (who == null || !mounted) return;
+    if (await attempt(context, () => AppScope.read(context).session.api.put(Api.site('/music/rooms/${widget.type}/${widget.id}/policy'), {'who': who}), success: tr('Збережено.'))) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = status;
@@ -85,6 +100,7 @@ class _ListenRoomPanelState extends State<ListenRoomPanel> {
             Icon(LucideIcons.headphones, size: 18, color: primary),
             const SizedBox(width: 8),
             Expanded(child: Text(tr('Слухати разом'), style: display(16))),
+            if (s['can_manage'] == true) IconButton(tooltip: tr('Хто запускає музику'), icon: Icon(LucideIcons.settings2, size: 18, color: muted), onPressed: _policy),
             if (room.isNotEmpty) Pill(label: tr('Зараз у кімнаті: {n}', {'n': intOf(room['listeners'])}), color: green),
           ]),
           const SizedBox(height: 6),

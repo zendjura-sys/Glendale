@@ -1725,7 +1725,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     });
 
     Route::get('people', [PeopleController::class, 'index'])->middleware('module:people')->name('people.index');
-    Route::post('people/saved', [PeopleController::class, 'saveSearch'])->name('people.saved');
+    Route::post('people/saved', [PeopleController::class, 'saveSearch'])->middleware('module:people')->name('people.saved');
     Route::get('search', [SearchController::class, 'index'])->middleware('throttle:120,1')->name('search');
     Route::post('search/screenshot', [SearchController::class, 'screenshot'])->middleware('throttle:10,1')->name('search.screenshot');
     Route::get('search/quick', [PeopleController::class, 'quick'])->middleware('throttle:120,1')->name('search.quick');

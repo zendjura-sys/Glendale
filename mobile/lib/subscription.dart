@@ -15,6 +15,7 @@ import 'i18n.dart';
 import 'play_billing.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart' show ArcticPressable;
 import 'plus.dart';
+import 'posts.dart' show UserTitle;
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -323,6 +324,7 @@ class _StyleEditor extends StatefulWidget {
 
 class _StyleEditorState extends State<_StyleEditor> {
   Map<String, dynamic>? options;
+  Map<String, dynamic> title = const {};
   Map<String, String> saved = {};
   Map<String, String> style = {};
   String? error;
@@ -343,6 +345,7 @@ class _StyleEditorState extends State<_StyleEditor> {
       if (!mounted) return;
       setState(() {
         options = data['options'] is Map ? Map<String, dynamic>.from(data['options'] as Map) : const {};
+        title = mapOf(data['title']);
         saved = {for (final key in _keys) key: '${current[key] ?? ''}'};
         style = {...saved};
       });
@@ -416,11 +419,90 @@ class _StyleEditorState extends State<_StyleEditor> {
         _Chips(options: {for (final key in ['', ..._list('headers')]) key: _headerName(key)}, value: style['header']!, onPick: (v) => pick('header', v)),
         const SizedBox(height: 14),
         PrimaryButton(label: tr('Зберегти оформлення'), icon: LucideIcons.check, busy: busy, onPressed: changed && !busy ? _save : null),
+        if (title.isNotEmpty) _TitleForm(title: title, onSaved: _load),
       ]),
     );
   }
 
   Widget _label(String text) => Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: Text(text, style: body(13, color: muted, weight: FontWeight.w500)));
+}
+
+/// Власна роль: підпис біля ніка в записах, коментарях і профілі (текст — раз на тиждень, колір — будь-коли).
+class _TitleForm extends StatefulWidget {
+  const _TitleForm({required this.title, required this.onSaved});
+  final Map<String, dynamic> title;
+  final Future<void> Function() onSaved;
+
+  @override
+  State<_TitleForm> createState() => _TitleFormState();
+}
+
+class _TitleFormState extends State<_TitleForm> {
+  late final name = TextEditingController(text: text(widget.title['name']) ?? '');
+  late String color = text(widget.title['color']) ?? 'sky';
+  bool busy = false;
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(String value) async {
+    setState(() => busy = true);
+    final ok = await attempt(context, () => AppScope.read(context).session.api.put(Api.site('/plus/title'), {'name': value, 'color': color}), success: tr('Збережено.'));
+    if (ok) {
+      name.text = value;
+      await widget.onSaved();
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = text(widget.title['name']) ?? '';
+    final next = text(widget.title['next_change']);
+    final value = name.text.trim();
+    // Текст змінюється раз на тиждень; колір — будь-коли.
+    final locked = next != null && value != current;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 20),
+      Text(tr('Власна роль'), style: display(16)),
+      const SizedBox(height: 4),
+      Text(tr('Підпис біля вашого ніка в записах, коментарях і профілі. Змінити текст можна раз на тиждень, колір — будь-коли.'), style: body(12.5, color: muted)),
+      const SizedBox(height: 10),
+      GcField(controller: name, label: tr('Наприклад: Снайпер клану'), onChanged: (_) => setState(() {})),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final c in (widget.title['colors'] as List? ?? const []).cast<String>())
+          TapLabel(
+            c,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => setState(() => color = c),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: UserTitle.tone(c).withValues(alpha: color == c ? .32 : .15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: color == c
+                    ? Icon(LucideIcons.check, size: 16, color: UserTitle.tone(c))
+                    : Text('Аа', style: body(12, color: UserTitle.tone(c), weight: FontWeight.w700)),
+              ),
+            ),
+          ),
+      ]),
+      if (value.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Align(alignment: Alignment.centerLeft, child: UserTitle(user: {'title': {'name': value, 'color': color}})),
+      ],
+      if (next != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr('Наступна зміна тексту — {date}', {'date': shortStamp(next)}), style: body(12, color: muted))),
+      const SizedBox(height: 12),
+      PrimaryButton(label: tr('Зберегти роль'), icon: LucideIcons.check, busy: busy, onPressed: value.length < 2 || value.length > 24 || locked ? null : () => _save(value)),
+      if (current.isNotEmpty) ...[const SizedBox(height: 8), GhostButton(label: tr('Прибрати роль'), onPressed: busy ? null : () => _save(''))],
+    ]);
+  }
 }
 
 String _fxName(String key) => switch (key) {

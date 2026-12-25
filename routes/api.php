@@ -705,6 +705,9 @@ Route::prefix('v1')->group(function () {
             // Імпорт друзів зі Steam (№279).
             Route::get('friends/import/steam', [FriendImportController::class, 'steam'])->middleware(['module:friends', 'throttle:20,1']);
             Route::post('friends/{user}/call', [FriendController::class, 'call'])->middleware(['module:friends', 'module:party', 'throttle:30,1']);
+            Route::post('voice/rooms/{room}/invite-link', [InviteLinkController::class, 'voice'])->whereNumber('room')->middleware('throttle:20,1');
+            Route::get('people', [PeopleController::class, 'index'])->middleware('module:people');
+            Route::post('people/saved', [PeopleController::class, 'saveSearch'])->middleware(['module:people', 'throttle:30,1']);
             Route::put('friends/{user}/mark', [FriendController::class, 'mark'])->middleware(['module:friends', 'throttle:60,1']);
             Route::post('friends/import/steam', [FriendImportController::class, 'add'])->middleware(['module:friends', 'throttle:10,1']);
             // GameCon SDK: документація й пісочниця оверлею (той самий контролер, що на сайті).
@@ -889,6 +892,8 @@ Route::prefix('v1')->group(function () {
             Route::get('podcasts', [PodcastController::class, 'index']);
             Route::get('podcasts/{podcast}', [PodcastController::class, 'show'])->whereNumber('podcast');
             Route::post('podcasts/{podcast}/subscribe', [PodcastController::class, 'subscribe'])->whereNumber('podcast')->middleware('throttle:30,1');
+            Route::post('podcasts/{podcast}/episodes', [PodcastController::class, 'storeEpisode'])->whereNumber('podcast')->middleware('throttle:10,1');
+            Route::delete('podcasts/{podcast}/episodes/{episode}', [PodcastController::class, 'destroyEpisode'])->whereNumber(['podcast', 'episode']);
             Route::post('podcasts/{podcast}/episodes/{episode}/play', [PodcastController::class, 'play'])->whereNumber(['podcast', 'episode'])->withoutScopedBindings()->middleware('throttle:60,1');
             Route::get('gifs', [GifController::class, 'index'])->middleware('throttle:60,1');
             // Картка гри, сервера чи події в новому записі (як «Картка» в редакторі сайту).
@@ -1059,6 +1064,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('stories/{story}/poll', [StoryController::class, 'poll'])->whereNumber('story')->middleware('throttle:120,1');
                 Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->whereNumber('comment');
                 Route::post('comments/{comment}/like', [CommentController::class, 'like'])->whereNumber('comment')->middleware('throttle:120,1');
+                Route::post('comments/{comment}/pin', [CommentController::class, 'pin'])->whereNumber('comment')->middleware('throttle:60,1');
                 Route::post('comments/{comment}/visibility', [CommentController::class, 'visibility'])->whereNumber('comment')->middleware('throttle:60,1');
                 Route::post('posts/{post}/slow-mode', [CommentController::class, 'slowMode'])->whereNumber('post')->middleware('throttle:20,1');
             });
@@ -1069,6 +1075,10 @@ Route::prefix('v1')->group(function () {
             Route::post('me/avatar', [ProfileController::class, 'updateAvatar']);
             Route::delete('me/avatar', [ProfileController::class, 'destroyAvatar']);
             Route::post('me/cover', [ProfileController::class, 'updateCover']);
+            Route::post('me/cover-video', [ProfileController::class, 'updateCoverVideo'])->middleware('throttle:10,1');
+            Route::delete('me/cover-video', [ProfileController::class, 'destroyCoverVideo']);
+            Route::post('me/together', [ProfileController::class, 'together'])->middleware('throttle:30,1');
+            Route::put('me/wishlist-visibility', [ProfileController::class, 'wishlistVisibility'])->middleware('throttle:30,1');
             Route::delete('settings/profile', [SettingsProfileController::class, 'destroy'])->middleware('throttle:6,1');
             Route::post('settings/profile/delete-code', [SettingsProfileController::class, 'deleteCode'])->middleware('throttle:3,10');
             Route::put('settings/navigation', [NavigationController::class, 'update']);
@@ -1413,6 +1423,10 @@ Route::prefix('v1')->group(function () {
                     Route::post('league/matches/{match}/{action}', [ClanLeagueController::class, 'act'])->whereNumber('match')->whereIn('action', ['accept', 'decline', 'cancel', 'confirm', 'dispute'])->middleware('throttle:30,1');
                     Route::post('join', [ClanController::class, 'join'])->middleware('throttle:20,1');
                     Route::post('leave', [ClanController::class, 'leave']);
+                    Route::post('invite-link', [InviteLinkController::class, 'clan'])->middleware('throttle:20,1');
+                    Route::post('allies', [ClanController::class, 'ally']);
+                    Route::post('allies/{alliance}/accept', [ClanController::class, 'acceptAlly'])->whereNumber('alliance');
+                    Route::post('members/{member}/nudge', [ClanController::class, 'nudge'])->whereNumber('member')->middleware('throttle:20,1');
                     Route::post('members/{member}', [ClanController::class, 'member'])->whereNumber('member');
                     Route::post('settings', [ClanController::class, 'update']);
                     Route::post('ai/rules', [ClanController::class, 'aiRules'])->middleware('throttle:10,1');
@@ -1452,6 +1466,11 @@ Route::prefix('v1')->group(function () {
                 Route::get('wiki', [CommunityHubController::class, 'wikiIndex']);
                 Route::post('wiki', [CommunityHubController::class, 'wikiSave'])->middleware('throttle:30,1');
                 Route::get('wiki/{slug}', [CommunityHubController::class, 'wikiShow']);
+                Route::post('wiki/{slug}/revert/{revision}', [CommunityHubController::class, 'wikiRevert'])->whereNumber('revision')->middleware('throttle:20,1');
+                Route::post('points/{user:id}', [CommunityHubController::class, 'grantPoints'])->whereNumber('user')->withoutScopedBindings()->middleware('throttle:60,1');
+                Route::post('invite-link', [InviteLinkController::class, 'community'])->middleware('throttle:20,1');
+                Route::post('queue/{post}', [CommunityController::class, 'approvePost'])->whereNumber('post')->withoutScopedBindings();
+                Route::delete('queue/{post}', [CommunityController::class, 'rejectPost'])->whereNumber('post')->withoutScopedBindings();
                 Route::get('channels', [CommunityChannelController::class, 'index']);
                 Route::post('channels', [CommunityChannelController::class, 'store'])->middleware('throttle:30,1');
                 Route::put('channels/order', [CommunityChannelController::class, 'reorder']);
@@ -1514,6 +1533,10 @@ Route::prefix('v1')->group(function () {
                 Route::post('photos/{photo}/like', [PhotoController::class, 'like'])->middleware('throttle:120,1');
                 Route::patch('albums/{album}', [PhotoAlbumController::class, 'update']);
                 Route::delete('albums/{album}', [PhotoAlbumController::class, 'destroy']);
+                Route::post('albums/{album}/contributors', [PhotoAlbumController::class, 'storeContributor'])->middleware('throttle:30,1');
+                Route::delete('albums/{album}/contributors/{user}', [PhotoAlbumController::class, 'destroyContributor'])->withoutScopedBindings();
+                Route::post('photos/{photo}/tags', [PhotoController::class, 'tag'])->middleware('throttle:30,1');
+                Route::delete('photos/{photo}/tags/{user}', [PhotoController::class, 'untag'])->withoutScopedBindings();
                 Route::patch('photos/{photo}', [PhotoController::class, 'update']);
                 Route::delete('photos/{photo}', [PhotoController::class, 'destroy']);
                 Route::post('photos/{photo}/cover', [PhotoController::class, 'cover']);
@@ -1919,6 +1942,7 @@ Route::prefix('v1')->group(function () {
 
                         Route::post('events', [Families\FamilyEventController::class, 'store'])->middleware('family.section:events')->middleware('throttle:20,1');
                         Route::post('events/{event}/rsvp', [Families\FamilyEventController::class, 'rsvp'])->middleware('family.section:events');
+                        Route::post('events/{event}/checkin', [Families\FamilyEventController::class, 'checkIn'])->middleware(['family.section:events', 'throttle:10,1'])->whereNumber('event');
                         Route::post('events/{event}/close', [Families\FamilyEventController::class, 'close'])->middleware('family.section:events');
                     });
 

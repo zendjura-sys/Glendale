@@ -45,6 +45,10 @@ class _CommentsThreadState extends State<CommentsThread> {
   Map<String, dynamic>? replyTo;
   bool sending = false;
   final open = <String>{};
+
+  /// Приховані (токсичність, автор допису) й спойлери — відкриваємо лише на прохання.
+  final shown = <String>{};
+  bool spoiler = false;
   static const _visibleReplies = 2;
 
   @override
@@ -81,10 +85,11 @@ class _CommentsThreadState extends State<CommentsThread> {
     if (value.isEmpty || sending) return;
     setState(() => sending = true);
     try {
-      final data = await api.post(widget.endpoint, {'body': value, 'parent_id': replyTo?['id']});
+      final data = await api.post(widget.endpoint, {'body': value, 'parent_id': replyTo?['id'], if (spoiler) 'spoiler': true});
       if (data['comment'] is Map) comments.add(mapOf(data['comment']));
       widget.onCount(intOf(data['comments_count'], comments.length));
       input.clear();
+      spoiler = false;
       replyTo = null;
     } catch (e) {
       if (mounted) toast(context, e);
@@ -104,6 +109,36 @@ class _CommentsThreadState extends State<CommentsThread> {
       if (mounted) toast(context, e);
     }
   }
+
+  Future<void> _pin(Map<String, dynamic> comment) async {
+    try {
+      final data = await api.post(Api.site('/comments/${comment['id']}/pin'));
+      if (!mounted) return;
+      setState(() {
+        // Закріплений лише один.
+        for (final c in comments) {
+          c['is_pinned'] = '${c['id']}' == '${comment['id']}' && data['is_pinned'] == true;
+        }
+      });
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+  }
+
+  Future<void> _hide(Map<String, dynamic> comment) async {
+    try {
+      final data = await api.post(Api.site('/comments/${comment['id']}/visibility'), {'hidden': comment['hidden'] is! Map});
+      if (mounted) setState(() => comment['hidden'] = mapOf(data['comment'])['hidden']);
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+  }
+
+  Widget _reveal(IconData icon, String label, String id) => TextButton.icon(
+        onPressed: () => setState(() => shown.add(id)),
+        icon: Icon(icon, size: 15, color: muted),
+        label: Text(label, style: body(13, color: muted)),
+      );
 
   Future<void> _like(Map<String, dynamic> comment) async {
     final was = comment['liked'] == true;
@@ -204,7 +239,12 @@ class _CommentsThreadState extends State<CommentsThread> {
                   ),
                 )),
               ),
-              const SizedBox(width: 6),
+              IconButton(
+                tooltip: spoiler ? tr('Це спойлер') : tr('Позначити як спойлер'),
+                isSelected: spoiler,
+                onPressed: () => setState(() => spoiler = !spoiler),
+                icon: Icon(spoiler ? LucideIcons.eyeOff : LucideIcons.eye, size: 20, color: spoiler ? primary : faint),
+              ),
               RoundIcon(icon: LucideIcons.send, onTap: sending ? null : _send, filled: true, size: 40),
             ],
           ),
@@ -239,9 +279,24 @@ class _CommentsThreadState extends State<CommentsThread> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [Text(name, style: body(13, weight: FontWeight.w700)), AffiliationBadges(user: user, size: 15)]),
+                      Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [Text(name, style: body(13, weight: FontWeight.w700)), UserTitle(user: user), AffiliationBadges(user: user, size: 15)]),
                       const SizedBox(height: 2),
                       if (orphan) Text(tr('У відповідь на видалений коментар'), style: body(11.5, color: faint)),
+                      if (comment['is_pinned'] == true)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(LucideIcons.pin, size: 12, color: muted),
+                            const SizedBox(width: 4),
+                            Text(tr('Закріплено'), style: body(11.5, color: muted)),
+                          ]),
+                        ),
+                      if (text(comment['sticker']) case final sticker?) Text(sticker, style: const TextStyle(fontSize: 26)),
+                      if (comment['hidden'] is Map && !shown.contains('${comment['id']}'))
+                        _reveal(LucideIcons.eyeOff, [tr('Коментар приховано'), ?text(mapOf(comment['hidden'])['reason']), tr('Показати')].join(' · '), '${comment['id']}')
+                      else if (comment['spoiler'] == true && !shown.contains('s${comment['id']}'))
+                        _reveal(LucideIcons.eyeOff, tr('Спойлер — торкніться, щоб показати'), 's${comment['id']}')
+                      else
                       Translatable(
                         api: AppScope.read(context).session.api,
                         type: 'comment',
@@ -283,6 +338,16 @@ class _CommentsThreadState extends State<CommentsThread> {
                                   focus.requestFocus();
                                 },
                                 child: Text(tr('Відповісти'), style: body(11.5, color: muted, weight: FontWeight.w600)),
+                              ),
+                            if (comment['can_pin'] == true)
+                              GestureDetector(
+                                onTap: () => _pin(comment),
+                                child: Text(comment['is_pinned'] == true ? tr('Відкріпити') : tr('Закріпити'), style: body(11.5, color: muted, weight: FontWeight.w600)),
+                              ),
+                            if (comment['can_moderate'] == true && widget.likePath == null)
+                              GestureDetector(
+                                onTap: () => _hide(comment),
+                                child: Text(comment['hidden'] is Map ? tr('Повернути') : tr('Приховати'), style: body(11.5, color: muted, weight: FontWeight.w600)),
                               ),
                             if (comment['can_thank'] == true)
                               ThanksButton(

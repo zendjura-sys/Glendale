@@ -370,6 +370,7 @@ class _PostCardState extends State<PostCard> {
                             Tooltip(message: author['staff'] == 'admin' ? tr('Адміністрація GameCon') : tr('Модератор GameCon'), child: const Icon(LucideIcons.shieldCheck, size: 15, color: Color(0xFF38BDF8))),
                           if (publisher == null && PlusMark.of(author) != null) PlusBadge(size: 15),
                           if (publisher == null) SeasonBadge(user: author),
+                          if (publisher == null) UserTitle(user: author),
                           if (badge != null) RoleBadge(title: text(badge['title']) ?? '', color: text(badge['color'])),
                           // Логотипи сім'ї, клану, сервера й гри (дотик — відомості).
                           if (publisher == null) AffiliationBadges(user: author),
@@ -717,6 +718,46 @@ class RoleBadge extends StatelessWidget {
         title,
         style: body(11, color: tone, weight: FontWeight.w600),
       ),
+    );
+  }
+}
+
+/// Плашка ролі біля ніка, як на сайті: роль команди (зі щитом) має перевагу над власною роллю GameCon+.
+class UserTitle extends StatelessWidget {
+  const UserTitle({required this.user, super.key});
+  final Map<String, dynamic> user;
+
+  static const _tones = {
+    'sky': (Color(0xff0369a1), Color(0xff7dd3fc)),
+    'emerald': (Color(0xff047857), Color(0xff6ee7b7)),
+    'amber': (Color(0xffb45309), Color(0xfffde68a)),
+    'rose': (Color(0xffbe123c), Color(0xfffda4af)),
+    'violet': (Color(0xff6d28d9), Color(0xffc4b5fd)),
+    'orange': (Color(0xffc2410c), Color(0xfffdba74)),
+    'teal': (Color(0xff0f766e), Color(0xff5eead4)),
+    'slate': (Color(0xff334155), Color(0xffe2e8f0)),
+  };
+
+  static Color tone(String? color) {
+    final pair = _tones[color] ?? _tones['sky']!;
+    return palette.isLight ? pair.$1 : pair.$2;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final staff = user['staff_title'] is Map;
+    final role = staff ? mapOf(user['staff_title']) : mapOf(user['title']);
+    final name = text(role['name']);
+    if (name == null) return const SizedBox.shrink();
+    final color = tone(text(role['color']));
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 190),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(6)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (staff) ...[Icon(LucideIcons.shieldCheck, size: 12, color: color), const SizedBox(width: 3)],
+        Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11, color: color, weight: FontWeight.w600))),
+      ]),
     );
   }
 }

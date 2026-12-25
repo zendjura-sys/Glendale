@@ -36,6 +36,7 @@ class GameDealsController extends Controller
         $props = [
             'giveaways' => $this->plugins->on('game_giveaways') ? $giveaways->active()->map(fn (GameGiveaway $g) => $g->toCard())->values() : [],
             'subscribed' => $user->pref(Giveaways::PREF) === true,
+            'wishlist_visibility' => $user->pref('wishlist_visibility', 'friends'),
             'wishlist' => $this->plugins->on('game_deals')
                 ? GameWishlist::query()->with('game')->where('user_id', $user->id)->latest('id')->get()
                     ->map(fn (GameWishlist $w) => [

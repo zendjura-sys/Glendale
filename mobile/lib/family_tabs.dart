@@ -1433,6 +1433,21 @@ class EventsTab extends StatelessWidget {
                   Expanded(child: GhostButton(label: tr('Підсумок'), icon: LucideIcons.listChecks, compact: true, onPressed: () => _close(context, e))),
                 ],
               ]),
+              if (text(e['checkin_code']) case final code?)
+                Padding(padding: const EdgeInsets.only(top: 10), child: Text(tr('Код відмітки: {code} — назвіть його на початку.', {'code': code}), style: body(13, color: gold, weight: FontWeight.w600)))
+              else if (e['checkin_open'] == true && e['my_status'] != 'attended') ...[
+                const SizedBox(height: 8),
+                GhostButton(
+                  label: tr('Відмітитися кодом'),
+                  icon: LucideIcons.keyRound,
+                  compact: true,
+                  onPressed: () async {
+                    final code = await askText(context, tr('Код відмітки'), hint: tr('Код від організатора'), action: tr('Відмітитися'));
+                    if (code == null || code.trim().isEmpty || !context.mounted) return;
+                    await ctx.act(context, () => ctx.api.post(ctx.path('events/${e['id']}/checkin'), {'code': code.trim()}));
+                  },
+                ),
+              ],
             ],
           ]),
         ),

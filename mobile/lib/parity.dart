@@ -13,6 +13,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'community_admin.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
 import 'posts.dart';
@@ -579,6 +580,18 @@ class _DealsScreenState extends State<DealsScreen> {
               ),
             const SizedBox(height: 8),
             SectionLabel(tr('Бажане')),
+            if (d['wishlist_visibility'] != null) ...[
+              LabeledField(
+                label: tr('Хто бачить бажане в профілі'),
+                child: Segmented(
+                  options: [SegmentOption('all', tr('Усі')), SegmentOption('friends', tr('Друзі')), SegmentOption('none', tr('Ніхто'))],
+                  selected: '${d['wishlist_visibility']}',
+                  onSelect: (v) async {
+                    if (await attempt(context, () => api.put(Api.site('/me/wishlist-visibility'), {'visibility': v}))) await reload();
+                  },
+                ),
+              ),
+            ],
             if (wishlist.isEmpty) QuietEmpty(icon: LucideIcons.heart, text: tr('Додайте гру в бажане на її сторінці — тут з’являться ціни.')),
             for (final w in wishlist)
               Padding(
@@ -748,6 +761,7 @@ class CommunityWikiScreen extends StatelessWidget {
               ),
             const SizedBox(height: 12),
             if (current != null) Glass(child: SelectableText(text(current['body']) ?? '', style: body(15, color: ink.withValues(alpha: 0.92)).copyWith(height: 1.55))),
+            if (current != null) WikiHistory(slug: slug, page: current, canEdit: canEdit, onChanged: reload),
             if (current == null && pages.isEmpty) EmptyState(icon: LucideIcons.bookOpen, title: tr('Вікі поки порожня'), text: tr('Адміністратори можуть додати першу сторінку.')),
             if (current == null)
               for (final p in pages)
@@ -889,7 +903,10 @@ class CommunityCalendarScreen extends StatelessWidget {
                     if (text(e['description']) case final ds?) Padding(padding: const EdgeInsets.only(top: 6), child: Text(ds, style: body(13.5, color: soft))),
                     const SizedBox(height: 10),
                     Row(children: [
-                      Text(tr('Підуть: {n}', {'n': '${e['going'] ?? 0}'}), style: body(12.5, color: muted)),
+                      if (can['manage'] == true)
+                        TextButton(onPressed: () => showAttendees(context, api, slug, e), child: Text(tr('Підуть: {n}', {'n': '${e['going'] ?? 0}'})))
+                      else
+                        Text(tr('Підуть: {n}', {'n': '${e['going'] ?? 0}'}), style: body(12.5, color: muted)),
                       const Spacer(),
                       if (e['kind'] == 'meetup' && intOf(e['ticket_price']) > 0 && e['my'] != 'going')
                         Text(tr('Вхід за квитком'), style: body(13, color: soft))
@@ -1090,6 +1107,12 @@ class CommunityChannelsScreen extends StatelessWidget {
   const CommunityChannelsScreen({required this.slug, super.key});
   final String slug;
 
+  static List<Map<String, dynamic>> _textChannels(List<(String?, List<Map<String, dynamic>>)> groups) => [
+        for (final (_, channels) in groups)
+          for (final c in channels)
+            if (c['type'] == 'text' || c['type'] == 'announcement') c,
+      ];
+
   Future<void> _open(BuildContext context, Api api, Map<String, dynamic> channel) => openCommunityChannel(context, api, slug, channel);
 
   Future<void> _create(BuildContext context, Api api, Future<void> Function() reload) async {
@@ -1141,7 +1164,19 @@ class CommunityChannelsScreen extends StatelessWidget {
           onRefresh: reload,
           children: [
             PageTitle(tr('Канали'), subtitle: text(mapOf(d['community'])['name'])),
-            if (d['can_manage'] == true) Align(alignment: Alignment.centerLeft, child: GhostButton(label: tr('Новий канал'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => _create(context, api, reload))),
+            if (d['can_manage'] == true)
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                GhostButton(label: tr('Новий канал'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => _create(context, api, reload)),
+                GhostButton(label: tr('Категорії'), icon: LucideIcons.folderTree, expand: false, compact: true, onPressed: () => editChannelCategories(context, api, slug, maps(mapOf(d['tree'])['categories']), reload)),
+                if (AppScope.read(context).session.pluginOn('community_roles') && _textChannels(groups).isNotEmpty)
+                  GhostButton(
+                    label: tr('Вибір ролей'),
+                    icon: LucideIcons.tags,
+                    expand: false,
+                    compact: true,
+                    onPressed: () => showGcSheet<void>(context, title: tr('Вибір ролей реакцією'), builder: (_) => RolePickSheet(slug: slug, channels: _textChannels(groups))),
+                  ),
+              ]),
             if (d['joined'] != true) EmptyState(icon: LucideIcons.lock, title: tr('Канали — для учасників'), text: tr('Вступіть у спільноту, щоб бачити канали.')),
             if (d['joined'] == true && groups.isEmpty)
               QuietEmpty(icon: LucideIcons.hash, text: tr('Каналів поки немає.')),
@@ -1407,6 +1442,54 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
           onRefresh: reload,
           children: [
             PageTitle(tr('Тип акаунта'), subtitle: tr('Стрімер, команда, бізнес — і відповідна позначка в профілі.')),
+            if (maps(d['invitations']).isNotEmpty) ...[
+              Glass(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  CardTitle(tr('Запрошення до складу'), icon: LucideIcons.usersRound),
+                  for (final item in maps(d['invitations']))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Row(children: [
+                        Avatar(url: text(item['avatar_url']), name: text(item['name']) ?? '?', size: 38),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(text(item['name']) ?? '', style: body(14, weight: FontWeight.w600)),
+                            Text([text(item['owner_type']), text(item['role'])].whereType<String>().join(' · '), style: body(12.5, color: muted)),
+                          ]),
+                        ),
+                        if (item['link_status'] == 'pending') ...[
+                          IconButton(
+                            tooltip: tr('Підтвердити'),
+                            icon: Icon(LucideIcons.check, color: green),
+                            onPressed: () async {
+                              await attempt(context, () => api.post(Api.site('/settings/account-type/links/${item['link_id']}'), {'accept': true}), success: tr('Збережено.'));
+                              await reload();
+                            },
+                          ),
+                          IconButton(
+                            tooltip: tr('Відхилити'),
+                            icon: Icon(LucideIcons.x, color: dangerSoft),
+                            onPressed: () async {
+                              await attempt(context, () => api.post(Api.site('/settings/account-type/links/${item['link_id']}'), {'accept': false}));
+                              await reload();
+                            },
+                          ),
+                        ] else
+                          TextButton(
+                            onPressed: () async {
+                              if (!await confirm(context, tr('Вийти зі складу?'), action: tr('Вийти'), danger: true) || !context.mounted) return;
+                              await attempt(context, () => api.delete(Api.site('/settings/account-type/links/${item['link_id']}')));
+                              await reload();
+                            },
+                            child: Text(tr('Вийти')),
+                          ),
+                      ]),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+            ],
             Glass(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Wrap(spacing: 8, runSpacing: 8, children: [

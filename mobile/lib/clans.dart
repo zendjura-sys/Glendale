@@ -14,6 +14,7 @@ import 'chat_bots.dart';
 import 'community_shell.dart';
 import 'profile_social.dart';
 import 'clan_league.dart';
+import 'invite_share.dart';
 import 'group_features.dart';
 import 'discussions.dart';
 import 'game_reviews.dart';
@@ -704,6 +705,7 @@ class _ClanScreenState extends State<ClanScreen> {
           Text(tr('{v} · засновник {v2}', {'v': mapOf(d['join_modes'])[clan['join_mode']] ?? '', 'v2': text(owner['name']) ?? '—'}), style: body(12, color: faint)),
         ]),
       ),
+      ..._allies(d, me),
       if (d['league'] is Map && mapOf(d['league'])['entry'] is Map) ...[
         const SizedBox(height: 12),
         Glass(
@@ -752,6 +754,50 @@ class _ClanScreenState extends State<ClanScreen> {
         ),
       ],
       if (me == null) Padding(padding: EdgeInsets.only(top: 14), child: Text(tr('Новини, заходи, внески й голосові кімнати бачать лише учасники.'), textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 13))),
+    ];
+  }
+
+  /// Союзники: список бачать усі, запропонувати й прийняти союз може лише лідер.
+  List<Widget> _allies(Map<String, dynamic> d, Map<String, dynamic>? me) {
+    final allies = maps(d['allies']);
+    final requests = maps(d['alliance_requests']);
+    final owner = me?['is_owner'] == true;
+    if (allies.isEmpty && requests.isEmpty && !owner) return const [];
+    return [
+      const SizedBox(height: 12),
+      Glass(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CardTitle(tr('Союзники'), icon: LucideIcons.handshake),
+          const SizedBox(height: 10),
+          if (allies.isEmpty)
+            Text(tr('Союзників ще немає.'), style: body(13.5, color: muted))
+          else
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final ally in allies) SelectPill(label: text(ally['name']) ?? '', selected: false, onTap: () => context.push('/clans/${ally['slug']}')),
+            ]),
+          for (final request in requests) ...[
+            const SizedBox(height: 10),
+            PrimaryButton(
+              label: tr('Прийняти союз від {name}', {'name': request['name']}),
+              icon: LucideIcons.check,
+              compact: true,
+              onPressed: () => _act('/allies/${request['id']}/accept'),
+            ),
+          ],
+          if (owner) ...[
+            const SizedBox(height: 10),
+            GhostButton(
+              label: tr('Запропонувати союз'),
+              icon: LucideIcons.plus,
+              compact: true,
+              onPressed: () async {
+                final tag = (await askText(context, tr('Запропонувати союз'), hint: tr('Тег клану'), action: tr('Надіслати')))?.trim();
+                if (tag != null && tag.isNotEmpty) await _act('/allies', {'tag': tag});
+              },
+            ),
+          ],
+        ]),
+      ),
     ];
   }
 
@@ -1011,11 +1057,17 @@ class _ClanScreenState extends State<ClanScreen> {
         ),
         const SizedBox(height: 12),
       ],
+      if (manage) ...[
+        InviteShareButton(path: '$base/invite-link', name: text(clan['display_name'])),
+        const SizedBox(height: 12),
+      ],
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           CardTitle(tr('Склад'), icon: LucideIcons.usersRound, trailing: '${members.length}'),
           for (final m in members)
             person(m, [
+              if (manage && m['away'] == true)
+                IconButton(tooltip: tr('Нагадати про себе'), icon: Icon(LucideIcons.bellRing, size: 18, color: accent), onPressed: () => _act('/members/${m['id']}/nudge')),
               if ((manage && m['is_owner'] != true && m['id'] != me['id'] && (iAmOwner || myRank > intOf(m['rank']))) || (iAmOwner && m['is_owner'] != true))
                 PopupMenuButton<String>(
                   icon: Icon(LucideIcons.ellipsisVertical, size: 18, color: muted),

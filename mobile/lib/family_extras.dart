@@ -119,6 +119,16 @@ class WikiTab extends StatelessWidget {
             Expanded(child: CardTitle(text(page?['title']) ?? tr('Вікі сім’ї'), icon: LucideIcons.bookOpen)),
             if (canEdit) RoundIcon(icon: LucideIcons.plus, onTap: () => _edit(context, null)),
             if (canEdit && page != null) ...[const SizedBox(width: 6), RoundIcon(icon: LucideIcons.pencil, onTap: () => _edit(context, page))],
+            if (ctx.allowed('settings.manage') && page != null) ...[
+              const SizedBox(width: 6),
+              RoundIcon(
+                icon: LucideIcons.trash2,
+                onTap: () async {
+                  if (!await confirm(context, tr('Видалити сторінку «{title}»?', {'title': page['title']}), action: tr('Видалити'), danger: true) || !context.mounted) return;
+                  await ctx.act(context, () => ctx.api.delete(ctx.path('wiki/${page['slug']}')));
+                },
+              ),
+            ],
           ]),
           const SizedBox(height: 10),
           if (page == null)

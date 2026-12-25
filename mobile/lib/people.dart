@@ -23,6 +23,7 @@ import 'affiliation_badges.dart';
 import 'api.dart';
 import 'party_hub.dart';
 import 'awards.dart';
+import 'backgrounds.dart' show CoverVideo;
 import 'characters.dart';
 import 'creator.dart';
 import 'feed.dart';
@@ -47,8 +48,11 @@ import 'reports.dart';
 
 /// Кнопка дружби з тими самими станами, що на сайті: Додати / Заявку надіслано / Прийняти / У друзях.
 class FriendAction extends StatefulWidget {
-  const FriendAction({required this.username, required this.relation, this.compact = false, this.listMode = false, this.expand = false, this.onChanged, super.key});
+  const FriendAction({required this.username, required this.relation, this.compact = false, this.listMode = false, this.expand = false, this.user, this.onChanged, super.key});
   final String username;
+
+  /// Картка друга зі списку: відкриває меню з нотаткою, а не одразу видалення.
+  final Map<String, dynamic>? user;
   final String relation;
   final bool compact;
   final bool listMode;
@@ -97,6 +101,26 @@ class _FriendActionState extends State<FriendAction> {
   }
 
   Future<void> _friendMenu() async {
+    final user = widget.user;
+    if (user != null) {
+      final choice = await showGcSheet<String>(
+        context,
+        title: text(user['name']),
+        builder: (sheet) => Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+          child: SheetActions(children: [
+            SheetAction(icon: LucideIcons.tag, label: tr('Нотатка й список'), onTap: () => Navigator.pop(sheet, 'mark')),
+            SheetAction(icon: LucideIcons.userRoundMinus, label: tr('Видалити з друзів'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'remove')),
+          ]),
+        ),
+      );
+      if (choice == null || !mounted) return;
+      if (choice == 'mark') {
+        final saved = await showGcSheet<bool>(context, title: tr('Нотатка й список'), subtitle: tr('Бачите лише ви.'), builder: (_) => _FriendMarkForm(user: user));
+        if (saved == true && mounted) widget.onChanged?.call(relation);
+        return;
+      }
+    }
     final remove = await confirm(context, tr('Видалити з друзів?'), action: tr('Видалити'), danger: true);
     if (remove && mounted) await _run((api) => api.delete('/api/v1/friends/${widget.username}'), expect: 'none');
   }
@@ -142,6 +166,65 @@ class _FriendActionState extends State<FriendAction> {
 }
 
 /// Картка людини в сітці (друзі, пошук людей).
+/// Списки друзів — ті самі, що на сайті; «Кіно» в застосунку немає, тож лише показуємо, якщо вибрано там.
+Map<String, String> get friendLists => {'raid': tr('Рейд'), 'work': tr('Робота')};
+
+/// Своє ім’я для друга, приватна нотатка й список.
+class _FriendMarkForm extends StatefulWidget {
+  const _FriendMarkForm({required this.user});
+  final Map<String, dynamic> user;
+
+  @override
+  State<_FriendMarkForm> createState() => _FriendMarkFormState();
+}
+
+class _FriendMarkFormState extends State<_FriendMarkForm> {
+  late final nickname = TextEditingController(text: text(widget.user['alias']) ?? '');
+  late final note = TextEditingController(text: text(widget.user['note']) ?? '');
+  late String list = text(widget.user['list']) ?? '';
+  bool busy = false;
+
+  @override
+  void dispose() {
+    nickname.dispose();
+    note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => busy = true);
+    final ok = await attempt(
+      context,
+      () => AppScope.read(context).session.api.put(Api.site('/friends/${widget.user['username']}/mark'), {
+        'nickname': nickname.text.trim(),
+        'note': note.text.trim(),
+        'list': list.isEmpty ? null : list,
+      }),
+      success: tr('Збережено.'),
+    );
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (ok) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LabeledField(label: tr('Своє ім’я'), child: GcField(controller: nickname, label: text(widget.user['name']) ?? '')),
+          LabeledField(label: tr('Нотатка лише для вас'), child: GcField(controller: note, label: tr('Наприклад, де познайомилися'), minLines: 2, maxLines: 4)),
+          LabeledField(
+            label: tr('Список'),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              SelectPill(label: tr('Без списку'), selected: list.isEmpty, onTap: () => setState(() => list = '')),
+              for (final e in friendLists.entries) SelectPill(label: e.value, selected: list == e.key, onTap: () => setState(() => list = e.key)),
+            ]),
+          ),
+          PrimaryButton(label: tr('Зберегти'), icon: LucideIcons.check, busy: busy, onPressed: _save),
+        ]),
+      );
+}
+
 class PersonCard extends StatelessWidget {
   const PersonCard({required this.user, this.onChanged, super.key});
   final Map<String, dynamic> user;
@@ -183,10 +266,11 @@ class FriendListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = text(user['name']) ?? text(user['first_name']) ?? tr('Гравець');
+    final name = text(user['alias']) ?? text(user['name']) ?? text(user['first_name']) ?? tr('Гравець');
+    final note = text(user['note']);
     final mutual = intOf(user['mutual']);
     final playing = text(mapOf(user['playing'])['label']);
-    final subtitle = playing ?? (mutual > 0 ? '$mutual ${plural(mutual, 'спільний друг', 'спільні друзі', 'спільних друзів')}' : (text(user['city']) ?? '@${user['username']}'));
+    final subtitle = playing ?? note ?? (mutual > 0 ? '$mutual ${plural(mutual, 'спільний друг', 'спільні друзі', 'спільних друзів')}' : (text(user['city']) ?? '@${user['username']}'));
     final relation = text(user['relation']) ?? 'none';
     final here = user['zone'] == 'playing' || user['zone'] == 'online';
     final canCall = relation == 'friends' && here && (AppScope.of(context).session.modules?.contains('party') ?? false);
@@ -235,7 +319,7 @@ class FriendListRow extends StatelessWidget {
           ],
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 122),
-            child: FriendAction(username: '${user['username']}', relation: relation, compact: true, listMode: true, onChanged: onChanged),
+            child: FriendAction(username: '${user['username']}', user: user, relation: relation, compact: true, listMode: true, onChanged: onChanged),
           ),
         ],
       ),
@@ -540,6 +624,11 @@ class PeopleScreen extends StatefulWidget {
 class _PeopleScreenState extends State<PeopleScreen> {
   late final query = TextEditingController(text: widget.initial);
   final city = TextEditingController();
+  final country = TextEditingController();
+  final language = TextEditingController();
+  final game = TextEditingController();
+  Map<String, dynamic>? saved;
+  bool filters = false;
   String gender = '';
   bool online = false;
   final users = <Map<String, dynamic>>[];
@@ -557,8 +646,9 @@ class _PeopleScreenState extends State<PeopleScreen> {
 
   @override
   void dispose() {
-    query.dispose();
-    city.dispose();
+    for (final c in [query, city, country, language, game]) {
+      c.dispose();
+    }
     debounce?.cancel();
     super.dispose();
   }
@@ -568,19 +658,56 @@ class _PeopleScreenState extends State<PeopleScreen> {
     debounce = Timer(const Duration(milliseconds: 350), () => _load(reset: true));
   }
 
+  Map<String, dynamic> _form() => {
+        'q': query.text.trim(),
+        'city': city.text.trim(),
+        'country': country.text.trim(),
+        'language': language.text.trim().toLowerCase(),
+        'game': game.text.trim(),
+        'gender': gender,
+        'online': online,
+      };
+
+  Future<void> _saveSearch() async {
+    if (await attempt(context, () => AppScope.read(context).session.api.post(Api.site('/people/saved'), _form()), success: tr('Запит збережено.')) && mounted) {
+      setState(() => saved = _form());
+    }
+  }
+
+  void _applySaved() {
+    final s = saved!;
+    query.text = text(s['q']) ?? '';
+    city.text = text(s['city']) ?? '';
+    country.text = text(s['country']) ?? '';
+    language.text = text(s['language']) ?? '';
+    game.text = text(s['game']) ?? '';
+    setState(() {
+      gender = text(s['gender']) ?? '';
+      online = s['online'] == true;
+      filters = filters || country.text.isNotEmpty || language.text.isNotEmpty || game.text.isNotEmpty;
+    });
+    _load(reset: true);
+  }
+
   Future<void> _load({bool reset = false}) async {
     final api = AppScope.read(context).session.api;
     if (reset) {
       setState(() => loading = true);
       page = 0;
     }
-    final params = Uri(queryParameters: {'q': query.text.trim(), 'city': city.text.trim(), if (gender.isNotEmpty) 'gender': gender, if (online) 'online': '1', 'page': '${page + 1}'}).query;
+    final params = Uri(queryParameters: {
+      for (final e in _form().entries)
+        if ('${e.value}'.isNotEmpty && e.value != false) e.key: e.value == true ? '1' : '${e.value}',
+      'page': '${page + 1}',
+    }).query;
     try {
-      final listing = Listing.parse((await api.get('/api/v1/people?$params'))['users']);
+      final data = await api.get(Api.site('/people?$params'));
+      final listing = Listing.parse(data['users']);
       if (!mounted) return;
       setState(() {
         if (reset) users.clear();
         users.addAll(listing.items);
+        saved = data['saved'] is Map ? mapOf(data['saved']) : null;
         total = listing.total;
         page = listing.current;
         more = listing.more;
@@ -631,6 +758,28 @@ class _PeopleScreenState extends State<PeopleScreen> {
                 },
               ),
             ),
+            if (AppScope.read(context).session.pluginOn('people_filters')) ...[
+              const SizedBox(height: 10),
+              if (!filters)
+                GhostButton(label: tr('Більше фільтрів'), icon: LucideIcons.slidersHorizontal, compact: true, onPressed: () => setState(() => filters = true))
+              else ...[
+                GcField(controller: game, label: tr('Гра'), icon: LucideIcons.gamepad2, dense: true, onChanged: (_) => _later()),
+                const SizedBox(height: 10),
+                GcField(controller: country, label: tr('Країна'), icon: LucideIcons.globe, dense: true, onChanged: (_) => _later()),
+                const SizedBox(height: 10),
+                GcField(controller: language, label: tr('Мова, напр. uk'), icon: LucideIcons.languages, dense: true, onChanged: (_) => _later()),
+              ],
+            ],
+            if (AppScope.read(context).session.pluginOn('saved_search')) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: GhostButton(label: tr('Зберегти запит'), icon: LucideIcons.bookmark, compact: true, onPressed: _saveSearch)),
+                if (saved != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(child: GhostButton(label: tr('Мій запит'), icon: LucideIcons.history, compact: true, onPressed: _applySaved)),
+                ],
+              ]),
+            ],
           ],
         ),
         const SizedBox(height: 12),
@@ -758,7 +907,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// GameCon+: коротке відео замість обкладинки (MP4 або WebM до 15 МБ).
+  Future<void> _uploadVideo() async {
+    final picked = await MediaPick.video(maxDuration: const Duration(seconds: 30));
+    if (picked == null || !mounted) return;
+    final api = AppScope.read(context).session.api;
+    setState(() => uploading = true);
+    final ok = await attempt(context, () async {
+      if (await picked.length() > 15 * 1024 * 1024) throw tr('Відео завелике: до 15 МБ.');
+      return api.upload(Api.site('/me/cover-video'), {}, [await http.MultipartFile.fromPath('video', picked.path, filename: picked.name)]);
+    }, success: tr('Відеообкладинку встановлено.'));
+    if (ok) await _load();
+    if (mounted) setState(() => uploading = false);
+  }
+
   Future<void> _profileMenu(bool skin) async {
+    final session = AppScope.read(context).session;
+    final hasVideo = text(mapOf(page?['profile'])['cover_video_url']) != null;
+    final canVideo = session.pluginOn('plus_video_cover') && PlusMark.of(page?['profile']) != null;
     final choice = await showGcSheet<String>(
       context,
       title: tr('Мій профіль'),
@@ -771,12 +937,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
             action(LucideIcons.pencil, tr('Редагувати профіль'), '/profile/edit'),
             action(LucideIcons.settings, tr('Налаштування'), '/settings'),
             if (!skin && !uploading) action(LucideIcons.camera, tr('Змінити обкладинку'), 'cover'),
+            if (canVideo && !uploading) action(LucideIcons.video, hasVideo ? tr('Інше відео на обкладинку') : tr('Відеообкладинка'), 'video'),
+            if (hasVideo) action(LucideIcons.videoOff, tr('Прибрати відео з обкладинки'), 'video-off'),
           ]),
         );
       },
     );
     if (!mounted || choice == null) return;
     if (choice == 'cover') return _upload('cover');
+    if (choice == 'video') return _uploadVideo();
+    if (choice == 'video-off') {
+      if (await attempt(context, () => session.api.delete(Api.site('/me/cover-video')))) await _load();
+      return;
+    }
     await context.push(choice);
     if (mounted) await _load();
   }
@@ -903,7 +1076,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       colors: [Colors.white, Color(0xDFFFFFFF), Color(0x80FFFFFF), Color(0x20FFFFFF), Colors.transparent],
                     ).createShader(Rect.fromLTWH(0, statusY, bounds.width, fadeHeight)),
                     child: Stack(fit: StackFit.expand, children: [
-                      if (cover != null)
+                      if (text(profile['cover_video_url']) case final video?)
+                        CoverVideo(absolute(video)!, key: ValueKey(video), poster: cover)
+                      else if (cover != null)
                         NetImage(cover)
                       else
                         Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: Alignment.centerRight),
@@ -1048,6 +1223,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           children: [
                             AffiliationBadges(user: profile, size: 22),
                             if (plus != null) const PlusBadge(size: 20),
+                            UserTitle(user: profile),
                             SeasonBadge(user: profile, size: 20),
                             _Presence(profile: profile),
                           ],
@@ -1221,6 +1397,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ],
+        if (maps(data['together']).isNotEmpty) _Together(key: ValueKey(profile['id']), people: maps(data['together']), self: self, off: data['togetherOff'] == true),
         ..._blocks(data, {
           'friends': [
             if (open && friends.isNotEmpty) ...[
@@ -1602,6 +1779,76 @@ class ProfileTrackPanel extends StatelessWidget {
         ),
         if (isSelf && t != null) IconButton(onPressed: () => _pick(context), tooltip: tr('Змінити пісню'), icon: Icon(LucideIcons.pencil, size: 18, color: muted)),
       ]),
+    );
+  }
+}
+
+/// «Дивилися й слухали разом»: люди зі спільних кіносеансів і музики; власник прибирає й ховає.
+class _Together extends StatefulWidget {
+  const _Together({required this.people, required this.self, required this.off, super.key});
+  final List<Map<String, dynamic>> people;
+  final bool self;
+  final bool off;
+
+  @override
+  State<_Together> createState() => _TogetherState();
+}
+
+class _TogetherState extends State<_Together> {
+  late var people = widget.people;
+  late var off = widget.off;
+
+  Future<void> _send(Map<String, Object> body) => attempt(context, () async {
+        final r = await AppScope.read(context).session.api.post(Api.site('/me/together'), body);
+        if (mounted) {
+          setState(() {
+            people = maps(r['together']);
+            off = r['off'] == true;
+          });
+        }
+        return r;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    if (people.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Glass(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          CardTitle(tr('Дивилися й слухали разом'), icon: LucideIcons.headphones),
+          for (final p in people)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: InkWell(
+                onTap: () => context.push('/u/${p['username']}'),
+                child: Row(children: [
+                  Avatar(url: text(p['avatar_url']), name: text(p['name']) ?? '?', size: 34),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      FitText(text(p['name']) ?? '', style: body(14, weight: FontWeight.w600)),
+                      Row(children: [
+                        Icon(p['kind'] == 'music' ? LucideIcons.music2 : LucideIcons.clapperboard, size: 12, color: muted),
+                        const SizedBox(width: 4),
+                        Expanded(child: Text(text(p['together']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted))),
+                      ]),
+                    ]),
+                  ),
+                  if (widget.self)
+                    IconButton(tooltip: tr('Прибрати з профілю'), icon: Icon(LucideIcons.x, size: 18, color: muted), onPressed: () => _send({'hide': intOf(p['id'])})),
+                ]),
+              ),
+            ),
+          if (widget.self)
+            TextButton.icon(
+              onPressed: () => _send({'off': !off}),
+              icon: Icon(off ? LucideIcons.eyeOff : LucideIcons.eye, size: 16, color: muted),
+              label: Text(off ? tr('Бачите лише ви · показати всім') : tr('Бачать усі · сховати від інших'), style: body(12.5, color: muted)),
+            ),
+        ]),
+      ),
     );
   }
 }
