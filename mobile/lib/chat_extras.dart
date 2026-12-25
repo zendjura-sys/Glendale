@@ -1065,7 +1065,7 @@ class _ChatBackgroundBodyState extends State<_ChatBackgroundBody> {
                     height: 20,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: primary, shape: BoxShape.circle),
-                    child: const Icon(LucideIcons.check, size: 12, color: Colors.white),
+                    child: Icon(LucideIcons.check, size: 12, color: onPrimary),
                   ),
                 ),
             ]),
@@ -1400,7 +1400,7 @@ class _ChatBotsBodyState extends State<_ChatBotsBody> {
       child: InkWell(
         onTap: () => setState(() => weekdays = on ? [for (final item in weekdays) if (item != day) item] : [...weekdays, day]),
         borderRadius: BorderRadius.circular(10),
-        child: SizedBox(height: 36, child: Center(child: Text(label, style: body(11, color: on ? Colors.white : soft, weight: FontWeight.w700)))),
+        child: SizedBox(height: 36, child: Center(child: Text(label, style: body(11, color: on ? onPrimary : soft, weight: FontWeight.w700)))),
       ),
     );
   }

@@ -877,7 +877,7 @@ class ThemePicker extends StatelessWidget {
                       width: 22,
                       height: 22,
                       decoration: BoxDecoration(shape: BoxShape.circle, color: primary),
-                      child: Icon(LucideIcons.check, size: 13, color: palette.isLight ? Colors.white : const Color(0xFF111111)),
+                      child: Icon(LucideIcons.check, size: 13, color: onPrimary),
                     ),
                   ),
                 ),

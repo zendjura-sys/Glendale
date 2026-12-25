@@ -98,7 +98,7 @@ class _SwipeToReplyState extends State<_SwipeToReply> with SingleTickerProviderS
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(color: armed ? primary : fg.withValues(alpha: 0.12), shape: BoxShape.circle),
-                    child: const Icon(LucideIcons.reply, size: 17, color: Colors.white),
+                    child: Icon(LucideIcons.reply, size: 17, color: onPrimary),
                   ),
                 ),
               ),
@@ -214,7 +214,7 @@ class _ChatPollCardState extends State<_ChatPollCard> {
     final options = maps(poll['options']);
     final total = intOf(poll['total']);
     final tone = widget.own ? Colors.white : ink;
-    final softTone = widget.own ? Colors.white70 : muted;
+    final softTone = widget.own ? soft : muted;
     final title = closed
         ? tr('Опитування закрито')
         : (poll['anonymous'] == true ? tr('Анонімне опитування') : tr('Опитування'));
@@ -247,7 +247,7 @@ class _ChatPollCardState extends State<_ChatPollCard> {
             onPressed: busy ? null : () => unawaited(_close()),
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6)),
             icon: Icon(LucideIcons.lock, size: 14, color: softTone),
-            label: Text(tr('Закрити'), style: body(12, color: widget.own ? Colors.white : soft, weight: FontWeight.w600)),
+            label: Text(tr('Закрити'), style: body(12, color: widget.own ? ink : soft, weight: FontWeight.w600)),
           ),
       ]),
     ]);
@@ -529,7 +529,7 @@ class _Bubble extends StatelessWidget {
               child: emojiText(bodyText, mapOf(message['emoji']), body(15, color: ink).copyWith(height: 1.35)),
             )
           else
-            emojiText(bodyText, mapOf(message['emoji']), body(15, color: own && !flat ? Colors.white : ink).copyWith(height: 1.35)),
+            emojiText(bodyText, mapOf(message['emoji']), body(15, color: own && !flat ? ink : ink).copyWith(height: 1.35)),
         if (message['loading'] == true) BotThinking(name: authorName),
         if (maps(message['embeds']).isNotEmpty) BotEmbeds(embeds: maps(message['embeds'])),
         if (maps(message['components']).isNotEmpty)
@@ -541,9 +541,9 @@ class _Bubble extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: onThread,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(LucideIcons.messagesSquare, size: 14, color: own && !flat ? Colors.white : primary),
+                Icon(LucideIcons.messagesSquare, size: 14, color: own && !flat ? ink : primary),
                 const SizedBox(width: 6),
-                Text(tr('{count} відп. у гілці', {'count': '${intOf(thread['count'])}'}), style: body(12.5, color: own && !flat ? Colors.white : primary, weight: FontWeight.w600)),
+                Text(tr('{count} відп. у гілці', {'count': '${intOf(thread['count'])}'}), style: body(12.5, color: own && !flat ? ink : primary, weight: FontWeight.w600)),
               ]),
             ),
           ),
@@ -787,7 +787,7 @@ class _FileChip extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: own ? fg.withValues(alpha: 0.24) : raised, borderRadius: BorderRadius.circular(10)),
-            child: const Icon(LucideIcons.download, size: 18, color: Colors.white),
+            child: Icon(LucideIcons.download, size: 18, color: ink),
           ),
           const SizedBox(width: 10),
           Flexible(
@@ -890,7 +890,7 @@ class _VoiceClipState extends State<_VoiceClip> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: widget.own ? fg.withValues(alpha: 0.24) : primary, shape: BoxShape.circle),
-            child: Icon(playing ? LucideIcons.pause : LucideIcons.play, color: Colors.white, size: 22),
+            child: Icon(playing ? LucideIcons.pause : LucideIcons.play, color: onPrimary, size: 22),
           ),
         )),
         const SizedBox(width: 8),
@@ -932,7 +932,7 @@ class _VoiceClipState extends State<_VoiceClip> {
           constraints: const BoxConstraints(maxWidth: 260),
           child: Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(transcript!.isEmpty ? tr('Слів не розпізнано.') : transcript!, style: body(13.5, color: widget.own ? Colors.white : null)),
+            child: Text(transcript!.isEmpty ? tr('Слів не розпізнано.') : transcript!, style: body(13.5, color: widget.own ? ink : null)),
           ),
         ),
       ]),
@@ -967,8 +967,8 @@ class _PartyInviteCard extends StatelessWidget {
           const SizedBox(width: 10),
           Flexible(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(listen ? tr('Запрошення слухати разом') : tr('Запрошення дивитися разом'), style: body(12, color: own ? Colors.white70 : muted)),
-              Text(invite.title, style: body(14.5, color: own ? Colors.white : ink, weight: FontWeight.w600)),
+              Text(listen ? tr('Запрошення слухати разом') : tr('Запрошення дивитися разом'), style: body(12, color: own ? soft : muted)),
+              Text(invite.title, style: body(14.5, color: own ? ink : ink, weight: FontWeight.w600)),
             ]),
           ),
         ]),

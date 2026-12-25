@@ -583,7 +583,7 @@ class _Swatches extends StatelessWidget {
             child: Center(
               child: ring && tones.isNotEmpty
                   ? Container(width: 26, height: 26, decoration: BoxDecoration(shape: BoxShape.circle, color: palette.isLight ? Colors.white : const Color(0xFF0C1424)), child: on ? Icon(LucideIcons.check, size: 15, color: tones.first) : null)
-                  : (on ? Icon(LucideIcons.check, size: 16, color: tones.isEmpty ? ink : Colors.white) : (tones.isEmpty ? Icon(LucideIcons.ban, size: 15, color: muted) : null)),
+                  : (on ? Icon(LucideIcons.check, size: 16, color: tones.isEmpty ? ink : Colors.white) : (tones.isEmpty ? Icon(LucideIcons.ban, size: 15, color: muted) : null)), // contrast:ok — на кольорі рамки
             ),
           ),
         ),

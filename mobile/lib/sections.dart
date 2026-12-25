@@ -107,21 +107,6 @@ class _SectionsPickerState extends State<SectionsPicker> {
     if (mounted) setState(() => busy = false);
   }
 
-  Widget _tab(String label, bool on, VoidCallback onTap) => Expanded(
-        child: Material(
-          color: on ? primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(99),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(99),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Text(label, textAlign: TextAlign.center, style: body(13.5, weight: FontWeight.w600, color: on ? Colors.white : muted)),
-            ),
-          ),
-        ),
-      );
-
   Widget _option({required IconData icon, required String title, String? subtitle, required bool on, required VoidCallback onTap, bool check = false}) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
@@ -172,16 +157,13 @@ class _SectionsPickerState extends State<SectionsPicker> {
         const SizedBox(height: 4),
         Text(tr('Готовий режим або свій набір розділів, плюс додаткові функції поверх. Нічого не видаляється — змініть будь-коли.'), style: body(13, color: muted)),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(99)),
-          child: Row(children: [
-            _tab(tr('Готові режими'), !custom, () => setState(() => custom = false)),
-            _tab(tr('Зібрати свій'), custom, () => setState(() {
-                  custom = true;
-                  if (goals.isNotEmpty) mode = 'custom';
-                })),
-          ]),
+        Segmented(
+          options: [SegmentOption('ready', tr('Готові режими')), SegmentOption('custom', tr('Зібрати свій'))],
+          selected: custom ? 'custom' : 'ready',
+          onSelect: (id) => setState(() {
+            custom = id == 'custom';
+            if (custom && goals.isNotEmpty) mode = 'custom';
+          }),
         ),
         const SizedBox(height: 12),
         if (!custom)

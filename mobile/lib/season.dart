@@ -181,7 +181,7 @@ class SeasonPassView extends StatelessWidget {
                         color: reached ? primary : (n == level + 1 ? primary.withValues(alpha: 0.15) : fg.withValues(alpha: 0.05)),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text('$n', style: body(12, weight: FontWeight.w700, color: reached ? Colors.white : soft)),
+                      child: Text('$n', style: body(12, weight: FontWeight.w700, color: reached ? onPrimary : soft)),
                     ),
                     const SizedBox(height: 8),
                     _RewardCell(reward: row['plus'], claimed: row['plus_claimed'] == true, reached: reached, allowed: plus, premium: true, busy: busy == '$n:plus', onClaim: () => onClaim(n, 'plus'), onLocked: onPlus),
@@ -367,7 +367,7 @@ class _RewardCell extends StatelessWidget {
               child: FilledButton(
                 onPressed: busy ? null : onClaim,
                 style: FilledButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
-                child: Text(tr('Забрати'), style: body(11, color: Colors.white, weight: FontWeight.w600)),
+                child: Text(tr('Забрати'), style: body(11, color: ink, weight: FontWeight.w600)),
               ),
             )
           else

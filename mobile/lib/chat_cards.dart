@@ -37,14 +37,14 @@ class ChatLinkCard extends StatelessWidget {
     final image = text(card['image']);
     final tags = [for (final t in (card['tags'] is List ? card['tags'] as List : const [])) '$t'];
     final size = poster ? const Size(62, 88) : const Size(62, 62);
-    final fg = own ? Colors.white : ink;
+    final fg = ink;
     final href = text(card['href']);
     return Container(
       width: 280,
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: own ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.2),
+        color: raised,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -82,9 +82,9 @@ class ChatLinkCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(20)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Flexible(child: Text(tr('Відкрити'), style: body(12, color: Colors.white, weight: FontWeight.w700))),
+                  Flexible(child: Text(tr('Відкрити'), style: body(12, color: onPrimary, weight: FontWeight.w700))),
                   const SizedBox(width: 4),
-                  const Icon(LucideIcons.arrowUpRight, size: 14, color: Colors.white),
+                  Icon(LucideIcons.arrowUpRight, size: 14, color: onPrimary),
                 ]),
               ),
             ),

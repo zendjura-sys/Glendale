@@ -139,7 +139,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
                         child: NetImage(absolute(p['url']), width: 92, height: 92, radius: 10),
                       ),
                       if (intOf(p['id']) == intOf(g['best']))
-                        Positioned(left: 4, bottom: 4, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(6)), child: Text(tr('Найкраще'), style: body(10.5, color: Colors.white))))
+                        Positioned(left: 4, bottom: 4, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(6)), child: Text(tr('Найкраще'), style: body(10.5, color: onPrimary))))
                       else
                         Positioned(
                           right: 2,

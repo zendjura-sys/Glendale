@@ -300,7 +300,7 @@ class _StudioRemoteScreenState extends State<StudioRemoteScreen> {
   Widget _badge(String label, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: color == muted ? raised : color, borderRadius: BorderRadius.circular(99)),
-        child: Text(label, style: body(12, weight: FontWeight.w700, color: color == muted ? soft : Colors.white)),
+        child: Text(label, style: body(12, weight: FontWeight.w700, color: color == muted ? soft : badgeForeground(color))),
       );
 
   Widget _section(String label) => Padding(

@@ -261,7 +261,7 @@ class _RatingCard extends StatelessWidget {
                       height: 32,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: mine == i ? primary : fg.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(10)),
-                      child: Text('$i', style: body(13, color: mine == i ? Colors.white : soft, weight: FontWeight.w700)),
+                      child: Text('$i', style: body(13, color: mine == i ? onPrimary : soft, weight: FontWeight.w700)),
                     ),
                   ),
                 ),

@@ -545,7 +545,7 @@ class _GameNightScreenState extends State<GameNightScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(color: o['voted'] == true ? primary : fg.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-                                child: Text(o['voted'] == true ? tr('Мій голос') : tr('Підходить'), style: body(12, color: o['voted'] == true ? Colors.white : soft, weight: FontWeight.w600)),
+                                child: Text(o['voted'] == true ? tr('Мій голос') : tr('Підходить'), style: body(12, color: o['voted'] == true ? onPrimary : soft, weight: FontWeight.w600)),
                               ),
                             ),
                           ],

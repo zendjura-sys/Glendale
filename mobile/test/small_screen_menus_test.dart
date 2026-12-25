@@ -54,7 +54,12 @@ void main() {
       expect((Offset.zero & size).contains(sheet.topLeft), isTrue);
       expect(sheet.right, lessThanOrEqualTo(size.width));
       expect(sheet.bottom, lessThanOrEqualTo(size.height));
-      // Останній пункт доїжджає в межі екрана.
+      expect(tester.state<ScrollableState>(find.byType(Scrollable).last).position.maxScrollExtent, size.height < 560 ? greaterThan(0) : 0, reason: 'на телефоні меню влазить без прокрутки');
+      // Рідкі дії — за «Ще»; останній пункт доїжджає в межі екрана.
+      await tester.ensureVisible(find.text('Ще'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ще'));
+      await tester.pumpAndSettle();
       final last = find.text('Видалити з сайту');
       await tester.ensureVisible(last);
       await tester.pumpAndSettle();

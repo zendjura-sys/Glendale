@@ -50,7 +50,7 @@ class _Option extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(children: [
-                Expanded(child: Text(label, style: body(14, color: chosen && !right && !wrong ? Colors.white : ink))),
+                Expanded(child: Text(label, style: body(14, color: chosen && !right && !wrong ? onPrimary : ink))),
                 if (right) const Icon(LucideIcons.check, size: 18, color: _right),
                 if (wrong) const Icon(LucideIcons.x, size: 18, color: _wrong),
               ]),

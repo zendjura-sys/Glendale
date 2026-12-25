@@ -63,7 +63,7 @@ class _RailPanelState extends State<RailPanel> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(9)),
-                child: Text('$unread', style: body(11, color: Colors.white, weight: FontWeight.w700)),
+                child: Text('$unread', style: body(11, color: onPrimary, weight: FontWeight.w700)),
               ),
           ]),
         ),

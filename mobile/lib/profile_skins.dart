@@ -94,8 +94,8 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
                 foregroundDecoration: locked ? BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.black.withValues(alpha: 0.45)) : null,
                 child: Stack(children: [
                   if (colors == null && image == null) Center(child: Icon(LucideIcons.ban, size: 18, color: muted)),
-                  if (on) Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: primary, child: const Icon(LucideIcons.check, size: 12, color: Colors.white))),
-                  if (lockIcon != null) Positioned(top: 6, right: 6, child: Icon(lockIcon, size: 15, color: Colors.white)),
+                  if (on) Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: primary, child: Icon(LucideIcons.check, size: 12, color: onPrimary))),
+                  if (lockIcon != null) Positioned(top: 6, right: 6, child: Icon(lockIcon, size: 15, color: Colors.white)), // contrast:ok — на фото
                 ]),
               ),
               const SizedBox(height: 4),

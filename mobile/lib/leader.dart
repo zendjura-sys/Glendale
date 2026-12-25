@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'admin.dart' show CountPill;
 import 'api.dart';
 import 'i18n.dart';
+import 'shell.dart' show appPathFor;
 import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'ui/menu.dart';
 import 'widgets.dart';
 
 /// Панель лідера й зміна лідера: те саме для сім’ї, клану та спільноти, що й на сайті.
@@ -178,44 +183,63 @@ class _LeaderScreenState extends State<LeaderScreen> {
       final group = groups.firstWhere((g) => _key(g) == chosen, orElse: () => groups.first);
       return ScreenScroll(onRefresh: reload, children: [
         if (groups.length > 1) ...[
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Segmented(
-              options: [for (final g in groups) SegmentOption(_key(g), text(g['name']) ?? '', count: intOf(g['waiting']) == 0 ? null : intOf(g['waiting']))],
-              selected: _key(group),
-              onSelect: (k) => setState(() => chosen = k),
-            ),
+          Segmented(
+            scroll: true,
+            options: [
+              for (final g in groups)
+                SegmentOption(
+                  _key(g),
+                  text(g['name']) ?? '',
+                  leading: Avatar(name: text(g['name']) ?? '', url: text(g['image']), size: 24, square: true),
+                  count: intOf(g['waiting']) == 0 ? null : intOf(g['waiting']),
+                ),
+            ],
+            selected: _key(group),
+            onSelect: (k) => setState(() => chosen = k),
           ),
           const SizedBox(height: 12),
         ],
-        LeaderDesk(key: ValueKey(_key(group)), group: group, reload: reload),
+        Swap(id: _key(group), child: LeaderDesk(group: group, reload: reload)),
       ]);
     },
   );
 }
 
-/// Одна група: заявки, перевірка, події, хто давно не заходив, чорний список.
-class LeaderDesk extends StatelessWidget {
+/// Одна група: спершу підсумок із чотирьох чисел, далі картки лише тих справ, які справді є.
+class LeaderDesk extends StatefulWidget {
   const LeaderDesk({required this.group, required this.reload, super.key});
   final Map<String, dynamic> group;
   final Future<void> Function() reload;
 
-  Future<void> _do(BuildContext context, Future<dynamic> Function(Api api) call) async {
+  @override
+  State<LeaderDesk> createState() => _LeaderDeskState();
+}
+
+class _LeaderDeskState extends State<LeaderDesk> {
+  final spots = {for (final k in const ['requests', 'queue', 'events', 'away']) k: GlobalKey()};
+
+  Map<String, dynamic> get group => widget.group;
+  String get base => '/leader/${group['kind']}/${group['id']}';
+  String get href => text(group['href']) ?? '/';
+
+  Future<void> _do(Future<dynamic> Function(Api api) call) async {
     final api = AppScope.read(context).session.api;
-    if (await attempt(context, () => call(api))) await reload();
+    if (await attempt(context, () => call(api))) await widget.reload();
   }
 
-  Widget _block(IconData icon, String title, int? count, String empty, List<Widget> rows, {Widget? footer}) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Glass(
-      padding: const EdgeInsets.all(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CardTitle(title, icon: icon, trailing: count == null || count == 0 ? null : '$count'),
-        if (rows.isEmpty) Text(empty, style: body(13, color: muted)) else ...rows,
-        ?footer,
-      ]),
-    ),
-  );
+  void _open(dynamic path) => context.push(appPathFor(text(path) ?? href));
+
+  void _jump(String key) {
+    final spot = spots[key]!.currentContext;
+    if (spot == null) return;
+    Scrollable.ensureVisible(
+      spot,
+      // Не під шапку: картка стає трохи нижче верху.
+      alignment: 0.2,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   String _queue(String key) => switch (key) {
     'reports' => tr('Звіти учасників'),
@@ -224,122 +248,237 @@ class LeaderDesk extends StatelessWidget {
     _ => tr('Записи на перевірку'),
   };
 
-  @override
-  Widget build(BuildContext context) {
-    final base = '/leader/${group['kind']}/${group['id']}';
-    final href = text(group['href']) ?? '/';
-    final queue = [for (final q in maps(group['queue'])) if (intOf(q['count']) > 0) q];
-    final blocked = group['blocked'] is List ? maps(group['blocked']) : null;
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Glass(
-          onTap: () => context.push(href),
-          child: Row(children: [
-            Avatar(name: text(group['name']) ?? '', url: text(group['image']), size: 46, square: true),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(text(group['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: display(16)),
-                Text(tr('{n} учасників', {'n': group['members_count']}), style: body(12.5, color: muted)),
-              ]),
-            ),
-            Icon(LucideIcons.chevronRight, size: 18, color: muted),
+  Widget _block(String key, IconData icon, String title, int count, List<Widget> rows) => Padding(
+    key: spots[key],
+    padding: const EdgeInsets.only(top: 12),
+    child: Glass(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(icon, size: 18, color: soft),
+          const SizedBox(width: 9),
+          Expanded(child: Text(title, style: display(16))),
+          CountPill(count),
+        ]),
+        const SizedBox(height: 4),
+        for (final (i, row) in rows.indexed) ...[if (i > 0) Divider(height: 1, color: line), row],
+      ]),
+    ),
+  );
+
+  Widget _row({required Widget leading, required String title, String? note, Widget? trailing, VoidCallback? onTap}) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Row(children: [
+        leading,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14.5, weight: FontWeight.w600)),
+            if (note != null && note.isNotEmpty) Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12.5, color: muted)),
           ]),
         ),
+        if (trailing != null) ...[const SizedBox(width: 8), trailing],
+      ]),
+    ),
+  );
+
+  Widget _request(Map<String, dynamic> r) {
+    final user = mapOf(r['user']);
+    void answer(bool accept) => unawaited(_do((api) => api.post(Api.site('$base/people/${user['id']}'), {'accept': accept})));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _row(leading: _person(user), title: text(r['nickname']) ?? text(user['name']) ?? '', note: _stamp(r['at']), onTap: () => context.push('/u/${user['username']}')),
+        if (text(r['note']) case final note?) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(note, style: body(13.5, color: soft).copyWith(height: 1.35))),
+        for (final a in maps(r['answers']))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: '${a['question']}\n', style: body(12.5, color: muted)),
+              TextSpan(text: '${a['answer']}', style: body(13.5, color: soft)),
+            ])),
+          ),
+        const SizedBox(height: 4),
+        Row(children: [
+          Expanded(child: PrimaryButton(label: tr('Прийняти'), icon: LucideIcons.check, compact: true, onPressed: () => answer(true))),
+          const SizedBox(width: 8),
+          Expanded(child: GhostButton(label: tr('Відхилити'), compact: true, onPressed: () => answer(false))),
+        ]),
+      ]),
+    );
+  }
+
+  Future<void> _addBlocked() async {
+    final nick = await askText(context, tr('Кого більше не приймати?'), hint: tr('Нік'), action: tr('Додати'));
+    if (nick == null || nick.trim().isEmpty || !mounted) return;
+    await _do((api) => api.post(Api.site('$base/blocks'), {'username': nick.trim().replaceFirst('@', '')}));
+  }
+
+  /// Чорний список потрібен рідко, тож живе в шторці, а не розтягує панель.
+  Future<void> _blacklist(List<Map<String, dynamic>> people) async {
+    final picked = await showGcSheet<Map<String, dynamic>>(
+      context,
+      title: tr('Чорний список'),
+      subtitle: people.isEmpty ? tr('Порожньо: приймати можна всіх') : null,
+      builder: (sheet) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final p in people)
+            _row(leading: _person(p), title: text(p['name']) ?? '', trailing: GhostButton(label: tr('Прибрати'), expand: false, compact: true, onPressed: () => Navigator.pop(sheet, p))),
+          const SizedBox(height: 10),
+          PrimaryButton(label: tr('Додати людину'), icon: LucideIcons.plus, onPressed: () => Navigator.pop(sheet, const <String, dynamic>{})),
+        ]),
       ),
-      LeadershipCard(state: group['leadership'], onChanged: reload, link: false),
-      _block(LucideIcons.userPlus, tr('Заявки'), intOf(group['requests_total']), tr('Нових заявок немає'), [
-        for (final r in maps(group['requests']))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              InkWell(
-                onTap: () => context.push('/u/${mapOf(r['user'])['username']}'),
-                child: Row(children: [
-                  _person(mapOf(r['user'])),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(text(r['nickname']) ?? text(mapOf(r['user'])['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600))),
-                  Text(_stamp(r['at']), style: body(12, color: muted)),
-                ]),
-              ),
-              if (text(r['note']) != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(text(r['note'])!, style: body(13, color: soft))),
-              for (final a in maps(r['answers'])) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${a['question']} — ${a['answer']}', style: body(13, color: soft))),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: PrimaryButton(label: tr('Прийняти'), compact: true, onPressed: () => _do(context, (api) => api.post(Api.site('$base/people/${mapOf(r['user'])['id']}'), {'accept': true})))),
-                const SizedBox(width: 8),
-                Expanded(child: GhostButton(label: tr('Відхилити'), compact: true, onPressed: () => _do(context, (api) => api.post(Api.site('$base/people/${mapOf(r['user'])['id']}'), {'accept': false})))),
-              ]),
-            ]),
-          ),
-      ]),
-      _block(LucideIcons.clipboardCheck, tr('Чекає перевірки'), null, tr('Усе перевірено'), [
-        for (final q in queue)
+    );
+    if (picked == null || !mounted) return;
+    if (picked.isEmpty) return _addBlocked();
+    await _do((api) => api.delete(Api.site('$base/blocks/${picked['id']}')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final queue = [for (final q in maps(group['queue'])) if (intOf(q['count']) > 0) q];
+    final events = maps(group['events']), away = maps(group['away']), requests = maps(group['requests']);
+    final blocked = group['blocked'] is List ? maps(group['blocked']) : null;
+    final checks = queue.fold(0, (sum, q) => sum + intOf(q['count']));
+    final asks = intOf(group['requests_total']), asleep = intOf(group['away_total']), tasks = asks + checks;
+    final kind = switch ('${group['kind']}') {
+      'family' => tr('Сім’я'),
+      'clan' => tr('Клан'),
+      _ => tr('Спільнота'),
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      LeadershipCard(state: group['leadership'], onChanged: widget.reload, link: false),
+      Glass(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           InkWell(
-            onTap: () => context.push(href),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(children: [
-                Expanded(child: Text(_queue('${q['key']}'), style: body(14))),
-                Text('${q['count']}', style: display(16)),
-                Icon(LucideIcons.chevronRight, size: 18, color: muted),
-              ]),
-            ),
-          ),
-      ]),
-      _block(LucideIcons.calendarDays, tr('Найближчі події'), null, tr('Подій не заплановано'), [
-        for (final e in maps(group['events']))
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            onTap: () => _open(href),
+            borderRadius: BorderRadius.circular(16),
             child: Row(children: [
-              Expanded(child: Text(text(e['title']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14))),
-              const SizedBox(width: 8),
-              Text(_stamp(e['starts_at']), style: body(12.5, color: muted)),
-            ]),
-          ),
-      ]),
-      _block(LucideIcons.bellRing, tr('Давно не заходили'), intOf(group['away_total']), tr('Усі на зв’язку'), [
-        for (final a in maps(group['away']))
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(children: [
-              _person(mapOf(a['user'])),
-              const SizedBox(width: 10),
+              Avatar(name: text(group['name']) ?? '', url: text(group['image']), size: 56, square: true),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(text(mapOf(a['user'])['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
-                  Text(a['days'] == null ? tr('ще не заходить на сайт') : tr('{n} дн. без входу', {'n': a['days']}), style: body(12, color: muted)),
+                  Text(text(group['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: display(18)),
+                  const SizedBox(height: 3),
+                  Text('$kind · ${tr('{n} учасників', {'n': group['members_count']})}', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: muted)),
                 ]),
               ),
-              GhostButton(label: tr('Нагадати'), expand: false, compact: true, onPressed: () => _do(context, (api) => api.post(Api.site('$base/people/${mapOf(a['user'])['id']}/nudge')))),
+              Icon(LucideIcons.chevronRight, size: 20, color: muted),
             ]),
           ),
-      ]),
-      if (blocked != null)
-        _block(LucideIcons.ban, tr('Чорний список'), blocked.length, tr('Порожньо: приймати можна всіх'), [
-          for (final p in blocked)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(children: [
-                _person(p),
-                const SizedBox(width: 10),
-                Expanded(child: Text(text(p['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14))),
-                GhostButton(label: tr('Прибрати'), expand: false, compact: true, onPressed: () => _do(context, (api) => api.delete(Api.site('$base/blocks/${p['id']}')))),
-              ]),
-            ),
-        ], footer: Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: GhostButton(
-            label: tr('Додати людину'),
-            icon: LucideIcons.plus,
-            onPressed: () async {
-              final nick = await askText(context, tr('Кого більше не приймати?'), hint: tr('Нік'), action: tr('Додати'));
-              if (nick == null || nick.trim().isEmpty || !context.mounted) return;
-              await _do(context, (api) => api.post(Api.site('$base/blocks'), {'username': nick.trim().replaceFirst('@', '')}));
-            },
+          const SizedBox(height: 14),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+              _Stat(icon: LucideIcons.userPlus, label: tr('Заявки'), value: asks, hot: true, onTap: () => _jump('requests')),
+              _Stat(icon: LucideIcons.clipboardCheck, label: tr('Перевірка'), value: checks, hot: true, onTap: () => _jump('queue')),
+              _Stat(icon: LucideIcons.calendarDays, label: tr('Події'), value: events.length, onTap: () => _jump('events')),
+              _Stat(icon: LucideIcons.moon, label: tr('Сплять'), value: asleep, onTap: () => _jump('away')),
+            ]),
           ),
-        )),
+          const SizedBox(height: 12),
+          Row(children: [
+            Icon(tasks == 0 ? LucideIcons.circleCheck : LucideIcons.inbox, size: 16, color: tasks == 0 ? green : gold),
+            const SizedBox(width: 8),
+            Expanded(child: Text(tasks == 0 ? tr('Усе зроблено, нових справ немає') : tr('Чекає вашого рішення: {n}', {'n': tasks}), style: body(13, color: soft))),
+          ]),
+        ]),
+      ),
+      if (requests.isNotEmpty) _block('requests', LucideIcons.userPlus, tr('Заявки'), asks, [for (final r in requests) _request(r)]),
+      if (queue.isNotEmpty)
+        _block('queue', LucideIcons.clipboardCheck, tr('Чекає перевірки'), checks, [
+          for (final q in queue)
+            _row(
+              leading: Icon(LucideIcons.fileClock, size: 20, color: muted),
+              title: _queue('${q['key']}'),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text('${q['count']}', style: display(16)), const SizedBox(width: 4), Icon(LucideIcons.chevronRight, size: 18, color: muted)]),
+              onTap: () => _open(q['href']),
+            ),
+        ]),
+      if (events.isNotEmpty)
+        _block('events', LucideIcons.calendarDays, tr('Найближчі події'), events.length, [
+          for (final e in events) _row(leading: _DateTile(e['starts_at']), title: text(e['title']) ?? '', note: _stamp(e['starts_at']), onTap: () => _open(e['href'])),
+        ]),
+      if (away.isNotEmpty)
+        _block('away', LucideIcons.moon, tr('Давно не заходили'), asleep, [
+          for (final a in away)
+            _row(
+              leading: _person(mapOf(a['user'])),
+              title: text(mapOf(a['user'])['name']) ?? '',
+              note: a['days'] == null ? tr('ще не заходить на сайт') : tr('{n} дн. без входу', {'n': a['days']}),
+              trailing: GhostButton(label: tr('Нагадати'), expand: false, compact: true, onPressed: () => _do((api) => api.post(Api.site('$base/people/${mapOf(a['user'])['id']}/nudge')))),
+            ),
+        ]),
+      const SizedBox(height: 12),
+      MenuGroup(children: [
+        MenuTile(icon: LucideIcons.usersRound, label: tr('Учасники'), hint: tr('{n} учасників', {'n': group['members_count']}), chevron: true, onTap: () => _open(group['members_href'])),
+        if (blocked != null)
+          MenuTile(
+            icon: LucideIcons.ban,
+            label: tr('Чорний список'),
+            hint: blocked.isEmpty ? tr('Порожньо: приймати можна всіх') : '${blocked.length}',
+            chevron: true,
+            onTap: () => _blacklist(blocked),
+          ),
+      ]),
     ]);
   }
+}
+
+/// Число панелі: є справи — підсвічене, дотик веде до картки нижче.
+class _Stat extends StatelessWidget {
+  const _Stat({required this.icon, required this.label, required this.value, required this.onTap, this.hot = false});
+  final IconData icon;
+  final String label;
+  final int value;
+  final bool hot;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final lit = hot && value > 0;
+    return Expanded(
+      child: Semantics(
+        button: value > 0,
+        label: '$label: $value',
+        excludeSemantics: true,
+        child: Material(
+          color: lit ? gold.withValues(alpha: palette.isLight ? 0.22 : 0.2) : raised,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: value > 0 ? onTap : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 17, color: value > 0 ? ink : muted),
+                const SizedBox(height: 5),
+                Text(value > 99 ? '99+' : '$value', style: display(19, color: value > 0 ? ink : muted)),
+                const SizedBox(height: 2),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: body(11.5, color: value > 0 ? soft : muted))),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DateTile extends StatelessWidget {
+  const _DateTile(this.iso);
+  final dynamic iso;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 38,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(11)),
+    child: Text('${DateTime.tryParse('${iso ?? ''}')?.toLocal().day ?? ''}', style: display(16)),
+  );
 }

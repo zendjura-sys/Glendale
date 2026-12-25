@@ -23,6 +23,7 @@ import 'shell.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'track_edit.dart';
+import 'ui/flat_glass.dart';
 import 'widgets.dart';
 
 // Спільні частини розділу «Музика» в стилі Apple Music — як components/am/* на сайті:
@@ -754,40 +755,38 @@ Future<void> showTrackMenu(BuildContext context, Map<String, dynamic> track, {Vo
   final own = local && (intOf(track['user_id']) == me.myId || me.isAdmin || me.me?['role'] == 'moderator');
   final offlineItem = downloadMenuItem(track);
 
+  final inLibrary = track['in_library'] == true, starred = track['favorite'] == true;
+  final known = !radio && artist != null && !junkMeta(artist);
   final choice = await showGcSheet<String>(
     context,
-    title: text(track['title']) ?? tr('Без назви'),
-    subtitle: [artistOf(artist, '—'), ?album].join(' · '),
-    builder: (sheet) {
-      Widget item(String value, IconData icon, String label, {Color? color}) => SheetAction(icon: icon, label: label, color: color, onTap: () => Navigator.pop(sheet, value));
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: SheetActions(children: [
-          if (local) ...[
-            item('library', track['in_library'] == true ? LucideIcons.circleMinus : LucideIcons.circlePlus, track['in_library'] == true ? tr('Видалити з медіатеки') : tr('Додати в медіатеку')),
-            item('favorite', LucideIcons.star, track['favorite'] == true ? tr('Прибрати з улюбленого') : tr('Улюблене')),
-            item('playlist', LucideIcons.listPlus, tr('Додати в плейлист…')),
-          ],
-          if (!radio && !spotify) ...[
-            item('next', LucideIcons.listStart, tr('Грати наступним')),
-            item('last', LucideIcons.listEnd, tr('Грати останнім')),
-          ],
-          if (offlineItem != null) item('download', offlineItem.$2, offlineItem.$1),
-          if (local) item('station', LucideIcons.radio, tr('Створити станцію')),
-          if (local && album != null) item('album', LucideIcons.disc3, tr('Перейти до альбому')),
-          if (!radio && artist != null && !junkMeta(artist)) item('artist', LucideIcons.userRound, tr('Перейти до виконавця')),
-          item('info', LucideIcons.info, tr('Відомості про пісню')),
-          if (!radio) item('lyrics', LucideIcons.fileText, tr('Переглянути текст')),
-          if (!radio) item('share', LucideIcons.share2, tr('Поділитися на стіні')),
-          if (local) item('together', LucideIcons.headphones, tr('Слухати разом')),
-          if (spotify) item('spotify', LucideIcons.externalLink, tr('Відкрити у Spotify')),
-          if (radio && text(track['homepage']) != null) item('homepage', LucideIcons.externalLink, tr('Сайт станції')),
-          if (own) item('edit', LucideIcons.pencil, tr('Редагувати')),
-          if (onRemove != null) item('remove', LucideIcons.listMinus, removeLabel ?? tr('Прибрати')),
-          if (own) item('delete', LucideIcons.trash2, tr('Видалити з сайту'), color: dangerSoft),
-        ]),
-      );
-    },
+    builder: (sheet) => _TrackMenu(
+      track: track,
+      subtitle: [artistOf(artist, '—'), ?album].join(' · '),
+      quick: [
+        if (local) (id: 'library', icon: inLibrary ? LucideIcons.circleCheck : LucideIcons.circlePlus, label: tr('Медіатека'), on: inLibrary),
+        if (local) (id: 'favorite', icon: LucideIcons.star, label: tr('Улюблене'), on: starred),
+        if (local) (id: 'playlist', icon: LucideIcons.listPlus, label: tr('У плейлист'), on: false),
+        if (!radio && !spotify) (id: 'next', icon: LucideIcons.listStart, label: tr('Наступним'), on: false),
+      ],
+      main: [
+        if (offlineItem != null) (id: 'download', icon: offlineItem.$2, label: offlineItem.$1),
+        if (!radio) (id: 'lyrics', icon: LucideIcons.fileText, label: tr('Переглянути текст')),
+        if (known) (id: 'artist', icon: LucideIcons.userRound, label: tr('Перейти до виконавця')),
+        if (local && album != null) (id: 'album', icon: LucideIcons.disc3, label: tr('Перейти до альбому')),
+        if (local) (id: 'together', icon: LucideIcons.headphones, label: tr('Слухати разом')),
+        if (spotify) (id: 'spotify', icon: LucideIcons.externalLink, label: tr('Відкрити у Spotify')),
+        if (radio && text(track['homepage']) != null) (id: 'homepage', icon: LucideIcons.externalLink, label: tr('Сайт станції')),
+        if (onRemove != null) (id: 'remove', icon: LucideIcons.listMinus, label: removeLabel ?? tr('Прибрати')),
+      ],
+      more: [
+        if (!radio && !spotify) (id: 'last', icon: LucideIcons.listEnd, label: tr('Грати останнім')),
+        if (local) (id: 'station', icon: LucideIcons.radio, label: tr('Створити станцію')),
+        if (!radio) (id: 'share', icon: LucideIcons.share2, label: tr('Поділитися на стіні')),
+        (id: 'info', icon: LucideIcons.info, label: tr('Відомості про пісню')),
+        if (own) (id: 'edit', icon: LucideIcons.pencil, label: tr('Редагувати')),
+        if (own) (id: 'delete', icon: LucideIcons.trash2, label: tr('Видалити з сайту')),
+      ],
+    ),
   );
   if (choice == null || !context.mounted) return;
   switch (choice) {
@@ -849,6 +848,109 @@ Future<void> showTrackMenu(BuildContext context, Map<String, dynamic> track, {Vo
       if (!await confirm(context, tr('Видалити «{title}» з GameCon?', {'title': text(track['title']) ?? ''}), text: tr('Він зникне в усіх, хто додав його собі.'), action: tr('Видалити'), danger: true)) return;
       if (!context.mounted) return;
       if (await attempt(context, () => api.delete(Api.site('/music/tracks/$id')), success: tr('Трек видалено.'))) onChanged?.call();
+  }
+}
+
+typedef _TrackAction = ({String id, IconData icon, String label});
+
+/// Коротке меню: чотири часті дії плитками, під ними кілька рядків, решта — за «Ще» в тій самій шторці.
+class _TrackMenu extends StatefulWidget {
+  const _TrackMenu({required this.track, required this.subtitle, required this.quick, required this.main, required this.more});
+  final Map<String, dynamic> track;
+  final String subtitle;
+  final List<({String id, IconData icon, String label, bool on})> quick;
+  final List<_TrackAction> main;
+  final List<_TrackAction> more;
+
+  @override
+  State<_TrackMenu> createState() => _TrackMenuState();
+}
+
+class _TrackMenuState extends State<_TrackMenu> {
+  bool rest = false;
+
+  Widget _line(IconData icon, String label, VoidCallback onTap, {Color? color, bool chevron = false}) => InkWell(
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Row(children: [
+          Icon(icon, size: 20, color: color ?? soft),
+          const SizedBox(width: 14),
+          Expanded(child: Text(label, style: body(15, color: color, weight: FontWeight.w500))),
+          if (chevron) Icon(LucideIcons.chevronRight, size: 18, color: muted),
+        ]),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    void pick(String id) => Navigator.pop(context, id);
+    final few = widget.main.length < 3;
+    final actions = few ? [...widget.main, ...widget.more] : (rest ? widget.more : widget.main);
+    final red = palette.isLight ? const Color(0xFFBE123C) : dangerSoft;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          SizedBox(width: 48, child: Artwork(url: text(widget.track['cover_url']) ?? text(widget.track['cover']), seed: widget.track['id'] ?? '', radius: 12)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(text(widget.track['title']) ?? tr('Без назви'), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(16)),
+              const SizedBox(height: 3),
+              Text(widget.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: muted)),
+            ]),
+          ),
+          RoundIcon(icon: LucideIcons.x, size: 40, tooltip: tr('Закрити'), onTap: () => Navigator.maybePop(context)),
+        ]),
+        const SizedBox(height: 12),
+        if (!rest && widget.quick.isNotEmpty) ...[
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+              for (final q in widget.quick)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: q.on,
+                    child: Material(
+                      color: q.on ? activeGlass : raised,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => pick(q.id),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
+                          child: Column(children: [
+                            Icon(q.icon, size: 22, color: q.on && q.id == 'favorite' ? gold : ink),
+                            const SizedBox(height: 6),
+                            FittedBox(fit: BoxFit.scaleDown, child: Text(q.label, maxLines: 1, style: body(12, weight: FontWeight.w500))),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 8),
+        ],
+        FlatGlass(
+          radius: 18,
+          secondary: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (rest) _line(LucideIcons.arrowLeft, tr('Назад'), () => setState(() => rest = false), color: muted),
+              for (final a in actions) _line(a.icon, a.label, () => pick(a.id), color: a.id == 'delete' ? red : null),
+              if (!rest && !few) _line(LucideIcons.ellipsis, tr('Ще'), () => setState(() => rest = true), chevron: true),
+            ]),
+          ),
+        ),
+      ]),
+    );
   }
 }
 

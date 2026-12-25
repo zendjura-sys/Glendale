@@ -469,7 +469,7 @@ class SideList extends StatelessWidget {
                       constraints: BoxConstraints(minWidth: 20),
                       padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(10)),
-                      child: Text(badge > 99 ? '99+' : '$badge', textAlign: TextAlign.center, style: body(11, color: Colors.white, weight: FontWeight.w700)),
+                      child: Text(badge > 99 ? '99+' : '$badge', textAlign: TextAlign.center, style: body(11, color: onPrimary, weight: FontWeight.w700)),
                     ),
                 ]),
               ),

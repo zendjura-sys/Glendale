@@ -506,7 +506,7 @@ class _ProgressState extends State<_Progress> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(5)),
-            child: Text('LIVE', style: body(11, color: Colors.white, weight: FontWeight.w800).copyWith(letterSpacing: 0.8)),
+            child: Text('LIVE', style: body(11, color: onPrimary, weight: FontWeight.w800).copyWith(letterSpacing: 0.8)),
           ),
           const SizedBox(width: 8),
           Text(tr('Пряма трансляція'), style: body(13, color: Colors.white70)),

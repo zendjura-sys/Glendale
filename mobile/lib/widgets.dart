@@ -665,10 +665,13 @@ class GcSelect<T> extends StatelessWidget {
 // ───────────────────────── Перемикачі ─────────────────────────
 
 class SegmentOption {
-  SegmentOption(this.id, this.label, {this.icon, this.count});
+  SegmentOption(this.id, this.label, {this.icon, this.leading, this.count});
   final String id;
   final String label;
   final IconData? icon;
+
+  /// Замість значка: аватар групи тощо.
+  final Widget? leading;
   final Object? count;
 }
 
@@ -690,6 +693,7 @@ class Segmented extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (option.leading != null) ...[option.leading!, const SizedBox(width: 8)],
           if (option.icon != null) ...[
             AnimatedLucideIcon(
               active: on,
@@ -725,28 +729,26 @@ class Segmented extends StatelessWidget {
         child: EdgeFade(
           child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (final option in options)
-              Builder(
-                builder: (tabContext) => TapLabel(null, selected: option.id == selected, child: GestureDetector(
+          child: _FlowRow(
+            index: options.indexWhere((o) => o.id == selected),
+            pill: _pill,
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : _motion,
+            children: [
+              for (final option in options)
+                TapLabel(null, selected: option.id == selected, child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
-                    final box = tabContext.findRenderObject();
-                    if (box != null) Scrollable.of(tabContext).position.ensureVisible(box, alignment: 0.5, duration: _motion, curve: Curves.easeOutCubic);
                     if (option.id != selected) Haptics.select();
                     onSelect(option.id);
                   },
-                  child: AnimatedContainer(
-                    duration: _motion,
-                    curve: Curves.easeOutCubic,
+                  child: Padding(
                     // Компактні пігулки: фільтри вміщуються без обрізань на півслові.
-                    padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 10, vertical: 8),
-                    decoration: option.id == selected ? _pill : _pill.copyWith(color: Colors.transparent),
+                    padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 12, vertical: 8),
                     child: content(option, option.id == selected),
                   ),
                 )),
-              ),
-          ]),
+            ],
+          ),
           ),
         ),
       );
@@ -788,6 +790,80 @@ class Segmented extends StatelessWidget {
         ]);
       }),
     );
+  }
+}
+
+/// Вкладки різної ширини з однією капсулою: вона перетікає до вибраної, а сама вкладка доїжджає в поле зору.
+class _FlowRow extends StatefulWidget {
+  const _FlowRow({required this.index, required this.pill, required this.duration, required this.children});
+  final int index;
+  final BoxDecoration pill;
+  final Duration duration;
+  final List<Widget> children;
+
+  @override
+  State<_FlowRow> createState() => _FlowRowState();
+}
+
+class _FlowRowState extends State<_FlowRow> {
+  final keys = <GlobalKey>[];
+  final row = GlobalKey();
+  Rect? at;
+
+  void _measure() {
+    if (!mounted) return;
+    final base = row.currentContext?.findRenderObject();
+    final box = widget.index < 0 || widget.index >= keys.length ? null : keys[widget.index].currentContext?.findRenderObject();
+    final next = base is RenderBox && box is RenderBox && box.hasSize ? box.localToGlobal(Offset.zero, ancestor: base) & box.size : null;
+    if (next != at) setState(() => at = next);
+  }
+
+  void _reveal() {
+    if (!mounted || widget.index < 0 || widget.index >= keys.length) return;
+    final tab = keys[widget.index].currentContext, box = tab?.findRenderObject();
+    if (tab != null && box != null) Scrollable.maybeOf(tab)?.position.ensureVisible(box, alignment: 0.5, duration: widget.duration, curve: Curves.easeOutCubic);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.index > 0) WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  }
+
+  @override
+  void didUpdateWidget(_FlowRow old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    while (keys.length < widget.children.length) {
+      keys.add(GlobalKey());
+    }
+    // Ширина вкладок міняється з мовою, шрифтом і лічильниками — міряємо після кожної розкладки.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final at = this.at;
+    return Stack(children: [
+      if (at != null)
+        AnimatedPositioned(
+          duration: widget.duration,
+          curve: Curves.easeOutCubic,
+          left: at.left,
+          width: at.width,
+          top: 0,
+          bottom: 0,
+          child: DecoratedBox(decoration: widget.pill),
+        ),
+      Row(key: row, children: [
+        for (final (i, child) in widget.children.indexed)
+          KeyedSubtree(
+            key: keys[i],
+            // Перший кадр: місце капсули ще не виміряно, тож тло малює сама вкладка.
+            child: at == null && i == widget.index ? DecoratedBox(decoration: widget.pill, child: child) : child,
+          ),
+      ]),
+    ]);
   }
 }
 
@@ -1574,10 +1650,6 @@ double siteHeaderInset(BuildContext context) {
   if (isDesktop || context.dependOnInheritedWidgetOfExactType<ShellChrome>() != null) return 8;
   return MediaQuery.viewPaddingOf(context).top + siteBarHeight + 12;
 }
-
-/// Pick whichever foreground gives the higher WCAG contrast on the badge.
-Color badgeForeground(Color background) =>
-    background.computeLuminance() > .179 ? Colors.black : Colors.white;
 
 class UnreadBadge extends StatelessWidget {
   const UnreadBadge(this.count, {this.silent = false, super.key});

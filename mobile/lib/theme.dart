@@ -107,6 +107,12 @@ Color get faint => palette.faint;
 /// Акцентний текст та іконки (`text-gc-lilac-400` на сайті): у світлій темі темніший, щоб читався на білому.
 Color get accent => ink;
 Color get primary => palette.primary;
+
+/// Чорний чи білий — що читається краще на цьому тлі (WCAG).
+Color badgeForeground(Color background) => background.computeLuminance() > .179 ? Colors.black : Colors.white;
+
+/// Текст і значки на суцільному [primary] чи [accent]. У темній темі primary білий, тож Colors.white на ньому не видно.
+Color get onPrimary => badgeForeground(primary);
 Color get fg => palette.fg;
 Color get fgSoft => palette.fg.withValues(alpha: 0.7);
 
@@ -185,8 +191,8 @@ ThemeData gameConTheme() {
     useMaterial3: true,
     scaffoldBackgroundColor: Colors.transparent,
     colorScheme: palette.isLight
-        ? ColorScheme.light(primary: primary, onPrimary: Colors.white, secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line)
-        : ColorScheme.dark(primary: primary, onPrimary: const Color(0xff0b0d11), secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line),
+        ? ColorScheme.light(primary: primary, onPrimary: badgeForeground(primary), secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line)
+        : ColorScheme.dark(primary: primary, onPrimary: badgeForeground(primary), secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line),
     fontFamily: 'Onest',
   );
   return base.copyWith(

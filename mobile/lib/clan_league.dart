@@ -505,8 +505,8 @@ class _PredictionBar extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               child: Row(children: [
-                Expanded(child: Text('${picked ? '✓ ' : ''}${text(clan['tag']) ?? text(clan['name']) ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12.5, weight: FontWeight.w700, color: picked ? Colors.white : null))),
-                Text('${share(votes)}%', style: body(12, color: picked ? Colors.white : muted)),
+                Expanded(child: Text('${picked ? '✓ ' : ''}${text(clan['tag']) ?? text(clan['name']) ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12.5, weight: FontWeight.w700, color: picked ? onPrimary : null))),
+                Text('${share(votes)}%', style: body(12, color: picked ? onPrimary : muted)),
               ]),
             ),
           ),

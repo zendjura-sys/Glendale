@@ -115,7 +115,7 @@ class StatusChip extends StatelessWidget {
                 decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(6)),
                 child: Text(
                   tr(text(action['label']) ?? ''),
-                  style: body(11.5, color: Colors.white, weight: FontWeight.w600),
+                  style: body(11.5, color: onPrimary, weight: FontWeight.w600),
                 ),
               ),
             ),
