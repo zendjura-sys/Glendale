@@ -2,12 +2,13 @@
 # Один раз на сервері (root): вмикає команду «gamecon-update» і кнопку в Адмінка → Оновлення сайту.
 #   sudo bash deploy/update/install.sh <нік власника> [гілка]
 #   sudo bash deploy/update/install.sh - [гілка]     — лише команда, без кнопки
-# Кнопку побачить лише ця людина, і лише з кодом двоетапного входу. Повторний запуск змінює власника чи гілку.
+# Кнопку побачить лише ця людина, і лише з кодом двоетапного входу. Повторний запуск змінює власника чи гілку;
+# без гілки лишається та, що вже записана на сервері.
 # Хто запустив це через sudo, далі оновлює сайт без пароля — тільки «gamecon-update» і «gamecon-update rollback».
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "✗ Запустіть від root" >&2; exit 1; }
 HERE="$(cd "$(dirname "$0")" && pwd)"; APP="${GAMECON_APP:-/var/www/gamecon}"
-NICK="${1:?Вкажіть нік власника: bash install.sh nick}"; BRANCH="${2:-main}"
+NICK="${1:?Вкажіть нік власника: bash install.sh nick}"; BRANCH="${2:-$(sed -n 's/^BRANCH=//p' /etc/gamecon/update.conf 2>/dev/null || true)}"; BRANCH="${BRANCH:-main}"
 [[ "$BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "✗ Дивна назва гілки" >&2; exit 1; }
 if [ "$NICK" != - ]; then
     OWNER_ID="$(cd "$APP" && php artisan site:owner "$NICK" | tail -1)"

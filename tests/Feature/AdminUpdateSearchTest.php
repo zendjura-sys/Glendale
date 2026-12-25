@@ -79,6 +79,7 @@ class AdminUpdateSearchTest extends TestCase
         Http::fake(['api.github.com/*' => Http::response(['commits' => []])]);
 
         $this->actingAs($owner)->get('/admin/update')->assertInertia(fn (Assert $p) => $p->component('admin/update')
+            ->has('nick')
             ->where('ready', true)->where('owner', true)->where('two_factor', false)->has('status.history', 1)
             ->where('status.log', "✓ Бекап\n")->where('status.running', false));
         $this->actingAs($this->admin())->get('/admin/update')->assertInertia(fn (Assert $p) => $p->where('owner', false));

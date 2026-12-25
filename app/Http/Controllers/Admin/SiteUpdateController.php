@@ -28,6 +28,7 @@ class SiteUpdateController extends Controller
             'ready' => $update->ready(),
             'owner' => $update->isOwner($user),
             'two_factor' => SecurityCheck::hasSecondFactor($user),
+            'nick' => $user->username,
             'current' => $update->current(),
             'status' => $update->status(),
             'news' => Inertia::defer(fn () => $update->news()),

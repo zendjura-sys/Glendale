@@ -39,6 +39,7 @@ type Props = {
     ready: boolean;
     owner: boolean;
     two_factor: boolean;
+    nick: string;
     current: string | null;
     status: Status;
     news?: string[] | null;
@@ -55,7 +56,7 @@ const runText = (run: Run) =>
 
 /** Адмінка → Оновлення сайту: оновити, повернути попередню версію, журнал. Запускає лише власник сервера. */
 export default function AdminUpdate(props: Props) {
-    const { ready, owner, two_factor, current, news } = props;
+    const { ready, owner, two_factor, nick, current, news } = props;
     const [status, setStatus] = useState(props.status);
     const [closed, setClosed] = useState(false);
     const [ask, setAsk] = useState<Run['action'] | null>(null);
@@ -135,8 +136,8 @@ export default function AdminUpdate(props: Props) {
                             )}
                         </p>
                         <pre className="gc-solid-2 mt-3 overflow-x-auto rounded-xl p-3 font-mono text-xs">
-                            bash /var/www/gamecon/deploy/update/install.sh{' '}
-                            {tr('ваш-нік')} main
+                            sudo bash /var/www/gamecon/deploy/update/install.sh{' '}
+                            {nick}
                         </pre>
                         <p className="mt-2 text-sm text-(--gc-text-2)">
                             {tr(
