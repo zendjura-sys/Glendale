@@ -1,4 +1,5 @@
 // Меню на малому телефоні: шторка не виходить за екран, усі пункти досяжні, розділи видно без прокрутки.
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/lobby.dart';
 import 'package:gamecon/music_ui.dart';
@@ -66,6 +67,14 @@ void main() {
       final list = tester.state<ScrollableState>(find.descendant(of: find.byType(GridView), matching: find.byType(Scrollable))).position;
       expect(session.navigation.zones[NavZone.more]!.length, greaterThan(12));
       expect(list.maxScrollExtent, 0);
+      // Слова переносяться лише цілими: рядків не більше, ніж слів.
+      for (final e in find.descendant(of: find.byType(GridView), matching: find.byType(RichText)).evaluate()) {
+        final p = e.renderObject! as RenderParagraph;
+        final label = p.text.toPlainText();
+        if (label.runes.length < 2) continue; // значок
+        final lines = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: label.length)).map((b) => b.top.round()).toSet().length;
+        expect(lines, lessThanOrEqualTo(label.split(' ').length), reason: label);
+      }
       expect(tester.getRect(find.byType(BottomSheet)).top, greaterThanOrEqualTo(0));
       expect(tester.takeException(), isNull);
     });

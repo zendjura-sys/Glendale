@@ -877,7 +877,7 @@ class _DirectoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = body(11.5, weight: FontWeight.w500).copyWith(height: 1.15);
+    final style = DefaultTextStyle.of(context).style.merge(body(11.5, weight: FontWeight.w500).copyWith(height: 1.15));
     final measure = TextPainter(text: TextSpan(text: item.label, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context))..layout();
     final word = measure.minIntrinsicWidth + 1;
     measure.dispose();
