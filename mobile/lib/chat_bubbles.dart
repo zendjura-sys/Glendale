@@ -37,7 +37,7 @@ class _SwipeToReply extends StatefulWidget {
   State<_SwipeToReply> createState() => _SwipeToReplyState();
 }
 
-class _SwipeToReplyState extends State<_SwipeToReply> with SingleTickerProviderStateMixin {
+class _SwipeToReplyState extends SafeState<_SwipeToReply> with SingleTickerProviderStateMixin {
   static const threshold = 64.0;
   static const reach = 90.0;
   late final back = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
@@ -136,7 +136,7 @@ class _ChatPollCard extends StatefulWidget {
   State<_ChatPollCard> createState() => _ChatPollCardState();
 }
 
-class _ChatPollCardState extends State<_ChatPollCard> {
+class _ChatPollCardState extends SafeState<_ChatPollCard> {
   late Map<String, dynamic> poll = Map<String, dynamic>.from(widget.poll);
   late List<int> mine = _mineOf(poll);
   bool busy = false;
@@ -322,7 +322,7 @@ class _StrangerPhotoGate extends StatefulWidget {
   State<_StrangerPhotoGate> createState() => _StrangerPhotoGateState();
 }
 
-class _StrangerPhotoGateState extends State<_StrangerPhotoGate> {
+class _StrangerPhotoGateState extends SafeState<_StrangerPhotoGate> {
   bool shown = false;
 
   @override
@@ -349,7 +349,7 @@ class _ScamGate extends StatefulWidget {
   State<_ScamGate> createState() => _ScamGateState();
 }
 
-class _ScamGateState extends State<_ScamGate> {
+class _ScamGateState extends SafeState<_ScamGate> {
   bool shown = false;
 
   @override
@@ -814,7 +814,7 @@ class _VoiceClip extends StatefulWidget {
   State<_VoiceClip> createState() => _VoiceClipState();
 }
 
-class _VoiceClipState extends State<_VoiceClip> {
+class _VoiceClipState extends SafeState<_VoiceClip> {
   AudioPlayer? player;
   bool playing = false;
   double progress = 0;

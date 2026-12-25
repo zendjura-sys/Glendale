@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
@@ -91,7 +92,7 @@ class StreamSchedulePanel extends StatefulWidget {
   State<StreamSchedulePanel> createState() => _StreamSchedulePanelState();
 }
 
-class _StreamSchedulePanelState extends State<StreamSchedulePanel> {
+class _StreamSchedulePanelState extends SafeState<StreamSchedulePanel> {
   List<Map<String, dynamic>>? slots;
   bool hidden = false;
 
@@ -249,7 +250,7 @@ class StreamScheduleScreen extends StatefulWidget {
   State<StreamScheduleScreen> createState() => _StreamScheduleScreenState();
 }
 
-class _StreamScheduleScreenState extends State<StreamScheduleScreen> {
+class _StreamScheduleScreenState extends SafeState<StreamScheduleScreen> {
   List<_SlotDraft>? slots;
   bool busy = false;
   Object? error;
@@ -689,7 +690,7 @@ class AuthorTiersScreen extends StatefulWidget {
   State<AuthorTiersScreen> createState() => _AuthorTiersScreenState();
 }
 
-class _AuthorTiersScreenState extends State<AuthorTiersScreen> {
+class _AuthorTiersScreenState extends SafeState<AuthorTiersScreen> {
   List<_TierDraft>? tiers;
   Map<String, dynamic> earnings = const {};
   int balance = 0;

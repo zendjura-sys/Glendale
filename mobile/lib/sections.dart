@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -26,7 +27,7 @@ class SectionsPicker extends StatefulWidget {
   State<SectionsPicker> createState() => _SectionsPickerState();
 }
 
-class _SectionsPickerState extends State<SectionsPicker> {
+class _SectionsPickerState extends SafeState<SectionsPicker> {
   Map<String, dynamic>? data;
   String mode = '';
   List<String> goals = [];
@@ -242,7 +243,7 @@ class MoreInGameCon extends StatefulWidget {
   State<MoreInGameCon> createState() => _MoreInGameConState();
 }
 
-class _MoreInGameConState extends State<MoreInGameCon> {
+class _MoreInGameConState extends SafeState<MoreInGameCon> {
   List<Map<String, dynamic>>? items;
   String? busy;
 
@@ -399,7 +400,7 @@ class ModeContextCard extends StatefulWidget {
   State<ModeContextCard> createState() => _ModeContextCardState();
 }
 
-class _ModeContextCardState extends State<ModeContextCard> {
+class _ModeContextCardState extends SafeState<ModeContextCard> {
   Map<String, dynamic>? data;
   List<Map<String, dynamic>> rules = [];
   bool busy = false;

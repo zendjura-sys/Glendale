@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -43,7 +44,7 @@ class GameCardView extends StatefulWidget {
   State<GameCardView> createState() => _GameCardViewState();
 }
 
-class _GameCardViewState extends State<GameCardView> {
+class _GameCardViewState extends SafeState<GameCardView> {
   final _card = GlobalKey();
   bool busy = false;
 

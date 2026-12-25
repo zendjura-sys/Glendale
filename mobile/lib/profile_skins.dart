@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'music_ui.dart' show hexColor;
@@ -24,7 +25,7 @@ class ProfileSkinPicker extends StatefulWidget {
   State<ProfileSkinPicker> createState() => _ProfileSkinPickerState();
 }
 
-class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
+class _ProfileSkinPickerState extends SafeState<ProfileSkinPicker> {
   Map<String, dynamic>? data;
   bool failed = false;
 
@@ -182,7 +183,7 @@ class SkinMusicButton extends StatefulWidget {
   State<SkinMusicButton> createState() => _SkinMusicButtonState();
 }
 
-class _SkinMusicButtonState extends State<SkinMusicButton> {
+class _SkinMusicButtonState extends SafeState<SkinMusicButton> {
   AudioPlayer? player;
   bool playing = false;
   bool loading = false;

@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +24,7 @@ class SmartNotifySettings extends StatefulWidget {
   State<SmartNotifySettings> createState() => _SmartNotifySettingsState();
 }
 
-class _SmartNotifySettingsState extends State<SmartNotifySettings> {
+class _SmartNotifySettingsState extends SafeState<SmartNotifySettings> {
   Map<String, dynamic>? data;
   Api get api => AppScope.read(context).session.api;
 
@@ -337,7 +338,7 @@ class _BalanceCard extends StatefulWidget {
   State<_BalanceCard> createState() => _BalanceCardState();
 }
 
-class _BalanceCardState extends State<_BalanceCard> {
+class _BalanceCardState extends SafeState<_BalanceCard> {
   late Map<String, dynamic> b = widget.initial;
   static const _goals = [5, 10, 15, 20, 25, 30, 40];
 
@@ -519,7 +520,7 @@ class CapsulesScreen extends StatefulWidget {
   State<CapsulesScreen> createState() => _CapsulesScreenState();
 }
 
-class _CapsulesScreenState extends State<CapsulesScreen> {
+class _CapsulesScreenState extends SafeState<CapsulesScreen> {
   final body$ = TextEditingController();
   String to = 'self';
   int? toId;

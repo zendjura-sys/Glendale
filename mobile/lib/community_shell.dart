@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/animated_lucide_icon.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -254,7 +255,7 @@ class CommunityVerificationCard extends StatefulWidget {
   State<CommunityVerificationCard> createState() => _CommunityVerificationCardState();
 }
 
-class _CommunityVerificationCardState extends State<CommunityVerificationCard> {
+class _CommunityVerificationCardState extends SafeState<CommunityVerificationCard> {
   Map<String, dynamic>? state;
 
   String get _path => Api.site('/communities/${widget.type}/${widget.id}/verification');

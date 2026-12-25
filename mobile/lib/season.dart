@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -47,7 +48,7 @@ class SeasonScreen extends StatefulWidget {
   State<SeasonScreen> createState() => _SeasonScreenState();
 }
 
-class _SeasonScreenState extends State<SeasonScreen> {
+class _SeasonScreenState extends SafeState<SeasonScreen> {
   Map<String, dynamic>? data;
   Object? error;
   String? busy;
@@ -260,7 +261,7 @@ class _Countdown extends StatefulWidget {
   State<_Countdown> createState() => _CountdownState();
 }
 
-class _CountdownState extends State<_Countdown> {
+class _CountdownState extends SafeState<_Countdown> {
   Timer? _timer;
 
   @override

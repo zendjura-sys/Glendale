@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart' show GlassSurface;
 import 'widgets.dart' show toast;
 import 'dart:async';
@@ -346,7 +347,7 @@ class OfflinePill extends StatefulWidget {
   State<OfflinePill> createState() => _OfflinePillState();
 }
 
-class _OfflinePillState extends State<OfflinePill> {
+class _OfflinePillState extends SafeState<OfflinePill> {
   @override
   void initState() {
     super.initState();

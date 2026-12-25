@@ -53,7 +53,7 @@ class MessagesScreen extends StatefulWidget {
   State<MessagesScreen> createState() => _MessagesScreenState();
 }
 
-class _MessagesScreenState extends State<MessagesScreen> {
+class _MessagesScreenState extends SafeState<MessagesScreen> {
   final query = TextEditingController();
   late int? selected = widget.selected;
   String filter = 'all';
@@ -214,7 +214,7 @@ class _ConversationRow extends StatefulWidget {
   State<_ConversationRow> createState() => _ConversationRowState();
 }
 
-class _ConversationRowState extends State<_ConversationRow> {
+class _ConversationRowState extends SafeState<_ConversationRow> {
   String draft = '';
 
   @override
@@ -343,7 +343,7 @@ class _NewConversation extends StatefulWidget {
   State<_NewConversation> createState() => _NewConversationState();
 }
 
-class _NewConversationState extends State<_NewConversation> {
+class _NewConversationState extends SafeState<_NewConversation> {
   String mode = 'direct';
   final query = TextEditingController();
   final title = TextEditingController();

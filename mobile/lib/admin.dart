@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
@@ -240,7 +241,7 @@ class AdminPostsScreen extends StatefulWidget {
   State<AdminPostsScreen> createState() => _AdminPostsScreenState();
 }
 
-class _AdminPostsScreenState extends State<AdminPostsScreen> with AdminPaged {
+class _AdminPostsScreenState extends SafeState<AdminPostsScreen> with AdminPaged {
   final search = TextEditingController();
   bool trashed = false;
 
@@ -340,7 +341,7 @@ class AdminSystemScreen extends StatefulWidget {
   State<AdminSystemScreen> createState() => _AdminSystemScreenState();
 }
 
-class _AdminSystemScreenState extends State<AdminSystemScreen> {
+class _AdminSystemScreenState extends SafeState<AdminSystemScreen> {
   bool backing = false;
 
   @override

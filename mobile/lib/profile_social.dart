@@ -8,6 +8,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
@@ -148,7 +149,7 @@ class VoiceStatusChip extends StatefulWidget {
   State<VoiceStatusChip> createState() => _VoiceStatusChipState();
 }
 
-class _VoiceStatusChipState extends State<VoiceStatusChip> {
+class _VoiceStatusChipState extends SafeState<VoiceStatusChip> {
   final _player = AudioPlayer();
   bool playing = false;
 
@@ -293,7 +294,7 @@ class ProfileSocialBlocks extends StatefulWidget {
   State<ProfileSocialBlocks> createState() => _ProfileSocialBlocksState();
 }
 
-class _ProfileSocialBlocksState extends State<ProfileSocialBlocks> {
+class _ProfileSocialBlocksState extends SafeState<ProfileSocialBlocks> {
   final ask = TextEditingController();
   bool sending = false;
   int years = 1;
@@ -469,7 +470,7 @@ class _Album extends StatefulWidget {
   State<_Album> createState() => _AlbumState();
 }
 
-class _AlbumState extends State<_Album> {
+class _AlbumState extends SafeState<_Album> {
   Map<String, dynamic>? album;
   bool busy = false;
 
@@ -589,7 +590,7 @@ class _Inbox extends StatefulWidget {
   State<_Inbox> createState() => _InboxState();
 }
 
-class _InboxState extends State<_Inbox> {
+class _InboxState extends SafeState<_Inbox> {
   List<Map<String, dynamic>>? list;
   final answers = <int, TextEditingController>{};
 
@@ -692,7 +693,7 @@ class SocialSettingsScreen extends StatefulWidget {
   State<SocialSettingsScreen> createState() => _SocialSettingsScreenState();
 }
 
-class _SocialSettingsScreenState extends State<SocialSettingsScreen> {
+class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> {
   Map<String, dynamic>? data;
   List<String> blocks = [];
   Map<String, String> privacy = {};
@@ -1105,7 +1106,7 @@ class SharedCollectionsCard extends StatefulWidget {
   State<SharedCollectionsCard> createState() => _SharedCollectionsCardState();
 }
 
-class _SharedCollectionsCardState extends State<SharedCollectionsCard> {
+class _SharedCollectionsCardState extends SafeState<SharedCollectionsCard> {
   List<Map<String, dynamic>>? list;
   int? active;
   String? topic;

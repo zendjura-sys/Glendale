@@ -389,7 +389,7 @@ export default function AdminSystem({
                                     ×{e.count}
                                 </span>
                             </span>
-                            <span className="mt-0.5 line-clamp-2 block text-sm text-white/85">
+                            <span className="mt-0.5 line-clamp-2 text-sm text-white/85">
                                 {e.message || tr('(без тексту)')}
                             </span>
                             <span className="text-xs text-white/40">

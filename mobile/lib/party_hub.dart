@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -161,7 +162,7 @@ class _Hours extends StatefulWidget {
   State<_Hours> createState() => _HoursState();
 }
 
-class _HoursState extends State<_Hours> {
+class _HoursState extends SafeState<_Hours> {
   late final Set<String> slots = {
     for (final s in (widget.hours['mine'] as List? ?? const []))
       if (s is List && s.length == 2) '${intOf(s[0])}:${intOf(s[1])}',
@@ -490,7 +491,7 @@ class _Finder extends StatefulWidget {
   State<_Finder> createState() => _FinderState();
 }
 
-class _FinderState extends State<_Finder> {
+class _FinderState extends SafeState<_Finder> {
   final handles = TextEditingController();
   String platform = 'discord';
   Map<String, dynamic>? result;
@@ -745,7 +746,7 @@ class PartyPassScreen extends StatefulWidget {
   State<PartyPassScreen> createState() => _PartyPassScreenState();
 }
 
-class _PartyPassScreenState extends State<PartyPassScreen> {
+class _PartyPassScreenState extends SafeState<PartyPassScreen> {
   Object? error;
 
   @override
@@ -784,7 +785,7 @@ class PartyExtrasPanel extends StatefulWidget {
   State<PartyExtrasPanel> createState() => _PartyExtrasPanelState();
 }
 
-class _PartyExtrasPanelState extends State<PartyExtrasPanel> {
+class _PartyExtrasPanelState extends SafeState<PartyExtrasPanel> {
   late Map<String, dynamic> extras = widget.extras;
 
   Future<void> _apply(Future<Map<String, dynamic>> Function() call, {String? success}) async {
@@ -1003,7 +1004,7 @@ class TacticBoardScreen extends StatefulWidget {
   State<TacticBoardScreen> createState() => _TacticBoardScreenState();
 }
 
-class _TacticBoardScreenState extends State<TacticBoardScreen> {
+class _TacticBoardScreenState extends SafeState<TacticBoardScreen> {
   static const colors = ['#ff4d6d', '#6b8afd', '#34d399', '#fbbf24', '#ffffff'];
   static const tools = {'arrow': LucideIcons.arrowUpRight, 'line': LucideIcons.pencil, 'dot': LucideIcons.circle, 'grenade': LucideIcons.bomb, 'smoke': LucideIcons.cloud, 'flash': LucideIcons.sun};
   Map<String, dynamic>? board;

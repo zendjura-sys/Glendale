@@ -63,7 +63,7 @@ class ReactionRoles
         DB::transaction(function () use ($allowed, $pick, $user) {
             DB::table('community_role_user')->whereIn('community_role_id', $allowed)->where('user_id', $user->id)->delete();
             if ($pick !== null) {
-                DB::table('community_role_user')->insert(['community_role_id' => $pick, 'user_id' => $user->id, 'created_at' => now()]);
+                DB::table('community_role_user')->insertOrIgnore(['community_role_id' => $pick, 'user_id' => $user->id, 'created_at' => now()]);
             }
         });
     }

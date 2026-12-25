@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'core/theme/glass_theme.dart';
 import 'dart:io';
 import 'dart:math' as math;
@@ -152,7 +153,7 @@ class _VideoBackdrop extends StatefulWidget {
   State<_VideoBackdrop> createState() => _VideoBackdropState();
 }
 
-class _VideoBackdropState extends State<_VideoBackdrop> with WidgetsBindingObserver {
+class _VideoBackdropState extends SafeState<_VideoBackdrop> with WidgetsBindingObserver {
   late final VideoPlayerController controller;
   bool ready = false;
 
@@ -209,7 +210,7 @@ class BackgroundPicker extends StatefulWidget {
   State<BackgroundPicker> createState() => _BackgroundPickerState();
 }
 
-class _BackgroundPickerState extends State<BackgroundPicker> {
+class _BackgroundPickerState extends SafeState<BackgroundPicker> {
   String? busy;
 
   Future<void> _photo(Session session, {bool clear = false}) async {

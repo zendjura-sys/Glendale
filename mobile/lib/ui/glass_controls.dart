@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/safe_state.dart';
 import '../core/widgets/arctic_glass/arctic_pressable.dart';
 import '../theme.dart' show body, faint, ink, muted;
 import 'flat_glass.dart';
@@ -42,7 +43,7 @@ class _Press extends StatefulWidget {
   State<_Press> createState() => _PressState();
 }
 
-class _PressState extends State<_Press> {
+class _PressState extends SafeState<_Press> {
   bool down = false;
 
   @override

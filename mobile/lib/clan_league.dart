@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,7 +60,7 @@ class ClanLeagueScreen extends StatefulWidget {
   State<ClanLeagueScreen> createState() => _ClanLeagueScreenState();
 }
 
-class _ClanLeagueScreenState extends State<ClanLeagueScreen> {
+class _ClanLeagueScreenState extends SafeState<ClanLeagueScreen> {
   Map<String, dynamic>? data;
   late int? season = widget.season;
   int? clanId;
@@ -670,7 +671,7 @@ class ClanTeamStatsPanel extends StatefulWidget {
   State<ClanTeamStatsPanel> createState() => _ClanTeamStatsPanelState();
 }
 
-class _ClanTeamStatsPanelState extends State<ClanTeamStatsPanel> {
+class _ClanTeamStatsPanelState extends SafeState<ClanTeamStatsPanel> {
   Map<String, dynamic>? data;
   Object? error;
 
@@ -901,7 +902,7 @@ class _MatchDiscussion extends StatefulWidget {
   State<_MatchDiscussion> createState() => _MatchDiscussionState();
 }
 
-class _MatchDiscussionState extends State<_MatchDiscussion> {
+class _MatchDiscussionState extends SafeState<_MatchDiscussion> {
   List<Map<String, dynamic>>? comments;
   final input = TextEditingController();
   bool busy = false;
@@ -983,7 +984,7 @@ class GuildRaidsPanel extends StatefulWidget {
   State<GuildRaidsPanel> createState() => _GuildRaidsPanelState();
 }
 
-class _GuildRaidsPanelState extends State<GuildRaidsPanel> {
+class _GuildRaidsPanelState extends SafeState<GuildRaidsPanel> {
   Map<String, dynamic>? data;
   Object? error;
 

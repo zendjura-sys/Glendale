@@ -652,7 +652,7 @@ class Messenger
         DB::transaction(function () use ($message, $user, $choices) {
             DB::table('message_poll_votes')->where('message_id', $message->id)->where('user_id', $user->id)->delete();
             foreach ($choices as $i) {
-                DB::table('message_poll_votes')->insert(['message_id' => $message->id, 'user_id' => $user->id, 'option' => $i, 'created_at' => now()]);
+                DB::table('message_poll_votes')->insertOrIgnore(['message_id' => $message->id, 'user_id' => $user->id, 'option' => $i, 'created_at' => now()]);
             }
         });
         $this->broadcast(new MessageUpdated($message->conversation_id, $this->presenter->message($this->presenter->load($message))));

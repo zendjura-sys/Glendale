@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/notched_card.dart';
 import 'i18n.dart';
@@ -123,7 +124,7 @@ class MatchStatsCard extends StatefulWidget {
   State<MatchStatsCard> createState() => _MatchStatsCardState();
 }
 
-class _MatchStatsCardState extends State<MatchStatsCard> {
+class _MatchStatsCardState extends SafeState<MatchStatsCard> {
   late final Future<Map<String, dynamic>> future = AppScope.read(context).session.api.get(Api.site('/u/${widget.username}/matches'));
   Map<String, dynamic>? compare;
   bool comparing = false;
@@ -209,7 +210,7 @@ class Cs2InventoryCard extends StatefulWidget {
   State<Cs2InventoryCard> createState() => _Cs2InventoryCardState();
 }
 
-class _Cs2InventoryCardState extends State<Cs2InventoryCard> {
+class _Cs2InventoryCardState extends SafeState<Cs2InventoryCard> {
   Map<String, dynamic>? data;
 
   @override

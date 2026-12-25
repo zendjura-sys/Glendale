@@ -98,7 +98,7 @@ class ServerCommunity
         return DB::transaction(function () use ($petition, $user) {
             $deleted = DB::table('server_petition_votes')->where('petition_id', $petition->id)->where('user_id', $user->id)->delete();
             if ($deleted === 0) {
-                DB::table('server_petition_votes')->insert(['petition_id' => $petition->id, 'user_id' => $user->id, 'created_at' => now()]);
+                DB::table('server_petition_votes')->insertOrIgnore(['petition_id' => $petition->id, 'user_id' => $user->id, 'created_at' => now()]);
             }
             $petition->update(['votes_count' => DB::table('server_petition_votes')->where('petition_id', $petition->id)->count()]);
 

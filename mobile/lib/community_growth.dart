@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'skeletons.dart';
@@ -25,7 +26,7 @@ class CommunityGrowthScreen extends StatefulWidget {
   State<CommunityGrowthScreen> createState() => _CommunityGrowthScreenState();
 }
 
-class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
+class _CommunityGrowthScreenState extends SafeState<CommunityGrowthScreen> {
   Map<String, dynamic>? roles;
   Map<String, dynamic>? partners;
   Map<String, dynamic>? insights;

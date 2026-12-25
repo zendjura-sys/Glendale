@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'i18n.dart';
@@ -27,7 +28,7 @@ class _GroupStickers extends StatefulWidget {
   State<_GroupStickers> createState() => _GroupStickersState();
 }
 
-class _GroupStickersState extends State<_GroupStickers> {
+class _GroupStickersState extends SafeState<_GroupStickers> {
   Map<String, dynamic>? data;
   Object? error;
   bool busy = false;

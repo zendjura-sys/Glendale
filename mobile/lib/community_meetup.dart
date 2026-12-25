@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -25,7 +26,7 @@ class CommunityMeetupScreen extends StatefulWidget {
   State<CommunityMeetupScreen> createState() => _CommunityMeetupScreenState();
 }
 
-class _CommunityMeetupScreenState extends State<CommunityMeetupScreen> {
+class _CommunityMeetupScreenState extends SafeState<CommunityMeetupScreen> {
   Map<String, dynamic>? data;
   Object? error;
   bool busy = false;
@@ -234,7 +235,7 @@ class _TicketScanner extends StatefulWidget {
   State<_TicketScanner> createState() => _TicketScannerState();
 }
 
-class _TicketScannerState extends State<_TicketScanner> {
+class _TicketScannerState extends SafeState<_TicketScanner> {
   final controller = MobileScannerController(formats: const [BarcodeFormat.qrCode], detectionSpeed: DetectionSpeed.noDuplicates);
   bool done = false;
   String? hint;

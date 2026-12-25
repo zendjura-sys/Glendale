@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -21,7 +22,7 @@ class CommunityQuizScreen extends StatefulWidget {
   State<CommunityQuizScreen> createState() => _CommunityQuizScreenState();
 }
 
-class _CommunityQuizScreenState extends State<CommunityQuizScreen> {
+class _CommunityQuizScreenState extends SafeState<CommunityQuizScreen> {
   Map<String, dynamic>? data;
   Object? error;
   bool busy = false;

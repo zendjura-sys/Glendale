@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -20,7 +21,7 @@ class FamilyChatCard extends StatefulWidget {
   State<FamilyChatCard> createState() => _FamilyChatCardState();
 }
 
-class _FamilyChatCardState extends State<FamilyChatCard> {
+class _FamilyChatCardState extends SafeState<FamilyChatCard> {
   bool open = false;
   bool busy = false;
   String? summary;

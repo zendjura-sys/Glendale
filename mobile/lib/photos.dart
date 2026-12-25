@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'ui/flat_glass.dart' show GlassSurface;
 import 'core/widgets/arctic_glass/arctic_glass.dart';
@@ -39,7 +40,7 @@ class PhotosScreen extends StatefulWidget {
   State<PhotosScreen> createState() => _PhotosScreenState();
 }
 
-class _PhotosScreenState extends State<PhotosScreen> {
+class _PhotosScreenState extends SafeState<PhotosScreen> {
   Map<String, dynamic>? page;
   final photos = <Map<String, dynamic>>[];
   int current = 0;
@@ -414,7 +415,7 @@ class _AlbumForm extends StatefulWidget {
   State<_AlbumForm> createState() => _AlbumFormState();
 }
 
-class _AlbumFormState extends State<_AlbumForm> {
+class _AlbumFormState extends SafeState<_AlbumForm> {
   late final title = TextEditingController(text: text(widget.album?['title']) ?? '');
   late final description = TextEditingController(text: text(widget.album?['description']) ?? '');
   late String privacy = text(widget.album?['privacy']) ?? 'public';
@@ -498,7 +499,7 @@ class AlbumScreen extends StatefulWidget {
   State<AlbumScreen> createState() => _AlbumScreenState();
 }
 
-class _AlbumScreenState extends State<AlbumScreen> {
+class _AlbumScreenState extends SafeState<AlbumScreen> {
   Map<String, dynamic>? page;
   final photos = <Map<String, dynamic>>[];
   int current = 0;
@@ -698,7 +699,7 @@ class PhotoScreen extends StatefulWidget {
   State<PhotoScreen> createState() => _PhotoScreenState();
 }
 
-class _PhotoScreenState extends State<PhotoScreen> {
+class _PhotoScreenState extends SafeState<PhotoScreen> {
   late int id = widget.id;
   Map<String, dynamic>? data;
   bool showInfo = true;

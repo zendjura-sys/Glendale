@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'dart:typed_data';
 
@@ -30,7 +31,7 @@ class PinnedBar extends StatefulWidget {
   State<PinnedBar> createState() => _PinnedBarState();
 }
 
-class _PinnedBarState extends State<PinnedBar> {
+class _PinnedBarState extends SafeState<PinnedBar> {
   int index = 0;
 
   @override
@@ -106,7 +107,7 @@ class ThreadSheet extends StatefulWidget {
   State<ThreadSheet> createState() => _ThreadSheetState();
 }
 
-class _ThreadSheetState extends State<ThreadSheet> {
+class _ThreadSheetState extends SafeState<ThreadSheet> {
   Map<String, dynamic>? root;
   List<Map<String, dynamic>> replies = [];
   final input = TextEditingController();
@@ -207,7 +208,7 @@ class ViewOnceChip extends StatefulWidget {
   State<ViewOnceChip> createState() => _ViewOnceChipState();
 }
 
-class _ViewOnceChipState extends State<ViewOnceChip> {
+class _ViewOnceChipState extends SafeState<ViewOnceChip> {
   bool opened = false;
   bool busy = false;
 
@@ -377,7 +378,7 @@ class ChatSharedPanel extends StatefulWidget {
   State<ChatSharedPanel> createState() => _ChatSharedPanelState();
 }
 
-class _ChatSharedPanelState extends State<ChatSharedPanel> {
+class _ChatSharedPanelState extends SafeState<ChatSharedPanel> {
   static const _kinds = ['media', 'files', 'links', 'voice'];
   String kind = 'media';
   List<Map<String, dynamic>> items = [];
@@ -651,7 +652,7 @@ class _GuestBanBody extends StatefulWidget {
   State<_GuestBanBody> createState() => _GuestBanBodyState();
 }
 
-class _GuestBanBodyState extends State<_GuestBanBody> {
+class _GuestBanBodyState extends SafeState<_GuestBanBody> {
   int days = 7;
   late bool everywhere = widget.preferEverywhere;
   bool busy = false;
@@ -932,7 +933,7 @@ class _ChatBackgroundBody extends StatefulWidget {
   State<_ChatBackgroundBody> createState() => _ChatBackgroundBodyState();
 }
 
-class _ChatBackgroundBodyState extends State<_ChatBackgroundBody> {
+class _ChatBackgroundBodyState extends SafeState<_ChatBackgroundBody> {
   bool forAll = false;
   late String? mine = widget.current;
   late String? shared = widget.shared;
@@ -1095,7 +1096,7 @@ class _ChatBotsBody extends StatefulWidget {
   State<_ChatBotsBody> createState() => _ChatBotsBodyState();
 }
 
-class _ChatBotsBodyState extends State<_ChatBotsBody> {
+class _ChatBotsBodyState extends SafeState<_ChatBotsBody> {
   Map<String, dynamic>? data;
   String tab = 'welcome';
   bool busy = false;
@@ -1429,7 +1430,7 @@ class _RestrictBody extends StatefulWidget {
   State<_RestrictBody> createState() => _RestrictBodyState();
 }
 
-class _RestrictBodyState extends State<_RestrictBody> {
+class _RestrictBodyState extends SafeState<_RestrictBody> {
   bool busy = false;
 
   static const _durations = [5, 60, 1440, 10080];

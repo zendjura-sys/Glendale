@@ -1,4 +1,5 @@
 export 'ui/provider_mark.dart';
+import 'core/safe_state.dart';
 import 'ui/menu.dart';
 import 'ui/flat_glass.dart';
 import 'dart:math' as math;
@@ -273,7 +274,7 @@ class SendButton extends StatefulWidget {
   State<SendButton> createState() => _SendButtonState();
 }
 
-class _SendButtonState extends State<SendButton> {
+class _SendButtonState extends SafeState<SendButton> {
   bool busy = false;
 
   Future<void> _press() async {
@@ -319,7 +320,7 @@ class _KeepTyped extends StatefulWidget {
   State<_KeepTyped> createState() => _KeepTypedState();
 }
 
-class _KeepTypedState extends State<_KeepTyped> {
+class _KeepTypedState extends SafeState<_KeepTyped> {
   /// Поля шторки та їхній початковий текст.
   final _fields = <TextEditingController, String>{};
   bool typed = false;
@@ -534,7 +535,7 @@ class _Typing extends StatefulWidget {
   State<_Typing> createState() => _TypingState();
 }
 
-class _TypingState extends State<_Typing> {
+class _TypingState extends SafeState<_Typing> {
   late String before = widget.controller.text;
 
   late bool empty = before.isEmpty;
@@ -805,7 +806,7 @@ class _FlowRow extends StatefulWidget {
   State<_FlowRow> createState() => _FlowRowState();
 }
 
-class _FlowRowState extends State<_FlowRow> {
+class _FlowRowState extends SafeState<_FlowRow> {
   final keys = <GlobalKey>[];
   final row = GlobalKey();
   Rect? at;
@@ -1409,7 +1410,7 @@ class StickerView extends StatefulWidget {
   State<StickerView> createState() => _StickerViewState();
 }
 
-class _StickerViewState extends State<StickerView> {
+class _StickerViewState extends SafeState<StickerView> {
   VideoPlayerController? _video;
 
   @override
@@ -1464,7 +1465,7 @@ class Remote extends StatefulWidget {
   State<Remote> createState() => _RemoteState();
 }
 
-class _RemoteState extends State<Remote> {
+class _RemoteState extends SafeState<Remote> {
   late Future<Map<String, dynamic>> _future;
   Map<String, dynamic>? _last;
 
@@ -1559,7 +1560,7 @@ class HiddenSection extends StatefulWidget {
   State<HiddenSection> createState() => _HiddenSectionState();
 }
 
-class _HiddenSectionState extends State<HiddenSection> {
+class _HiddenSectionState extends SafeState<HiddenSection> {
   bool busy = false;
 
   Future<void> _add() async {
@@ -1735,6 +1736,7 @@ enum ToastKind { success, error, warning, info }
 /// піктограмою стану. Нові — зверху; змахнути вгору чи довго втримати — закрити. Помилки (винятки, «Не вдалося…»)
 /// отримують знак оклику, решта — галочку, якщо тип не вказано.
 void toast(BuildContext context, Object message, {ToastKind? kind}) {
+  if (!context.mounted) return;
   final text = '$message'.replaceFirst(RegExp(r'^Exception: '), '');
   // Ліміт GameCon+ від сервера («З GameCon+ — до 25») — лише пояснення, що це, без жодної оплати.
   final plus = isPlusLimit(message);
@@ -1845,7 +1847,7 @@ class _ToastCard extends StatefulWidget {
   State<_ToastCard> createState() => _ToastCardState();
 }
 
-class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
+class _ToastCardState extends SafeState<_ToastCard> with TickerProviderStateMixin {
   late final appear = AnimationController(vsync: this, duration: Duration(milliseconds: 320));
   late final timer = AnimationController(vsync: this, duration: _Toasts.duration);
   bool leaving = false;
@@ -1941,6 +1943,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
 /// [form] — шторка з полями: вміст гортається над клавіатурою й має звичайні відступи.
 /// Якщо в будь-якій шторці щось набрали, випадковий дотик повз неї спершу перепитає.
 Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle, required Widget Function(BuildContext sheet) builder, bool form = false, double? height}) {
+  if (!context.mounted) return Future.value();
   final scope = context.getInheritedWidgetOfExactType<AppScope>();
   return showModalBottomSheet<T>(
     context: context,
@@ -2031,6 +2034,7 @@ class GlassAlert extends StatelessWidget {
 }
 
 Future<bool> confirm(BuildContext context, String title, {String? text, String action = 'Так', bool danger = false}) async {
+  if (!context.mounted) return false;
   final ok = await showDialog<bool>(
     context: context,
     builder: (dialog) => GlassAlert(
@@ -2046,8 +2050,8 @@ Future<bool> confirm(BuildContext context, String title, {String? text, String a
 }
 
 /// Діалог з одним полем (причина відмови, назва тощо).
-Future<String?> askText(BuildContext context, String title, {String hint = '', String initial = '', String action = 'Зберегти', int maxLines = 1}) =>
-    showDialog<String>(
+Future<String?> askText(BuildContext context, String title, {String hint = '', String initial = '', String action = 'Зберегти', int maxLines = 1}) async =>
+    !context.mounted ? null : showDialog<String>(
       context: context,
       builder: (_) => _AskText(title: title, hint: hint, initial: initial, action: action, maxLines: maxLines),
     );
@@ -2062,7 +2066,7 @@ class _AskText extends StatefulWidget {
   State<_AskText> createState() => _AskTextState();
 }
 
-class _AskTextState extends State<_AskText> {
+class _AskTextState extends SafeState<_AskText> {
   late final controller = TextEditingController(text: widget.initial);
 
   @override
@@ -2116,7 +2120,7 @@ class ThanksButton extends StatefulWidget {
   State<ThanksButton> createState() => _ThanksButtonState();
 }
 
-class _ThanksButtonState extends State<ThanksButton> {
+class _ThanksButtonState extends SafeState<ThanksButton> {
   late bool thanked = widget.thanked;
   late int? count = widget.count;
   bool busy = false;
@@ -2394,7 +2398,7 @@ class _PulseDot extends StatefulWidget {
   State<_PulseDot> createState() => _PulseDotState();
 }
 
-class _PulseDotState extends State<_PulseDot> with SingleTickerProviderStateMixin {
+class _PulseDotState extends SafeState<_PulseDot> with SingleTickerProviderStateMixin {
   late final pulse = AnimationController(vsync: this, duration: const Duration(seconds: 1));
 
   @override
@@ -2438,7 +2442,7 @@ class EdgeFade extends StatefulWidget {
   State<EdgeFade> createState() => _EdgeFadeState();
 }
 
-class _EdgeFadeState extends State<EdgeFade> {
+class _EdgeFadeState extends SafeState<EdgeFade> {
   bool start = false;
   bool end = false;
 

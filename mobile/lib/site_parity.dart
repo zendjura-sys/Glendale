@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -325,7 +326,7 @@ class SteamImportCard extends StatefulWidget {
   State<SteamImportCard> createState() => _SteamImportCardState();
 }
 
-class _SteamImportCardState extends State<SteamImportCard> {
+class _SteamImportCardState extends SafeState<SteamImportCard> {
   Map<String, dynamic>? result;
   bool busy = false;
 
@@ -398,7 +399,7 @@ class NewsEmailSwitch extends StatefulWidget {
   State<NewsEmailSwitch> createState() => _NewsEmailSwitchState();
 }
 
-class _NewsEmailSwitchState extends State<NewsEmailSwitch> {
+class _NewsEmailSwitchState extends SafeState<NewsEmailSwitch> {
   bool? pending;
 
   @override
@@ -433,7 +434,7 @@ class SteamShowcaseCard extends StatefulWidget {
   State<SteamShowcaseCard> createState() => _SteamShowcaseCardState();
 }
 
-class _SteamShowcaseCardState extends State<SteamShowcaseCard> {
+class _SteamShowcaseCardState extends SafeState<SteamShowcaseCard> {
   // Один запит на екран профілю, а не на кожну перебудову.
   late final Future<Map<String, dynamic>> future = AppScope.read(context).session.api.get(Api.site('/u/${widget.username}/achievements'));
 

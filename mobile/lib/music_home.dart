@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/notched_card.dart';
 import 'downloads.dart';
@@ -414,7 +415,7 @@ class _RecentSongs extends StatefulWidget {
   State<_RecentSongs> createState() => _RecentSongsState();
 }
 
-class _RecentSongsState extends State<_RecentSongs> {
+class _RecentSongsState extends SafeState<_RecentSongs> {
   bool expanded = false;
 
   @override
@@ -525,7 +526,7 @@ class _SongProgress extends StatefulWidget {
   State<_SongProgress> createState() => _SongProgressState();
 }
 
-class _SongProgressState extends State<_SongProgress> {
+class _SongProgressState extends SafeState<_SongProgress> {
   double? drag;
 
   @override

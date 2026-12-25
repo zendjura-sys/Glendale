@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -18,7 +19,7 @@ class VerifyEmailScreen extends StatefulWidget {
   State<VerifyEmailScreen> createState() => _VerifyEmailScreenState();
 }
 
-class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindingObserver {
+class _VerifyEmailScreenState extends SafeState<VerifyEmailScreen> with WidgetsBindingObserver {
   bool busy = false;
   String? message;
 

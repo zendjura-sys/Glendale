@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/safe_state.dart';
 import '../theme.dart' show body;
 import '../core/widgets/arctic_glass/arctic_pressable.dart';
 import 'flat_glass.dart';
@@ -104,7 +105,7 @@ class _ButtonPress extends StatefulWidget {
   State<_ButtonPress> createState() => _ButtonPressState();
 }
 
-class _ButtonPressState extends State<_ButtonPress> {
+class _ButtonPressState extends SafeState<_ButtonPress> {
   bool down = false;
   @override
   Widget build(BuildContext context) => ArcticPressable(

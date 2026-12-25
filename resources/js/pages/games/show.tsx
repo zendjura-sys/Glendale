@@ -728,7 +728,7 @@ export default function GameShow({
                                                 {timeAgo(post.created_at)}
                                             </span>
                                         </span>
-                                        <span className="mt-0.5 line-clamp-2 block text-sm text-white/70 group-hover:text-white">
+                                        <span className="mt-0.5 line-clamp-2 text-sm text-white/70 group-hover:text-white">
                                             {formatText(post.body)}
                                         </span>
                                     </span>

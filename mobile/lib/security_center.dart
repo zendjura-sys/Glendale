@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'gcid.dart';
 import 'i18n.dart';
@@ -19,7 +20,7 @@ class SecurityCheckScreen extends StatefulWidget {
   State<SecurityCheckScreen> createState() => _SecurityCheckScreenState();
 }
 
-class _SecurityCheckScreenState extends State<SecurityCheckScreen> {
+class _SecurityCheckScreenState extends SafeState<SecurityCheckScreen> {
   final _trusted = GlobalKey();
 
   @override
@@ -76,7 +77,7 @@ class _TrustedFriends extends StatefulWidget {
   State<_TrustedFriends> createState() => _TrustedFriendsState();
 }
 
-class _TrustedFriendsState extends State<_TrustedFriends> {
+class _TrustedFriendsState extends SafeState<_TrustedFriends> {
   late Set<int> picked = {for (final c in maps(widget.initial['contacts'])) intOf(c['id'])};
   bool busy = false;
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -35,7 +36,7 @@ class ServersScreen extends StatefulWidget {
   State<ServersScreen> createState() => _ServersScreenState();
 }
 
-class _ServersScreenState extends State<ServersScreen> {
+class _ServersScreenState extends SafeState<ServersScreen> {
   Map<String, dynamic>? page;
   String platform = '';
   String sort = 'online';
@@ -332,7 +333,7 @@ class _SuggestServer extends StatefulWidget {
   State<_SuggestServer> createState() => _SuggestServerState();
 }
 
-class _SuggestServerState extends State<_SuggestServer> {
+class _SuggestServerState extends SafeState<_SuggestServer> {
   final name = TextEditingController();
   final tagline = TextEditingController();
   final website = TextEditingController();
@@ -516,7 +517,7 @@ class VoteTops extends StatefulWidget {
   State<VoteTops> createState() => _VoteTopsState();
 }
 
-class _VoteTopsState extends State<VoteTops> {
+class _VoteTopsState extends SafeState<VoteTops> {
   late String period = maps(widget.votes['day']).isNotEmpty ? 'day' : 'month';
 
   @override
@@ -579,7 +580,7 @@ class VotePanel extends StatefulWidget {
   State<VotePanel> createState() => _VotePanelState();
 }
 
-class _VotePanelState extends State<VotePanel> {
+class _VotePanelState extends SafeState<VotePanel> {
   late Map<String, dynamic> votes = widget.votes;
   bool sending = false;
 

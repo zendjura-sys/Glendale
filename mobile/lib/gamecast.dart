@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:async';
 
@@ -24,7 +25,7 @@ class GameCastScreen extends StatefulWidget {
   State<GameCastScreen> createState() => _GameCastScreenState();
 }
 
-class _GameCastScreenState extends State<GameCastScreen> {
+class _GameCastScreenState extends SafeState<GameCastScreen> {
   Map<String, dynamic>? page;
   String tab = 'live';
 
@@ -242,7 +243,7 @@ class GameCastShowScreen extends StatefulWidget {
   State<GameCastShowScreen> createState() => _GameCastShowScreenState();
 }
 
-class _GameCastShowScreenState extends State<GameCastShowScreen> {
+class _GameCastShowScreenState extends SafeState<GameCastShowScreen> {
   Map<String, dynamic>? state;
   Timer? poll;
   bool busy = false;

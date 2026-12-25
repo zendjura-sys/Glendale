@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -79,7 +80,7 @@ class DirectPayment extends StatefulWidget {
   State<DirectPayment> createState() => _DirectPaymentState();
 }
 
-class _DirectPaymentState extends State<DirectPayment>
+class _DirectPaymentState extends SafeState<DirectPayment>
     with WidgetsBindingObserver {
   String get path =>
       '$_base/${widget.product.startsWith("phone_") ? "phone" : "plans"}/${widget.product}';

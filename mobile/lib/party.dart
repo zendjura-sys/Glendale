@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 
 import 'package:go_router/go_router.dart';
@@ -39,7 +40,7 @@ class PartyBoardScreen extends StatefulWidget {
   State<PartyBoardScreen> createState() => _PartyBoardScreenState();
 }
 
-class _PartyBoardScreenState extends State<PartyBoardScreen> {
+class _PartyBoardScreenState extends SafeState<PartyBoardScreen> {
   Map<String, dynamic>? page;
   String game = '';
   String server = '';
@@ -227,7 +228,7 @@ class _PartyForm extends StatefulWidget {
   State<_PartyForm> createState() => _PartyFormState();
 }
 
-class _PartyFormState extends State<_PartyForm> {
+class _PartyFormState extends SafeState<_PartyForm> {
   final title = TextEditingController();
   final note = TextEditingController();
   final role = TextEditingController();

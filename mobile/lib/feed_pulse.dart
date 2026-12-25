@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -42,7 +43,7 @@ class FeedPulse extends StatefulWidget {
   State<FeedPulse> createState() => FeedPulseState();
 }
 
-class FeedPulseState extends State<FeedPulse> {
+class FeedPulseState extends SafeState<FeedPulse> {
   Map<String, dynamic>? ready;
   List<Map<String, dynamic>> quests = const [];
   String? panel;

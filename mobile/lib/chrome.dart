@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'accounts.dart';
 import 'settings.dart' show ThemePicker;
 import 'api.dart';
@@ -233,7 +234,7 @@ class _SearchField extends StatefulWidget {
   State<_SearchField> createState() => _SearchFieldState();
 }
 
-class _SearchFieldState extends State<_SearchField> {
+class _SearchFieldState extends SafeState<_SearchField> {
   bool focused = false;
 
   Future<void> _open() async {

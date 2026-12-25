@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'core/widgets/notched_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,7 +28,7 @@ class EventsScreen extends StatefulWidget {
   State<EventsScreen> createState() => _EventsScreenState();
 }
 
-class _EventsScreenState extends State<EventsScreen> {
+class _EventsScreenState extends SafeState<EventsScreen> {
   Map<String, dynamic>? data;
   String kind = '';
   DateTime? day;

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
@@ -25,7 +26,7 @@ class GameExtras extends StatefulWidget {
   State<GameExtras> createState() => _GameExtrasState();
 }
 
-class _GameExtrasState extends State<GameExtras> {
+class _GameExtrasState extends SafeState<GameExtras> {
   Map<String, dynamic>? data;
 
   Api get api => AppScope.read(context).session.api;
@@ -152,7 +153,7 @@ class _Lazy extends StatefulWidget {
   State<_Lazy> createState() => _LazyState();
 }
 
-class _LazyState extends State<_Lazy> {
+class _LazyState extends SafeState<_Lazy> {
   bool open = false;
   Map<String, dynamic>? data;
   Object? error;
@@ -663,7 +664,7 @@ class MyGameNewsScreen extends StatefulWidget {
   State<MyGameNewsScreen> createState() => _MyGameNewsScreenState();
 }
 
-class _MyGameNewsScreenState extends State<MyGameNewsScreen> {
+class _MyGameNewsScreenState extends SafeState<MyGameNewsScreen> {
   Map<String, dynamic>? data;
   List<Map<String, dynamic>> items = [];
   bool patches = false;

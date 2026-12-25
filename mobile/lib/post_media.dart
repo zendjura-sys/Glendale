@@ -131,7 +131,7 @@ class _MediaCarousel extends StatefulWidget {
   State<_MediaCarousel> createState() => _MediaCarouselState();
 }
 
-class _MediaCarouselState extends State<_MediaCarousel> {
+class _MediaCarouselState extends SafeState<_MediaCarousel> {
   int current = 0;
 
   @override
@@ -197,7 +197,7 @@ class PostVideoView extends StatefulWidget {
   State<PostVideoView> createState() => _PostVideoViewState();
 }
 
-class _PostVideoViewState extends State<PostVideoView> {
+class _PostVideoViewState extends SafeState<PostVideoView> {
   late final VideoPlayerController controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
 
   @override
@@ -257,7 +257,7 @@ class PhotoViewer extends StatefulWidget {
   State<PhotoViewer> createState() => _PhotoViewerState();
 }
 
-class _PhotoViewerState extends State<PhotoViewer> {
+class _PhotoViewerState extends SafeState<PhotoViewer> {
   late final controller = PageController(initialPage: widget.initial);
   late int index = widget.initial;
   bool zoomed = false;

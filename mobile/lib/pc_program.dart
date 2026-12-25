@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -106,7 +107,7 @@ class _Focus extends StatefulWidget {
   State<_Focus> createState() => _FocusState();
 }
 
-class _FocusState extends State<_Focus> {
+class _FocusState extends SafeState<_Focus> {
   late Map<String, dynamic> settings = mapOf(widget.focus['settings']);
 
   Future<void> _save(String key, bool value) async {

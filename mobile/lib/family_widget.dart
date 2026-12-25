@@ -5,6 +5,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'alert_widget.dart';
 import 'live_cards.dart';
@@ -190,7 +191,7 @@ class FamilyWidgetSettings extends StatefulWidget {
   State<FamilyWidgetSettings> createState() => _FamilyWidgetSettingsState();
 }
 
-class _FamilyWidgetSettingsState extends State<FamilyWidgetSettings> {
+class _FamilyWidgetSettingsState extends SafeState<FamilyWidgetSettings> {
   List<Map<String, dynamic>> families = const [];
   bool loading = true;
 

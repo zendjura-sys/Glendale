@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -57,7 +58,7 @@ class _StatusEmojiForm extends StatefulWidget {
   State<_StatusEmojiForm> createState() => _StatusEmojiFormState();
 }
 
-class _StatusEmojiFormState extends State<_StatusEmojiForm> {
+class _StatusEmojiFormState extends SafeState<_StatusEmojiForm> {
   late String? emoji = text(widget.session.me?['status_emoji']);
   late final label = TextEditingController(text: text(widget.session.me?['status']) ?? '');
   String duration = 'today';

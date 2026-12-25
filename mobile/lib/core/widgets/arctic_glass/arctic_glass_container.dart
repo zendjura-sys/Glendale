@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../safe_state.dart';
 import '../../theme/arctic_glass_theme.dart';
 import '../../../ui/flat_glass.dart';
 import 'arctic_pressable.dart';
@@ -63,7 +64,7 @@ class ArcticGlassContainer extends StatefulWidget {
   State<ArcticGlassContainer> createState() => _ArcticGlassContainerState();
 }
 
-class _ArcticGlassContainerState extends State<ArcticGlassContainer> {
+class _ArcticGlassContainerState extends SafeState<ArcticGlassContainer> {
   bool pressed = false;
 
   @override

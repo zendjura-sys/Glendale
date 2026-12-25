@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'inline_format.dart';
 import 'core/theme/motion_tokens.dart';
 import 'dart:async';
@@ -47,7 +48,7 @@ class TopicScreen extends StatefulWidget {
   State<TopicScreen> createState() => _TopicScreenState();
 }
 
-class _TopicScreenState extends State<TopicScreen> {
+class _TopicScreenState extends SafeState<TopicScreen> {
   bool? following;
 
   @override
@@ -352,7 +353,7 @@ class ArticleEditScreen extends StatefulWidget {
   State<ArticleEditScreen> createState() => _ArticleEditScreenState();
 }
 
-class _ArticleEditScreenState extends State<ArticleEditScreen> {
+class _ArticleEditScreenState extends SafeState<ArticleEditScreen> {
   final title = TextEditingController();
   final excerpt = TextEditingController();
   final bodyText = TextEditingController();
@@ -521,7 +522,7 @@ class DealsScreen extends StatefulWidget {
   State<DealsScreen> createState() => _DealsScreenState();
 }
 
-class _DealsScreenState extends State<DealsScreen> {
+class _DealsScreenState extends SafeState<DealsScreen> {
   bool? subscribed;
 
   @override
@@ -632,7 +633,7 @@ class BacklogScreen extends StatefulWidget {
   State<BacklogScreen> createState() => _BacklogScreenState();
 }
 
-class _BacklogScreenState extends State<BacklogScreen> {
+class _BacklogScreenState extends SafeState<BacklogScreen> {
   String tab = 'playing';
 
   static Map<String, (String, IconData)> get _statuses => {
@@ -991,7 +992,7 @@ class ChannelCategory extends StatefulWidget {
   State<ChannelCategory> createState() => _ChannelCategoryState();
 }
 
-class _ChannelCategoryState extends State<ChannelCategory> {
+class _ChannelCategoryState extends SafeState<ChannelCategory> {
   bool expanded = true;
 
   @override
@@ -1213,7 +1214,7 @@ class NicknamesScreen extends StatefulWidget {
   State<NicknamesScreen> createState() => _NicknamesScreenState();
 }
 
-class _NicknamesScreenState extends State<NicknamesScreen> {
+class _NicknamesScreenState extends SafeState<NicknamesScreen> {
   final seed = TextEditingController();
   final random = math.Random();
   String style = 'cyber';
@@ -1315,7 +1316,7 @@ class BioLinksScreen extends StatefulWidget {
   State<BioLinksScreen> createState() => _BioLinksScreenState();
 }
 
-class _BioLinksScreenState extends State<BioLinksScreen> {
+class _BioLinksScreenState extends SafeState<BioLinksScreen> {
   List<(TextEditingController, TextEditingController, int)>? rows;
   String? url;
   bool busy = false;
@@ -1404,7 +1405,7 @@ class AccountTypeScreen extends StatefulWidget {
   State<AccountTypeScreen> createState() => _AccountTypeScreenState();
 }
 
-class _AccountTypeScreenState extends State<AccountTypeScreen> {
+class _AccountTypeScreenState extends SafeState<AccountTypeScreen> {
   String? type;
   final fields = <String, TextEditingController>{};
 
@@ -1552,7 +1553,7 @@ class MemeScreen extends StatefulWidget {
   State<MemeScreen> createState() => _MemeScreenState();
 }
 
-class _MemeScreenState extends State<MemeScreen> {
+class _MemeScreenState extends SafeState<MemeScreen> {
   final top = TextEditingController();
   final bottom = TextEditingController();
   final canvas = GlobalKey();
@@ -1655,7 +1656,7 @@ class PixelAvatarScreen extends StatefulWidget {
   State<PixelAvatarScreen> createState() => _PixelAvatarScreenState();
 }
 
-class _PixelAvatarScreenState extends State<PixelAvatarScreen> {
+class _PixelAvatarScreenState extends SafeState<PixelAvatarScreen> {
   static const size = 16;
   static const colors = [Color(0xFF0B1528), Color(0xFFF8FAFC), Color(0xFF6B8AFD), Color(0xFF8FA5FF), Color(0xFF34D399), Color(0xFFF5C451), Color(0xFFFB923C), Color(0xFFFF4D6D), Color(0xFF94A3B8), Color(0xFF7C4A2D)];
   final pixels = List<Color?>.filled(size * size, null);

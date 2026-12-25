@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'core/safe_state.dart';
 import 'ui/menu.dart';
 import 'skeletons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -144,7 +145,7 @@ class VoiceLiveSheet extends StatefulWidget {
   State<VoiceLiveSheet> createState() => _VoiceLiveSheetState();
 }
 
-class _VoiceLiveSheetState extends State<VoiceLiveSheet> {
+class _VoiceLiveSheetState extends SafeState<VoiceLiveSheet> {
   bool busy = false;
 
   Future<void> _run(Future<String?> Function() action) async {
@@ -265,7 +266,7 @@ class SoundBoard extends StatefulWidget {
   State<SoundBoard> createState() => _SoundBoardState();
 }
 
-class _SoundBoardState extends State<SoundBoard> {
+class _SoundBoardState extends SafeState<SoundBoard> {
   Map<String, dynamic>? data;
 
   @override
@@ -327,7 +328,7 @@ class KaraokeView extends StatefulWidget {
   State<KaraokeView> createState() => _KaraokeViewState();
 }
 
-class _KaraokeViewState extends State<KaraokeView> {
+class _KaraokeViewState extends SafeState<KaraokeView> {
   Map<String, dynamic>? data;
   Timer? _timer;
 
@@ -440,7 +441,7 @@ class _SmartRepliesSwitch extends StatefulWidget {
   State<_SmartRepliesSwitch> createState() => _SmartRepliesSwitchState();
 }
 
-class _SmartRepliesSwitchState extends State<_SmartRepliesSwitch> {
+class _SmartRepliesSwitchState extends SafeState<_SmartRepliesSwitch> {
   bool? on;
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'dart:convert';
 
@@ -26,7 +27,7 @@ class ConnectedAppsScreen extends StatefulWidget {
   State<ConnectedAppsScreen> createState() => _ConnectedAppsScreenState();
 }
 
-class _ConnectedAppsScreenState extends State<ConnectedAppsScreen> {
+class _ConnectedAppsScreenState extends SafeState<ConnectedAppsScreen> {
   List<Map<String, dynamic>>? apps;
 
   @override
@@ -293,7 +294,7 @@ class AuthenticatorScreen extends StatefulWidget {
   State<AuthenticatorScreen> createState() => _AuthenticatorScreenState();
 }
 
-class _AuthenticatorScreenState extends State<AuthenticatorScreen> {
+class _AuthenticatorScreenState extends SafeState<AuthenticatorScreen> {
   static const _key = 'authenticator_accounts';
   List<TotpAccount> accounts = [];
   Timer? ticker;
@@ -451,7 +452,7 @@ class _OtpScanScreen extends StatefulWidget {
   State<_OtpScanScreen> createState() => _OtpScanScreenState();
 }
 
-class _OtpScanScreenState extends State<_OtpScanScreen> {
+class _OtpScanScreenState extends SafeState<_OtpScanScreen> {
   final controller = MobileScannerController(formats: const [BarcodeFormat.qrCode], detectionSpeed: DetectionSpeed.noDuplicates);
   bool done = false;
 
@@ -501,7 +502,7 @@ class OverlayCompanionSheet extends StatefulWidget {
   State<OverlayCompanionSheet> createState() => _OverlayCompanionSheetState();
 }
 
-class _OverlayCompanionSheetState extends State<OverlayCompanionSheet> {
+class _OverlayCompanionSheetState extends SafeState<OverlayCompanionSheet> {
   Map<String, dynamic>? data;
   Timer? _save;
 

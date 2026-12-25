@@ -200,7 +200,7 @@ function MovieGridTile({ movie }: { movie: MovieRowItem }) {
                 <PosterBadges movie={movie} size="sm" />
                 <PosterHover href={movie.href} />
             </span>
-            <span className="mt-2 line-clamp-2 block text-[13px] leading-snug font-semibold text-white">
+            <span className="mt-2 line-clamp-2 text-[13px] leading-snug font-semibold text-white">
                 {movie.title}
             </span>
             <span className="mt-0.5 block truncate text-xs text-white/50 tabular-nums">

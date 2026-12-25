@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'ui/flat_glass.dart' show GlassSurface, GlassTextField;
 import 'i18n.dart';
@@ -158,7 +159,7 @@ class BotComponents extends StatefulWidget {
   State<BotComponents> createState() => _BotComponentsState();
 }
 
-class _BotComponentsState extends State<BotComponents> {
+class _BotComponentsState extends SafeState<BotComponents> {
   String? busy;
 
   Color _style(int style) => switch (style) {
@@ -428,7 +429,7 @@ class GroupBotsCard extends StatefulWidget {
   State<GroupBotsCard> createState() => _GroupBotsCardState();
 }
 
-class _GroupBotsCardState extends State<GroupBotsCard> {
+class _GroupBotsCardState extends SafeState<GroupBotsCard> {
   List<Map<String, dynamic>>? bots;
   bool canManage = false;
 
@@ -536,7 +537,7 @@ class BotInstallScreen extends StatefulWidget {
   State<BotInstallScreen> createState() => _BotInstallScreenState();
 }
 
-class _BotInstallScreenState extends State<BotInstallScreen> {
+class _BotInstallScreenState extends SafeState<BotInstallScreen> {
   Map<String, dynamic>? data;
   Object? error;
   String? target;
@@ -722,7 +723,7 @@ class BotCatalogScreen extends StatefulWidget {
   State<BotCatalogScreen> createState() => _BotCatalogScreenState();
 }
 
-class _BotCatalogScreenState extends State<BotCatalogScreen> {
+class _BotCatalogScreenState extends SafeState<BotCatalogScreen> {
   final search = TextEditingController();
   Map<String, dynamic>? data;
   Object? error;
@@ -866,7 +867,7 @@ class DirectBotBar extends StatefulWidget {
   State<DirectBotBar> createState() => _DirectBotBarState();
 }
 
-class _DirectBotBarState extends State<DirectBotBar> {
+class _DirectBotBarState extends SafeState<DirectBotBar> {
   bool busy = false;
 
   Future<void> _toggle() async {

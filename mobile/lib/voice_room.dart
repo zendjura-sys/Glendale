@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter_background/flutter_background.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' show Helper;
@@ -734,7 +735,7 @@ class VoiceRoomsPanel extends StatefulWidget {
   State<VoiceRoomsPanel> createState() => _VoiceRoomsPanelState();
 }
 
-class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
+class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
   Map<String, dynamic>? data;
   Timer? _poll;
   final call = VoiceCall.instance;
@@ -1023,7 +1024,7 @@ class VoiceBar extends StatefulWidget {
   State<VoiceBar> createState() => _VoiceBarState();
 }
 
-class _VoiceBarState extends State<VoiceBar> {
+class _VoiceBarState extends SafeState<VoiceBar> {
   Timer? _tick;
 
   @override

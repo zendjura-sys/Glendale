@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -18,7 +19,7 @@ class CommunityAmaScreen extends StatefulWidget {
   State<CommunityAmaScreen> createState() => _CommunityAmaScreenState();
 }
 
-class _CommunityAmaScreenState extends State<CommunityAmaScreen> {
+class _CommunityAmaScreenState extends SafeState<CommunityAmaScreen> {
   Map<String, dynamic>? data;
   Object? error;
   bool busy = false;
@@ -114,7 +115,7 @@ class _AmaCard extends StatefulWidget {
   State<_AmaCard> createState() => _AmaCardState();
 }
 
-class _AmaCardState extends State<_AmaCard> {
+class _AmaCardState extends SafeState<_AmaCard> {
   final ask = TextEditingController();
 
   @override

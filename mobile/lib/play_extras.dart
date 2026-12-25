@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
@@ -33,7 +34,7 @@ class IdeasScreen extends StatefulWidget {
   State<IdeasScreen> createState() => _IdeasScreenState();
 }
 
-class _IdeasScreenState extends State<IdeasScreen> {
+class _IdeasScreenState extends SafeState<IdeasScreen> {
   String sort = 'top';
   int _version = 0;
 
@@ -176,7 +177,7 @@ class DuelsScreen extends StatefulWidget {
   State<DuelsScreen> createState() => _DuelsScreenState();
 }
 
-class _DuelsScreenState extends State<DuelsScreen> {
+class _DuelsScreenState extends SafeState<DuelsScreen> {
   int _version = 0;
   bool _opened = false;
 
@@ -356,7 +357,7 @@ class TierListsScreen extends StatefulWidget {
   State<TierListsScreen> createState() => _TierListsScreenState();
 }
 
-class _TierListsScreenState extends State<TierListsScreen> {
+class _TierListsScreenState extends SafeState<TierListsScreen> {
   String tab = 'top';
 
   @override
@@ -514,7 +515,7 @@ class TierListCreateScreen extends StatefulWidget {
   State<TierListCreateScreen> createState() => _TierListCreateScreenState();
 }
 
-class _TierListCreateScreenState extends State<TierListCreateScreen> {
+class _TierListCreateScreenState extends SafeState<TierListCreateScreen> {
   final title = TextEditingController();
   List<({String label, String color, TextEditingController items})> tiers = [
     for (final (label, color) in [('S', 'rose'), ('A', 'amber'), ('B', 'lime'), ('C', 'sky'), ('D', 'slate')]) (label: label, color: color, items: TextEditingController()),

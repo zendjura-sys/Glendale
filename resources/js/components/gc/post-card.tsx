@@ -727,7 +727,7 @@ export function PostCard({
                         {post.quoted.name}
                     </span>
                     {post.quoted.body && (
-                        <span className="mt-1 line-clamp-3 block text-sm text-white/70">
+                        <span className="mt-1 line-clamp-3 text-sm text-white/70">
                             {formatText(post.quoted.body)}
                         </span>
                     )}
@@ -756,7 +756,7 @@ export function PostCard({
                     </span>
                     {post.shared.body &&
                         post.shared.body !== (post.body ?? '') && (
-                            <span className="mt-1 line-clamp-3 block text-sm text-white/70">
+                            <span className="mt-1 line-clamp-3 text-sm text-white/70">
                                 {formatText(post.shared.body)}
                             </span>
                         )}
@@ -950,7 +950,7 @@ export function PostCard({
                                     : '')}
                             {post.link.author ? ` · ${post.link.author}` : ''}
                         </span>
-                        <span className="mt-1 line-clamp-2 block text-sm font-medium text-white">
+                        <span className="mt-1 line-clamp-2 text-sm font-medium text-white">
                             {post.link.title}
                         </span>
                     </span>

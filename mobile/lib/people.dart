@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'core/theme/motion_tokens.dart';
 import 'core/widgets/notched_card.dart';
 
@@ -63,7 +64,7 @@ class FriendAction extends StatefulWidget {
   State<FriendAction> createState() => _FriendActionState();
 }
 
-class _FriendActionState extends State<FriendAction> {
+class _FriendActionState extends SafeState<FriendAction> {
   late String relation = widget.relation;
   bool busy = false;
 
@@ -178,7 +179,7 @@ class _FriendMarkForm extends StatefulWidget {
   State<_FriendMarkForm> createState() => _FriendMarkFormState();
 }
 
-class _FriendMarkFormState extends State<_FriendMarkForm> {
+class _FriendMarkFormState extends SafeState<_FriendMarkForm> {
   late final nickname = TextEditingController(text: text(widget.user['alias']) ?? '');
   late final note = TextEditingController(text: text(widget.user['note']) ?? '');
   late String list = text(widget.user['list']) ?? '';
@@ -336,7 +337,7 @@ class _CallFriend extends StatefulWidget {
   State<_CallFriend> createState() => _CallFriendState();
 }
 
-class _CallFriendState extends State<_CallFriend> {
+class _CallFriendState extends SafeState<_CallFriend> {
   bool busy = false;
   int? party;
 
@@ -432,7 +433,7 @@ class FriendsScreen extends StatefulWidget {
   State<FriendsScreen> createState() => _FriendsScreenState();
 }
 
-class _FriendsScreenState extends State<FriendsScreen> {
+class _FriendsScreenState extends SafeState<FriendsScreen> {
   late String tab = widget.tab;
   final query = TextEditingController();
   final users = <Map<String, dynamic>>[];
@@ -621,7 +622,7 @@ class PeopleScreen extends StatefulWidget {
   State<PeopleScreen> createState() => _PeopleScreenState();
 }
 
-class _PeopleScreenState extends State<PeopleScreen> {
+class _PeopleScreenState extends SafeState<PeopleScreen> {
   late final query = TextEditingController(text: widget.initial);
   final city = TextEditingController();
   final country = TextEditingController();
@@ -810,7 +811,7 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState extends SafeState<ProfileScreen> {
   bool allBlocks = false;
   Map<String, dynamic>? page;
   Object? error;
@@ -1796,7 +1797,7 @@ class _Together extends StatefulWidget {
   State<_Together> createState() => _TogetherState();
 }
 
-class _TogetherState extends State<_Together> {
+class _TogetherState extends SafeState<_Together> {
   late var people = widget.people;
   late var off = widget.off;
 

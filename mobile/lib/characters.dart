@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -238,7 +239,7 @@ class CharacterEditScreen extends StatefulWidget {
   State<CharacterEditScreen> createState() => _CharacterEditScreenState();
 }
 
-class _CharacterEditScreenState extends State<CharacterEditScreen> {
+class _CharacterEditScreenState extends SafeState<CharacterEditScreen> {
   Map<String, dynamic>? page;
   final name = TextEditingController();
   final age = TextEditingController();

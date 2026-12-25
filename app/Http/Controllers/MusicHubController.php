@@ -198,7 +198,7 @@ class MusicHubController extends Controller
         $data = $request->validate(['mood' => ['required', Rule::in(array_keys(MusicCatalog::MOODS))]]);
         $where = ['track_id' => $track->id, 'user_id' => $request->user()->id, 'mood' => $data['mood']];
         $on = ! DB::table('track_moods')->where($where)->exists();
-        $on ? DB::table('track_moods')->insert([...$where, 'created_at' => now()]) : DB::table('track_moods')->where($where)->delete();
+        $on ? DB::table('track_moods')->insertOrIgnore([...$where, 'created_at' => now()]) : DB::table('track_moods')->where($where)->delete();
         Cache::forget("music:mood:{$data['mood']}:{$request->user()->id}:".now()->startOfWeek()->format('oW'));
 
         return response()->json(['on' => $on, 'moods' => $this->trackMoods($track, $request->user()->id)]);

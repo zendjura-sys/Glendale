@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,7 +40,7 @@ class _AwardsBody extends StatefulWidget {
   State<_AwardsBody> createState() => _AwardsBodyState();
 }
 
-class _AwardsBodyState extends State<_AwardsBody> {
+class _AwardsBodyState extends SafeState<_AwardsBody> {
   late List<Map<String, dynamic>> categories = maps(widget.data['categories']);
 
   @override
@@ -186,7 +187,7 @@ class _Picker extends StatefulWidget {
   State<_Picker> createState() => _PickerState();
 }
 
-class _PickerState extends State<_Picker> {
+class _PickerState extends SafeState<_Picker> {
   final search = TextEditingController();
   List<Map<String, dynamic>>? games;
   Timer? debounce;

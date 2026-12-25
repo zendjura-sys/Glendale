@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -374,7 +375,7 @@ class SupportScreen extends StatefulWidget {
   State<SupportScreen> createState() => _SupportScreenState();
 }
 
-class _SupportScreenState extends State<SupportScreen> {
+class _SupportScreenState extends SafeState<SupportScreen> {
   int _version = 0;
   late bool _prefill = (widget.subject ?? '').isNotEmpty;
 
@@ -443,7 +444,7 @@ class _NewTicket extends StatefulWidget {
   State<_NewTicket> createState() => _NewTicketState();
 }
 
-class _NewTicketState extends State<_NewTicket> {
+class _NewTicketState extends SafeState<_NewTicket> {
   late String? category = widget.categories.containsKey(widget.category) ? widget.category : null;
   late final subject = TextEditingController(text: widget.subject);
   final message = TextEditingController();
@@ -517,7 +518,7 @@ class SupportTicketScreen extends StatefulWidget {
   State<SupportTicketScreen> createState() => _SupportTicketScreenState();
 }
 
-class _SupportTicketScreenState extends State<SupportTicketScreen> {
+class _SupportTicketScreenState extends SafeState<SupportTicketScreen> {
   final reply = TextEditingController();
   final files = <XFile>[];
   int _version = 0;
@@ -683,7 +684,7 @@ class ReadLaterScreen extends StatefulWidget {
   State<ReadLaterScreen> createState() => _ReadLaterScreenState();
 }
 
-class _ReadLaterScreenState extends State<ReadLaterScreen> {
+class _ReadLaterScreenState extends SafeState<ReadLaterScreen> {
   int _version = 0;
 
   @override
@@ -733,7 +734,7 @@ class PostArchiveScreen extends StatefulWidget {
   State<PostArchiveScreen> createState() => _PostArchiveScreenState();
 }
 
-class _PostArchiveScreenState extends State<PostArchiveScreen> {
+class _PostArchiveScreenState extends SafeState<PostArchiveScreen> {
   int _version = 0;
   int? _auto;
 
@@ -810,7 +811,7 @@ class KeywordAlertsScreen extends StatefulWidget {
   State<KeywordAlertsScreen> createState() => _KeywordAlertsScreenState();
 }
 
-class _KeywordAlertsScreenState extends State<KeywordAlertsScreen> {
+class _KeywordAlertsScreenState extends SafeState<KeywordAlertsScreen> {
   final field = TextEditingController();
   int _version = 0;
 
@@ -927,7 +928,7 @@ class _EpisodeForm extends StatefulWidget {
   State<_EpisodeForm> createState() => _EpisodeFormState();
 }
 
-class _EpisodeFormState extends State<_EpisodeForm> {
+class _EpisodeFormState extends SafeState<_EpisodeForm> {
   final title = TextEditingController();
   final description = TextEditingController();
   PickedFile? audio;
@@ -984,7 +985,7 @@ class PodcastScreen extends StatefulWidget {
   State<PodcastScreen> createState() => _PodcastScreenState();
 }
 
-class _PodcastScreenState extends State<PodcastScreen> {
+class _PodcastScreenState extends SafeState<PodcastScreen> {
   int _version = 0;
 
   @override

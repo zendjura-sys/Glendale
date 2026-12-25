@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -31,7 +32,7 @@ class LiveHighlightsBox extends StatefulWidget {
   State<LiveHighlightsBox> createState() => _LiveHighlightsBoxState();
 }
 
-class _LiveHighlightsBoxState extends State<LiveHighlightsBox> {
+class _LiveHighlightsBoxState extends SafeState<LiveHighlightsBox> {
   late List<Map<String, dynamic>> items = widget.initial;
   final cut = <int>{};
   bool busy = false;
@@ -107,7 +108,7 @@ class CoverButton extends StatefulWidget {
   State<CoverButton> createState() => _CoverButtonState();
 }
 
-class _CoverButtonState extends State<CoverButton> {
+class _CoverButtonState extends SafeState<CoverButton> {
   bool busy = false;
 
   @override
@@ -151,7 +152,7 @@ class MomentMediaActions extends StatefulWidget {
   State<MomentMediaActions> createState() => _MomentMediaActionsState();
 }
 
-class _MomentMediaActionsState extends State<MomentMediaActions> {
+class _MomentMediaActionsState extends SafeState<MomentMediaActions> {
   Map<String, dynamic> get m => widget.moment;
 
   Future<void> _vertical() async {
@@ -220,7 +221,7 @@ class GameVoteSection extends StatefulWidget {
   State<GameVoteSection> createState() => _GameVoteSectionState();
 }
 
-class _GameVoteSectionState extends State<GameVoteSection> {
+class _GameVoteSectionState extends SafeState<GameVoteSection> {
   late Map<String, dynamic>? board = widget.board;
   List<Map<String, dynamic>>? games;
 
@@ -339,7 +340,7 @@ class MediaKitScreen extends StatefulWidget {
   State<MediaKitScreen> createState() => _MediaKitScreenState();
 }
 
-class _MediaKitScreenState extends State<MediaKitScreen> {
+class _MediaKitScreenState extends SafeState<MediaKitScreen> {
   Map<String, dynamic>? kit;
   Object? error;
 

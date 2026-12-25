@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'sections.dart';
@@ -20,7 +21,7 @@ class StartScreen extends StatefulWidget {
   State<StartScreen> createState() => _StartScreenState();
 }
 
-class _StartScreenState extends State<StartScreen> {
+class _StartScreenState extends SafeState<StartScreen> {
   bool busy = false;
 
   Future<void> _run(Future<dynamic> Function() action) async {
@@ -101,7 +102,7 @@ class _Interests extends StatefulWidget {
   State<_Interests> createState() => _InterestsState();
 }
 
-class _InterestsState extends State<_Interests> {
+class _InterestsState extends SafeState<_Interests> {
   final games = <int>{};
   final servers = <int>{};
 

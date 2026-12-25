@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'i18n.dart';
@@ -216,7 +217,7 @@ class GuideVotes extends StatefulWidget {
   State<GuideVotes> createState() => _GuideVotesState();
 }
 
-class _GuideVotesState extends State<GuideVotes> {
+class _GuideVotesState extends SafeState<GuideVotes> {
   late int helpful = intOf(widget.guide['helpful']);
   late int unhelpful = intOf(widget.guide['unhelpful']);
   late bool? mine = widget.guide['my_vote'] is bool ? widget.guide['my_vote'] as bool : null;

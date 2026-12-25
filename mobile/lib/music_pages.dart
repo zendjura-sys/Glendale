@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -90,7 +91,7 @@ class _ArtistHero extends StatefulWidget {
   State<_ArtistHero> createState() => _ArtistHeroState();
 }
 
-class _ArtistHeroState extends State<_ArtistHero> {
+class _ArtistHeroState extends SafeState<_ArtistHero> {
   /// Фото з «Про виконавця» (Spotify/Вікіпедія) краще за обкладинку треку.
   String? photo;
 
@@ -229,7 +230,7 @@ class _ArtistAbout extends StatefulWidget {
   State<_ArtistAbout> createState() => _ArtistAboutState();
 }
 
-class _ArtistAboutState extends State<_ArtistAbout> {
+class _ArtistAboutState extends SafeState<_ArtistAbout> {
   Map<String, dynamic>? info;
   bool open = false;
 
@@ -423,7 +424,7 @@ class ChartsScreen extends StatefulWidget {
   State<ChartsScreen> createState() => _ChartsScreenState();
 }
 
-class _ChartsScreenState extends State<ChartsScreen> {
+class _ChartsScreenState extends SafeState<ChartsScreen> {
   String scope = 'week';
 
   @override
@@ -526,7 +527,7 @@ class LibrarySectionScreen extends StatefulWidget {
   State<LibrarySectionScreen> createState() => _LibrarySectionScreenState();
 }
 
-class _LibrarySectionScreenState extends State<LibrarySectionScreen> {
+class _LibrarySectionScreenState extends SafeState<LibrarySectionScreen> {
   final query = TextEditingController();
   Timer? debounce;
   String sort = 'added';
@@ -704,7 +705,7 @@ class MusicSearchScreen extends StatefulWidget {
   State<MusicSearchScreen> createState() => _MusicSearchScreenState();
 }
 
-class _MusicSearchScreenState extends State<MusicSearchScreen> {
+class _MusicSearchScreenState extends SafeState<MusicSearchScreen> {
   late final query = TextEditingController(text: widget.initial);
   Timer? debounce;
   String scope = 'all';

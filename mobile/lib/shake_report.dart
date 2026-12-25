@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'platform.dart';
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
@@ -36,7 +37,7 @@ class ShakeToReport extends StatefulWidget {
   State<ShakeToReport> createState() => _ShakeToReportState();
 }
 
-class _ShakeToReportState extends State<ShakeToReport> {
+class _ShakeToReportState extends SafeState<ShakeToReport> {
   final _boundary = GlobalKey();
   StreamSubscription<UserAccelerometerEvent>? _sub;
   final _peaks = <DateTime>[];
@@ -132,7 +133,7 @@ class _BugReportForm extends StatefulWidget {
   State<_BugReportForm> createState() => _BugReportFormState();
 }
 
-class _BugReportFormState extends State<_BugReportForm> {
+class _BugReportFormState extends SafeState<_BugReportForm> {
   final message = TextEditingController();
   bool attach = true;
   bool busy = false;

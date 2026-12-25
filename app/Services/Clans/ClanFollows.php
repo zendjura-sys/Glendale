@@ -33,7 +33,7 @@ class ClanFollows
 
             return false;
         }
-        DB::table('clan_follows')->insert(['clan_id' => $clan->id, 'user_id' => $user->id, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('clan_follows')->insertOrIgnore(['clan_id' => $clan->id, 'user_id' => $user->id, 'created_at' => now(), 'updated_at' => now()]);
 
         return true;
     }

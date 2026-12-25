@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
@@ -99,7 +100,7 @@ class RouletteScreen extends StatefulWidget {
   State<RouletteScreen> createState() => _RouletteScreenState();
 }
 
-class _RouletteScreenState extends State<RouletteScreen> {
+class _RouletteScreenState extends SafeState<RouletteScreen> {
   String type = '';
   String genre = '';
   bool unseen = true;
@@ -207,7 +208,7 @@ class MusicQuizScreen extends StatefulWidget {
   State<MusicQuizScreen> createState() => _MusicQuizScreenState();
 }
 
-class _MusicQuizScreenState extends State<MusicQuizScreen> {
+class _MusicQuizScreenState extends SafeState<MusicQuizScreen> {
   AudioPlayer? audio;
   Timer? stopTimer;
   String? round;
@@ -355,7 +356,7 @@ class TriviaScreen extends StatefulWidget {
   State<TriviaScreen> createState() => _TriviaScreenState();
 }
 
-class _TriviaScreenState extends State<TriviaScreen> {
+class _TriviaScreenState extends SafeState<TriviaScreen> {
   final answers = <int, int>{};
   Map<String, dynamic>? played;
   List<Map<String, dynamic>>? top;

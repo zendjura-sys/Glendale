@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -140,7 +141,7 @@ class TeammatesScreen extends StatefulWidget {
   State<TeammatesScreen> createState() => _TeammatesScreenState();
 }
 
-class _TeammatesScreenState extends State<TeammatesScreen> {
+class _TeammatesScreenState extends SafeState<TeammatesScreen> {
   String game = '';
 
   Api get api => AppScope.read(context).session.api;
@@ -275,7 +276,7 @@ class _ProfileForm extends StatefulWidget {
   State<_ProfileForm> createState() => _ProfileFormState();
 }
 
-class _ProfileFormState extends State<_ProfileForm> {
+class _ProfileFormState extends SafeState<_ProfileForm> {
   late final games = <String>{for (final g in maps(widget.profile?['games'])) '${g['slug']}'};
   late final times = <String>{for (final t in (widget.profile?['times'] as List? ?? [])) '$t'};
   late final languages = <String>{for (final l in (widget.profile?['languages'] as List? ?? ['uk'])) '$l'};

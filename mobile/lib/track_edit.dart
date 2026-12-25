@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -378,7 +379,7 @@ class CatalogSearch extends StatefulWidget {
   State<CatalogSearch> createState() => _CatalogSearchState();
 }
 
-class _CatalogSearchState extends State<CatalogSearch> {
+class _CatalogSearchState extends SafeState<CatalogSearch> {
   final query = TextEditingController();
   List<TrackTags> results = [];
   TrackTags? picked;
@@ -505,7 +506,7 @@ class _TrackEditor extends StatefulWidget {
   State<_TrackEditor> createState() => _TrackEditorState();
 }
 
-class _TrackEditorState extends State<_TrackEditor> {
+class _TrackEditorState extends SafeState<_TrackEditor> {
   late final title = TextEditingController(text: text(widget.track['title']) ?? '');
   late final artist = TextEditingController(text: text(widget.track['artist']) ?? '');
   late final album = TextEditingController(text: text(widget.track['album']) ?? '');

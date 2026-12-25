@@ -47,7 +47,7 @@ class PartyTimeVote
 
         DB::transaction(function () use ($own, $picked, $user) {
             DB::table('party_time_votes')->whereIn('party_time_slot_id', $own)->where('user_id', $user->id)->delete();
-            DB::table('party_time_votes')->insert(array_map(fn (int $id) => ['party_time_slot_id' => $id, 'user_id' => $user->id, 'created_at' => now()], $picked));
+            DB::table('party_time_votes')->insertOrIgnore(array_map(fn (int $id) => ['party_time_slot_id' => $id, 'user_id' => $user->id, 'created_at' => now()], $picked));
         });
     }
 

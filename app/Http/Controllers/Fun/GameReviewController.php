@@ -81,7 +81,7 @@ class GameReviewController extends Controller
         if ($voted) {
             DB::table('game_review_votes')->where('game_review_id', $review->id)->where('user_id', $user->id)->delete();
         } else {
-            DB::table('game_review_votes')->insert(['game_review_id' => $review->id, 'user_id' => $user->id]);
+            DB::table('game_review_votes')->insertOrIgnore(['game_review_id' => $review->id, 'user_id' => $user->id]);
         }
         $review->update(['helpful_count' => DB::table('game_review_votes')->where('game_review_id', $review->id)->count()]);
 

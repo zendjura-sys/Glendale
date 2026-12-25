@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'clans.dart' show ClanLogo;
 import 'families.dart' show FamilyLogo;
@@ -385,7 +386,7 @@ class GroupPlaylistsCard extends StatefulWidget {
   State<GroupPlaylistsCard> createState() => _GroupPlaylistsCardState();
 }
 
-class _GroupPlaylistsCardState extends State<GroupPlaylistsCard> {
+class _GroupPlaylistsCardState extends SafeState<GroupPlaylistsCard> {
   List<Map<String, dynamic>>? list;
 
   @override
@@ -497,7 +498,7 @@ class HallOfFameScreen extends StatefulWidget {
   State<HallOfFameScreen> createState() => _HallOfFameScreenState();
 }
 
-class _HallOfFameScreenState extends State<HallOfFameScreen> {
+class _HallOfFameScreenState extends SafeState<HallOfFameScreen> {
   Map<String, dynamic>? data;
   Object? error;
 

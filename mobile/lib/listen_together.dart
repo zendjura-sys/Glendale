@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +38,7 @@ class ListenScreen extends StatefulWidget {
   State<ListenScreen> createState() => _ListenScreenState();
 }
 
-class _ListenScreenState extends State<ListenScreen> {
+class _ListenScreenState extends SafeState<ListenScreen> {
   /// На скільки секунд можна розійтися з ведучим, перш ніж підтягнутися.
   static const _drift = 1.5;
 

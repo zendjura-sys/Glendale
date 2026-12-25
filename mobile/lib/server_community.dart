@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -21,7 +22,7 @@ class ServerCommunityPanel extends StatefulWidget {
   State<ServerCommunityPanel> createState() => _ServerCommunityPanelState();
 }
 
-class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
+class _ServerCommunityPanelState extends SafeState<ServerCommunityPanel> {
   Map<String, dynamic>? hub;
   String tab = 'petitions';
 

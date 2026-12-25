@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'core/safe_state.dart';
 import 'theme.dart';
 
 // Сезонні прикраси — як на сайті (components/gc/seasonal.tsx, сезон із сервера — App\Support\Seasons):
@@ -120,7 +121,7 @@ class SeasonOverlay extends StatefulWidget {
   State<SeasonOverlay> createState() => _SeasonOverlayState();
 }
 
-class _SeasonOverlayState extends State<SeasonOverlay> with SingleTickerProviderStateMixin {
+class _SeasonOverlayState extends SafeState<SeasonOverlay> with SingleTickerProviderStateMixin {
   // Один довгий цикл на всі частинки: кожна має свою тривалість, кратну циклу.
   late final AnimationController _t = AnimationController(vsync: this, duration: const Duration(seconds: 120));
   ui.Image? _bat;
@@ -315,7 +316,7 @@ class SeasonHeader extends StatefulWidget {
   State<SeasonHeader> createState() => _SeasonHeaderState();
 }
 
-class _SeasonHeaderState extends State<SeasonHeader> with SingleTickerProviderStateMixin {
+class _SeasonHeaderState extends SafeState<SeasonHeader> with SingleTickerProviderStateMixin {
   late final AnimationController _t = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
 
   @override

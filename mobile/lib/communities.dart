@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'core/theme/motion_tokens.dart';
 import 'dart:async';
 
@@ -57,7 +58,7 @@ class CommunitiesScreen extends StatefulWidget {
   State<CommunitiesScreen> createState() => _CommunitiesScreenState();
 }
 
-class _CommunitiesScreenState extends State<CommunitiesScreen> {
+class _CommunitiesScreenState extends SafeState<CommunitiesScreen> {
   String? tab;
   String category = '';
   final query = TextEditingController();
@@ -276,7 +277,7 @@ class JoinButton extends StatefulWidget {
   State<JoinButton> createState() => _JoinButtonState();
 }
 
-class _JoinButtonState extends State<JoinButton> {
+class _JoinButtonState extends SafeState<JoinButton> {
   late String? status = _status(widget.community);
   bool busy = false;
 
@@ -559,7 +560,7 @@ class _CreateCommunity extends StatefulWidget {
   State<_CreateCommunity> createState() => _CreateCommunityState();
 }
 
-class _CreateCommunityState extends State<_CreateCommunity> {
+class _CreateCommunityState extends SafeState<_CreateCommunity> {
   final name = TextEditingController();
   String type = 'group';
   String privacy = 'open';
@@ -712,7 +713,7 @@ class CommunityScreen extends StatefulWidget {
   State<CommunityScreen> createState() => _CommunityScreenState();
 }
 
-class _CommunityScreenState extends State<CommunityScreen> {
+class _CommunityScreenState extends SafeState<CommunityScreen> {
   Map<String, dynamic>? page;
   Object? error;
   // «Стіна» — як група ВК, «Канали» — як сервер Discord, «Розділи» — решта інструментів.
@@ -1087,7 +1088,7 @@ class CommunityChannelsCard extends StatefulWidget {
   State<CommunityChannelsCard> createState() => _CommunityChannelsCardState();
 }
 
-class _CommunityChannelsCardState extends State<CommunityChannelsCard> {
+class _CommunityChannelsCardState extends SafeState<CommunityChannelsCard> {
   Map<String, dynamic>? data;
 
   @override
@@ -1155,7 +1156,7 @@ class CommunityMembersScreen extends StatefulWidget {
   State<CommunityMembersScreen> createState() => _CommunityMembersScreenState();
 }
 
-class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
+class _CommunityMembersScreenState extends SafeState<CommunityMembersScreen> {
   late String tab = widget.tab;
   final query = TextEditingController();
   Map<String, dynamic> page = {};
@@ -1386,7 +1387,7 @@ class CommunitySettingsScreen extends StatefulWidget {
   State<CommunitySettingsScreen> createState() => _CommunitySettingsScreenState();
 }
 
-class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
+class _CommunitySettingsScreenState extends SafeState<CommunitySettingsScreen> {
   Map<String, dynamic>? page;
   final name = TextEditingController();
   final slug = TextEditingController();
@@ -1655,7 +1656,7 @@ class CommunityLogScreen extends StatefulWidget {
   State<CommunityLogScreen> createState() => _CommunityLogScreenState();
 }
 
-class _CommunityLogScreenState extends State<CommunityLogScreen> {
+class _CommunityLogScreenState extends SafeState<CommunityLogScreen> {
   String group = '';
 
   @override

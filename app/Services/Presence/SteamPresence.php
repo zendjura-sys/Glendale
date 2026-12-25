@@ -179,9 +179,14 @@ class SteamPresence
                     $owned[$ownedId] = ['user_id' => $user->id, 'app_id' => $ownedId];
                 }
             }
-            DB::table('user_steam_apps')->where('user_id', $user->id)->delete();
+            // Застосунок відкриває профіль кількома запитами водночас: «видалити все й вставити» падало
+            // на дублікаті. Прибираємо лише продані ігри, а решту вставляємо з пропуском наявних.
+            $had = DB::table('user_steam_apps')->where('user_id', $user->id)->pluck('app_id')->map(strval(...));
+            foreach ($had->diff(array_map(strval(...), array_keys($owned)))->chunk(300) as $gone) {
+                DB::table('user_steam_apps')->where('user_id', $user->id)->whereIn('app_id', $gone->values()->all())->delete();
+            }
             foreach (array_chunk(array_values($owned), 300) as $chunk) {
-                DB::table('user_steam_apps')->insert($chunk);
+                DB::table('user_steam_apps')->insertOrIgnore($chunk);
             }
             $slice = array_slice($games, 0, $limit);
             $cards = [];

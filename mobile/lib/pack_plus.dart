@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'direct_billing.dart';
 import 'i18n.dart';
@@ -29,7 +30,7 @@ class PackPlusPanel extends StatefulWidget {
   State<PackPlusPanel> createState() => _PackPlusPanelState();
 }
 
-class _PackPlusPanelState extends State<PackPlusPanel> {
+class _PackPlusPanelState extends SafeState<PackPlusPanel> {
   Map<String, dynamic>? pack;
   PlayBilling? _billing;
   int _seen = 0;

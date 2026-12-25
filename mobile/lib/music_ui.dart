@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'dart:io';
 import 'dart:math' as math;
@@ -626,7 +627,7 @@ class SongRow extends StatefulWidget {
   State<SongRow> createState() => _SongRowState();
 }
 
-class _SongRowState extends State<SongRow> {
+class _SongRowState extends SafeState<SongRow> {
   Map<String, dynamic> get track => widget.tracks[widget.index];
 
   @override
@@ -866,7 +867,7 @@ class _TrackMenu extends StatefulWidget {
   State<_TrackMenu> createState() => _TrackMenuState();
 }
 
-class _TrackMenuState extends State<_TrackMenu> {
+class _TrackMenuState extends SafeState<_TrackMenu> {
   bool rest = false;
 
   Widget _line(IconData icon, String label, VoidCallback onTap, {Color? color, bool chevron = false}) => InkWell(
@@ -1176,7 +1177,7 @@ class _ShareForm extends StatefulWidget {
   State<_ShareForm> createState() => _ShareFormState();
 }
 
-class _ShareFormState extends State<_ShareForm> {
+class _ShareFormState extends SafeState<_ShareForm> {
   final input = TextEditingController();
   bool busy = false;
 

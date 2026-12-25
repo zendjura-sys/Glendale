@@ -29,6 +29,31 @@ object CrashInfo {
         )
     }
 
+    private val NATIVE_NAME = Regex("SIG[A-Z]{2,6}|SEGV_[A-Z]+|BUS_[A-Z]+|/[\\w./=~@+-]+\\.(?:so|apk|odex|oat)|lib[\\w.+-]+\\.so|_Z\\w{4,120}")
+
+    /** Назви з двійкового сліду, у порядку появи: спершу сигнал, далі потік, що впав. */
+    private fun nativeTrace(input: java.io.InputStream): String {
+        val names = LinkedHashSet<String>()
+        val run = StringBuilder()
+        val buffer = ByteArray(16 * 1024)
+        var left = 1024 * 1024
+        while (left > 0 && names.size < 60) {
+            val read = input.read(buffer, 0, minOf(buffer.size, left))
+            if (read <= 0) break
+            left -= read
+            for (i in 0 until read) {
+                val c = buffer[i].toInt()
+                if (c in 33..126 && run.length < 300) {
+                    run.append(c.toChar())
+                } else {
+                    if (run.length >= 6) NATIVE_NAME.findAll(run).forEach { names.add(it.value) }
+                    run.setLength(0)
+                }
+            }
+        }
+        return names.take(60).joinToString("\n")
+    }
+
     @RequiresApi(30)
     private fun describe(exit: ApplicationExitInfo): Map<String, Any>? {
         val reason = when (exit.reason) {
@@ -41,7 +66,8 @@ object CrashInfo {
                 if (exit.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) "low_memory" else return null
             else -> return null
         }
-        // Слід ANR — це текст; слід нативного збою двійковий, він лише засмітив би звіт.
+        // Слід ANR — це текст. Слід нативного збою (Android 12+) двійковий: беремо з нього лише назви
+        // сигналу, бібліотек і функцій — без вмісту пам'яті.
         val trace = if (exit.reason == ApplicationExitInfo.REASON_ANR) {
             try {
                 exit.traceInputStream?.bufferedReader()?.use { reader ->
@@ -49,6 +75,12 @@ object CrashInfo {
                     val read = reader.read(buffer)
                     if (read > 0) String(buffer, 0, read) else ""
                 }
+            } catch (e: Exception) {
+                null
+            }
+        } else if (exit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) {
+            try {
+                exit.traceInputStream?.use(::nativeTrace)
             } catch (e: Exception) {
                 null
             }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import '../../safe_state.dart';
 
 /// Короткий відгук на дотик, вибір вкладки або зміну лічильника.
 /// Listener лишає обробку жесту самій кнопці.
@@ -14,7 +15,7 @@ class AnimatedLucideIcon extends StatefulWidget {
   State<AnimatedLucideIcon> createState() => _AnimatedLucideIconState();
 }
 
-class _AnimatedLucideIconState extends State<AnimatedLucideIcon> with SingleTickerProviderStateMixin {
+class _AnimatedLucideIconState extends SafeState<AnimatedLucideIcon> with SingleTickerProviderStateMixin {
   late final _motion = AnimationController(vsync: this, duration: const Duration(milliseconds: 220), value: 1);
   bool _still = false;
 

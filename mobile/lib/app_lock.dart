@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'ui/gc_id_auth_shell.dart';
 import 'dart:convert';
@@ -76,7 +77,7 @@ class AppLockGate extends StatefulWidget {
   State<AppLockGate> createState() => _AppLockGateState();
 }
 
-class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
+class _AppLockGateState extends SafeState<AppLockGate> with WidgetsBindingObserver {
   SharedPreferences? prefs;
   bool locked = false;
   DateTime? pausedAt;
@@ -131,7 +132,7 @@ class LockScreen extends StatefulWidget {
   State<LockScreen> createState() => _LockScreenState();
 }
 
-class _LockScreenState extends State<LockScreen> {
+class _LockScreenState extends SafeState<LockScreen> {
   String pin = '';
   int fails = 0;
   DateTime? waitUntil;
@@ -229,7 +230,7 @@ class AppLockSettingsScreen extends StatefulWidget {
   State<AppLockSettingsScreen> createState() => _AppLockSettingsScreenState();
 }
 
-class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
+class _AppLockSettingsScreenState extends SafeState<AppLockSettingsScreen> {
   SharedPreferences? prefs;
   bool bioAvailable = false;
 

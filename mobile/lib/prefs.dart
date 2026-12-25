@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -23,7 +24,7 @@ class NotifyPrefsScreen extends StatefulWidget {
   State<NotifyPrefsScreen> createState() => _NotifyPrefsScreenState();
 }
 
-class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
+class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
   Map<String, dynamic>? base;
   Map<String, bool> notify = {};
   bool quiet = false;

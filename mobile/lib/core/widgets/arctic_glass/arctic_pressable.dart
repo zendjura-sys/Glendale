@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import '../../safe_state.dart';
 
 /// Тактильна обгортка: від дотику елемент м'яко стискається до 0.97 (150 мс), дає легкий
 /// тактильний відгук і плавно повертається (220 мс). [pressed] — для підсвітки грані.
@@ -18,7 +19,7 @@ class ArcticPressable extends StatefulWidget {
   State<ArcticPressable> createState() => _ArcticPressableState();
 }
 
-class _ArcticPressableState extends State<ArcticPressable> {
+class _ArcticPressableState extends SafeState<ArcticPressable> {
   bool down = false;
 
   void _set(bool value) {

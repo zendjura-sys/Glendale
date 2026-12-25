@@ -281,7 +281,7 @@ class LiveCastService
 
                 return false;
             }
-            DB::table('livecast_likes')->insert(['livecast_id' => $livecast->id, 'user_id' => $user->id, 'created_at' => now()]);
+            DB::table('livecast_likes')->insertOrIgnore(['livecast_id' => $livecast->id, 'user_id' => $user->id, 'created_at' => now()]);
             Livecast::query()->whereKey($livecast->id)->increment('likes_count');
 
             return true;

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -194,7 +195,7 @@ class _BadgeOrder extends StatefulWidget {
   State<_BadgeOrder> createState() => _BadgeOrderState();
 }
 
-class _BadgeOrderState extends State<_BadgeOrder> {
+class _BadgeOrderState extends SafeState<_BadgeOrder> {
   List<Map<String, dynamic>>? groups;
   bool busy = false;
 

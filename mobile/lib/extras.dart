@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -74,7 +75,7 @@ class MomentsScreen extends StatefulWidget {
   State<MomentsScreen> createState() => _MomentsScreenState();
 }
 
-class _MomentsScreenState extends State<MomentsScreen> with _SitePage {
+class _MomentsScreenState extends SafeState<MomentsScreen> with _SitePage {
   String tab = 'new';
   String? game;
 
@@ -319,7 +320,7 @@ class _MomentForm extends StatefulWidget {
   State<_MomentForm> createState() => _MomentFormState();
 }
 
-class _MomentFormState extends State<_MomentForm> {
+class _MomentFormState extends SafeState<_MomentForm> {
   final url = TextEditingController();
   final title = TextEditingController();
   String? game;
@@ -429,7 +430,7 @@ class QuestsScreen extends StatefulWidget {
   State<QuestsScreen> createState() => _QuestsScreenState();
 }
 
-class _QuestsScreenState extends State<QuestsScreen> with _SitePage {
+class _QuestsScreenState extends SafeState<QuestsScreen> with _SitePage {
   @override
   String get sitePath => '/quests';
 
@@ -597,7 +598,7 @@ class SavedScreen extends StatefulWidget {
   State<SavedScreen> createState() => _SavedScreenState();
 }
 
-class _SavedScreenState extends State<SavedScreen> with _SitePage {
+class _SavedScreenState extends SafeState<SavedScreen> with _SitePage {
   @override
   String get sitePath => '/saved';
 
@@ -664,7 +665,7 @@ class SubjectActions extends StatefulWidget {
   State<SubjectActions> createState() => _SubjectActionsState();
 }
 
-class _SubjectActionsState extends State<SubjectActions> {
+class _SubjectActionsState extends SafeState<SubjectActions> {
   late bool saved = widget.saved;
   late bool? following = widget.following;
   late bool? pinned = widget.pinned;
@@ -752,7 +753,7 @@ class DraftsScreen extends StatefulWidget {
   State<DraftsScreen> createState() => _DraftsScreenState();
 }
 
-class _DraftsScreenState extends State<DraftsScreen> with _SitePage {
+class _DraftsScreenState extends SafeState<DraftsScreen> with _SitePage {
   @override
   String get sitePath => '/posts/drafts';
 
@@ -820,7 +821,7 @@ class SavedMessagesScreen extends StatefulWidget {
   State<SavedMessagesScreen> createState() => _SavedMessagesScreenState();
 }
 
-class _SavedMessagesScreenState extends State<SavedMessagesScreen> with _SitePage {
+class _SavedMessagesScreenState extends SafeState<SavedMessagesScreen> with _SitePage {
   @override
   String get sitePath => '/messages/saved';
 
@@ -869,7 +870,7 @@ class ReleasesScreen extends StatefulWidget {
   State<ReleasesScreen> createState() => _ReleasesScreenState();
 }
 
-class _ReleasesScreenState extends State<ReleasesScreen> with _SitePage {
+class _ReleasesScreenState extends SafeState<ReleasesScreen> with _SitePage {
   @override
   String get sitePath => '/events/releases';
 
@@ -910,7 +911,7 @@ class ServerCompareScreen extends StatefulWidget {
   State<ServerCompareScreen> createState() => _ServerCompareScreenState();
 }
 
-class _ServerCompareScreenState extends State<ServerCompareScreen> with _SitePage {
+class _ServerCompareScreenState extends SafeState<ServerCompareScreen> with _SitePage {
   late String? a = widget.a;
   late String? b = widget.b;
 
@@ -1059,7 +1060,7 @@ class StreamSettingsCard extends StatefulWidget {
   State<StreamSettingsCard> createState() => _StreamSettingsCardState();
 }
 
-class _StreamSettingsCardState extends State<StreamSettingsCard> {
+class _StreamSettingsCardState extends SafeState<StreamSettingsCard> {
   final channel = TextEditingController();
   String platform = 'twitch';
   Map<String, dynamic>? stream;
@@ -1165,7 +1166,7 @@ class InviteScreen extends StatefulWidget {
   State<InviteScreen> createState() => _InviteScreenState();
 }
 
-class _InviteScreenState extends State<InviteScreen> with _SitePage {
+class _InviteScreenState extends SafeState<InviteScreen> with _SitePage {
   @override
   String get sitePath => '/invite';
 
@@ -1300,7 +1301,7 @@ class JoinInviteScreen extends StatefulWidget {
   State<JoinInviteScreen> createState() => _JoinInviteScreenState();
 }
 
-class _JoinInviteScreenState extends State<JoinInviteScreen> with _SitePage {
+class _JoinInviteScreenState extends SafeState<JoinInviteScreen> with _SitePage {
   final nickname = TextEditingController();
   final staticId = TextEditingController();
   bool busy = false;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'settings.dart' show SettingsGroupLabel;
@@ -58,7 +59,7 @@ class _PrivacyCheck extends StatefulWidget {
   State<_PrivacyCheck> createState() => _PrivacyCheckState();
 }
 
-class _PrivacyCheckState extends State<_PrivacyCheck> {
+class _PrivacyCheckState extends SafeState<_PrivacyCheck> {
   late Map<String, dynamic> state = widget.initial;
   bool saving = false;
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
@@ -26,7 +27,7 @@ class _GameSearchSheet extends StatefulWidget {
   State<_GameSearchSheet> createState() => _GameSearchSheetState();
 }
 
-class _GameSearchSheetState extends State<_GameSearchSheet> {
+class _GameSearchSheetState extends SafeState<_GameSearchSheet> {
   final query = TextEditingController();
   List<Map<String, dynamic>> games = [];
 
@@ -106,7 +107,7 @@ class ConfigsScreen extends StatefulWidget {
   State<ConfigsScreen> createState() => _ConfigsScreenState();
 }
 
-class _ConfigsScreenState extends State<ConfigsScreen> {
+class _ConfigsScreenState extends SafeState<ConfigsScreen> {
   String tab = 'top';
   String? kind;
   Map<String, dynamic>? game;
@@ -228,7 +229,7 @@ class _ConfigCard extends StatefulWidget {
   State<_ConfigCard> createState() => _ConfigCardState();
 }
 
-class _ConfigCardState extends State<_ConfigCard> {
+class _ConfigCardState extends SafeState<_ConfigCard> {
   late bool liked = widget.config['liked'] == true;
   late int likes = (widget.config['likes'] as num?)?.toInt() ?? 0;
 
@@ -313,7 +314,7 @@ class GameNightsScreen extends StatefulWidget {
   State<GameNightsScreen> createState() => _GameNightsScreenState();
 }
 
-class _GameNightsScreenState extends State<GameNightsScreen> {
+class _GameNightsScreenState extends SafeState<GameNightsScreen> {
   int _version = 0;
 
   Future<void> _plan(List<Map<String, dynamic>> friends) async {
@@ -489,7 +490,7 @@ class GameNightScreen extends StatefulWidget {
   State<GameNightScreen> createState() => _GameNightScreenState();
 }
 
-class _GameNightScreenState extends State<GameNightScreen> {
+class _GameNightScreenState extends SafeState<GameNightScreen> {
   int? time;
   int? game;
 

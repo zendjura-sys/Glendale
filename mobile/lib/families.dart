@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'core/widgets/illustrated_banner.dart';
 import 'dart:math' as math;
 import 'dart:async';
@@ -98,7 +99,7 @@ class AuthImage extends StatefulWidget {
   State<AuthImage> createState() => _AuthImageState();
 }
 
-class _AuthImageState extends State<AuthImage> {
+class _AuthImageState extends SafeState<AuthImage> {
   static final _cache = <String, Uint8List>{};
   Future<Uint8List>? future;
 
@@ -162,7 +163,7 @@ class FamiliesScreen extends StatefulWidget {
   State<FamiliesScreen> createState() => _FamiliesScreenState();
 }
 
-class _FamiliesScreenState extends State<FamiliesScreen> {
+class _FamiliesScreenState extends SafeState<FamiliesScreen> {
   Map<String, dynamic>? page;
   final families = <Map<String, dynamic>>[];
   final query = TextEditingController();
@@ -467,7 +468,7 @@ class CreateFamilyScreen extends StatefulWidget {
   State<CreateFamilyScreen> createState() => _CreateFamilyScreenState();
 }
 
-class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
+class _CreateFamilyScreenState extends SafeState<CreateFamilyScreen> {
   List<Map<String, dynamic>> servers = [];
   int? serverId;
   final name = TextEditingController();
@@ -715,7 +716,7 @@ class FamilyScreen extends StatefulWidget {
   State<FamilyScreen> createState() => _FamilyScreenState();
 }
 
-class _FamilyScreenState extends State<FamilyScreen> {
+class _FamilyScreenState extends SafeState<FamilyScreen> {
   late String section = widget.tab ?? 'overview';
   String? pending;
   Map<String, String> params = {};
@@ -1653,7 +1654,7 @@ class _ReportForm extends StatefulWidget {
   State<_ReportForm> createState() => _ReportFormState();
 }
 
-class _ReportFormState extends State<_ReportForm> {
+class _ReportFormState extends SafeState<_ReportForm> {
   Map<String, dynamic>? page;
   String type = 'bizwar';
   String forWhom = 'self';

@@ -1522,7 +1522,10 @@ class AppScope extends InheritedWidget {
   final TrackPlayer player;
 
   static AppScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!;
-  static AppScope read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!;
+
+  /// Закритий екран (запит завершився після виходу) отримує останню відому область, а не падіння.
+  static AppScope read(BuildContext context) => context.mounted ? _last = context.getInheritedWidgetOfExactType<AppScope>()! : _last!;
+  static AppScope? _last;
 
   @override
   bool updateShouldNotify(AppScope oldWidget) => session != oldWidget.session || player != oldWidget.player;

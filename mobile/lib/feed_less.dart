@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -24,7 +25,7 @@ class HiddenPost extends StatefulWidget {
   State<HiddenPost> createState() => _HiddenPostState();
 }
 
-class _HiddenPostState extends State<HiddenPost> {
+class _HiddenPostState extends SafeState<HiddenPost> {
   final done = <String>{};
 
   String get _path => Api.site('/posts/${widget.post['id']}/hide');
@@ -85,7 +86,7 @@ class FeedLessCard extends StatefulWidget {
   State<FeedLessCard> createState() => _FeedLessCardState();
 }
 
-class _FeedLessCardState extends State<FeedLessCard> {
+class _FeedLessCardState extends SafeState<FeedLessCard> {
   List<Map<String, dynamic>> items = const [];
 
   @override

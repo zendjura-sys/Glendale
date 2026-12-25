@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'alert_widget.dart';
 import 'connect.dart';
 import 'api.dart';
@@ -46,7 +47,7 @@ class WearHome extends StatefulWidget {
   State<WearHome> createState() => _WearHomeState();
 }
 
-class _WearHomeState extends State<WearHome> {
+class _WearHomeState extends SafeState<WearHome> {
   Map<String, dynamic>? pulse;
   Map<String, dynamic>? ready;
   Map<String, dynamic>? alerts;
@@ -574,7 +575,7 @@ class WearChat extends StatefulWidget {
   State<WearChat> createState() => _WearChatState();
 }
 
-class _WearChatState extends State<WearChat> {
+class _WearChatState extends SafeState<WearChat> {
   List<Map<String, dynamic>> messages = [];
   bool sending = false;
   int? meId;
@@ -764,7 +765,7 @@ class _WearShift extends StatefulWidget {
   State<_WearShift> createState() => _WearShiftState();
 }
 
-class _WearShiftState extends State<_WearShift> {
+class _WearShiftState extends SafeState<_WearShift> {
   Timer? _tick;
   bool _busy = false;
   bool _buzzed = false;

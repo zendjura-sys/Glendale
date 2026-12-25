@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -22,7 +23,7 @@ class ConnectionsScreen extends StatefulWidget {
   State<ConnectionsScreen> createState() => _ConnectionsScreenState();
 }
 
-class _ConnectionsScreenState extends State<ConnectionsScreen> {
+class _ConnectionsScreenState extends SafeState<ConnectionsScreen> {
   bool exporting = false;
 
   Future<void> _export() async {
@@ -98,7 +99,7 @@ class ProfileLookScreen extends StatefulWidget {
   State<ProfileLookScreen> createState() => _ProfileLookScreenState();
 }
 
-class _ProfileLookScreenState extends State<ProfileLookScreen> {
+class _ProfileLookScreenState extends SafeState<ProfileLookScreen> {
   Map<String, dynamic>? base;
   List<String> blocks = [];
   Set<String> hidden = {};
@@ -245,7 +246,7 @@ class _GamePicker extends StatefulWidget {
   State<_GamePicker> createState() => _GamePickerState();
 }
 
-class _GamePickerState extends State<_GamePicker> {
+class _GamePickerState extends SafeState<_GamePicker> {
   final query = TextEditingController();
   List<Map<String, dynamic>> games = [];
 

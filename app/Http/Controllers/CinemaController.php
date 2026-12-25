@@ -197,7 +197,7 @@ class CinemaController extends Controller
         if ($exists) {
             DB::table('rating_follows')->where('user_id', $viewer->id)->where('author_id', $user->id)->delete();
         } else {
-            DB::table('rating_follows')->insert([
+            DB::table('rating_follows')->insertOrIgnore([
                 'user_id' => $viewer->id,
                 'author_id' => $user->id,
                 'created_at' => now(),

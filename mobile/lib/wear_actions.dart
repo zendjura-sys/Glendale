@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
 import 'state.dart';
@@ -82,7 +83,7 @@ class WearPhotoReview extends StatefulWidget {
   State<WearPhotoReview> createState() => _WearPhotoReviewState();
 }
 
-class _WearPhotoReviewState extends State<WearPhotoReview> {
+class _WearPhotoReviewState extends SafeState<WearPhotoReview> {
   bool busy = false;
   int audience = 0;
 

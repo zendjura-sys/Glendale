@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'server_community.dart';
@@ -21,7 +22,7 @@ class ServerManageScreen extends StatefulWidget {
   State<ServerManageScreen> createState() => _ServerManageScreenState();
 }
 
-class _ServerManageScreenState extends State<ServerManageScreen> {
+class _ServerManageScreenState extends SafeState<ServerManageScreen> {
   late String tab = widget.tab ?? 'overview';
 
   String get _base => '/servers/${widget.slug}';

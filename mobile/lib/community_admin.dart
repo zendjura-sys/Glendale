@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'posts.dart';
@@ -73,7 +74,7 @@ class CommunityRulesCard extends StatefulWidget {
   State<CommunityRulesCard> createState() => _CommunityRulesCardState();
 }
 
-class _CommunityRulesCardState extends State<CommunityRulesCard> {
+class _CommunityRulesCardState extends SafeState<CommunityRulesCard> {
   late final fields = {
     for (final key in ['rules', 'handbook', 'welcome', 'banned_words', 'post_tags']) key: TextEditingController(text: text(widget.extras[key]) ?? ''),
   };
@@ -156,7 +157,7 @@ class CommunityAccessCard extends StatefulWidget {
   State<CommunityAccessCard> createState() => _CommunityAccessCardState();
 }
 
-class _CommunityAccessCardState extends State<CommunityAccessCard> {
+class _CommunityAccessCardState extends SafeState<CommunityAccessCard> {
   late bool listed = widget.access['is_listed'] == true;
   late bool guests = widget.access['guest_view'] == true && !widget.closed;
   late int chat = intOf(widget.access['guest_chat_channel_id']);
@@ -285,7 +286,7 @@ class RolePickSheet extends StatefulWidget {
   State<RolePickSheet> createState() => _RolePickSheetState();
 }
 
-class _RolePickSheetState extends State<RolePickSheet> {
+class _RolePickSheetState extends SafeState<RolePickSheet> {
   final message = TextEditingController(text: tr('Оберіть свої ролі реакцією під цим повідомленням.'));
   final pick = <int, String>{};
   late int channel = intOf(widget.channels.first['id']);

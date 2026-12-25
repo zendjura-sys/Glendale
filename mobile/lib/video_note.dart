@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'data_saver.dart';
 import 'state.dart';
@@ -69,7 +70,7 @@ class VideoNotePlayer extends StatefulWidget {
   State<VideoNotePlayer> createState() => _VideoNotePlayerState();
 }
 
-class _VideoNotePlayerState extends State<VideoNotePlayer> {
+class _VideoNotePlayerState extends SafeState<VideoNotePlayer> {
   VideoPlayerController? controller;
   bool closed = false;
   bool ready = false;

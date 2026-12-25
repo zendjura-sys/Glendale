@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -21,7 +22,7 @@ class TwoFactorCard extends StatefulWidget {
   State<TwoFactorCard> createState() => _TwoFactorCardState();
 }
 
-class _TwoFactorCardState extends State<TwoFactorCard> {
+class _TwoFactorCardState extends SafeState<TwoFactorCard> {
   bool busy = false;
 
   Session get session => AppScope.of(context).session;
@@ -191,7 +192,7 @@ class _TotpSetupDialog extends StatefulWidget {
   State<_TotpSetupDialog> createState() => _TotpSetupDialogState();
 }
 
-class _TotpSetupDialogState extends State<_TotpSetupDialog> {
+class _TotpSetupDialogState extends SafeState<_TotpSetupDialog> {
   final code = TextEditingController();
   bool busy = false;
 

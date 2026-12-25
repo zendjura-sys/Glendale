@@ -81,7 +81,7 @@ class ClipShowcase
 
         DB::transaction(function () use ($user, $ids) {
             DB::table('pinned_clips')->where('user_id', $user->id)->delete();
-            DB::table('pinned_clips')->insert(array_map(fn (int $id, int $position) => [
+            DB::table('pinned_clips')->insertOrIgnore(array_map(fn (int $id, int $position) => [
                 'user_id' => $user->id, 'moment_id' => $id, 'position' => $position, 'created_at' => now(), 'updated_at' => now(),
             ], $ids, array_keys($ids)));
         });

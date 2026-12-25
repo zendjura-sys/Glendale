@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/gc_id_auth_shell.dart';
 import 'dart:async';
 
@@ -61,7 +62,7 @@ class AppLoginScreen extends StatefulWidget {
   State<AppLoginScreen> createState() => _AppLoginScreenState();
 }
 
-class _AppLoginScreenState extends State<AppLoginScreen> {
+class _AppLoginScreenState extends SafeState<AppLoginScreen> {
   _Stage stage = _Stage.loading;
   Map<String, dynamic> request = {};
   List<String> choices = [];
@@ -375,7 +376,7 @@ class AppLoginScanScreen extends StatefulWidget {
   State<AppLoginScanScreen> createState() => _AppLoginScanScreenState();
 }
 
-class _AppLoginScanScreenState extends State<AppLoginScanScreen> {
+class _AppLoginScanScreenState extends SafeState<AppLoginScanScreen> {
   final controller = MobileScannerController(formats: const [BarcodeFormat.qrCode], detectionSpeed: DetectionSpeed.noDuplicates);
   bool done = false;
   String? hint;

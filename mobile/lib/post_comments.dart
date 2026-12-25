@@ -37,7 +37,7 @@ class CommentsThread extends StatefulWidget {
   State<CommentsThread> createState() => _CommentsThreadState();
 }
 
-class _CommentsThreadState extends State<CommentsThread> {
+class _CommentsThreadState extends SafeState<CommentsThread> {
   late List<Map<String, dynamic>> comments = [...widget.initial];
   late bool loadedAll = widget.initial.length >= widget.total;
   final input = TextEditingController();

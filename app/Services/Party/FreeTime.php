@@ -28,7 +28,7 @@ class FreeTime
         DB::transaction(function () use ($user, $rows) {
             DB::table('play_hours')->where('user_id', $user->id)->delete();
             if ($rows !== []) {
-                DB::table('play_hours')->insert(array_values($rows));
+                DB::table('play_hours')->insertOrIgnore(array_values($rows));
             }
         });
     }

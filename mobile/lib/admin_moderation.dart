@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'admin.dart';
 import 'api.dart';
 import 'i18n.dart';
@@ -24,7 +25,7 @@ class AdminModerationScreen extends StatefulWidget {
   State<AdminModerationScreen> createState() => _AdminModerationScreenState();
 }
 
-class _AdminModerationScreenState extends State<AdminModerationScreen> {
+class _AdminModerationScreenState extends SafeState<AdminModerationScreen> {
   late String tab = widget.tab ?? 'people';
 
   Api get api => AppScope.read(context).session.api;
@@ -311,7 +312,7 @@ class _Blurred extends StatefulWidget {
   State<_Blurred> createState() => _BlurredState();
 }
 
-class _BlurredState extends State<_Blurred> {
+class _BlurredState extends SafeState<_Blurred> {
   bool shown = false;
 
   @override

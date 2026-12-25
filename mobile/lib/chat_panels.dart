@@ -53,7 +53,7 @@ class _RecDot extends StatefulWidget {
   State<_RecDot> createState() => _RecDotState();
 }
 
-class _RecDotState extends State<_RecDot> with SingleTickerProviderStateMixin {
+class _RecDotState extends SafeState<_RecDot> with SingleTickerProviderStateMixin {
   late final pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true);
 
   @override
@@ -79,7 +79,7 @@ class _ContactPicker extends StatefulWidget {
   State<_ContactPicker> createState() => _ContactPickerState();
 }
 
-class _ContactPickerState extends State<_ContactPicker> {
+class _ContactPickerState extends SafeState<_ContactPicker> {
   final query = TextEditingController();
   List<Map<String, dynamic>> users = [];
   Timer? debounce;
@@ -148,7 +148,7 @@ class _StickerPicker extends StatefulWidget {
   State<_StickerPicker> createState() => _StickerPickerState();
 }
 
-class _StickerPickerState extends State<_StickerPicker> {
+class _StickerPickerState extends SafeState<_StickerPicker> {
   List<Map<String, dynamic>> packs = [];
   String tab = 'emoji';
 
@@ -216,7 +216,7 @@ class _GroupInfo extends StatefulWidget {
   State<_GroupInfo> createState() => _GroupInfoState();
 }
 
-class _GroupInfoState extends State<_GroupInfo> {
+class _GroupInfoState extends SafeState<_GroupInfo> {
   late List<Map<String, dynamic>> members = maps(widget.conversation['members']);
   late String title = text(widget.conversation['title']) ?? '';
 

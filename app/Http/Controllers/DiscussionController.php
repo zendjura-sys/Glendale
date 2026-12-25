@@ -233,7 +233,7 @@ class DiscussionController extends Controller
             DB::table('discussion_likes')->where($where)->delete();
             $target->decrement('likes_count');
         } else {
-            DB::table('discussion_likes')->insert([...$where, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('discussion_likes')->insertOrIgnore([...$where, 'created_at' => now(), 'updated_at' => now()]);
             $target->increment('likes_count');
         }
 

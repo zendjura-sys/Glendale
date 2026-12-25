@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'admin.dart';
 import 'api.dart';
 import 'i18n.dart';
@@ -25,7 +26,7 @@ class AdminUsersScreen extends StatefulWidget {
   State<AdminUsersScreen> createState() => _AdminUsersScreenState();
 }
 
-class _AdminUsersScreenState extends State<AdminUsersScreen> with AdminPaged {
+class _AdminUsersScreenState extends SafeState<AdminUsersScreen> with AdminPaged {
   final search = TextEditingController();
   String status = '';
 
@@ -183,7 +184,7 @@ class AdminVerificationScreen extends StatefulWidget {
   State<AdminVerificationScreen> createState() => _AdminVerificationScreenState();
 }
 
-class _AdminVerificationScreenState extends State<AdminVerificationScreen> with AdminPaged {
+class _AdminVerificationScreenState extends SafeState<AdminVerificationScreen> with AdminPaged {
   String status = 'pending';
 
   @override

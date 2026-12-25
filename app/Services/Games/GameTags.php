@@ -74,7 +74,7 @@ class GameTags
         $ids = array_values(array_filter($ids));
         DB::table('post_game')->where('post_id', $post->id)->delete();
         if ($ids !== []) {
-            DB::table('post_game')->insert(array_map(fn (int $id) => ['post_id' => $post->id, 'game_id' => $id], array_slice($ids, 0, 5)));
+            DB::table('post_game')->insertOrIgnore(array_map(fn (int $id) => ['post_id' => $post->id, 'game_id' => $id], array_slice($ids, 0, 5)));
         }
     }
 

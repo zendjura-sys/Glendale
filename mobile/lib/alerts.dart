@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'skeletons.dart';
@@ -178,7 +179,7 @@ _Legend _legendOf(List<Map<String, dynamic>> regions, List<Map<String, dynamic>>
   );
 }
 
-class _AlertsScreenState extends State<AlertsScreen> {
+class _AlertsScreenState extends SafeState<AlertsScreen> {
   Map<String, dynamic>? data;
   List<Map<String, dynamic>> regionList = [];
   List<Map<String, dynamic>> sources = [];
@@ -692,7 +693,7 @@ class AlertMapButton extends StatefulWidget {
   State<AlertMapButton> createState() => _AlertMapButtonState();
 }
 
-class _AlertMapButtonState extends State<AlertMapButton> {
+class _AlertMapButtonState extends SafeState<AlertMapButton> {
   List<Map<String, dynamic>> active = [];
   Timer? timer;
 
@@ -873,7 +874,7 @@ class AlertPlacePickerPage extends StatefulWidget {
   State<AlertPlacePickerPage> createState() => _AlertPlacePickerPageState();
 }
 
-class _AlertPlacePickerPageState extends State<AlertPlacePickerPage> {
+class _AlertPlacePickerPageState extends SafeState<AlertPlacePickerPage> {
   List<Map<String, dynamic>>? places;
   List<Map<String, dynamic>> hits = [];
   final query = TextEditingController();
@@ -993,7 +994,7 @@ class _AlertHistory extends StatefulWidget {
   State<_AlertHistory> createState() => _AlertHistoryState();
 }
 
-class _AlertHistoryState extends State<_AlertHistory> {
+class _AlertHistoryState extends SafeState<_AlertHistory> {
   Map<String, dynamic>? data;
 
   Future<void> _load() async {
@@ -1142,7 +1143,7 @@ class _SheltersNearby extends StatefulWidget {
   State<_SheltersNearby> createState() => _SheltersNearbyState();
 }
 
-class _SheltersNearbyState extends State<_SheltersNearby> {
+class _SheltersNearbyState extends SafeState<_SheltersNearby> {
   Map<String, dynamic>? data;
 
   Future<void> _load() async {

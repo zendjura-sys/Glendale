@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/gc_id_auth_shell.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -221,7 +222,7 @@ class _Profanity extends StatefulWidget {
   State<_Profanity> createState() => _ProfanityState();
 }
 
-class _ProfanityState extends State<_Profanity> {
+class _ProfanityState extends SafeState<_Profanity> {
   late bool on = widget.initial;
 
   Future<void> _toggle(bool value) async {
@@ -257,7 +258,7 @@ class _Appeals extends StatefulWidget {
   State<_Appeals> createState() => _AppealsState();
 }
 
-class _AppealsState extends State<_Appeals> {
+class _AppealsState extends SafeState<_Appeals> {
   final bodyCtrl = TextEditingController();
   late String kind = widget.data['mute'] is Map ? 'mute' : 'content';
   bool busy = false;
@@ -439,11 +440,12 @@ Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) a
 
 
 /// Що нового в цій версії застосунку — один раз після оновлення.
-const whatsNewVersion = '1.2612.11.3';
+const whatsNewVersion = '1.2612.11.4';
 
 /// Головне в цій версії — коли історію із сервера не вдалося прочитати (немає інтернету).
 /// Повна історія спільна для сайту, Android і ПК: app/Support/Changelog/Changelog.php.
 List<String> _whatsNewCurrent() => [
+      tr('Застосунок більше не падає, якщо вийти з екрана, поки він ще завантажується.'),
       tr('Панель лідера заново: одразу видно, що чекає вашого рішення, а капсула показує вибрану групу.'),
       tr('Меню треку стало коротким: часті дії — плитками, решта — за «Ще».'),
       tr('GameCon на годиннику намальовано заново під круглий екран: дзвінок і плеєр на весь циферблат, великі кнопки, нічого не ховається за краєм.'),
@@ -517,7 +519,7 @@ class _ReleaseHistory extends StatefulWidget {
   State<_ReleaseHistory> createState() => _ReleaseHistoryState();
 }
 
-class _ReleaseHistoryState extends State<_ReleaseHistory> {
+class _ReleaseHistoryState extends SafeState<_ReleaseHistory> {
   static const _shown = 6;
   late final Future<Map<String, dynamic>> _future = widget.load();
   final _opened = <String>{};

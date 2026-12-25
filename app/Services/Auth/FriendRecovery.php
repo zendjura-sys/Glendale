@@ -76,7 +76,7 @@ class FriendRecovery
         DB::transaction(function () use ($user, $ids) {
             DB::table('trusted_contacts')->where('user_id', $user->id)->delete();
             foreach ($ids as $id) {
-                DB::table('trusted_contacts')->insert(['user_id' => $user->id, 'contact_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('trusted_contacts')->insertOrIgnore(['user_id' => $user->id, 'contact_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
             }
         });
         Log::info('security: trusted contacts set', ['user' => $user->id, 'count' => count($ids)]);

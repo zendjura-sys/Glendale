@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:async';
 
@@ -39,7 +40,7 @@ class RecordingsList extends StatefulWidget {
   State<RecordingsList> createState() => _RecordingsListState();
 }
 
-class _RecordingsListState extends State<RecordingsList> {
+class _RecordingsListState extends SafeState<RecordingsList> {
   List<Map<String, dynamic>>? items;
 
   @override
@@ -150,7 +151,7 @@ class RecordingScreen extends StatefulWidget {
   State<RecordingScreen> createState() => _RecordingScreenState();
 }
 
-class _RecordingScreenState extends State<RecordingScreen> {
+class _RecordingScreenState extends SafeState<RecordingScreen> {
   Map<String, dynamic>? page;
   VideoPlayerController? player;
   final label = TextEditingController();

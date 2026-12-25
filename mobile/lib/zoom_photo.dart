@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'widgets.dart';
 
 /// Фото, яке збільшується двома пальцями або подвійним дотиком. Незбільшене гортається вбік (onSwipe);
@@ -19,7 +20,7 @@ class ZoomPhoto extends StatefulWidget {
   State<ZoomPhoto> createState() => _ZoomPhotoState();
 }
 
-class _ZoomPhotoState extends State<ZoomPhoto> with SingleTickerProviderStateMixin {
+class _ZoomPhotoState extends SafeState<ZoomPhoto> with SingleTickerProviderStateMixin {
   final view = TransformationController();
   late final motion = AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
   Animation<Matrix4>? path;

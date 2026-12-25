@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -42,7 +43,7 @@ class PresenceForm extends StatefulWidget {
   State<PresenceForm> createState() => _PresenceFormState();
 }
 
-class _PresenceFormState extends State<PresenceForm> {
+class _PresenceFormState extends SafeState<PresenceForm> {
   late String presence = text(widget.session.me?['presence_choice']) ?? 'online';
   late String except = text(widget.session.me?['invisible_except']) ?? 'nobody';
   bool busy = false;

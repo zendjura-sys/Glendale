@@ -1,5 +1,6 @@
 export 'ui/menu.dart' show SheetAction, SheetActions;
 
+import 'core/safe_state.dart';
 import 'ui/menu.dart';
 import 'inline_format.dart';
 import 'ui/flat_glass.dart' show glassMenu, GlassSurface, GlassTextField;
@@ -55,7 +56,7 @@ class PostCard extends StatefulWidget {
   State<PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<PostCard> {
+class _PostCardState extends SafeState<PostCard> {
   late bool liked = widget.post['liked'] == true;
   late String? reaction = text(widget.post['reaction']) ?? (liked ? 'like' : null);
   late int likes = intOf(widget.post['likes_count']);
@@ -862,7 +863,7 @@ class _PollBox extends StatefulWidget {
   State<_PollBox> createState() => _PollBoxState();
 }
 
-class _PollBoxState extends State<_PollBox> {
+class _PollBoxState extends SafeState<_PollBox> {
   late Map<String, dynamic> poll = widget.poll;
   bool busy = false;
 

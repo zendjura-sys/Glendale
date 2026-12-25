@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'ui/gc_id_auth_shell.dart';
 
@@ -37,7 +38,7 @@ class AuthScreen extends StatefulWidget {
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _AuthScreenState extends SafeState<AuthScreen> {
   /// Обране раз на відкриття екрана: під час набору заголовок не стрибає, а після зміни мови — перекладається.
   final _openedAt = DateTime.now();
 
@@ -644,7 +645,7 @@ class _PillField extends StatefulWidget {
   State<_PillField> createState() => _PillFieldState();
 }
 
-class _PillFieldState extends State<_PillField> {
+class _PillFieldState extends SafeState<_PillField> {
   bool visible = false;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -247,7 +247,7 @@ class MovieListController extends Controller
         $query = DB::table($table)->where('movie_list_id', $list->id)->where('user_id', $user->id);
         $on = ! $query->exists();
         $row = ['movie_list_id' => $list->id, 'user_id' => $user->id];
-        $on ? DB::table($table)->insert($table === 'movie_list_follows' ? [...$row, 'created_at' => now()] : $row) : $query->delete();
+        $on ? DB::table($table)->insertOrIgnore($table === 'movie_list_follows' ? [...$row, 'created_at' => now()] : $row) : $query->delete();
         $list->timestamps = false;
         $list->update([$counter => DB::table($table)->where('movie_list_id', $list->id)->count()]);
 

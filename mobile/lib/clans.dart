@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart' show glassMenu;
 import 'core/theme/motion_tokens.dart';
 import 'dart:async';
@@ -152,7 +153,7 @@ class ClansScreen extends StatefulWidget {
   State<ClansScreen> createState() => _ClansScreenState();
 }
 
-class _ClansScreenState extends State<ClansScreen> {
+class _ClansScreenState extends SafeState<ClansScreen> {
   final query = TextEditingController();
   Timer? debounce;
   String type = '';
@@ -287,7 +288,7 @@ class ClanCreateScreen extends StatefulWidget {
   State<ClanCreateScreen> createState() => _ClanCreateScreenState();
 }
 
-class _ClanCreateScreenState extends State<ClanCreateScreen> {
+class _ClanCreateScreenState extends SafeState<ClanCreateScreen> {
   Map<String, dynamic>? options;
   final name = TextEditingController();
   final tag = TextEditingController();
@@ -456,7 +457,7 @@ class ClanScreen extends StatefulWidget {
   State<ClanScreen> createState() => _ClanScreenState();
 }
 
-class _ClanScreenState extends State<ClanScreen> {
+class _ClanScreenState extends SafeState<ClanScreen> {
   Map<String, dynamic>? data;
   late String tab = widget.tab ?? 'overview';
 
@@ -1116,7 +1117,7 @@ class _ClanSettings extends StatefulWidget {
   State<_ClanSettings> createState() => _ClanSettingsState();
 }
 
-class _ClanSettingsState extends State<_ClanSettings> {
+class _ClanSettingsState extends SafeState<_ClanSettings> {
   late final settings = mapOf(widget.data['settings']);
   late final clan = mapOf(widget.data['clan']);
   late final me = mapOf(widget.data['me']);

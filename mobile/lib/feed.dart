@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'core/widgets/notched_card.dart';
 import 'dart:async';
 
@@ -101,7 +102,7 @@ class FeedScreen extends StatefulWidget {
   State<FeedScreen> createState() => _FeedScreenState();
 }
 
-class _FeedScreenState extends State<FeedScreen> {
+class _FeedScreenState extends SafeState<FeedScreen> {
   String tab = 'friends';
   String? lang;
   late final pager = PostPager((page) => AppScope.read(context).session.api.get('/api/v1/feed?page=$page&tab=$tab&hour=${DateTime.now().hour}${lang == null ? '' : '&lang=$lang'}'));
@@ -412,7 +413,7 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends SafeState<SearchScreen> {
   late final query = TextEditingController(text: widget.initial);
   List<Map<String, dynamic>> users = [];
   List<Map<String, dynamic>> communities = [];
@@ -785,7 +786,7 @@ class FriendActivityList extends StatefulWidget {
   State<FriendActivityList> createState() => _FriendActivityListState();
 }
 
-class _FriendActivityListState extends State<FriendActivityList> {
+class _FriendActivityListState extends SafeState<FriendActivityList> {
   List<Map<String, dynamic>>? items;
   Object? error;
 

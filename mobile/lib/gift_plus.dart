@@ -2,6 +2,7 @@ import 'package:in_app_purchase/in_app_purchase.dart' show ProductDetails;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'play_billing.dart';
@@ -33,7 +34,7 @@ class GiftPlus extends StatefulWidget {
   State<GiftPlus> createState() => _GiftPlusState();
 }
 
-class _GiftPlusState extends State<GiftPlus> {
+class _GiftPlusState extends SafeState<GiftPlus> {
   final _search = TextEditingController();
   final _wish = TextEditingController();
   PlayBilling? _billing;

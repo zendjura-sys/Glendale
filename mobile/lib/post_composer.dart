@@ -23,7 +23,7 @@ class Composer extends StatefulWidget {
   State<Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends State<Composer> {
+class _ComposerState extends SafeState<Composer> {
   final input = TextEditingController();
   XFile? carouselPoster;
   late final images = <XFile>[...widget.initialImages];
@@ -624,7 +624,7 @@ class _CardPicker extends StatefulWidget {
   State<_CardPicker> createState() => _CardPickerState();
 }
 
-class _CardPickerState extends State<_CardPicker> {
+class _CardPickerState extends SafeState<_CardPicker> {
   final query = TextEditingController();
   Timer? debounce;
   String last = '';
@@ -726,7 +726,7 @@ class _MusicPicker extends StatefulWidget {
   State<_MusicPicker> createState() => _MusicPickerState();
 }
 
-class _MusicPickerState extends State<_MusicPicker> {
+class _MusicPickerState extends SafeState<_MusicPicker> {
   final query = TextEditingController();
   String source = 'mine';
   List<Map<String, dynamic>> tracks = [];
@@ -880,7 +880,7 @@ class _GifPicker extends StatefulWidget {
   State<_GifPicker> createState() => _GifPickerState();
 }
 
-class _GifPickerState extends State<_GifPicker> {
+class _GifPickerState extends SafeState<_GifPicker> {
   final query = TextEditingController();
   Timer? debounce;
   String last = '';
@@ -970,7 +970,7 @@ class _EmojiPanel extends StatefulWidget {
   State<_EmojiPanel> createState() => _EmojiPanelState();
 }
 
-class _EmojiPanelState extends State<_EmojiPanel> {
+class _EmojiPanelState extends SafeState<_EmojiPanel> {
   int group = 0;
 
   static final _groups = <(String, String Function(), String)>[
@@ -1049,7 +1049,7 @@ class CameraPostScreen extends StatefulWidget {
   State<CameraPostScreen> createState() => _CameraPostScreenState();
 }
 
-class _CameraPostScreenState extends State<CameraPostScreen> {
+class _CameraPostScreenState extends SafeState<CameraPostScreen> {
   XFile? photo;
   bool asked = false;
 

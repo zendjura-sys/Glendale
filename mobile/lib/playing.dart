@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -95,7 +96,7 @@ class PlayingSettingsCard extends StatefulWidget {
   State<PlayingSettingsCard> createState() => _PlayingSettingsCardState();
 }
 
-class _PlayingSettingsCardState extends State<PlayingSettingsCard> {
+class _PlayingSettingsCardState extends SafeState<PlayingSettingsCard> {
   Map<String, dynamic>? data;
 
   @override
@@ -145,7 +146,7 @@ class PlayingSettingsScreen extends StatefulWidget {
   State<PlayingSettingsScreen> createState() => _PlayingSettingsScreenState();
 }
 
-class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with WidgetsBindingObserver {
+class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with WidgetsBindingObserver {
   Map<String, dynamic>? data;
   final search = TextEditingController();
   final note = TextEditingController();
@@ -405,7 +406,7 @@ class PlayingTogether extends StatefulWidget {
   State<PlayingTogether> createState() => _PlayingTogetherState();
 }
 
-class _PlayingTogetherState extends State<PlayingTogether> {
+class _PlayingTogetherState extends SafeState<PlayingTogether> {
   List<Map<String, dynamic>>? friends;
   bool busy = false;
 

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -109,7 +110,7 @@ class FullPlayer extends StatefulWidget {
   State<FullPlayer> createState() => _FullPlayerState();
 }
 
-class _FullPlayerState extends State<FullPlayer> {
+class _FullPlayerState extends SafeState<FullPlayer> {
   TrackPlayer get player => widget.player;
   String? _key;
   Color? tint;
@@ -493,7 +494,7 @@ class _Progress extends StatefulWidget {
   State<_Progress> createState() => _ProgressState();
 }
 
-class _ProgressState extends State<_Progress> {
+class _ProgressState extends SafeState<_Progress> {
   double? drag;
 
   @override
@@ -582,7 +583,7 @@ class _SkipButton extends StatefulWidget {
   State<_SkipButton> createState() => _SkipButtonState();
 }
 
-class _SkipButtonState extends State<_SkipButton> {
+class _SkipButtonState extends SafeState<_SkipButton> {
   Timer? _timer;
   bool _held = false;
 
@@ -767,7 +768,7 @@ class _QueuePanel extends StatefulWidget {
   State<_QueuePanel> createState() => _QueuePanelState();
 }
 
-class _QueuePanelState extends State<_QueuePanel> {
+class _QueuePanelState extends SafeState<_QueuePanel> {
   bool history = false;
 
   @override
@@ -1005,7 +1006,7 @@ class _LyricsView extends StatefulWidget {
   State<_LyricsView> createState() => _LyricsViewState();
 }
 
-class _LyricsViewState extends State<_LyricsView> {
+class _LyricsViewState extends SafeState<_LyricsView> {
   final keys = <int, GlobalKey>{};
   DateTime touched = DateTime(0);
   int shown = -2;

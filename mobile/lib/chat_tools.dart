@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
@@ -101,7 +102,7 @@ class _ForwardPicker extends StatefulWidget {
   State<_ForwardPicker> createState() => _ForwardPickerState();
 }
 
-class _ForwardPickerState extends State<_ForwardPicker> {
+class _ForwardPickerState extends SafeState<_ForwardPicker> {
   final query = TextEditingController();
 
   @override
@@ -155,7 +156,7 @@ class GroupRules extends StatefulWidget {
   State<GroupRules> createState() => _GroupRulesState();
 }
 
-class _GroupRulesState extends State<GroupRules> {
+class _GroupRulesState extends SafeState<GroupRules> {
   late int slow = intOf(widget.conversation['slow_seconds']);
   late final Map<String, dynamic> saved = mapOf(widget.conversation['automod']);
   late final rules = {for (final key in ['links', 'caps', 'flood']) key: saved[key] == true};

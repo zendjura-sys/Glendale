@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -61,7 +62,7 @@ class AchievementsPanel extends StatefulWidget {
   State<AchievementsPanel> createState() => _AchievementsPanelState();
 }
 
-class _AchievementsPanelState extends State<AchievementsPanel> {
+class _AchievementsPanelState extends SafeState<AchievementsPanel> {
   bool all = false;
 
   @override

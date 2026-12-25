@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -22,7 +23,7 @@ class PartyStartCard extends StatefulWidget {
   State<PartyStartCard> createState() => _PartyStartCardState();
 }
 
-class _PartyStartCardState extends State<PartyStartCard> {
+class _PartyStartCardState extends SafeState<PartyStartCard> {
   late Map<String, dynamic> search = mapOf(widget.start['play_now']);
   late String? game = text(mapOf(search['game'])['slug']) ?? (maps(widget.start['games']).isEmpty ? null : text(maps(widget.start['games']).first['slug']));
   final picked = <int>{};

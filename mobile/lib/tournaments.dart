@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -105,7 +106,7 @@ class TournamentsScreen extends StatefulWidget {
   State<TournamentsScreen> createState() => _TournamentsScreenState();
 }
 
-class _TournamentsScreenState extends State<TournamentsScreen> {
+class _TournamentsScreenState extends SafeState<TournamentsScreen> {
   String status = 'active';
 
   @override
@@ -936,7 +937,7 @@ class MatchPrediction extends StatefulWidget {
   State<MatchPrediction> createState() => _MatchPredictionState();
 }
 
-class _MatchPredictionState extends State<MatchPrediction> {
+class _MatchPredictionState extends SafeState<MatchPrediction> {
   late Map<String, dynamic> state = mapOf(widget.match['prediction']);
 
   Future<void> _pick(dynamic entryId) async {
@@ -1024,7 +1025,7 @@ class _LiveTicker extends StatefulWidget {
   State<_LiveTicker> createState() => _LiveTickerState();
 }
 
-class _LiveTickerState extends State<_LiveTicker> {
+class _LiveTickerState extends SafeState<_LiveTicker> {
   Timer? _timer;
 
   @override

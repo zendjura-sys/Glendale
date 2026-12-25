@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter, TileMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show HapticFeedback, appFlavor;
 
+import '../core/safe_state.dart';
 import '../core/theme/glass_theme.dart';
 import '../core/widgets/arctic_glass/arctic_cascade.dart';
 
@@ -206,7 +207,7 @@ class GlassTextField extends StatefulWidget {
   State<GlassTextField> createState() => _GlassTextFieldState();
 }
 
-class _GlassTextFieldState extends State<GlassTextField> {
+class _GlassTextFieldState extends SafeState<GlassTextField> {
   bool focused = false;
   @override
   Widget build(BuildContext context) {
@@ -263,7 +264,7 @@ class _GlassMenuEntry<T> extends PopupMenuEntry<T> {
   State<_GlassMenuEntry<T>> createState() => _GlassMenuState<T>();
 }
 
-class _GlassMenuState<T> extends State<_GlassMenuEntry<T>> {
+class _GlassMenuState<T> extends SafeState<_GlassMenuEntry<T>> {
   @override
   Widget build(BuildContext context) => GlassSurface(
     floating: true,
@@ -293,7 +294,7 @@ class GlassButtonLayer extends StatefulWidget {
   State<GlassButtonLayer> createState() => _GlassButtonLayerState();
 }
 
-class _GlassButtonLayerState extends State<GlassButtonLayer> {
+class _GlassButtonLayerState extends SafeState<GlassButtonLayer> {
   @override
   void didUpdateWidget(GlassButtonLayer oldWidget) {
     super.didUpdateWidget(oldWidget);

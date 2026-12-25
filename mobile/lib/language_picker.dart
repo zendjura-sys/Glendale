@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'theme.dart';
@@ -17,7 +18,7 @@ class LanguagePicker extends StatefulWidget {
   State<LanguagePicker> createState() => _LanguagePickerState();
 }
 
-class _LanguagePickerState extends State<LanguagePicker> {
+class _LanguagePickerState extends SafeState<LanguagePicker> {
   bool busy = false;
 
   Future<void> _choose(String? code) async {
@@ -67,7 +68,7 @@ class Translatable extends StatefulWidget {
   State<Translatable> createState() => _TranslatableState();
 }
 
-class _TranslatableState extends State<Translatable> {
+class _TranslatableState extends SafeState<Translatable> {
   String? translated;
   bool shown = false;
   bool busy = false;

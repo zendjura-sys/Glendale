@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -26,7 +27,7 @@ class DownloadAlerts extends StatefulWidget {
   State<DownloadAlerts> createState() => _DownloadAlertsState();
 }
 
-class _DownloadAlertsState extends State<DownloadAlerts> {
+class _DownloadAlertsState extends SafeState<DownloadAlerts> {
   Downloads? _downloads;
 
   @override

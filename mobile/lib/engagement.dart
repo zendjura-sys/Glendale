@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -162,7 +163,7 @@ class EventFrameToggle extends StatefulWidget {
   State<EventFrameToggle> createState() => _EventFrameToggleState();
 }
 
-class _EventFrameToggleState extends State<EventFrameToggle> {
+class _EventFrameToggleState extends SafeState<EventFrameToggle> {
   bool? on;
 
   @override

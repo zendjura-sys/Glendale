@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'account.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
@@ -29,7 +30,7 @@ class MyCenterScreen extends StatefulWidget {
   State<MyCenterScreen> createState() => _MyCenterScreenState();
 }
 
-class _MyCenterScreenState extends State<MyCenterScreen> {
+class _MyCenterScreenState extends SafeState<MyCenterScreen> {
   Map<String, dynamic>? hub;
   bool failed = false;
   bool loading = false;

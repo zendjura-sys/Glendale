@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -143,7 +144,7 @@ class QueueTab extends StatefulWidget {
   State<QueueTab> createState() => _QueueTabState();
 }
 
-class _QueueTabState extends State<QueueTab> {
+class _QueueTabState extends SafeState<QueueTab> {
   final selected = <int>{};
 
   FamilyContext get ctx => widget.ctx;
@@ -353,7 +354,7 @@ class BankTab extends StatefulWidget {
   State<BankTab> createState() => _BankTabState();
 }
 
-class _BankTabState extends State<BankTab> {
+class _BankTabState extends SafeState<BankTab> {
   final cashout = TextEditingController();
   final note = TextEditingController();
   final deposit = TextEditingController();
@@ -913,7 +914,7 @@ class MembersTab extends StatefulWidget {
   State<MembersTab> createState() => _MembersTabState();
 }
 
-class _MembersTabState extends State<MembersTab> {
+class _MembersTabState extends SafeState<MembersTab> {
   final query = TextEditingController();
 
   FamilyContext get ctx => widget.ctx;
@@ -1164,7 +1165,7 @@ class DisciplineTab extends StatefulWidget {
   State<DisciplineTab> createState() => _DisciplineTabState();
 }
 
-class _DisciplineTabState extends State<DisciplineTab> {
+class _DisciplineTabState extends SafeState<DisciplineTab> {
   int? member;
   String type = 'warn';
   int muteHours = 24;
@@ -1612,7 +1613,7 @@ class SettingsTab extends StatefulWidget {
   State<SettingsTab> createState() => _SettingsTabState();
 }
 
-class _SettingsTabState extends State<SettingsTab> {
+class _SettingsTabState extends SafeState<SettingsTab> {
   late final profile = mapOf(widget.ctx.data['profile']);
   late final name = TextEditingController(text: text(profile['name']) ?? '');
   late final tag = TextEditingController(text: text(profile['tag']) ?? '');

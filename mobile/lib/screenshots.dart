@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'photos.dart';
@@ -24,7 +25,7 @@ class ScreenshotsScreen extends StatefulWidget {
   State<ScreenshotsScreen> createState() => _ScreenshotsScreenState();
 }
 
-class _ScreenshotsScreenState extends State<ScreenshotsScreen> {
+class _ScreenshotsScreenState extends SafeState<ScreenshotsScreen> {
   final scroll = ScrollController();
   final photos = <Map<String, dynamic>>[];
   List<Map<String, dynamic>> games = const [];

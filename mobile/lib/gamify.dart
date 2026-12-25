@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'phone.dart' show pickFriend;
@@ -18,7 +19,7 @@ import 'widgets.dart';
 // імпорт бібліотеки Steam і списків аніме. Нічого не купується — кристали й картки лише за активність.
 
 /// Спільна заготовка екрана: завантаження, помилка, оновлення.
-abstract class _SiteScreenState<T extends StatefulWidget> extends State<T> {
+abstract class _SiteScreenState<T extends StatefulWidget> extends SafeState<T> {
   Map<String, dynamic>? data;
   Object? error;
   String? busy;

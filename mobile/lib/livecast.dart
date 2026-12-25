@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:async';
 
@@ -27,7 +28,7 @@ class LiveCastScreen extends StatefulWidget {
   State<LiveCastScreen> createState() => _LiveCastScreenState();
 }
 
-class _LiveCastScreenState extends State<LiveCastScreen> {
+class _LiveCastScreenState extends SafeState<LiveCastScreen> {
   Map<String, dynamic>? page;
   String tab = 'live';
 
@@ -233,7 +234,7 @@ class LiveCastShowScreen extends StatefulWidget {
   State<LiveCastShowScreen> createState() => _LiveCastShowScreenState();
 }
 
-class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
+class _LiveCastShowScreenState extends SafeState<LiveCastShowScreen> {
   Map<String, dynamic>? state;
   Timer? _poll;
   final chat = TextEditingController();

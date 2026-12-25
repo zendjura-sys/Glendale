@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'admin.dart';
 import 'api.dart';
 import 'i18n.dart';
@@ -27,7 +28,7 @@ class AdminSupportScreen extends StatefulWidget {
   State<AdminSupportScreen> createState() => _AdminSupportScreenState();
 }
 
-class _AdminSupportScreenState extends State<AdminSupportScreen> with AdminPaged {
+class _AdminSupportScreenState extends SafeState<AdminSupportScreen> with AdminPaged {
   final search = TextEditingController();
   String filter = 'active';
 
@@ -116,7 +117,7 @@ class AdminTicketScreen extends StatefulWidget {
   State<AdminTicketScreen> createState() => _AdminTicketScreenState();
 }
 
-class _AdminTicketScreenState extends State<AdminTicketScreen> {
+class _AdminTicketScreenState extends SafeState<AdminTicketScreen> {
   final reply = TextEditingController();
   bool internal = false;
   String? busy;

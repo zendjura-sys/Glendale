@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'theme.dart';
@@ -14,7 +15,7 @@ class PasswordResetForm extends StatefulWidget {
   State<PasswordResetForm> createState() => _PasswordResetFormState();
 }
 
-class _PasswordResetFormState extends State<PasswordResetForm> {
+class _PasswordResetFormState extends SafeState<PasswordResetForm> {
   late final email = TextEditingController(text: widget.email);
   final code = TextEditingController();
   final password = TextEditingController();

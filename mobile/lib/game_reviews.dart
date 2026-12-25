@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -21,7 +22,7 @@ class GameReviewsSection extends StatefulWidget {
   State<GameReviewsSection> createState() => _GameReviewsSectionState();
 }
 
-class _GameReviewsSectionState extends State<GameReviewsSection> {
+class _GameReviewsSectionState extends SafeState<GameReviewsSection> {
   Map<String, dynamic>? data;
 
   @override

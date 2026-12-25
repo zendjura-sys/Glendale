@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'skeletons.dart';
@@ -229,7 +230,7 @@ class _OverlayRoot extends StatefulWidget {
 /// Крапля → панель на весь екран. У панелі — справжній застосунок GameCon (той самий код і ті самі
 /// екрани, що й у звичайному вікні: звіти з фото, чати з вкладеннями, сім'я, клани, налаштування…),
 /// над ним — швидкі кнопки до обраних розділів, «Готовий грати», вхідні дзвінки й розмова.
-class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver {
+class _OverlayRootState extends SafeState<_OverlayRoot> with WidgetsBindingObserver {
   static const base = String.fromEnvironment('GC_API', defaultValue: 'https://gamecon.online');
   static const bubbleSize = 168;
   bool open = false;

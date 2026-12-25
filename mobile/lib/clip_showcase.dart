@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'data_saver.dart';
 import 'i18n.dart';
@@ -129,7 +130,7 @@ class ClipShowcaseEditor extends StatefulWidget {
   State<ClipShowcaseEditor> createState() => _ClipShowcaseEditorState();
 }
 
-class _ClipShowcaseEditorState extends State<ClipShowcaseEditor> {
+class _ClipShowcaseEditorState extends SafeState<ClipShowcaseEditor> {
   late final Map<int, Map<String, dynamic>> clips = {for (final c in maps(widget.data['clips'])) intOf(c['id']): c};
   late final List<int> ids = [
     for (final id in (widget.data['pinned'] as List? ?? const []))
@@ -203,7 +204,7 @@ class ClipVisibilityPicker extends StatefulWidget {
   State<ClipVisibilityPicker> createState() => _ClipVisibilityPickerState();
 }
 
-class _ClipVisibilityPickerState extends State<ClipVisibilityPicker> {
+class _ClipVisibilityPickerState extends SafeState<ClipVisibilityPicker> {
   Future<void> _set(String? next) async {
     final before = widget.moment['visibility'];
     if (next == null || next == before) return;

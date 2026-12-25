@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'core/safe_state.dart';
 import 'nav_items.dart';
 import 'player_view.dart';
 import 'settings.dart' show NavEditor;
@@ -37,7 +38,7 @@ class LobbyBlocks extends StatefulWidget {
   State<LobbyBlocks> createState() => _LobbyBlocksState();
 }
 
-class _LobbyBlocksState extends State<LobbyBlocks> {
+class _LobbyBlocksState extends SafeState<LobbyBlocks> {
   Map<String, dynamic> pulse = const {};
   List<Map<String, dynamic>> weekly = const [];
   bool ready = false;
@@ -401,7 +402,7 @@ class _LobbyCarousel extends StatefulWidget {
   State<_LobbyCarousel> createState() => _LobbyCarouselState();
 }
 
-class _LobbyCarouselState extends State<_LobbyCarousel> {
+class _LobbyCarouselState extends SafeState<_LobbyCarousel> {
   int index = 0;
   final controller = PageController(keepPage: false);
 
@@ -716,7 +717,7 @@ class _Directory extends StatefulWidget {
   State<_Directory> createState() => _DirectoryState();
 }
 
-class _DirectoryState extends State<_Directory> {
+class _DirectoryState extends SafeState<_Directory> {
   final query = TextEditingController();
   final pulses = <String, String>{};
 

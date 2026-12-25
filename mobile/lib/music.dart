@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -81,7 +82,7 @@ class MusicScreen extends StatefulWidget {
   State<MusicScreen> createState() => _MusicScreenState();
 }
 
-class _MusicScreenState extends State<MusicScreen> {
+class _MusicScreenState extends SafeState<MusicScreen> {
   late String tab = widget.tab ?? 'mine';
   final query = TextEditingController();
   Map<String, dynamic>? page;
@@ -317,7 +318,7 @@ class LibraryTrack extends StatefulWidget {
   State<LibraryTrack> createState() => _LibraryTrackState();
 }
 
-class _LibraryTrackState extends State<LibraryTrack> {
+class _LibraryTrackState extends SafeState<LibraryTrack> {
   Map<String, dynamic> get track => widget.tracks[widget.index];
   Api get api => AppScope.read(context).session.api;
 
@@ -408,7 +409,7 @@ class _UploadTrack extends StatefulWidget {
   State<_UploadTrack> createState() => _UploadTrackState();
 }
 
-class _UploadTrackState extends State<_UploadTrack> {
+class _UploadTrackState extends SafeState<_UploadTrack> {
   PickedFile? audio;
   XFile? cover;
 
@@ -560,7 +561,7 @@ class TrackLinkImport extends StatefulWidget {
   State<TrackLinkImport> createState() => TrackLinkImportState();
 }
 
-class TrackLinkImportState extends State<TrackLinkImport> {
+class TrackLinkImportState extends SafeState<TrackLinkImport> {
   static const poll = Duration(seconds: 3);
   static const active = {'pending', 'downloading', 'processing'};
 
@@ -857,7 +858,7 @@ class _PlaylistForm extends StatefulWidget {
   State<_PlaylistForm> createState() => _PlaylistFormState();
 }
 
-class _PlaylistFormState extends State<_PlaylistForm> {
+class _PlaylistFormState extends SafeState<_PlaylistForm> {
   late final title = TextEditingController(text: text(widget.playlist?['title']) ?? '');
   late final description = TextEditingController(text: text(widget.playlist?['description']) ?? '');
   late bool isPublic = widget.playlist?['is_public'] != false;
@@ -931,7 +932,7 @@ class PlaylistScreen extends StatefulWidget {
   State<PlaylistScreen> createState() => _PlaylistScreenState();
 }
 
-class _PlaylistScreenState extends State<PlaylistScreen> {
+class _PlaylistScreenState extends SafeState<PlaylistScreen> {
   Map<String, dynamic>? data;
   Object? error;
 
@@ -1076,7 +1077,7 @@ class ListeningSwitch extends StatefulWidget {
   State<ListeningSwitch> createState() => _ListeningSwitchState();
 }
 
-class _ListeningSwitchState extends State<ListeningSwitch> {
+class _ListeningSwitchState extends SafeState<ListeningSwitch> {
   bool? pending;
 
   Future<void> _toggle(bool value) async {
@@ -1120,7 +1121,7 @@ class SpotifyPanel extends StatefulWidget {
   State<SpotifyPanel> createState() => _SpotifyPanelState();
 }
 
-class _SpotifyPanelState extends State<SpotifyPanel> {
+class _SpotifyPanelState extends SafeState<SpotifyPanel> {
   String section = 'top';
   List<Map<String, dynamic>> items = [];
   bool loading = false;

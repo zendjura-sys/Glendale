@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart' show GlassSurface, glassMenu;
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
@@ -76,7 +77,7 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends SafeState<SettingsScreen> {
   late String tab = ['page', 'appearance', 'security', 'account', 'app'].contains(widget.initialTab) ? widget.initialTab! : 'page';
   final first = TextEditingController();
   final last = TextEditingController();
@@ -1000,7 +1001,7 @@ class DigestSwitch extends StatefulWidget {
   State<DigestSwitch> createState() => _DigestSwitchState();
 }
 
-class _DigestSwitchState extends State<DigestSwitch> {
+class _DigestSwitchState extends SafeState<DigestSwitch> {
   bool? pending;
 
   Future<void> _toggle(bool value) async {
@@ -1040,7 +1041,7 @@ class _UiSoundsSwitch extends StatefulWidget {
   State<_UiSoundsSwitch> createState() => _UiSoundsSwitchState();
 }
 
-class _UiSoundsSwitchState extends State<_UiSoundsSwitch> {
+class _UiSoundsSwitchState extends SafeState<_UiSoundsSwitch> {
   bool on = GcSoundEngine.instance.enabled;
 
   @override
@@ -1065,7 +1066,7 @@ class _ShakeReportSwitch extends StatefulWidget {
   State<_ShakeReportSwitch> createState() => _ShakeReportSwitchState();
 }
 
-class _ShakeReportSwitchState extends State<_ShakeReportSwitch> {
+class _ShakeReportSwitchState extends SafeState<_ShakeReportSwitch> {
   bool on = true;
 
   @override
@@ -1098,7 +1099,7 @@ class _SpeakAlertsSwitch extends StatefulWidget {
   State<_SpeakAlertsSwitch> createState() => _SpeakAlertsSwitchState();
 }
 
-class _SpeakAlertsSwitchState extends State<_SpeakAlertsSwitch> {
+class _SpeakAlertsSwitchState extends SafeState<_SpeakAlertsSwitch> {
   bool on = false;
 
   @override
@@ -1130,7 +1131,7 @@ class _GameOverlaySettings extends StatefulWidget {
   State<_GameOverlaySettings> createState() => _GameOverlaySettingsState();
 }
 
-class _GameOverlaySettingsState extends State<_GameOverlaySettings> with WidgetsBindingObserver {
+class _GameOverlaySettingsState extends SafeState<_GameOverlaySettings> with WidgetsBindingObserver {
   static const _channel = MethodChannel('gamecon/app');
   bool on = false;
   String mode = 'games';
@@ -1270,7 +1271,7 @@ class _DeleteAccountDialog extends StatefulWidget {
   State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
 }
 
-class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+class _DeleteAccountDialogState extends SafeState<_DeleteAccountDialog> {
   final field = TextEditingController();
   bool byCode = false, messages = false, sending = false;
 

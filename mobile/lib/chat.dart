@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -52,7 +53,7 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends SafeState<ChatScreen> {
   Map<String, dynamic>? conversation;
   final messages = <Map<String, dynamic>>[];
   bool hasMore = false;

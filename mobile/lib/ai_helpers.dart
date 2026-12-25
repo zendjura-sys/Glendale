@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'shell.dart';
@@ -32,7 +33,7 @@ class TodayScreen extends StatefulWidget {
   State<TodayScreen> createState() => _TodayScreenState();
 }
 
-class _TodayScreenState extends State<TodayScreen> {
+class _TodayScreenState extends SafeState<TodayScreen> {
   int _version = 0;
   bool _refresh = false;
 
@@ -109,7 +110,7 @@ class SiteAssistantCard extends StatefulWidget {
   State<SiteAssistantCard> createState() => _SiteAssistantCardState();
 }
 
-class _SiteAssistantCardState extends State<SiteAssistantCard> {
+class _SiteAssistantCardState extends SafeState<SiteAssistantCard> {
   final _question = TextEditingController();
   final List<Map<String, dynamic>> _turns = [];
   bool _busy = false;
@@ -225,7 +226,7 @@ class TeammateFinderCard extends StatefulWidget {
   State<TeammateFinderCard> createState() => _TeammateFinderCardState();
 }
 
-class _TeammateFinderCardState extends State<TeammateFinderCard> {
+class _TeammateFinderCardState extends SafeState<TeammateFinderCard> {
   final _query = TextEditingController();
   Map<String, dynamic>? _result;
   bool _busy = false;

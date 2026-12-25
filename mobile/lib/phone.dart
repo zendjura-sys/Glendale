@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -162,7 +163,7 @@ class _Dialer extends StatefulWidget {
   State<_Dialer> createState() => _DialerState();
 }
 
-class _DialerState extends State<_Dialer> {
+class _DialerState extends SafeState<_Dialer> {
   late String dialed = (widget.initial ?? '').replaceAll(RegExp(r'[^\d+]'), '');
   Map<String, dynamic>? lookup;
   String? busy;
@@ -420,7 +421,7 @@ class _MyNumber extends StatefulWidget {
   State<_MyNumber> createState() => _MyNumberState();
 }
 
-class _MyNumberState extends State<_MyNumber> {
+class _MyNumberState extends SafeState<_MyNumber> {
   bool rolling = false;
   String? scramble;
   Map<String, dynamic>? result;
@@ -654,7 +655,7 @@ class _BuyNumber extends StatefulWidget {
   State<_BuyNumber> createState() => _BuyNumberState();
 }
 
-class _BuyNumberState extends State<_BuyNumber> {
+class _BuyNumberState extends SafeState<_BuyNumber> {
   final operator = TextEditingController();
   final digits = TextEditingController();
   Map<String, dynamic>? check;

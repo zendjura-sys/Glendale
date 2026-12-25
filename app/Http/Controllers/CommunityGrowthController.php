@@ -67,7 +67,7 @@ class CommunityGrowthController extends Controller
         DB::transaction(function () use ($allowed, $pick, $user) {
             DB::table('community_role_user')->whereIn('community_role_id', $allowed)->where('user_id', $user->id)->delete();
             foreach ($pick as $id) {
-                DB::table('community_role_user')->insert(['community_role_id' => $id, 'user_id' => $user->id, 'created_at' => now()]);
+                DB::table('community_role_user')->insertOrIgnore(['community_role_id' => $id, 'user_id' => $user->id, 'created_at' => now()]);
             }
         });
         $membership->forceFill(['onboarded_at' => now()])->save();
@@ -160,7 +160,7 @@ class CommunityGrowthController extends Controller
         $this->ensureCovers($community, $user, (int) $role->permissions);
         DB::table('community_role_user')->where('community_role_id', $role->id)->where('user_id', $target->id)->delete();
         if ($data['on']) {
-            DB::table('community_role_user')->insert(['community_role_id' => $role->id, 'user_id' => $target->id, 'created_at' => now()]);
+            DB::table('community_role_user')->insertOrIgnore(['community_role_id' => $role->id, 'user_id' => $target->id, 'created_at' => now()]);
         }
         app(CommunityPermissions::class)->forget();
         CommunityLog::record($community, $user, 'member.role', $target, ($data['on'] ? '+ ' : '− ').$role->name);

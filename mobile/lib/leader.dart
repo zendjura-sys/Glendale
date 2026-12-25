@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'admin.dart' show CountPill;
 import 'api.dart';
 import 'i18n.dart';
@@ -41,7 +42,7 @@ class LeadershipCard extends StatefulWidget {
   State<LeadershipCard> createState() => _LeadershipCardState();
 }
 
-class _LeadershipCardState extends State<LeadershipCard> {
+class _LeadershipCardState extends SafeState<LeadershipCard> {
   bool busy = false;
 
   Future<void> _send(String path) async {
@@ -165,7 +166,7 @@ class LeaderScreen extends StatefulWidget {
   State<LeaderScreen> createState() => _LeaderScreenState();
 }
 
-class _LeaderScreenState extends State<LeaderScreen> {
+class _LeaderScreenState extends SafeState<LeaderScreen> {
   String? chosen;
 
   String _key(Map<String, dynamic> g) => '${g['kind']}-${g['id']}';
@@ -215,7 +216,7 @@ class LeaderDesk extends StatefulWidget {
   State<LeaderDesk> createState() => _LeaderDeskState();
 }
 
-class _LeaderDeskState extends State<LeaderDesk> {
+class _LeaderDeskState extends SafeState<LeaderDesk> {
   final spots = {for (final k in const ['requests', 'queue', 'events', 'away']) k: GlobalKey()};
 
   Map<String, dynamic> get group => widget.group;

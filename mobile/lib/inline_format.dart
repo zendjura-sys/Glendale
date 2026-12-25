@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'i18n.dart';
 
 final _pair = RegExp(
@@ -48,7 +49,7 @@ class _Spoiler extends StatefulWidget {
   State<_Spoiler> createState() => _SpoilerState();
 }
 
-class _SpoilerState extends State<_Spoiler> {
+class _SpoilerState extends SafeState<_Spoiler> {
   bool open = false;
   @override
   Widget build(BuildContext context) => InkWell(

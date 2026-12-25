@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'dart:convert';
 
@@ -174,7 +175,7 @@ class _ProFeatures extends StatefulWidget {
   State<_ProFeatures> createState() => _ProFeaturesState();
 }
 
-class _ProFeaturesState extends State<_ProFeatures> {
+class _ProFeaturesState extends SafeState<_ProFeatures> {
   @override
   void initState() {
     super.initState();
@@ -322,7 +323,7 @@ class _StyleEditor extends StatefulWidget {
   State<_StyleEditor> createState() => _StyleEditorState();
 }
 
-class _StyleEditorState extends State<_StyleEditor> {
+class _StyleEditorState extends SafeState<_StyleEditor> {
   Map<String, dynamic>? options;
   Map<String, dynamic> title = const {};
   Map<String, String> saved = {};
@@ -437,7 +438,7 @@ class _TitleForm extends StatefulWidget {
   State<_TitleForm> createState() => _TitleFormState();
 }
 
-class _TitleFormState extends State<_TitleForm> {
+class _TitleFormState extends SafeState<_TitleForm> {
   late final name = TextEditingController(text: text(widget.title['name']) ?? '');
   late String color = text(widget.title['color']) ?? 'sky';
   bool busy = false;

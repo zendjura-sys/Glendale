@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
@@ -22,7 +23,7 @@ class AiWriterButton extends StatefulWidget {
   State<AiWriterButton> createState() => _AiWriterButtonState();
 }
 
-class _AiWriterButtonState extends State<AiWriterButton> {
+class _AiWriterButtonState extends SafeState<AiWriterButton> {
   bool busy = false;
 
   List<(String, String, IconData)> get _modes => [

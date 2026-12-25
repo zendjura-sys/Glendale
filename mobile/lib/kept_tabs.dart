@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/safe_state.dart';
 import 'core/theme/motion_tokens.dart';
 
 /// Вкладки доку, що зберігають стан (Фаза 2 спеки руху: «миттєве перемикання»).
@@ -32,7 +33,7 @@ class KeptTabs extends StatefulWidget {
   State<KeptTabs> createState() => _KeptTabsState();
 }
 
-class _KeptTabsState extends State<KeptTabs> {
+class _KeptTabsState extends SafeState<KeptTabs> {
   final _built = <String, Widget>{};
   String? _last;
 

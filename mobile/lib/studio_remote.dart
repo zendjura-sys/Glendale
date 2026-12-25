@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -44,7 +45,7 @@ class StudioRemoteScreen extends StatefulWidget {
   State<StudioRemoteScreen> createState() => _StudioRemoteScreenState();
 }
 
-class _StudioRemoteScreenState extends State<StudioRemoteScreen> {
+class _StudioRemoteScreenState extends SafeState<StudioRemoteScreen> {
   Uri? link;
   Map<String, dynamic>? studio;
   List<Map<String, dynamic>> chat = const [];
@@ -357,7 +358,7 @@ class _RemoteScanScreen extends StatefulWidget {
   State<_RemoteScanScreen> createState() => _RemoteScanScreenState();
 }
 
-class _RemoteScanScreenState extends State<_RemoteScanScreen> {
+class _RemoteScanScreenState extends SafeState<_RemoteScanScreen> {
   final controller = MobileScannerController(formats: const [BarcodeFormat.qrCode], detectionSpeed: DetectionSpeed.noDuplicates);
   bool done = false;
   String? hint;

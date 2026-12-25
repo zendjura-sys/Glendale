@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../safe_state.dart';
 
 /// Каскадна поява: проявлення + підйом на 14 px + масштаб 0.98 → 1 (easeOutQuart).
 /// Елементи, що з'явилися в одному кадрі, йдуть один за одним з кроком 35 мс; уже показані
@@ -28,7 +29,7 @@ class ArcticCascade extends StatefulWidget {
   State<ArcticCascade> createState() => _ArcticCascadeState();
 }
 
-class _ArcticCascadeState extends State<ArcticCascade> with SingleTickerProviderStateMixin {
+class _ArcticCascadeState extends SafeState<ArcticCascade> with SingleTickerProviderStateMixin {
   AnimationController? _c;
   late Animation<double> _t;
   final _claimed = ValueNotifier(false);

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'dlna.dart';
@@ -475,7 +476,7 @@ class _Ticker extends StatefulWidget {
   State<_Ticker> createState() => _TickerState();
 }
 
-class _TickerState extends State<_Ticker> {
+class _TickerState extends SafeState<_Ticker> {
   Timer? _timer;
 
   @override
@@ -624,7 +625,7 @@ class _RemoteSeek extends StatefulWidget {
   State<_RemoteSeek> createState() => _RemoteSeekState();
 }
 
-class _RemoteSeekState extends State<_RemoteSeek> {
+class _RemoteSeekState extends SafeState<_RemoteSeek> {
   double? dragging;
 
   @override
@@ -667,7 +668,7 @@ class _RemoteVolume extends StatefulWidget {
   State<_RemoteVolume> createState() => _RemoteVolumeState();
 }
 
-class _RemoteVolumeState extends State<_RemoteVolume> {
+class _RemoteVolumeState extends SafeState<_RemoteVolume> {
   double? dragging;
 
   @override
@@ -737,7 +738,7 @@ class _ConnectSheet extends StatefulWidget {
   State<_ConnectSheet> createState() => _ConnectSheetState();
 }
 
-class _ConnectSheetState extends State<_ConnectSheet> {
+class _ConnectSheetState extends SafeState<_ConnectSheet> {
   static const _kAsked = 'connect.permissions_asked';
 
   List<Map<String, dynamic>> outputs = [];
@@ -1176,7 +1177,7 @@ class _Equalizer extends StatefulWidget {
   State<_Equalizer> createState() => _EqualizerState();
 }
 
-class _EqualizerState extends State<_Equalizer> with SingleTickerProviderStateMixin {
+class _EqualizerState extends SafeState<_Equalizer> with SingleTickerProviderStateMixin {
   late final _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
 
   @override

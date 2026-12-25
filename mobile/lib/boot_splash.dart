@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/theme/glass_theme.dart';
 import 'i18n.dart';
 import 'sound_fx.dart';
@@ -18,7 +19,7 @@ class BootSplash extends StatefulWidget {
   State<BootSplash> createState() => _BootSplashState();
 }
 
-class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
+class _BootSplashState extends SafeState<BootSplash> with TickerProviderStateMixin {
   static bool _shown = false;
   late final fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
   late final beam = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));

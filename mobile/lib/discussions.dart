@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:async';
 
@@ -26,7 +27,7 @@ class DiscussionsScreen extends StatefulWidget {
   State<DiscussionsScreen> createState() => _DiscussionsScreenState();
 }
 
-class _DiscussionsScreenState extends State<DiscussionsScreen> {
+class _DiscussionsScreenState extends SafeState<DiscussionsScreen> {
   Map<String, dynamic>? data;
   String category = '';
   int request = 0;
@@ -200,7 +201,7 @@ class _NewTopicSheet extends StatefulWidget {
   State<_NewTopicSheet> createState() => _NewTopicSheetState();
 }
 
-class _NewTopicSheetState extends State<_NewTopicSheet> {
+class _NewTopicSheetState extends SafeState<_NewTopicSheet> {
   final title = TextEditingController();
   final bodyText = TextEditingController();
   late String cat = widget.category.isNotEmpty ? widget.category : (widget.subjectType != null ? '' : 'general');
@@ -282,7 +283,7 @@ class DiscussionThreadScreen extends StatefulWidget {
   State<DiscussionThreadScreen> createState() => _DiscussionThreadScreenState();
 }
 
-class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
+class _DiscussionThreadScreenState extends SafeState<DiscussionThreadScreen> {
   Map<String, dynamic>? data;
   final input = TextEditingController();
   Map<String, dynamic>? replyTo;

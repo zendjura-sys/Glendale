@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/menu.dart';
 import 'inline_format.dart';
 import 'dart:async';
@@ -24,7 +25,7 @@ class ChatGameCard extends StatefulWidget {
   State<ChatGameCard> createState() => _ChatGameCardState();
 }
 
-class _ChatGameCardState extends State<ChatGameCard> {
+class _ChatGameCardState extends SafeState<ChatGameCard> {
   Map<String, dynamic>? local;
   bool busy = false;
 
@@ -150,7 +151,7 @@ class StreakFlame extends StatefulWidget {
   State<StreakFlame> createState() => _StreakFlameState();
 }
 
-class _StreakFlameState extends State<StreakFlame> {
+class _StreakFlameState extends SafeState<StreakFlame> {
   Map<String, dynamic>? streak;
 
   @override
@@ -190,7 +191,7 @@ class SmartReplyChips extends StatefulWidget {
   State<SmartReplyChips> createState() => _SmartReplyChipsState();
 }
 
-class _SmartReplyChipsState extends State<SmartReplyChips> {
+class _SmartReplyChipsState extends SafeState<SmartReplyChips> {
   List<String> replies = const [];
   int loadedFor = 0;
 
@@ -257,7 +258,7 @@ class _ChatSearch extends StatefulWidget {
   State<_ChatSearch> createState() => _ChatSearchState();
 }
 
-class _ChatSearchState extends State<_ChatSearch> {
+class _ChatSearchState extends SafeState<_ChatSearch> {
   final controller = TextEditingController();
   List<Map<String, dynamic>>? results;
   String type = 'all';

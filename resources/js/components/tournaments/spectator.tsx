@@ -407,7 +407,7 @@ export function TournamentMoments({
                                         </span>
                                     )}
                                 </span>
-                                <span className="mt-1.5 line-clamp-2 block text-sm font-medium text-white">
+                                <span className="mt-1.5 line-clamp-2 text-sm font-medium text-white">
                                     {m.title}
                                 </span>
                                 <span className="block truncate text-xs text-white/45">

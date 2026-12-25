@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -56,7 +57,7 @@ class ServerFamiliesPanel extends StatefulWidget {
   State<ServerFamiliesPanel> createState() => _ServerFamiliesPanelState();
 }
 
-class _ServerFamiliesPanelState extends State<ServerFamiliesPanel> {
+class _ServerFamiliesPanelState extends SafeState<ServerFamiliesPanel> {
   String show = 'all';
 
   @override
@@ -119,7 +120,7 @@ class PartnershipPanel extends StatefulWidget {
   State<PartnershipPanel> createState() => _PartnershipPanelState();
 }
 
-class _PartnershipPanelState extends State<PartnershipPanel> {
+class _PartnershipPanelState extends SafeState<PartnershipPanel> {
   final message = TextEditingController();
   bool busy = false;
 

@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:async';
 
@@ -51,7 +52,7 @@ class StoriesStrip extends StatefulWidget {
   State<StoriesStrip> createState() => StoriesStripState();
 }
 
-class StoriesStripState extends State<StoriesStrip> {
+class StoriesStripState extends SafeState<StoriesStrip> {
   List<Map<String, dynamic>>? groups;
   List<String> reactions = const [];
 
@@ -324,7 +325,7 @@ class _StoryPollCard extends StatefulWidget {
   State<_StoryPollCard> createState() => _StoryPollCardState();
 }
 
-class _StoryPollCardState extends State<_StoryPollCard> {
+class _StoryPollCardState extends SafeState<_StoryPollCard> {
   late Map<String, dynamic> poll = Map<String, dynamic>.from(widget.initial);
   bool busy = false;
   Timer? refresh;
@@ -476,7 +477,7 @@ class StoryViewerPage extends StatefulWidget {
   State<StoryViewerPage> createState() => _StoryViewerPageState();
 }
 
-class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProviderStateMixin {
+class _StoryViewerPageState extends SafeState<StoryViewerPage> with SingleTickerProviderStateMixin {
   late int g = widget.start;
   late int i = _firstUnseen(widget.start);
   late final AnimationController timer = AnimationController(vsync: this)..addStatusListener((s) {

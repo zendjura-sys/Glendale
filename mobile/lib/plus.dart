@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'subscription_mark.dart';
 import 'theme.dart';
@@ -153,7 +154,7 @@ class PlusName extends StatefulWidget {
   State<PlusName> createState() => _PlusNameState();
 }
 
-class _PlusNameState extends State<PlusName> with TickerProviderStateMixin {
+class _PlusNameState extends SafeState<PlusName> with TickerProviderStateMixin {
   AnimationController? _motion;
 
   String? get _fx => widget.animate ? widget.plus?.fx : null;
@@ -291,7 +292,7 @@ class PlusHeaderGlow extends StatefulWidget {
   State<PlusHeaderGlow> createState() => _PlusHeaderGlowState();
 }
 
-class _PlusHeaderGlowState extends State<PlusHeaderGlow> with SingleTickerProviderStateMixin {
+class _PlusHeaderGlowState extends SafeState<PlusHeaderGlow> with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(vsync: this, duration: Duration(seconds: widget.effect == 'rim' ? 8 : 14));
 
   @override

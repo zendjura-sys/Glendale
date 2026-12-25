@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'kept_tabs.dart';
 import 'tab_screens.dart';
@@ -201,7 +202,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends SafeState<AppShell> {
 
   @override
   void initState() {
@@ -504,7 +505,7 @@ class NotificationsList extends StatefulWidget {
   State<NotificationsList> createState() => _NotificationsListState();
 }
 
-class _NotificationsListState extends State<NotificationsList> {
+class _NotificationsListState extends SafeState<NotificationsList> {
   String section = '';
 
   @override
@@ -683,7 +684,7 @@ class AlertNoticeRow extends StatefulWidget {
   State<AlertNoticeRow> createState() => _AlertNoticeRowState();
 }
 
-class _AlertNoticeRowState extends State<AlertNoticeRow> {
+class _AlertNoticeRowState extends SafeState<AlertNoticeRow> {
   bool sheltered = false;
   bool busy = false;
 

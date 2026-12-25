@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -135,7 +136,7 @@ class WrappedScreen extends StatefulWidget {
   State<WrappedScreen> createState() => _WrappedScreenState();
 }
 
-class _WrappedScreenState extends State<WrappedScreen> {
+class _WrappedScreenState extends SafeState<WrappedScreen> {
   Map<String, dynamic>? data;
   Object? error;
 
@@ -272,7 +273,7 @@ class _Story extends StatefulWidget {
   State<_Story> createState() => _StoryState();
 }
 
-class _StoryState extends State<_Story> with SingleTickerProviderStateMixin {
+class _StoryState extends SafeState<_Story> with SingleTickerProviderStateMixin {
   late final List<_Slide> slides = _buildSlides(widget.w);
   late final AnimationController timer = AnimationController(vsync: this, duration: _slideTime)
     ..addStatusListener((status) {
@@ -772,7 +773,7 @@ class WrappedBanner extends StatefulWidget {
   State<WrappedBanner> createState() => _WrappedBannerState();
 }
 
-class _WrappedBannerState extends State<WrappedBanner> {
+class _WrappedBannerState extends SafeState<WrappedBanner> {
   String get _key => 'wrapped_hidden_${widget.year}';
 
   @override

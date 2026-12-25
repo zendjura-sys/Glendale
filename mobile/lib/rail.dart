@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -26,7 +27,7 @@ class RailPanel extends StatefulWidget {
   State<RailPanel> createState() => _RailPanelState();
 }
 
-class _RailPanelState extends State<RailPanel> {
+class _RailPanelState extends SafeState<RailPanel> {
   Map<String, dynamic>? data;
   Timer? timer;
 

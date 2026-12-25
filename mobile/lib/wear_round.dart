@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/safe_state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -103,7 +104,7 @@ class WearList extends StatefulWidget {
   State<WearList> createState() => _WearListState();
 }
 
-class _WearListState extends State<WearList> {
+class _WearListState extends SafeState<WearList> {
   final scroll = ScrollController();
 
   @override
@@ -491,7 +492,7 @@ class WearCallFace extends StatefulWidget {
   State<WearCallFace> createState() => _WearCallFaceState();
 }
 
-class _WearCallFaceState extends State<WearCallFace> with SingleTickerProviderStateMixin {
+class _WearCallFaceState extends SafeState<WearCallFace> with SingleTickerProviderStateMixin {
   late final wave = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800), value: 0.35);
 
   @override

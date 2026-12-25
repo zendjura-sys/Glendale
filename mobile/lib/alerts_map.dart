@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'core/safe_state.dart';
 import 'skeletons.dart';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -226,7 +227,7 @@ class AlertMapView extends StatefulWidget {
   State<AlertMapView> createState() => _AlertMapViewState();
 }
 
-class _AlertMapViewState extends State<AlertMapView> with SingleTickerProviderStateMixin {
+class _AlertMapViewState extends SafeState<AlertMapView> with SingleTickerProviderStateMixin {
   UaGeo? geo = UaGeo.ready;
   Timer? tick;
   // М’яка пульсація активних зон; при «менше руху» в системі — без неї.

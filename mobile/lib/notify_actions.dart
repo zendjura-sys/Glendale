@@ -12,6 +12,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'live_cards.dart';
@@ -225,7 +226,7 @@ class CategorySoundsCard extends StatefulWidget {
   State<CategorySoundsCard> createState() => _CategorySoundsCardState();
 }
 
-class _CategorySoundsCardState extends State<CategorySoundsCard> {
+class _CategorySoundsCardState extends SafeState<CategorySoundsCard> {
   bool busy = false;
 
   Future<void> _save(Future<Map<String, dynamic>> Function() call) async {

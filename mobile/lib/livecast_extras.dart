@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -433,7 +434,7 @@ class LiveSummaryBox extends StatefulWidget {
   State<LiveSummaryBox> createState() => _LiveSummaryBoxState();
 }
 
-class _LiveSummaryBoxState extends State<LiveSummaryBox> {
+class _LiveSummaryBoxState extends SafeState<LiveSummaryBox> {
   Map<String, dynamic>? summary;
   String? posted;
 
@@ -550,7 +551,7 @@ class LiveScheduleBox extends StatefulWidget {
   State<LiveScheduleBox> createState() => _LiveScheduleBoxState();
 }
 
-class _LiveScheduleBoxState extends State<LiveScheduleBox> {
+class _LiveScheduleBoxState extends SafeState<LiveScheduleBox> {
   List<Map<String, dynamic>> mine = [];
 
   @override

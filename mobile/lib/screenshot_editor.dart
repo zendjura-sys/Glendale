@@ -1,3 +1,4 @@
+import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'dart:io';
 import 'dart:math' as math;
@@ -55,7 +56,7 @@ class ScreenshotEditorScreen extends StatefulWidget {
   State<ScreenshotEditorScreen> createState() => _ScreenshotEditorScreenState();
 }
 
-class _ScreenshotEditorScreenState extends State<ScreenshotEditorScreen> {
+class _ScreenshotEditorScreenState extends SafeState<ScreenshotEditorScreen> {
   ui.Image? image;
   _Tool tool = _Tool.blur;
   Color color = _colors.first;

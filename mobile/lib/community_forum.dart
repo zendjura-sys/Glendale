@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'chat.dart';
 import 'posts.dart';
@@ -22,7 +23,7 @@ class CommunityChannelScreen extends StatefulWidget {
   State<CommunityChannelScreen> createState() => _CommunityChannelScreenState();
 }
 
-class _CommunityChannelScreenState extends State<CommunityChannelScreen> {
+class _CommunityChannelScreenState extends SafeState<CommunityChannelScreen> {
   int? chatId;
   bool forum = false;
   Object? error;
@@ -74,7 +75,7 @@ class ForumScreen extends StatefulWidget {
   State<ForumScreen> createState() => _ForumScreenState();
 }
 
-class _ForumScreenState extends State<ForumScreen> {
+class _ForumScreenState extends SafeState<ForumScreen> {
   final query = TextEditingController();
   Map<String, dynamic>? data;
   List<Map<String, dynamic>> topics = [];
@@ -251,7 +252,7 @@ class ForumTopicScreen extends StatefulWidget {
   State<ForumTopicScreen> createState() => _ForumTopicScreenState();
 }
 
-class _ForumTopicScreenState extends State<ForumTopicScreen> {
+class _ForumTopicScreenState extends SafeState<ForumTopicScreen> {
   final input = TextEditingController();
   Map<String, dynamic>? data;
   List<Map<String, dynamic>> replies = [];
