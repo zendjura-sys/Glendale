@@ -29,8 +29,7 @@ start() { name=$1; shift; nohup "$@" > "$LOGS/e2e-$name.log" 2>&1 & echo $! >> "
 start bank node tests/e2e/fakes/monobank.mjs
 start livekit "$BIN" --dev --bind 127.0.0.1 --node-ip 127.0.0.1 --keys "$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET"
 start reverb php artisan reverb:start --host=127.0.0.1 --port="$REVERB_PORT"
-# Сервер PHP напряму, без `artisan serve`: та обгортка розбирає журнал шести робітників і може впасти на незрозумілому рядку.
-# Якщо сайт усе ж зупиниться посеред тестів, код завершення буде в e2e-site.log.
+# Сервер PHP напряму, без `artisan serve`: якщо PHP впаде, його код завершення буде в e2e-site.log (139 — segfault).
 ROUTER="$PWD/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
 start site bash -c 'cd public; trap "kill \$pid" TERM; PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8134 "$0" & pid=$!; code=0; wait $pid || code=$?; echo "Сайт зупинився, код $code"' "$ROUTER"
 
