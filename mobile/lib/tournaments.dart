@@ -304,7 +304,7 @@ class TournamentView extends StatelessWidget {
       ],
       const SizedBox(height: 14),
       if (canJoin)
-        PrimaryButton(
+        ...[PrimaryButton(
           label: t['entry'] == 'family' ? tr('Записати сім’ю') : tr('Взяти участь'),
           icon: LucideIcons.flag,
           onPressed: () async {
@@ -316,7 +316,7 @@ class TournamentView extends StatelessWidget {
             if (!context.mounted) return;
             await _act(context, () => api.post(Api.site('/tournaments/$id/join'), {'family_id': family}), success: tr('Ви в турнірі.'));
           },
-        ),
+        ), const SizedBox(height: 8)],
       if (joined && t['check_in'] == true) ...[
         if (me['checked_in'] == true)
           Row(children: [Icon(LucideIcons.check, size: 18, color: primary), const SizedBox(width: 8), Text(tr('Участь підтверджено'), style: body(14, weight: FontWeight.w600, color: primary))])

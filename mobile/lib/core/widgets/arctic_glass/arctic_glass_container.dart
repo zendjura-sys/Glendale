@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 import '../../theme/arctic_glass_theme.dart';
 import '../../../ui/flat_glass.dart';
@@ -63,8 +62,6 @@ class ArcticGlassContainer extends StatefulWidget {
   @override
   State<ArcticGlassContainer> createState() => _ArcticGlassContainerState();
 }
-
-ImageFilter arcticGlassFilter(double sigma) => FlatGlass.filter;
 
 class _ArcticGlassContainerState extends State<ArcticGlassContainer> {
   bool pressed = false;

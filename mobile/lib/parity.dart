@@ -760,8 +760,8 @@ class CommunityWikiScreen extends StatelessWidget {
                 child: GhostButton(label: current == null ? tr('Нова сторінка') : tr('Редагувати'), icon: current == null ? LucideIcons.plus : LucideIcons.pencil, expand: false, compact: true, onPressed: () => _edit(context, api, current, reload)),
               ),
             const SizedBox(height: 12),
-            if (current != null) Glass(child: SelectableText(text(current['body']) ?? '', style: body(15, color: ink.withValues(alpha: 0.92)).copyWith(height: 1.55))),
-            if (current != null) WikiHistory(slug: slug, page: current, canEdit: canEdit, onChanged: reload),
+            if (current != null) ...[Glass(child: SelectableText(text(current['body']) ?? '', style: body(15, color: ink.withValues(alpha: 0.92)).copyWith(height: 1.55))), const SizedBox(height: 12)],
+            if (current != null) ...[WikiHistory(slug: slug, page: current, canEdit: canEdit, onChanged: reload), const SizedBox(height: 12)],
             if (current == null && pages.isEmpty) EmptyState(icon: LucideIcons.bookOpen, title: tr('Вікі поки порожня'), text: tr('Адміністратори можуть додати першу сторінку.')),
             if (current == null)
               for (final p in pages)
@@ -1165,7 +1165,7 @@ class CommunityChannelsScreen extends StatelessWidget {
           children: [
             PageTitle(tr('Канали'), subtitle: text(mapOf(d['community'])['name'])),
             if (d['can_manage'] == true)
-              Wrap(spacing: 8, runSpacing: 8, children: [
+              ...[Wrap(spacing: 8, runSpacing: 8, children: [
                 GhostButton(label: tr('Новий канал'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => _create(context, api, reload)),
                 GhostButton(label: tr('Категорії'), icon: LucideIcons.folderTree, expand: false, compact: true, onPressed: () => editChannelCategories(context, api, slug, maps(mapOf(d['tree'])['categories']), reload)),
                 if (AppScope.read(context).session.pluginOn('community_roles') && _textChannels(groups).isNotEmpty)
@@ -1176,7 +1176,7 @@ class CommunityChannelsScreen extends StatelessWidget {
                     compact: true,
                     onPressed: () => showGcSheet<void>(context, title: tr('Вибір ролей реакцією'), builder: (_) => RolePickSheet(slug: slug, channels: _textChannels(groups))),
                   ),
-              ]),
+              ]), const SizedBox(height: 12)],
             if (d['joined'] != true) EmptyState(icon: LucideIcons.lock, title: tr('Канали — для учасників'), text: tr('Вступіть у спільноту, щоб бачити канали.')),
             if (d['joined'] == true && groups.isEmpty)
               QuietEmpty(icon: LucideIcons.hash, text: tr('Каналів поки немає.')),

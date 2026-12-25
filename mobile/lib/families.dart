@@ -1925,7 +1925,7 @@ class _ReportFormState extends State<_ReportForm> {
           const SizedBox(height: 6),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final h in allHours) SelectPill(label: '$h:00', selected: hours.contains(h), onTap: () => setState(() => hours.contains(h) ? hours.remove(h) : hours.add(h))),
-          ]),
+          ]), const SizedBox(height: 12),
         ],
         if (type == 'contract') ...[
           Segmented(
@@ -1936,7 +1936,7 @@ class _ReportFormState extends State<_ReportForm> {
           const SizedBox(height: 6),
           Text(tr('Ставка: {v} за контракт · ліміт {limit} на день кожного рівня', {'v': hryvnia(intOf(rates['contract_$tier']) * 100), 'limit': limit}), style: body(12, color: muted)),
           const SizedBox(height: 10),
-          _Stepper(label: tr('Кількість'), value: count, min: 1, max: 10, onChanged: (v) => setState(() => count = v)),
+          _Stepper(label: tr('Кількість'), value: count, min: 1, max: 10, onChanged: (v) => setState(() => count = v)), const SizedBox(height: 12),
         ],
         if (type == 'investment') ...[
           GcField(controller: amount, label: tr('Сума інвестиції, ₴'), keyboard: TextInputType.number),
@@ -2052,7 +2052,7 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget step(String tooltip, IconData icon, VoidCallback? onPressed) => SizedBox.square(
           dimension: 40,
-          child: IconButton(tooltip: tooltip, padding: EdgeInsets.zero, onPressed: onPressed, icon: Icon(icon, size: 18), style: IconButton.styleFrom(backgroundColor: fg.withValues(alpha: 0.05))),
+          child: IconButton(tooltip: tooltip, padding: EdgeInsets.zero, onPressed: onPressed, icon: Icon(icon, size: 18)),
         );
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),

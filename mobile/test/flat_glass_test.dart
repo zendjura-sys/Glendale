@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gamecon/core/widgets/arctic_glass/arctic_cascade.dart';
 import 'package:gamecon/ui/flat_glass.dart';
 import 'package:gamecon/core/theme/glass_theme.dart';
 import 'package:gamecon/ui/glass_button.dart';
@@ -10,19 +11,48 @@ import 'package:gamecon/widgets.dart' show GcSelect;
 import 'package:gamecon/ui/gc_id_auth_shell.dart';
 
 void main() {
+  test('текст на склі читається і на білих, і на чорних шпалерах', () {
+    // Яскравість сірого після шпалер, затемнення, скла й пелени — як у FlatFrostedGlass та UserBackdrop.
+    double contrast(double a, double b) {
+      final x = Color.from(alpha: 1, red: a, green: a, blue: a).computeLuminance() + .05;
+      final y = Color.from(alpha: 1, red: b, green: b, blue: b).computeLuminance() + .05;
+      return x > y ? x / y : y / x;
+    }
+
+    double veil(double v, double alpha) => v * (1 - alpha) + alpha;
+    const white = 1.0;
+    final onWallpaper = white * .6 * (1 - 0x47 / 255);
+    expect(contrast(.96, onWallpaper), greaterThan(4.5));
+    // Верх картки: заливка .12 і відблиск .06.
+    expect(contrast(.96, veil(veil(onWallpaper * .74, .12), .06)), greaterThan(4.5));
+    final black = veil(0, 0x80 / 255);
+    expect(contrast(.07, black), greaterThan(4.5));
+    expect(contrast(.07, veil(black * .8 + .2, .40)), greaterThan(4.5));
+  });
+
+  testWidgets('поява картки не вимикає розмиття', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: ArcticCascade(child: FlatFrostedGlass(child: Text('Картка')))),
+    );
+    await tester.pump(const Duration(milliseconds: 60));
+    final above = tester.widgetList<Opacity>(find.ancestor(of: find.byType(BackdropFilter), matching: find.byType(Opacity)));
+    expect(above.map((w) => w.opacity), everyElement(1));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets(
     'Medium isolates modal filters and shares the blur within a card',
     (tester) async {
       for (final glass in [FrostedGlassTheme.dark, FrostedGlassTheme.light]) {
         final dark = glass == FrostedGlassTheme.dark;
-        expect(glass.surface.a, dark ? .10 : .52);
-        expect(glass.nestedFill.a, dark ? .08 : .64);
-        expect(glass.nestedPressed.a, dark ? .05 : .42);
+        expect(glass.surface.a, dark ? .12 : .40);
+        expect(glass.nestedFill.a, dark ? .10 : .46);
+        expect(glass.nestedPressed.a, dark ? .06 : .32);
         expect(glass.active.a, dark ? .22 : .88);
         expect(glass.popupBase.a, dark ? .42 : .62);
         await tester.pumpWidget(
           MaterialApp(
-            theme: ThemeData(extensions: [glass]),
+            theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light, extensions: [glass]),
             home: BackdropGroup(
               child: Column(
                 children: [
@@ -43,11 +73,17 @@ void main() {
         expect(filters, hasLength(2));
         expect(
           filters.first.filter,
-          ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18, tileMode: TileMode.clamp),
+          ui.ImageFilter.compose(
+            outer: dark ? FrostedGlassTheme.backdropDark : FrostedGlassTheme.backdropLight,
+            inner: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18, tileMode: TileMode.clamp),
+          ),
         );
         expect(
           filters.last.filter,
-          ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20, tileMode: TileMode.clamp),
+          ui.ImageFilter.compose(
+            outer: dark ? FrostedGlassTheme.backdropDark : FrostedGlassTheme.backdropLight,
+            inner: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20, tileMode: TileMode.clamp),
+          ),
         );
         expect(
           tester

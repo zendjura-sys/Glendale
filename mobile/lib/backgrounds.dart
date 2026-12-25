@@ -107,16 +107,16 @@ class UserBackdrop extends StatelessWidget {
         if (skin != null) scene = over(CachedNetworkImageProvider(skin), scene, 'profile-wallpaper');
         // Легке затемнення (у світлій темі — висвітлення): текст і скло читаються на будь-якому фоні.
         return Stack(fit: StackFit.expand, children: [
-          if (palette.isLight) scene else ColorFiltered(
-            colorFilter: const ColorFilter.mode(FrostedGlassTheme.wallpaperPeak, BlendMode.darken),
+          ColorFiltered(
+            colorFilter: palette.isLight ? FrostedGlassTheme.wallpaperLight : FrostedGlassTheme.wallpaperDark,
             child: scene,
           ),
           DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
             begin: Alignment.topCenter, end: Alignment.bottomCenter,
             stops: const [0, .38, .68, 1],
             colors: palette.isLight
-                ? const [Color(0x99ffffff), Color(0x99ffffff), Color(0xa3ffffff), Color(0xadffffff)]
-                : const [Color(0x73000000), Color(0x73000000), Color(0x7a000000), Color(0x85000000)],
+                ? const [Color(0x80ffffff), Color(0x80ffffff), Color(0x85ffffff), Color(0x8cffffff)]
+                : const [Color(0x47000000), Color(0x47000000), Color(0x4d000000), Color(0x59000000)],
           ))),
         ]);
       },

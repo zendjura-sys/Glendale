@@ -400,14 +400,14 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Center(child: SizedBox(width: 150, height: 210, child: CollectibleCard(card: c))),
         const SizedBox(height: 14),
-        if (copies > 0) GhostButton(
+        if (copies > 0) ...[GhostButton(
           label: c['showcase'] == true ? tr('Прибрати з вітрини профілю') : tr('Показати на вітрині профілю'),
           icon: LucideIcons.star,
           onPressed: () {
             Navigator.pop(sheet);
             run('showcase', () => api.post(Api.site('/cards/$key/showcase')));
           },
-        ),
+        ), const SizedBox(height: 8)],
         if (copies > 1 && friends.isNotEmpty) ...[
           const SizedBox(height: 8),
           GhostButton(
@@ -419,7 +419,7 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
               Navigator.pop(sheet);
               await run('gift', () => api.post(Api.site('/cards/$key/gift'), {'user_id': friend['id']}), success: tr('Картку подаровано.'));
             },
-          ),
+          ), const SizedBox(height: 8),
         ],
         if (copies == 0 && craft > 0) ...[
           PrimaryButton(

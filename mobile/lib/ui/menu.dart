@@ -12,7 +12,7 @@ import 'flat_glass.dart';
 /// М'який червоний читається лише на темному; на світлому склі беремо глибший.
 Color? _readable(Color? color) => color == dangerSoft && palette.isLight ? const Color(0xffb4173a) : color;
 
-/// Значок пункту в тихому колі.
+/// Значок пункту: сама іконка, без кола під нею.
 class MenuIcon extends StatelessWidget {
   const MenuIcon(this.icon, {this.size = 36, this.color, super.key});
   final IconData icon;
@@ -22,13 +22,7 @@ class MenuIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = _readable(color) ?? ink;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: tone.withValues(alpha: .08), shape: BoxShape.circle),
-      child: Icon(icon, size: size * .5, color: tone),
-    );
+    return SizedBox.square(dimension: size, child: Icon(icon, size: size * .64, color: tone));
   }
 }
 

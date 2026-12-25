@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { Monitor, Smartphone, Watch } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import qrcode from 'qrcode-generator';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -22,7 +23,7 @@ import { tr } from '@/lib/i18n';
 
 type Props = {
     links: Partial<Record<StoreKey, string>>;
-    screens: string[];
+    screens: Record<View, string[]>;
     files: Partial<Record<StoreKey, DownloadFile>>;
     /** Google Play поки лише приймає попередню реєстрацію. */
     preregister: boolean;
@@ -84,58 +85,122 @@ function PageQr({ value }: { value: string }) {
     );
 }
 
-/** Телефон із знімками екранів застосунку, що змінюються самі. */
-function PhoneShowcase({ screens }: { screens: string[] }) {
+type View = 'phone' | 'pc' | 'watch';
+
+const VIEW: Record<View, { label: () => string; icon: typeof Smartphone }> = {
+    pc: { label: () => tr('Комп’ютер'), icon: Monitor },
+    phone: { label: () => tr('Телефон'), icon: Smartphone },
+    watch: { label: () => tr('Годинник'), icon: Watch },
+};
+
+/** Рамка пристрою: телефон, вікно програми чи круглий годинник. */
+const FRAME: Record<View, { box: string; glass: string }> = {
+    phone: {
+        box: 'mx-auto aspect-[390/844] w-[220px] rounded-[36px] bg-[#05080f] p-2 shadow-[0_0_0_2px_rgba(148,197,255,0.18)] sm:w-[250px]',
+        glass: 'rounded-[29px]',
+    },
+    pc: {
+        box: 'w-full rounded-2xl bg-[#05080f] p-1.5 shadow-[0_0_0_1px_rgba(148,197,255,0.18)] aspect-[1440/900]',
+        glass: 'rounded-xl',
+    },
+    watch: {
+        box: 'mx-auto aspect-square w-[250px] rounded-full bg-[#05080f] p-4 shadow-[0_0_0_2px_rgba(148,197,255,0.18)] sm:w-[280px]',
+        glass: 'rounded-full',
+    },
+};
+
+/** Застосунок таким, яким він є на вибраному пристрої; знімки змінюються самі. */
+function Showcase({
+    screens,
+    views,
+    initial,
+}: {
+    screens: Record<View, string[]>;
+    views: View[];
+    initial: View;
+}) {
     const reduce = useReducedMotion();
+    const [picked, setPicked] = useState<View | null>(null);
     const [index, setIndex] = useState(0);
+    const view = picked ?? initial;
+    const list = screens[view];
+    const shown = index % list.length;
 
     useEffect(() => {
-        if (reduce || screens.length < 2) return;
-        const id = window.setInterval(
-            () => setIndex((i) => (i + 1) % screens.length),
-            3200,
-        );
+        if (reduce || list.length < 2) return;
+        const id = window.setInterval(() => setIndex((i) => i + 1), 3600);
 
         return () => window.clearInterval(id);
-    }, [reduce, screens.length]);
+    }, [reduce, list]);
 
     return (
-        <div className="relative mx-auto w-[240px] sm:w-[270px]">
-            <div className="absolute -inset-8 rounded-full bg-[radial-gradient(circle,rgba(14,165,233,0.28),transparent_65%)]" />
-            <div className="relative aspect-[9/16] overflow-hidden rounded-[34px] bg-[#05080f] p-2 shadow-[0_0_0_2px_rgba(148,197,255,0.18)]">
-                <div className="relative h-full w-full overflow-hidden rounded-[27px] bg-[#0b1220]">
-                    <AnimatePresence initial={false}>
-                        <m.img
-                            key={screens[index]}
-                            src={`/images/app/${screens[index]}.webp`}
-                            alt=""
-                            className="absolute inset-0 h-full w-full object-cover object-top"
-                            initial={
-                                reduce ? false : { opacity: 0, scale: 1.04 }
-                            }
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={reduce ? undefined : { opacity: 0 }}
-                            transition={{
-                                duration: 0.6,
-                                ease: [0.22, 1, 0.36, 1],
-                            }}
-                        />
-                    </AnimatePresence>
+        <div className="min-w-0">
+            {views.length > 1 && (
+                <div
+                    role="group"
+                    aria-label={tr('Вигляд на пристрої')}
+                    className="gc-solid mx-auto mb-5 flex w-fit max-w-full gap-1 rounded-xl p-1"
+                >
+                    {views.map((v) => {
+                        const Icon = VIEW[v].icon;
+
+                        return (
+                            <button
+                                key={v}
+                                type="button"
+                                aria-pressed={v === view}
+                                onClick={() => {
+                                    setPicked(v);
+                                    setIndex(0);
+                                }}
+                                className={`inline-flex h-11 min-w-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold sm:px-4 ${v === view ? 'bg-primary text-primary-foreground' : 'text-[var(--gc-text-2)] hover:text-[var(--gc-text)]'}`}
+                            >
+                                <Icon className="size-4 shrink-0" aria-hidden />
+                                {VIEW[v].label()}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+            <div className="flex min-h-0 items-center md:min-h-[545px]">
+                <div className={`relative ${FRAME[view].box}`}>
+                    <div
+                        className={`relative h-full w-full overflow-hidden bg-[#0b1220] ${FRAME[view].glass}`}
+                    >
+                        <AnimatePresence initial={false}>
+                            <m.img
+                                key={list[shown]}
+                                src={`/images/app/${list[shown]}.webp`}
+                                alt={tr('GameCon: {device}', {
+                                    device: VIEW[view].label().toLowerCase(),
+                                })}
+                                className="absolute inset-0 h-full w-full object-cover object-top"
+                                initial={reduce ? false : { opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={reduce ? undefined : { opacity: 0 }}
+                                transition={{
+                                    duration: 0.5,
+                                    ease: [0.22, 1, 0.36, 1],
+                                }}
+                            />
+                        </AnimatePresence>
+                    </div>
                 </div>
             </div>
-            <div className="mt-4 flex justify-center gap-1.5">
-                {screens.map((s, i) => (
+            <div className="mt-2 flex justify-center">
+                {list.map((s, i) => (
                     <button
                         key={s}
                         type="button"
                         onClick={() => setIndex(i)}
                         aria-label={tr('Знімок {n}', { n: i + 1 })}
-                        className={
-                            i === index
-                                ? 'h-1.5 w-5 rounded-full bg-sky-400 transition-all'
-                                : 'h-1.5 w-1.5 rounded-full bg-white/25 transition-all'
-                        }
-                    />
+                        aria-pressed={i === shown}
+                        className="grid h-8 w-7 place-items-center"
+                    >
+                        <span
+                            className={`h-1.5 rounded-full ${i === shown ? 'w-5 bg-[var(--gc-accent)]' : 'w-1.5 bg-[var(--gc-text-2)] opacity-50'}`}
+                        />
+                    </button>
                 ))}
             </div>
         </div>
@@ -195,6 +260,13 @@ export default function AppDownload({
     const phone = device === 'android' || device === 'ios';
     const phoneApp = MOBILE_STORES.some((k) => links[k]);
     const pcApp = DESKTOP_STORES.some((k) => links[k]);
+    // Показуємо лише те, що можна встановити; поки посилань немає — усе, що готуємо.
+    const none = !phoneApp && !pcApp;
+    const views: View[] = [
+        ...(pcApp || none ? (['pc'] as const) : []),
+        ...(phoneApp || none || phone ? (['phone', 'watch'] as const) : []),
+    ];
+    const initial: View = phone || !views.includes('pc') ? 'phone' : 'pc';
     const [open, setOpen] = useState<StoreKey | null>(null);
     const origin = typeof window === 'undefined' ? '' : window.location.origin;
     const address = `${origin}/download`;
@@ -203,8 +275,8 @@ export default function AppDownload({
     return (
         <>
             <Head title={useAppLabel()} />
-            <div className="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-6">
-                <section className="grid items-center gap-10 md:grid-cols-[1fr_auto]">
+            <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6">
+                <section className="grid items-center gap-10 lg:grid-cols-[2fr_3fr]">
                     <div>
                         <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-balance text-[var(--gc-text)] sm:text-[42px]">
                             {main || device === 'ios'
@@ -257,7 +329,11 @@ export default function AppDownload({
                             </p>
                         )}
                     </div>
-                    <PhoneShowcase screens={screens} />
+                    <Showcase
+                        screens={screens}
+                        views={views}
+                        initial={initial}
+                    />
                 </section>
 
                 {main && hasGuide(main) && (

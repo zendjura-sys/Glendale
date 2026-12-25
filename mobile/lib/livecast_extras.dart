@@ -514,7 +514,7 @@ class _LiveSummaryBoxState extends State<LiveSummaryBox> {
               if (AppScope.read(context).session.pluginOn('media_kit'))
                 GhostButton(label: tr('Медіакит'), icon: LucideIcons.briefcaseBusiness, compact: true, expand: false, onPressed: () => context.push('/media-kit')),
             ],
-          ),
+          ), const SizedBox(height: 8),
           if (recording.isNotEmpty) GhostButton(label: tr('Запис ефіру'), icon: LucideIcons.film, compact: true, onPressed: () => context.push('/recordings/${intOf(recording['id'])}')),
           const SizedBox(height: 8),
           if (posted != null)

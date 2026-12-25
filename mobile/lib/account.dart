@@ -29,7 +29,7 @@ class AccountSettings extends StatelessWidget {
         SizedBox(height: 12),
         _Logins(logins: maps(data['logins'])),
         SizedBox(height: 12),
-        _Profanity(initial: data['hide_profanity'] == true),
+        _Profanity(initial: data['hide_profanity'] == true), const SizedBox(height: 12),
         const FeedLessCard(),
         SizedBox(height: 12),
         _Appeals(data: data, reload: reload),
@@ -439,11 +439,12 @@ Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) a
 
 
 /// Що нового в цій версії застосунку — один раз після оновлення.
-const whatsNewVersion = '1.2612.10.5';
+const whatsNewVersion = '1.2612.10.6';
 
 /// Головне в цій версії — коли історію із сервера не вдалося прочитати (немає інтернету).
 /// Повна історія спільна для сайту, Android і ПК: app/Support/Changelog/Changelog.php.
 List<String> _whatsNewCurrent() => [
+      tr('Скло стало справжнім: крізь блоки видно кольори фону, а прикраси більше не закривають вміст.'),
       tr('Те, що раніше було лише на сайті: стікери й запрошення групи, союзники клану, нотатки про друзів, спільні альбоми, випуски подкастів.'),
       tr('Розділи зібрано в групи з однаковими назвами на сайті, в Android і на ПК. Зручний порядок можна скласти самому.'),
       tr('Оголошення паті тепер зі спільним часом і рангом, а покинуті зникають самі.'),

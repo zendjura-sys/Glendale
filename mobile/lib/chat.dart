@@ -1006,7 +1006,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       channel
                           ? Icon(LucideIcons.hash, size: 25, color: accent)
                           : group && text(chat['avatar_url']) == null
-                          ? Container(width: 38, height: 38, decoration: BoxDecoration(gradient: buttonGradient, shape: BoxShape.circle), child: const Icon(LucideIcons.usersRound, size: 20, color: Colors.white))
+                          ? Container(width: 38, height: 38, decoration: BoxDecoration(color: raised, shape: BoxShape.circle), child: Icon(LucideIcons.usersRound, size: 20, color: ink))
                           : Avatar(url: text(chat['avatar_url']), name: text(chat['title']) ?? '?', size: 38, online: peer?['is_online'] == true),
                       const SizedBox(width: 10),
                       Expanded(
@@ -1292,12 +1292,7 @@ class _ChatScreenState extends State<ChatScreen> {
           child: AnimatedScale(
             scale: recording ? 1.3 : 1,
             duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160),
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(gradient: buttonGradient, shape: BoxShape.circle),
-              child: const Icon(LucideIcons.mic, color: Colors.white, size: 21),
-            ),
+            child: SizedBox.square(dimension: 44, child: Icon(LucideIcons.mic, color: ink, size: 26)),
           ),
         ),
       ),

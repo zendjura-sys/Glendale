@@ -20,8 +20,29 @@ class FrostedGlassTheme extends ThemeExtension<FrostedGlassTheme> {
   final Color popupBase, popupVeil, textPrimary, solidFallback;
   Color get popup => Color.alphaBlend(popupVeil, popupBase);
 
-  /// Limit only highlights before the wallpaper scrim so white labels retain AA.
-  static const wallpaperPeak = Color(0xFF8E8E8E);
+  /// Насиченість і яскравість одним проходом: колір лишається собою, а не сіріє.
+  static List<double> tone(double saturation, double gain, [double lift = 0]) {
+    const r = .2126, g = .7152, b = .0722;
+    final s = saturation, i = 1 - saturation, k = lift * 255;
+    return [
+      (i * r + s) * gain, i * g * gain, i * b * gain, 0, k,
+      i * r * gain, (i * g + s) * gain, i * b * gain, 0, k,
+      i * r * gain, i * g * gain, (i * b + s) * gain, 0, k,
+      0, 0, 0, 1, 0,
+    ];
+  }
+
+  /// Шпалери темної теми: тьмяніші, але з тими самими кольорами — білий текст читається й на снігу.
+  static final wallpaperDark = ColorFilter.matrix(tone(1.15, .6));
+  static final wallpaperLight = ColorFilter.matrix(tone(1.25, 1));
+
+  /// Скло бере фон під собою: розмитий, насичений; у темній — трохи глибший, у світлій — світліший.
+  static final backdropDark = ColorFilter.matrix(tone(1.7, .74));
+  static final backdropLight = ColorFilter.matrix(tone(1.6, .8, .2));
+
+  /// Світлова грань і відблиск згори — те, що робить поверхню склом, а не плівкою.
+  static const rimDark = [Color(0x73FFFFFF), Color(0x1FFFFFFF), Color(0x0FFFFFFF), Color(0x40FFFFFF)];
+  static const rimLight = [Color(0xF2FFFFFF), Color(0x8CFFFFFF), Color(0x66FFFFFF), Color(0xCCFFFFFF)];
   static const sigmaMedium = 18.0;
   static const sigmaPopup = 20.0;
   static const radiusPanel = 26.0;
@@ -29,10 +50,10 @@ class FrostedGlassTheme extends ThemeExtension<FrostedGlassTheme> {
   static const radiusControl = 14.0;
 
   static const dark = FrostedGlassTheme(
-    surface: Color.fromRGBO(255, 255, 255, .10),
-    nestedFill: Color.fromRGBO(255, 255, 255, .08),
-    nestedHover: Color.fromRGBO(255, 255, 255, .13),
-    nestedPressed: Color.fromRGBO(255, 255, 255, .05),
+    surface: Color.fromRGBO(255, 255, 255, .12),
+    nestedFill: Color.fromRGBO(255, 255, 255, .10),
+    nestedHover: Color.fromRGBO(255, 255, 255, .15),
+    nestedPressed: Color.fromRGBO(255, 255, 255, .06),
     active: Color.fromRGBO(255, 255, 255, .22),
     popupBase: Color.fromRGBO(20, 22, 27, .42),
     popupVeil: Color.fromRGBO(255, 255, 255, .08),
@@ -41,10 +62,10 @@ class FrostedGlassTheme extends ThemeExtension<FrostedGlassTheme> {
   );
 
   static const light = FrostedGlassTheme(
-    surface: Color.fromRGBO(255, 255, 255, .52),
-    nestedFill: Color.fromRGBO(255, 255, 255, .64),
-    nestedHover: Color.fromRGBO(255, 255, 255, .78),
-    nestedPressed: Color.fromRGBO(255, 255, 255, .42),
+    surface: Color.fromRGBO(255, 255, 255, .40),
+    nestedFill: Color.fromRGBO(255, 255, 255, .46),
+    nestedHover: Color.fromRGBO(255, 255, 255, .62),
+    nestedPressed: Color.fromRGBO(255, 255, 255, .32),
     active: Color.fromRGBO(255, 255, 255, .88),
     popupBase: Color.fromRGBO(255, 255, 255, .62),
     popupVeil: Color.fromRGBO(255, 255, 255, 0),

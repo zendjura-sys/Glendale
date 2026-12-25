@@ -8,7 +8,7 @@ import 'core/theme/glass_theme.dart';
 import 'core/theme/motion_tokens.dart';
 
 // Палітра та сама, що в resources/css/app.css сайту (стиль «GameCon»): дві теми —
-// темна «Неоновий синій» і світла «Крижана Арктика». Кольори нижче — геттери поточної палітри,
+// темна і світла. Кольори нижче — геттери поточної палітри,
 // тож після перемикання теми застосунок перебудовується й бере нові значення (див. ThemeController).
 
 class GcPalette {
@@ -143,7 +143,6 @@ LinearGradient get brand => LinearGradient(
 
 /// Кнопки — сапфіровий градієнт accentGradient.
 /// Кнопки — чистий електричний сапфір, без діагональних переливів.
-LinearGradient get buttonGradient => const LinearGradient(colors: [Color(0xff343434), Color(0xff343434)]);
 
 /// Скло карток — з токенів теми (ArcticGlassThemeExtension).
 Gradient get glassGradient => (palette.isLight ? ArcticGlassThemeExtension.daylight : ArcticGlassThemeExtension.dark).glassFill;
@@ -229,7 +228,18 @@ ThemeData gameConTheme() {
     elevatedButtonTheme: ElevatedButtonThemeData(style: button(primary: true)),
     outlinedButtonTheme: OutlinedButtonThemeData(style: button()),
     textButtonTheme: TextButtonThemeData(style: button()),
-    iconButtonTheme: IconButtonThemeData(style: button()),
+    // Кнопка-значок — сама іконка без підкладки; скло лише як видимий фокус із клавіатури чи пульта.
+    iconButtonTheme: IconButtonThemeData(
+      style: button().copyWith(
+        backgroundBuilder: (context, states, child) => states.contains(WidgetState.focused)
+            ? GlassButtonLayer(pressed: false, active: false, focused: true, child: child ?? const SizedBox.shrink())
+            : AnimatedScale(
+                scale: states.contains(WidgetState.pressed) && !MediaQuery.disableAnimationsOf(context) ? .88 : 1,
+                duration: const Duration(milliseconds: 120),
+                child: child,
+              ),
+      ),
+    ),
     checkboxTheme: CheckboxThemeData(
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),

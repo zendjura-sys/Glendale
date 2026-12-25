@@ -133,7 +133,7 @@ class GlassDropdown<T> extends StatelessWidget {
 
 /// Календар і годинник — системні, але на розмитому тлі: заливку дає тема, розмиття — цей шар.
 Widget _frosted(BuildContext context, Widget? child) => FlatFrostedGlass.canBlur(context)
-    ? BackdropFilter(filter: FlatFrostedGlass.popupFilter, child: child)
+    ? BackdropFilter(filter: FlatFrostedGlass.popupOf(context), child: child)
     : child!;
 
 Future<DateTime?> pickGlassDate({

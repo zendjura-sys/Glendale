@@ -473,11 +473,9 @@ class _Round extends StatelessWidget {
         child: InkResponse(
           onTap: onTap,
           radius: 22,
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: active ? primary : Colors.white.withValues(alpha: 0.16)),
-            child: Icon(icon, size: 17, color: Colors.white),
+          child: SizedBox.square(
+            dimension: 40,
+            child: Icon(icon, size: 22, color: Colors.white.withValues(alpha: active ? 1 : 0.62)),
           ),
         ),
       ),

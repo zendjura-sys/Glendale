@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show HapticFeedback, appFlavor;
 
 import '../core/theme/glass_theme.dart';
+import '../core/widgets/arctic_glass/arctic_cascade.dart';
 
 class AmbientBackdrop extends StatelessWidget {
   const AmbientBackdrop({required this.child, super.key});
@@ -70,8 +71,16 @@ class FlatFrostedGlass extends StatelessWidget {
   final bool active, pressed, secondary, blur, grouped, focused, floating;
   static ImageFilter _blur(double sigma) =>
       ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp);
-  static final filter = _blur(FrostedGlassTheme.sigmaMedium);
-  static final popupFilter = _blur(FrostedGlassTheme.sigmaPopup);
+  /// Матеріал: розмиття Medium, а поверх — насичені кольори фону.
+  static ImageFilter _glass(double sigma, ColorFilter tone) => ImageFilter.compose(outer: tone, inner: _blur(sigma));
+  static final _dark = _glass(FrostedGlassTheme.sigmaMedium, FrostedGlassTheme.backdropDark);
+  static final _light = _glass(FrostedGlassTheme.sigmaMedium, FrostedGlassTheme.backdropLight);
+  static final _popupDark = _glass(FrostedGlassTheme.sigmaPopup, FrostedGlassTheme.backdropDark);
+  static final _popupLight = _glass(FrostedGlassTheme.sigmaPopup, FrostedGlassTheme.backdropLight);
+
+  /// Розмиття під спливними вікнами для теми.
+  static ImageFilter popupOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.light ? _popupLight : _popupDark;
   static bool canBlur(BuildContext context) =>
       !const bool.fromEnvironment('GC_WEAR') &&
       appFlavor != 'wear' &&
@@ -94,19 +103,99 @@ class FlatFrostedGlass extends StatelessWidget {
       _ => g.surface,
     };
     final material = Material(type: MaterialType.transparency, child: child);
-    final layer = nested ? material : _Layer(child: material);
-    Widget content = Container(padding: padding, color: fill, child: layer);
+    // Поява картки: шар прозорості над склом відрізав би розмиття від фону, тож скло
+    // стоїть одразу, а проявляється лише вміст.
+    final appear = apply ? ArcticCascade.claim(context) : null;
+    final shown = appear == null ? material : FadeTransition(opacity: appear, child: material);
+    final layer = nested ? shown : _Layer(child: shown);
+    final light = Theme.of(context).brightness == Brightness.light;
+    final edge = apply && corners != BorderRadius.zero;
+    Widget content = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        // Світло падає згори: верх ледь світліший за низ.
+        gradient: apply
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.alphaBlend(Color.fromRGBO(255, 255, 255, light ? .14 : .06), fill),
+                  fill,
+                ],
+              )
+            : null,
+        color: apply ? null : fill,
+      ),
+      child: layer,
+    );
+    if (edge) content = CustomPaint(foregroundPainter: _RimPainter(corners, light), child: content);
     if (apply) {
       content = grouped && !floating
-          ? BackdropFilter.grouped(filter: filter, child: content)
+          ? BackdropFilter.grouped(filter: light ? _light : _dark, child: content)
           : BackdropFilter(
-              filter: floating ? popupFilter : filter,
+              filter: floating ? (light ? _popupLight : _popupDark) : (light ? _light : _dark),
               child: content,
             );
     }
     content = ClipRRect(borderRadius: corners, child: content);
+    if (edge) content = CustomPaint(painter: _LiftPainter(corners, light), child: content);
     return apply ? RepaintBoundary(child: content) : content;
   }
+}
+
+/// Тонка світлова грань: яскравіша згори ліворуч, майже зникає посередині.
+class _RimPainter extends CustomPainter {
+  const _RimPainter(this.corners, this.light);
+  final BorderRadius corners;
+  final bool light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRRect(
+      corners.toRRect(rect).deflate(.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          stops: const [0, .35, .7, 1],
+          colors: light ? FrostedGlassTheme.rimLight : FrostedGlassTheme.rimDark,
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) => old.corners != corners || old.light != light;
+}
+
+/// М'яка тінь лише навколо скла: крізь саме скло вона не просвічує.
+class _LiftPainter extends CustomPainter {
+  const _LiftPainter(this.corners, this.light);
+  final BorderRadius corners;
+  final bool light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final body = corners.toRRect(Offset.zero & size);
+    canvas
+      ..save()
+      ..clipPath(Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect((Offset.zero & size).inflate(28))
+        ..addRRect(body))
+      ..drawRRect(
+        body.shift(const Offset(0, 5)),
+        Paint()
+          ..color = Color.fromRGBO(10, 16, 34, light ? .13 : .26)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_LiftPainter old) => old.corners != corners || old.light != light;
 }
 
 class GlassTextField extends StatefulWidget {

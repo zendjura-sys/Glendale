@@ -176,7 +176,7 @@ class TopBar extends StatelessWidget {
               SizedBox(width: 4),
               iconButton(LucideIcons.usersRound, tr('Заявки в друзі'), () => context.go('/friends?tab=requests')),
               iconButton(LucideIcons.messageCircle, tr('Повідомлення'), () => context.go('/messages'), badge: session.unreadChats),
-              iconButton(palette.isLight ? LucideIcons.moon : LucideIcons.sun, palette.isLight ? tr('Темна тема «Неоновий синій»') : tr('Світла тема «Крижана Арктика»'), () => session.setTheme(palette.isLight ? 'dark' : 'light')),
+              iconButton(palette.isLight ? LucideIcons.moon : LucideIcons.sun, palette.isLight ? tr('Темна тема') : tr('Світла тема'), () => session.setTheme(palette.isLight ? 'dark' : 'light')),
               iconButton(LucideIcons.bell, tr('Сповіщення'), () => showNotifications(context, session), badge: session.unreadNotifications),
               SizedBox(width: 2),
               _UserMenu(session: session, player: player, me: me ?? const {}, wide: wide),
@@ -188,7 +188,7 @@ class TopBar extends StatelessWidget {
   }
 }
 
-/// Кругла скляна кнопка шапки (пошук, дзвіночок): оптичне скло 44 dp з обідком, лічильник у куті.
+/// Кнопка-значок шапки (пошук, дзвіночок): сама іконка, лічильник у куті.
 class GlassCircleButton extends StatelessWidget {
   const GlassCircleButton({required this.icon, required this.label, required this.onTap, this.badge = 0, this.size = 48, super.key});
   final IconData icon;
@@ -218,13 +218,9 @@ class GlassCircleButton extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
-                  child: ArcticDockSurface(
-                    radius: size / 2,
-                    shadows: const [],
-                    child: Center(child: AnimatedLucideIcon(trigger: badge, child: Icon(icon, size: size * 0.45, color: ink.withValues(alpha: 0.9)))),
-                  ),
+                  child: Center(child: AnimatedLucideIcon(trigger: badge, child: Icon(icon, size: size * 0.5, color: ink))),
                 ),
-                if (badge > 0) Positioned(right: -3, top: -3, child: _Badge(badge)),
+                if (badge > 0) Positioned(right: 3, top: 3, child: _Badge(badge)),
               ],
             ),
           ),

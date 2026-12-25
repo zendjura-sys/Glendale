@@ -866,7 +866,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
                       child: text(c['cover_url']) != null
                           ? NetImage(text(c['cover_url']))
-                          : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF26306B), Color(0xFF4B2A7E), Color(0xFF151A30)]))),
+                          : ColoredBox(color: raised),
                     ),
                   ),
                   Positioned(left: 18, bottom: 0, child: Avatar(url: text(c['avatar_url']), name: text(c['name']) ?? '?', size: 96, square: true, ring: true)),
@@ -1671,11 +1671,11 @@ class _CommunityLogScreenState extends State<CommunityLogScreen> {
           children: [
             PageTitle(tr('Журнал дій'), subtitle: tr('Хто з керівників кого прийняв чи вигнав, змінив ролі, видалив повідомлення, додав ботів і що змінив у налаштуваннях.')),
             if (groups.isNotEmpty)
-              ChipRow(
+              ...[ChipRow(
                 options: [('', tr('Усі')), for (final g in groups.entries) (g.key, tr('${g.value}'))],
                 selected: group,
                 onSelect: (v) => setState(() => group = v),
-              ),
+              ), const SizedBox(height: 12)],
             if (entries.isEmpty) EmptyState(icon: LucideIcons.history, title: tr('Поки порожньо'), text: tr('Тут з’являтимуться дії адміністраторів і редакторів.')),
             for (final e in entries)
               Padding(

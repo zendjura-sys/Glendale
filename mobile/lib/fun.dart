@@ -162,7 +162,7 @@ class _RouletteScreenState extends State<RouletteScreen> {
               ]),
             ),
             const SizedBox(height: 12),
-            if (empty) Glass(child: Text(tr('За такими фільтрами нічого не знайшлося — спробуйте інший жанр чи рік.'), style: body(14, color: soft))),
+            if (empty) ...[Glass(child: Text(tr('За такими фільтрами нічого не знайшлося — спробуйте інший жанр чи рік.'), style: body(14, color: soft))), const SizedBox(height: 12)],
             if (m != null)
               Glass(
                 onTap: () => context.push('/cinema/${m['slug']}'),

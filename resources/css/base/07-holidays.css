@@ -84,10 +84,11 @@
 }
 
 /* ── Сезонні прикраси (components/gc/seasonal.tsx). Плаский 2D-рух, лише transform/opacity. ── */
+/* Усі прикраси — за картками, шапкою й текстом: декор не закриває вмісту. */
 .season {
     position: fixed;
     inset: 0;
-    z-index: 30;
+    z-index: -8;
     pointer-events: none;
     overflow: hidden;
     contain: strict;
@@ -117,9 +118,9 @@
     }
 }
 .season-lights {
-    /* Над шапкою: дріт по верхньому краю екрана, лампочки звисають на край «острова». */
+    /* Дріт по верхньому краю екрана, за шапкою. */
     position: fixed;
-    z-index: 60;
+    z-index: -8;
     pointer-events: none;
     top: calc(env(safe-area-inset-top) - 9px);
     left: 0;

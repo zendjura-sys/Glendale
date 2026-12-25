@@ -553,14 +553,14 @@ class _FriendsScreenState extends State<FriendsScreen> {
         if (loading && users.isEmpty)
           const ListSkeleton(id: 'friends', like: SkeletonLike.friends)
         else if (users.isEmpty)
-          EmptyState(
+          ...[EmptyState(
             icon: empty.$2,
             title: query.text.trim().isEmpty ? empty.$1 : tr('Нікого не знайдено'),
             text: tab == 'all' ? tr('Знайдіть знайомих гравців через пошук людей.') : null,
             action: tab == 'all' ? tr('Знайти людей') : null,
             actionIcon: LucideIcons.userRoundSearch,
             onAction: () => context.push('/people'),
-          )
+          ), const SizedBox(height: 12)]
         else ...[
           Swap(
             id: tab,
@@ -1082,6 +1082,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         NetImage(cover)
                       else
                         Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: Alignment.centerRight),
+                      if (self || trackUrl != null) const Positioned(top: 0, right: 0, bottom: 0, width: 130, child: ProfileToolShade()),
                       if (headerFx == 'aurora')
                         Positioned(
                           left: 0,
@@ -1302,13 +1303,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         const SizedBox(height: 12),
                         if (authorStats)
-                          GhostButton(
+                          ...[GhostButton(
                             label: tr('Статистика'),
                             icon: LucideIcons.barChart3,
                             expand: false,
                             compact: true,
                             onPressed: () => context.push('/me/author-stats'),
-                          ),
+                          ), const SizedBox(height: 10)],
                         if (!self)
                           Wrap(
                             spacing: 10,
@@ -1506,8 +1507,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Container(
                       width: 46,
                       height: 46,
-                      decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(14)),
-                      child: const Icon(LucideIcons.music, color: Colors.white),
+                      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
+                      child: Icon(LucideIcons.music, color: ink),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

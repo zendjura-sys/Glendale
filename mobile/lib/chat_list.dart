@@ -465,7 +465,7 @@ class _NewConversationState extends State<_NewConversation> {
                             ),
                         ],
                       ),
-          ),
+          ), const SizedBox(height: 10),
           if (mode == 'group')
             PrimaryButton(label: tr('Створити бесіду'), busy: busy, onPressed: title.text.trim().isNotEmpty && picked.isNotEmpty ? _group : null),
         ],

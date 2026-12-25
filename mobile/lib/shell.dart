@@ -358,6 +358,8 @@ class _AppShellState extends State<AppShell> {
                     Positioned.fill(child: SeasonBackdrop(season: season)),
                     // Сніг, листя, кажани — під вмістом: скло карток м'яко їх розмиває.
                     Positioned.fill(child: SeasonOverlay(season: season)),
+                    // Вогники, гірлянда й стрічка — теж за шапкою й картками: декор не закриває вмісту.
+                    Positioned.fill(child: SeasonHeader(season: season, headerBottom: topInset + siteBarHeight)),
                     // Keep both scrollable panes and fixed controls outside the header.
                     Positioned.fill(
                       top: topInset + siteBarHeight + 4,
@@ -386,8 +388,6 @@ class _AppShellState extends State<AppShell> {
                         child: TopBar(session: widget.session, player: widget.player, wide: wide, topInset: topInset),
                       ),
                     ),
-                    // Вогники над шапкою, гірлянда й стрічка під нею.
-                    Positioned.fill(child: SeasonHeader(season: season, headerBottom: topInset + siteBarHeight)),
                     // Без мережі: «показуємо збережене», скільки чекає в черзі.
                     Positioned(top: topInset + siteBarHeight + 6, left: 0, right: 0, child: const Center(child: OfflinePill())),
                     if (rail)

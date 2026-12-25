@@ -894,7 +894,7 @@ class _Offers extends StatelessWidget {
       padding: EdgeInsets.only(top: 12),
       child: Column(children: [
         if (incoming.isNotEmpty)
-          Glass(
+          ...[Glass(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(tr('Вам пропонують номер'), style: body(16, weight: FontWeight.w600)),
               for (final offer in incoming) ...[
@@ -919,7 +919,7 @@ class _Offers extends StatelessWidget {
                 ]),
               ],
             ]),
-          ),
+          ), const SizedBox(height: 12)],
         if (outgoing.isNotEmpty || gifts.isNotEmpty) ...[
           if (incoming.isNotEmpty) SizedBox(height: 12),
           Glass(

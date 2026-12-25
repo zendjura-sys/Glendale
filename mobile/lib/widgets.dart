@@ -321,6 +321,7 @@ String? iconName(IconData icon) => switch (icon) {
     };
 
 /// Кругла іконка-кнопка (скріпка, мікрофон, ⋯).
+/// Кнопка-значок: лише сама іконка, без кола під нею. Зона дотику — [size]; [filled] — головна дія (іконка більша).
 class RoundIcon extends StatelessWidget {
   RoundIcon({required this.icon, required this.onTap, this.size = 40, Color? color, this.filled = false, this.tooltip, this.animate, super.key}) : color = color ?? muted;
 
@@ -336,9 +337,12 @@ class RoundIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = tooltip ?? iconName(icon);
-    final button = ArcticGlassContainer(
-      width: size, height: size, radius: 999, glowing: filled, onTap: onTap,
-      child: Center(child: AnimatedLucideIcon(trigger: animate, child: Icon(icon, size: size * .48, color: ink))),
+    final button = ArcticPressable(
+      onTap: onTap,
+      child: SizedBox.square(
+        dimension: size,
+        child: Center(child: AnimatedLucideIcon(trigger: animate, child: Icon(icon, size: size * (filled ? .64 : .54), color: onTap == null ? faint : ink))),
+      ),
     );
     return label == null ? button : Tooltip(message: label, child: button);
   }

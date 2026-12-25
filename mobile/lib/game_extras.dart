@@ -739,7 +739,7 @@ class _MyGameNewsScreenState extends State<MyGameNewsScreen> {
         ),
         const SizedBox(height: 10),
         if (items.isEmpty)
-          Glass(child: Text(tr('Імпортуйте бібліотеку Steam або додайте ігри в «Хочу / Граю», щоб бачити їхні патчі.'), style: body(13.5, color: muted)))
+          ...[Glass(child: Text(tr('Імпортуйте бібліотеку Steam або додайте ігри в «Хочу / Граю», щоб бачити їхні патчі.'), style: body(13.5, color: muted))), const SizedBox(height: 12)]
         else
           for (final n in items)
             Padding(

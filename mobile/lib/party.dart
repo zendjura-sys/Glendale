@@ -94,7 +94,7 @@ class _PartyBoardScreenState extends State<PartyBoardScreen> {
         const SizedBox(height: 16),
         Row(children: [
           Expanded(child: Text(tr('Шукають гравців'), style: display(18))),
-          RoundIcon(icon: LucideIcons.slidersHorizontal, tooltip: tr('Фільтри'), filled: filtersOpen, onTap: () => setState(() => filtersOpen = !filtersOpen)),
+          RoundIcon(icon: filtersOpen ? LucideIcons.x : LucideIcons.slidersHorizontal, tooltip: tr('Фільтри'), onTap: () => setState(() => filtersOpen = !filtersOpen)),
         ]),
         if (filtersOpen) ...[
           const SizedBox(height: 8),

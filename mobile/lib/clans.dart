@@ -56,8 +56,8 @@ class ClanLogo extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(size / 4)),
-      child: Text(text(clan['tag']) ?? '', style: body(size / 4, color: Colors.white, weight: FontWeight.w700)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(size / 4)),
+      child: Text(text(clan['tag']) ?? '', style: body(size / 4, color: ink, weight: FontWeight.w700)),
     );
   }
 }

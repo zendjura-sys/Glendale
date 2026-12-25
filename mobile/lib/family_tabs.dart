@@ -2201,7 +2201,7 @@ class _ShiftSwap extends StatelessWidget {
         ],
         if (swap['can_decide'] == true) ...[
           const SizedBox(height: 6),
-          PrimaryButton(label: tr('Підтвердити заміну'), compact: true, onPressed: () => ctx.act(context, () => ctx.api.post('$path/decide', {'accept': true}))),
+          PrimaryButton(label: tr('Підтвердити заміну'), compact: true, onPressed: () => ctx.act(context, () => ctx.api.post('$path/decide', {'accept': true}))), const SizedBox(height: 8),
           GhostButton(label: tr('Відхилити'), compact: true, onPressed: () => ctx.act(context, () => ctx.api.post('$path/decide', {'accept': false}))),
         ],
         if (shift['mine'] == true || swap['can_decide'] == true)

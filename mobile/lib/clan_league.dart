@@ -334,7 +334,7 @@ class LeagueMatchCard extends StatelessWidget {
         if (actions.isNotEmpty) ...[const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: actions)],
         if (hint != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(hint, style: body(12, color: muted))),
         if (match['lineup'] is Map && clanSlug != null)
-          _LineupBlock(base: base, lineup: mapOf(match['lineup']), members: members, canManage: canManage, onChanged: onChanged),
+          ...[_LineupBlock(base: base, lineup: mapOf(match['lineup']), members: members, canManage: canManage, onChanged: onChanged), const SizedBox(height: 10)],
         if (points != null) _PredictionBar(match: match, prediction: prediction ?? const {}, points: points!, onChanged: onChanged),
       ]),
     );

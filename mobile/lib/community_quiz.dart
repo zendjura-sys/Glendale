@@ -97,7 +97,7 @@ class _CommunityQuizScreenState extends State<CommunityQuizScreen> {
     return ScreenScroll(onRefresh: _load, children: [
       PageTitle(text(q?['title']) ?? tr('Вікторина'), subtitle: q == null ? null : tr('Питання {n} з {total} · ваші бали: {p}', {'n': intOf(q['index']) + 1, 'total': q['total'], 'p': q['my_points']})),
       if (q == null || q['phase'] == 'done') ...[
-        if (q != null) _Leaders(leaders: maps(q['leaders']), title: tr('Підсумки вікторини')),
+        if (q != null) ...[_Leaders(leaders: maps(q['leaders']), title: tr('Підсумки вікторини')), const SizedBox(height: 12)],
         if (q == null && !host) EmptyState(icon: LucideIcons.circleHelp, title: tr('Зараз вікторини немає'), text: tr('Коли ведучий її запустить, вона з’явиться тут.')),
         if (host) ...[
           const SizedBox(height: 12),

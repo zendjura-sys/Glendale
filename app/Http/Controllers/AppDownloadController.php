@@ -21,7 +21,12 @@ class AppDownloadController extends Controller
             ])->all(),
             // У Google Play поки лише попередня реєстрація — тоді на Android спершу пропонуємо файл.
             'preregister' => $settings->playStoreBadge() === 'preregister',
-            'screens' => ['01-menu', '02-chats', '05-music', '07-cinema'],
+            // Кожен пристрій показуємо таким, яким є його застосунок.
+            'screens' => [
+                'phone' => ['phone-home', 'phone-families', 'phone-profile', 'phone-sections'],
+                'pc' => ['pc-chat', 'pc-games', 'pc-music', 'pc-events'],
+                'watch' => ['watch-chat', 'watch-music', 'watch-call'],
+            ],
         ])->withViewData(PageSeo::app($settings->appLinks(), self::version(), $settings->appPlatforms()));
     }
 

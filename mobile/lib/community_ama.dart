@@ -93,7 +93,7 @@ class _CommunityAmaScreenState extends State<CommunityAmaScreen> {
     final manage = data!['can_manage'] == true;
     return ScreenScroll(onRefresh: _load, children: [
       PageTitle(tr('AMA'), subtitle: tr('Питайте що завгодно: голосуйте за найкращі питання, відповіді закріплюються нагорі.')),
-      if (amas.isEmpty) EmptyState(icon: LucideIcons.messageCircleQuestion, title: tr('Зараз AMA немає'), text: tr('Коли керівник його оголосить, питання можна буде ставити тут.')),
+      if (amas.isEmpty) ...[EmptyState(icon: LucideIcons.messageCircleQuestion, title: tr('Зараз AMA немає'), text: tr('Коли керівник його оголосить, питання можна буде ставити тут.')), const SizedBox(height: 12)],
       for (final ama in amas) ...[
         _AmaCard(ama: ama, base: '$_base/${ama['id']}', busy: busy, act: _act),
         const SizedBox(height: 12),

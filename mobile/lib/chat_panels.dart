@@ -266,7 +266,7 @@ class _GroupInfoState extends State<_GroupInfo> {
                           trailing: Icon(chosen.contains(user) ? LucideIcons.circleCheck : LucideIcons.circle, color: chosen.contains(user) ? primary : faint),
                         ),
                     ]),
-            ),
+            ), const SizedBox(height: 10),
             PrimaryButton(label: tr('Додати'), onPressed: chosen.isEmpty ? null : () => Navigator.pop(sheet, true)),
           ]),
         ),

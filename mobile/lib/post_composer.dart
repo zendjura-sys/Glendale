@@ -480,7 +480,7 @@ class _ComposerState extends State<Composer> {
               ),
             ),
           if (pollQuestion != null)
-            Container(
+            ...[Container(
               margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
@@ -516,9 +516,9 @@ class _ComposerState extends State<Composer> {
                   ),
                 ],
               ),
-            ),
+            ), const SizedBox(height: 10)],
           if (spoiler || subscribersOnly || publishAt != null)
-            Padding(
+            ...[Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Wrap(
                 spacing: 8,
@@ -533,7 +533,7 @@ class _ComposerState extends State<Composer> {
                     ),
                 ],
               ),
-            ),
+            ), const SizedBox(height: 10)],
           if (!compact) const SizedBox(height: 10),
           if (!compact)
           // Компактна панель, як на сайті: фото, «+» з рештою інструментів, видимість поруч із «Пост».

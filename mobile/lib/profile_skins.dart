@@ -154,14 +154,24 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
       );
 }
 
+/// Значки поверх обкладинки профілю: білі, без підкладки (темніє сама обкладинка — див. [ProfileToolShade]).
 ButtonStyle profileToolStyle() => IconButton.styleFrom(
   foregroundColor: Colors.white,
-  backgroundColor: Colors.black.withValues(alpha: .46),
-  side: BorderSide.none,
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-  minimumSize: const Size.square(40),
-  iconSize: 18,
+  minimumSize: const Size.square(44),
+  iconSize: 22,
 );
+
+/// М’яке затемнення правого краю обкладинки: білі значки видно й на світлому фото, без плям під кожним.
+class ProfileToolShade extends StatelessWidget {
+  const ProfileToolShade({super.key});
+
+  @override
+  Widget build(BuildContext context) => const IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft, colors: [Color(0x80000000), Color(0x40000000), Color(0x00000000)], stops: [0, .45, 1])),
+        ),
+      );
+}
 
 /// The URL and autoplay preference form the widget key on the profile.
 class SkinMusicButton extends StatefulWidget {

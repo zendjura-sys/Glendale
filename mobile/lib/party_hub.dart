@@ -659,7 +659,7 @@ class _Recruit extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        ), const SizedBox(height: 12),
         if ((recruit['targets'] as List? ?? const []).isNotEmpty) GhostButton(label: tr('Знайти гравців у склад'), icon: LucideIcons.users, onPressed: () => context.push('/party/recruits')),
       ],
     );

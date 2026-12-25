@@ -112,30 +112,30 @@ class HouseholdScreen extends StatelessWidget {
         return ScreenScroll(onRefresh: reload, children: [
           PageTitle(tr('Сімейний план GameCon+'), subtitle: tr('До {n} людей з усіма перевагами GameCon+.', {'n': intOf(data['max'], 5)})),
           if (memberOf != null)
-            Glass(
+            ...[Glass(
               padding: const EdgeInsets.all(14),
               child: UserTile(user: mapOf(memberOf['owner']), subtitle: tr('Ви в сімейному плані цієї людини')),
-            ),
+            ), const SizedBox(height: 12)],
           for (final invite in invites)
-            Glass(
+            ...[Glass(
               padding: const EdgeInsets.all(12),
               child: Row(children: [
                 Expanded(child: UserTile(user: mapOf(invite['user']), subtitle: tr('Запрошує вас у сімейний план'))),
                 PrimaryButton(label: tr('Прийняти'), compact: true, expand: false, onPressed: () => act(() => api.post(Api.site('/plus/household/${invite['id']}/accept')))),
               ]),
-            ),
+            ), const SizedBox(height: 12)],
           if (until != null) ...[
             const SizedBox(height: 8),
             Text(tr('План діє до {date}', {'date': '${until.day.toString().padLeft(2, '0')}.${until.month.toString().padLeft(2, '0')}.${until.year}'}), style: body(13, color: muted)),
             const SizedBox(height: 8),
             for (final m in members)
-              Glass(
+              ...[Glass(
                 padding: const EdgeInsets.all(12),
                 child: Row(children: [
                   Expanded(child: UserTile(user: mapOf(m['user']), subtitle: m['status'] == 'active' ? tr('У плані') : tr('Запрошено'))),
                   GhostButton(label: tr('Прибрати'), compact: true, expand: false, onPressed: () => act(() => api.delete(Api.site('/plus/household/${m['id']}')))),
                 ]),
-              ),
+              ), const SizedBox(height: 8)],
             if (members.length < intOf(data['max'], 5)) ...[
               const SizedBox(height: 8),
               GcField(controller: nick, label: tr('Нік людини')),
@@ -195,7 +195,7 @@ class ParentalScreen extends StatelessWidget {
         return ScreenScroll(onRefresh: reload, children: [
           PageTitle(tr('Батьківський контроль'), subtitle: tr('Нічна пауза й заявки лише від друзів друзів. Листування батьки не бачать.')),
           for (final p in parents)
-            Glass(
+            ...[Glass(
               padding: const EdgeInsets.all(12),
               child: Row(children: [
                 Expanded(child: UserTile(user: mapOf(p['user']), subtitle: p['status'] == 'active' ? tr('Батьківський контроль діє') : tr('Пропонує батьківський контроль'))),
@@ -218,7 +218,7 @@ class ParentalScreen extends StatelessWidget {
                     },
                   ),
               ]),
-            ),
+            ), const SizedBox(height: 12)],
           for (final c in children) ...[
             const SizedBox(height: 8),
             _ChildCard(link: c, onChanged: reload),
@@ -305,7 +305,7 @@ class _ChildCard extends StatelessWidget {
                 if (await attempt(context, () => api.put(Api.site('/settings/parental/${link['id']}/pin'), {'pin': null}))) await onChanged();
               },
             ),
-        ]),
+        ]), const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
           child: GhostButton(label: tr('Прибрати контроль'), compact: true, expand: false, onPressed: () async {
@@ -365,11 +365,11 @@ class _SteamImportCardState extends State<SteamImportCard> {
           Text(tr('Поки ніхто з ваших друзів Steam не прив’язав Steam до GameCon.'), style: body(13, color: muted))
         else ...[
           if (addable.length > 1)
-            PrimaryButton(
+            ...[PrimaryButton(
               label: tr('Додати всіх ({n})', {'n': addable.length}),
               busy: busy,
               onPressed: () => _run(() => api.post(Api.site('/friends/import/steam'), {'ids': [for (final p in addable) mapOf(p['user'])['id']]})),
-            ),
+            ), const SizedBox(height: 8)],
           for (final p in people)
             UserTile(
               user: mapOf(p['user']),

@@ -109,9 +109,9 @@ class _TintPainter extends CustomPainter {
   bool shouldRepaint(_TintPainter old) => old.season != season || old.light != light;
 }
 
-// ───────────────────────── Прикраси поверх вмісту ─────────────────────────
+// ───────────────────────── Прикраси під вмістом ─────────────────────────
 
-/// Частинки (сніг, листя, пелюстки, серця) і кажани — над вмістом, під шапкою й доком.
+/// Частинки (сніг, листя, пелюстки, серця) і кажани — за картками, шапкою й доком.
 class SeasonOverlay extends StatefulWidget {
   const SeasonOverlay({required this.season, super.key});
   final String? season;
@@ -343,25 +343,25 @@ class _SeasonHeaderState extends State<SeasonHeader> with SingleTickerProviderSt
         if (widget.season == 'newyear') ...[
           // Гірлянда під шапкою.
           Positioned(
-            top: widget.headerBottom - 2,
+            top: widget.headerBottom - 4,
             left: 12,
             right: 12,
-            height: 30,
-            child: ShaderMask(
+            height: 22,
+            child: Opacity(opacity: .6, child: ShaderMask(
               shaderCallback: (r) => const LinearGradient(colors: [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)], stops: [0, 0.04, 0.96, 1]).createShader(r),
               blendMode: BlendMode.dstIn,
               child: Image.asset('assets/seasons/pine-garland.webp', repeat: ImageRepeat.repeatX, alignment: Alignment.centerLeft, fit: BoxFit.fitHeight),
-            ),
+            )),
           ),
           // Гілка з кульками праворуч — гойдається.
           Positioned(
             top: widget.headerBottom - 4,
             right: -4,
-            width: 92,
+            width: 72,
             child: AnimatedBuilder(
               animation: _t,
               builder: (_, child) => Transform.rotate(angle: (-2 + 5 * _t.value) * math.pi / 180, alignment: const Alignment(0.8, -1), child: child),
-              child: Image.asset('assets/seasons/branch-baubles.webp'),
+              child: Opacity(opacity: .6, child: Image.asset('assets/seasons/branch-baubles.webp')),
             ),
           ),
           // Вогники: дріт по верхньому краю екрана, лампочки звисають на капсулу; мерехтять.

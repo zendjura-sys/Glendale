@@ -418,7 +418,7 @@ class _StreamScheduleScreenState extends State<StreamScheduleScreen> {
                       icon: Icon(LucideIcons.trash2, color: muted, size: 18),
                     ),
                   ],
-                ),
+                ), const SizedBox(height: 10),
                 GcField(controller: slot.title, label: tr('Що стрімите')),
                 const SizedBox(height: 12),
               ],

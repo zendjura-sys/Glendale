@@ -171,12 +171,7 @@ class _HeroButton extends StatelessWidget {
         child: InkResponse(
           onTap: onTap,
           radius: 28,
-          child: Container(
-            width: filled ? 52 : 44,
-            height: filled ? 52 : 44,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: filled ? primary : Colors.white.withValues(alpha: 0.2)),
-            child: Icon(icon, color: filled ? badgeForeground(primary) : Colors.white, size: filled ? 24 : 20),
-          ),
+          child: SizedBox.square(dimension: filled ? 52 : 44, child: Icon(icon, color: Colors.white, size: filled ? 34 : 24)),
         ),
       ),
     );

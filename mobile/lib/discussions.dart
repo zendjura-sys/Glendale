@@ -326,7 +326,7 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
     final replies = maps(mapOf(d?['replies'])['data']);
     final subject = mapOf(d?['subject']);
     return Scaffold(
-      backgroundColor: abyss,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(backgroundColor: Colors.transparent, title: Text(tr('Обговорення'), style: body(16, weight: FontWeight.w600))),
       body: d == null
           ? const ScreenSkeleton(id: 'discussion', like: SkeletonLike.thread)
@@ -470,7 +470,7 @@ class _Spoiler extends StatelessWidget {
 /// Відкрити обговорення предмета окремим екраном.
 void openDiscussions(BuildContext context, String type, int id, {String? title}) {
   unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Scaffold(
-        backgroundColor: abyss,
+        backgroundColor: Colors.transparent,
         appBar: AppBar(backgroundColor: Colors.transparent, title: Text(title ?? tr('Обговорення'), style: body(16, weight: FontWeight.w600))),
         body: DiscussionsScreen(subjectType: type, subjectId: id, subjectTitle: title),
       ))));

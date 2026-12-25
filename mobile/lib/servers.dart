@@ -193,7 +193,7 @@ class _ServersScreenState extends State<ServersScreen> {
         ],
         const SizedBox(height: 12),
         if (servers.isEmpty)
-          EmptyState(icon: LucideIcons.server, title: tr('Серверів не знайдено'), text: tr('Спробуйте інший запит або додайте сервер.'))
+          ...[EmptyState(icon: LucideIcons.server, title: tr('Серверів не знайдено'), text: tr('Спробуйте інший запит або додайте сервер.')), const SizedBox(height: 12)]
         else
           for (final server in servers) Padding(padding: const EdgeInsets.only(bottom: 10), child: ServerCard(server: server)),
         // Реклама «Сімей» — лише коли розділ є в режимі людини.
@@ -203,8 +203,8 @@ class _ServersScreenState extends State<ServersScreen> {
             Container(
               width: 52,
               height: 52,
-              decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(16)),
-              child: const Icon(LucideIcons.crown, color: Colors.white),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
+              child: Icon(LucideIcons.crown, color: ink),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -238,7 +238,7 @@ class ServerIcon extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(size * 0.26)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(size * 0.26)),
       child: Text(letters, style: display(size * 0.32)),
     );
   }

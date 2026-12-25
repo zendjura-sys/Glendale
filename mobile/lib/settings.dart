@@ -855,8 +855,8 @@ class ThemePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themes = [
-      ('dark', tr('Неоновий синій'), tr('Темна, з неоновим світлом')),
-      ('light', tr('Крижана Арктика'), tr('Світла, холодна й прозора')),
+      ('dark', tr('Темна'), tr('Глибокий фон і матове скло')),
+      ('light', tr('Світла'), tr('Світлий фон і молочне скло')),
       ('system', tr('Як на пристрої'), tr('Вдень світла, вночі темна — як у системі')),
     ];
     final reduce = MediaQuery.disableAnimationsOf(context);
@@ -896,7 +896,7 @@ class ThemePicker extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('Тема'), style: body(16, weight: FontWeight.w600)),
         const SizedBox(height: 4),
-        Text(tr('Темна «Неоновий синій» чи світла «Крижана Арктика». Фон застосунку підлаштовується під тему.'), style: body(13, color: muted)),
+        Text(tr('Фон застосунку підлаштовується під тему.'), style: body(13, color: muted)),
         const SizedBox(height: 14),
         LayoutBuilder(builder: (context, box) {
           // Вузький екран (телефон): теми списком — мініатюра ліворуч, назва й опис повністю праворуч.

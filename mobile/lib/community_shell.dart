@@ -447,7 +447,7 @@ class CoverCard extends StatelessWidget {
           width: double.infinity,
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            child: cover != null ? NetImage(cover) : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF26272A), Color(0xFF26272A)]))),
+            child: cover != null ? NetImage(cover) : ColoredBox(color: raised),
           ),
         ),
         Padding(

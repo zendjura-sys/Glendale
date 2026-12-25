@@ -438,11 +438,11 @@ void main() {
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(key: key, child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router)));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Неоновий синій'), findsOneWidget);
+    expect(find.text('Темна'), findsOneWidget);
     expect(find.text('Скасувати'), findsOneWidget);
     expect(tester.widget<PendingBar>(find.byType(PendingBar)).count, 0);
 
-    await tester.tap(find.text('Крижана Арктика'));
+    await tester.tap(find.text('Світла'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
