@@ -702,7 +702,7 @@ class Segmented extends StatelessWidget {
             AnimatedLucideIcon(
               active: on,
               child: TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: on ? accent : soft),
+                tween: ColorTween(end: on ? accent : ink),
                 duration: _motion,
                 builder: (_, color, _) => Icon(option.icon, size: 16, color: color),
               ),
@@ -711,7 +711,11 @@ class Segmented extends StatelessWidget {
           ],
           AnimatedDefaultTextStyle(
             duration: _motion,
-            style: body(12, color: on ? ink : soft, weight: FontWeight.w600).copyWith(height: 1.2),
+            style: body(12, color: ink, weight: on ? FontWeight.w700 : FontWeight.w600).copyWith(
+              height: 1.2,
+              // Вибрана пігулка світла: м’яка тінь тримає білі літери, коли під склом ще й сонце з фото.
+              shadows: on && !palette.isLight ? const [Shadow(color: Color(0x8C000000), blurRadius: 5)] : null,
+            ),
             child: Text(option.label, maxLines: 1, softWrap: false),
           ),
           if (option.count != null) ...[

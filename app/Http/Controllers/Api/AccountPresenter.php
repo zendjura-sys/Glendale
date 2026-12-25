@@ -163,6 +163,7 @@ class AccountPresenter
             'background' => [
                 ...Backgrounds::for($user, true),
                 'presets' => Backgrounds::presets(),
+                'collection' => Backgrounds::collection($user),
                 'image' => Backgrounds::image(),
                 // Бібліотека відеофонів GameCon+ (Адмінка → Дизайн).
                 'videos' => Backgrounds::videos(),

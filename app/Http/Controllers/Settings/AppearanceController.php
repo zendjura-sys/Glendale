@@ -198,7 +198,7 @@ class AppearanceController extends Controller
             'mute_words' => ['sometimes', 'array', 'max:20'],
             'mute_words.*' => ['string', 'max:40'],
             'hide_spoilers' => ['sometimes', 'boolean'],
-            'background' => ['sometimes', 'string', 'in:'.implode(',', Backgrounds::presets())],
+            'background' => ['sometimes', 'string', 'in:'.implode(',', Backgrounds::choices($request->user(), $request->is('api/*')))],
             'background_motion' => ['sometimes', 'boolean'],
             'background_video' => ['sometimes', 'nullable', 'integer'],
             'skin' => ['sometimes', 'string', 'in:'.implode(',', Skins::ALL)],
@@ -312,7 +312,7 @@ class AppearanceController extends Controller
     {
         $user = $request->user();
         $data = $request->validate([
-            'background' => ['sometimes', 'string', 'in:'.implode(',', Backgrounds::presets())],
+            'background' => ['sometimes', 'string', 'in:'.implode(',', Backgrounds::choices($user, true))],
             'background_motion' => ['sometimes', 'boolean'],
             'background_video' => ['sometimes', 'nullable', 'integer'],
         ]);

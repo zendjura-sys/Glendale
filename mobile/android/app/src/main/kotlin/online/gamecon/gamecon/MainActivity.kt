@@ -52,6 +52,11 @@ class MainActivity : AudioServiceActivity() {
                 }
                 "crashInfo" -> result.success(CrashInfo.read(this, call.argument<Number>("since")?.toLong() ?: 0L))
                 "signingSha1" -> result.success(signingSha1())
+                // «Моя візитка»: повна яскравість лише для цього вікна, поки QR на екрані.
+                "fullBrightness" -> {
+                    window.attributes = window.attributes.apply { screenBrightness = if (call.arguments == true) 1f else -1f }
+                    result.success(null)
+                }
                 // «Граю в…» з телефона: доступ до використання й фонова перевірка гри на екрані.
                 "usageAccess" -> result.success(PlayingDetector.hasUsageAccess(this))
                 // Ігровий оверлей (#17): яка гра зараз на екрані — назва або null.

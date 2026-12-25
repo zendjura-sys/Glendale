@@ -52,6 +52,7 @@ type Props = {
     seasonal: string;
     seasons: string[];
     background: SiteImage | null;
+    wallpapers: Wallpapers;
     videos: VideoBg[];
     authImages: Record<string, string | null>;
     appLinks: Partial<Record<StoreKey, string>>;
@@ -81,6 +82,14 @@ type VideoBg = {
     is_active: boolean;
 };
 
+type Wallpapers = {
+    open: boolean;
+    groups: {
+        name: string;
+        items: { id: string; name: string; url: string; thumb: string }[];
+    }[];
+};
+
 type SiteImage = {
     desktop: string | null;
     mobile: string | null;
@@ -99,6 +108,7 @@ export default function AdminDesign({
     seasonal,
     seasons,
     background,
+    wallpapers,
     videos,
     authImages,
     appLinks,
@@ -147,6 +157,7 @@ export default function AdminDesign({
             />
 
             <BackgroundCard image={background} />
+            <WallpapersCard {...wallpapers} />
             <VideosCard videos={videos} />
             <AppLinksCard
                 links={appLinks}
@@ -855,6 +866,68 @@ function BackgroundCard({ image }: { image: SiteImage | null }) {
                         'гості й ті, хто не обирав свій; у налаштуваннях він — «Фірмовий»',
                     )}
                 </span>
+            </label>
+        </section>
+    );
+}
+
+/** Колекція фонів Android-застосунку: перегляд і вимикач «для всіх». */
+function WallpapersCard({ open, groups }: Wallpapers) {
+    return (
+        <section className="gc-solid mb-3.5 rounded-2xl p-4">
+            <h3 className="font-display text-base font-bold text-white">
+                {tr('Колекція фонів застосунку')}
+            </h3>
+            <p className="mt-1 text-xs text-white/60">
+                {tr(
+                    'Власні фони GameCon для Android. Поки вимкнено, у застосунку їх бачить лише команда.',
+                )}
+            </p>
+            {groups.map((group) => (
+                <div key={group.name} className="mt-4">
+                    <h4 className="text-sm font-medium text-white">
+                        {tr(group.name)}
+                    </h4>
+                    <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                        {group.items.map((item) => (
+                            <li key={item.id}>
+                                <a
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="block"
+                                >
+                                    <img
+                                        src={item.thumb}
+                                        alt=""
+                                        width={240}
+                                        height={520}
+                                        loading="lazy"
+                                        className="h-auto w-full rounded-xl"
+                                    />
+                                    <span className="mt-1 block text-xs text-white/70">
+                                        {tr(item.name)}
+                                    </span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
+            <label className="mt-4 flex min-h-11 items-center gap-3 text-sm text-white">
+                <input
+                    type="checkbox"
+                    checked={open}
+                    onChange={(e) =>
+                        router.post(
+                            '/admin/design/wallpapers',
+                            { open: e.target.checked },
+                            { preserveScroll: true },
+                        )
+                    }
+                    className="gc-switch"
+                />
+                {tr('Відкрити для всіх')}
             </label>
         </section>
     );

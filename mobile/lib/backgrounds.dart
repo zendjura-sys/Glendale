@@ -9,6 +9,7 @@ import 'platform.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
 import 'api.dart';
@@ -99,6 +100,10 @@ class UserBackdrop extends StatelessWidget {
         } else if (preset == 'custom' && url != null) {
           photo = (url, NetworkImage(url));
           scene = Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink());
+        } else if (text(bg['wallpaper']) case final picked?) {
+          // Колекція GameCon: файл лишається на телефоні, тож фон є й без мережі.
+          photo = (picked, CachedNetworkImageProvider(picked));
+          scene = Image(image: photo.$2, fit: BoxFit.cover, excludeFromSemantics: true, errorBuilder: (_, _, _) => const SizedBox.shrink());
         } else {
           final layers = _scene(preset);
           if (layers.isEmpty && skin == null && local == null) return const SizedBox.shrink();
@@ -259,6 +264,15 @@ class _BackgroundPickerState extends SafeState<BackgroundPicker> {
     if (mounted) setState(() => busy = null);
   }
 
+  /// Перегляд на весь екран зі справжнім склом; «Поставити фон» повертає обраний.
+  Future<void> _open(Session session, List<Map<String, dynamic>> items, int index) async {
+    final id = await Navigator.of(context, rootNavigator: true).push<String>(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => WallpaperPreview(items: items, initial: index, prefs: session.prefs),
+    ));
+    if (id != null && mounted) await _pick(session, id);
+  }
+
   Future<void> _pick(Session session, String preset) =>
       _save(session, {'background': preset, 'background_video': null}, key: preset);
 
@@ -271,6 +285,7 @@ class _BackgroundPickerState extends SafeState<BackgroundPicker> {
     final image = mapOf(bg['image']);
     final url = text(image['mobile']) ?? text(image['desktop']);
     final plus = session.me?['plus'] != null;
+    final collection = [for (final g in (bg['collection'] is List ? bg['collection'] as List : const [])) mapOf(g)];
     final videos = [for (final v in (bg['videos'] is List ? bg['videos'] as List : const [])) mapOf(v)];
     final local = isAndroid ? session.localWallpaper : null;
     final currentVideo = local == null ? mapOf(bg['video'])['id'] : null;
@@ -334,6 +349,16 @@ class _BackgroundPickerState extends SafeState<BackgroundPicker> {
               ),
           ]);
         }),
+        for (final group in collection) ...[
+          const SizedBox(height: 16),
+          Text(tr(text(group['name']) ?? ''), style: body(14.5, weight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          _WallpaperRow(
+            items: maps(group['items']),
+            current: local == null && currentVideo == null ? current : null,
+            onOpen: busy != null ? null : (index) => _open(session, maps(group['items']), index),
+          ),
+        ],
         const SizedBox(height: 10),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -379,6 +404,129 @@ class _BackgroundPickerState extends SafeState<BackgroundPicker> {
             GhostButton(label: tr('Відкрити GameCon+'), icon: LucideIcons.sparkles, onPressed: () => showProFeatures(context)),
           ],
         ],
+      ]),
+    );
+  }
+}
+
+/// Ряд фонів одного набору; на мініатюрі вже намальована скляна картка.
+class _WallpaperRow extends StatelessWidget {
+  const _WallpaperRow({required this.items, required this.current, this.onOpen});
+  final List<Map<String, dynamic>> items;
+  final String? current;
+  final ValueChanged<int>? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    const width = 84.0;
+    final label = MediaQuery.textScalerOf(context).scale(12) * 1.35;
+    return SizedBox(
+      height: width * 13 / 6 + 5 + label * 2,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final active = text(items[i]['id']) == current;
+          final name = tr(text(items[i]['name']) ?? '');
+          return Semantics(
+            button: true,
+            selected: active,
+            label: name,
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: onOpen == null ? null : () => onOpen!(i),
+              child: SizedBox(
+                width: width,
+                child: Column(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(
+                      height: width * 13 / 6,
+                      width: width,
+                      child: Stack(fit: StackFit.expand, children: [
+                        NetImage(text(items[i]['thumb'])),
+                        if (active) const Positioned(top: 6, right: 6, child: Icon(LucideIcons.circleCheck, size: 20, color: Colors.white, shadows: [Shadow(blurRadius: 6)])),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: body(12, color: active ? ink : muted, weight: active ? FontWeight.w700 : FontWeight.w500)),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Перегляд фону на весь екран: те саме затемнення й скло, що в застосунку. Гортання — інші фони набору.
+class WallpaperPreview extends StatefulWidget {
+  const WallpaperPreview({required this.items, required this.initial, required this.prefs, super.key});
+  final List<Map<String, dynamic>> items;
+  final int initial;
+  final SharedPreferences prefs;
+
+  @override
+  State<WallpaperPreview> createState() => _WallpaperPreviewState();
+}
+
+class _WallpaperPreviewState extends SafeState<WallpaperPreview> {
+  late final pages = PageController(initialPage: widget.initial);
+  late int index = widget.initial;
+
+  @override
+  void dispose() {
+    pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.items[index];
+    return Scaffold(
+      backgroundColor: palette.voidColor,
+      body: Stack(fit: StackFit.expand, children: [
+        PageView.builder(
+          controller: pages,
+          itemCount: widget.items.length,
+          onPageChanged: (i) => setState(() => index = i),
+          itemBuilder: (_, i) {
+            final url = text(widget.items[i]['url']) ?? '';
+            final provider = CachedNetworkImageProvider(url);
+            return Stack(fit: StackFit.expand, children: [
+              ColorFiltered(
+                colorFilter: palette.isLight ? FrostedGlassTheme.wallpaperLight : FrostedGlassTheme.wallpaperDark,
+                child: Image(image: provider, fit: BoxFit.cover, excludeFromSemantics: true, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+              ),
+              WallpaperVeil(prefs: widget.prefs, light: palette.isLight, id: url, provider: provider),
+            ]);
+          },
+        ),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: RoundIcon(icon: LucideIcons.x, tooltip: tr('Закрити'), onTap: () => Navigator.of(context).pop()),
+              ),
+              const Spacer(),
+              Glass(
+                padding: const EdgeInsets.all(18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(tr(text(item['name']) ?? ''), style: display(21)),
+                  const SizedBox(height: 6),
+                  Text(tr('Так виглядатимуть картки й текст. Гортайте вбік, щоб побачити інші фони набору.'), style: body(14, color: soft)),
+                  const SizedBox(height: 16),
+                  PrimaryButton(label: tr('Поставити фон'), onPressed: () => Navigator.of(context).pop(text(item['id']))),
+                ]),
+              ),
+            ]),
+          ),
+        ),
       ]),
     );
   }

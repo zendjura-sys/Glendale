@@ -121,6 +121,7 @@ import 'theme.dart';
 import 'track_edit.dart';
 import 'support.dart';
 import 'theme_controller.dart';
+import 'visit_card.dart';
 import 'widgets.dart';
 import 'wrapped.dart';
 import 'shake_report.dart';
@@ -383,6 +384,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             builder: (_, state) => TabSlot.route(state, '/people', () => PeopleScreen(initial: state.uri.queryParameters['q'] ?? '')),
           ),
           GoRoute(path: '/profile/edit', builder: (_, _) => const SettingsScreen.editProfile()),
+          GoRoute(path: '/my-card', builder: (_, _) => const VisitCardScreen()),
           GoRoute(path: '/profile', builder: (_, state) => TabSlot.route(state, '/profile', keptTabScreens['/profile']!)),
           GoRoute(
             path: '/u/:username/card',

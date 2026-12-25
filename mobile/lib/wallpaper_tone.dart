@@ -20,7 +20,7 @@ class WallpaperTone {
 
   /// Приглушений текст темної теми має контраст 4,5:1 на тлі, не світлішому за .39; межа [_darkMax] нижча, бо картка
   /// додає поверх свого білого. Світлої — на тлі, не темнішому за [_lightMin].
-  static const _darkMax = .28, _lightMin = .73, _darkGain = .6;
+  static const _darkMax = .30, _lightMin = .73, _darkGain = .6;
 
   /// Сила пелени кожної смуги. Чорне фото не затемнюємо даремно, біле не лишаємо сліпучим.
   static List<double> veil(WallpaperTone? tone, {required bool light}) {

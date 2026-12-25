@@ -328,6 +328,7 @@ class _MyCenterScreenState extends SafeState<MyCenterScreen> {
       Glass(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: MenuGrid(items: [
+          go(LucideIcons.qrCode, tr('Моя візитка'), '/my-card'),
           go(LucideIcons.scanLine, tr('Вхід за QR'), '/scan-login'),
           go(LucideIcons.bookmark, tr('Збережене'), '/saved'),
           for (final path in const ['/drafts', '/later', '/today', '/starred', '/archive'])

@@ -369,14 +369,31 @@ class _Outcome extends StatelessWidget {
 }
 
 /// «Сканувати QR для входу»: камера читає QR-код зі сторінки входу сайту й відкриває запит.
-class AppLoginScanScreen extends StatefulWidget {
+class AppLoginScanScreen extends StatelessWidget {
   const AppLoginScanScreen({super.key});
 
   @override
-  State<AppLoginScanScreen> createState() => _AppLoginScanScreenState();
+  Widget build(BuildContext context) => QrScanScreen(
+        title: tr('Сканувати QR для входу'),
+        hint: tr('На сайті виберіть «Увійти через застосунок GameCon» і наведіть камеру на QR-код.'),
+        wrong: tr('Це не QR-код входу GameCon.'),
+        read: (raw) => appLoginIdFrom(Uri.tryParse(raw)),
+        onFound: (id) => context.pushReplacement('/app-login/$id'),
+      );
 }
 
-class _AppLoginScanScreenState extends SafeState<AppLoginScanScreen> {
+/// Камера на весь екран: перший QR, який [read] упізнав, повертається з екрана (або йде в [onFound]).
+class QrScanScreen extends StatefulWidget {
+  const QrScanScreen({required this.title, required this.hint, required this.wrong, required this.read, this.onFound, super.key});
+  final String title, hint, wrong;
+  final String? Function(String raw) read;
+  final ValueChanged<String>? onFound;
+
+  @override
+  State<QrScanScreen> createState() => _QrScanScreenState();
+}
+
+class _QrScanScreenState extends SafeState<QrScanScreen> {
   final controller = MobileScannerController(formats: const [BarcodeFormat.qrCode], detectionSpeed: DetectionSpeed.noDuplicates);
   bool done = false;
   String? hint;
@@ -390,14 +407,14 @@ class _AppLoginScanScreenState extends SafeState<AppLoginScanScreen> {
   void _detect(BarcodeCapture capture) {
     if (done) return;
     for (final code in capture.barcodes) {
-      final id = appLoginIdFrom(Uri.tryParse(code.rawValue ?? ''));
-      if (id == null) continue;
+      final found = widget.read(code.rawValue ?? '');
+      if (found == null) continue;
       done = true;
       unawaited(controller.stop());
-      context.pushReplacement('/app-login/$id');
+      widget.onFound == null ? Navigator.of(context).pop(found) : widget.onFound!(found);
       return;
     }
-    setState(() => hint = tr('Це не QR-код входу GameCon.'));
+    setState(() => hint = widget.wrong);
   }
 
   @override
@@ -435,16 +452,16 @@ class _AppLoginScanScreenState extends SafeState<AppLoginScanScreen> {
             child: Column(children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: IconButton(tooltip: tr('Закрити'), onPressed: () => context.pop(), icon: NeonIcon(LucideIcons.x, color: Colors.white)),
+                child: IconButton(tooltip: tr('Закрити'), onPressed: () => Navigator.of(context).pop(), icon: NeonIcon(LucideIcons.x, color: Colors.white)),
               ),
               const Spacer(),
               MatteGlass(
                 padding: const EdgeInsets.all(16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(tr('Сканувати QR для входу'), textAlign: TextAlign.center, style: display(17)),
+                  Text(widget.title, textAlign: TextAlign.center, style: display(17)),
                   const SizedBox(height: 6),
                   Text(
-                    hint ?? tr('На сайті виберіть «Увійти через застосунок GameCon» і наведіть камеру на QR-код.'),
+                    hint ?? widget.hint,
                     textAlign: TextAlign.center,
                     style: body(13.5, color: hint == null ? soft : dangerSoft),
                   ),

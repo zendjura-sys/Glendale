@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\VideoBackground;
+use App\Services\Auth\ApiTokens;
 use App\Support\Backgrounds;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -42,6 +43,34 @@ class BackgroundSettingsTest extends TestCase
 
         $this->actingAs($user)->put('/settings/appearance', $this->form(['background' => 'lava']))
             ->assertSessionHasErrors('background');
+    }
+
+    public function test_wallpaper_collection_is_for_the_team_until_opened(): void
+    {
+        $user = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach (Backgrounds::COLLECTION as $items) {
+            foreach (array_keys($items) as $id) {
+                $this->assertLessThanOrEqual(400 * 1024, filesize(public_path("images/wallpapers/{$id}.webp")));
+                $this->assertFileExists(public_path("images/wallpapers/{$id}-s.webp"));
+            }
+        }
+
+        $token = app(ApiTokens::class)->issue($user, 'android');
+        $this->assertSame([], Backgrounds::collection($user));
+        $this->assertCount(4, Backgrounds::collection($admin));
+        $this->withToken($token)->putJson('/api/v1/site/settings/appearance/background', ['background' => 'alps'])->assertUnprocessable();
+
+        $this->actingAs($user)->post('/admin/design/wallpapers', ['open' => true])->assertForbidden();
+        $this->actingAs($admin)->get('/admin/design')->assertOk()->assertInertia(fn ($page) => $page->where('wallpapers.open', false)->has('wallpapers.groups', 4));
+        $this->actingAs($admin)->post('/admin/design/wallpapers', ['open' => true])->assertRedirect();
+        $this->withToken($token)->putJson('/api/v1/site/settings/appearance/background', ['background' => 'alps'])
+            ->assertOk()->assertJsonPath('background.preset', 'alps')->assertJsonPath('background.wallpaper', asset('images/wallpapers/alps.webp'));
+        // Сайт лишається зі своєю сценою, а закриття колекції не відбирає вже обраний фон.
+        $this->assertSame('aurora', Backgrounds::for($user->refresh())['preset']);
+        $this->actingAs($admin)->post('/admin/design/wallpapers', ['open' => false]);
+        $this->assertSame('alps', Backgrounds::for($user->refresh(), true)['preset']);
+        $this->actingAs($user)->put('/settings/appearance', $this->form(['background' => 'alps']))->assertSessionHasErrors('background');
     }
 
     private function video(): VideoBackground

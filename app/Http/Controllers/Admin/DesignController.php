@@ -33,7 +33,7 @@ class DesignController extends Controller
 {
     public function __construct(private readonly SiteThemes $themes) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('admin/design', [
             'themes' => SiteTheme::query()->with('uploader:id,name')->latest('updated_at')->get()
@@ -53,6 +53,7 @@ class DesignController extends Controller
             'seasonal' => app(Seasons::class)->setting(),
             'seasons' => Seasons::ALL,
             'background' => Backgrounds::image(),
+            'wallpapers' => ['open' => Backgrounds::collectionOpen(), 'groups' => Backgrounds::collection($request->user())],
             'videos' => VideoBackground::query()->orderBy('position')->orderBy('id')->get()
                 ->map(fn (VideoBackground $video) => [...$video->card(), 'is_active' => $video->is_active]),
             'authImages' => AuthImages::urls(),
@@ -247,6 +248,17 @@ class DesignController extends Controller
         app(SiteSettings::class)->put([Backgrounds::SETTING => $stored]);
         Log::info('design: background updated', ['desktop' => $request->hasFile('desktop'), 'mobile' => $request->hasFile('mobile'), 'default' => $stored['default'], 'by' => $request->user()->id]);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Фон сайту збережено.']);
+
+        return back();
+    }
+
+    /** Відкрити чи закрити колекцію фонів застосунку для всіх. Хто вже обрав фон, той його не втрачає. */
+    public function wallpapers(Request $request): RedirectResponse
+    {
+        $open = (bool) $request->validate(['open' => ['required', 'boolean']])['open'];
+        app(SiteSettings::class)->put([Backgrounds::COLLECTION_SETTING => $open]);
+        Log::info('design: wallpaper collection switched', ['open' => $open, 'by' => $request->user()->id]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $open ? 'Колекцію фонів відкрито для всіх.' : 'Колекцію фонів бачить лише команда.']);
 
         return back();
     }

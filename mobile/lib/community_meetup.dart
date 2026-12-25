@@ -5,11 +5,11 @@ import 'skeletons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'app_login.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -78,7 +78,14 @@ class _CommunityMeetupScreenState extends SafeState<CommunityMeetupScreen> {
   }
 
   Future<void> _scan() async {
-    final scanned = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const _TicketScanner()));
+    final scanned = await Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (_) => QrScanScreen(
+        title: tr('Сканувати квиток'),
+        hint: tr('Наведіть камеру на QR-код квитка.'),
+        wrong: tr('Це не квиток GameCon.'),
+        read: (raw) => raw.toLowerCase().startsWith('gamecon-ticket:') ? raw : null,
+      ),
+    ));
     if (scanned == null || !mounted) return;
     await _act(() => api.post('$_base/check-in', {'code': scanned}));
   }
@@ -224,73 +231,5 @@ class _CommunityMeetupScreenState extends SafeState<CommunityMeetupScreen> {
     if (at == null) return null;
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(at.day)}.${two(at.month)}.${at.year} ${two(at.hour)}:${two(at.minute)}';
-  }
-}
-
-/// Сканер квитків на вході: повертає вміст першого QR «gamecon-ticket:…».
-class _TicketScanner extends StatefulWidget {
-  const _TicketScanner();
-
-  @override
-  State<_TicketScanner> createState() => _TicketScannerState();
-}
-
-class _TicketScannerState extends SafeState<_TicketScanner> {
-  final controller = MobileScannerController(formats: const [BarcodeFormat.qrCode], detectionSpeed: DetectionSpeed.noDuplicates);
-  bool done = false;
-  String? hint;
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  void _detect(BarcodeCapture capture) {
-    if (done) return;
-    for (final code in capture.barcodes) {
-      final raw = code.rawValue ?? '';
-      if (!raw.toLowerCase().startsWith('gamecon-ticket:')) continue;
-      done = true;
-      unawaited(controller.stop());
-      Navigator.of(context).pop(raw);
-      return;
-    }
-    setState(() => hint = tr('Це не квиток GameCon.'));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(tr('Сканувати квиток'))),
-      body: Stack(fit: StackFit.expand, children: [
-        MobileScanner(
-          controller: controller,
-          onDetect: _detect,
-          errorBuilder: (_, e) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                e.errorCode == MobileScannerErrorCode.permissionDenied ? tr('Дозвольте доступ до камери в налаштуваннях телефону.') : tr('Камера недоступна.'),
-                textAlign: TextAlign.center,
-                style: body(14.5, color: Colors.white),
-              ),
-            ),
-          ),
-        ),
-        Center(
-          child: IgnorePointer(
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: Colors.white.withValues(alpha: .10)),
-            ),
-          ),
-        ),
-        if (hint != null)
-          Positioned(left: 24, right: 24, bottom: 48, child: Text(hint!, textAlign: TextAlign.center, style: body(14, color: Colors.white))),
-      ]),
-    );
   }
 }

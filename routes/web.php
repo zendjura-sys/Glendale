@@ -2019,6 +2019,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::put('app-links', 'appLinks')->name('app-links');
             Route::post('app-files/{platform}', 'appFileChunk')->whereIn('platform', ['apk', 'windows', 'macos', 'linux'])->middleware('throttle:600,1')->name('app-files.chunk');
             Route::delete('app-files/{platform}', 'deleteAppFile')->whereIn('platform', ['apk', 'windows', 'macos', 'linux'])->name('app-files.destroy');
+            Route::post('wallpapers', 'wallpapers')->name('wallpapers');
             Route::post('background', 'background')->middleware('throttle:30,1')->name('background');
             Route::delete('background/{kind}', 'deleteBackground')->whereIn('kind', ['desktop', 'mobile'])->name('background.destroy');
             Route::post('videos', 'storeVideo')->middleware('throttle:30,1')->name('videos.store');
