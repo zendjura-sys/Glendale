@@ -106,7 +106,7 @@ class StoriesStripState extends SafeState<StoriesStrip> {
       child: Glass(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: SizedBox(
-          height: 92,
+          height: 76 + MediaQuery.textScalerOf(context).scale(12) * 1.5,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),

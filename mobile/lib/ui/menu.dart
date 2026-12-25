@@ -143,25 +143,37 @@ class MenuGrid extends StatelessWidget {
       final roomy = fit && scale <= 1.1 && box.maxWidth >= 300;
       final count = roomy ? columns : math.min(columns, (box.maxWidth / (76 * scale)).floor().clamp(1, columns));
       final rows = (items.length / count).ceil();
+      final size = roomy ? _labelSize(context, box.maxWidth / count - 2) : 12.0;
       return Column(mainAxisSize: MainAxisSize.min, children: [
         for (var r = 0; r < rows; r++)
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (var c = 0; c < count; c++)
-              Expanded(child: r * count + c < items.length ? _cell(items[r * count + c], roomy) : const SizedBox.shrink()),
+              Expanded(child: r * count + c < items.length ? _cell(items[r * count + c], roomy, size) : const SizedBox.shrink()),
           ]),
       ]);
     });
   }
 
-  Widget _cell(MenuEntry item, bool roomy) {
-    final label = Text(item.label, textAlign: TextAlign.center, style: body(12, weight: FontWeight.w500));
+  /// Один розмір підписів на весь ряд: за найдовшою назвою, щоб «Спільноти» не були дрібніші за сусідів.
+  double _labelSize(BuildContext context, double width) {
+    var widest = 1.0;
+    for (final item in items) {
+      final painter = TextPainter(text: TextSpan(text: item.label, style: body(12, weight: FontWeight.w500)), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 1)..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    return 12 * math.min(1, width / widest);
+  }
+
+  Widget _cell(MenuEntry item, bool roomy, double size) {
+    final label = Text(item.label, textAlign: TextAlign.center, style: body(size, weight: FontWeight.w500));
     return Semantics(
       button: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: item.onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+          padding: EdgeInsets.symmetric(horizontal: roomy ? 1 : 2, vertical: 8),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             MenuIcon(item.icon, size: 44),
             const SizedBox(height: 7),

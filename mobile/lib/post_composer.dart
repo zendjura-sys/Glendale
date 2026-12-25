@@ -319,6 +319,7 @@ class _ComposerState extends SafeState<Composer> {
                     style: body(16).copyWith(height: 1.45),
                     decoration: InputDecoration(
                       hintText: placeholder,
+                      hintMaxLines: 1,
                       hintStyle: body(15, color: faint),
                       isDense: true,
                       contentPadding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
@@ -350,7 +351,7 @@ class _ComposerState extends SafeState<Composer> {
             ),
           // Стрічка вкладень: прокручується вбік, кнопки — суцільні плашки.
           AnimatedSize(
-            duration: still ? Duration.zero : const Duration(milliseconds: 220),
+            duration: still ? sizeStill : const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: !tools

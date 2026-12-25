@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'feed_pulse.dart';
 import 'i18n.dart';
 import 'recaps.dart';
 import 'state.dart';
@@ -29,10 +30,16 @@ import 'widgets.dart';
 /// на сайті (home_layout). Кожен блок — графітова картка класичної форми з капсулою в куті, як на сайті;
 /// порожній блок не показуємо. Розділи вимкнених модулів не з’являються.
 class LobbyBlocks extends StatefulWidget {
-  const LobbyBlocks({required this.composer, this.highlights = const {}, this.showWidgets = true, super.key});
+  const LobbyBlocks({required this.composer, this.highlights = const {}, this.stories, this.pulseKey, this.showOnline = true, super.key});
   final Widget composer;
   final Map<String, dynamic> highlights;
-  final bool showWidgets;
+
+  /// Смуга історій — одразу під швидкими розділами (сама задає нижній відступ).
+  final Widget? stories;
+  final GlobalKey<FeedPulseState>? pulseKey;
+
+  /// Рядок «Друзі онлайн» зайвий, коли нижче є картка «Зараз онлайн» з аватарами.
+  final bool showOnline;
 
   @override
   State<LobbyBlocks> createState() => _LobbyBlocksState();
@@ -163,114 +170,78 @@ class _LobbyBlocksState extends SafeState<LobbyBlocks> {
     final order = layout.isEmpty ? const ['pulse', 'weekly', 'online', 'playing', 'requests', 'leader', 'clip-games'] : [for (final l in layout) '${l['key']}'];
     bool allowed(String key) => _modules.containsKey(key) && (_modules[key] == null || modules == null || modules.contains(_modules[key]));
 
-    final blocks = <Widget>[
-      LobbyHeader(highlights: widget.highlights, ready: ready, busy: busy, onToggle: _toggleReady),
-      widget.composer,
-      if (widget.showWidgets) ...[
-        ?_partyBlock(context),
-        if (DayRecapCard.visible(day))
-          _LobbyCard(
-            badge: tr('Підсумок дня'),
-            tone: _Tone.accent,
-            child: DayRecapCard(day: day, onHide: _hideDay),
-          ),
-        ...[
-          for (final key in order)
-            if (allowed(key)) _block(context, key),
-        ].whereType<Widget>(),
-      ],
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final block in blocks) ...[block, const SizedBox(height: 10)],
+        LobbyHeader(highlights: widget.highlights, ready: ready, busy: busy, onToggle: _toggleReady),
+        const SizedBox(height: 12),
+        ?widget.stories,
+        widget.composer,
+        const SizedBox(height: 12),
+        FeedPulse(
+          key: widget.pulseKey,
+          rows: [
+            for (final key in order)
+              if (allowed(key)) ..._rows(context, key),
+          ],
+        ),
+        for (final block in [
+          ?_partyBlock(context),
+          if (DayRecapCard.visible(day))
+            _LobbyCard(
+              badge: tr('Підсумок дня'),
+              tone: _Tone.accent,
+              child: DayRecapCard(day: day, onHide: _hideDay),
+            ),
+          if (order.contains('clip-games') && allowed('clip-games')) ?_clipBlock(context),
+        ]) ...[block, const SizedBox(height: 12)],
       ],
     );
   }
 
-  Widget? _block(BuildContext context, String key) {
+  /// Рядки картки «Сьогодні» за ключем віджета. «Завдання дня» малює сама картка — вони розгортаються на місці.
+  List<Widget> _rows(BuildContext context, String key) {
+    const live = Color(0xFF3EE0A8), alert = Color(0xFFFF7A55);
+    void open(String path) => context.push(path);
     switch (key) {
-      case 'pulse':
-        final quests = pulse['quests'] is Map ? mapOf(pulse['quests']) : null;
-        if (quests == null || intOf(quests['total']) == 0) return null;
-        return _LobbyCard(
-          badge: tr('Завдання'),
-          tone: _Tone.accent,
-          onTap: () => context.push('/quests'),
-          child: _line(LucideIcons.target, tr('Завдання дня'), '${quests['done']}/${quests['total']}'),
-        );
       case 'weekly':
-        final open = weekly.where((c) => c['claimed'] != true).toList();
-        if (open.isEmpty) return null;
-        return _LobbyCard(
-          badge: tr('Тиждень'),
-          tone: _Tone.accent,
-          onTap: () => context.push('/quests'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [for (final c in open) _line(LucideIcons.flame, '${c['title']}', '${c['progress']}/${c['target']}')],
-          ),
-        );
+        return [
+          for (final c in weekly)
+            if (c['claimed'] != true)
+              TodayRow(
+                icon: LucideIcons.flame,
+                label: '${c['title']}',
+                value: '${c['progress']}/${c['target']}',
+                progress: intOf(c['progress']) / math.max(1, intOf(c['target'])),
+                onTap: () => open('/quests'),
+              ),
+        ];
       case 'online':
-        if (_int('friends_online') == 0) return null;
-        return _LobbyCard(
-          badge: tr('Онлайн'),
-          tone: _Tone.live,
-          onTap: () => context.push('/friends?tab=online'),
-          child: _line(LucideIcons.usersRound, tr('Друзі онлайн'), '${_int('friends_online')}'),
-        );
+        final count = _int('friends_online');
+        return [if (count > 0 && widget.showOnline) TodayRow(icon: LucideIcons.usersRound, label: tr('Друзі онлайн'), value: '$count', dot: live, onTap: () => open('/friends?tab=online'))];
       case 'playing':
-        final playing = pulse['playing'] is List ? pulse['playing'] as List : const [];
-        if (playing.isEmpty) return null;
-        return _LobbyCard(
-          badge: tr('У грі'),
-          tone: _Tone.live,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final p in playing.take(4))
-                if (p is Map) _line(LucideIcons.gamepad2, '${p['name']}', '${p['label']}'),
-            ],
-          ),
-        );
+        return [for (final p in maps(pulse['playing']).take(3)) TodayRow(icon: LucideIcons.gamepad2, label: text(p['name']) ?? '', value: text(p['label']) ?? '', dot: live)];
       case 'requests':
-        if (_int('friend_requests') == 0) return null;
-        return _LobbyCard(
-          badge: tr('Заявки'),
-          tone: _Tone.alert,
-          onTap: () => context.push('/friends?tab=requests'),
-          child: _line(LucideIcons.userPlus, tr('Заявки в друзі'), '${_int('friend_requests')}'),
-        );
+        final count = _int('friend_requests');
+        return [if (count > 0) TodayRow(icon: LucideIcons.userPlus, label: tr('Заявки в друзі'), value: '$count', dot: alert, onTap: () => open('/friends?tab=requests'))];
       case 'season':
-        final season = pulse['season'] is Map ? mapOf(pulse['season']) : null;
-        if (season == null) return null;
-        return _LobbyCard(
-          badge: tr('Сезон'),
-          onTap: () => context.push('/season'),
-          child: _line(LucideIcons.ticket, tr('Сезонний пропуск'), tr('рівень {v} з {v2}', {'v': season['level'], 'v2': season['max']})),
-        );
+        final season = mapOf(pulse['season']);
+        return [if (season.isNotEmpty) TodayRow(icon: LucideIcons.ticket, label: tr('Сезонний пропуск'), value: tr('рівень {v} з {v2}', {'v': season['level'], 'v2': season['max']}), onTap: () => open('/season'))];
       case 'leader':
-        final waiting = maps(pulse['leader']);
-        if (waiting.isEmpty) return null;
-        return _LobbyCard(
-          badge: tr('Чекають вас'),
-          tone: _Tone.accent,
-          onTap: () => context.push('/leader'),
-          child: Column(children: [for (final g in waiting) _line(LucideIcons.crown, text(g['name']) ?? '', '${g['waiting']}')]),
-        );
-      case 'clip-games':
-        final clips = maps(pulse['clip_games']);
-        if (clips.isEmpty || !AppScope.read(context).session.pluginOn('clip_of_week_games')) return null;
-        return _LobbyCard(
-          badge: tr('Кліп тижня'),
-          tone: _Tone.accent,
-          onTap: () => context.push('/moments'),
-          child: LobbyClipGames(items: clips),
-        );
+        return [for (final g in maps(pulse['leader'])) TodayRow(icon: LucideIcons.crown, label: '${tr('Чекають вас')} · ${text(g['name']) ?? ''}', value: '${g['waiting']}', dot: alert, onTap: () => open('/leader'))];
     }
+    return const [];
+  }
 
-    return null;
+  Widget? _clipBlock(BuildContext context) {
+    final clips = maps(pulse['clip_games']);
+    if (clips.isEmpty || !AppScope.read(context).session.pluginOn('clip_of_week_games')) return null;
+    return _LobbyCard(
+      badge: tr('Кліп тижня'),
+      tone: _Tone.accent,
+      onTap: () => context.push('/moments'),
+      child: LobbyClipGames(items: clips),
+    );
   }
 
   Widget _line(IconData icon, String label, String value) => Padding(

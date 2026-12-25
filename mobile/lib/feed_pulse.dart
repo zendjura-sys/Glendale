@@ -14,10 +14,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Стрічка за макетом (як на сайті): смуга «серія · готовий грати · завдання» і віджети між записами.
 
-const _sky = Color(0xFF38BDF8);
-const _amber = Color(0xFFFBBF24);
 
 String _days(int n) => plural(n, tr('день'), tr('дні'), tr('днів'));
 
@@ -35,9 +32,63 @@ String _left(String? until) {
 bool _alive(Map<String, dynamic> r) =>
     DateTime.tryParse(text(r['until']) ?? '')?.isAfter(DateTime.now()) ?? false;
 
-/// Одна смуга над стрічкою: вогник серії, «Я готовий грати», завдання дня; кнопки розгортають панель під собою.
+/// Рядок картки «Сьогодні»: значок, назва, значення; за потреби — тонка смужка поступу.
+class TodayRow extends StatelessWidget {
+  const TodayRow({required this.icon, required this.label, this.value = '', this.progress, this.dot, this.onTap, this.trailing, super.key});
+  final IconData icon;
+  final String label;
+  final String value;
+  final double? progress;
+
+  /// Крапка стану біля значення: зелена — наживо, помаранчева — чекає на вас.
+  final Color? dot;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Row(children: [
+          Icon(icon, size: 18, color: soft),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
+                if (progress case final progress?) ...[
+                  const SizedBox(height: 6),
+                  ExcludeSemantics(child: LinearProgressIndicator(value: progress.clamp(0.0, 1.0), minHeight: 3, color: ink, backgroundColor: raised, borderRadius: BorderRadius.circular(3))),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          if (dot case final dot?) ...[
+            DecoratedBox(decoration: BoxDecoration(color: dot, shape: BoxShape.circle), child: const SizedBox.square(dimension: 7)),
+            const SizedBox(width: 6),
+          ],
+          if (value.isNotEmpty)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .36),
+              child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13.5, weight: FontWeight.w700)),
+            ),
+          if (onTap != null) ...[const SizedBox(width: 6), trailing ?? Icon(LucideIcons.chevronRight, size: 16, color: muted)],
+        ]),
+      ),
+    );
+    return onTap == null ? row : TapLabel(null, child: InkWell(onTap: onTap, child: row));
+  }
+}
+
+/// Картка «Сьогодні»: серія, завдання дня (розгортаються тут же), рядки лобі ([rows]) і «Я готовий грати».
 class FeedPulse extends StatefulWidget {
-  const FeedPulse({super.key});
+  const FeedPulse({this.rows = const [], super.key});
+  final List<Widget> rows;
 
   @override
   State<FeedPulse> createState() => FeedPulseState();
@@ -127,161 +178,92 @@ class FeedPulseState extends SafeState<FeedPulse> {
     final showQuests =
         quests.isNotEmpty && !quests.every((q) => q['claimed'] == true);
     final done = quests.where((q) => q['done'] == true).length;
-    if (streak < 1 && state == null && !showQuests) return const SizedBox.shrink();
+    if (streak < 1 && state == null && !showQuests && widget.rows.isEmpty) return const SizedBox.shrink();
+    final still = MediaQuery.disableAnimationsOf(context);
+    final motion = still ? Duration.zero : const Duration(milliseconds: 220);
 
-    Widget pill({required Widget child, VoidCallback? onTap}) =>
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: raised,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Center(child: child),
-          ),
-        );
+    Widget reveal(bool open, Widget Function() child) => AnimatedSize(
+      duration: still ? sizeStill : motion,
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: open ? Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 6), child: child()) : const SizedBox(width: double.infinity),
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Glass(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
+              child: Row(children: [
+                Expanded(child: Text(tr('Сьогодні'), style: display(16))),
                 if (streak > 0) ...[
-                  Expanded(flex: 2, child: pill(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(LucideIcons.flame, size: 16, color: _amber),
-                        const SizedBox(width: 5),
-                        Flexible(child: FitText(
-                          '$streak ${_days(streak)}', wrap: false,
-                          style: body(
-                            14,
-                            color: ink,
-                            weight: FontWeight.w800,
-                          ),
-                        )),
-                      ],
-                    ),
-                  )),
+                  Icon(LucideIcons.flame, size: 16, color: ink),
+                  const SizedBox(width: 5),
+                  Text('$streak ${_days(streak)}', style: body(13.5, weight: FontWeight.w700)),
                 ],
-                if (showQuests) ...[
-                  if (streak > 0) const SizedBox(width: 8),
-                  Expanded(flex: 3, child: pill(
-                    onTap: () => _toggle('quests'),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(LucideIcons.target, size: 16, color: _sky),
-                        const SizedBox(width: 5),
-                        Flexible(child: FitText(
-                          tr('Завдання {done}/{all}', {'done': done, 'all': quests.length}), wrap: false,
-                          style: body(14, color: ink, weight: FontWeight.w800),
-                        )),
-                        AnimatedRotation(
-                          turns: panel == 'quests' ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 200),
-                          child: Icon(
-                            LucideIcons.chevronDown,
-                            size: 16,
-                            color: ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )),
-                ],
-              ],
+              ]),
             ),
+            if (showQuests) ...[
+              TodayRow(
+                icon: LucideIcons.target,
+                label: tr('Завдання дня'),
+                value: '$done/${quests.length}',
+                progress: done / quests.length,
+                onTap: () => _toggle('quests'),
+                trailing: AnimatedRotation(turns: panel == 'quests' ? .5 : 0, duration: motion, child: Icon(LucideIcons.chevronDown, size: 16, color: muted)),
+              ),
+              reveal(panel == 'quests', () => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  QuestsInline(quests: quests, onChanged: reload),
+                  TextButton(onPressed: () => context.push('/season'), child: Text(tr('Сезонний пропуск'))),
+                ],
+              )),
+            ],
+            ...widget.rows,
             // «Я готовий грати» — на всю ширину окремим рядком: текст повністю, без «…».
             if (state != null) ...[
-              if (streak > 0 || showQuests) const SizedBox(height: 8),
-              GestureDetector(
-                      onTap: () => _toggle('ready'),
-                      child: Container(
-                        height: 44,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          color: raised,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              mine != null
-                                  ? LucideIcons.circleDot
-                                  : LucideIcons.gamepad2,
-                              size: 16,
-                              color: ink,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: TapLabel(null, child: Material(
+                  color: raised,
+                  borderRadius: BorderRadius.circular(999),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _toggle('ready'),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 46),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Icon(mine != null ? LucideIcons.circleDot : LucideIcons.gamepad2, size: 17, color: ink),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: FitText(
+                              mine != null ? '${tr('Готові')} · ${_left(text(mine['until']))}' : tr('Я готовий грати'),
+                              style: body(14, weight: FontWeight.w700),
                             ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: FitText(mine != null
-                                    ? '${tr('Готові')} · ${_left(text(mine['until']))}'
-                                    : tr('Я готовий грати'), style: body(
-                                  14,
-                                  color: ink,
-                                  weight: FontWeight.w700,
-                                )),
-                            ),
-                            if (mine == null && friends.isNotEmpty) ...[
-                              const SizedBox(width: 6),
-                              for (final f in friends.take(3))
-                                Align(
-                                  widthFactor: 0.7,
-                                  child: Avatar(
-                                    name: text(mapOf(f['user'])['name']) ?? '',
-                                    url: absolute(
-                                      mapOf(f['user'])['avatar_url'],
-                                    ),
-                                    size: 24,
-                                  ),
-                                ),
-                            ],
+                          ),
+                          if (mine == null && friends.isNotEmpty) ...[
+                            const SizedBox(width: 10),
+                            for (final f in friends.take(3))
+                              Align(
+                                widthFactor: .7,
+                                child: Avatar(name: text(mapOf(f['user'])['name']) ?? '', url: absolute(mapOf(f['user'])['avatar_url']), size: 24),
+                              ),
                           ],
-                        ),
+                        ]),
                       ),
                     ),
+                  ),
+                )),
+              ),
+              reveal(panel == 'ready', () => _readyPanel(state, mine, friends)),
             ],
-            AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: panel == null
-                  ? const SizedBox(width: double.infinity)
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: panel == 'quests'
-                          ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                QuestsInline(quests: quests, onChanged: reload),
-                                GestureDetector(
-                                  onTap: () => context.push('/season'),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(4),
-                                    child: Text(
-                                      tr('Сезонний пропуск'),
-                                      style: body(
-                                        13,
-                                        color: ink,
-                                        weight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : _readyPanel(state!, mine, friends),
-                    ),
-            ),
           ],
         ),
       ),

@@ -132,6 +132,9 @@ class MatteGlass extends StatelessWidget {
   }
 }
 
+/// «Без руху» для [AnimatedSize]: нульова тривалість міняє його розмір просто під час розкладки, і Flutter падає.
+const sizeStill = Duration(milliseconds: 1);
+
 /// Заголовок усередині картки (One UI — звичайний регістр): іконка, назва й дія праворуч.
 class CardTitle extends StatelessWidget {
   const CardTitle(this.title, {this.icon, this.trailing, this.onTrailing, this.caps = false, super.key});

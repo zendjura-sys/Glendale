@@ -196,7 +196,7 @@ class _LazyState extends SafeState<_Lazy> {
             ),
           ),
           AnimatedSize(
-            duration: still ? Duration.zero : const Duration(milliseconds: 240),
+            duration: still ? sizeStill : const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: !open

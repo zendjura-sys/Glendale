@@ -162,10 +162,13 @@ class _FeedScreenState extends SafeState<FeedScreen> {
       children: [
         const IncidentBanner(),
         if (night) ...[NightFeedCard(onDisabled: _reload), const SizedBox(height: 12)],
-        LobbyBlocks(highlights: mapOf(pager.first['android_highlights']), showWidgets: tab == 'friends', composer: Composer(compact: true, onPosted: _reload)),
-        HomeCarousels(key: carousels),
-        StoriesStrip(key: stories),
-        FeedPulse(key: pulse),
+        LobbyBlocks(
+          highlights: mapOf(pager.first['android_highlights']),
+          pulseKey: pulse,
+          stories: StoriesStrip(key: stories),
+          showOnline: online.isEmpty || !shows('online'),
+          composer: Composer(compact: true, onPosted: _reload),
+        ),
         if (newcomer != null) ...[
           NewcomerWeekCard(
             data: newcomer,
@@ -178,35 +181,20 @@ class _FeedScreenState extends SafeState<FeedScreen> {
         ],
         if (AppScope.of(context).session.wrappedYear case final year?) ...[WrappedBanner(year: year), const SizedBox(height: 12)],
         if (tomorrow.isNotEmpty) ...[_TomorrowCard(events: tomorrow), const SizedBox(height: 12)],
-        SizedBox(height: 12),
-        // Вкладки-пігулки, як на сайті: активна — суцільна небесна.
-        Row(children: [
-          for (final (key, label, icon) in [('friends', tr('Друзі'), LucideIcons.usersRound), ('discover', tr('Рекомендації'), LucideIcons.flame), ('activity', tr('Активність'), LucideIcons.activity)]) ...[
-            Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  if (tab == key) return;
-                  setState(() {
-                    tab = key;
-                    ready = false;
-                  });
-                  _reload();
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  height: 42,
-                  decoration: BoxDecoration(color: tab == key ? const Color(0xFF6B8AFD) : card, borderRadius: BorderRadius.circular(8)),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(icon, size: 16, color: tab == key ? Colors.white : soft),
-                    const SizedBox(width: 7),
-                    Flexible(child: FitText(label, style: body(14, color: tab == key ? Colors.white : soft, weight: FontWeight.w700))),
-                  ]),
-                ),
-              ),
-            ),
-            if (key != 'activity') const SizedBox(width: 8),
-          ],
-        ]),
+        HomeCarousels(key: carousels),
+        // Спільна скляна капсула вкладок: вибране перетікає.
+        Segmented(
+          options: [SegmentOption('friends', tr('Друзі')), SegmentOption('discover', tr('Рекомендації')), SegmentOption('activity', tr('Активність'))],
+          selected: tab,
+          onSelect: (key) {
+            if (tab == key) return;
+            setState(() {
+              tab = key;
+              ready = false;
+            });
+            _reload();
+          },
+        ),
         if (languages.isNotEmpty) ...[
           const SizedBox(height: 10),
           Row(children: [
@@ -239,7 +227,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  height: 78,
+                  height: 60 + MediaQuery.textScalerOf(context).scale(11.5) * 1.5,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: online.length,

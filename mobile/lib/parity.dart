@@ -1021,7 +1021,7 @@ class _ChannelCategoryState extends SafeState<ChannelCategory> {
           ),
         ),
       AnimatedSize(
-        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 190),
+        duration: MediaQuery.disableAnimationsOf(context) ? sizeStill : const Duration(milliseconds: 190),
         alignment: Alignment.topCenter,
         child: Column(children: [
           if (expanded || title == null)

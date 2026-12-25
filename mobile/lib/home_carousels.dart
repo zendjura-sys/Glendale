@@ -55,7 +55,7 @@ class HomeCarouselsState extends SafeState<HomeCarousels> {
           title: tr('Ігри'),
           icon: LucideIcons.gamepad2,
           onMore: () => context.go('/games'),
-          height: 140,
+          media: 184 * 215 / 460,
           children: [
             for (final g in games.take(20))
               _Tile(
@@ -74,7 +74,7 @@ class HomeCarouselsState extends SafeState<HomeCarousels> {
           title: tr('Музика · топ тижня'),
           icon: LucideIcons.music,
           onMore: () => context.go('/music'),
-          height: 176,
+          media: 124,
           children: [
             for (final (i, t) in tracks.take(20).indexed)
               _Tile(
@@ -95,30 +95,56 @@ class HomeCarouselsState extends SafeState<HomeCarousels> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.title, required this.icon, required this.children, required this.height, this.onMore});
+  const _Row({required this.title, required this.icon, required this.children, required this.media, this.onMore});
   final String title;
   final IconData icon;
   final List<Widget> children;
-  final double height;
+
+  /// Висота картинки; підписи під нею ростуть разом зі шрифтом системи.
+  final double media;
   final VoidCallback? onMore;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Glass(
+        padding: const EdgeInsets.only(top: 4, bottom: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Icon(icon, size: 17, color: accent),
-            const SizedBox(width: 8),
-            Expanded(child: Text(title, style: body(15.5, weight: FontWeight.w700))),
-            if (onMore != null) TextButton(onPressed: onMore, child: Text(tr('Усі'), style: body(13, color: muted))),
-          ]),
-          const SizedBox(height: 6),
+          TapLabel(null, child: InkWell(
+            onTap: onMore,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(children: [
+                  Icon(icon, size: 18, color: soft),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: display(16))),
+                  if (onMore != null) ...[
+                    Text(tr('Усі'), style: body(13, color: soft, weight: FontWeight.w600)),
+                    const SizedBox(width: 4),
+                    Icon(LucideIcons.chevronRight, size: 16, color: muted),
+                  ],
+                ]),
+              ),
+            ),
+          )),
           SizedBox(
-            height: height,
-            child: ListView.separated(scrollDirection: Axis.horizontal, itemCount: children.length, separatorBuilder: (_, _) => const SizedBox(width: 10), itemBuilder: (_, i) => children[i]),
+            height: media + 11 + (scale.scale(13) + scale.scale(11.5)) * 1.45,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              itemCount: children.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, i) => children[i],
+            ),
           ),
         ]),
-      );
+      ),
+    );
+  }
 }
 
 class _Tile extends StatelessWidget {
@@ -137,7 +163,7 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final placeholder = Container(
       color: raised,
-      child: Center(child: Icon(icon, color: Colors.white54)),
+      child: Center(child: Icon(icon, color: muted)),
     );
     return SizedBox(
       width: width,
@@ -147,7 +173,7 @@ class _Tile extends StatelessWidget {
           AspectRatio(
             aspectRatio: ratio,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               child: Stack(fit: StackFit.expand, children: [
                 image == null ? placeholder : Image.network(image!, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder),
                 if (badge != null)
@@ -157,7 +183,7 @@ class _Tile extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
-                      child: Text(badge!, style: body(11, color: const Color(0xFFFCD34D), weight: FontWeight.w700)),
+                      child: Text(badge!, style: body(11, color: Colors.white, weight: FontWeight.w700)),
                     ),
                   ),
                 if (play)
@@ -165,7 +191,7 @@ class _Tile extends StatelessWidget {
               ]),
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 7),
           Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, weight: FontWeight.w600)),
           Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11.5, color: muted)),
         ]),

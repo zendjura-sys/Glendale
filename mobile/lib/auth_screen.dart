@@ -404,7 +404,7 @@ class _AuthScreenState extends SafeState<AuthScreen> {
       ],
       // Набір полів міняється плавно на тому самому екрані.
       AnimatedSize(
-        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
+        duration: MediaQuery.disableAnimationsOf(context) ? sizeStill : const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
         alignment: Alignment.topCenter,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
