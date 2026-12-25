@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-/** «Дякую» під гідом чи коментарем: подяка йде в профіль автора як показник корисності. */
+/** «Дякую» під гайдом чи коментарем: подяка йде в профіль автора як показник корисності. */
 export function ThanksButton({
     kind,
     id,

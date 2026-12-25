@@ -68,6 +68,43 @@ test.describe('після входу', () => {
         await expect(sheet).toHaveCount(0);
     });
 
+    test('меню на малому телефоні влазять на екран', async ({ page }, info) => {
+        test.skip(info.project.name !== 'phone', 'шторки є лише на телефоні');
+        await page.setViewportSize({ width: 360, height: 660 });
+        /** Меню ціле на екрані, а вміст не ширший (і, де просимо, не вищий) за нього. */
+        const fits = async (locator, scroll = false) => {
+            await expect(locator).toBeVisible();
+            await expect(async () => {
+                const box = await locator.evaluate((el) => {
+                    const r = el.getBoundingClientRect();
+                    return { out: Math.min(r.left, r.top, innerWidth - r.right, innerHeight - r.bottom), x: el.scrollWidth - el.clientWidth, y: el.scrollHeight - el.clientHeight };
+                });
+                expect(box.out).toBeGreaterThanOrEqual(0);
+                expect(box.x).toBeLessThanOrEqual(0);
+                if (!scroll) expect(box.y).toBeLessThanOrEqual(0);
+            }).toPass({ timeout: 5000 });
+        };
+
+        await page.goto('/music/charts');
+        await page.locator('[data-test=mobile-menu]').click();
+        await fits(page.locator('.gc-dock-sheet'));
+        await page.keyboard.press('Escape');
+
+        // Шторка з'являється під пальцем: дотик, що її відкрив, не має натиснути пункт.
+        const more = page.locator('main').getByRole('button', { name: 'Ще', exact: true }).first();
+        await more.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await more.tap();
+        const menu = page.locator('[data-slot=dropdown-menu-content]');
+        await fits(menu, true);
+        await expect(page).toHaveURL(/music\/charts/);
+        await menu.getByRole('menuitem', { name: 'Підходить для…' }).tap();
+        const sub = page.locator('[data-slot=dropdown-menu-sub-content]');
+        await fits(sub, true);
+        await sub.getByRole('menuitem', { name: 'Назад' }).tap();
+        await expect(sub).toHaveCount(0);
+        await expect(menu).toBeVisible();
+    });
+
     test('профіль подруги', async ({ page }) => {
         const errors = watchErrors(page);
         await page.goto('/olena.e2e');

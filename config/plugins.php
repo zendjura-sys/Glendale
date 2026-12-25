@@ -111,8 +111,8 @@ return [
 
     ['key' => 'game_collections', 'group' => 'Ігри', 'name' => 'Добірки ігор', 'description' => 'Списки «на двох» і «на вечір».'],
     ['key' => 'steam_friends', 'group' => 'Ігри', 'name' => 'Друзі в Steam', 'description' => 'Друзі, у яких ця гра є в бібліотеці Steam.'],
-    ['key' => 'thanks', 'group' => 'Профіль', 'name' => 'Подяки', 'description' => '«Дякую» під гідами й коментарями; подяки копляться в профілі автора.'],
-    ['key' => 'game_guides', 'group' => 'Ігри', 'name' => 'Гіди', 'description' => 'Короткі гіди на сторінці гри.'],
+    ['key' => 'thanks', 'group' => 'Профіль', 'name' => 'Подяки', 'description' => '«Дякую» під гайдами й коментарями; подяки копляться в профілі автора.'],
+    ['key' => 'game_guides', 'group' => 'Ігри', 'name' => 'Гайди', 'description' => 'Короткі гайди на сторінці гри.'],
     ['key' => 'game_giveaways', 'group' => 'Ігри', 'name' => 'Роздачі ігор', 'description' => 'Безкоштовні ігри в Epic, Steam і GOG (GamerPower) і сповіщення про нові роздачі.'],
     ['key' => 'game_deals', 'group' => 'Ігри', 'name' => 'Бажане й знижки', 'description' => 'Ціни в магазинах на сторінці гри, список бажаного й сповіщення про знижку (CheapShark).'],
     ['key' => 'game_community_rating', 'group' => 'Ігри', 'name' => 'Оцінка гравців GameCon', 'description' => 'Оцінка 1–10 на сторінці гри від тих, хто в неї грав.'],

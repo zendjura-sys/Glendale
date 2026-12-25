@@ -10,7 +10,7 @@ import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Гіди на сторінці гри — той самий розділ, що на сайті (`game_guides`).
+/// Гайди на сторінці гри — той самий розділ, що на сайті (`game_guides`).
 class GameGuidesScreen extends StatelessWidget {
   const GameGuidesScreen({required this.slug, super.key});
   final String slug;
@@ -27,14 +27,14 @@ class GameGuidesScreen extends StatelessWidget {
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            PageTitle(tr('Гіди'), subtitle: name),
+            PageTitle(tr('Гайди'), subtitle: name),
             if (canWrite)
               Align(
                 alignment: Alignment.centerLeft,
-                child: PrimaryButton(label: tr('Опублікувати гід'), icon: LucideIcons.penLine, expand: false, compact: true, onPressed: () => writeGuide(context, slug, reload)),
+                child: PrimaryButton(label: tr('Опублікувати гайд'), icon: LucideIcons.penLine, expand: false, compact: true, onPressed: () => writeGuide(context, slug, reload)),
               ),
             const SizedBox(height: 12),
-            if (guides.isEmpty) EmptyState(icon: LucideIcons.bookOpen, title: tr('Гідів ще немає. Напишіть перший.')),
+            if (guides.isEmpty) EmptyState(icon: LucideIcons.bookOpen, title: tr('Гайдів ще немає. Напишіть перший.')),
             for (final guide in guides) Padding(padding: const EdgeInsets.only(bottom: 10), child: GuideCard(slug: slug, guide: guide, onChanged: reload)),
           ],
         );
@@ -43,7 +43,7 @@ class GameGuidesScreen extends StatelessWidget {
   }
 }
 
-/// Один гід: текст, автор, подяка й видалення свого.
+/// Один гайд: текст, автор, подяка й видалення свого.
 class GameGuideScreen extends StatelessWidget {
   const GameGuideScreen({required this.slug, required this.id, super.key});
   final String slug;
@@ -61,8 +61,8 @@ class GameGuideScreen extends StatelessWidget {
           return ScreenScroll(
             onRefresh: reload,
             children: [
-              PageTitle(tr('Гід'), subtitle: name),
-              EmptyState(icon: LucideIcons.bookOpen, title: tr('Гід не знайдено')),
+              PageTitle(tr('Гайд'), subtitle: name),
+              EmptyState(icon: LucideIcons.bookOpen, title: tr('Гайд не знайдено')),
             ],
           );
         }
@@ -70,7 +70,7 @@ class GameGuideScreen extends StatelessWidget {
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            PageTitle(text(guide['title']) ?? tr('Гід'), subtitle: name),
+            PageTitle(text(guide['title']) ?? tr('Гайд'), subtitle: name),
             if (text(user['name']) != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -180,14 +180,14 @@ Future<void> writeGuide(BuildContext context, String slug, Future<void> Function
   final saved = await showGcSheet<bool>(
     context,
     form: true,
-    title: tr('Новий гід'),
+    title: tr('Новий гайд'),
     builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      GcField(controller: title, label: tr('Назва гіда'), autofocus: true),
+      GcField(controller: title, label: tr('Назва гайду'), autofocus: true),
       const SizedBox(height: 10),
       GcField(controller: body, label: tr('Коротко: як почати, що зібрати, чого уникати'), maxLines: 6, minLines: 4),
       const SizedBox(height: 12),
       PrimaryButton(
-        label: tr('Опублікувати гід'),
+        label: tr('Опублікувати гайд'),
         onPressed: () async {
           final ok = await attempt(sheet, () => AppScope.read(sheet).session.api.post(Api.site('/games/$slug/guides'), {'title': title.text.trim(), 'body': body.text.trim()}));
           if (ok && sheet.mounted) Navigator.of(sheet).pop(true);
@@ -201,12 +201,12 @@ Future<void> writeGuide(BuildContext context, String slug, Future<void> Function
 }
 
 Future<bool> deleteGuide(BuildContext context, String slug, Map<String, dynamic> guide) async {
-  if (!await confirm(context, tr('Видалити гід?'), action: tr('Видалити'), danger: true)) return false;
+  if (!await confirm(context, tr('Видалити гайд?'), action: tr('Видалити'), danger: true)) return false;
   if (!context.mounted) return false;
   return attempt(context, () => AppScope.read(context).session.api.delete(Api.site('/games/$slug/guides/${guide['id']}')));
 }
 
-/// «Корисно / Не дуже» під гідом (№259), як на сайті: частка корисних і свій голос (повторний натиск — зняти).
+/// «Корисно / Не дуже» під гайдом (№259), як на сайті: частка корисних і свій голос (повторний натиск — зняти).
 class GuideVotes extends StatefulWidget {
   const GuideVotes({required this.slug, required this.guide, super.key});
   final String slug;

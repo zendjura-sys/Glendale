@@ -230,7 +230,7 @@ class GameController extends Controller
                         'thanks' => app(Thanks::class)->count('guide', $guide->id),
                         'thanked' => $request->user() !== null && app(Thanks::class)->has($request->user(), 'guide', $guide->id),
                         'can_thank' => $request->user() !== null && $request->user()->id !== $guide->user_id && $plugins->on('thanks'),
-                        // Корисність (№259): голоси й мій голос; автор за свій гід не голосує.
+                        // Корисність (№259): голоси й мій голос; автор за свій гайд не голосує.
                         'helpful' => $guide->helpful_count,
                         'unhelpful' => $guide->unhelpful_count,
                         'my_vote' => $guide->getAttribute('my_vote') === null ? null : (bool) $guide->getAttribute('my_vote'),
@@ -292,13 +292,13 @@ class GameController extends Controller
             'title' => trim($data['title']),
             'body' => trim($data['body']),
         ]);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Гід опубліковано.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Гайд опубліковано.']);
 
         return back();
     }
 
     /**
-     * Гіди гри: найкорисніші вгорі (Вілсон), далі — новіші; з моїм голосом.
+     * Гайди гри: найкорисніші вгорі (Вілсон), далі — новіші; з моїм голосом.
      *
      * @return Collection<int, GameGuide>
      */
@@ -312,12 +312,12 @@ class GameController extends Controller
             ->take(20)->values();
     }
 
-    /** «Корисно / Не дуже» для гіда (№259); helpful = null — зняти голос. */
+    /** «Корисно / Не дуже» для гайду (№259); helpful = null — зняти голос. */
     public function voteGuide(Request $request, Game $game, GameGuide $guide): JsonResponse
     {
         app(Plugins::class)->ensure('game_guides');
         abort_unless($guide->game_id === $game->id, 404);
-        abort_if($guide->user_id === $request->user()->id, 422, 'За свій гід голосувати не можна.');
+        abort_if($guide->user_id === $request->user()->id, 422, 'За свій гайд голосувати не можна.');
         $data = $request->validate(['helpful' => ['present', 'nullable', 'boolean']]);
 
         DB::transaction(function () use ($guide, $request, $data) {
@@ -350,7 +350,7 @@ class GameController extends Controller
         abort_unless($guide->game_id === $game->id, 404);
         abort_unless($guide->user_id === $request->user()->id || $request->user()->isStaff(), 403);
         $guide->delete();
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Гід видалено.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Гайд видалено.']);
 
         return back();
     }

@@ -1,9 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight, ChevronDown, LifeBuoy, Settings } from 'lucide-react';
-import { Fragment, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { WhatsNewButton } from '@/components/gc/site-extras';
-import { groupStart } from '@/components/shell/nav-items';
 import { tr } from '@/lib/i18n';
 import { lineOf } from '@/lib/lines';
 import { MOBILE_LABEL } from '@/lib/nav';
@@ -209,46 +208,22 @@ export function MobileSections() {
         </div>
     );
 }
-/** «Меню» нижньої панелі: усі розділи, яких немає в самій панелі, і рядок про сайт. */
+/** «Меню» нижньої панелі: усі розділи, яких немає в самій панелі, на одному екрані без прокрутки. */
 export function PocketMenu({ close }: { close: () => void }) {
     const { sections } = useSections();
     return (
-        <div className="gc-sections">
-            <nav className="gc-sections__panel" aria-label={tr('Розділи')}>
-                {sections.map((_, index) => {
-                    const title =
-                        index === 0
-                            ? (groupStart(sections, 0) ?? tr('Усі розділи'))
-                            : groupStart(sections, index);
-                    if (!title) return null;
-                    const next = sections.findIndex(
-                        (_, i) => i > index && groupStart(sections, i) !== null,
-                    );
-
-                    return (
-                        <Fragment key={title}>
-                            <div className="gc-sections__head">{title}</div>
-                            <div className="gc-sections__grid">
-                                <Tiles
-                                    items={sections.slice(
-                                        index,
-                                        next === -1 ? undefined : next,
-                                    )}
-                                    close={close}
-                                />
-                            </div>
-                        </Fragment>
-                    );
-                })}
+        <div className="gc-sections gc-sections--menu">
+            <nav aria-label={tr('Усі розділи')} className="gc-sections__grid">
+                <Tiles items={sections} close={close} />
             </nav>
             <div className="gc-sections__foot">
                 <Link href="/settings/navigation" onClick={close}>
                     <Settings size={17} aria-hidden />
-                    {tr('Налаштувати меню')}
+                    <span>{tr('Налаштувати')}</span>
                 </Link>
                 <Link href="/help" onClick={close}>
                     <LifeBuoy size={17} aria-hidden />
-                    {tr('Довідка')}
+                    <span>{tr('Довідка')}</span>
                 </Link>
                 <WhatsNewButton labeled onOpen={close} />
             </div>

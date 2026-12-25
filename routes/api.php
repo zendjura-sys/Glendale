@@ -995,7 +995,7 @@ Route::prefix('v1')->group(function () {
             Route::get('games/pc', [GameDealsController::class, 'pcShow'])->middleware('module:games');
             Route::put('games/pc', [GameDealsController::class, 'pcSave'])->middleware(['module:games', 'throttle:30,1']);
             Route::get('games/{game}', [GameController::class, 'show'])->middleware('module:games');
-            // Гіди на сторінці гри й «Дякую» під гідом або коментарем — ті самі дії, що на сайті.
+            // Гайди на сторінці гри й «Дякую» під гайдом або коментарем — ті самі дії, що на сайті.
             Route::post('games/{game}/guides', [GameController::class, 'guide'])->middleware(['module:games', 'throttle:20,1']);
             Route::delete('games/{game}/guides/{guide}', [GameController::class, 'deleteGuide'])->whereNumber('guide')->middleware('module:games');
             Route::post('games/{game}/guides/{guide}/vote', [GameController::class, 'voteGuide'])->whereNumber('guide')->middleware('throttle:60,1')->middleware('module:games');

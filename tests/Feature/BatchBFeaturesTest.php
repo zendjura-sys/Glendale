@@ -97,7 +97,7 @@ class BatchBFeaturesTest extends TestCase
         $this->withToken($authorToken)->postJson("/api/v1/site/games/{$game->slug}/guides", [
             'title' => 'Як стріляти',
             'body' => 'Цільтесь у голову.',
-        ])->assertOk()->assertJsonPath('ok', true)->assertJsonPath('message', 'Гід опубліковано.');
+        ])->assertOk()->assertJsonPath('ok', true)->assertJsonPath('message', 'Гайд опубліковано.');
 
         $guide = GameGuide::query()->sole();
         $this->withToken($readerToken)->getJson("/api/v1/site/games/{$game->slug}")
@@ -115,7 +115,7 @@ class BatchBFeaturesTest extends TestCase
         $this->withToken($authorToken)->postJson('/api/v1/site/thanks', ['kind' => 'guide', 'id' => $guide->id])->assertUnprocessable();
 
         $this->withToken($authorToken)->deleteJson("/api/v1/site/games/{$game->slug}/guides/{$guide->id}")
-            ->assertOk()->assertJsonPath('ok', true)->assertJsonPath('message', 'Гід видалено.');
+            ->assertOk()->assertJsonPath('ok', true)->assertJsonPath('message', 'Гайд видалено.');
         $this->assertSame(0, GameGuide::query()->count());
     }
 

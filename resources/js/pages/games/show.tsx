@@ -288,7 +288,7 @@ function GuideForm({ slug }: { slug: string }) {
                 value={form.data.title}
                 maxLength={80}
                 onChange={(event) => form.setData('title', event.target.value)}
-                placeholder={tr('Назва гіда')}
+                placeholder={tr('Назва гайду')}
                 className="input-glass h-10 w-full rounded-xl px-3 text-sm text-white placeholder:text-white/30"
             />
             <textarea
@@ -304,7 +304,7 @@ function GuideForm({ slug }: { slug: string }) {
                 disabled={form.processing}
                 className="btn-glow h-10 rounded-xl px-4 text-sm font-semibold disabled:opacity-50"
             >
-                {tr('Опублікувати гід')}
+                {tr('Опублікувати гайд')}
             </button>
         </form>
     );
@@ -1205,11 +1205,11 @@ export default function GameShow({
             )}
 
             {guidesOn && (
-                <Section title={tr('Гіди')} icon={BookOpen}>
+                <Section title={tr('Гайди')} icon={BookOpen}>
                     {!guest && <GuideForm slug={game.slug} />}
                     {guides.length === 0 ? (
                         <p className="text-sm text-white/45">
-                            {tr('Гідів ще немає. Напишіть перший.')}
+                            {tr('Гайдів ще немає. Напишіть перший.')}
                         </p>
                     ) : (
                         <div className="space-y-3">
@@ -1443,7 +1443,7 @@ export default function GameShow({
     );
 }
 
-/** «Корисно / Не дуже» під гідом (№259): частка корисних і кількість голосів. */
+/** «Корисно / Не дуже» під гайдом (№259): частка корисних і кількість голосів. */
 function GuideVotes({
     slug,
     guide,

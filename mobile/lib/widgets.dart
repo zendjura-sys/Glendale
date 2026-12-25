@@ -2026,7 +2026,7 @@ Future<bool> attempt(BuildContext context, Future<dynamic> Function() action, {S
 
 // ───────────────────────── Подяка ─────────────────────────
 
-/// «Дякую» під гідом чи коментарем: подяка йде в профіль автора, як кнопка на сайті.
+/// «Дякую» під гайдом чи коментарем: подяка йде в профіль автора, як кнопка на сайті.
 class ThanksButton extends StatefulWidget {
   const ThanksButton({required this.kind, required this.id, required this.thanked, this.count, this.compact = false, this.onChanged, super.key});
 

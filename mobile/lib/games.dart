@@ -532,7 +532,7 @@ class GameScreen extends StatelessWidget {
                   child: Row(children: [
                     const Icon(LucideIcons.bookOpen, size: 20, color: Color(0xFF38BDF8)),
                     const SizedBox(width: 12),
-                    Expanded(child: Text(tr('Гіди'), style: body(15, weight: FontWeight.w600))),
+                    Expanded(child: Text(tr('Гайди'), style: body(15, weight: FontWeight.w600))),
                     if (maps(data['guides']).isNotEmpty) Text(compact(maps(data['guides']).length), style: body(13, color: muted)),
                   ]),
                 ),

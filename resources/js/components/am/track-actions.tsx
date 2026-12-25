@@ -249,6 +249,7 @@ function MoodSub({ track }: { track: LocalTrack }) {
     return (
         <DropdownMenuSub onOpenChange={(open) => open && load()}>
             <DropdownMenuSubTrigger
+                data-quick
                 className={cn(item, 'data-[state=open]:bg-[var(--am-fill)]')}
                 onPointerEnter={load}
                 onFocus={load}
@@ -316,6 +317,7 @@ function PlaylistSub({ track }: { track: LocalTrack }) {
     return (
         <DropdownMenuSub onOpenChange={(open) => open && load()}>
             <DropdownMenuSubTrigger
+                data-quick
                 className={cn(item, 'data-[state=open]:bg-[var(--am-fill)]')}
                 onPointerEnter={load}
                 onFocus={load}
@@ -405,14 +407,24 @@ export function TrackMenu({
                 {children ?? <MoreHorizontal className="size-5" />}
             </DropdownMenuTrigger>
             <DropdownMenuContent
+                sheet
                 align="end"
                 side={side}
                 sideOffset={side === 'top' ? 12 : undefined}
                 className="am z-[90] w-64 rounded-2xl border-[var(--am-sep)] bg-[var(--am-elevated)] p-1.5 text-[var(--am-label)]"
             >
+                <div data-sheet-only className="px-2.5 pt-1 pb-2">
+                    <p className="truncate text-[15px] font-semibold">
+                        {track.title}
+                    </p>
+                    <p className="truncate text-[13px] text-[var(--am-label2)]">
+                        {track.artist}
+                    </p>
+                </div>
                 {local && (
                     <>
                         <DropdownMenuItem
+                            data-quick
                             className={item}
                             onSelect={() => void toggleLibrary(local)}
                         >
@@ -422,6 +434,7 @@ export function TrackMenu({
                                 : tr('Додати в медіатеку')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
+                            data-quick
                             className={item}
                             onSelect={() => void toggleFavorite(local)}
                         >
@@ -578,7 +591,8 @@ export function TrackMenu({
                 )}
                 {canManage && local && (
                     <DropdownMenuItem
-                        className={cn(item, 'text-[var(--am-accent)]')}
+                        className={item}
+                        variant="destructive"
                         onSelect={() => void destroy(local)}
                     >
                         <Trash2 /> {tr('Видалити з сайту')}

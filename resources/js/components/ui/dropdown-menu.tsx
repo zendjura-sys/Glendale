@@ -1,8 +1,53 @@
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
-import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import * as React from "react"
 
+import { tr } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+
+/** Меню ніколи не вище за вільне місце: решта прокручується всередині, а не тікає за край екрана. */
+const FIT =
+  "max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto overscroll-contain"
+
+/** Той самий запит, що в base/32-menu-sheet.css. */
+const SHEET = "(max-width: 639px), (max-height: 480px)"
+
+/**
+ * Меню відкривається в мить дотику, а шторка з’являється просто під пальцем: відпускання пальця
+ * натиснуло б пункт під ним. Тож шторка слухає лише дотик, що почався після відкриття.
+ */
+function useSheetGuard() {
+  const armed = React.useRef(false)
+  React.useEffect(() => {
+    armed.current = !window.matchMedia(SHEET).matches
+    const arm = () => {
+      armed.current = true
+    }
+    window.addEventListener("pointerdown", arm, true)
+
+    return () => window.removeEventListener("pointerdown", arm, true)
+  }, [])
+  const hold = (e: React.SyntheticEvent) => {
+    // Клавіатура й сам Radix натискають програмно (isTrusted = false) — це пропускаємо.
+    if (!armed.current && e.nativeEvent.isTrusted) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
+
+  return { onPointerUpCapture: hold, onClickCapture: hold }
+}
+
+/** Живе всередині меню, тож кожне відкриття починається заново. */
+function SheetBody({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="contents" {...useSheetGuard()}>
+      {children}
+    </div>
+  )
+}
+
+const SubContext = React.createContext<() => void>(() => {})
 
 function DropdownMenu({
   ...props
@@ -26,19 +71,30 @@ function DropdownMenuTrigger({
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  collisionPadding = 8,
+  sheet = false,
+  children,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  /** Довге меню: на телефоні — шторка знизу (стилі — base/32-menu-sheet.css). */
+  sheet?: boolean
+}) {
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
+        data-sheet={sheet ? "menu" : undefined}
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
-          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-[8rem] overflow-hidden rounded-menu border p-1 shadow-md",
+          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-[8rem] rounded-menu border p-1 shadow-md",
+          FIT,
           className
         )}
         {...props}
-      />
+      >
+        {sheet ? <SheetBody>{children}</SheetBody> : children}
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   )
 }
@@ -165,9 +221,28 @@ function DropdownMenuSeparator({
 
 
 function DropdownMenuSub({
+  onOpenChange,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
-  return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
+}: Omit<
+  React.ComponentProps<typeof DropdownMenuPrimitive.Sub>,
+  "open" | "defaultOpen"
+>) {
+  const [open, setOpen] = React.useState(false)
+  const change = (next: boolean) => {
+    setOpen(next)
+    onOpenChange?.(next)
+  }
+
+  return (
+    <SubContext.Provider value={() => change(false)}>
+      <DropdownMenuPrimitive.Sub
+        data-slot="dropdown-menu-sub"
+        open={open}
+        onOpenChange={change}
+        {...props}
+      />
+    </SubContext.Provider>
+  )
 }
 
 function DropdownMenuSubTrigger({
@@ -194,19 +269,43 @@ function DropdownMenuSubTrigger({
   )
 }
 
+/** Підменю: на комп’ютері — збоку, на телефоні (збоку немає місця) — шторка знизу з «Назад». */
 function DropdownMenuSubContent({
   className,
+  children,
+  collisionPadding = 8,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+  const back = React.useContext(SubContext)
+
   return (
-    <DropdownMenuPrimitive.SubContent
-      data-slot="dropdown-menu-sub-content"
-      className={cn(
-        "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-[8rem] overflow-hidden rounded-menu border p-1 shadow-lg",
-        className
-      )}
-      {...props}
-    />
+    <DropdownMenuPrimitive.Portal>
+      <DropdownMenuPrimitive.SubContent
+        data-slot="dropdown-menu-sub-content"
+        data-sheet="sub"
+        collisionPadding={collisionPadding}
+        className={cn(
+          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-[8rem] rounded-menu border p-1 shadow-lg",
+          FIT,
+          className
+        )}
+        {...props}
+      >
+        <SheetBody>
+        <DropdownMenuItem
+          data-sheet-only
+          className="gap-3 rounded-lg px-2.5 py-2 text-[15px] font-semibold"
+          onSelect={(e) => {
+            e.preventDefault()
+            back()
+          }}
+        >
+          <ChevronLeftIcon /> {tr("Назад")}
+        </DropdownMenuItem>
+        {children}
+        </SheetBody>
+      </DropdownMenuPrimitive.SubContent>
+    </DropdownMenuPrimitive.Portal>
   )
 }
 

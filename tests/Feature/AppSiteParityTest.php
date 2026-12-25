@@ -126,7 +126,7 @@ class AppSiteParityTest extends TestCase
     {
         [$author, $reader] = User::factory()->count(2)->create();
         $game = Game::query()->create(['name' => 'Celeste', 'slug' => 'celeste', 'letter' => 'C', 'category' => 'pc', 'is_published' => true]);
-        $guide = GameGuide::query()->create(['game_id' => $game->id, 'user_id' => $author->id, 'title' => 'Гід', 'body' => 'Текст гіда для гри.']);
+        $guide = GameGuide::query()->create(['game_id' => $game->id, 'user_id' => $author->id, 'title' => 'Гайд', 'body' => 'Текст гайду для гри.']);
         $this->withToken($this->app_token($reader))->postJson("/api/v1/site/games/celeste/guides/{$guide->id}/vote", ['helpful' => true])->assertOk()->assertJsonPath('helpful', 1);
         $this->actingAs($reader)->postJson("/games/celeste/guides/{$guide->id}/vote", ['helpful' => null])->assertOk()->assertJsonPath('helpful', 0);
     }

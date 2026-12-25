@@ -82,8 +82,8 @@ class TogetherGuidesCountryTest extends TestCase
     {
         [$author, $other, $a, $b, $c] = User::factory()->count(5)->create();
         $game = Game::query()->create(['name' => 'Factorio', 'slug' => 'factorio', 'letter' => 'F', 'category' => 'pc', 'is_published' => true]);
-        $first = GameGuide::query()->create(['game_id' => $game->id, 'user_id' => $author->id, 'title' => 'Старий гід', 'body' => 'Довгий текст гіда для гри.']);
-        $second = GameGuide::query()->create(['game_id' => $game->id, 'user_id' => $other->id, 'title' => 'Новий гід', 'body' => 'Ще один текст гіда для гри.']);
+        $first = GameGuide::query()->create(['game_id' => $game->id, 'user_id' => $author->id, 'title' => 'Старий гайд', 'body' => 'Довгий текст гайду для гри.']);
+        $second = GameGuide::query()->create(['game_id' => $game->id, 'user_id' => $other->id, 'title' => 'Новий гайд', 'body' => 'Ще один текст гайду для гри.']);
 
         $this->actingAs($author)->postJson(route('games.guides.vote', [$game, $first]), ['helpful' => true])->assertStatus(422);
         foreach ([$a, $b, $c] as $voter) {
@@ -95,9 +95,9 @@ class TogetherGuidesCountryTest extends TestCase
             ->assertOk()->assertJsonPath('helpful', 0)->assertJsonPath('unhelpful', 1);
         $this->actingAs($b)->postJson(route('games.guides.vote', [$game, $first]), ['helpful' => null])->assertJsonPath('helpful', 2);
 
-        // Старіший, але корисніший гід — угорі; мій голос видно.
+        // Старіший, але корисніший гайд — угорі; мій голос видно.
         $this->actingAs($a)->getJson(route('games.show', $game))->assertOk()
-            ->assertJsonPath('guides.0.title', 'Старий гід')
+            ->assertJsonPath('guides.0.title', 'Старий гайд')
             ->assertJsonPath('guides.0.helpful', 2)
             ->assertJsonPath('guides.0.my_vote', true)
             ->assertJsonPath('guides.1.my_vote', false);

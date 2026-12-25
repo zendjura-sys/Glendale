@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Короткий гід на сторінці гри.
+ * Короткий гайд на сторінці гри.
  *
  * @property int $id
  * @property int $game_id
@@ -38,7 +38,7 @@ class GameGuide extends Model
 
     /**
      * Корисність для сортування: нижня межа інтервалу Вілсона (95 %) — один голос «корисно»
-     * не обганяє гід із 40 «корисно» з 45.
+     * не обганяє гайд із 40 «корисно» з 45.
      */
     public function usefulness(): float
     {

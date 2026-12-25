@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\ApiToken;
 use App\Models\Friendship;
 use App\Models\GtaServer;
+use App\Models\Track;
 use App\Models\User;
 use App\Services\Messenger;
 use Illuminate\Database\Seeder;
@@ -48,6 +49,12 @@ class E2eSeeder extends Seeder
         // Сервер для сім'ї та ключ «ведучого в застосунку» (хеш рядка e2e-host-token) — для flows.spec.mjs.
         GtaServer::query()->firstOrCreate(['slug' => 'e2e-rp'], ['name' => 'E2E RP', 'status' => GtaServer::STATUS_PUBLISHED, 'platform' => 'ragemp']);
         ApiToken::query()->firstOrCreate(['token' => hash('sha256', 'e2e-host-token')], ['user_id' => $friend->id, 'name' => 'GameCon Flutter']);
+
+        // Трек із найдовшим меню «⋯» (свій, з альбомом і без тексту) — для smoke.spec.mjs.
+        Track::query()->firstOrCreate(
+            ['user_id' => $me->id, 'title' => 'Тестовий трек'],
+            ['artist' => 'E2E', 'album' => 'Альбом', 'duration' => 60, 'path' => 'e2e/track.mp3', 'mime' => 'audio/mpeg', 'size' => 1000],
+        );
 
         $chat = $messenger->direct($me, $friend);
         if (! $chat->messages()->exists()) {
