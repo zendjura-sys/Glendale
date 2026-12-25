@@ -439,7 +439,7 @@ Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) a
 
 
 /// Що нового в цій версії застосунку — один раз після оновлення.
-const whatsNewVersion = '1.2612.11.1';
+const whatsNewVersion = '1.2612.11.2';
 
 /// Головне в цій версії — коли історію із сервера не вдалося прочитати (немає інтернету).
 /// Повна історія спільна для сайту, Android і ПК: app/Support/Changelog/Changelog.php.
