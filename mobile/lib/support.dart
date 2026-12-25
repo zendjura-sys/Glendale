@@ -297,7 +297,9 @@ Color _statusColor(String? status) => switch (status) {
 
 /// Мої звернення в підтримку й нове звернення.
 class SupportScreen extends StatefulWidget {
-  const SupportScreen({super.key});
+  const SupportScreen({this.category, this.subject, super.key});
+  final String? category;
+  final String? subject;
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
@@ -305,6 +307,12 @@ class SupportScreen extends StatefulWidget {
 
 class _SupportScreenState extends State<SupportScreen> {
   int _version = 0;
+  late bool _prefill = (widget.subject ?? '').isNotEmpty;
+
+  Future<void> _create(Map<String, dynamic> categories) async {
+    final created = await showGcSheet<bool>(context, title: tr('Нове звернення'), builder: (sheet) => _NewTicket(categories: categories, category: widget.category, subject: widget.subject));
+    if (created == true && mounted) setState(() => _version++);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -315,6 +323,10 @@ class _SupportScreenState extends State<SupportScreen> {
       builder: (d, reload) {
         final tickets = maps(d['tickets']);
         final categories = mapOf(d['categories']);
+        if (_prefill) {
+          _prefill = false;
+          WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _create(categories) : null);
+        }
         return ScreenScroll(
           onRefresh: reload,
           children: [
@@ -322,10 +334,7 @@ class _SupportScreenState extends State<SupportScreen> {
             PrimaryButton(
               label: tr('Нове звернення'),
               icon: LucideIcons.messageSquarePlus,
-              onPressed: () async {
-                final created = await showGcSheet<bool>(context, title: tr('Нове звернення'), builder: (sheet) => _NewTicket(categories: categories));
-                if (created == true) setState(() => _version++);
-              },
+              onPressed: () => _create(categories),
             ),
             const SizedBox(height: 14),
             if (tickets.isEmpty)
@@ -356,16 +365,18 @@ class _SupportScreenState extends State<SupportScreen> {
 }
 
 class _NewTicket extends StatefulWidget {
-  const _NewTicket({required this.categories});
+  const _NewTicket({required this.categories, this.category, this.subject});
   final Map<String, dynamic> categories;
+  final String? category;
+  final String? subject;
 
   @override
   State<_NewTicket> createState() => _NewTicketState();
 }
 
 class _NewTicketState extends State<_NewTicket> {
-  String? category;
-  final subject = TextEditingController();
+  late String? category = widget.categories.containsKey(widget.category) ? widget.category : null;
+  late final subject = TextEditingController(text: widget.subject);
   final message = TextEditingController();
   final files = <XFile>[];
   bool busy = false;

@@ -120,7 +120,7 @@ String appPathFor(String? sitePath) {
     case 'tierlists':
       return parts.length > 1 && RegExp(r'^\d+$').hasMatch(parts[1]) ? '/tierlists/${parts[1]}' : '/tierlists';
     case 'support':
-      return parts.length > 1 ? '/support/${rest(1)}' : '/support';
+      return parts.length > 1 ? '/support/${rest(1)}' : '/support$query';
     case 'join':
       return '/join/${rest(1)}';
     case 'app-login':

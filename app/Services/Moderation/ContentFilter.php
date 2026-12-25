@@ -41,11 +41,11 @@ class ContentFilter
      * щоб не чіпати звичайні слова на кшталт «сукня», «небо» чи «хлеб».
      */
     private const ROOTS = [
-        'ху[йяеєюї]', 'хуё', '(?:на|по|ни|ні|от|до|за)ху[йяеєюїё]', 'пизд', 'пізд', 'бля(?:\b|д|ть|т\b)', 'ебл[ауоия]', 'ебан', 'ебат', 'еба[лн]', 'ёб', 'їб', 'йоб',
+        'ху[йяеєюї]', 'хуё', '(?:на|по|ни|ні|от|до|за)ху[йяеєюїё]', '[оа]ху[еєї](?:[лнвтй]|\b)', 'пизд', 'пізд', 'бля(?:\b|д|ть|т\b)', '[еє]бл[ауоия]', '[еє]бан', '[еє]бат', '[еє]ба[лн]', 'ёб', 'їб', 'йоб',
         '(?:за|по|на|у|ви|вы|от|раз|роз|до|про|пере|при|под|під|об|съ|з)(?:ъ|\')?[еёї]б[аеиуолн]',
-        'сука\b', 'суки\b', 'сучк', 'сучар', 'мудак', 'мудил', 'мудозвон', 'залуп', 'гандон', 'гондон',
-        'пидор', 'пидар', 'підар', 'підор', 'педик', 'шлюх', 'шалав', 'курв', 'дроч', 'манд[аиуо]\b',
-        'fuck', 'motherfuck', 'shit', 'bitch', 'cunt', 'asshole', 'dickhead', 'whore', 'faggot',
+        'сука\b', 'суки\b', 'сучк(?!ор)', 'сучар', 'мудак', 'мудил', 'мудозвон', 'залуп', 'гандон', 'гондон',
+        'пидор', 'пидар', 'підар', 'підор', 'педик(?!ю)', 'шлюх', 'шалав', 'курв(?!і)', 'дроч', 'манд[ауо]\b',
+        'fuck', 'fck', 'motherfuck', 'shit', 'bitch', 'cunt', 'asshole', 'dickhead', 'whore', 'faggot', 'nigg(?:er|a)',
     ];
 
     public function __construct(private readonly SiteSettings $settings) {}
@@ -89,24 +89,32 @@ class ContentFilter
         }
         $pattern = $this->pattern();
         if ($mode === 'block') {
-            if (preg_match($pattern, $text) === 1) {
+            if ($this->hasProfanity($text)) {
                 $this->deny('profanity', 'Без мату, будь ласка — повідомлення не надіслано.');
             }
 
             return $text;
         }
 
-        return preg_replace_callback($pattern, function (array $m) {
-            $word = $m[0];
-            $first = mb_substr($word, 0, 1);
+        // Шукаємо в тексті, де «cyка» латиницею вже звичайне слово; ховаємо те саме місце в справжньому.
+        $plain = PlainWords::sameLength($text);
+        if (! preg_match_all($pattern, $plain, $found, PREG_OFFSET_CAPTURE)) {
+            return $text;
+        }
+        $out = '';
+        $from = 0;
+        foreach ($found[0] as [$word, $byte]) {
+            $at = mb_strlen(substr($plain, 0, $byte));
+            $out .= mb_substr($text, $from, $at - $from + 1).str_repeat('*', max(1, mb_strlen($word) - 1));
+            $from = $at + mb_strlen($word);
+        }
 
-            return $first.str_repeat('*', max(1, mb_strlen($word) - 1));
-        }, $text) ?? $text;
+        return $out.mb_substr($text, $from);
     }
 
     public function hasProfanity(string $text): bool
     {
-        return preg_match($this->pattern(), $text) === 1;
+        return preg_match($this->pattern(), PlainWords::of($text)) === 1;
     }
 
     /**
@@ -142,7 +150,8 @@ class ContentFilter
         }
 
         if ($body !== null && $body !== '') {
-            if ($config['repeat_limit'] > 0) {
+            // «гг», «+», «ок» тричі поспіль — звичайна розмова.
+            if ($config['repeat_limit'] > 0 && mb_strlen($body) > 3) {
                 $same = Message::query()->where('user_id', $user->id)->where('created_at', '>=', now()->subMinutes(2))
                     ->where('body', $body)->count();
                 if ($same >= $config['repeat_limit']) {
@@ -191,9 +200,9 @@ class ContentFilter
                 $this->deny('group_rule', 'Будь ласка, без капсу — у цій групі так не можна.', $user, $conversation);
             }
         }
-        $lower = mb_strtolower($body);
+        $lower = PlainWords::of($body);
         foreach ((array) ($rules['words'] ?? []) as $word) {
-            if (is_string($word) && $word !== '' && str_contains($lower, $word)) {
+            if (is_string($word) && $word !== '' && preg_match('/(?<![\p{L}\p{N}])'.preg_quote(PlainWords::of($word), '/').'/u', $lower) === 1) {
                 $this->deny('group_rule', 'У повідомленні є слово, заборонене правилами групи.', $user, $conversation);
             }
         }

@@ -707,7 +707,11 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             path: '/help/:category/:article',
             builder: (_, state) => HelpArticleScreen(key: ValueKey(state.uri.path), category: state.pathParameters['category']!, slug: state.pathParameters['article']!),
           ),
-          GoRoute(path: '/support', builder: (_, _) => const SupportScreen()),
+          GoRoute(
+            path: '/support',
+            // Від помічника: звернення відкривається одразу з темою й розділом.
+            builder: (_, state) => SupportScreen(category: state.uri.queryParameters['category'], subject: state.uri.queryParameters['subject']),
+          ),
           GoRoute(
             path: '/support/:id',
             builder: (_, state) => SupportTicketScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0),

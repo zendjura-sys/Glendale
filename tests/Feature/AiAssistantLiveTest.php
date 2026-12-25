@@ -25,7 +25,7 @@ class AiAssistantLiveTest extends TestCase
         Friendship::query()->create(['requester_id' => $user->id, 'addressee_id' => $friend->id, 'status' => Friendship::ACCEPTED, 'accepted_at' => now()]);
         Post::query()->create(['author_id' => $friend->id, 'wall_type' => $friend->getMorphClass(), 'wall_id' => $friend->id, 'body' => 'Взяла глобала в CS2!', 'visibility' => 'public']);
         Post::query()->create(['author_id' => $friend->id, 'wall_type' => $friend->getMorphClass(), 'wall_id' => $friend->id, 'body' => 'Чернетка-секрет', 'visibility' => 'public', 'is_draft' => true]);
-        PartyPost::query()->create(['user_id' => $friend->id, 'title' => 'Вечірній ранкед', 'slots' => 3, 'expires_at' => now()->addHours(5)]);
+        PartyPost::query()->create(['user_id' => $friend->id, 'title' => 'Вечірній ранкед', 'slots' => 3, 'starts_at' => now()->addHours(2), 'expires_at' => now()->addHours(5)]);
         PartyPost::query()->create(['user_id' => $friend->id, 'title' => 'Закрите паті', 'slots' => 3, 'expires_at' => now()->addHours(5), 'closed_at' => now()]);
 
         app(SiteSettings::class)->putSecret('ai_key', 'sk-ant-test-key');

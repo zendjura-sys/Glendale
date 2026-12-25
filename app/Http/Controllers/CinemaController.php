@@ -29,6 +29,7 @@ use App\Services\Cinema\TmdbAutoParse;
 use App\Services\Cinema\VideoseedClient;
 use App\Services\Cinema\Waiting;
 use App\Services\FriendshipService;
+use App\Services\Moderation\ContentFilter;
 use App\Services\Moderation\ToxicComments;
 use App\Services\PostPresenter;
 use App\Services\SavedItems;
@@ -825,11 +826,15 @@ class CinemaController extends Controller
             'sticker' => ['nullable', 'string', Rule::in(array_keys(Stickers::ITEMS))],
         ]);
 
-        $comment = DB::transaction(function () use ($movie, $user, $data) {
+        $filter = app(ContentFilter::class);
+        $filter->ensureCanPost($user);
+        $original = trim((string) ($data['body'] ?? ''));
+        $body = (string) $filter->clean($original);
+        $comment = DB::transaction(function () use ($movie, $user, $data, $body) {
             $comment = $movie->comments()->create([
                 'user_id' => $user->id,
                 'parent_id' => isset($data['parent_id']) ? $movie->comments()->whereKey($data['parent_id'])->value('id') : null,
-                'body' => trim((string) ($data['body'] ?? '')),
+                'body' => $body,
                 'spoiler' => (bool) ($data['spoiler'] ?? false),
                 'sticker' => $data['sticker'] ?? null,
             ]);
@@ -837,7 +842,7 @@ class CinemaController extends Controller
 
             return $comment;
         });
-        app(ToxicComments::class)->check($comment);
+        app(ToxicComments::class)->check($comment, $original);
 
         return response()->json([
             'comment' => $this->presenter->comment($comment->load('user'), $user, false, $user->isStaff()),

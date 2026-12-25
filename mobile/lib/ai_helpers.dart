@@ -180,7 +180,7 @@ class _SiteAssistantCardState extends State<SiteAssistantCard> {
                       Wrap(spacing: 6, runSpacing: 6, children: [
                         for (final a in maps(t['actions']))
                           ActionChip(
-                            avatar: Icon(LucideIcons.zap, size: 14, color: primary),
+                            avatar: Icon((text(a['href']) ?? '').contains('/support') ? LucideIcons.lifeBuoy : LucideIcons.zap, size: 14, color: primary),
                             label: Text(tr(text(a['label']) ?? ''), style: body(12.5, weight: FontWeight.w600)),
                             onPressed: () => context.push(appPathFor(text(a['href']))),
                           ),

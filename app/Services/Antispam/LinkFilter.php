@@ -72,6 +72,10 @@ class LinkFilter
             if ($scheme === '' && in_array(mb_strtolower($tld), self::FILE_EXTENSIONS, true)) {
                 continue;
             }
+            // «граю в Roblox.Хто зі мною?» — забутий пробіл, а не адреса.
+            if ($scheme === '' && preg_match('/\p{Cyrillic}/u', $tld) === 1 && ! in_array(mb_strtolower($tld), ['укр', 'рф', 'бел', 'срб', 'мкд', 'бг', 'қаз'], true)) {
+                continue;
+            }
             $hosts[] = (string) preg_replace('/^www\./', '', mb_strtolower($host));
         }
 

@@ -9,6 +9,7 @@ use App\Models\Photo;
 use App\Models\PhotoAlbum;
 use App\Models\User;
 use App\Notifications\PhotoInteraction;
+use App\Services\Moderation\ContentFilter;
 use App\Services\Moderation\ToxicComments;
 use App\Services\Photos\PhotoInsights;
 use App\Services\Photos\PhotoSorter;
@@ -230,14 +231,17 @@ class PhotoController extends Controller
             'sticker' => ['nullable', 'string', Rule::in(array_keys(Stickers::ITEMS))],
         ]);
 
+        $filter = app(ContentFilter::class);
+        $filter->ensureCanPost($user);
+        $original = trim((string) ($data['body'] ?? ''));
         $comment = $photo->comments()->create([
             'user_id' => $user->id,
             'parent_id' => isset($data['parent_id']) ? $photo->comments()->whereKey($data['parent_id'])->value('id') : null,
-            'body' => trim((string) ($data['body'] ?? '')),
+            'body' => (string) $filter->clean($original),
             'sticker' => $data['sticker'] ?? null,
         ]);
         $photo->increment('comments_count');
-        app(ToxicComments::class)->check($comment);
+        app(ToxicComments::class)->check($comment, $original);
 
         if ($photo->user && $photo->user_id !== $user->id && $comment->hidden_at === null) {
             $excerpt = $comment->body !== '' ? Str::limit($comment->body, 80) : Stickers::emoji($comment->sticker);

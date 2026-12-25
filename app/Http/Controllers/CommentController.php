@@ -74,6 +74,7 @@ class CommentController extends Controller
         $data['body'] = trim((string) ($data['body'] ?? ''));
         app(CommunityWall::class)->guardComment($post, $user, $data['body']);
         app(SlowMode::class)->guard($post, $user);
+        $original = $data['body'];
         if ($data['body'] !== '') {
             $data['body'] = (string) $filter->clean($data['body']);
         }
@@ -95,7 +96,7 @@ class CommentController extends Controller
             return $comment;
         });
 
-        app(ToxicComments::class)->check($comment);
+        app(ToxicComments::class)->check($comment, $original);
         app(SlowMode::class)->afterComment($post);
 
         if ($post->author_id !== $user->id && $comment->hidden_at === null) {

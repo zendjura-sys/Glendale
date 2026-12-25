@@ -22,6 +22,9 @@ class PhishingGuard
         'paypal.com' => 'PayPal', 'google.com' => 'Google', 'gamecon.online' => 'GameCon',
     ];
 
+    /** Інші справжні адреси тих самих сервісів: короткі посилання й сайти країн. */
+    private const OFFICIAL = '/(?:^|\.)(?:google\.(?:[a-z]{2}|com?\.[a-z]{2}|dev|cloud)|paypal\.me|steam\.tv|s\.team|discord\.(?:new|dev|media)|discordapp\.net|discordstatus\.com|blizzard\.cn|roblox\.cn|telegram\.(?:me|dog)|twitch\.com)$/';
+
     /** Слова-приманки в доменах підробок («безкоштовне Nitro», «обмін скінами»). */
     private const LURES = ['gift', 'gifts', 'nitro', 'free', 'promo', 'drop', 'drops', 'giveaway', 'trade', 'trades', 'skin', 'skins', 'airdrop', 'login', 'verify', 'auth', 'secure', 'bonus', 'reward'];
 
@@ -62,6 +65,9 @@ class PhishingGuard
             if ($host === $real || str_ends_with($host, '.'.$real)) {
                 return null;
             }
+        }
+        if (preg_match(self::OFFICIAL, $host) === 1) {
+            return null;
         }
         $ascii = strtr($host, self::CONFUSABLES);
         $mixed = $ascii !== $host;

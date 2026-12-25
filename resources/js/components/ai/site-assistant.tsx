@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import {
     BookOpen,
+    LifeBuoy,
     LoaderCircle,
     MessageCircleQuestion,
     Send,
@@ -161,7 +162,11 @@ export function SiteAssistant({
                                         onClick={onNavigate}
                                         className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary/20 px-2.5 text-xs font-medium text-white hover:bg-primary/30"
                                     >
-                                        <Zap className="size-3.5 text-primary" />
+                                        {/support/.test(a.href) ? (
+                                            <LifeBuoy className="size-3.5 text-primary" />
+                                        ) : (
+                                            <Zap className="size-3.5 text-primary" />
+                                        )}
                                         {tr(a.label)}
                                     </Link>
                                 ))}
