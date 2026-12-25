@@ -61,3 +61,4 @@ dump.rdb
 /mobile/android/app/build/
 /public/voice/dfn3
 /strix_runs
+/deploy/release-extra.json

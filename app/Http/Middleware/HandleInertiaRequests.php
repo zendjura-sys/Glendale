@@ -44,6 +44,7 @@ use App\Support\Skins;
 use App\Support\Staff\StaffRoles;
 use App\Support\TeenMode;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Middleware;
 use Inertia\Support\Header;
 
@@ -109,7 +110,7 @@ class HandleInertiaRequests extends Middleware
             'site' => [
                 'name' => $this->settings->get('site_name'),
                 // Версія сайту й кодова назва релізу (config/release.php).
-                'release' => config('release'),
+                'release' => Arr::except((array) config('release'), ['log', 'names']),
                 // Найновіший запис «Що нового» — для крапки в меню.
                 'news' => Changelog::latest(),
                 'tagline' => $this->settings->get('tagline'),

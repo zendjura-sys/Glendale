@@ -52,10 +52,13 @@ fi
 
 revision() { head -c 160 "$APP/REVISION" 2>/dev/null | tr -d '\n\r"\\' || true; }
 STARTED=$(date -u +%FT%TZ); FROM="$(revision)"
+release() { # «1.2612.20.8 «Aquila»» робочого сайту
+    php -r '$r = @require $argv[1]; echo is_array($r) ? $r["version"]." «".$r["codename"]."»" : "";' "$APP/config/release.php" 2>/dev/null | tr -d '\n\r"\\' || true
+}
 write_state() { # стан, код виходу
     local json
-    json=$(printf '{"state":"%s","action":"%s","by":"%s","started_at":"%s","finished_at":%s,"from":"%s","to":"%s"}' \
-        "$1" "$ACTION" "$BY" "$STARTED" "$([ "$1" = running ] && echo null || date -u +'"%FT%TZ"')" "$FROM" "$(revision)")
+    json=$(printf '{"state":"%s","action":"%s","by":"%s","started_at":"%s","finished_at":%s,"from":"%s","to":"%s","version":"%s"}' \
+        "$1" "$ACTION" "$BY" "$STARTED" "$([ "$1" = running ] && echo null || date -u +'"%FT%TZ"')" "$FROM" "$(revision)" "$(release)")
     echo "$json" > "$STATE/status.json.new" && chmod 644 "$STATE/status.json.new" && mv "$STATE/status.json.new" "$STATE/status.json"
     if [ "$1" != running ]; then
         { echo "$json"; head -n 19 "$STATE/history.jsonl" 2>/dev/null || true; } > "$STATE/history.new"

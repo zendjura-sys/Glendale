@@ -43,6 +43,12 @@ class SiteUpdate
         return $this->ready() && $user->isAdmin() && $user->id === (int) $this->json('config.json')['owner_id'];
     }
 
+    /** Номер версії й кодове слово, які бачать люди. */
+    public function version(): string
+    {
+        return config('release.version').' «'.config('release.codename').'»';
+    }
+
     /** Код і повідомлення останнього коміту, що зараз працює. */
     public function current(): ?string
     {

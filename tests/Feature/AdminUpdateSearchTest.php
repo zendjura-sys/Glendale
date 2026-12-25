@@ -68,6 +68,63 @@ class AdminUpdateSearchTest extends TestCase
         $this->assertSame('update', file_get_contents($request));
     }
 
+    public function test_the_owner_keeps_the_button_after_changing_the_nickname(): void
+    {
+        $owner = $this->admin();
+        $this->install($owner);
+        $old = $owner->username;
+        $owner->update(['username' => 'zovsim.inshyi']);
+        // Старий нік зайняла інша людина — кнопки вона не отримує.
+        $taker = User::factory()->create(['role' => 'admin', 'username' => $old]);
+        Http::fake(['api.github.com/*' => Http::response(['commits' => []])]);
+
+        $this->actingAs($owner->fresh())->get('/admin/update')->assertInertia(fn (Assert $p) => $p->where('owner', true)->where('nick', 'zovsim.inshyi'));
+        $this->actingAs($taker)->get('/admin/update')->assertInertia(fn (Assert $p) => $p->where('owner', false));
+    }
+
+    /** Кожне оновлення з новим кодом дає +1 і нове слово; без нового коду чи з рядками від розробника — без зайвого. */
+    public function test_an_update_raises_the_site_version_and_picks_a_codename(): void
+    {
+        [$app, $src] = [$this->dir.'/live', $this->dir.'/new'];
+        $config = fn (array $rows) => preg_replace('/\$releases = \[.*?\n\];/s', '$releases = '.var_export($rows, true).';', (string) file_get_contents(config_path('release.php')));
+        foreach ([$app, $src] as $dir) {
+            File::ensureDirectoryExists($dir.'/config');
+            File::ensureDirectoryExists($dir.'/deploy');
+            file_put_contents($dir.'/config/release.php', $config(['2026-01-01' => ['Lyra', '']]));
+        }
+        file_put_contents($app.'/REVISION', "aaaaaaa Перша\n");
+        $stamp = function (string $sha) use ($app, $src): array {
+            $process = new Process(['php', base_path('deploy/update/stamp-release.php'), $src, $app, str_repeat($sha, 40)]);
+            $process->mustRun();
+            $release = require $src.'/config/release.php';
+            // «Заміна»: нова версія стає робочою.
+            File::copyDirectory($src, $app);
+            file_put_contents($app.'/REVISION', str_repeat($sha, 7)." Код\n");
+
+            return $release;
+        };
+
+        $same = $stamp('a');
+        $this->assertSame(['2026-01-01'], $same['log']);
+        $this->assertSame('Lyra', $same['codename']);
+
+        $first = $stamp('b');
+        $this->assertCount(2, $first['log']);
+        $this->assertNotSame('Lyra', $first['codename']);
+        $second = $stamp('c');
+        $this->assertCount(3, $second['log']);
+        $this->assertCount(3, array_unique($second['names']));
+        $this->assertStringEndsWith('.0.1', $second['version']);
+        $this->assertSame($second['version'], $stamp('c')['version'], 'той самий код — та сама версія');
+
+        // Два завдання з рядками від розробника: +2 і його слово, без додаткового рядка.
+        $day = now()->addDay()->format('Y-m-d');
+        file_put_contents($src.'/config/release.php', $config(['2026-01-01' => ['Lyra', ''], $day => null, $day.'.2' => ['Orion', '']]));
+        $third = $stamp('d');
+        $this->assertCount(5, $third['log']);
+        $this->assertSame('Orion', $third['codename']);
+    }
+
     public function test_the_update_page_shows_state_history_and_log_without_terminal_codes(): void
     {
         $owner = $this->admin();

@@ -27,6 +27,7 @@ type Run = {
     finished_at: string | null;
     from: string;
     to: string;
+    version?: string;
 };
 type Status = {
     pending: boolean;
@@ -41,6 +42,7 @@ type Props = {
     two_factor: boolean;
     nick: string;
     current: string | null;
+    version: string;
     status: Status;
     news?: string[] | null;
 };
@@ -56,7 +58,7 @@ const runText = (run: Run) =>
 
 /** Адмінка → Оновлення сайту: оновити, повернути попередню версію, журнал. Запускає лише власник сервера. */
 export default function AdminUpdate(props: Props) {
-    const { ready, owner, two_factor, nick, current, news } = props;
+    const { ready, owner, two_factor, nick, current, version, news } = props;
     const [status, setStatus] = useState(props.status);
     const [closed, setClosed] = useState(false);
     const [ask, setAsk] = useState<Run['action'] | null>(null);
@@ -77,7 +79,9 @@ export default function AdminUpdate(props: Props) {
                 setClosed(false);
                 setStatus(next);
                 if (!next.pending && !next.running)
-                    router.reload({ only: ['current', 'news', 'status'] });
+                    router.reload({
+                        only: ['current', 'version', 'news', 'status'],
+                    });
             } catch {
                 setClosed(true);
             }
@@ -166,7 +170,8 @@ export default function AdminUpdate(props: Props) {
                     <h2 className="font-display text-base font-semibold">
                         {tr('Зараз працює')}
                     </h2>
-                    <p className="mt-1.5 text-sm wrap-anywhere">
+                    <p className="mt-1.5 text-lg font-semibold">{version}</p>
+                    <p className="mt-1 text-sm wrap-anywhere text-(--gc-text-2)">
                         {current ?? tr('Версію не записано')}
                     </p>
                     <div role="status" className="mt-3 text-sm">
@@ -252,6 +257,7 @@ export default function AdminUpdate(props: Props) {
                                         </span>
                                     </span>
                                     <span className="mt-0.5 block wrap-anywhere text-(--gc-text-2)">
+                                        {run.version && `${run.version} · `}
                                         {run.to}
                                     </span>
                                 </li>
@@ -321,7 +327,7 @@ function Confirm({
                               'Сайт повернеться до версії перед останнім оновленням за кілька секунд. Дані людей лишаться нинішніми.',
                           )
                         : tr(
-                              'Збірка триває кілька хвилин, сайт у цей час працює. Закритий він буде лише на секунди заміни.',
+                              'Збірка триває кілька хвилин, сайт у цей час працює. Закритий він буде лише на секунди заміни. Версія зросте на 1 за кожне нове завдання й отримає кодове слово.',
                           )}
                 </DialogDescription>
                 <form

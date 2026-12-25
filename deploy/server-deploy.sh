@@ -48,6 +48,9 @@ trap 'rm -f "$SRC/.env"' EXIT
 rm -f "$SRC/.env"
 echo "✓ Нову версію зібрано"
 
+# Версія сайту й кодове слово. Не вдалося — оновлення важливіше за номер.
+php "$SRC/deploy/update/stamp-release.php" "$SRC" "$APP" "$(git -C "$SRC" rev-parse HEAD)" || echo "⚠ Версію не змінено" >&2
+
 # 3. Попередня версія — поруч, щоб повернутися за секунди (без .env, файлів людей і node_modules).
 CODE_EXCLUDES=(--exclude='/.git' --exclude='/.env' --exclude='/storage/' --exclude='/node_modules/'
     --exclude='/public/storage' --exclude='/bootstrap/cache/')

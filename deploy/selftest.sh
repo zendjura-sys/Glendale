@@ -31,6 +31,8 @@ src() { # свіжий «клон» із міткою версії
     git clone --quiet "file://$REPO" "$ROOT/src"
     # Скрипти — з робочої теки, щоб перевіряти й незакомічене.
     cp "$REPO"/deploy/*.sh "$ROOT/src/deploy/"
+    cp "$REPO"/deploy/update/*.php "$ROOT/src/deploy/update/"
+    cp "$REPO/config/release.php" "$ROOT/src/config/"
     rsync -a --exclude=.git "$REPO/vendor/" "$ROOT/src/vendor/"
     cp -a "$REPO/public/build" "$ROOT/src/public/build"
     # Деплой робить усе справжнє, крім reload служб і перевірки в браузері (сайт тут не відкритий).
@@ -72,7 +74,10 @@ echo "<?php return ['stale/package' => ['providers' => ['Stale\\\\Package\\\\Pro
 src нова
 deploy || fail "деплой не пройшов"
 [ "$(cat "$GAMECON_APP/public/selftest.txt")" = нова ] || fail "код не оновився"
+grep -q 'Нова версія' "$ROOT/log" || fail "версія сайту не зросла"
 healthy "після деплою"
+version() { (cd "$GAMECON_APP" && php -r '$r = require "bootstrap/cache/config.php"; echo $r["release"]["version"], " ", $r["release"]["codename"];'); }
+VERSION="$(version)"
 echo "✓ Деплой проходить і лікує теку після невдалих спроб"
 
 SMOKE=1 src зламана
@@ -80,4 +85,5 @@ if deploy; then fail "зламану версію прийнято"; fi
 grep -q 'САЙТ НЕ ОНОВЛЕНО' "$ROOT/log" || fail "немає явного попередження"
 [ "$(cat "$GAMECON_APP/public/selftest.txt")" = нова ] || fail "відкат не повернув попередню версію"
 healthy "після відкату"
+[ "$(version)" = "$VERSION" ] || fail "відкат не повернув версію сайту"
 echo "✓ Зламана версія відкочується сама, і про це сказано прямо"

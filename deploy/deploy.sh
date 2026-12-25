@@ -21,7 +21,7 @@ echo "$REVISION" > "$TMP/REVISION"
 
 rsync -az --delete \
     --exclude='/.env' --exclude='/storage/' --exclude='/vendor/' --exclude='/node_modules/' \
-    --exclude='/public/build/' --exclude='/public/storage' --exclude='/bootstrap/cache/*.php' \
+    --exclude='/public/build/' --exclude='/public/storage' --exclude='/deploy/release-extra.json' --exclude='/bootstrap/cache/*.php' \
     -e "ssh -i $KEY -p ${VDS_PORT:-22}" "$TMP/" "$VDS_USER@$VDS_HOST:/var/www/gamecon/"
 rm -rf "$TMP"
 

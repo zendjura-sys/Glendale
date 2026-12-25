@@ -230,7 +230,17 @@ $releases = [
     '2026-12-25.115' => ['Triangulum', 'Невелике сузір’я Трикутника: меню треку в застосунку стало коротким.'],
     '2026-12-25.116' => ['Scutum', 'Сузір’я Щита: виправлено помилки з журналу — бібліотека Steam і падіння застосунку на закритому екрані.'],
     '2026-12-25.117' => ['Pyxis', 'Сузір’я Компаса: сторінка оновлення сайту показує готову команду з вашим ніком.'],
+    '2026-12-25.118' => ['Antlia', 'Сузір’я Насоса: сайт сам підіймає свою версію під час оновлення й обирає кодове слово.'],
 ];
+
+// Рядки, які дописало саме оновлення на сервері (deploy/update/stamp-release.php): код змінився, а рядка тут не додали.
+$extra = __DIR__.'/../deploy/release-extra.json';
+$extra = is_file($extra) ? json_decode((string) file_get_contents($extra), true) : [];
+foreach (is_array($extra) ? $extra : [] as $key => $row) {
+    if (is_array($row) && is_string($row[0] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $key) === 1) {
+        $releases[$key] ??= [$row[0], (string) ($row[1] ?? '')];
+    }
+}
 
 ksort($releases, SORT_NATURAL); // 2026-12-19.10 — після 2026-12-19.9
 $dates = array_keys($releases);
@@ -246,4 +256,7 @@ return [
     // Пояснення до кодової назви (українською, показується в «Що нового» й довідці).
     'codename_note' => $codename[1],
     'date' => substr($last, 0, 10),
+    // Для stamp-release.php: усі ключі й уже вжиті кодові слова.
+    'log' => $dates,
+    'names' => array_column($named, 0),
 ];

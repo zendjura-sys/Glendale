@@ -30,6 +30,7 @@ class SiteUpdateController extends Controller
             'two_factor' => SecurityCheck::hasSecondFactor($user),
             'nick' => $user->username,
             'current' => $update->current(),
+            'version' => $update->version(),
             'status' => $update->status(),
             'news' => Inertia::defer(fn () => $update->news()),
         ]);
@@ -37,7 +38,7 @@ class SiteUpdateController extends Controller
 
     public function status(SiteUpdate $update): JsonResponse
     {
-        return response()->json([...$update->status(), 'current' => $update->current()]);
+        return response()->json([...$update->status(), 'current' => $update->current(), 'version' => $update->version()]);
     }
 
     public function store(Request $request, SiteUpdate $update, TwoFactorCode $codes): RedirectResponse
