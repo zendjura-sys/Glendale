@@ -87,7 +87,7 @@ class RoomBoards
     {
         $this->asHost($board, $user);
         $old = $board->image_path;
-        $board->image_path = $file === null ? null : $this->store($file);
+        $board->image_path = $file === null ? null : app(ImageStorage::class)->storePrivate($file, 'boards', 1600)['path'];
         $board->version++;
         $board->save();
         if ($old !== null) {
@@ -95,17 +95,6 @@ class RoomBoards
         }
 
         return $board;
-    }
-
-    /** Скріншот чужої бази чи чату не має відкриватися за посиланням: лежить поза публічною текою. */
-    private function store(UploadedFile $file): string
-    {
-        $stored = app(ImageStorage::class)->store($file, 'boards-tmp', 1600)['path'];
-        $path = 'boards/'.Str::random(32).'.'.pathinfo($stored, PATHINFO_EXTENSION);
-        Storage::disk('local')->put($path, (string) Storage::disk('public')->get($stored));
-        app(ImageStorage::class)->delete($stored);
-
-        return $path;
     }
 
     public function copyImage(TacticBoard $board): ?string

@@ -121,6 +121,8 @@ class Family extends Model
         'audit.view' => 'Переглядати журнал аудиту',
         'polls.manage' => 'Голосування: створювати й закривати достроково',
         'assets.manage' => 'Майно: додавати, закріплювати, списувати',
+        'map.manage' => 'Мапа: додавати мапи, змінювати чужі мітки',
+        'map.marks' => 'Мапа: ставити свої мітки',
         'settings.manage' => 'Ставки, рейтинг, бот і налаштування',
     ];
 
@@ -140,6 +142,8 @@ class Family extends Model
         'audit.view' => [9],
         'polls.manage' => [8, 9],
         'assets.manage' => [8, 9],
+        'map.manage' => [8, 9],
+        'map.marks' => [1, 2, 3, 4, 5, 6, 7, 8, 9],
         'settings.manage' => [9],
     ];
 

@@ -7,6 +7,7 @@ use App\Models\FamilyEvent;
 use App\Models\FamilyEventAttendance;
 use App\Models\FamilySeason;
 use App\Services\Families\FamilyEvents;
+use App\Services\Families\FamilyMaps;
 use App\Services\Families\FamilyRating;
 use App\Services\Families\SeasonCard;
 use Carbon\CarbonImmutable;
@@ -27,7 +28,7 @@ class FamilyEventController extends FamilyBaseController
         $manage = $this->gate->can($member, $family, 'events.manage');
 
         $events = FamilyEvent::query()
-            ->with(['attendance.member', 'creator'])
+            ->with(['attendance.member', 'creator', 'mapMark'])
             ->where('family_id', $family->id)
             ->orderByRaw("case when status = 'planned' then 0 else 1 end")
             ->orderByRaw("case when status = 'planned' then starts_at end asc")
@@ -40,6 +41,7 @@ class FamilyEventController extends FamilyBaseController
                 'type' => $e->type,
                 'type_label' => FamilyEvent::TYPES[$e->type],
                 'description' => $e->description,
+                'place' => $e->mapMark !== null ? ['title' => $e->mapMark->title, 'href' => FamilyMaps::href($family, $e->mapMark)] : null,
                 'starts_at' => $e->starts_at->toIso8601String(),
                 'points' => $e->points,
                 'reward' => $e->reward,

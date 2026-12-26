@@ -53,7 +53,8 @@ String appPathFor(String? sitePath) {
   switch (head) {
     case 'f':
       final tab = rest(2);
-      return '/families/${rest(1)}${tab.isEmpty ? '' : '?tab=$tab'}';
+      final mark = tab == 'map' ? int.tryParse(uri?.queryParameters['mark'] ?? '') : null;
+      return '/families/${rest(1)}${tab.isEmpty ? '' : '?tab=$tab'}${mark == null ? '' : '&mark=$mark'}';
     case 'c':
       final sub = rest(2);
       if (sub == 'channels' && int.tryParse(rest(3)) != null) return '/communities/${rest(1)}/channels/${rest(3)}$query';

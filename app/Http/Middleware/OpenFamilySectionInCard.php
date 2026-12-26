@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class OpenFamilySectionInCard
 {
-    public const SECTIONS = ['reports', 'queue', 'bank', 'warehouse', 'members', 'discipline', 'events', 'shifts', 'rating', 'charter', 'wiki', 'relations', 'history', 'polls', 'assets', 'audit', 'settings'];
+    public const SECTIONS = ['reports', 'queue', 'bank', 'warehouse', 'members', 'discipline', 'events', 'shifts', 'rating', 'charter', 'wiki', 'relations', 'history', 'polls', 'map', 'assets', 'audit', 'settings'];
 
     public function handle(Request $request, Closure $next): Response
     {

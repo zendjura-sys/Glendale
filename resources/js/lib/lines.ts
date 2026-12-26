@@ -105,6 +105,7 @@ const SECTION_LINE: Record<string, Line> = {
     treasury: 'play',
     warehouse: 'play',
     assets: 'play',
+    map: 'play',
     events: 'event',
     calendar: 'event',
     shifts: 'event',

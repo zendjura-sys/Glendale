@@ -121,6 +121,10 @@ function live(
             return p?.polls
                 ? n(p.polls, tr('голосувань триває'))
                 : { value: '0', note: tr('Відкритих голосувань немає') };
+        case 'map':
+            return p?.map_marks
+                ? { value: String(p.map_marks), note: tr('міток на мапі') }
+                : { value: '—', note: tr('Збір, майно, небезпека') };
         case 'relations':
             return {
                 value: `${p?.alliances ?? 0} / ${p?.wars ?? 0}`,

@@ -18,6 +18,7 @@ import 'widgets.dart';
 import 'group_features.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
+import 'shell.dart' show appPathFor;
 import 'ui/glass_controls.dart';
 
 /// Дані відкритого розділу сім’ї (props сторінки сайту) і спосіб його перезавантажити.
@@ -1427,6 +1428,15 @@ class EventsTab extends StatelessWidget {
             ]),
             const SizedBox(height: 4),
             Text('${fullDate(e['starts_at'])}, ${clock(e['starts_at'])}', style: body(12.5, color: muted)),
+            if (e['place'] is Map)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => context.push(appPathFor(text(mapOf(e['place'])['href']))),
+                  icon: const Icon(LucideIcons.mapPin, size: 16),
+                  label: Text(text(mapOf(e['place'])['title']) ?? ''),
+                ),
+              ),
             if (text(e['description']) != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(text(e['description'])!, style: body(13, color: soft))),
             const SizedBox(height: 6),
             Text(

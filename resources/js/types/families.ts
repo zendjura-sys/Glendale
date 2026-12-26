@@ -95,6 +95,8 @@ export type FamilyAbilities = {
     'events.manage': boolean;
     'audit.view': boolean;
     'polls.manage': boolean;
+    'map.manage': boolean;
+    'map.marks': boolean;
     'assets.manage': boolean;
     'settings.manage': boolean;
     owner: boolean;
@@ -116,6 +118,7 @@ export type FamilySection =
     | 'relations'
     | 'history'
     | 'polls'
+    | 'map'
     | 'assets'
     | 'audit'
     | 'settings'
@@ -158,6 +161,7 @@ export type FamilyPulse = {
     assets_mine: number;
     warns: number;
     polls: number;
+    map_marks?: number;
     wiki: number;
     charter: number;
     alliances: number;

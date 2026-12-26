@@ -1737,6 +1737,17 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::post('assets/{asset}/take', [Families\FamilyAssetController::class, 'take'])->whereNumber('asset')->withoutScopedBindings()->middleware('throttle:30,1')->name('assets.take');
             Route::post('assets/{asset}/return', [Families\FamilyAssetController::class, 'release'])->whereNumber('asset')->withoutScopedBindings()->middleware('throttle:30,1')->name('assets.return');
             Route::delete('assets/{asset}', [Families\FamilyAssetController::class, 'destroy'])->whereNumber('asset')->withoutScopedBindings()->name('assets.destroy');
+            Route::get('map', [Families\FamilyMapController::class, 'index'])->name('map');
+            Route::post('map', [Families\FamilyMapController::class, 'store'])->middleware('throttle:10,1')->name('map.store');
+            Route::get('map/{map}/image', [Families\FamilyMapController::class, 'image'])->whereNumber('map')->withoutScopedBindings()->name('map.image');
+            Route::post('map/{map}', [Families\FamilyMapController::class, 'update'])->whereNumber('map')->withoutScopedBindings()->middleware('throttle:20,1')->name('map.update');
+            Route::delete('map/{map}', [Families\FamilyMapController::class, 'destroy'])->whereNumber('map')->withoutScopedBindings()->name('map.destroy');
+            Route::post('map/{map}/marks', [Families\FamilyMapController::class, 'addMark'])->whereNumber('map')->withoutScopedBindings()->middleware('throttle:40,1')->name('map.marks.store');
+            Route::patch('map/marks/{mark}', [Families\FamilyMapController::class, 'updateMark'])->whereNumber('mark')->withoutScopedBindings()->middleware('throttle:60,1')->name('map.marks.update');
+            Route::delete('map/marks/{mark}', [Families\FamilyMapController::class, 'removeMark'])->whereNumber('mark')->withoutScopedBindings()->name('map.marks.destroy');
+            Route::post('map/marks/{mark}/restore', [Families\FamilyMapController::class, 'restoreMark'])->whereNumber('mark')->withoutScopedBindings()->name('map.marks.restore');
+            Route::post('map/marks/{mark}/event', [Families\FamilyMapController::class, 'pin'])->whereNumber('mark')->withoutScopedBindings()->middleware('throttle:30,1')->name('map.marks.event');
+            Route::post('map/marks/{mark}/chat', [Families\FamilyMapController::class, 'chat'])->whereNumber('mark')->withoutScopedBindings()->middleware('throttle:10,1')->name('map.marks.chat');
             Route::get('polls', [Families\FamilyPollController::class, 'index'])->name('polls');
             Route::post('polls', [Families\FamilyPollController::class, 'store'])->middleware('throttle:10,1')->name('polls.store');
             Route::post('polls/{poll}/vote', [Families\FamilyPollController::class, 'vote'])->whereNumber('poll')->withoutScopedBindings()->middleware('throttle:30,1')->name('polls.vote');

@@ -28,6 +28,21 @@ class ImageStorage
     }
 
     /**
+     * Те саме, але поза публічною текою: скріншот чужої бази чи мапа сім’ї не мають відкриватися за посиланням.
+     *
+     * @return array{path: string, width: int, height: int}
+     */
+    public function storePrivate(UploadedFile $file, string $directory, int $maxSide = 2560): array
+    {
+        $saved = $this->store($file, $directory.'-tmp', $maxSide);
+        $path = $directory.'/'.Str::random(32).'.'.pathinfo($saved['path'], PATHINFO_EXTENSION);
+        Storage::disk('local')->put($path, (string) Storage::disk('public')->get($saved['path']));
+        $this->delete($saved['path']);
+
+        return ['path' => $path, 'width' => $saved['width'], 'height' => $saved['height']];
+    }
+
+    /**
      * Зберігає зображення у WebP, зменшуючи до $maxSide; GIF лишається як є, щоб не втратити анімацію.
      *
      * @param  array{0: int, 1: int}|null  $cover

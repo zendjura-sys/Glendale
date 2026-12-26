@@ -10,6 +10,7 @@ use App\Models\FamilyCharterVersion;
 use App\Models\FamilyEvent;
 use App\Models\FamilyItem;
 use App\Models\FamilyItemLog;
+use App\Models\FamilyMapMark;
 use App\Models\FamilyMember;
 use App\Models\FamilyPoll;
 use App\Models\FamilyPunishment;
@@ -19,6 +20,7 @@ use App\Models\FamilyShift;
 use App\Models\FamilyWikiPage;
 use App\Services\Families\FamilyGate;
 use App\Support\Money;
+use App\Support\Plugins\Plugins;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
@@ -65,7 +67,7 @@ abstract class FamilyBaseController extends Controller
                 'rank_titles' => $family->rankTitles(),
                 'shifts_enabled' => $family->sectionEnabled('shifts'),
                 'assets_enabled' => $family->assetsEnabled(),
-                'sections' => $family->sections(),
+                'sections' => [...$family->sections(), 'map' => app(Plugins::class)->on('family_map')],
             ],
             'me' => [...$member->toCard($family), 'balance' => $member->balance],
             'can' => $can,
@@ -120,6 +122,7 @@ abstract class FamilyBaseController extends Controller
                 'assets_mine' => FamilyAsset::query()->where('family_id', $family->id)->where('holder_member_id', $member->id)->count(),
                 'warns' => FamilyPunishment::query()->where('family_id', $family->id)->where('member_id', $member->id)
                     ->whereNull('revoked_at')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count(),
+                'map_marks' => FamilyMapMark::query()->whereNull('removed_at')->whereHas('map', fn ($q) => $q->where('family_id', $family->id))->count(),
                 'polls' => FamilyPoll::query()->where('family_id', $family->id)->whereNull('closed_at')->where('ends_at', '>', now())->count(),
                 'wiki' => FamilyWikiPage::query()->where('family_id', $family->id)->count(),
                 'charter' => FamilyCharterVersion::query()->where('family_id', $family->id)->count(),

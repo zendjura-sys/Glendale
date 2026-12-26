@@ -55,6 +55,8 @@ import { plural } from '@/lib/format';
 import { LOCALE, tr } from '@/lib/i18n';
 import { motionOr, SNAP } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { MarkDot } from '@/components/families/map-stage';
+import type { MarkKind } from '@/components/families/map-stage';
 import type { UserCard } from '@/types';
 import { usePlugin } from '@/lib/plugins';
 import { left, stopReady } from '@/components/party/ready-to-play';
@@ -285,6 +287,15 @@ type NowData = {
         family: string;
         href: string;
     } | null;
+    map_marks?: {
+        id: number;
+        kind: MarkKind;
+        kind_label: string;
+        title: string;
+        family: string;
+        author: string | null;
+        href: string;
+    }[];
     polls?: {
         id: number;
         question: string;
@@ -978,6 +989,35 @@ export function useNowBlocks({
                             <Vote className="size-4" />
                             {tr('Голосувати')}
                         </span>
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const mark of now?.map_marks ?? []) {
+        tiles.push({
+            key: `map-mark-${mark.id}`,
+            category: 'families',
+            sub: 'map',
+            badge: tr('На мапі'),
+            tone: 'accent',
+            node: (
+                <Link
+                    key={`map-mark-${mark.id}`}
+                    href={mark.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {mark.family} · {tr(mark.kind_label)}
+                    </span>
+                    <span className="flex items-center gap-2.5">
+                        <MarkDot kind={mark.kind} />
+                        <span className="gc-now-tile__title line-clamp-2">
+                            {mark.title}
+                        </span>
+                    </span>
+                    <span className="mt-auto text-sm text-[var(--gc-text-2)]">
+                        {mark.author}
                     </span>
                 </Link>
             ),

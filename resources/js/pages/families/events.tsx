@@ -1,7 +1,7 @@
 import { ZoneNote } from '@/components/events/zone-note';
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import {
     CalendarDays,
     CalendarPlus,
@@ -11,6 +11,7 @@ import {
     Hourglass,
     Images,
     KeyRound,
+    MapPin,
     Star,
     Users,
 } from 'lucide-react';
@@ -39,6 +40,7 @@ type FamilyEvent = {
     type: string;
     type_label: string;
     description: string | null;
+    place?: { title: string; href: string } | null;
     starts_at: string;
     points: number;
     reward: number;
@@ -147,6 +149,15 @@ export default function FamilyEvents(props: Props) {
                                         {e.type_label} ·{' '}
                                         {eventTime(e.starts_at)}
                                     </div>
+                                    {e.place && (
+                                        <Link
+                                            href={e.place.href}
+                                            className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-[var(--gc-accent)] hover:underline"
+                                        >
+                                            <MapPin className="size-4" />
+                                            {e.place.title}
+                                        </Link>
+                                    )}
                                     {e.description && (
                                         <p className="mt-1.5 text-sm text-white/60">
                                             {formatText(e.description)}

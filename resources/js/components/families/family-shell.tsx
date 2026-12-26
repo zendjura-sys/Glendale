@@ -25,6 +25,7 @@ import {
     Users,
     Vote,
     KeyRound,
+    Map,
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -240,6 +241,13 @@ export function FamilyShell({
             href: `${base}/polls`,
             icon: Vote,
             visible: true,
+        },
+        {
+            section: 'map',
+            label: tr('Мапа'),
+            href: `${base}/map`,
+            icon: Map,
+            visible: family.sections?.map !== false,
         },
         {
             section: 'history',

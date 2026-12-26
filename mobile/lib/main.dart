@@ -772,7 +772,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
               ),
               GoRoute(
                 path: ':slug',
-                builder: (_, state) => FamilyScreen(key: ValueKey(state.uri.toString()), slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab']),
+                builder: (_, state) => FamilyScreen(key: ValueKey(state.uri.toString()), slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab'], mark: int.tryParse(state.uri.queryParameters['mark'] ?? '')),
               ),
             ],
           ),

@@ -47,6 +47,7 @@ SectionLive sectionLive(String section, Map<String, dynamic> family, Map<String,
         : intOf(pulse['low_stock']) > 0
             ? n(intOf(pulse['low_stock']), tr('позицій закінчуються'))
             : SectionLive(tr('Норма'), tr('Запасів вистачає')),
+    'map' => intOf(pulse['map_marks']) > 0 ? SectionLive('${pulse['map_marks']}', tr('міток на мапі')) : SectionLive('—', tr('Збір, майно, небезпека')),
     'assets' => intOf(pulse['assets_mine']) > 0 ? SectionLive('${pulse['assets_mine']}', tr('видано мені')) : SectionLive('—', tr('Авто, будинки, бізнеси')),
     'shifts' => shift.isNotEmpty
         ? SectionLive(_when(text(shift['starts_at'])), text(shift['title']) ?? '')

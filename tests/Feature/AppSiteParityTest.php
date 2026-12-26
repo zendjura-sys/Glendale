@@ -1508,6 +1508,9 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson("/api/v1/site/f/{$family->slug}/charter")->assertOk()->assertJsonPath('quiz.0.q', 'Звіт до?');
         $this->withToken($token)->postJson("/api/v1/site/f/{$family->slug}/wiki", ['title' => 'Як подавати звіти', 'body' => '…'])->assertOk();
         $this->withToken($token)->getJson("/api/v1/site/f/{$family->slug}/wiki")->assertOk()->assertJsonCount(1, 'pages');
+        // T48: мапа сім’ї.
+        $this->withToken($token)->post("/api/v1/site/f/{$family->slug}/map", ['name' => 'Місто', 'image' => UploadedFile::fake()->image('map.png', 400, 300)], ['Accept' => 'application/json'])->assertSuccessful();
+        $this->withToken($token)->getJson("/api/v1/site/f/{$family->slug}/map")->assertOk()->assertJsonPath('maps.0.name', 'Місто')->assertJsonStructure(['kinds', 'events', 'max_maps']);
         $this->withToken($token)->getJson("/api/v1/site/f/{$family->slug}/relations")->assertOk()->assertJsonStructure(['relations', 'candidates']);
         $this->withToken($token)->getJson("/api/v1/site/f/{$family->slug}/bank")->assertOk()->assertJsonCount(8, 'chart');
         $this->withToken($token)->get("/api/v1/site/f/{$family->slug}/bank/export")->assertOk();

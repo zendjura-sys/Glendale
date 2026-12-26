@@ -18,6 +18,7 @@ use App\Services\Clans\ClanScrims;
 use App\Services\Clans\GuildRaids;
 use App\Services\Communities\CommunityForum;
 use App\Services\Families\FamilyDaily;
+use App\Services\Families\FamilyMaps;
 use App\Services\Families\FamilyNewbies;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
@@ -47,6 +48,8 @@ class LobbyNowController extends Controller
             'shifts' => fn () => $modules->enabled('families') ? $this->shifts($user) : [],
             // Відкриті голосування сім’ї, де людина ще не голосувала.
             'polls' => fn () => $modules->enabled('families') ? $this->polls($user) : [],
+            // Мітка, яку хтось із сім’ї поставив на мапі за останню добу.
+            'map_marks' => fn () => $modules->enabled('families') && app(Plugins::class)->on('family_map') ? app(FamilyMaps::class)->freshFor($user) : [],
             // Майно сім’ї, яке людина взяла й ще не повернула (лише підключені сервери).
             'assets' => fn () => $modules->enabled('families') ? $this->assets($user) : [],
             // Шлях новачка в сім’ї: XP до авторангу й наставник.

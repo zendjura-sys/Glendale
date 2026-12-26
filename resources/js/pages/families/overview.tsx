@@ -24,6 +24,7 @@ import {
     CalendarClock,
     Gavel,
     Handshake,
+    Map,
     History,
     KeyRound,
     Scale,
@@ -636,6 +637,14 @@ function fillers(props: Props) {
             href: `${base}/polls`,
             icon: Vote,
             on: true,
+        },
+        {
+            key: 'map',
+            title: tr('Мапа'),
+            hint: tr('Збір, майно, небезпека'),
+            href: `${base}/map`,
+            icon: Map,
+            on: props.family.sections?.map !== false,
         },
         {
             key: 'history',

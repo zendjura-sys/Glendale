@@ -20,6 +20,7 @@ import 'collage.dart';
 import 'community_shell.dart';
 import 'family_chat_card.dart';
 import 'family_extras.dart';
+import 'family_map.dart';
 import 'family_cards.dart';
 import 'family_tabs.dart';
 import 'feed.dart';
@@ -702,6 +703,7 @@ final familySections = [
   ('wiki', tr('Вікі'), LucideIcons.bookOpen),
   ('polls', tr('Голосування'), LucideIcons.vote),
   ('assets', tr('Майно'), LucideIcons.keyRound),
+  ('map', tr('Мапа'), LucideIcons.map),
   ('relations', tr('Союзи й війни'), LucideIcons.handshake),
   ('history', tr('Історія'), LucideIcons.history),
   ('rating', tr('Рейтинг'), LucideIcons.chartNoAxesColumnIncreasing),
@@ -710,9 +712,12 @@ final familySections = [
 ];
 
 class FamilyScreen extends StatefulWidget {
-  const FamilyScreen({required this.slug, this.tab, super.key});
+  const FamilyScreen({required this.slug, this.tab, this.mark, super.key});
   final String slug;
   final String? tab;
+
+  /// Мітка на мапі, яку відкрити одразу (з події чи чату).
+  final int? mark;
 
   @override
   State<FamilyScreen> createState() => _FamilyScreenState();
@@ -905,6 +910,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
           'settings' => can['settings.manage'] == true,
           'shifts' => mapOf(family['sections'])['shifts'] == true || family['shifts_enabled'] == true,
           'assets' => family['assets_enabled'] == true,
+          'map' => mapOf(family['sections'])['map'] == true,
           _ => true,
         });
     if (section == 'overview' && !_prefetched) {
@@ -930,6 +936,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
       'wiki' => [WikiTab(ctx: ctx)],
       'polls' => [PollsTab(ctx: ctx)],
       'assets' => [AssetsTab(ctx: ctx)],
+      'map' => [MapTab(ctx: ctx, focus: widget.mark)],
       'relations' => [RelationsTab(ctx: ctx)],
       'history' => [HistoryTab(ctx: ctx)],
       'rating' => ratingTab(ctx),
@@ -955,7 +962,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
     final groups = <String, (String, List<SubSection>)>{
       'overview': (tr('Огляд'), const []),
       'economy': (tr('Економіка'), pick(['reports', 'queue', 'bank', 'warehouse', 'assets', 'shifts'])),
-      'team': (tr('Команда'), pick(['members', 'events', 'discipline', 'polls', 'rating', 'relations'])),
+      'team': (tr('Команда'), pick(['members', 'events', 'discipline', 'map', 'polls', 'rating', 'relations'])),
       'base': (tr('База'), pick(['charter', 'wiki', 'history', 'audit', 'settings'])),
     };
     // Вкладка й чип підсвічуються одразу від дотику (pending), не чекаючи мережі — інакше здається,
