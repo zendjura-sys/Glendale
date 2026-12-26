@@ -215,21 +215,19 @@ export function AbsencePanel({
                     }}
                     className="flex flex-wrap items-center gap-2 text-xs text-[var(--gc-text-2)]"
                 >
-                    <label
-                        htmlFor={`absence-limit-${id}`}
-                        className="min-w-0 flex-1 basis-52"
-                    >
-                        {tr('Скільки днів дозволено (0 — вимкнути)')}
+                    <label className="flex min-w-0 flex-1 basis-64 items-center gap-2">
+                        <span className="min-w-0 flex-1">
+                            {tr('Скільки днів дозволено (0 — вимкнути)')}
+                        </span>
+                        <input
+                            type="number"
+                            min={0}
+                            max={90}
+                            value={days}
+                            onChange={(e) => setDays(Number(e.target.value))}
+                            className={cn(inputClass, 'h-9 w-20 text-center')}
+                        />
                     </label>
-                    <input
-                        id={`absence-limit-${id}`}
-                        type="number"
-                        min={0}
-                        max={90}
-                        value={days}
-                        onChange={(e) => setDays(Number(e.target.value))}
-                        className={cn(inputClass, 'h-9 w-20 text-center')}
-                    />
                     {days !== data.max_days && (
                         <button
                             type="submit"
