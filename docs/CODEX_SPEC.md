@@ -103,7 +103,8 @@
   `google_fonts`, `lucide_icons_flutter`.
 - Нативний Kotlin у `mobile/android` (віджети, оверлей, детектор гри, «живі» сповіщення).
 - Годинник — flavor `wear` того самого проєкту (`wear.dart`, `wear_actions.dart`).
-- Код: ~170 файлів у `mobile/lib` (по файлу на розділ: `families.dart`, `livecast.dart`, `studio_remote.dart`…),
+- Код: ~200 файлів у `mobile/lib`. Великі розділи поділено на теки (`ui/`, `families/`, `people/`, `communities/`, `parity/`),
+  старий файл поруч лише віддає їх через `export`. Решта — по файлу на розділ (`clans.dart`, `livecast.dart`, `studio_remote.dart`…),
   ядро — `api.dart`, `state.dart`, `shell.dart`, `theme.dart`, `i18n.dart`, `main.dart` (маршрути).
 
 ---

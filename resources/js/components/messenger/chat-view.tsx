@@ -1,3 +1,4 @@
+import type { ChatViewProps } from './chat-view-types';
 import { useOnline } from '@/hooks/use-online';
 import {
     addToOutbox,
@@ -5,24 +6,8 @@ import {
     readOutbox,
     removeFromOutbox,
 } from '@/lib/chat-outbox';
-import { Link, router, usePage } from '@inertiajs/react';
-import { BubblesSkeleton } from '@/components/gc/skeletons';
-import {
-    CloudOff,
-    ArrowDown,
-    ArrowUp,
-    BellOff,
-    ChevronLeft,
-    Info,
-    Phone,
-    PhoneOff,
-    Sparkles,
-    Settings,
-    Tags,
-    StickyNote,
-    Search,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { router, usePage } from '@inertiajs/react';
+import { CloudOff, ArrowDown, ArrowUp } from 'lucide-react';
 import { ChatRolesProvider } from './chat-mentions';
 import {
     useCallback,
@@ -33,21 +18,15 @@ import {
     useState,
 } from 'react';
 import { toast } from 'sonner';
-import { holdLinks, MessageRequestBar } from './message-request';
-import { RallyBar } from '@/components/families/rally';
-import { LookalikeNotice } from '@/components/gc/lookalike-notice';
+import { MessageRequestBar } from './message-request';
 import { CatchUpCard } from './catch-up';
 import { DirectBotBar } from './direct-bot-bar';
-import { Lightbox } from '@/components/gc/media-grid';
-import { VerifiedBadge } from '@/components/gc/verified-badge';
-import { PlusBadge } from '@/components/gc/plus';
 import { useRealtime, useResync } from '@/hooks/use-realtime';
 import { api, ApiError } from '@/lib/api';
 import type { BotResult } from './bot-message';
-import { dayLabel, lastSeen, plural } from '@/lib/format';
+import { lastSeen, plural } from '@/lib/format';
 import { inbox } from '@/lib/inbox';
-import { cn } from '@/lib/utils';
-import { leaveVoice, startCall, useVoice } from '@/lib/voice';
+import { useVoice } from '@/lib/voice';
 import type { CallState } from '@/lib/voice';
 import type {
     BotCommandItem,
@@ -58,74 +37,35 @@ import type {
     ChatGame,
     ChatMessage,
     ConversationDetails,
-    ConversationSummary,
     OutgoingMessage,
 } from '@/types';
 import { Composer } from './composer';
-import { ChatMenu } from './chat-menu';
-import { ConversationAvatar } from './conversation-avatar';
-import { MessageAroundDialog } from './message-around-dialog';
 import { useChatPast } from './use-chat-past';
-import { MessageBubble, SystemMessage } from './message-bubble';
 import {
     ForwardPanel,
     SelectionBar,
-    SelectionMark,
     canForward,
     useMessageSelection,
 } from './message-selection';
-import { RemindDialog } from './remind-dialog';
-import { ReportDialog } from './report-dialog';
-import { ChatBackdrop, ChatBackgroundDialog } from './chat-background';
-import { AiSummaryDialog } from './ai-summary-dialog';
-import {
-    ChatSearchDialog,
-    SmartReplies,
-    StreakFlame,
-    startChatGame,
-} from './chat-fun';
+import { ChatBackdrop } from './chat-background';
+import { ChatSearchDialog, SmartReplies, startChatGame } from './chat-fun';
 import { BingoStart } from './chat-bingo';
-import { ChatBotsDialog } from './chat-bots-dialog';
-import { GuestBanDialog } from './guest-ban-dialog';
-import { ChatSharedDialog } from './chat-shared-dialog';
-import { DocPreviewDialog } from './doc-preview';
 import type { PreviewFile } from './doc-preview';
-import { RestrictDialog } from './restrict-dialog';
-import { NoteDialog, PinnedBar, ThreadPanel } from './chat-extras';
+import { ThreadPanel } from './chat-extras';
 import type { BubbleActions } from './message-bubble';
 import { tr } from '@/lib/i18n';
 import { formWithUploads } from '@/lib/upload';
 import { usePlugin } from '@/lib/plugins';
+import { ChatMessages } from '@/components/messenger/chat-messages';
+import { ChatHeader } from '@/components/messenger/chat-header';
+import { ChatDialogs } from '@/components/messenger/chat-dialogs';
+import { ChatNotices } from '@/components/messenger/chat-notices';
 
 const EDIT_WINDOW_MS = 24 * 3600 * 1000;
-const GROUP_GAP_MS = 5 * 60 * 1000;
 const TYPING_TTL_MS = 4000;
-
-type Props = {
-    active: ConversationDetails;
-    history: ChatHistory;
-    conversations: ConversationSummary[];
-    draft?: string | null;
-    onRead: (conversationId: number) => void;
-    onOpenInfo: () => void;
-    onTypingChange: (name: string | null) => void;
-    /** Бесіда — канал спільноти: свій значок, тема замість кількості учасників, без дій вхідних. */
-    channel?: {
-        icon: LucideIcon;
-        topic: string | null;
-        onBack: () => void;
-        onSettings?: () => void;
-        /** Надіслати повідомлення «реакція — роль» (керівники спільноти). */
-        onRolePick?: () => void;
-    };
-    /** Куди веде «Назад» на телефоні (Хаб повертає до свого списку). */
-    backHref?: string;
-};
 
 const NO_ROLES: NonNullable<ConversationDetails['mention_roles']> = [];
 
-/** Скільки останніх рядків завжди намальовано: від їхньої висоти залежить «притиснутий» низ чату. */
-const LIVE_ROWS = 30;
 /** Повернулись униз — старішого за стільки повідомлень у пам’яті не тримаємо, догорнуть — завантажимо. */
 const KEEP_ROWS = 120;
 
@@ -158,7 +98,7 @@ export function ChatView({
     onTypingChange,
     channel,
     backHref = '/messages',
-}: Props) {
+}: ChatViewProps) {
     const { auth } = usePage().props;
     const me = auth.user;
     const isGroup = active.type === 'group';
@@ -1214,231 +1154,45 @@ export function ChatView({
     return (
         <ChatRolesProvider value={active.mention_roles ?? NO_ROLES}>
             <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-                <header className="flex items-center gap-1 px-2 py-2 sm:gap-2 sm:px-4">
-                    {channel ? (
-                        <button
-                            type="button"
-                            onClick={channel.onBack}
-                            className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
-                            aria-label={tr('Канали')}
-                        >
-                            <ChevronLeft className="size-5" />
-                        </button>
-                    ) : (
-                        <Link
-                            href={backHref}
-                            className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
-                            aria-label={tr('Назад')}
-                        >
-                            <ChevronLeft className="size-5" />
-                        </Link>
-                    )}
-                    <button
-                        type="button"
-                        onClick={() =>
-                            channel
-                                ? channel.onSettings?.()
-                                : isGroup
-                                  ? onOpenInfo()
-                                  : active.peer &&
-                                    router.visit(`/${active.peer.username}`)
-                        }
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                    >
-                        {channel ? (
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-sky-400">
-                                <channel.icon className="size-[18px]" />
-                            </span>
-                        ) : (
-                            <ConversationAvatar
-                                conversation={active}
-                                size="sm"
-                            />
-                        )}
-                        <span className="min-w-0">
-                            <span className="flex items-center gap-1.5 truncate text-[15px] font-semibold text-white">
-                                <span className="truncate">{active.title}</span>
-                                {active.is_muted && (
-                                    <BellOff
-                                        className="size-3.5 shrink-0 text-white/45"
-                                        aria-label={tr('Сповіщення вимкнено')}
-                                    />
-                                )}
-                                {streaksOn && !isGroup && !channel && (
-                                    <StreakFlame
-                                        conversationId={active.id}
-                                        lastId={lastPeer?.id ?? 0}
-                                    />
-                                )}
-                                {active.peer?.is_verified && (
-                                    <VerifiedBadge
-                                        kind={active.peer?.verified_kind}
-                                        className="size-3.5 shrink-0"
-                                    />
-                                )}
-                                {active.peer?.plus && (
-                                    <PlusBadge className="size-3.5" />
-                                )}
-                            </span>
-                            <span className="block truncate text-xs text-white/45">
-                                {subtitle}
-                            </span>
-                        </span>
-                    </button>
-                    {(canCall || inThisCall) && !channel && (
-                        <button
-                            type="button"
-                            onClick={() =>
-                                inThisCall
-                                    ? void leaveVoice()
-                                    : void startCall({
-                                          id: active.id,
-                                          title: active.title,
-                                      })
-                            }
-                            className={cn(
-                                'flex h-11 w-10 shrink-0 items-center justify-center rounded-xl transition',
-                                inThisCall
-                                    ? 'bg-red-500 text-white hover:bg-red-500/85'
-                                    : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
-                            )}
-                            aria-label={
-                                inThisCall
-                                    ? tr('Покласти слухавку')
-                                    : call
-                                      ? tr('Приєднатися до дзвінка')
-                                      : tr('Зателефонувати')
-                            }
-                            title={
-                                inThisCall
-                                    ? tr('Покласти слухавку')
-                                    : call
-                                      ? tr('Приєднатися до дзвінка')
-                                      : tr('Зателефонувати')
-                            }
-                        >
-                            {inThisCall ? (
-                                <PhoneOff className="size-[18px]" />
-                            ) : (
-                                <Phone className="size-[18px]" />
-                            )}
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        onClick={() => setSearchOpen(true)}
-                        className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
-                        aria-label={tr('Пошук у чаті')}
-                        title={tr('Пошук у чаті')}
-                    >
-                        <Search className="size-[18px]" />
-                    </button>
-                    <ChatMenu
-                        active={active}
-                        inChannel={Boolean(channel)}
-                        hasNote={Boolean(note)}
-                        onFolder={() => setFolderOpen(true)}
-                        onShared={() => setSharedOpen(true)}
-                        onBackground={() => setBackgroundOpen(true)}
-                        onNote={() => setNoteOpen(true)}
-                        onGame={(kind) => void playGame(kind)}
-                        onSummary={
-                            aiSummaryOn ? () => setSummaryOpen(true) : undefined
-                        }
-                        onBots={
-                            canModerate && botsOn
-                                ? () => setBotsOpen(true)
-                                : undefined
-                        }
-                    />
-                    {channel?.onRolePick && (
-                        <button
-                            type="button"
-                            onClick={channel.onRolePick}
-                            className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
-                            aria-label={tr('Ролі за реакцією')}
-                            title={tr('Ролі за реакцією')}
-                        >
-                            <Tags className="size-[18px]" />
-                        </button>
-                    )}
-                    {channel?.onSettings && (
-                        <button
-                            type="button"
-                            onClick={channel.onSettings}
-                            className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
-                            aria-label={tr('Налаштування каналу')}
-                            title={tr('Налаштування каналу')}
-                        >
-                            <Settings className="size-[18px]" />
-                        </button>
-                    )}
-                    {isGroup && !channel && (
-                        <button
-                            type="button"
-                            onClick={onOpenInfo}
-                            className="hidden h-11 w-10 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white sm:flex"
-                            aria-label={tr('Інформація про чат')}
-                            title={tr('Інформація про чат')}
-                        >
-                            <Info className="size-[18px]" />
-                        </button>
-                    )}
-                </header>
+                <ChatHeader
+                    channel={channel}
+                    backHref={backHref}
+                    isGroup={isGroup}
+                    onOpenInfo={onOpenInfo}
+                    active={active}
+                    streaksOn={streaksOn}
+                    lastPeer={lastPeer}
+                    subtitle={subtitle}
+                    canCall={canCall}
+                    inThisCall={inThisCall}
+                    call={call}
+                    setSearchOpen={setSearchOpen}
+                    note={note}
+                    setFolderOpen={setFolderOpen}
+                    setSharedOpen={setSharedOpen}
+                    setBackgroundOpen={setBackgroundOpen}
+                    setNoteOpen={setNoteOpen}
+                    playGame={playGame}
+                    aiSummaryOn={aiSummaryOn}
+                    setSummaryOpen={setSummaryOpen}
+                    canModerate={canModerate}
+                    botsOn={botsOn}
+                    setBotsOpen={setBotsOpen}
+                />
 
-                {call && !inThisCall && call.joined.length > 0 && (
-                    <div className="flex items-center gap-3 bg-emerald-400/[0.07] px-3 py-2 sm:px-4">
-                        <Phone className="size-4 shrink-0 text-emerald-300" />
-                        <span className="min-w-0 flex-1 truncate text-sm text-white/80">
-                            {isGroup
-                                ? tr('Іде груповий дзвінок')
-                                : tr('Іде дзвінок')}{' '}
-                            · {call.joined.map((p) => p.name).join(', ')}
-                        </span>
-                        {canCall && (
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    void startCall({
-                                        id: active.id,
-                                        title: active.title,
-                                    })
-                                }
-                                className="inline-flex h-8 shrink-0 items-center rounded-lg bg-emerald-500 px-3 text-xs font-semibold text-white transition hover:bg-emerald-500/85"
-                            >
-                                {tr('Приєднатися')}
-                            </button>
-                        )}
-                    </div>
-                )}
-
-                {pinsOn && <PinnedBar pins={pins} onJump={actions.onJump} />}
-                {active.rally_family && (
-                    <RallyBar
-                        key={active.rally_family.id}
-                        familyId={active.rally_family.id}
-                        slug={active.rally_family.slug}
-                        className="mx-3 mt-2 sm:mx-4"
-                    />
-                )}
-                {active.lookalike && active.peer && (
-                    <LookalikeNotice
-                        lookalike={active.lookalike}
-                        person={active.peer}
-                        className="mx-3 mt-2 sm:mx-4"
-                    />
-                )}
-                {notesOn && note && (
-                    <button
-                        type="button"
-                        onClick={() => setNoteOpen(true)}
-                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-white/55 sm:px-4"
-                    >
-                        <StickyNote className="size-3.5 shrink-0 text-amber-300" />
-                        <span className="truncate">{note}</span>
-                    </button>
-                )}
-
+                <ChatNotices
+                    call={call}
+                    inThisCall={inThisCall}
+                    isGroup={isGroup}
+                    canCall={canCall}
+                    active={active}
+                    pinsOn={pinsOn}
+                    pins={pins}
+                    actions={actions}
+                    notesOn={notesOn}
+                    note={note}
+                    setNoteOpen={setNoteOpen}
+                />
                 <div className="relative min-h-0 flex-1">
                     {thread && (
                         <ThreadPanel
@@ -1459,224 +1213,25 @@ export function ChatView({
                             onJump={actions.onJump}
                         />
                     )}
-                    <div
-                        ref={scrollRef}
+                    <ChatMessages
+                        scrollRef={scrollRef}
                         onScroll={onScroll}
-                        onClickCapture={active.request ? holdLinks : undefined}
-                        onAuxClickCapture={
-                            active.request ? holdLinks : undefined
-                        }
-                        className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain py-3"
-                    >
-                        {loadingOlder && (
-                            <div className="py-2">
-                                <BubblesSkeleton />
-                            </div>
-                        )}
-
-                        {!hasMore && messages.length > 0 && (
-                            <div className="flex flex-col items-center px-6 pt-6 pb-4 text-center">
-                                <ConversationAvatar
-                                    conversation={active}
-                                    size="lg"
-                                    className="mb-3"
-                                />
-                                <p className="font-display text-base font-semibold text-white">
-                                    {active.title}
-                                </p>
-                                <p className="text-xs text-white/40">
-                                    {tr('Початок історії повідомлень')}
-                                </p>
-                            </div>
-                        )}
-
-                        {messages.length === 0 && (
-                            <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                                <div className="relative mb-5">
-                                    <div className="absolute inset-0 rounded-full bg-gc-indigo/40 blur-2xl" />
-                                    <ConversationAvatar
-                                        conversation={active}
-                                        size="lg"
-                                        className="relative"
-                                    />
-                                </div>
-                                <p className="font-display text-lg font-semibold text-white">
-                                    {active.title}
-                                </p>
-                                <p className="mt-1 max-w-xs text-sm text-white/45">
-                                    {tr(
-                                        'Тут ще порожньо. Надішліть перше повідомлення — привітайтесь!',
-                                    )}
-                                </p>
-                                {active.can_write && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            send({
-                                                kind: 'text',
-                                                body: '👋',
-                                                images: [],
-                                                files: [],
-                                            })
-                                        }
-                                        className="gc-solid mt-5 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-medium text-white transition hover:border-white/20"
-                                    >
-                                        <Sparkles className="size-4 text-gc-gold" />
-                                        {tr('Надіслати 👋')}
-                                    </button>
-                                )}
-                            </div>
-                        )}
-
-                        {messages.map((message, index) => {
-                            const prev = messages[index - 1];
-                            const next = messages[index + 1];
-                            // Далекі рядки браузер не малює, доки до них не догортали.
-                            const rowClass =
-                                index < messages.length - LIVE_ROWS
-                                    ? 'gc-chat-far'
-                                    : undefined;
-                            const newDay =
-                                !prev ||
-                                new Date(prev.created_at).toDateString() !==
-                                    new Date(message.created_at).toDateString();
-
-                            const unreadHere =
-                                !!mark &&
-                                !mark.far &&
-                                message.id >= mark.first_id &&
-                                !(prev && prev.id >= mark.first_id);
-
-                            if (message.type === 'system') {
-                                return (
-                                    <div
-                                        key={message.local_id ?? message.id}
-                                        data-row={message.id}
-                                        className={rowClass}
-                                    >
-                                        {unreadHere && (
-                                            <UnreadLine count={mark.count} />
-                                        )}
-                                        {newDay && (
-                                            <DaySeparator
-                                                iso={message.created_at}
-                                                onPick={past.pick}
-                                            />
-                                        )}
-                                        <SystemMessage message={message} />
-                                    </div>
-                                );
-                            }
-
-                            const sameAsPrev =
-                                !newDay &&
-                                !unreadHere &&
-                                prev?.type !== 'system' &&
-                                prev?.user?.id === message.user?.id &&
-                                prev?.guest?.name === message.guest?.name &&
-                                prev?.bot?.name === message.bot?.name &&
-                                new Date(message.created_at).getTime() -
-                                    new Date(prev.created_at).getTime() <
-                                    GROUP_GAP_MS;
-                            const nextNewDay =
-                                !next ||
-                                new Date(next.created_at).toDateString() !==
-                                    new Date(message.created_at).toDateString();
-                            const sameAsNext =
-                                !nextNewDay &&
-                                next?.type !== 'system' &&
-                                next?.user?.id === message.user?.id &&
-                                next?.guest?.name === message.guest?.name &&
-                                next?.bot?.name === message.bot?.name &&
-                                new Date(next.created_at).getTime() -
-                                    new Date(message.created_at).getTime() <
-                                    GROUP_GAP_MS;
-                            const own = message.user?.id === me.id;
-
-                            return (
-                                <div
-                                    key={message.local_id ?? message.id}
-                                    data-row={message.id}
-                                    role="presentation"
-                                    style={
-                                        selection.has(message)
-                                            ? {
-                                                  background:
-                                                      'rgb(47 93 240 / 0.1)',
-                                              }
-                                            : undefined
-                                    }
-                                    onClickCapture={
-                                        selection.active
-                                            ? (event) => {
-                                                  event.preventDefault();
-                                                  event.stopPropagation();
-                                                  selection.toggle(
-                                                      message,
-                                                      event.shiftKey,
-                                                  );
-                                              }
-                                            : undefined
-                                    }
-                                    className={cn(
-                                        rowClass,
-                                        selection.active &&
-                                            'relative cursor-pointer pl-8 select-none [&_.gc-msg-tools]:hidden',
-                                    )}
-                                >
-                                    {selection.active &&
-                                        selection.pickable(message) && (
-                                            <SelectionMark
-                                                checked={selection.has(message)}
-                                                label={tr('Обрати: {text}', {
-                                                    text:
-                                                        message.body?.slice(
-                                                            0,
-                                                            60,
-                                                        ) || tr('повідомлення'),
-                                                })}
-                                            />
-                                        )}
-                                    {unreadHere && (
-                                        <UnreadLine count={mark.count} />
-                                    )}
-                                    {newDay && (
-                                        <DaySeparator
-                                            iso={message.created_at}
-                                            onPick={past.pick}
-                                        />
-                                    )}
-                                    <MessageBubble
-                                        message={message}
-                                        own={own}
-                                        read={
-                                            !message.pending &&
-                                            message.id <= readUpTo
-                                        }
-                                        showAuthor={
-                                            isGroup && !own && !sameAsPrev
-                                        }
-                                        showAvatar={isGroup && !sameAsNext}
-                                        groupStart={!sameAsPrev}
-                                        groupEnd={!sameAsNext}
-                                        canEdit={isEditable(message)}
-                                        canDelete={
-                                            !message.pending &&
-                                            (own || (isGroup && canManage))
-                                        }
-                                        highlighted={highlight === message.id}
-                                        veilPhotos={
-                                            Array.isArray(active.photos_from) &&
-                                            !active.photos_from.includes(
-                                                message.user?.id ?? 0,
-                                            )
-                                        }
-                                        actions={actions}
-                                    />
-                                </div>
-                            );
-                        })}
-                    </div>
+                        active={active}
+                        loadingOlder={loadingOlder}
+                        hasMore={hasMore}
+                        messages={messages}
+                        send={send}
+                        mark={mark}
+                        past={past}
+                        me={me}
+                        selection={selection}
+                        readUpTo={readUpTo}
+                        isGroup={isGroup}
+                        isEditable={isEditable}
+                        canManage={canManage}
+                        highlight={highlight}
+                        actions={actions}
+                    />
 
                     {mark?.far && !active.catch_up && !farSeen && (
                         <button
@@ -1876,125 +1431,44 @@ export function ChatView({
                     />
                 </div>
 
-                {lightbox && (
-                    <Lightbox
-                        items={lightbox.items}
-                        index={lightbox.index}
-                        onClose={() => setLightbox(null)}
-                    />
-                )}
-                <ReportDialog
-                    url={reportUrl}
-                    onClose={() => setReportUrl(null)}
+                <ChatDialogs
+                    lightbox={lightbox}
+                    setLightbox={setLightbox}
+                    reportUrl={reportUrl}
+                    setReportUrl={setReportUrl}
+                    active={active}
+                    around={around}
+                    setAround={setAround}
+                    reminding={reminding}
+                    setReminding={setReminding}
+                    mediaPanelOn={mediaPanelOn}
+                    sharedOpen={sharedOpen}
+                    setSharedOpen={setSharedOpen}
+                    actions={actions}
+                    backgroundsOn={backgroundsOn}
+                    backgroundOpen={backgroundOpen}
+                    setBackgroundOpen={setBackgroundOpen}
+                    canModerate={canModerate}
+                    aiSummaryOn={aiSummaryOn}
+                    summaryOpen={summaryOpen}
+                    setSummaryOpen={setSummaryOpen}
+                    botsOn={botsOn}
+                    botsOpen={botsOpen}
+                    setBotsOpen={setBotsOpen}
+                    banningGuest={banningGuest}
+                    me={me}
+                    setBanningGuest={setBanningGuest}
+                    setMessages={setMessages}
+                    restricting={restricting}
+                    setRestricting={setRestricting}
+                    previewing={previewing}
+                    setPreviewing={setPreviewing}
+                    noteOpen={noteOpen}
+                    note={note}
+                    setNoteOpen={setNoteOpen}
+                    setNote={setNote}
                 />
-                <MessageAroundDialog
-                    conversationId={active.id}
-                    messageId={around}
-                    onClose={() => setAround(null)}
-                />
-                <RemindDialog
-                    conversationId={active.id}
-                    message={reminding}
-                    onClose={() => setReminding(null)}
-                />
-                {mediaPanelOn && (
-                    <ChatSharedDialog
-                        conversationId={active.id}
-                        open={sharedOpen}
-                        onOpenChange={setSharedOpen}
-                        onJump={actions.onJump}
-                    />
-                )}
-                {backgroundsOn && (
-                    <ChatBackgroundDialog
-                        conversationId={active.id}
-                        open={backgroundOpen}
-                        onOpenChange={setBackgroundOpen}
-                        current={active.my_background ?? null}
-                        shared={active.shared_background ?? null}
-                        canShare={canModerate}
-                    />
-                )}
-                {aiSummaryOn && (
-                    <AiSummaryDialog
-                        conversationId={active.id}
-                        open={summaryOpen}
-                        onOpenChange={setSummaryOpen}
-                    />
-                )}
-                {canModerate && botsOn && (
-                    <ChatBotsDialog
-                        conversationId={active.id}
-                        open={botsOpen}
-                        onOpenChange={setBotsOpen}
-                    />
-                )}
-                <GuestBanDialog
-                    conversationId={active.id}
-                    message={banningGuest}
-                    canBanEverywhere={me.is_admin}
-                    onClose={() => setBanningGuest(null)}
-                    onBanned={(banned) =>
-                        setMessages((current) =>
-                            current.filter((m) => m.id !== banned.id),
-                        )
-                    }
-                />
-                <RestrictDialog
-                    conversationId={active.id}
-                    user={restricting}
-                    onClose={() => setRestricting(null)}
-                />
-                <DocPreviewDialog
-                    file={previewing}
-                    onClose={() => setPreviewing(null)}
-                />
-                {noteOpen && (
-                    <NoteDialog
-                        conversationId={active.id}
-                        note={note}
-                        onClose={() => setNoteOpen(false)}
-                        onSaved={setNote}
-                    />
-                )}
             </section>
         </ChatRolesProvider>
-    );
-}
-
-function UnreadLine({ count }: { count: number }) {
-    return (
-        <div
-            data-unread-mark
-            className="flex items-center gap-3 px-4 py-2 text-xs font-semibold text-[#2f5df0] dark:text-[#7ea2ff]"
-        >
-            <span className="h-px flex-1 bg-current opacity-40" />
-            {tr('Нові повідомлення')} · {count}
-            <span className="h-px flex-1 bg-current opacity-40" />
-        </div>
-    );
-}
-
-function DaySeparator({
-    iso,
-    onPick,
-}: {
-    iso: string;
-    onPick: (iso: string) => void;
-}) {
-    return (
-        <div className="pointer-events-none sticky top-1 z-10 flex justify-center py-2">
-            <button
-                type="button"
-                onClick={() => onPick(iso)}
-                title={tr('Перейти до дати')}
-                aria-label={tr('{day}. Перейти до дати', {
-                    day: dayLabel(iso),
-                })}
-                className="gc-float-menu pointer-events-auto relative rounded-chip bg-[var(--gc-l2)] px-3 py-1 text-xs font-medium text-white/60 transition-colors after:absolute after:-inset-x-2 after:-inset-y-2.5 hover:text-white"
-            >
-                {dayLabel(iso)}
-            </button>
-        </div>
     );
 }

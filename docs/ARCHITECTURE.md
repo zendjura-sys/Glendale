@@ -270,28 +270,29 @@ flowchart LR
 
 ## 5. Приложение (mobile/)
 
-| Файл                                              | Что внутри                                                                                                   |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `main.dart`                                       | запуск, роутер go_router (все пути приложения), обработка ссылок                                             |
-| `api.dart`                                        | HTTP‑клиент: `Api.root` (адрес сайта), `Api.site('/путь')` → мост, Bearer‑токен, разбор ошибок               |
-| `state.dart`                                      | `Session` (пользователь, токен, prefs), `AppScope`                                                           |
-| `shell.dart`                                      | оболочка: шапка, нижняя панель, меню, `appPathFor()` — перевод ссылок сайта в пути приложения                |
-| `nav_items.dart`                                  | разделы, которые можно закрепить в нижней панели                                                             |
-| `widgets.dart`, `theme.dart`                      | общие виджеты (Glass, кнопки, поля) и цвета — новые экраны строить из них                                    |
-| `feed.dart`, `posts.dart`                         | лента, карточка поста и его меню, комментарии                                                                |
-| `cinema.dart`, `movie_screen.dart`                | каталог кино; страница тайтла, выбор озвучки/серии, свой плеер (video_player / WebView)                      |
-| `music.dart`, `audio.dart`, `player_view.dart`    | музыка, фоновое воспроизведение                                                                              |
-| `chat.dart`, `voice_room.dart`, `voice_note.dart` | сообщения, голосовые комнаты/звонки (LiveKit)                                                                |
-| `extras.dart`                                     | Моменты, Завдання, Збережене, Чернетки, Обрані, Релізи, «Мої десять», порівняння серверів, стрім, запрошення |
-| `push.dart`                                       | FCM, локальные уведомления                                                                                   |
-| `account.dart`, `settings.dart`, `plus.dart`      | аккаунт, настройки, статус GameCon+ (**без цен и оплаты** — правила Google Play)                             |
-| `kept_tabs.dart`, `tab_screens.dart`              | вкладки нижней панели держат состояние (`KeptTabs`, `TabSlot`); реестр корней вкладок                        |
-| `core/theme/`, `core/widgets/`                    | токены движения (`MotionDurations`, `Haptics`) и стекла; плоские блоки `ArcticGlassContainer`                |
-| `skeletons.dart`                                  | скелеты вместо спиннеров (`ListSkeleton`, `LoadingSkeleton`, `ScreenSkeleton`)                               |
-| `families.dart`, `clans.dart`                     | семьи, кланы и гильдии: каталог (статистика + карточки с обложкой) и страница                                |
-| `communities.dart`, `community_shell.dart`        | спільноти: каталог-«сервери», страница «Стіна / Канали / Розділи»; общие `CatalogStatsCard`, `CoverCard`     |
-| `android/.../FrameScriptPlugin.kt`                | внедрение скрипта в iframe плеера (WebView)                                                                  |
-| `android/.../FamilyWidgetProvider.kt`             | виджет семьи на рабочем столе                                                                                |
+| Файл                                              | Что внутри                                                                                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `main.dart`                                       | запуск, роутер go_router (все пути приложения), обработка ссылок                                                                |
+| `api.dart`                                        | HTTP‑клиент: `Api.root` (адрес сайта), `Api.site('/путь')` → мост, Bearer‑токен, разбор ошибок                                  |
+| `state.dart`                                      | `Session` (пользователь, токен, prefs), `AppScope`                                                                              |
+| `shell.dart`                                      | оболочка: шапка, нижняя панель, меню, `appPathFor()` — перевод ссылок сайта в пути приложения                                   |
+| `nav_items.dart`                                  | разделы, которые можно закрепить в нижней панели                                                                                |
+| `widgets.dart`, `theme.dart`                      | общие виджеты и цвета — новые экраны строить из них; сами виджеты в `ui/`, `widgets.dart` лишь отдаёт их                        |
+| `feed.dart`, `posts.dart`                         | лента, карточка поста и его меню, комментарии                                                                                   |
+| `cinema.dart`, `movie_screen.dart`                | каталог кино; страница тайтла, выбор озвучки/серии, свой плеер (video_player / WebView)                                         |
+| `music.dart`, `audio.dart`, `player_view.dart`    | музыка, фоновое воспроизведение                                                                                                 |
+| `chat.dart`, `voice_room.dart`, `voice_note.dart` | сообщения, голосовые комнаты/звонки (LiveKit)                                                                                   |
+| `extras.dart`                                     | Моменты, Завдання, Збережене, Чернетки, Обрані, Релізи, «Мої десять», порівняння серверів, стрім, запрошення                    |
+| `push.dart`                                       | FCM, локальные уведомления                                                                                                      |
+| `account.dart`, `settings.dart`, `plus.dart`      | аккаунт, настройки, статус GameCon+ (**без цен и оплаты** — правила Google Play)                                                |
+| `kept_tabs.dart`, `tab_screens.dart`              | вкладки нижней панели держат состояние (`KeptTabs`, `TabSlot`); реестр корней вкладок                                           |
+| `core/theme/`, `core/widgets/`                    | токены движения (`MotionDurations`, `Haptics`) и стекла; плоские блоки `ArcticGlassContainer`                                   |
+| `skeletons.dart`                                  | скелеты вместо спиннеров (`ListSkeleton`, `LoadingSkeleton`, `ScreenSkeleton`)                                                  |
+| `families.dart`, `clans.dart`                     | семьи, кланы и гильдии: каталог и страница; код семей — в `families/` (вкладка — файл)                                          |
+| `communities.dart`, `community_shell.dart`        | спільноти (код в `communities/`): каталог-«сервери», страница «Стіна / Канали / Розділи»; общие `CatalogStatsCard`, `CoverCard` |
+| `people.dart`, `parity.dart`                      | только `export`: код в `people/` (друзья, профиль) и `parity/` (статьи, скидки, каналы…)                                        |
+| `android/.../FrameScriptPlugin.kt`                | внедрение скрипта в iframe плеера (WebView)                                                                                     |
+| `android/.../FamilyWidgetProvider.kt`             | виджет семьи на рабочем столе                                                                                                   |
 
 Версия приложения — `gamecon_version` (Г.ГГММ.X.Y) и `version` в `mobile/pubspec.yaml` (см. AGENTS.md);
 при выпуске обновлять `whatsNewVersion` и `_whatsNewCurrent()` в `account.dart`.

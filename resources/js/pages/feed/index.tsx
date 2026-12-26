@@ -36,12 +36,12 @@ import {
 } from '@/components/gc/feed-pulse';
 import {
     CategoryPicker,
-    LobbyHero,
-    NowPlayingWidget,
     isNewIn,
     shownIn,
-    useNowBlocks,
-} from '@/components/lobby/lobby';
+} from '@/components/lobby/category-picker';
+import { LobbyHero } from '@/components/lobby/hero';
+import { NowPlayingWidget } from '@/components/lobby/now-playing-widget';
+import { useNowBlocks } from '@/components/lobby/lobby';
 import type { LiveBlockData } from '@/components/lobby/lobby';
 import { DayRecapCard, useDayRecap } from '@/components/recaps/day-recap';
 import { BentoCell, LiveBlock } from '@/components/lobby/bento-feed';
