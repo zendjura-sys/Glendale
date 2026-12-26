@@ -9,18 +9,15 @@ use App\Models\Post;
 use App\Models\User;
 use App\Services\CommunityService;
 use App\Services\Feed\DiscoverRank;
-use App\Services\FeedSignals;
+use App\Services\Feed\FeedQuery;
 use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
-use App\Services\NightFeed;
 use App\Services\Onboarding\NewcomerWeek;
 use App\Services\PostPresenter;
 use App\Services\Undo;
 use App\Support\AndroidCarousel;
 use App\Support\I18n\LanguageGuess;
-use App\Support\MutedWords;
 use App\Support\NetworkModes;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +29,6 @@ class FeedApiController extends ApiController
         private readonly FriendshipService $friendships,
         private readonly PostPresenter $presenter,
         private readonly CommunityService $communities,
-        private readonly FeedSignals $signals,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -50,35 +46,10 @@ class FeedApiController extends ApiController
             default => 'discover',
         };
 
-        $query = Post::query()
-            ->visibleTo($user, $friendIds)
-            ->whereHas('author', fn (Builder $q) => $q->whereNull('banned_at')->whereNull('frozen_at'));
-
-        // Нічний режим (23:00–06:00 за ?hour= з пристрою): лише друзі й сім’я, без спільнот.
-        $night = $tab === 'friends' && app(NightFeed::class)->active($request, $user);
-        if ($night) {
-            $query->where('wall_type', '!=', 'community')->whereIn('author_id', app(NightFeed::class)->authors($user, $friendIds));
-        } elseif ($tab === 'friends') {
-            $query->where(fn (Builder $q) => $q
-                ->where(fn (Builder $w) => $w->where('wall_type', '!=', 'community')->whereIn('author_id', [...$friendIds, $user->id]))
-                ->orWhere(fn (Builder $w) => $w->where('wall_type', 'community')->whereIn('wall_id', $communityIds ?: [0])));
-        } elseif ($tab === 'country' && is_string($user->country) && $user->country !== '') {
-            $query->where('visibility', Post::VISIBILITY_PUBLIC)
-                ->whereHas('author', fn (Builder $q) => $q->where('country', $user->country));
-        } elseif ($tab === 'country') {
-            $query->whereRaw('1 = 0');
-        } else {
-            $query->where('visibility', Post::VISIBILITY_PUBLIC);
-        }
-
-        $rawLang = $request->query('lang');
-        $lang = is_string($rawLang) && in_array($rawLang, LanguageGuess::LANGS, true) ? $rawLang : null;
-        if ($lang !== null) {
-            $query->where('lang', $lang);
-        }
-
-        $this->signals->apply($query, $user, $tab === 'discover', in_array($tab, ['discover', 'country'], true));
-        MutedWords::hidePosts($query, $user);
+        $feed = app(FeedQuery::class);
+        $night = $feed->night($request, $user, $tab);
+        $lang = $feed->lang($request);
+        $query = $feed->build($request, $user, $tab, $friendIds, $communityIds);
 
         $posts = $tab === 'discover'
             ? app(DiscoverRank::class)->page($query, $user, $request->integer('page', 1), 10, (string) $lang)

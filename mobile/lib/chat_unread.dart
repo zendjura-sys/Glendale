@@ -146,36 +146,3 @@ class _UnreadLine extends StatelessWidget {
         ]),
       );
 }
-
-/// Капсула над стрічкою: «↓ 12» унизу або «До першого непрочитаного» вгорі.
-class _TrailPill extends StatelessWidget {
-  const _TrailPill({required this.icon, required this.label, required this.onTap, this.hint});
-  final IconData icon;
-  final String label;
-  final String? hint;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: hint ?? label,
-        excludeSemantics: true,
-        child: Material(
-          color: primary,
-          shape: const StadiumBorder(),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 16, color: onPrimary),
-                const SizedBox(width: 6),
-                Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13.5, color: onPrimary, weight: FontWeight.w700))),
-              ]),
-            ),
-          ),
-        ),
-      );
-}

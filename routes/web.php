@@ -411,6 +411,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::get('feed', [FeedController::class, 'index'])->middleware('module:feed')->name('feed');
     Route::get('today', [AiToolsController::class, 'today'])->middleware('throttle:30,1')->name('today');
     Route::get('feed/activity', [FeedController::class, 'activity'])->middleware(['module:feed', 'throttle:60,1'])->name('feed.activity');
+    Route::get('feed/fresh', [FeedController::class, 'fresh'])->middleware(['module:feed', 'throttle:30,1'])->name('feed.fresh');
     Route::get('feed/widgets', [FeedController::class, 'widgets'])->middleware('throttle:60,1')->name('feed.widgets');
     // Банери з A/B-тестами: показ, перехід (рахує клік), закрити.
     Route::get('promo/slot/{placement}', [PromoController::class, 'show'])->where('placement', '[a-z]+')->middleware('throttle:60,1')->name('promo.show');

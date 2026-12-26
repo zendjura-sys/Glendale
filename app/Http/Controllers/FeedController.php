@@ -5,21 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\Follow;
 use App\Models\Game;
 use App\Models\GtaServer;
-use App\Models\Post;
 use App\Models\User;
 use App\Services\CommunityService;
 use App\Services\EventCalendar;
 use App\Services\Families\ReportService;
 use App\Services\Feed\DiscoverRank;
+use App\Services\Feed\FeedQuery;
 use App\Services\Feed\FriendActivity;
 use App\Services\Feed\SideWidgets;
 use App\Services\Feed\Topics;
 use App\Services\Feed\WhileAway;
-use App\Services\FeedSignals;
 use App\Services\FollowAlerts;
 use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
-use App\Services\NightFeed;
 use App\Services\Onboarding\NewcomerWeek;
 use App\Services\PostPresenter;
 use App\Services\Quests\DailyQuests;
@@ -27,10 +25,8 @@ use App\Services\Quests\WeeklyChallenges;
 use App\Services\Streams\LiveStreams;
 use App\Support\I18n\LanguageGuess;
 use App\Support\Modules\ModuleManager;
-use App\Support\MutedWords;
 use App\Support\NetworkModes;
 use App\Support\Plugins\Plugins;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +43,6 @@ class FeedController extends Controller
         private readonly FriendshipService $friendships,
         private readonly PostPresenter $presenter,
         private readonly CommunityService $communities,
-        private readonly FeedSignals $signals,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -68,44 +63,15 @@ class FeedController extends Controller
             default => 'friends',
         };
 
-        $query = Post::query()
-            ->visibleTo($user, $friendIds)
-            ->whereHas('author', fn (Builder $q) => $q->whereNull('banned_at')->whereNull('frozen_at'));
-
         // «Друзі» — строго за часом, без алгоритму; за бажанням — лише друзі, без спільнот (запам’ятовується).
         if (in_array($request->query('only'), ['friends', 'all'], true)) {
             $user->mergePref(['feed_only_friends' => $request->query('only') === 'friends']);
         }
         $onlyFriends = (bool) $user->pref('feed_only_friends');
-        // Нічний режим (23:00–06:00): лише друзі й сім’я, без спільнот.
-        $night = $tab === 'friends' && app(NightFeed::class)->active($request, $user);
-        if ($night) {
-            $query->where('wall_type', '!=', 'community')->whereIn('author_id', app(NightFeed::class)->authors($user, $friendIds));
-        } elseif ($tab === 'friends') {
-            $query->where(fn (Builder $q) => $q
-                ->where(fn (Builder $w) => $w->where('wall_type', '!=', 'community')->whereIn('author_id', [...$friendIds, $user->id]))
-                ->when(! $onlyFriends, fn (Builder $q) => $q->orWhere(fn (Builder $w) => $w->where('wall_type', 'community')->whereIn('wall_id', $communityIds ?: [0]))));
-        } elseif ($tab === 'country' && is_string($user->country) && $user->country !== '') {
-            $query->where('visibility', Post::VISIBILITY_PUBLIC)
-                ->whereHas('author', fn (Builder $q) => $q->where('country', $user->country));
-        } elseif ($tab === 'country' || $tab === 'activity') {
-            // «Активність» вантажиться окремо (activity()), записи тут не потрібні.
-            $query->whereRaw('1 = 0');
-        } elseif ($tab === 'topics') {
-            $query->where('visibility', Post::VISIBILITY_PUBLIC);
-            app(Topics::class)->apply($query, app(Topics::class)->of($user));
-        } else {
-            $query->where('visibility', Post::VISIBILITY_PUBLIC);
-        }
-
-        $rawLang = $request->query('lang');
-        $lang = is_string($rawLang) && in_array($rawLang, LanguageGuess::LANGS, true) ? $rawLang : null;
-        if ($lang !== null) {
-            $query->where('lang', $lang);
-        }
-
-        $this->signals->apply($query, $user, $tab === 'discover', in_array($tab, ['discover', 'country'], true));
-        MutedWords::hidePosts($query, $user);
+        $feed = app(FeedQuery::class);
+        $night = $feed->night($request, $user, $tab);
+        $lang = $feed->lang($request);
+        $query = $feed->build($request, $user, $tab, $friendIds, $communityIds, $onlyFriends);
 
         $posts = $tab === 'discover'
             ? app(DiscoverRank::class)->page($query, $user, $request->integer('page', 1), self::PER_PAGE, (string) $lang)->withQueryString()
@@ -167,6 +133,16 @@ class FeedController extends Controller
                 ->map(fn (User $u) => [...$u->toCard(), 'birthday' => $u->birthday?->toDateString()])
                 ->all()),
         ]);
+    }
+
+    /** Капсула «Нові записи»: скільки з’явилось над показаним. Стрічка застосунку й ПК не має «лише друзі». */
+    public function fresh(Request $request, FeedQuery $feed): JsonResponse
+    {
+        app(Plugins::class)->ensure('fresh_posts');
+        $user = $request->user();
+        $onlyFriends = ! $request->is('api/*') && (bool) $user->pref('feed_only_friends');
+
+        return response()->json(['count' => $feed->fresh($request, $user, $request->string('tab')->toString(), $request->integer('after'), $onlyFriends)]);
     }
 
     /** Активність друзів за тиждень (вкладка «Активність»): ігри, відгуки, добірки, нові друзі, спільноти. */

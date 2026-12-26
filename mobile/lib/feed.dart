@@ -1,6 +1,7 @@
 import 'core/safe_state.dart';
 import 'core/widgets/notched_card.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -26,6 +27,7 @@ import 'sections.dart' show SimpleStartCard;
 import 'status.dart';
 import 'stories.dart';
 import 'theme.dart';
+import 'ui/trail_pill.dart';
 import 'widgets.dart';
 import 'wrapped.dart';
 import 'i18n.dart';
@@ -112,10 +114,60 @@ class _FeedScreenState extends SafeState<FeedScreen> {
   bool ready = false;
   Object? error;
 
+  Timer? _freshTimer;
+  final _scroll = ScrollController();
+  final _tabs = GlobalKey();
+
+  /// Скільки записів з’явилось над показаними; самі вони не вставляються — стрічка не стрибає.
+  int fresh = 0;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
+    _freshTimer = Timer.periodic(const Duration(minutes: 1), (_) => unawaited(_askFresh()));
+  }
+
+  @override
+  void dispose() {
+    _freshTimer?.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _askFresh() async {
+    if (!mounted || !ready || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed || !TickerMode.valuesOf(context).enabled) return;
+    final session = AppScope.read(context).session;
+    // «Рекомендації» складає алгоритм — «нових зверху» там немає.
+    if (tab != 'friends' || !session.pluginOn('fresh_posts') || DataSaver.on(session.me?['prefs']) || pager.posts.isEmpty) return;
+    final newest = pager.posts.map((p) => intOf(p['id'])).reduce(math.max);
+    final asked = tab;
+    try {
+      final data = await session.api.get(Api.site('/feed/fresh?tab=$tab&after=$newest&hour=${DateTime.now().hour}${lang == null ? '' : '&lang=$lang'}'));
+      if (mounted && tab == asked && intOf(data['count']) != fresh) setState(() => fresh = intOf(data['count']));
+    } catch (_) {
+      // Немає зв’язку — спитаємо за хвилину.
+    }
+  }
+
+  Future<void> _showFresh() async {
+    await _reload();
+    if (!mounted || !_scroll.hasClients) return;
+    _scroll.jumpTo(0);
+    // Над стрічкою — блоки лобі: догортаємо до вкладок, під якими нові записи.
+    for (var i = 0; i < 30; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_scroll.hasClients) return;
+      final tabs = _tabs.currentContext?.findRenderObject();
+      final position = _scroll.position;
+      if (tabs is RenderBox && tabs.attached) {
+        final top = tabs.localToGlobal(Offset.zero).dy - siteHeaderInset(context) - 8;
+        _scroll.jumpTo((position.pixels + top).clamp(0, position.maxScrollExtent));
+        return;
+      }
+      if (position.pixels >= position.maxScrollExtent) return;
+      _scroll.jumpTo(math.min(position.pixels + position.viewportDimension * .8, position.maxScrollExtent));
+    }
   }
 
   final stories = GlobalKey<StoriesStripState>();
@@ -133,6 +185,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
     }
     try {
       await pager.reset();
+      fresh = 0;
       error = null;
       tab = text(pager.first['tab']) ?? tab;
       if (Api.online.value) WidgetsBinding.instance.addPostFrameCallback((_) => StartSpeed.instance?.freshData());
@@ -162,6 +215,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
     final night = pager.first['night'] == true;
     DataSaver.night.value = night;
     final scroll = ScreenScroll(
+      controller: _scroll,
       onRefresh: _reload,
       children: [
         const IncidentBanner(),
@@ -193,11 +247,13 @@ class _FeedScreenState extends SafeState<FeedScreen> {
         HomeCarousels(key: carousels),
         // Спільна скляна капсула вкладок: вибране перетікає.
         Segmented(
+          key: _tabs,
           options: [SegmentOption('friends', tr('Друзі')), SegmentOption('discover', tr('Рекомендації')), SegmentOption('activity', tr('Активність'))],
           selected: tab,
           onSelect: (key) {
             if (tab == key) return;
             setState(() {
+              fresh = 0;
               tab = key;
               ready = false;
             });
@@ -298,7 +354,23 @@ class _FeedScreenState extends SafeState<FeedScreen> {
         ],
       ],
     );
-    return night ? NightDim(child: scroll) : scroll;
+    final feed = night ? NightDim(child: scroll) : scroll;
+    return Stack(children: [
+      Positioned.fill(child: feed),
+      if (fresh > 0)
+        Positioned(
+          top: siteHeaderInset(context) + 8,
+          left: 16,
+          right: 16,
+          child: Center(
+            child: TrailPill(
+              icon: LucideIcons.arrowUp,
+              label: fresh > 99 ? tr('Понад 99 нових записів') : '$fresh ${plural(fresh, tr('новий запис'), tr('нові записи'), tr('нових записів'))}',
+              onTap: () => unawaited(_showFresh()),
+            ),
+          ),
+        ),
+    ]);
   }
 }
 

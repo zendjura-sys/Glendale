@@ -1,6 +1,6 @@
 import { AnimatedLucideIcon } from '@/components/AnimatedLucideIcon';
-import { CalendarDays, Camera, MessagesSquare, Moon, PenLine, Swords } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { ArrowUp, CalendarDays, Camera, MessagesSquare, Moon, PenLine, Swords } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Card, Loading, PageHeader, Tabs } from '@/components/kit';
 import { Composer, type Post, PostCard } from '@/components/Post';
 import { SiteEventCard } from '@/components/SiteEvent';
@@ -10,6 +10,8 @@ import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
 
 type Feed = { tab: string; night?: boolean; posts: { data: Post[]; current_page?: number; last_page?: number; next_page_url?: string | null }; suggestions?: (User & { mutual?: number })[]; online_friends?: User[] };
+
+const FRESH: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'новий запис', few: 'нові записи' };
 
 /** «Новини»: стрічка друзів / цікаве / країна, новий запис із фото, вподобайки й коментарі; збоку — хто онлайн і кого додати. */
 export function FeedPage() {
@@ -34,6 +36,37 @@ export function FeedPage() {
         setPosts(null);
         void load(1);
     }, [load]);
+    // «5 нових записів»: стрічка не стрибає під час читання, нове з’являється після натискання.
+    const { plugins } = useMe();
+    const scroller = useRef<HTMLDivElement>(null);
+    const [fresh, setFresh] = useState(0);
+    const newest = Math.max(0, ...(posts ?? []).map((p) => p.id));
+    const counts = plugins?.fresh_posts !== false && tab !== 'discover' && newest > 0;
+    useEffect(() => {
+        setFresh(0);
+        if (!counts) return;
+        let live = true;
+        let asked = Date.now();
+        const ask = (): void => {
+            if (document.hidden || Date.now() - asked < 59_500) return;
+            asked = Date.now();
+            api<{ count: number }>('GET', `/api/v1/site/feed/fresh?tab=${tab}&after=${newest}&hour=${new Date().getHours()}`).then(
+                (r) => live && setFresh(r.count),
+                () => undefined,
+            );
+        };
+        const timer = window.setInterval(ask, 5_000);
+        document.addEventListener('visibilitychange', ask);
+        return () => {
+            live = false;
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', ask);
+        };
+    }, [counts, tab, newest]);
+    const showFresh = async (): Promise<void> => {
+        await load(1);
+        scroller.current?.scrollTo({ top: 0 });
+    };
     return (
         <div className="flex h-full flex-col">
             <PageHeader title="Новини" subtitle="Друзі, спільноти й цікаве" />
@@ -46,7 +79,15 @@ export function FeedPage() {
                 value={tab}
                 onChange={setTab}
             />
-            <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto p-5">
+                {fresh > 0 && (
+                    <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-center *:pointer-events-auto *:h-10 *:shrink-0 *:shadow-xl">
+                        <Button tone="primary" onClick={() => void showFresh()}>
+                            <ArrowUp size={16} />
+                            <span role="status">{fresh > 99 ? 'Понад 99 нових записів' : `${fresh} ${FRESH[new Intl.PluralRules('uk').select(fresh)] ?? 'нових записів'}`}</span>
+                        </Button>
+                    </div>
+                )}
                 <div className={`mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)_300px] gap-5 max-[1100px]:grid-cols-1 ${side?.night ? 'brightness-[0.86] sepia-[0.08]' : ''}`}>
                     <div className="space-y-4">
                         {side?.night && <NightFeedCard onOff={() => void load(1)} />}

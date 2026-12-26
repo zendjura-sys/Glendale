@@ -53,6 +53,7 @@ import 'skeletons.dart';
 import 'media_pick.dart';
 import 'share_in.dart';
 import 'ui/big_text.dart';
+import 'ui/trail_pill.dart';
 
 part 'chat_list.dart';
 part 'chat_bubbles.dart';
@@ -1264,7 +1265,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
                       left: 0,
                       right: 0,
                       child: Center(
-                        child: _TrailPill(
+                        child: TrailPill(
                           icon: LucideIcons.arrowUp,
                           label: tr('До першого непрочитаного'),
                           onTap: () {
@@ -1280,7 +1281,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
                       left: 0,
                       right: 0,
                       child: Center(
-                        child: _TrailPill(
+                        child: TrailPill(
                           icon: LucideIcons.arrowDown,
                           label: below > 0 ? '${tr('До останніх')} · $below' : tr('До останніх'),
                           onTap: () => setState(() {
@@ -1294,7 +1295,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
                     Positioned(
                       bottom: 10,
                       right: 12,
-                      child: _TrailPill(icon: LucideIcons.arrowDown, label: '$below', hint: tr('До нових повідомлень: {count}', {'count': below}), onTap: toEnd),
+                      child: TrailPill(icon: LucideIcons.arrowDown, label: '$below', hint: tr('До нових повідомлень: {count}', {'count': below}), onTap: toEnd),
                     ),
                   if (!catchUpClosed && group && session.pluginOn('chat_catch_up') && chat['catch_up'] is Map && intOf(mapOf(chat['catch_up'])['count']) > 0)
                     Positioned(

@@ -64,6 +64,7 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { FriendActivity } from '@/components/feed/friend-activity';
+import { FreshPosts, useFreshPosts } from '@/components/feed/fresh-posts';
 import {
     ContinueList,
     FeedColumnWidgets,
@@ -129,6 +130,7 @@ export default function Feed({
     newcomer = null,
     night = false,
     tab,
+    lang,
     tomorrow,
     streaming,
     quests,
@@ -706,6 +708,11 @@ export default function Feed({
           )
         : [];
     const postsOn = shownIn(selected, 'feed', 'posts');
+    const fresh = useFreshPosts(
+        tab,
+        lang,
+        Math.max(0, ...posts.data.map((p) => p.id)),
+    );
 
     // Поки дані їдуть, смуга вже тримає своє місце, щоб стрічка не стрибала.
     const near =
@@ -754,6 +761,7 @@ export default function Feed({
                             selected={selectedState}
                             onChange={setSelected}
                         />
+                        {postsOn && <FreshPosts fresh={fresh} />}
                     </div>
                 </div>
             </LiveBlock>
@@ -823,6 +831,7 @@ export default function Feed({
         <>
             <Head title={tr('Лобі')} />
             <div className="gc-lobby-wide space-y-4">
+                {postsOn && <FreshPosts fresh={fresh} floating />}
                 {postsOn && tab !== 'activity' && posts.data.length > 0 ? (
                     <InfiniteScroll
                         data="posts"
