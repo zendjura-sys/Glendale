@@ -29,7 +29,13 @@ const REASONS = () => [
 export type ReportTarget =
     | { type: 'user'; username: string; name: string }
     | {
-          type: 'post' | 'comment' | 'photo' | 'moment' | 'community';
+          type:
+              | 'post'
+              | 'comment'
+              | 'photo'
+              | 'moment'
+              | 'community'
+              | 'voice_sound';
           id: number;
       };
 
@@ -45,6 +51,8 @@ const titleOf = (target: ReportTarget) => {
             return tr('Скарга на фото');
         case 'moment':
             return tr('Скарга на кліп');
+        case 'voice_sound':
+            return tr('Скарга на звук входу');
         case 'community':
             return tr('Скарга на спільноту');
     }

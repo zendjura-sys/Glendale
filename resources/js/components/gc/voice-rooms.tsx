@@ -1,4 +1,6 @@
 import {
+    BellRing,
+    Flag,
     Hand,
     Headphones,
     Link2,
@@ -14,6 +16,8 @@ import {
     UserX,
     Volume2,
 } from 'lucide-react';
+import { JoinSoundDialog } from '@/components/gc/join-sound';
+import { ReportDialog } from '@/components/gc/report-dialog';
 import { ListSkeleton, Sk } from '@/components/gc/skeletons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -47,6 +51,8 @@ type Participant = UserCard & {
     /** Керівник кімнати: і так говорить, його не повертають у слухачі. */
     manager?: boolean;
     hand?: boolean;
+    /** Власний звук входу: на нього можна поскаржитися. */
+    join_sound_id?: number | null;
 };
 
 type VoiceRoom = {
@@ -56,6 +62,7 @@ type VoiceRoom = {
     system: boolean;
     stage?: boolean;
     quiet?: boolean;
+    join_sounds?: boolean;
     count: number;
     participants: Participant[];
 };
@@ -90,6 +97,9 @@ export function VoiceRooms({
     const { auth } = usePage().props;
     const stageOn = usePlugin('voice_stage');
     const quietOn = usePlugin('voice_quiet');
+    const joinSoundOn = usePlugin('voice_join_sound');
+    const [joinSound, setJoinSound] = useState(false);
+    const [reported, setReported] = useState<number | null>(null);
     const groupStickersOn =
         usePlugin('group_stickers') &&
         ['family', 'clan', 'server'].includes(owner.type);
@@ -220,6 +230,10 @@ export function VoiceRooms({
         void run(() => api('PATCH', `/voice/rooms/${room.id}`, { stage }));
     const setQuiet = (room: VoiceRoom, quiet: boolean) =>
         void run(() => api('PATCH', `/voice/rooms/${room.id}`, { quiet }));
+    const setJoinSounds = (room: VoiceRoom, join_sounds: boolean) =>
+        void run(() =>
+            api('PATCH', `/voice/rooms/${room.id}`, { join_sounds }),
+        );
     const toggleHand = (room: VoiceRoom, raised: boolean) =>
         void run(() => api('POST', `/voice/rooms/${room.id}/hand`, { raised }));
     const meId = auth.user?.id;
@@ -239,6 +253,17 @@ export function VoiceRooms({
                     >
                         {tr('Стікери')}
                     </a>
+                )}
+                {joinSoundOn && auth.user && (
+                    <button
+                        type="button"
+                        onClick={() => setJoinSound(true)}
+                        aria-label={tr('Мій звук входу')}
+                        title={tr('Мій звук входу')}
+                        className="inline-flex size-8 items-center justify-center rounded-lg text-white/55 transition hover:bg-white/10 hover:text-white"
+                    >
+                        <BellRing className="size-4" />
+                    </button>
                 )}
                 {data.can_manage && (
                     <button
@@ -388,6 +413,26 @@ export function VoiceRooms({
                                                           )}
                                                 </DropdownMenuItem>
                                             )}
+                                            {joinSoundOn && (
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        setJoinSounds(
+                                                            room,
+                                                            room.join_sounds ===
+                                                                false,
+                                                        )
+                                                    }
+                                                >
+                                                    <BellRing />{' '}
+                                                    {room.join_sounds === false
+                                                        ? tr(
+                                                              'Увімкнути звуки входу',
+                                                          )
+                                                        : tr(
+                                                              'Вимкнути звуки входу для всіх',
+                                                          )}
+                                                </DropdownMenuItem>
+                                            )}
                                             {!room.system && (
                                                 <DropdownMenuItem
                                                     onClick={() => remove(room)}
@@ -474,6 +519,27 @@ export function VoiceRooms({
                                                         <ParticipantVolume
                                                             userId={p.id}
                                                         />
+                                                    )}
+                                                {p.join_sound_id &&
+                                                    p.id !== meId && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setReported(
+                                                                    p.join_sound_id ??
+                                                                        null,
+                                                                )
+                                                            }
+                                                            aria-label={tr(
+                                                                'Поскаржитися на звук входу',
+                                                            )}
+                                                            title={tr(
+                                                                'Поскаржитися на звук входу',
+                                                            )}
+                                                            className="inline-flex size-6 items-center justify-center rounded-md text-white/40 opacity-0 transition group-hover/p:opacity-100 hover:bg-white/10 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                                                        >
+                                                            <Flag className="size-3.5" />
+                                                        </button>
                                                     )}
                                                 {room.stage && p.hand && (
                                                     <Hand
@@ -599,6 +665,14 @@ export function VoiceRooms({
                     );
                 })}
             </ul>
+            <JoinSoundDialog open={joinSound} onOpenChange={setJoinSound} />
+            {reported !== null && (
+                <ReportDialog
+                    target={{ type: 'voice_sound', id: reported }}
+                    open
+                    onOpenChange={(open) => !open && setReported(null)}
+                />
+            )}
         </section>
     );
 }

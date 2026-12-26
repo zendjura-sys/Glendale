@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\VoiceRoom;
 use App\Models\VoiceSound;
+use App\Services\Voice\JoinSounds;
 use App\Services\Voice\RoomLive;
 use App\Support\NoiseAssets;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 /**
  * Голос, група 9: субтитри й переклад, звукова панель, музика й караоке, запис-подкаст,
@@ -78,6 +80,38 @@ class VoiceLiveController extends Controller
         $this->live->deleteSound($request->user(), $sound);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Мій звук входу в голосові кімнати: набір, свій файл, вибране. */
+    public function joinSound(Request $request, JoinSounds $sounds): JsonResponse
+    {
+        app(Plugins::class)->ensure('voice_join_sound');
+
+        return response()->json($sounds->state($request->user()));
+    }
+
+    public function chooseJoinSound(Request $request, JoinSounds $sounds): JsonResponse
+    {
+        $data = $request->validate(['choice' => ['present', 'nullable', Rule::in([JoinSounds::OWN, ...array_keys(RoomLive::BUILTIN)])]]);
+        $sounds->choose($request->user(), $data['choice']);
+
+        return response()->json($sounds->state($request->user()));
+    }
+
+    public function uploadJoinSound(Request $request, JoinSounds $sounds): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'max:5120', 'mimetypes:audio/mpeg,audio/ogg,audio/wav,audio/x-wav,audio/flac,audio/x-flac,audio/webm,video/webm,audio/mp4,audio/x-m4a,audio/aac,audio/x-aac,video/mp4']], ['file.max' => 'Файл завеликий: до 5 МБ.', 'file.mimetypes' => 'Потрібен звуковий файл.']);
+        $sound = $sounds->upload($request->user(), $request->file('file'));
+        Log::info('voice: join sound uploaded', ['sound' => $sound->id, 'by' => $request->user()->id]);
+
+        return response()->json($sounds->state($request->user()), 201);
+    }
+
+    public function deleteJoinSound(Request $request, JoinSounds $sounds): JsonResponse
+    {
+        $sounds->deleteOwn($request->user());
+
+        return response()->json($sounds->state($request->user()));
     }
 
     public function music(Request $request, VoiceRoom $room): JsonResponse

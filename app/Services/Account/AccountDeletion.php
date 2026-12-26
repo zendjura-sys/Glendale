@@ -13,6 +13,7 @@ use App\Services\Auth\AccountSecurity;
 use App\Services\Broadcasts\Recordings;
 use App\Services\Leadership\Leadership;
 use App\Services\Media\ImageThumbs;
+use App\Services\Voice\JoinSounds;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -130,6 +131,9 @@ class AccountDeletion
             ...$this->pluck(DB::table('stickers')->whereIn('sticker_pack_id', (clone $packs)->select('id')), 'path'),
             ...array_filter([$user->avatar_path, $user->cover_path, $user->cover_video_path, $user->voice_status_path]),
         ];
+        // Особисті звуки й звук входу зникають; подарований набору сім’ї чи спільноти лишається їй.
+        $sounds = DB::table('voice_sounds')->where('user_id', $id)->where(fn (Builder $q) => $q->whereNull('owner_type')->orWhere('owner_type', JoinSounds::OWNER));
+        $files['public'] = [...$files['public'], ...$this->pluck(clone $sounds, 'path')];
         $messages = DB::table('messages')->where('user_id', $id);
         if ($user->delete_messages) {
             $files['public'] = [...$files['public'], ...$this->pluck(DB::table('message_attachments')->whereIn('message_id', (clone $messages)->select('id')), 'path')];
@@ -138,7 +142,7 @@ class AccountDeletion
             app(Recordings::class)->delete($recording, $user);
         }
 
-        DB::transaction(function () use ($user, $id, $albums, $packs, $messages) {
+        DB::transaction(function () use ($user, $id, $albums, $packs, $sounds, $messages) {
             $this->handOver($user);
             $this->archivePayments($id);
             if ($user->delete_messages) {
@@ -147,6 +151,7 @@ class AccountDeletion
             DB::table('photos')->where('user_id', $id)->delete();
             $albums->delete();
             $packs->delete();
+            $sounds->delete();
             DB::table('notifications')->where('notifiable_type', $user->getMorphClass())->where('notifiable_id', $id)->delete();
             DB::table('sessions')->where('user_id', $id)->delete();
             $user->delete();

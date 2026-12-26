@@ -792,6 +792,10 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::post('rooms/{room}/record', [VoiceLiveController::class, 'record'])->whereNumber('room')->middleware('throttle:10,1')->name('record');
         Route::get('settings', [VoiceLiveController::class, 'settings'])->name('settings');
         Route::put('settings', [VoiceLiveController::class, 'saveSettings'])->middleware('throttle:60,1')->name('settings.update');
+        Route::get('join-sound', [VoiceLiveController::class, 'joinSound'])->name('join-sound');
+        Route::put('join-sound', [VoiceLiveController::class, 'chooseJoinSound'])->middleware('throttle:30,1')->name('join-sound.update');
+        Route::post('join-sound', [VoiceLiveController::class, 'uploadJoinSound'])->middleware('throttle:10,10')->name('join-sound.store');
+        Route::delete('join-sound', [VoiceLiveController::class, 'deleteJoinSound'])->middleware('throttle:20,1')->name('join-sound.destroy');
         Route::get('for-game', [VoiceLiveController::class, 'forGame'])->middleware('throttle:30,1')->name('for-game');
     });
 

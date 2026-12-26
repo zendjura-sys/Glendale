@@ -48,7 +48,7 @@ class VoiceController extends Controller
     {
         $owner = $this->voice->ownerOf($room);
         abort_unless($this->voice->canManage($request->user(), $owner), 403, 'Недостатньо прав, щоб керувати голосовими кімнатами.');
-        $data = $request->validate(['name' => ['nullable', 'string', 'max:60'], 'stage' => ['nullable', 'boolean'], 'quiet' => ['nullable', 'boolean']]);
+        $data = $request->validate(['name' => ['nullable', 'string', 'max:60'], 'stage' => ['nullable', 'boolean'], 'quiet' => ['nullable', 'boolean'], 'join_sounds' => ['nullable', 'boolean']]);
 
         if (isset($data['name']) && trim($data['name']) !== '') {
             $this->voice->rename($room, trim($data['name']));
@@ -63,6 +63,11 @@ class VoiceController extends Controller
             app(Plugins::class)->ensure('voice_quiet');
             $room->update(['is_quiet' => (bool) $data['quiet']]);
             Log::info('voice: quiet', ['room' => $room->id, 'quiet' => (bool) $data['quiet'], 'by' => $request->user()->id]);
+        }
+        if (isset($data['join_sounds'])) {
+            app(Plugins::class)->ensure('voice_join_sound');
+            $room->update(['join_sounds_off' => ! $data['join_sounds']]);
+            Log::info('voice: join sounds', ['room' => $room->id, 'on' => (bool) $data['join_sounds'], 'by' => $request->user()->id]);
         }
 
         return response()->json($this->voice->state($owner, $request->user()));

@@ -194,6 +194,24 @@ class AudioProbe
         return $result->successful() && is_file($target) && filesize($target) > 0;
     }
 
+    /** Короткий звук для голосової: перші секунди, рівна гучність (−18 LUFS) і м’який кінець. */
+    public function shortClip(string $file, string $target, int $seconds): bool
+    {
+        $ffmpeg = $this->binary('ffmpeg');
+        if ($ffmpeg === null) {
+            return false;
+        }
+        $filter = sprintf('loudnorm=I=-18:TP=-2:LRA=11,afade=t=out:st=%.2F:d=0.15', $seconds - 0.15);
+
+        try {
+            $result = Process::timeout(15)->run([$ffmpeg, '-y', '-v', 'error', '-t', (string) $seconds, '-i', $file, '-map', '0:a:0', '-vn', '-map_metadata', '-1', '-af', $filter, '-ac', '1', '-ar', '44100', '-b:a', '64k', '-f', 'mp3', $target]);
+        } catch (Throwable) {
+            return false;
+        }
+
+        return $result->successful() && is_file($target) && filesize($target) > 500;
+    }
+
     /**
      * @param  array<string, mixed>  $audio
      */

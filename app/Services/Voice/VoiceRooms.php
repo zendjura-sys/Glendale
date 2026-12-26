@@ -32,6 +32,7 @@ class VoiceRooms
         private readonly FamilyGate $gate,
         private readonly LiveKit $livekit,
         private readonly ClanService $clans,
+        private readonly JoinSounds $joinSounds,
     ) {}
 
     public function owner(string $type, int $id): Family|Community|Clan|GtaServer|PartyPost
@@ -137,6 +138,7 @@ class VoiceRooms
             }
         }
         $names = $owner instanceof Family ? $this->familyNames($owner, $userIds) : [];
+        $sounds = $this->joinSounds->reportable($userIds);
 
         $list = [];
         foreach ($rooms as $room) {
@@ -157,6 +159,8 @@ class VoiceRooms
                     'manager' => $leads,
                     'hand' => $room->is_stage && $participant->hand_raised_at !== null,
                     'joined_at' => $participant->joined_at->toIso8601String(),
+                    // Власний звук входу: на нього можна поскаржитися.
+                    'join_sound_id' => $sounds[$user->id] ?? null,
                 ];
             }
             $list[] = [
@@ -167,6 +171,7 @@ class VoiceRooms
                 'ranks' => $room->ranks,
                 'stage' => $room->is_stage,
                 'quiet' => (bool) $room->is_quiet,
+                'join_sounds' => ! $room->join_sounds_off,
                 'count' => count($people),
                 'participants' => $locked && ! $manager ? [] : $people,
             ];
@@ -361,7 +366,7 @@ class VoiceRooms
                 $room->livekitName(),
                 // Голос, камера й демонстрація екрана (№235); вимкненим — нічого.
                 $muted ? ['canPublish' => false, 'canPublishSources' => []] : ['canPublishSources' => LiveKit::ROOM_SOURCES],
-                (string) json_encode(['user_id' => $user->id, 'avatar_url' => $user->avatar_url]),
+                (string) json_encode(array_filter(['user_id' => $user->id, 'avatar_url' => $user->avatar_url, 'join_sound' => $this->joinSounds->announce($user, $room)])),
             ),
             'room' => $room->livekitName(),
             'identity' => $this->identity($user),

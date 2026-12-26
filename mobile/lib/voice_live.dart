@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'core/safe_state.dart';
 import 'ui/menu.dart';
@@ -6,10 +7,12 @@ import 'skeletons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
 import 'i18n.dart';
+import 'media_pick.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'voice_room.dart';
@@ -89,16 +92,24 @@ class VoiceLive extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void _playSound(Map<String, dynamic> sound) {
+  void _playSound(Map<String, dynamic> sound, {double volume = 0.7}) {
     final url = text(sound['url']);
     if (url == null || VoiceCall.instance.soundsOff || VoiceCall.instance.deafened) return;
     unawaited(() async {
       try {
         await _player.setUrl(url);
-        await _player.setVolume(0.7);
+        await _player.setVolume(volume);
         await _player.play();
       } catch (_) {}
     }());
+  }
+
+  /// Хтось зайшов: його звук лежить у підписаних сервером даних учасника.
+  void announceJoin(String identity, String? metadata) {
+    if (VoiceCall.instance.quiet || (metadata ?? '').isEmpty) return;
+    try {
+      _playSound({'url': mapOf(jsonDecode(metadata!))['join_sound']}, volume: 0.7 * (VoiceCall.instance.volumeOf(identity) / 100).clamp(0, 1));
+    } catch (_) {}
   }
 
   Future<String?> toggleCaptions() async {
@@ -427,6 +438,8 @@ class VoiceSettingsSheet extends StatelessWidget {
             subtitle: Text(tr('Діє з наступного підключення.'), style: body(12, color: muted)),
           ),
           SwitchListTile(value: call.soundsOff, onChanged: (v) => unawaited(call.saveSettings({'sounds_off': v})), title: Text(tr('Не чути звуки інших'), style: body(14))),
+          if (session.pluginOn('voice_join_sound'))
+            ListTile(leading: Icon(LucideIcons.bellRing, color: muted), title: Text(tr('Мій звук входу'), style: body(14)), trailing: Icon(LucideIcons.chevronRight, size: 18, color: faint), onTap: () => showJoinSound(context)),
           if (session.pluginOn('smart_replies')) const _SmartRepliesSwitch(),
         ]),
       ),
@@ -488,6 +501,113 @@ class PushToTalkButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+Future<void> showJoinSound(BuildContext context) => showGcSheet<void>(context, title: tr('Звук входу'), builder: (_) => const JoinSoundSheet());
+
+/// Мій звук входу в голосові кімнати: набір, свій файл або тиша.
+class JoinSoundSheet extends StatefulWidget {
+  const JoinSoundSheet({super.key});
+
+  @override
+  State<JoinSoundSheet> createState() => _JoinSoundSheetState();
+}
+
+class _JoinSoundSheetState extends SafeState<JoinSoundSheet> {
+  static const _path = '/api/v1/voice/join-sound';
+  final _player = AudioPlayer();
+  Map<String, dynamic>? data;
+  bool busy = false;
+
+  Api get api => AppScope.read(context).session.api;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_run(() async {
+      if (!VoiceCall.instance.active) await VoiceCall.instance.loadSettings(api);
+      return api.get(_path);
+    }));
+  }
+
+  @override
+  void dispose() {
+    unawaited(_player.dispose());
+    super.dispose();
+  }
+
+  Future<void> _run(Future<Map<String, dynamic>> Function() request, {bool play = false}) async {
+    busy = true;
+    try {
+      final next = await request();
+      if (!mounted) return;
+      setState(() => data = next);
+      final own = next['choice'] == 'own' ? mapOf(next['own']) : maps(next['sounds']).where((s) => s['id'] == next['choice']).firstOrNull;
+      if (play && own != null) unawaited(_play(text(own['url'])));
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _play(String? url) async {
+    if (url == null) return;
+    try {
+      await _player.setUrl(url);
+      await _player.setVolume(0.7);
+      await _player.play();
+    } catch (_) {}
+  }
+
+  Future<void> _upload() async {
+    final picked = (await MediaPick.files(type: FileType.audio)).firstOrNull;
+    if (picked == null || !mounted) return;
+    await _run(() async => api.upload(_path, const {}, [await http.MultipartFile.fromPath('file', picked.path, filename: picked.name)]), play: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final page = data;
+    if (page == null) return const LoadingSkeleton(id: 'join_sound', like: SkeletonLike.chips);
+    final hasOwn = page['own'] is Map;
+    final options = <(String?, String)>[
+      (null, '🔇 ${tr('Без звуку')}'),
+      for (final s in maps(page['sounds'])) (text(s['id']), '${s['emoji']} ${tr(text(s['name']) ?? '')}'),
+      if (hasOwn) ('own', '🎙️ ${tr('Свій звук')}'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('Його чують у голосовій кімнаті, коли ви заходите. Не частіше ніж раз на хвилину, у тихих кімнатах — ніколи.'), style: body(13, color: muted)),
+        const SizedBox(height: 14),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (id, label) in options)
+            ChoiceChip(label: Text(label), selected: page['choice'] == id, onSelected: busy ? null : (_) => unawaited(_run(() => api.put(_path, {'choice': id}), play: true))),
+        ]),
+        if (page['can_upload'] == true) ...[
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: GhostButton(label: hasOwn ? tr('Замінити свій звук') : tr('Додати свій звук'), icon: LucideIcons.upload, onPressed: busy ? null : _upload)),
+            if (hasOwn) const SizedBox(width: 8),
+            if (hasOwn) TextButton(onPressed: busy ? null : () => unawaited(_run(() => api.delete(_path))), child: Text(tr('Видалити'))),
+          ]),
+          const SizedBox(height: 6),
+          Text(tr('Візьмемо перші 2 секунди й вирівняємо гучність.'), style: body(12, color: muted)),
+        ],
+        const SizedBox(height: 6),
+        ListenableBuilder(
+          listenable: VoiceCall.instance,
+          builder: (context, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: !VoiceCall.instance.soundsOff,
+            onChanged: (v) => unawaited(VoiceCall.instance.saveSettings({'sounds_off': !v}, via: api)),
+            title: Text(tr('Чути звуки інших людей'), style: body(14)),
+          ),
+        ),
+      ]),
     );
   }
 }

@@ -1,3 +1,4 @@
+import { joinSoundOf, playSound } from '@/components/JoinSound';
 import { useHotkeyLabel } from '@/components/Hotkeys';
 import { CameraPicker } from '@/components/CameraPicker';
 import { Hand, Sparkles, Headphones, HeadphoneOff, Maximize2, Mic, MicOff, Minus, MonitorUp, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
@@ -48,6 +49,9 @@ export function CallView() {
     const [quiet, setQuiet] = useState(false);
     const [panel, setPanel] = useState(false);
     const [remotes, setRemotes] = useState<{ identity: string; name: string }[]>([]);
+    // Звуки входу чути, поки їх не вимкнено; у «Тихій кімнаті» — ніколи. Ref — бо обробник LiveKit живе всю розмову.
+    const soundsOff = useRef(false);
+    soundsOff.current = settings.sounds_off || quiet;
     const ptt = settings.ptt || quiet;
     const liveKey = status === 'live' && target ? `room-${target.id}` : null;
     const { live, captions, poll } = useVoiceLive(liveKey, settings.sounds_off, setQuiet);
@@ -117,7 +121,12 @@ export function CallView() {
                     if (pub.source === Track.Source.Camera) setCamera(false);
                 });
                 lk.on(RoomEvent.ActiveSpeakersChanged, (who: Participant[]) => setSpeaking(who.map(userId)));
-                lk.on(RoomEvent.ParticipantConnected, () => (void loadState(target), syncPeople()));
+                lk.on(RoomEvent.ParticipantConnected, (who: RemoteParticipant) => {
+                    void loadState(target);
+                    syncPeople();
+                    const sound = joinSoundOf(who.metadata);
+                    if (sound && !soundsOff.current) playSound(sound, prefs.volumes[who.identity.replace(/^u/, '')] ?? 100);
+                });
                 lk.on(RoomEvent.ParticipantDisconnected, () => (void loadState(target), syncPeople()));
                 lk.on(RoomEvent.Disconnected, () => !cancelled && setStatus('idle'));
                 await lk.connect(join.url, join.token);

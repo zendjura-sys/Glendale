@@ -488,6 +488,10 @@ Route::prefix('v1')->group(function () {
             Route::post('rooms/{room}/record', [VoiceLiveController::class, 'record'])->whereNumber('room')->middleware('throttle:10,1');
             Route::get('settings', [VoiceLiveController::class, 'settings']);
             Route::put('settings', [VoiceLiveController::class, 'saveSettings'])->middleware('throttle:60,1');
+            Route::get('join-sound', [VoiceLiveController::class, 'joinSound']);
+            Route::put('join-sound', [VoiceLiveController::class, 'chooseJoinSound'])->middleware('throttle:30,1');
+            Route::post('join-sound', [VoiceLiveController::class, 'uploadJoinSound'])->middleware('throttle:10,10');
+            Route::delete('join-sound', [VoiceLiveController::class, 'deleteJoinSound'])->middleware('throttle:20,1');
             Route::get('for-game', [VoiceLiveController::class, 'forGame'])->middleware('throttle:30,1');
         });
 

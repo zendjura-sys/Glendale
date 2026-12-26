@@ -19,10 +19,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $template_id
  * @property int|null $created_by
  * @property bool $is_stage «сцена»: говорять лише спікери
+ * @property bool $join_sounds_off керівник вимкнув звуки входу для всіх
  * @property bool $is_quiet «тиха кімната»: лише push-to-talk
  * @property int|null $listen_party_id спільна музика кімнати
  */
-#[Fillable(['owner_type', 'owner_id', 'name', 'position', 'ranks', 'template_id', 'created_by', 'is_stage', 'is_quiet', 'listen_party_id'])]
+#[Fillable(['owner_type', 'owner_id', 'name', 'position', 'ranks', 'template_id', 'created_by', 'is_stage', 'is_quiet', 'join_sounds_off', 'listen_party_id'])]
 class VoiceRoom extends Model
 {
     public const OWNER_FAMILY = 'family';
@@ -44,7 +45,7 @@ class VoiceRoom extends Model
 
     protected function casts(): array
     {
-        return ['ranks' => 'array', 'is_stage' => 'boolean', 'is_quiet' => 'boolean'];
+        return ['ranks' => 'array', 'is_stage' => 'boolean', 'is_quiet' => 'boolean', 'join_sounds_off' => 'boolean'];
     }
 
     /**

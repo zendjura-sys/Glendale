@@ -14,6 +14,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:record/record.dart';
 
 import 'api.dart';
+import 'reports.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'voice_live.dart';
@@ -233,8 +234,9 @@ class VoiceCall extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> saveSettings(Map<String, dynamic> patch) async {
-    final api = _api;
+  /// [via] — поза розмовою, коли власного з’єднання ще немає.
+  Future<void> saveSettings(Map<String, dynamic> patch, {Api? via}) async {
+    final api = _api ?? via;
     if (patch.containsKey('noise')) noise = patch['noise'] == true;
     if (patch.containsKey('ptt')) ptt = patch['ptt'] == true;
     if (patch.containsKey('sounds_off')) soundsOff = patch['sounds_off'] == true;
@@ -390,6 +392,7 @@ class VoiceCall extends ChangeNotifier {
           speaking = {for (final p in e.speakers) p.identity};
           notifyListeners();
         })
+        ..on<ParticipantConnectedEvent>((e) => VoiceLive.instance.announceJoin(e.participant.identity, e.participant.metadata))
         ..on<TrackSubscribedEvent>((e) {
           if (deafened && e.track is RemoteAudioTrack) e.track.disable();
           if (e.track is RemoteAudioTrack && volumes.containsKey(_uid(e.participant.identity))) _applyVolume(e.participant.identity);
@@ -832,6 +835,8 @@ class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
           SheetAction(icon: LucideIcons.presentation, label: stage ? tr('Вимкнути сцену') : tr('Зробити сценою'), onTap: () => Navigator.pop(sheet, 'stage')),
         if (quietOn)
           SheetAction(icon: LucideIcons.radio, label: room['quiet'] == true ? tr('Звичайна кімната') : tr('Тиха кімната (лише рація)'), onTap: () => Navigator.pop(sheet, 'quiet')),
+        if (AppScope.read(context).session.pluginOn('voice_join_sound'))
+          SheetAction(icon: LucideIcons.bellRing, label: room['join_sounds'] == false ? tr('Увімкнути звуки входу') : tr('Вимкнути звуки входу для всіх'), onTap: () => Navigator.pop(sheet, 'join_sounds')),
         if (room['system'] != true) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
       ]),
     );
@@ -846,12 +851,14 @@ class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
       await _run(() => api.patch('/api/v1/voice/rooms/$id', {'stage': !stage}));
     } else if (action == 'quiet') {
       await _run(() => api.patch('/api/v1/voice/rooms/$id', {'quiet': room['quiet'] != true}));
+    } else if (action == 'join_sounds') {
+      await _run(() => api.patch('/api/v1/voice/rooms/$id', {'join_sounds': room['join_sounds'] == false}));
     } else if (action == 'delete' && await confirm(context, tr('Видалити кімнату «{v}»?', {'v': text(room['name'])}), danger: true, action: tr('Видалити'))) {
       await _run(() => api.delete('/api/v1/voice/rooms/$id'));
     }
   }
 
-  Future<void> _memberMenu(Map<String, dynamic> room, Map<String, dynamic> person) async {
+  Future<void> _memberMenu(Map<String, dynamic> room, Map<String, dynamic> person, {required bool manage}) async {
     final muted = person['muted'] == true;
     final stage = room['stage'] == true;
     final speaker = person['speaker'] == true;
@@ -860,17 +867,19 @@ class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
       context,
       title: text(person['name']),
       builder: (sheet) => SheetActions(children: [
-        if (stage && !lead)
+        if (manage && stage && !lead)
           SheetAction(
             icon: LucideIcons.presentation,
             label: speaker ? tr('Повернути в слухачі') : tr('Запросити на сцену'),
             onTap: () => Navigator.pop(sheet, speaker ? 'listener' : 'speaker'),
           ),
-        SheetAction(icon: muted ? LucideIcons.mic : LucideIcons.micOff, label: muted ? tr('Дозволити мікрофон') : tr('Вимкнути мікрофон'), onTap: () => Navigator.pop(sheet, muted ? 'unmute' : 'mute')),
-        SheetAction(icon: LucideIcons.userX, label: tr('Виключити з кімнати'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'kick')),
+        if (manage) SheetAction(icon: muted ? LucideIcons.mic : LucideIcons.micOff, label: muted ? tr('Дозволити мікрофон') : tr('Вимкнути мікрофон'), onTap: () => Navigator.pop(sheet, muted ? 'unmute' : 'mute')),
+        if (person['join_sound_id'] != null) SheetAction(icon: LucideIcons.flag, label: tr('Поскаржитися на звук входу'), onTap: () => Navigator.pop(sheet, 'report')),
+        if (manage) SheetAction(icon: LucideIcons.userX, label: tr('Виключити з кімнати'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'kick')),
       ]),
     );
     if (!mounted || action == null) return;
+    if (action == 'report') return reportContent(context, 'voice_sound', intOf(person['join_sound_id']));
     await _run(() => api.post('/api/v1/voice/rooms/${intOf(room['id'])}/members/${intOf(person['id'])}', {'action': action}));
   }
 
@@ -892,6 +901,8 @@ class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
             Expanded(child: Text(tr('Голосові кімнати'), style: body(15, weight: FontWeight.w700))),
             if (AppScope.read(context).session.pluginOn('group_stickers') && const ['family', 'clan', 'server'].contains(widget.type))
               IconButton(onPressed: () => showGroupStickers(context, type: widget.type, id: widget.id), icon: Icon(LucideIcons.sticker, size: 20, color: muted), tooltip: tr('Стікери групи')),
+            if (AppScope.read(context).session.pluginOn('voice_join_sound'))
+              IconButton(onPressed: () => showJoinSound(context), icon: Icon(LucideIcons.bellRing, size: 20, color: muted), tooltip: tr('Мій звук входу')),
             if (manage) IconButton(onPressed: _create, icon: Icon(LucideIcons.plus, size: 20, color: muted), tooltip: tr('Нова кімната')),
           ]),
           if (!enabled)
@@ -987,7 +998,7 @@ class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
           padding: const EdgeInsets.only(left: 34, right: 4, bottom: 2),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: manage ? () => _memberMenu(room, person) : null,
+            onTap: manage || (person['join_sound_id'] != null && intOf(person['id']) != meId) ? () => _memberMenu(room, person, manage: manage) : null,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
               child: Row(children: [

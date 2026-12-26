@@ -31,6 +31,7 @@ Future<void> reportContent(BuildContext context, String type, int id) => _report
         'comment' => tr('Скарга на коментар'),
         'photo' => tr('Скарга на фото'),
         'moment' => tr('Скарга на кліп'),
+        'voice_sound' => tr('Скарга на звук входу'),
         _ => tr('Скарга на спільноту'),
       },
       Api.site('/report'),

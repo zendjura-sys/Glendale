@@ -10,12 +10,15 @@ use App\Models\Photo;
 use App\Models\Post;
 use App\Models\User;
 use App\Models\UserReport;
+use App\Models\VoiceSound;
 use App\Services\CommunityService;
 use App\Services\FriendshipService;
 use App\Services\Moments\MomentFiles;
 use App\Services\PhotoService;
+use App\Services\Voice\JoinSounds;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /** На що можна поскаржитися: знайти, перевірити, що скаржник це бачить, показати модератору й прибрати. */
@@ -28,6 +31,7 @@ class ReportSubjects
         'photo' => Photo::class,
         'moment' => Moment::class,
         'community' => Community::class,
+        'voice_sound' => VoiceSound::class,
     ];
 
     /** Назва для людини: «Скарга на …». */
@@ -38,6 +42,7 @@ class ReportSubjects
         'photo' => 'фото',
         'moment' => 'кліп',
         'community' => 'спільноту',
+        'voice_sound' => 'звук входу',
         'message' => 'повідомлення',
     ];
 
@@ -78,6 +83,7 @@ class ReportSubjects
             $subject instanceof Photo => route('albums.show', ['album' => $subject->album_id, 'photo' => $subject->id], absolute: false),
             $subject instanceof Moment => '/moments?m='.$subject->id,
             $subject instanceof Community => '/c/'.$subject->slug,
+            $subject instanceof VoiceSound => Storage::disk('public')->url($subject->path),
             $subject instanceof Comment => match (true) {
                 $subject->post_id !== null => '/posts/'.$subject->post_id,
                 $subject->photo instanceof Photo => route('albums.show', ['album' => $subject->photo->album_id, 'photo' => $subject->photo_id], absolute: false),
@@ -91,7 +97,7 @@ class ReportSubjects
     /** Спільноту модератор закриває окремо: одна скарга не має стирати цілу групу. */
     public static function removable(string $type): bool
     {
-        return in_array($type, ['post', 'comment', 'photo', 'moment'], true);
+        return in_array($type, ['post', 'comment', 'photo', 'moment', 'voice_sound'], true);
     }
 
     public function remove(string $type, int $id): bool
@@ -105,6 +111,8 @@ class ReportSubjects
         } elseif ($subject instanceof Moment) {
             app(MomentFiles::class)->delete($subject);
             $subject->delete();
+        } elseif ($subject instanceof VoiceSound) {
+            app(JoinSounds::class)->delete($subject);
         } elseif ($subject instanceof Comment) {
             DB::transaction(function () use ($subject) {
                 $subject->delete();
@@ -129,6 +137,7 @@ class ReportSubjects
         return match (true) {
             $subject instanceof Post => $subject->author,
             $subject instanceof Community => $subject->owner,
+            $subject instanceof VoiceSound => User::query()->find($subject->user_id),
             $subject instanceof Comment, $subject instanceof Photo, $subject instanceof Moment => $subject->user,
             default => null,
         };
@@ -141,6 +150,8 @@ class ReportSubjects
             $subject instanceof Photo => $this->photos->canView($subject->album, $viewer),
             $subject instanceof Moment => Moment::query()->whereKey($subject->id)->visibleTo($viewer)->exists(),
             $subject instanceof Community => $this->communities->canView($subject, $viewer),
+            // Скаржаться лише на звук входу: набір групи прибирає її керівник.
+            $subject instanceof VoiceSound => $subject->owner_type === JoinSounds::OWNER,
             $subject instanceof Comment => match (true) {
                 $subject->post instanceof Post => $this->postVisible($subject->post, $viewer),
                 $subject->photo instanceof Photo => $this->photos->canView($subject->photo->album, $viewer),
@@ -161,7 +172,7 @@ class ReportSubjects
             $subject instanceof Post, $subject instanceof Comment => $subject->body,
             $subject instanceof Photo => $subject->caption,
             $subject instanceof Moment => $subject->title,
-            $subject instanceof Community => $subject->name,
+            $subject instanceof Community, $subject instanceof VoiceSound => $subject->name,
             default => '',
         };
 

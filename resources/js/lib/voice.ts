@@ -1,6 +1,6 @@
 import type { LocalAudioTrack, Room, RoomOptions, Track } from 'livekit-client';
 import type { NoiseLevel } from '@/lib/noise';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
 import { createVoiceMeter, newAudioContext } from '@/lib/character';
@@ -130,6 +130,8 @@ async function loadVoiceSettings(): Promise<VoiceSettings> {
 }
 
 export function useVoiceSettings(): VoiceSettings {
+    useEffect(() => void loadVoiceSettings(), []);
+
     return useSyncExternalStore(
         (l) => {
             settingsListeners.add(l);
@@ -163,6 +165,34 @@ export function setParticipantVolume(userId: number, volume: number) {
         Object.keys(volumePatch).forEach((k) => delete volumePatch[k]);
         void api('PUT', '/voice/settings', { volumes }).catch(() => undefined);
     }, 800);
+}
+
+/** Не чути звуків інших людей: панелі й входу. */
+export function setSoundsOff(off: boolean) {
+    settings = { ...settings, sounds_off: off };
+    settingsListeners.forEach((l) => l());
+    void api('PUT', '/voice/settings', { sounds_off: off }).catch(
+        () => undefined,
+    );
+}
+
+export function playJoinSound(url: string, volume = 100) {
+    const sound = new Audio(url);
+    sound.volume = Math.min(1, volume / 100) * 0.7;
+    void sound.play().catch(() => undefined);
+}
+
+/** Хтось зайшов у кімнату: його звук лежить у підписаних сервером даних учасника. */
+function announceJoin(identity: string, metadata: string | undefined) {
+    if (settings.sounds_off || state.deafened || quietRoom || !metadata) return;
+    try {
+        const url = (JSON.parse(metadata) as { join_sound?: string })
+            .join_sound;
+        if (url)
+            playJoinSound(url, participantVolume(Number(identity.slice(1))));
+    } catch {
+        // Чужі дані не розібрались — просто без звуку.
+    }
 }
 
 function applyVolumes() {
@@ -526,6 +556,9 @@ async function connect(
         room = next;
         if (access.call) set({ callId: access.call.id });
 
+        next.on(RoomEvent.ParticipantConnected, (p) =>
+            announceJoin(p.identity, p.metadata),
+        );
         next.on(RoomEvent.TrackSubscribed, (track, pub, participant) => {
             if (track.kind === Track.Kind.Audio) {
                 meterFor(participant.identity, track.mediaStreamTrack);

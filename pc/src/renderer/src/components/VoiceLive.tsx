@@ -4,6 +4,7 @@ import type { Room } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import type { NoiseLevel } from '@/lib/noise';
+import { JoinSoundPicker } from '@/components/JoinSound';
 import { NoiseSlider } from '@/components/NoiseSlider';
 
 /** Група 9 у вікні дзвінка ПК: субтитри (розпізнавання свого мікрофона), саундборд, гучність кожного, рація, шумодав, запис подкасту. */
@@ -191,6 +192,7 @@ export function VoiceLivePanel({
                 <label className="flex items-center gap-2">
                     <input type="checkbox" checked={settings.sounds_off} onChange={(e) => onSettings({ sounds_off: e.target.checked })} /> Не чути звуки інших
                 </label>
+                <JoinSoundPicker />
             </div>
             {error && <p className="text-[11px] text-rose-300">{error}</p>}
         </div>
