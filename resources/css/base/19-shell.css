@@ -120,12 +120,6 @@ html:root.gc-vk[data-theme]
 html:root.gc-vk[data-theme] .app-header-wrapper {
     padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 0 !important;
 }
-html:root.gc-vk[data-theme] .ios-glass-bar.ios-header-pill.gc-glass-island {
-    max-width: var(--gc-shell-max);
-    height: 60px;
-    gap: 12px;
-    border-radius: 20px !important;
-}
 html:root.gc-vk[data-theme] .ios-header-search {
     background: var(--gc-l2) !important;
     border: 0 !important;

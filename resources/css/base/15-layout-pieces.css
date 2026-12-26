@@ -166,47 +166,6 @@ iframe {
         animation: none !important;
     }
 }
-/* Плитка: кругла скляна «кнопка» з кольоровою іконкою і підписом під нею. */
-.arctic-tile {
-    color: rgb(235 245 255 / 0.82);
-}
-.arctic-tile .arctic-bubble {
-    background: rgb(255 255 255 / 0.14);
-    transition:
-        transform 0.25s cubic-bezier(0.2, 1.3, 0.4, 1),
-        background-color 0.2s ease;
-}
-.arctic-tile:is(:hover, :focus, [data-highlighted]) {
-    background: transparent !important;
-    color: #ffffff;
-}
-.arctic-tile:is(:hover, :focus, [data-highlighted]) .arctic-bubble {
-    background: rgb(255 255 255 / 0.18);
-    transform: scale(1.06);
-}
-.arctic-tile:active .arctic-bubble {
-    transform: scale(0.92);
-}
-.arctic-tile[data-on] .arctic-bubble {
-    background: rgb(255 255 255 / 0.3);
-}
-:root[data-theme='light'] .arctic-tile {
-    color: rgb(24 23 21 / 0.8);
-}
-:root[data-theme='light'] .arctic-tile .arctic-bubble {
-    background: rgb(0 0 0 / 0.05);
-}
-:root[data-theme='light'] .arctic-tile:is(:hover, :focus, [data-highlighted]) {
-    color: #181715;
-}
-:root[data-theme='light']
-    .arctic-tile:is(:hover, :focus, [data-highlighted])
-    .arctic-bubble {
-    background: rgb(0 60 140 / 0.11);
-}
-:root[data-theme='light'] .arctic-tile[data-on] .arctic-bubble {
-    background: rgb(0 0 0 / 0.12);
-}
 /* Рядок у списковому меню (кому видно). */
 .arctic-row {
     color: inherit;

@@ -804,6 +804,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::get('for-game', [VoiceLiveController::class, 'forGame'])->middleware('throttle:30,1')->name('for-game');
     });
 
+    Route::get('calls/current', [CallController::class, 'current'])->middleware(['module:messages', 'throttle:60,1'])->name('calls.current');
     Route::prefix('calls/{call}')->name('calls.')->whereNumber('call')->middleware('module:messages')->group(function () {
         Route::post('join', [CallController::class, 'join'])->middleware('throttle:30,1')->name('join');
         Route::post('decline', [CallController::class, 'decline'])->name('decline');

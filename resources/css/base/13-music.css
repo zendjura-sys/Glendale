@@ -45,10 +45,6 @@ html[data-theme='dark'] .am {
     --am-glass-shadow: 0 8px 32px rgb(0 0 0 / 0.55);
     --am-tab-active: rgb(47 123 255 / 0.22);
 }
-/* Аватар і сповіщення сайту в шапці «Музики»: «білий» у світлій темі знову чорнильний, як у шапці сайту. */
-:root[data-theme='light'] .am .am-site-controls {
-    --color-white: #181715;
-}
 /* Діалоги з меню «⋯» (поділитися, відомості, текст) — поверх відкритого «Зараз грає». */
 body:has([data-now-playing]) [data-slot='dialog-overlay'],
 body:has([data-now-playing]) [data-slot='dialog-content'] {
@@ -124,21 +120,11 @@ html:has(.am:not(.am-in-site)) body {
     scroll-snap-align: start;
 }
 /* Повзунки розділу «Музика»: тонка доріжка iOS, заповнена до --value. */
-.am-volume,
 .am-np-range {
     height: 22px;
     appearance: none;
     background: transparent;
     cursor: pointer;
-}
-.am-volume::-webkit-slider-runnable-track {
-    height: 4px;
-    border-radius: 999px;
-    background: linear-gradient(
-        to right,
-        var(--am-label2) var(--value),
-        var(--am-fill2) var(--value)
-    );
 }
 .am-np-range::-webkit-slider-runnable-track {
     height: 7px;
@@ -147,15 +133,6 @@ html:has(.am:not(.am-in-site)) body {
         to right,
         rgb(255 255 255 / 0.85) var(--value),
         rgb(255 255 255 / 0.25) var(--value)
-    );
-}
-.am-volume::-moz-range-track {
-    height: 4px;
-    border-radius: 999px;
-    background: linear-gradient(
-        to right,
-        var(--am-label2) var(--value),
-        var(--am-fill2) var(--value)
     );
 }
 .am-np-range::-moz-range-track {
@@ -167,18 +144,8 @@ html:has(.am:not(.am-in-site)) body {
         rgb(255 255 255 / 0.25) var(--value)
     );
 }
-.am-volume::-webkit-slider-thumb {
-    appearance: none;
-    width: 0;
-    height: 0;
-}
 .am-np-range::-webkit-slider-thumb {
     appearance: none;
-}
-.am-volume::-moz-range-thumb {
-    width: 0;
-    height: 0;
-    border: 0;
 }
 
 /*

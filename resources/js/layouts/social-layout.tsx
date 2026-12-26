@@ -33,6 +33,7 @@ import { Seasonal } from '@/components/gc/seasonal';
 import { Konami } from '@/components/gc/konami';
 import { AccountSwitcher } from '@/components/gc/account-switcher';
 import { useStreamerMode } from '@/components/settings/streamer-mode-switch';
+import { CallElsewhere } from '@/components/gc/call-elsewhere';
 import { IncomingCall } from '@/components/gc/incoming-call';
 import { forgetOfflinePages } from '@/lib/offline';
 import { InboxListener } from '@/components/gc/inbox-listener';
@@ -508,6 +509,7 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                     <>
                         <InboxListener userId={auth.user.id} />
                         <IncomingCall userId={auth.user.id} />
+                        <CallElsewhere userId={auth.user.id} />
                     </>
                 )}
                 <SiteBackground />

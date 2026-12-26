@@ -486,10 +486,6 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
         animation-duration: 0.01s;
     }
 }
-/* Кнопка з обертовим променем: промінь не виходить за межі кнопки. */
-.glow-pill {
-    overflow: hidden;
-}
 
 /* GC ID: градієнт напису PROTECT для відповідної теми. */
 .gcid-for-light {

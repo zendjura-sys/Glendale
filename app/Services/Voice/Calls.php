@@ -8,10 +8,14 @@ use App\Models\Call;
 use App\Models\CallParticipant;
 use App\Models\Conversation;
 use App\Models\User;
+use App\Services\Cinema\Handoff;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\Push\PushNotifier;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Дзвінки в бесідах через LiveKit: особисті (1:1) і групові.
@@ -49,6 +53,37 @@ class Calls
     }
 
     /**
+     * Дзвінок, у якому людина вже розмовляє (на будь-якому своєму пристрої): «перейти сюди».
+     *
+     * @return array{id: int, conversation_id: int, title: string, device: string|null, device_label: string}|null
+     */
+    public function current(User $user): ?array
+    {
+        $row = CallParticipant::query()->with('call.conversation')->where('user_id', $user->id)->where('state', CallParticipant::STATE_JOINED)
+            ->whereHas('call', fn ($q) => $q->where('status', '!=', Call::STATUS_ENDED))->latest('id')->first();
+        $call = $row?->call;
+        $conversation = $call?->conversation;
+        if (! $call instanceof Call || $conversation === null || $conversation->participantFor($user) === null) {
+            return null;
+        }
+        $title = $conversation->isGroup() ? $conversation->title : $call->participants()->with('user')->where('user_id', '!=', $user->id)->first()?->user?->name;
+
+        return [
+            'id' => $call->id,
+            'conversation_id' => $call->conversation_id,
+            'title' => (string) ($title ?: 'Дзвінок'),
+            'device' => $row->device,
+            'device_label' => Handoff::DEVICES[$row->device ?? ''] ?? 'на іншому пристрої',
+        ];
+    }
+
+    /** Пристрій, з якого прийшов запит: застосунок, телефон із сайтом чи комп’ютер (сайт або ПК-програма). */
+    public static function device(Request $request): string
+    {
+        return str_contains((string) $request->userAgent(), 'Electron/') ? 'computer' : app(Handoff::class)->device($request);
+    }
+
+    /**
      * Чи може людина дзвонити в цю бесіду: учасник, а в особистій — співрозмовник приймає повідомлення від неї.
      */
     public function canCall(Conversation $conversation, User $user): bool
@@ -78,7 +113,7 @@ class Calls
      *
      * @return array<string, mixed>
      */
-    public function start(Conversation $conversation, User $user): array
+    public function start(Conversation $conversation, User $user, ?string $device = null): array
     {
         $call = DB::transaction(function () use ($conversation, $user) {
             $live = $this->live($conversation);
@@ -103,7 +138,7 @@ class Calls
         });
 
         $ringing = $call->wasRecentlyCreated;
-        $access = $this->join($call, $user);
+        $access = $this->join($call, $user, $device);
         if ($ringing) {
             $this->ring($call, $conversation, $user);
         }
@@ -114,10 +149,21 @@ class Calls
     /**
      * Токен входу в розмову; людина вважається в розмові, щойно отримала доступ (вебхук це підтверджує).
      *
+     * [$move] — перехід з іншого пристрою: мікрофон там вимкнено, то й тут не вмикаємо.
+     * [$link] — те саме підключення повертається після обриву; якщо розмову вже забрав інший пристрій, відмовляємо.
+     *
      * @return array<string, mixed>
      */
-    public function join(Call $call, User $user): array
+    public function join(Call $call, User $user, ?string $device = null, bool $move = false, ?string $link = null): array
     {
+        $before = $call->participants()->where('user_id', $user->id)->first();
+        abort_if($link !== null && $before?->link !== null && $before->link !== $link && $before->state === CallParticipant::STATE_JOINED, 409, 'Розмова перейшла на інший пристрій.');
+        $mic = $move && $before?->state === CallParticipant::STATE_JOINED ? $this->livekit->micOn($call->livekitName(), 'u'.$user->id) : null;
+        // Пристрій і мітку запише вебхук, коли підключення справді відбудеться: невдалий перехід нічого не змінює.
+        $next = Str::random(12);
+        Cache::put('call-link:'.$next, $device, now()->addMinutes(10));
+        Cache::put($this->issuedKey($call, $user->id), $next, now()->addSeconds(30));
+
         $call->participants()->updateOrCreate(
             ['user_id' => $user->id],
             ['state' => CallParticipant::STATE_JOINED, 'joined_at' => now(), 'left_at' => null],
@@ -132,10 +178,12 @@ class Calls
                 $user->name,
                 $call->livekitName(),
                 ['canPublishSources' => LiveKit::CALL_SOURCES],
-                (string) json_encode(['user_id' => $user->id, 'avatar_url' => $user->avatar_url]),
+                (string) json_encode(['user_id' => $user->id, 'avatar_url' => $user->avatar_url, 'link' => $next]),
             ),
             'room' => $call->livekitName(),
             'identity' => 'u'.$user->id,
+            'link' => $next,
+            'mic' => $mic,
             'call' => $this->state($call),
         ];
     }
@@ -155,8 +203,13 @@ class Calls
         $this->changed($call);
     }
 
-    public function leave(Call $call, User $user): void
+    public function leave(Call $call, User $user, ?string $link = null): void
     {
+        // Старий пристрій кладе слухавку, коли розмову вже перенесли, — дзвінок триває.
+        $current = $call->participants()->where('user_id', $user->id)->value('link');
+        if ($link !== null && $current !== null && $current !== $link) {
+            return;
+        }
         $call->participants()->where('user_id', $user->id)->where('state', CallParticipant::STATE_JOINED)
             ->update(['state' => CallParticipant::STATE_LEFT, 'left_at' => now()]);
         $this->settle($call);
@@ -172,9 +225,16 @@ class Calls
         $identity = (string) ($event['participant']['identity'] ?? '');
         $userId = preg_match('/^u(\d+)$/', $identity, $m) === 1 ? (int) $m[1] : null;
 
+        $meta = json_decode((string) ($event['participant']['metadata'] ?? ''), true);
+        $link = is_array($meta) && is_string($meta['link'] ?? null) ? $meta['link'] : null;
+        // Перехід на інший пристрій або повернення після обриву: LiveKit закриває старе підключення, а людина лишається.
+        if ($userId !== null && ($event['event'] ?? null) === 'participant_left' && $this->replaced($call, $userId, $link, $event)) {
+            return;
+        }
+
         match ($event['event'] ?? null) {
             'participant_joined' => $userId ? $call->participants()->where('user_id', $userId)
-                ->update(['state' => CallParticipant::STATE_JOINED, 'left_at' => null]) : null,
+                ->update(['state' => CallParticipant::STATE_JOINED, 'left_at' => null, ...($link === null ? [] : ['link' => $link, 'device' => Cache::get('call-link:'.$link)])]) : null,
             'participant_left' => $userId ? $call->participants()->where('user_id', $userId)->where('state', CallParticipant::STATE_JOINED)
                 ->update(['state' => CallParticipant::STATE_LEFT, 'left_at' => now()]) : null,
             'room_finished' => $call->participants()->where('state', CallParticipant::STATE_JOINED)
@@ -188,6 +248,24 @@ class Calls
         } else {
             $this->settle($call);
         }
+    }
+
+    /** @param  array<string, mixed>  $event */
+    private function replaced(Call $call, int $userId, ?string $link, array $event): bool
+    {
+        if (($event['participant']['disconnectReason'] ?? $event['participant']['disconnect_reason'] ?? null) === 'DUPLICATE_IDENTITY') {
+            return true;
+        }
+        $current = $call->participants()->where('user_id', $userId)->value('link');
+        $issued = Cache::get($this->issuedKey($call, $userId));
+
+        // Вийшло не те підключення, що зараз у кімнаті, або щойно видано нове.
+        return ($link !== null && $current !== null && $current !== $link) || ($issued !== null && $issued !== $link);
+    }
+
+    private function issuedKey(Call $call, int $userId): string
+    {
+        return "call-issued:{$call->id}:{$userId}";
     }
 
     /**

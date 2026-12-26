@@ -259,6 +259,14 @@ type UnitShape = Shape & { x: number; y: number };
 const UNITS = units.units as UnitShape[];
 const OBLASTS = units.oblasts as { k: string; o: string; d: string }[];
 const KNOWN = new Set(UNITS.map((u) => u.c));
+/** Початок коду КАТОТТГ (UA05…) → область: файл із її громадами. */
+const OBLAST_OF = new Map(OBLASTS.map((o) => [o.k, o.o]));
+const HROMADAS = import.meta.glob<Shape[]>(
+    '/resources/js/data/hromadas/*.json',
+    {
+        import: 'default',
+    },
+);
 /** Чорнобильська зона відчуження (частина Вишгородського району поза громадами). */
 const CHEZ = (units as { chez?: { d: string; x: number; y: number } }).chez;
 
@@ -298,15 +306,28 @@ export function AlertMap({
         () => new Map(alerted.map((u) => [u.code, u])),
         [alerted],
     );
-    // Громади з тривогою — окремий файл меж, вантажимо лише коли вони потрібні.
-    const needHromadas = alerted.some((u) => !KNOWN.has(u.code));
-    const [hromadas, setHromadas] = useState<Shape[] | null>(null);
+    // Громади з тривогою — межі окремо за областями, вантажимо лише потрібні.
+    const oblastsNeeded = [
+        ...new Set(
+            alerted
+                .filter((u) => !KNOWN.has(u.code))
+                .map((u) => OBLAST_OF.get(u.code.slice(0, 4)) ?? ''),
+        ),
+    ]
+        .sort()
+        .join(',');
+    const [hromadas, setHromadas] = useState<Record<string, Shape[]>>({});
     useEffect(() => {
-        if (!needHromadas || hromadas) return;
-        void import('@/data/ua-hromadas.json').then((mod) =>
-            setHromadas(mod.default as Shape[]),
-        );
-    }, [needHromadas, hromadas]);
+        for (const oblast of oblastsNeeded.split(',')) {
+            void HROMADAS[`/resources/js/data/hromadas/${oblast}.json`]?.()
+                .then((list) =>
+                    setHromadas((now) =>
+                        now[oblast] ? now : { ...now, [oblast]: list },
+                    ),
+                )
+                .catch(() => undefined);
+        }
+    }, [oblastsNeeded]);
     const clock = now ?? 0;
     const [selected, setSelected] = useState<number | null>(null);
     const [zoom, setZoom] = useState(1);
@@ -488,8 +509,9 @@ export function AlertMap({
                             );
                         })}
 
-                        {hromadas
-                            ?.filter((h) => byCode.has(h.c))
+                        {Object.values(hromadas)
+                            .flat()
+                            .filter((h) => byCode.has(h.c))
                             .map((h) => {
                                 const st = status(h.c, h.o);
                                 return (

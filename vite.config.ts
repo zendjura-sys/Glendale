@@ -6,6 +6,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { basename } from 'node:path';
 import { defineConfig, lazyPlugins } from 'vite-plus';
+import { slimCss } from './scripts/slim-css.mjs';
 
 export default defineConfig({
     plugins: lazyPlugins(() => [
@@ -19,6 +20,7 @@ export default defineConfig({
             presets: [reactCompilerPreset()],
         }),
         tailwindcss(),
+        slimCss(),
         wayfinder({
             formVariants: true,
         }),

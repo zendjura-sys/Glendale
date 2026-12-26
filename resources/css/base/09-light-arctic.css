@@ -297,9 +297,7 @@
 :root[data-skin='gamecon'] .liquid-glass::after {
     opacity: 0.55;
 }
-:root[data-skin='gamecon'] .liquid-glass__glare,
-:root[data-skin='gamecon'] .gradient-border::before,
-:root[data-skin='gamecon'] .glow-ring::before {
+:root[data-skin='gamecon'] .liquid-glass__glare {
     display: none;
 }
 :root[data-skin='gamecon'] .nav-active {
@@ -418,7 +416,4 @@
 /* Фон — м'яке тьмяне сяйво без сітки, повільніше. */
 :root[data-skin='gamecon'] .gc-aurora .grid-lines {
     display: none;
-}
-:root[data-skin='gamecon'] .gc-aurora .animate-aurora {
-    animation-duration: 40s;
 }

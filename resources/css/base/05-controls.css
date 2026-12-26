@@ -49,41 +49,6 @@
         transition: none;
     }
 }
-
-/* Аватар у шапці профілю: світний обідок, як у «Hello Alice» (стиль Dune). */
-.glow-ring {
-    position: relative;
-    border-radius: 9999px;
-}
-.glow-ring::before {
-    content: '';
-    position: absolute;
-    inset: -5px;
-    z-index: -1;
-    border-radius: inherit;
-    background: conic-gradient(
-        from 200deg,
-        color-mix(in oklab, var(--primary) 85%, white),
-        transparent 30%,
-        color-mix(in oklab, var(--primary) 60%, transparent) 55%,
-        transparent 75%,
-        color-mix(in oklab, var(--primary) 85%, white)
-    );
-    filter: blur(6px);
-    opacity: 0.9;
-    animation: glow-ring-spin 12s linear infinite;
-}
-@keyframes glow-ring-spin {
-    to {
-        transform: rotate(1turn);
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .glow-ring::before {
-        animation: none;
-    }
-}
-
 /* =====================================================================================
  * Стилі інтерфейсу (html[data-skin], див. app/Support/Skins.php). Іконки й розмітка ті самі —
  * змінюються лише поверхні, кути, кнопки, активні пункти й поля. Без 3D: глибина — тільки
@@ -124,7 +89,4 @@
 :root[data-skin='flat'] .input-glass {
     background-color: rgb(255 255 255 / 0.06);
     border-color: transparent;
-}
-:root[data-skin='flat'] .glow-ring::before {
-    display: none;
 }

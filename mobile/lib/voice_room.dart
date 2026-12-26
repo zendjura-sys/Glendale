@@ -174,13 +174,14 @@ class VoiceCall extends ChangeNotifier {
   }
 
   /// Відповісти на вхідний дзвінок.
-  Future<void> answer(Api api, int call, int conversation, String title, {void Function(Object error)? onError}) async {
+  /// [move] — забрати свою розмову з іншого пристрою: там вона закриється сама, щойно тут з’явиться зв’язок.
+  Future<void> answer(Api api, int call, int conversation, String title, {bool move = false, void Function(Object error)? onError}) async {
     if (kind == 'call' && callId == call && active) return;
     await _connect(
       api,
-      () => api.post('/api/v1/calls/$call/join'),
+      () => api.post('/api/v1/calls/$call/join', move ? {'move': true} : null),
       onError: onError,
-      failure: tr('Не вдалося відповісти на дзвінок.'),
+      failure: move ? tr('Не вдалося перенести дзвінок — він триває на іншому пристрої') : tr('Не вдалося відповісти на дзвінок.'),
       meta: () {
         _callMeta(conversation, title);
         callId = call;
@@ -333,9 +334,16 @@ class VoiceCall extends ChangeNotifier {
     });
   }
 
+  /// Мітка саме цього підключення до дзвінка: сервер не дасть старому пристрою забрати розмову назад.
+  String? _callLink;
+
+  /// Коли людина вийшла: змінив пристрій чи повернувся після обриву — звук входу не потрібен.
+  final Map<String, DateTime> _left = {};
+
   /// Мережа зникла надовше, ніж LiveKit чекає сам: заходимо знову. Мікрофон лишається таким, як був.
   Future<void> _rejoin(Api api, Future<Map<String, dynamic>> Function() access, void Function() meta, String failure, void Function(Object error)? onError, {required bool mic, required bool camera, required int? call, bool wasBroadcast = false}) async {
     final ticket = ++_rejoinTicket;
+    final link = _callLink;
     void again() {
       meta();
       if (call != null) callId = call;
@@ -352,7 +360,7 @@ class VoiceCall extends ChangeNotifier {
       if (ticket != _rejoinTicket) return;
       final done = await _connect(
         api,
-        call == null ? access : () => api.post('/api/v1/calls/$call/join'),
+        call == null ? access : () => api.post('/api/v1/calls/$call/join', {'link': link}),
         meta: again,
         failure: failure,
         onError: onError,
@@ -392,7 +400,11 @@ class VoiceCall extends ChangeNotifier {
           speaking = {for (final p in e.speakers) p.identity};
           notifyListeners();
         })
-        ..on<ParticipantConnectedEvent>((e) => VoiceLive.instance.announceJoin(e.participant.identity, e.participant.metadata))
+        ..on<ParticipantDisconnectedEvent>((e) => _left[e.participant.identity] = DateTime.now())
+        ..on<ParticipantConnectedEvent>((e) {
+          final left = _left[e.participant.identity];
+          if (left == null || DateTime.now().difference(left).inSeconds > 10) VoiceLive.instance.announceJoin(e.participant.identity, e.participant.metadata);
+        })
         ..on<TrackSubscribedEvent>((e) {
           if (deafened && e.track is RemoteAudioTrack) e.track.disable();
           if (e.track is RemoteAudioTrack && volumes.containsKey(_uid(e.participant.identity))) _applyVolume(e.participant.identity);
@@ -462,6 +474,7 @@ class VoiceCall extends ChangeNotifier {
           final (mic, camera, screen, call, was, live) = (micOn, cameraOn, screenShareOn, kind == 'call' ? callId : null, status, kind == 'broadcast');
           final reset = _reset();
           if (e.reason == DisconnectReason.participantRemoved) onError?.call(tr('Вас виключили з голосової кімнати.'));
+          if (e.reason == DisconnectReason.duplicateIdentity) onError?.call(tr('Розмова перейшла на інший пристрій'));
           // Розмову завершено, відкрито на іншому пристрої чи нас вилучили — не повертаємось.
           const final_ = {DisconnectReason.participantRemoved, DisconnectReason.clientInitiated, DisconnectReason.duplicateIdentity, DisconnectReason.roomDeleted};
           if (was != 'connected' || final_.contains(e.reason)) return;
@@ -475,13 +488,14 @@ class VoiceCall extends ChangeNotifier {
         await next.disconnect();
         return false;
       }
+      _callLink = text(data['link']);
       micBlocked = next.localParticipant?.permissions.canPublish == false;
       status = 'connected';
       connectedAt = DateTime.now();
       net = 'ok';
       notifyListeners();
       // Після обриву з вимкненим мікрофоном він і лишається вимкненим.
-      if (!micBlocked && !pttActive && (resume?.mic ?? true)) await _setMic(true);
+      if (!micBlocked && !pttActive && (resume?.mic ?? data['mic'] != false)) await _setMic(true);
       // Фоновий сервіс із мікрофоном — лише після дозволу на мікрофон (інакше Android 14+ завершує застосунок).
       if (micOn || pttActive || resume != null) await _keepAlive(true);
       return true;
@@ -492,7 +506,7 @@ class VoiceCall extends ChangeNotifier {
       await _reset();
       if (resume != null && e is ApiException && e.status != null && e.status! < 500) {
         _rejoinTicket++;
-        onError?.call(tr('Розмову вже завершено.'));
+        onError?.call(e.status == 409 ? e : tr('Розмову вже завершено.'));
       } else if (resume == null || resume.last) {
         onError?.call(e is ApiException ? e : failure);
       }
@@ -504,6 +518,7 @@ class VoiceCall extends ChangeNotifier {
     _rejoinTicket++;
     final room = _room;
     final call = kind == 'call' ? callId : null;
+    final link = _callLink;
     final showId = kind == 'show' ? roomId : null;
     final broadcastId = kind == 'broadcast' ? roomId : null;
     final api = _api;
@@ -511,7 +526,7 @@ class VoiceCall extends ChangeNotifier {
     await room?.disconnect();
     await _reset();
     // Співрозмовник побачить кінець дзвінка одразу, не чекаючи вебхука LiveKit.
-    if (call != null && api != null) unawaited(api.post('/api/v1/calls/$call/leave').then((_) => null, onError: (_) => null));
+    if (call != null && api != null) unawaited(api.post('/api/v1/calls/$call/leave', {'link': link}).then((_) => null, onError: (_) => null));
     if (showId != null && api != null) unawaited(api.post(Api.site('/shows/$showId/leave')).then((_) => null, onError: (_) => null));
     if (broadcastId != null && api != null) unawaited(api.post(Api.site('/livecast/$broadcastId/leave')).then((_) => null, onError: (_) => null));
   }
@@ -1028,6 +1043,94 @@ class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
 }
 
 /// Панель поточної розмови над нижнім меню: видно на всіх екранах, поки ви в кімнаті.
+/// «Ви в дзвінку на комп’ютері — перейти сюди»: розмова йде на іншому пристрої цього ж акаунта.
+/// Перевіряємо, коли застосунок відкрили чи розгорнули.
+class CallElsewhereBar extends StatefulWidget {
+  const CallElsewhereBar({super.key});
+
+  @override
+  State<CallElsewhereBar> createState() => _CallElsewhereBarState();
+}
+
+class _CallElsewhereBarState extends SafeState<CallElsewhereBar> with WidgetsBindingObserver {
+  Map<String, dynamic>? call;
+  Timer? _timer;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  /// Не одразу: якщо слухавку поклали щойно тут, сервер має встигнути про це дізнатися.
+  void _check() {
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 1500), () async {
+      if (!mounted) return;
+      final session = AppScope.read(context).session;
+      if (session.me == null || session.modules?.contains('messages') == false) return;
+      try {
+        final current = mapOf((await session.api.get('/api/v1/calls/current'))['current']);
+        if (mounted) setState(() => call = current.isEmpty ? null : current);
+      } catch (_) {
+        // Немає зв’язку — просто без смужки.
+      }
+    });
+  }
+
+  Future<void> _move(Map<String, dynamic> c) async {
+    setState(() => busy = true);
+    // Поки йде з’єднання, замість смужки видно панель розмови — про невдачу кажемо з кореня.
+    final root = Navigator.of(context, rootNavigator: true).context;
+    await VoiceCall.instance.answer(AppScope.read(context).session.api, intOf(c['id']), intOf(c['conversation_id']), text(c['title']) ?? tr('Дзвінок'), move: true, onError: (e) {
+      if (root.mounted) toast(root, e);
+    });
+    if (!mounted) return;
+    setState(() => busy = false);
+    _check();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = call;
+    if (c == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+      child: Glass(
+        radius: 18,
+        padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+        child: Row(children: [
+          const Icon(LucideIcons.monitorSmartphone, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('Ви в дзвінку {device}', {'device': tr(text(c['device_label']) ?? '')}), style: body(14, weight: FontWeight.w700)),
+              Text(text(c['title']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          PrimaryButton(label: tr('Перейти сюди'), compact: true, expand: false, busy: busy, onPressed: () => unawaited(_move(c))),
+          IconButton(icon: const Icon(LucideIcons.x, size: 18), tooltip: tr('Сховати'), onPressed: () => setState(() => call = null)),
+        ]),
+      ),
+    );
+  }
+}
+
 class VoiceBar extends StatefulWidget {
   const VoiceBar({super.key});
 

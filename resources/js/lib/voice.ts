@@ -392,7 +392,13 @@ type Access = {
     token: string;
     identity: string;
     call?: CallState;
+    /** Мітка саме цього підключення до дзвінка. */
+    link?: string;
+    /** Перехід з іншого пристрою: чи був там увімкнений мікрофон (null — невідомо). */
+    mic?: boolean | null;
 };
+
+let callLink: string | null = null;
 
 /**
  * Якість звуку: Opus 96 кбіт/с, RED (надлишкові пакети — без «булькання» при втратах),
@@ -505,8 +511,9 @@ async function rejoin(fetchAccess: () => Promise<Access>, before: VoiceState) {
         saver: before.saver,
         net: 'lost',
     };
+    const link = callLink;
     const access = before.callId
-        ? () => api<Access>('POST', `/calls/${before.callId}/join`)
+        ? () => api<Access>('POST', `/calls/${before.callId}/join`, { link })
         : fetchAccess;
 
     const delays =
@@ -555,10 +562,16 @@ async function connect(
         const next = new Room(options);
         room = next;
         if (access.call) set({ callId: access.call.id });
-
-        next.on(RoomEvent.ParticipantConnected, (p) =>
-            announceJoin(p.identity, p.metadata),
+        const left = new Map<string, number>();
+        next.on(RoomEvent.ParticipantDisconnected, (p) =>
+            left.set(p.identity, Date.now()),
         );
+
+        next.on(RoomEvent.ParticipantConnected, (p) => {
+            // Щойно був тут: змінив пристрій або повернувся після обриву — звук входу не потрібен.
+            if (Date.now() - (left.get(p.identity) ?? 0) > 10_000)
+                announceJoin(p.identity, p.metadata);
+        });
         next.on(RoomEvent.TrackSubscribed, (track, pub, participant) => {
             if (track.kind === Track.Kind.Audio) {
                 meterFor(participant.identity, track.mediaStreamTrack);
@@ -679,6 +692,8 @@ async function connect(
 
                 return;
             }
+            if (reason === DisconnectReason.DUPLICATE_IDENTITY)
+                toast(tr('Розмова перейшла на інший пристрій'));
             // Розмову завершено чи відкрито на іншому пристрої — не повертаємось.
             if (
                 before.status !== 'connected' ||
@@ -710,6 +725,7 @@ async function connect(
             return false;
         }
 
+        callLink = access.link ?? null;
         const blocked = next.localParticipant.permissions?.canPublish === false;
         set({
             status: 'connected',
@@ -720,7 +736,7 @@ async function connect(
         });
         syncPtt();
         // Повернулись після обриву з вимкненим мікрофоном — він і лишається вимкненим.
-        if (!blocked && !pttActive() && (resume?.mic ?? true))
+        if (!blocked && !pttActive() && (resume?.mic ?? access.mic ?? true))
             await setMic(true);
 
         return true;
@@ -730,7 +746,7 @@ async function connect(
         if (resume && e instanceof ApiError && e.status < 500) {
             // Поки нас не було, розмова скінчилась — далі пробувати нема куди.
             rejoinTicket += 1;
-            toast(tr('Розмову вже завершено'));
+            toast(e.status === 409 ? e.message : tr('Розмову вже завершено'));
 
             return false;
         }
@@ -827,6 +843,26 @@ export async function answerCall(call: CallState, title: string) {
     );
 }
 
+/** Забрати свою розмову з іншого пристрою: там вона закриється сама, щойно тут з’явиться зв’язок. */
+export async function moveCallHere(call: {
+    id: number;
+    conversation_id: number;
+    title: string;
+}) {
+    await connect(
+        () => api<Access>('POST', `/calls/${call.id}/join`, { move: true }),
+        {
+            kind: 'call',
+            callId: call.id,
+            conversationId: call.conversation_id,
+            roomName: call.title,
+            label: tr('Дзвінок'),
+            href: `/messages/${call.conversation_id}`,
+        },
+        tr('Не вдалося перенести дзвінок — він триває на іншому пристрої'),
+    );
+}
+
 export function declineCall(call: CallState) {
     void api('POST', `/calls/${call.id}/decline`).catch(() => undefined);
 }
@@ -897,7 +933,9 @@ export async function leaveVoice() {
     cleanup();
     // Сервер дізнається й з вебхука, але так співрозмовник побачить кінець дзвінка одразу.
     if (callId)
-        void api('POST', `/calls/${callId}/leave`).catch(() => undefined);
+        void api('POST', `/calls/${callId}/leave`, {
+            link: callLink,
+        }).catch(() => undefined);
     if (showId)
         void api('POST', `/shows/${showId}/leave`).catch(() => undefined);
     if (broadcastId)

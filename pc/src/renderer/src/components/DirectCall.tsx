@@ -1,11 +1,15 @@
 import { CameraPicker } from '@/components/CameraPicker';
 import { Mic, MicOff, MonitorUp, Phone, PhoneOff, Video, VideoOff } from 'lucide-react';
-import { type Participant, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
+import { DisconnectReason, type Participant, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import type { CallState } from '@/components/ConversationCall';
 import { api, type User } from '@/lib/api';
+import { leaveHere, setCallHere } from '@/lib/call-here';
+import { isFinal } from '@/lib/live-link';
+
+type Access = { url: string; token: string; call: { id: number }; link?: string; mic?: boolean | null };
 
 const uid = (p: Participant): number => Number(p.identity.replace(/^u/, '')) || 0;
 
@@ -20,6 +24,7 @@ export function DirectCall({
     peer,
     mode,
     video = false,
+    move = false,
     onEnd,
 }: {
     conversationId: number;
@@ -28,11 +33,14 @@ export function DirectCall({
     peer?: User | null;
     mode: 'start' | 'join';
     video?: boolean;
+    /** Перехід із телефона чи браузера: чужий дзвінок не розпочинаємо, мікрофон — як був там. */
+    move?: boolean;
     onEnd: () => void;
 }) {
     const toast = useToast();
     const room = useRef<Room | null>(null);
     const media = useRef<HTMLDivElement>(null);
+    const link = useRef<string | undefined>(undefined);
     const [status, setStatus] = useState<'connecting' | 'live'>('connecting');
     const [joinedCall, setJoinedCall] = useState<number | null>(callId ?? null);
     const [mic, setMic] = useState(true);
@@ -46,6 +54,7 @@ export function DirectCall({
 
     useEffect(() => {
         let alive = true;
+        if (callId) setCallHere(callId);
         const r = new Room({ adaptiveStream: true, dynacast: true });
         room.current = r;
         const count = (): void => setOthers(r.remoteParticipants.size);
@@ -67,16 +76,26 @@ export function DirectCall({
             track.detach().forEach((el) => el.remove());
             if (track.kind === Track.Kind.Video) setVideos((v) => Math.max(0, v - 1));
         });
+        r.on(RoomEvent.Disconnected, (reason) => {
+            // Розмову перенесли на інший пристрій або завершили: слухавку тут не кладемо, лише закриваємо вікно.
+            if (!alive || reason === DisconnectReason.CLIENT_INITIATED || !isFinal(reason)) return;
+            if (reason === DisconnectReason.DUPLICATE_IDENTITY) toast('Розмова перейшла на інший пристрій.');
+            onEnd();
+        });
         void (async () => {
             try {
                 const access =
                     mode === 'join' && callId
-                        ? await api<{ url: string; token: string; call: { id: number } }>('POST', `/api/v1/calls/${callId}/join`)
-                        : await api<{ url: string; token: string; call: { id: number } }>('POST', `/api/v1/messages/${conversationId}/call`);
+                        ? await api<Access>('POST', `/api/v1/calls/${callId}/join`, { move })
+                        : await api<Access>('POST', `/api/v1/messages/${conversationId}/call`);
                 if (!alive) return;
                 setJoinedCall(access.call.id);
+                link.current = access.link;
+                setCallHere(access.call.id);
                 await r.connect(access.url, access.token, { autoSubscribe: true });
-                await r.localParticipant.setMicrophoneEnabled(true).catch(() => setMic(false));
+                // На іншому пристрої мікрофон був вимкнений — тут теж не вмикаємо.
+                if (access.mic === false) setMic(false);
+                else await r.localParticipant.setMicrophoneEnabled(true).catch(() => setMic(false));
                 if (video)
                     await r.localParticipant.setCameraEnabled(true).then(
                         () => setCam(true),
@@ -95,6 +114,7 @@ export function DirectCall({
         const t = window.setInterval(() => tick((x) => x + 1), 1000);
         return () => {
             alive = false;
+            leaveHere();
             window.clearInterval(t);
             void r.disconnect();
         };
@@ -103,7 +123,7 @@ export function DirectCall({
 
     const hangup = async (): Promise<void> => {
         await room.current?.disconnect();
-        if (joinedCall) await api('POST', `/api/v1/calls/${joinedCall}/leave`).catch(() => undefined);
+        if (joinedCall) await api('POST', `/api/v1/calls/${joinedCall}/leave`, { link: link.current }).catch(() => undefined);
         onEnd();
     };
     const toggle = async (kind: 'mic' | 'cam' | 'screen'): Promise<void> => {

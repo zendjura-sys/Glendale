@@ -500,23 +500,6 @@ html[data-palette='copper'] {
     }
 
     /* Градієнтна рамка через маску */
-    .gradient-border {
-        position: relative;
-    }
-    .gradient-border::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        padding: 1px;
-        border-radius: inherit;
-        background: var(--gc-gradient);
-        -webkit-mask:
-            linear-gradient(#000 0 0) content-box,
-            linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
-        pointer-events: none;
-    }
 
     .text-gradient {
         background: var(--gc-gradient);

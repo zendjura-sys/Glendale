@@ -4,7 +4,7 @@ namespace App\Services\Alerts;
 
 /**
  * Райони й громади (КАТОТТГ) для тривог на рівні районів і громад: назва з API тривог → код,
- * який малює мапа (`resources/js/data/ua-units.json`, `ua-hromadas.json`).
+ * який малює мапа (`resources/js/data/ua-units.json`, `hromadas/*.json`).
  */
 final class AlertUnits
 {

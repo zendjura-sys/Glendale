@@ -51,7 +51,7 @@ const EMOJI = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎']
 const size = (n: number | null): string => (!n ? '' : n > 1048576 ? `${(n / 1048576).toFixed(1)} МБ` : `${Math.ceil(n / 1024)} КБ`);
 
 /** «Повідомлення» в програмі: бесіди з пошуком, чат з фото, файлами, стікерами, голосовими, відповідями, реакціями, правками й закріпленими. */
-export function MessagesPage({ initial, answer }: { initial?: number; answer?: number }) {
+export function MessagesPage({ initial, answer, move }: { initial?: number; answer?: number; move?: boolean }) {
     const [list, setList] = useState<Conversation[] | null>(null);
     const [open, setOpen] = useState<number | null>(initial ?? null);
     const [q, setQ] = useState('');
@@ -114,7 +114,7 @@ export function MessagesPage({ initial, answer }: { initial?: number; answer?: n
                     </ul>
                 </aside>
                 <section className="relative min-h-0 rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.07]">
-                    {open ? <Chat key={open} id={open} onChanged={load} answer={open === initial ? answer : undefined} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть бесіду ліворуч</div>}
+                    {open ? <Chat key={open} id={open} onChanged={load} answer={open === initial ? answer : undefined} move={move} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть бесіду ліворуч</div>}
                 </section>
             </div>
             {creating && (
@@ -131,7 +131,7 @@ export function MessagesPage({ initial, answer }: { initial?: number; answer?: n
     );
 }
 
-function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<void>; answer?: number }) {
+function Chat({ id, onChanged, answer, move }: { id: number; onChanged: () => Promise<void>; answer?: number; move?: boolean }) {
     const { me, plugins, sections } = useMe();
     const cardKinds = CARD_KINDS.filter((k) => !sections || sections.includes(k.module));
     const canEdit = plugins?.screenshot_editor !== false;
@@ -155,7 +155,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
     const scroller = useRef<HTMLDivElement>(null);
     const stick = useRef(true);
     const { call, refresh: refreshCall } = useConversationCall(id);
-    const [inCall, setInCall] = useState<{ mode: 'start' | 'join'; callId?: number; video?: boolean } | null>(answer ? { mode: 'join', callId: answer } : null);
+    const [inCall, setInCall] = useState<{ mode: 'start' | 'join'; callId?: number; video?: boolean; move?: boolean } | null>(answer ? { mode: 'join', callId: answer, move } : null);
 
     const load = useCallback(async () => {
         try {
@@ -326,7 +326,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                     onDecline={() => void api('POST', `/api/v1/calls/${call.id}/decline`).then(refreshCall, () => undefined)}
                 />
             )}
-            {inCall && <DirectCall conversationId={id} callId={inCall.callId} mode={inCall.mode} video={inCall.video} title={c.title} peer={c.peer} onEnd={() => (setInCall(null), void refreshCall(), void load())} />}
+            {inCall && <DirectCall conversationId={id} callId={inCall.callId} mode={inCall.mode} video={inCall.video} move={inCall.move} title={c.title} peer={c.peer} onEnd={() => (setInCall(null), void refreshCall(), void load())} />}
             {c.pins.length > 0 && (
                 <div className="flex items-center gap-2 border-b border-white/5 bg-gc-accent/[0.06] px-4 py-2 text-sm">
                     <Pin size={14} className="text-gc-accent" />

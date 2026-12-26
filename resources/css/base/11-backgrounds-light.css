@@ -108,9 +108,6 @@
     background: #99f6e4;
 }
 /* Аврора — ледь помітне блакитне сяйво на льоду. */
-:root[data-theme='light'] .gc-aurora .animate-aurora {
-    opacity: 0.22;
-}
 :root[data-theme='light'] .gc-aurora .grid-lines {
     opacity: 0.25;
 }

@@ -448,6 +448,11 @@ class _AppShellState extends SafeState<AppShell> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             // Розмова в голосовій кімнаті — над плеєром, на всіх екранах.
+                            if (!inCall && !widget.session.embedded)
+                              Padding(
+                                padding: EdgeInsets.only(bottom: !bottomBar && !playing ? systemBottom + 8 : 0),
+                                child: Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: wide || tabletPortrait ? contentWidth : double.infinity), child: const CallElsewhereBar())),
+                              ),
                             if (inCall) const VoiceCaptionsOverlay(),
                             if (inCall)
                               Padding(

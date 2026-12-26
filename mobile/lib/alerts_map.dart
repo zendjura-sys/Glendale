@@ -16,7 +16,7 @@ import 'widgets.dart';
 
 // Мапа тривог як на сайті (`resources/js/components/alerts/alert-map.tsx`): райони й громади, зафарбовані
 // за видом тривоги, жовтий рівень, штрих для тривоги понад добу, зона відчуження, значки цілей за різновидом.
-// Межі — `assets/geo/ua-units.json` і `ua-hromadas.json` (копії `resources/js/data/*`; © OpenStreetMap, ODbL),
+// Межі — `assets/geo/ua-units.json` і `ua-hromadas.json` (повні файли; сайт бере стиснуті з них, `scripts/geo-web.mjs`; © OpenStreetMap, ODbL),
 // шляхи вже в проєкції 1000×680.
 
 /// Код типу зони з відповіді: новий `type` (AlertType) або старий `kind` — для сумісності.

@@ -116,7 +116,7 @@ export function resolvePage(path: string): ReactNode | null {
         if (room) return <MessagesPage key={path} initial={room} />;
         return <HubPage key={path} initial={m[1] && m[1] !== 'dm' ? m[1] : null} />;
     }
-    if ((m = p.match(/^\/messages(?:\/(\d+))?$/))) return <MessagesPage key={path} initial={m[1] ? Number(m[1]) : undefined} answer={Number(new URLSearchParams(query).get('answer')) || undefined} />;
+    if ((m = p.match(/^\/messages(?:\/(\d+))?$/))) return <MessagesPage key={path} initial={m[1] ? Number(m[1]) : undefined} answer={Number(new URLSearchParams(query).get('answer')) || undefined} move={new URLSearchParams(query).has('move')} />;
     if ((m = p.match(/^\/(?:families|f)\/([^/]+)/))) return <FamilyPage key={path} slug={m[1]} initialTab={tab} />;
     return null;
 }

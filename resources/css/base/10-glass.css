@@ -61,7 +61,6 @@
 }
 /* Шапка й інші панелі на всю ширину (.glass-matte--bar) — без кутів і падаючої тіні: лише нижній кант. */
 .gc-bar,
-.glass-matte--bar,
 :root[data-theme='light'] :is(.gc-bar, .glass-matte--bar) {
     border-width: 0 0 1px;
     border-radius: 0;
@@ -83,62 +82,6 @@
     :root[data-theme='light'] :is(.glass-matte, .gc-island, .gc-bar),
     :root[data-skin='gamecon'][data-theme='light'] .glass-strong {
         background: #f3f5f9;
-    }
-}
-/*
- * Активна вкладка на матовому склі — без підкладки: акцентна іконка з неоновим світінням і акцентний
- * підпис. Темна тема — яскравіше світіння, світла — ледь помітне, щоб іконка лишалась контрастною.
- */
-.glass-matte-tab {
-    --gc-tab-glow: color-mix(in srgb, var(--primary) 75%, transparent);
-    --gc-tab-halo: color-mix(in srgb, var(--primary) 35%, transparent);
-    background: transparent;
-    transition: color 0.2s ease;
-}
-.glass-matte-tab svg {
-    filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent);
-    transition:
-        filter 0.2s ease,
-        color 0.2s ease;
-}
-.glass-matte-tab:is([aria-current='page'], [aria-expanded='true'], .is-active) {
-    background: transparent;
-    color: var(--primary);
-}
-.glass-matte-tab:is([aria-current='page'], [aria-expanded='true'], .is-active)
-    svg {
-    color: var(--primary);
-    filter: drop-shadow(0 0 6px var(--gc-tab-glow))
-        drop-shadow(0 0 14px var(--gc-tab-halo));
-}
-:root:not([data-theme='light'])
-    .glass-matte-tab:is(
-        [aria-current='page'],
-        [aria-expanded='true'],
-        .is-active
-    )
-    svg {
-    --gc-tab-glow: color-mix(in srgb, var(--primary) 85%, transparent);
-    --gc-tab-halo: color-mix(in srgb, var(--primary) 45%, transparent);
-}
-:root[data-theme='light']
-    .glass-matte-tab:is(
-        [aria-current='page'],
-        [aria-expanded='true'],
-        .is-active
-    )
-    svg {
-    filter: drop-shadow(
-            0 0 4px color-mix(in srgb, var(--primary) 45%, transparent)
-        )
-        drop-shadow(
-            0 0 10px color-mix(in srgb, var(--primary) 18%, transparent)
-        );
-}
-@media (prefers-reduced-motion: reduce) {
-    .glass-matte-tab,
-    .glass-matte-tab svg {
-        transition: none;
     }
 }
 

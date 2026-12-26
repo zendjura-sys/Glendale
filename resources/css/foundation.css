@@ -85,146 +85,17 @@
     transform: translateZ(0);
 }
 
-/* Кромка 1px під 135°: блік угорі-ліворуч → майже прозорі боки → вторинний відблиск унизу-праворуч. */
-.gs-bento::before,
-.gs-optical::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
-    padding: 1px;
-    pointer-events: none;
-    background: linear-gradient(
-        135deg,
-        var(--glass-rim-start) 0%,
-        var(--glass-rim-mid) 50%,
-        var(--glass-rim-end) 100%
-    );
-    -webkit-mask:
-        linear-gradient(#000 0 0) content-box,
-        linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-        linear-gradient(#000 0 0) content-box exclude,
-        linear-gradient(#000 0 0);
-}
-
-/* Tier 1 — Bento: щільний сатиновий шар; у довгих списках без розмиття (дешево для скролу). */
-.gs-bento {
-    background: var(--glass-bento-fill);
-    box-shadow:
-        inset 0 0 14px var(--glass-inner-volume),
-        0 0 0 1px var(--glass-outer-hairline);
-}
-.gs-bento.gs-blur {
-    -webkit-backdrop-filter: blur(var(--glass-blur-bento));
-    backdrop-filter: blur(var(--glass-blur-bento));
-}
-
-/* Tier 2 — Optical: hero, плаваючі капсули, док, тости, модалки, шторки. */
-.gs-optical {
-    background:
-        linear-gradient(var(--glass-optical-veil), var(--glass-optical-veil)),
-        linear-gradient(
-            135deg,
-            var(--glass-optical-fill-start),
-            var(--glass-optical-fill-end)
-        );
-    -webkit-backdrop-filter: blur(var(--glass-blur-optical))
-        saturate(var(--glass-saturate));
-    backdrop-filter: blur(var(--glass-blur-optical))
-        saturate(var(--glass-saturate));
-    box-shadow:
-        inset 0 0 14px var(--glass-inner-volume),
-        0 0 0 1px var(--glass-outer-hairline);
-}
-
 /* Tier 3 — Nested: пілюлі, круглі кнопки, поля всередині скла; власного розмиття немає. */
-.gs-nested {
-    background: var(--glass-nested-fill);
-    transition: background-color var(--motion-micro) var(--ease-out-cubic);
-}
-.gs-nested.gs-interactive:hover {
-    background: var(--glass-nested-hover);
-}
-.gs-nested.gs-interactive:active {
-    background: var(--glass-nested-pressed);
-}
-.gs-recessed {
-    background: var(--glass-nested-recessed);
-}
-
-.gs-interactive {
-    cursor: pointer;
-    transition:
-        transform var(--motion-micro) var(--ease-out-cubic),
-        background-color var(--motion-micro) var(--ease-out-cubic);
-}
-.gs-interactive:active {
-    transform: scale(0.98);
-}
-.gs:focus-visible,
-.gs-interactive:focus-visible {
+.gs:focus-visible {
     outline: 2px solid var(--glass-focus);
     outline-offset: 2px;
 }
 
-/* Тонкий безбарвний шум проти бандингу градієнтів (лише Tier 2, за бажанням). */
-.gs-grain::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0.02;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* Tier 0 — тло: нейтральна база з м'якою монохромною глибиною. */
-.gs-canvas {
-    background:
-        radial-gradient(
-            120% 80% at 15% -10%,
-            var(--canvas-glow) 0%,
-            transparent 60%
-        ),
-        radial-gradient(
-            90% 70% at 100% 110%,
-            var(--canvas-glow) 0%,
-            transparent 55%
-        ),
-        var(--canvas-base);
-}
-
 /* Слабкі середовища без backdrop-filter — суцільна напівматова поверхня. */
-@supports not (
-    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
-) {
-    .gs-optical,
-    .gs-bento.gs-blur {
-        background: var(--glass-solid-fallback);
-    }
-}
 
 /* «Менше прозорості» в системі: щільніше й без розмиття. */
-@media (prefers-reduced-transparency: reduce) {
-    .gs-optical,
-    .gs-bento {
-        background: var(--glass-solid-fallback);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-    }
-}
 
 /* Високий контраст: заливка майже суцільна. */
-@media (prefers-contrast: more) {
-    .gs-optical,
-    .gs-bento {
-        background: var(--glass-solid-fallback);
-    }
-}
 
 /* «Менше руху»: лише м'яка зміна прозорості, без масштабу й зсувів. */
 @media (prefers-reduced-motion: reduce) {
@@ -234,8 +105,5 @@
         --motion-exit: var(--motion-crossfade);
         --motion-screen: var(--motion-crossfade);
         --motion-hero: var(--motion-crossfade);
-    }
-    .gs-interactive:active {
-        transform: none;
     }
 }

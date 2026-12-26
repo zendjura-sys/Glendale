@@ -100,76 +100,6 @@ body {
 .sheen-pill:hover .sheen-pill__band {
     transform: translateX(120%);
 }
-
-/* ---------- 21st craft: Glow Pill (louisstudios) — blue rim beam ---------- */
-.glow-pill {
-    position: relative;
-    display: inline-flex;
-    isolation: isolate;
-    border-radius: 9999px;
-    padding: 1px;
-    background: var(--gc-page);
-    transition: transform 0.2s ease;
-}
-.glow-pill:hover {
-    transform: scale(1.02);
-}
-.glow-pill:active {
-    transform: scale(0.98);
-}
-.glow-pill__beam {
-    position: absolute;
-    inset: -40%;
-    z-index: 0;
-    border-radius: 50%;
-    background: conic-gradient(
-        from 0deg,
-        transparent 0%,
-        var(--gc-accent) 18%,
-        #ffffff 28%,
-        var(--gc-accent) 38%,
-        transparent 55%
-    );
-    animation: glow-pill-spin 3.2s linear infinite;
-    opacity: 0.85;
-}
-@media (prefers-reduced-motion: reduce) {
-    .glow-pill__beam {
-        animation: none;
-        background: linear-gradient(
-            90deg,
-            var(--gc-accent),
-            var(--gc-accent),
-            var(--gc-accent)
-        );
-        inset: 0;
-        border-radius: inherit;
-        opacity: 1;
-    }
-}
-@keyframes glow-pill-spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-.glow-pill__face {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    height: 3rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    border-radius: 9999px;
-    background: var(--gc-page);
-    padding: 0 1.75rem;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: #fff;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
-}
-
 /* Однорядкові поля зберігають однаковий центр для тексту й іконок. */
 input.input-glass,
 .ios-header-search input,
@@ -195,10 +125,6 @@ input.input-glass:not(
 }
 textarea.input-glass {
     border-radius: 16px !important;
-}
-
-html:root.gc-vk[data-theme] .ios-glass-bar.ios-header-pill.gc-glass-island {
-    border-radius: 9999px !important;
 }
 .font-display {
     font-family: var(--font-display);

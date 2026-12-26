@@ -71,6 +71,7 @@
             "npm run a11y:check",
             "npm run i18n:check",
             "npm run sdk:check",
+            "npm run size:check",
             "@test"
         ],
         "types:check": [

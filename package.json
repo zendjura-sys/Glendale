@@ -13,6 +13,7 @@
         "sdk:check": "node scripts/check-sdk.mjs",
         "i18n:extract": "node scripts/i18n/extract.mjs && node scripts/admin-index.mjs",
         "a11y:check": "node scripts/a11y-scan.mjs",
+        "size:check": "node scripts/check-size.mjs",
         "i18n:check": "node scripts/i18n/extract.mjs --check && node scripts/admin-index.mjs --check && node --test scripts/i18n/uk-count.test.mjs"
     },
     "dependencies": {

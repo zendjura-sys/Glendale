@@ -156,7 +156,6 @@
 
 /* ---------- 5. Матове скло iOS 27+: шапка, нижня панель, підвал на комп'ютері ---------- */
 /* .ios-glass — той самий рецепт без розмітки: міні-плеєр, вкладки «Музики», бічні меню, шапка адмінки. */
-.ios-glass-bar,
 .ios-glass,
 :root[data-skin='gamecon'] :is(.gc-footer-card, .glass-matte) {
     background-color: var(--ios-glass-surface) !important;
@@ -170,30 +169,6 @@
     backdrop-filter: blur(32px) saturate(200%) !important;
     border: 1px solid var(--ios-glass-border);
     box-shadow: var(--ios-glass-specular), var(--ios-glass-shadow);
-}
-.ios-glass-bar {
-    pointer-events: auto;
-    max-width: 768px;
-    margin: 0 auto;
-    /* Апаратне прискорення, щоб розмиття не блимало на телефонах */
-    transform: translateZ(0);
-    will-change: backdrop-filter;
-}
-.ios-header-pill {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    height: 54px;
-    padding: 0 10px;
-    border-radius: 9999px;
-}
-@media (min-width: 768px) {
-    /* Планшет і комп'ютер: шапка тягнеться на ширину макета (бокове меню + стрічка + колонки). */
-    .ios-header-pill {
-        max-width: var(--gc-shell-max);
-        padding: 0 10px 0 18px;
-    }
 }
 /* Пошук у шапці: крижана пігулка; без власного розмиття — вкладене розмиття подвоює навантаження. */
 .ios-header-search {
@@ -213,19 +188,6 @@
 .ios-header-search:focus-within {
     border-color: var(--ring);
     box-shadow: 0 0 0 3px rgb(0 210 255 / 0.18);
-}
-/* Нижня панель: згорнута — капсула 64 px з вкладками; розгорнута — те саме скло з меню над вкладками. */
-.ios-footer-pill {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-    min-height: 64px;
-    padding: 0 8px;
-    border-radius: 26px;
-    overflow: hidden;
-}
-.ios-footer-pill > :last-child {
-    justify-content: space-around;
 }
 
 /* ---------- 6. Бічне меню, меню й діалоги — крижане скло ---------- */
@@ -377,11 +339,6 @@
 }
 /* Сенсорні пристрої: «плаваючі» скляні картки лендингу стоять на місці — рух елемента
    з backdrop-filter змушує перераховувати розмиття щокадру, і текст на планшетах блимав. */
-@media (hover: none) and (pointer: coarse) {
-    .animate-float {
-        animation: none;
-    }
-}
 /* Довга стрічка: легше розмиття (12px), щоб десятки карток не переповнювали відеопам'ять. */
 :root[data-skin='gamecon'] .gc-post:not(.am *)::before {
 }
@@ -584,9 +541,4 @@
     box-shadow: none !important;
     -webkit-backdrop-filter: blur(32px) saturate(190%);
     backdrop-filter: blur(32px) saturate(190%);
-}
-
-/* Шапка — без тіні, пласка, як картки. */
-:root[data-skin='gamecon'] .ios-glass-bar.ios-header-pill {
-    box-shadow: none !important;
 }

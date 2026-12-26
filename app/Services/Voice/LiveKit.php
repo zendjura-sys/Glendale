@@ -341,6 +341,19 @@ class LiveKit
         return $response?->successful() ? array_values(array_map(strval(...), array_column((array) $response->json('participants', []), 'identity'))) : null;
     }
 
+    /** Чи ввімкнено в людини мікрофон; null — сервер не відповів або її в кімнаті немає. */
+    public function micOn(string $room, string $identity): ?bool
+    {
+        $response = $this->send('ListParticipants', $room, ['room' => $room]);
+        foreach ($response?->successful() ? (array) $response->json('participants', []) : [] as $person) {
+            if (($person['identity'] ?? null) === $identity) {
+                return collect((array) ($person['tracks'] ?? []))->contains(fn ($t) => ($t['source'] ?? null) === 'MICROPHONE' && ! ($t['muted'] ?? false));
+            }
+        }
+
+        return null;
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      */

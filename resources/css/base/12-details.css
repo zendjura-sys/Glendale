@@ -16,12 +16,6 @@
     --aurora-3: #8fe3f5;
     --aurora-4: #b7f0ff;
 }
-:root[data-skin='gamecon'][data-theme='light'] .gc-aurora .animate-aurora {
-    opacity: 0.4;
-}
-:root[data-skin='gamecon'][data-theme='dark'] .gc-aurora .animate-aurora {
-    opacity: 0.18;
-}
 /* Затемнення під текстом на темних підкладках (герої кіно, обкладинки) лишається темним і вдень. */
 :root[data-theme='light']
     :is(
