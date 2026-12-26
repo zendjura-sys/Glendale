@@ -17,6 +17,7 @@ import { ModeSwitchPanel, MoreInGameCon } from '@/components/MyGameCon';
 import { useMe } from '@/lib/me';
 import { availableModules, defaultSize, type ModuleDef, orderModules } from '@/modules/registry';
 import { CommandPalette, PALETTE_OPEN } from '@/components/CommandPalette';
+import { ChatSwitcher } from '@/components/ChatSwitcher';
 import { ColorVisionSync } from '@/components/ColorVision';
 import { SettingsPanel } from './Settings';
 
@@ -171,6 +172,7 @@ export function UnifiedView() {
             <UpdateNotice />
             {panel && <SettingsPanel onClose={() => setPanel(false)} />}
             <CommandPalette />
+            {(!sections || sections.includes('messages')) && <ChatSwitcher />}
             <ColorVisionSync />
             {modeOpen && (
                 <div className="absolute inset-0 z-50 grid place-items-center bg-black/50 backdrop-blur-sm" onClick={() => setModeOpen(false)}>

@@ -42,6 +42,7 @@ class PcSection extends HelpSection
                     'Ctrl+Shift+Y — швидка відповідь у чат.',
                     'Ctrl+Shift+M — мікрофон у голосовій кімнаті.',
                     'Ctrl+Shift+G — показати GameCon.',
+                    'Ctrl+Tab у вікні GameCon — останні чати. Гортайте, не відпускаючи Ctrl.',
                 ]),
                 self::shot('pc-page', 'Гарячі клавіші', [
                     'keys' => 'Повний список — на сторінці «ПК-програма».',

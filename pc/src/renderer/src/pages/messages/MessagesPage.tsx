@@ -1,4 +1,6 @@
 import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, MessageSquarePlus, PenLine, Link2, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { OPEN_CHAT } from '@/components/ChatSwitcher';
+import { chatDraft, chatOpened, keepDraft } from '@/lib/recent-chats';
 import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
@@ -116,6 +118,15 @@ export function MessagesPage({ initial, answer, move, message }: { initial?: num
             off();
         };
     }, [load]);
+    // Ctrl+Tab: чат міняється на місці, без нової сторінки.
+    useEffect(() => {
+        const onPick = (e: Event): void => {
+            e.preventDefault();
+            setOpen((e as CustomEvent<number>).detail);
+        };
+        window.addEventListener(OPEN_CHAT, onPick);
+        return () => window.removeEventListener(OPEN_CHAT, onPick);
+    }, []);
     const showRequests = asked && requests.length > 0;
     const shown = (showRequests ? requests : (list ?? [])).filter((c) => !q || c.title.toLowerCase().includes(q.toLowerCase()));
     return (
@@ -197,10 +208,14 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
     const hasMore = past?.more ?? liveMore;
     const focusDay = useRef<number | null>(null);
     const loadingNewer = useRef(false);
-    const [text, setText] = useState('');
-    const [files, setFiles] = useState<File[]>([]);
+    const [text, setText] = useState(() => chatDraft(id)?.text ?? '');
+    const [files, setFiles] = useState<File[]>(() => chatDraft(id)?.files ?? []);
     const [editing, setEditing] = useState<Message | null>(null);
-    const [reply, setReply] = useState<Message | null>(null);
+    const [reply, setReply] = useState<Message | null>(() => chatDraft<Message>(id)?.reply ?? null);
+    useEffect(() => chatOpened(id), [id]);
+    useEffect(() => {
+        if (!editing) keepDraft(id, { text, files, reply });
+    }, [id, text, files, reply, editing]);
     const [shotEdit, setShotEdit] = useState<number | null>(null);
     const [stickers, setStickers] = useState<Packs | null>(null);
     const [showStickers, setShowStickers] = useState(false);

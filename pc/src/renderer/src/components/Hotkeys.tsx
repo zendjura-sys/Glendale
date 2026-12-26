@@ -95,7 +95,7 @@ export function HotkeyEditor() {
                 {note}
             </p>
             <div className="flex items-center justify-between gap-3 px-3 pt-2">
-                <p className="text-xs text-ink/65">Працюють і в грі. Ctrl+K: пошук і дії у вікні GameCon.</p>
+                <p className="text-xs text-ink/65">Працюють і в грі. Лише у вікні GameCon: Ctrl+K — пошук і дії, Ctrl+Tab — останні чати (гортайте, не відпускаючи Ctrl).</p>
                 {changed && (
                     <button type="button" onClick={() => (setNote(null), void window.gamecon.hotkeys.reset().then(setState))} className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] hover:bg-ink/5">
                         <RotateCcw size={14} /> Повернути типові

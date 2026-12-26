@@ -26,7 +26,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
                 {toasts.map((t) => (
                     <div
                         key={t.id}
-                        className="flex max-w-[440px] items-center gap-2.5 rounded-full border border-ink/[0.12] bg-gc-pop py-2 pr-4 pl-3.5 text-[13.5px] font-medium text-[#f3f4f6] shadow-[0_10px_28px_-16px_rgba(0,0,0,0.55)] motion-safe:animate-[gc-pop_.2s_ease-out]"
+                        className="flex max-w-[440px] items-center gap-2.5 rounded-full border border-ink/[0.12] bg-gc-pop py-2 pr-4 pl-3.5 text-[13.5px] font-medium text-ink shadow-[0_10px_28px_-16px_rgba(0,0,0,0.55)] motion-safe:animate-[gc-pop_.2s_ease-out]"
                     >
                         <span
                             className={`size-2 shrink-0 rounded-full ${t.tone === 'ok' ? 'bg-[#10b981] shadow-[0_0_0_4px_rgba(16,185,129,0.18)]' : 'bg-[#f43f5e] shadow-[0_0_0_4px_rgba(244,63,94,0.18)]'}`}

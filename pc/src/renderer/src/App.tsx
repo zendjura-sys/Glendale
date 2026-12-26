@@ -1,6 +1,7 @@
 import { Minus, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { MeProvider } from './lib/me';
+import { forgetChats } from './lib/recent-chats';
 import { NavProvider } from './lib/nav';
 import { lazyPage } from './lib/lazy-page';
 
@@ -23,7 +24,10 @@ export default function App() {
     const [signedIn, setSignedIn] = useState<boolean | null>(null);
     useEffect(() => {
         void window.gamecon.session.signedIn().then(setSignedIn);
-        return window.gamecon.session.onChange(setSignedIn);
+        return window.gamecon.session.onChange((on) => {
+            if (!on) forgetChats();
+            setSignedIn(on);
+        });
     }, []);
     const [intro, setIntro] = useState<boolean | null>(null);
     useEffect(() => {
