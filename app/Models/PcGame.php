@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $user_id
+ * @property string $device номер комп’ютера; порожньо — програма старої версії
  * @property string $launcher
  * @property string $key
  * @property string $title
@@ -20,10 +21,10 @@ use Illuminate\Support\Carbon;
  * @property int $minutes
  * @property-read Game|null $game
  */
-#[Fillable(['user_id', 'launcher', 'key', 'title', 'game_id', 'last_played_at', 'minutes'])]
+#[Fillable(['user_id', 'device', 'launcher', 'key', 'title', 'game_id', 'last_played_at', 'minutes'])]
 class PcGame extends Model
 {
-    public const LAUNCHERS = ['steam' => 'Steam', 'epic' => 'Epic Games', 'battlenet' => 'Battle.net', 'riot' => 'Riot', 'ubisoft' => 'Ubisoft Connect', 'ea' => 'EA app', 'gog' => 'GOG', 'rockstar' => 'Rockstar Games', 'xbox' => 'Xbox', 'custom' => 'Своя гра', 'other' => 'Інше'];
+    public const LAUNCHERS = ['steam' => 'Steam', 'epic' => 'Epic Games', 'battlenet' => 'Battle.net', 'riot' => 'Riot', 'ubisoft' => 'Ubisoft Connect', 'ea' => 'EA app', 'gog' => 'GOG', 'rockstar' => 'Rockstar Games', 'xbox' => 'Xbox', 'lutris' => 'Lutris', 'apps' => 'Програми системи', 'custom' => 'Своя гра', 'other' => 'Інше'];
 
     protected function casts(): array
     {

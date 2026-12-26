@@ -315,7 +315,8 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
         </intent>
-        <!-- «Граю в…»: назва й категорія застосунку, що на екрані (лише ігри надсилаються на сервер). -->
+        <!-- «Граю в…»: назва й категорія застосунку, що на екрані (лише ігри надсилаються на сервер).
+             «Ігри на телефоні»: програми зі значком у меню, лише після згоди (PhoneApps). -->
         <intent>
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LAUNCHER"/>

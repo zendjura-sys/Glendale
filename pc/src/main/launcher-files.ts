@@ -127,8 +127,8 @@ export function xboxGame(dir: string, folder: string, config: string, manifest: 
 
 /** Гра зі Steam чи Epic, яку магазин видавця теж вважає своєю (та сама тека), — один запис, а не два. */
 export function dropCopies(games: FoundGame[]): FoundGame[] {
-    const stores = games.filter((g) => (g.launcher === 'steam' || g.launcher === 'epic') && g.dir).map((g) => g.dir!);
-    return games.filter((g) => !['ubisoft', 'ea', 'rockstar'].includes(g.launcher) || !g.dir || !stores.some((s) => inside(g.dir!, s) || inside(s, g.dir!)));
+    const stores = games.filter((g) => (g.launcher === 'steam' || g.launcher === 'epic' || g.launcher === 'gog') && g.dir).map((g) => g.dir!);
+    return games.filter((g) => !['ubisoft', 'ea', 'rockstar', 'lutris', 'apps'].includes(g.launcher) || !g.dir || !stores.some((s) => inside(g.dir!, s) || inside(s, g.dir!)));
 }
 
 const slashed = (path: string): string => path.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
@@ -199,4 +199,18 @@ export class PlayClock {
     minutes(id: string): number {
         return Math.floor((this.times[id]?.s ?? 0) / 60);
     }
+}
+
+/** GameCon з AppImage додає до шляхів свою теку. Грі вона не потрібна: чужі бібліотеки ламають запуск. */
+export function cleanEnv(env: Record<string, string | undefined>): Record<string, string | undefined> {
+    const own = env.APPDIR;
+    if (!own) return env;
+    const out: Record<string, string | undefined> = { ...env };
+    for (const [name, value] of Object.entries(env)) {
+        if (!value?.includes(own)) continue;
+        const rest = value.split(':').filter((p) => p && !p.startsWith(own));
+        if (rest.length) out[name] = rest.join(':');
+        else delete out[name];
+    }
+    return out;
 }

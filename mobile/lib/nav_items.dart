@@ -218,6 +218,7 @@ List<NavItem> personalLinks(Set<String>? modules, bool Function(String) pluginOn
     if (pluginOn('game_backlog')) link('/games/backlog', tr('Мій беклог'), LucideIcons.listChecks),
     if (pluginOn('steam_patch_news')) link('/games/news', tr('Новини моїх ігор'), LucideIcons.newspaper),
     if (pluginOn('pc_library')) link('/pc', tr('Мої ігри на ПК'), LucideIcons.monitor),
+    if (pluginOn('phone_games')) link('/phone-games', tr('Ігри на телефоні'), LucideIcons.smartphone),
     if (pluginOn('memories')) link('/memories', tr('Цього дня'), LucideIcons.history),
   ];
 }

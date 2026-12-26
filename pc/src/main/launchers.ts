@@ -4,9 +4,10 @@ import { readdir, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { app, shell } from 'electron';
-import { dropCopies, eaFolders, eaGame, type FoundGame, gamingRoot, gogGames, rockstarGames, type Run, ubisoftGames, xboxGame } from './launcher-files';
+import { cleanEnv, dropCopies, eaFolders, eaGame, type FoundGame, gamingRoot, gogGames, rockstarGames, type Run, ubisoftGames, xboxGame } from './launcher-files';
 import { battlenetGames, epicManifest, launchUri, type LauncherId, type LibraryItem, riotGames, steamFolders, steamLibraries, steamManifest } from './pure';
 import { readReg } from './registry';
+import { linuxGames, macGames } from './unix-games';
 
 /**
  * «Усі ігри ПК в одному місці»: знаходимо встановлені ігри лаунчерів за їхніми файлами на диску
@@ -30,9 +31,9 @@ async function steamOnWindows(): Promise<string> {
 }
 
 async function steam(): Promise<FoundGame[]> {
-    const root = process.platform === 'win32' ? await steamOnWindows() : (steamFolders(process.platform, homedir()).find((d) => existsSync(join(d, 'steamapps'))) ?? '');
-    if (!root) return [];
-    const libraries = [...new Set([root, ...steamLibraries(await read(join(root, 'steamapps', 'libraryfolders.vdf')))])];
+    // На Linux Steam буває і звичайний, і з Flatpak — дивимося обидва.
+    const roots = process.platform === 'win32' ? [await steamOnWindows()] : steamFolders(process.platform, homedir()).filter((d) => existsSync(join(d, 'steamapps')));
+    const libraries = [...new Set((await Promise.all(roots.map(async (root) => [root, ...steamLibraries(await read(join(root, 'steamapps', 'libraryfolders.vdf')))]))).flat())];
     const out: FoundGame[] = [];
     for (const lib of libraries) {
         const dir = join(lib, 'steamapps');
@@ -104,9 +105,9 @@ async function windowsStores(): Promise<Promise<FoundGame[]>[]> {
     ];
 }
 
-/** Усі знайдені ігри; на Linux і Mac поки лише Steam. Дублікати за лаунчером і ключем прибрано. */
+/** Усі знайдені ігри. Дублікати за лаунчером і ключем прибрано. */
 export async function scanGames(): Promise<FoundGame[]> {
-    const sources = process.platform === 'win32' ? await windowsStores() : [steam()];
+    const sources = process.platform === 'win32' ? await windowsStores() : [steam(), ...(await (process.platform === 'darwin' ? macGames(homedir()) : linuxGames(homedir(), app.getLocale().split('-')[0])))];
     const all = dropCopies((await Promise.all(sources.map((p) => p.catch(() => [] as FoundGame[])))).flat());
     return [...new Map(all.map((g) => [`${g.launcher}:${g.key}`, g])).values()];
 }
@@ -121,9 +122,12 @@ const CLIENT_SITES: Partial<Record<LauncherId, string>> = {
     ea: 'https://www.ea.com/ea-app',
     rockstar: 'https://socialclub.rockstargames.com/rockstar-games-launcher',
     xbox: 'https://www.xbox.com/apps/xbox-app-for-pc',
+    lutris: 'https://lutris.net/downloads',
 };
 export function openClientSite(launcher: unknown): void {
-    const url = typeof launcher === 'string' ? CLIENT_SITES[launcher as LauncherId] : undefined;
+    // На Linux ігри Epic і GOG запускає Heroic.
+    const heroic = process.platform === 'linux' && (launcher === 'epic' || launcher === 'gog');
+    const url = heroic ? 'https://heroicgameslauncher.com/downloads' : typeof launcher === 'string' ? CLIENT_SITES[launcher as LauncherId] : undefined;
     if (url) void shell.openExternal(url);
 }
 
@@ -133,7 +137,7 @@ export type LaunchResult = { ok: true } | { ok: false; reason: 'client' | 'missi
 /** Програма окремо від GameCon: закрили GameCon — гра лишається. Помилку системи повертаємо кодом. */
 const start = (run: Extract<Run, { file: string }>): Promise<string | null> =>
     new Promise((resolve) => {
-        const child = spawn(run.file, run.args, { cwd: run.cwd && existsSync(run.cwd) ? run.cwd : undefined, detached: true, stdio: 'ignore', shell: false });
+        const child = spawn(run.file, run.args, { cwd: run.cwd && existsSync(run.cwd) ? run.cwd : undefined, env: cleanEnv(process.env), detached: true, stdio: 'ignore', shell: false });
         child.once('error', (e: NodeJS.ErrnoException) => resolve(e.code ?? 'failed'));
         child.once('spawn', () => {
             child.unref();
@@ -144,7 +148,7 @@ const start = (run: Extract<Run, { file: string }>): Promise<string | null> =>
 export async function launchGame(game: FoundGame): Promise<LaunchResult> {
     const { run } = game;
     if ('uri' in run) {
-        if (process.platform === 'win32' && !app.getApplicationNameForProtocol(run.uri.split('://')[0] + '://')) return { ok: false, reason: 'client' };
+        if (!app.getApplicationNameForProtocol(`${run.uri.split(':')[0]}://`)) return { ok: false, reason: 'client' };
         return shell.openExternal(run.uri).then(
             () => ({ ok: true }) as const,
             () => ({ ok: false, reason: 'failed' }) as const,

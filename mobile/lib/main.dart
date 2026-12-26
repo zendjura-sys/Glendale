@@ -65,6 +65,7 @@ import 'livecast.dart';
 import 'recordings.dart';
 import 'game_extras.dart' show MyGameNewsScreen;
 import 'pc_program.dart';
+import 'phone_games.dart';
 import 'game_guides.dart';
 import 'game_reviews.dart';
 import 'game_tools.dart';
@@ -613,6 +614,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             builder: (_, state) => TabSlot.route(state, '/phone', () => PhoneScreen(key: ValueKey(state.uri.queryParameters['dial']), dial: state.uri.queryParameters['dial'])),
           ),
           GoRoute(path: '/quests', builder: (_, state) => TabSlot.route(state, '/quests', keptTabScreens['/quests']!)),
+          GoRoute(path: '/phone-games', builder: (_, _) => const PhoneGamesScreen()),
           GoRoute(path: '/pc', builder: (_, _) => const PcProgramScreen()),
           GoRoute(path: '/discussions/families', builder: (_, _) => const DiscussionsScreen(familyForum: true)),
           GoRoute(path: '/discussions', builder: (_, state) => TabSlot.route(state, '/discussions', keptTabScreens['/discussions']!)),

@@ -154,6 +154,10 @@ class _GamesScreenState extends SafeState<GamesScreen> {
                   child: GhostButton(label: tr('Клани'), icon: LucideIcons.swords, compact: true, onPressed: () => context.push('/clans')),
                 ),
             ]),
+            if (AppScope.of(context).session.pluginOn('phone_games')) ...[
+              const SizedBox(height: 8),
+              GhostButton(label: tr('Ігри на телефоні'), icon: LucideIcons.smartphone, compact: true, onPressed: () => context.push('/phone-games')),
+            ],
             const SizedBox(height: 12),
             GcField(
               controller: query,

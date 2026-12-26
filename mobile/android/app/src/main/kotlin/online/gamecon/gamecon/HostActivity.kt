@@ -139,6 +139,10 @@ class HostActivity : AudioServiceActivity() {
                     PlayingDetector.checkNow(this)
                     result.success(true)
                 }
+                // «Ігри на телефоні»: перелік лише після згоди, далі застосунку не йде.
+                "phoneApps" -> PhoneApps.list(applicationContext, result)
+                "phoneAppIcon" -> PhoneApps.icon(applicationContext, call.arguments as? String, result)
+                "phoneAppOpen" -> result.success(PhoneApps.open(this, call.arguments as? String))
                 // «Вивід звуку» в плеєрі: системний перемикач навушників, колонок і Cast.
                 "audioOutput" -> result.success(showOutputSwitcher())
                 // Музика у фоні: Wi-Fi не засинає, поки грає потік (див. GcAudioHandler).

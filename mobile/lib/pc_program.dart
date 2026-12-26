@@ -130,6 +130,7 @@ class _LibraryState extends SafeState<_Library> {
                   text(launchers[g['launcher']]) ?? text(g['launcher']) ?? '',
                   if ((g['minutes'] as num? ?? 0) >= 60) tr('{h} год у грі', {'h': '${(g['minutes'] as num) ~/ 60}'}),
                   if ((g['friends_own'] as num? ?? 0) > 0) tr('є в {n} друзів', {'n': '${g['friends_own']}'}),
+                  if (maps(library['devices']).length > 1 && g['devices'] is List && (g['devices'] as List).isNotEmpty) (g['devices'] as List).join(', '),
                 ].join(' · '),
                 style: body(12, color: faint),
               ),

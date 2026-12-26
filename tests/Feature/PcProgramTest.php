@@ -63,6 +63,35 @@ class PcProgramTest extends TestCase
         $this->putJson('/api/v1/site/pc/library', ['games' => [['launcher' => 'cmd', 'key' => '1', 'title' => 'X', 'minutes' => -1]]])->assertUnprocessable()->assertJsonValidationErrors(['games.0.launcher', 'games.0.minutes']);
     }
 
+    public function test_lists_of_different_computers_live_side_by_side(): void
+    {
+        $me = User::factory()->create();
+        $this->withToken(app(ApiTokens::class)->issue($me, 'pc'));
+        $url = '/api/v1/site/pc/library';
+        [$win, $linux] = ['0f0e0d0c-0b0a-4908-8706-050403020100', '1f0e0d0c-0b0a-4908-8706-050403020100'];
+        $cs = ['launcher' => 'steam', 'key' => '730', 'title' => 'Counter-Strike 2', 'minutes' => 60];
+        $game = fn (string $launcher, string $title): array => ['launcher' => $launcher, 'key' => $title, 'title' => $title];
+
+        // Стара програма без номера; Linux її список не чіпає, оновлена Windows — забирає собі.
+        $this->putJson($url, ['games' => [$cs, $game('ea', 'Стара')]])->assertOk();
+        $this->putJson($url, ['games' => [$cs, $game('lutris', 'Quake')], 'device' => $linux, 'name' => 'Ноутбук', 'system' => 'linux'])->assertOk()->assertJsonCount(3, 'games');
+        $body = $this->putJson($url, ['games' => [$cs, $game('ea', 'Нова')], 'device' => $win, 'name' => 'Домашній', 'system' => 'win32'])->assertOk()->assertJsonCount(3, 'games')->assertJsonCount(2, 'devices');
+        $both = array_values(array_filter((array) $body->json('games'), fn (array $g) => $g['key'] === '730'))[0];
+        $this->assertSame(120, $both['minutes']);
+        $this->assertEqualsCanonicalizing(['Ноутбук', 'Домашній'], $both['devices']);
+
+        // Гру видалили на Linux — на Windows вона лишилася.
+        $this->putJson($url, ['games' => [], 'device' => $linux, 'name' => 'Ноутбук', 'system' => 'linux'])->assertOk()->assertJsonCount(2, 'games');
+        $this->putJson($url, ['games' => [], 'device' => 'x'])->assertUnprocessable();
+
+        $this->app['auth']->forgetGuards();
+        $other = User::factory()->create();
+        $this->withToken(app(ApiTokens::class)->issue($other, 'pc'))->deleteJson("{$url}/{$win}")->assertOk();
+        $this->assertDatabaseHas('pc_devices', ['user_id' => $me->id, 'device' => $win]);
+        $this->app['auth']->forgetGuards();
+        $this->withToken(app(ApiTokens::class)->issue($me, 'pc'))->deleteJson("{$url}/{$win}")->assertOk()->assertJsonCount(0, 'games')->assertJsonCount(1, 'devices');
+    }
+
     public function test_fps_reports_feed_pc_check_by_same_hardware(): void
     {
         Game::query()->create(['slug' => 'cs2', 'name' => 'Counter-Strike 2', 'letter' => 'C', 'category' => 'pc', 'is_published' => true]);

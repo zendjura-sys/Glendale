@@ -68,7 +68,7 @@ export function pingResult(samples: (number | null)[]): { ping_ms: number; loss_
 
 // ───────────── Ігри з лаунчерів (решта — у launcher-files.ts) ─────────────
 
-export type LauncherId = 'steam' | 'epic' | 'battlenet' | 'riot' | 'ubisoft' | 'ea' | 'gog' | 'rockstar' | 'xbox' | 'custom';
+export type LauncherId = 'steam' | 'epic' | 'battlenet' | 'riot' | 'ubisoft' | 'ea' | 'gog' | 'rockstar' | 'xbox' | 'lutris' | 'apps' | 'custom';
 export type LibraryItem = { launcher: LauncherId; key: string; title: string; dir?: string; last_played_at?: string | null };
 type Vdf = { [key: string]: string | Vdf };
 

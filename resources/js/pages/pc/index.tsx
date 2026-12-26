@@ -8,6 +8,7 @@ import {
     Keyboard,
     MonitorDown,
     Users,
+    X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -27,9 +28,11 @@ type LibraryGame = {
     game: { name: string; slug: string; cover: string | null } | null;
     friends_now: UserCard[];
     friends_own: number;
+    devices: string[];
 };
 type Library = {
     games: LibraryGame[];
+    devices: { id: string; name: string; games: number }[];
     launchers: Record<string, string>;
     synced_at: string | null;
     playing_now: number;
@@ -111,7 +114,7 @@ function Section({
 
 /** «ПК-програма»: мої ігри з лаунчерів, «Не турбувати» в грі, мій FPS і гарячі клавіші. */
 export default function PcPage({
-    library,
+    library: initial,
     focus,
     fps,
     replay,
@@ -120,6 +123,25 @@ export default function PcPage({
     report_shots,
 }: Props) {
     const [settings, setSettings] = useState(focus?.settings ?? null);
+    const [library, setLibrary] = useState(initial);
+    const forget = async (device: Library['devices'][number]) => {
+        if (
+            !window.confirm(
+                tr(
+                    'Прибрати список ігор комп’ютера «{name}»? Якщо відкрити на ньому GameCon, список з’явиться знову.',
+                    { name: device.name },
+                ),
+            )
+        )
+            return;
+        try {
+            setLibrary(
+                await api<Library>('DELETE', `/pc/library/${device.id}`),
+            );
+        } catch {
+            toast.error(tr('Не вдалося прибрати. Спробуйте ще раз.'));
+        }
+    };
     const save = async (patch: Partial<FocusSettings>) => {
         if (!settings) return;
         const prev = settings;
@@ -212,6 +234,37 @@ export default function PcPage({
                                     })}
                                 </p>
                             )}
+                            {library.devices.length > 1 && (
+                                <ul className="mb-3 space-y-1 text-sm">
+                                    {library.devices.map((d) => (
+                                        <li
+                                            key={d.id}
+                                            className="flex items-center gap-2"
+                                        >
+                                            <span className="min-w-0 flex-1 truncate">
+                                                {d.name}
+                                                <span className="text-white/45">
+                                                    {' · '}
+                                                    {tr('ігор: {n}', {
+                                                        n: d.games,
+                                                    })}
+                                                </span>
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => void forget(d)}
+                                                aria-label={tr(
+                                                    'Прибрати комп’ютер {name}',
+                                                    { name: d.name },
+                                                )}
+                                                className="grid size-9 shrink-0 place-items-center rounded-lg text-white/60 hover:bg-white/8 hover:text-white"
+                                            >
+                                                <X className="size-4" />
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                             {library.games.length === 0 ? (
                                 <EmptyState
                                     icon={Gamepad2}
@@ -277,6 +330,10 @@ export default function PcPage({
                                                                     n: g.friends_own,
                                                                 },
                                                             )}
+                                                    {library.devices.length >
+                                                        1 &&
+                                                        g.devices.length > 0 &&
+                                                        ` · ${g.devices.join(', ')}`}
                                                 </p>
                                             </div>
                                             {g.friends_now.length > 0 && (

@@ -1285,6 +1285,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::get('/', [PcController::class, 'index'])->name('index');
         Route::get('library', [PcController::class, 'library'])->middleware('module:games')->name('library');
         Route::put('library', [PcController::class, 'syncLibrary'])->middleware(['module:games', 'throttle:20,1'])->name('library.sync');
+        Route::delete('library/{device}', [PcController::class, 'forgetComputer'])->whereUuid('device')->middleware(['module:games', 'throttle:20,1'])->name('library.forget');
         Route::post('fps', [PcController::class, 'fps'])->middleware(['module:games', 'throttle:30,1'])->name('fps');
         Route::get('focus', [PcController::class, 'focus'])->name('focus');
         Route::post('focus', [PcController::class, 'setFocus'])->middleware('throttle:30,1')->name('focus.set');

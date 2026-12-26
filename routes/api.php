@@ -144,6 +144,7 @@ use App\Http\Controllers\PcController;
 use App\Http\Controllers\PcRemoteController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PhoneController;
+use App\Http\Controllers\PhoneGamesController;
 use App\Http\Controllers\PhotoAlbumController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\PlayingController;
@@ -1036,10 +1037,15 @@ Route::prefix('v1')->group(function () {
             Route::get('pc', [PcController::class, 'index']);
             Route::get('pc/library', [PcController::class, 'library'])->middleware('module:games');
             Route::put('pc/library', [PcController::class, 'syncLibrary'])->middleware(['module:games', 'throttle:20,1']);
+            Route::delete('pc/library/{device}', [PcController::class, 'forgetComputer'])->whereUuid('device')->middleware(['module:games', 'throttle:20,1']);
             Route::post('pc/fps', [PcController::class, 'fps'])->middleware(['module:games', 'throttle:30,1']);
             Route::get('pc/focus', [PcController::class, 'focus']);
             Route::post('pc/focus', [PcController::class, 'setFocus'])->middleware('throttle:30,1');
             Route::put('pc/focus/settings', [PcController::class, 'focusSettings'])->middleware('throttle:30,1');
+            // Ігри на телефоні: знаходить їх лише застосунок, тому на сайті цих маршрутів немає.
+            Route::get('phone/games', [PhoneGamesController::class, 'index'])->middleware(['module:games', 'throttle:60,1']);
+            Route::put('phone/games', [PhoneGamesController::class, 'share'])->middleware(['module:games', 'throttle:30,1']);
+            Route::delete('phone/games', [PhoneGamesController::class, 'forget'])->middleware(['module:games', 'throttle:30,1']);
             // Чати поверх гри: опитує лише ПК-програма, тому на сайті цього маршруту немає.
             Route::get('pc/chat-overlay', [PcController::class, 'chatOverlay'])->middleware(['module:messages', 'throttle:40,1']);
             // Копія налаштувань ПК-програми: потрібна лише їй, тому на сайті цих маршрутів немає.

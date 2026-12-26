@@ -61,6 +61,9 @@ class PcController extends Controller
         $this->plugins->ensure('pc_library');
         $data = $request->validate([
             'games' => ['present', 'array', 'max:'.PcLibrary::MAX],
+            'device' => ['nullable', 'uuid'],
+            'name' => ['required_with:device', 'string', 'max:60'],
+            'system' => ['required_with:device', 'string', 'max:16'],
             'games.*.launcher' => ['required', 'string', Rule::in(array_keys(PcGame::LAUNCHERS))],
             'games.*.key' => ['required', 'string', 'max:120'],
             'games.*.title' => ['required', 'string', 'max:160'],
@@ -70,8 +73,18 @@ class PcController extends Controller
         $user = $this->user($request);
         /** @var list<array{launcher: string, key: string, title: string, last_played_at?: string|null, minutes?: int|null}> $games */
         $games = array_values($data['games']);
-        $count = $library->sync($user, $games);
+        $device = isset($data['device']) ? ['id' => (string) $data['device'], 'name' => (string) $data['name'], 'system' => (string) $data['system']] : null;
+        $count = $library->sync($user, $games, $device);
         Log::info('pc: library synced', ['user' => $user->id, 'games' => $count]);
+
+        return response()->json($library->forUser($user));
+    }
+
+    public function forgetComputer(Request $request, string $device, PcLibrary $library): JsonResponse
+    {
+        $this->plugins->ensure('pc_library');
+        $user = $this->user($request);
+        $library->forget($user, $device);
 
         return response()->json($library->forUser($user));
     }

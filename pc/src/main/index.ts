@@ -785,16 +785,25 @@ async function detectHardware(): Promise<void> {
     await session.request('PUT', '/api/v1/site/games/pc', { cpu, gpu, ram: Math.round(totalmem() / 1024 ** 3) });
 }
 
+/** Номер цього комп’ютера: за ним сервер розрізняє списки ігор і команди з телефона. */
+function deviceId(): string {
+    const saved = store.get('remote.device') as string | null;
+    if (saved) return saved;
+    const id = randomUUID();
+    store.set('remote.device', id);
+    return id;
+}
+const computerName = (): string => hostname().slice(0, 60) || 'Комп’ютер';
+
 /** Бібліотека ігор → GameCon (друзі бачать, у кого гра є; на сайті й у телефоні — той самий список). */
 async function syncLibrary(games: MyGame[]): Promise<void> {
-    // На Linux і Mac бачимо лише Steam: неповний список не має затирати повний із Windows.
-    if (!session.signedIn || process.platform !== 'win32') return;
+    if (!session.signedIn) return;
     const list = games.slice(0, 400).map((g) => {
         const id = gameId(g);
         const played = [g.last_played_at, playClock.times[id]?.at].filter((d): d is string => !!d).sort().pop() ?? null;
         return { launcher: g.launcher, key: g.key, title: g.title.slice(0, 160), last_played_at: played, minutes: playClock.minutes(id) };
     });
-    await session.request('PUT', '/api/v1/site/pc/library', { games: list });
+    await session.request('PUT', '/api/v1/site/pc/library', { games: list, device: deviceId(), name: computerName(), system: process.platform });
 }
 
 /** Знайти ігри заново (лаунчери й свої) і надіслати список. */
@@ -807,16 +816,11 @@ async function refreshLibrary(): Promise<MyGame[]> {
 
 /** Запуск із телефона: поки це дозволено, раз на 4 секунди питаємо, чи є команда. */
 function watchRemoteLaunch(): void {
-    let device = store.get('remote.device') as string | null;
-    if (!device) {
-        device = randomUUID();
-        store.set('remote.device', device);
-    }
     remoteLaunch = new RemoteLaunch({
         request: (method, path, body) => session.request(method, path, body),
         allowed: () => session.signedIn && settings().remoteLaunch === true,
-        device,
-        name: hostname().slice(0, 60) || 'Комп’ютер',
+        device: deviceId(),
+        name: computerName(),
         games: async () => (library ?? (await refreshLibrary())).filter((g) => !g.missing).slice(0, 400).map(gameId),
         launch: async (id) => {
             const game = library?.find((g) => gameId(g) === id);

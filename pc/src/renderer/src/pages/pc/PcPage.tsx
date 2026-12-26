@@ -41,8 +41,12 @@ const LAUNCHERS: Record<string, string> = {
     gog: 'GOG',
     rockstar: 'Rockstar Games',
     xbox: 'Xbox',
+    lutris: 'Lutris',
+    apps: 'Програми системи',
     custom: 'Своя гра',
 };
+/** На Linux ігри Epic і GOG запускає Heroic. */
+const HEROIC = /^Linux/.test(navigator.platform);
 /** «45 хв» або «12 год»; менше хвилини — нічого. */
 const playTime = (minutes = 0): string => (minutes < 1 ? '' : minutes < 60 ? `${minutes} хв у грі` : `${Math.floor(minutes / 60)} год у грі`);
 const METRICS: [HudMetric, string][] = [
@@ -124,8 +128,8 @@ export function PcPage() {
     const games = useMemo(() => {
         const server = new Map((page.data?.library?.games ?? []).map((g) => [`${g.launcher}:${g.key}`, g]));
         const base = (local ?? []).map((g) => ({ ...g, server: server.get(`${g.launcher}:${g.key}`) ?? null }));
-        // Немає локальних (не Windows / ще сканує) — показуємо те, що знає сервер.
-        const list = base.length ? base : (page.data?.library?.games ?? []).map((g) => ({ launcher: g.launcher, key: g.key, title: g.title, minutes: g.minutes, server: g }) as LibraryItem & { server: ServerGame });
+        // Поки шукаємо на диску — показуємо те, що знає сервер. Далі лише ігри цього комп’ютера.
+        const list = local ? base : (page.data?.library?.games ?? []).map((g) => ({ launcher: g.launcher, key: g.key, title: g.title, minutes: g.minutes, server: g }) as LibraryItem & { server: ServerGame });
         const needle = q.trim().toLowerCase();
         return list
             .filter((g) => (!launcher || g.launcher === launcher) && (!needle || g.title.toLowerCase().includes(needle)))
@@ -161,7 +165,7 @@ export function PcPage() {
                 />
             )}
             {noClient && (
-                <Modal title={`Немає ${LAUNCHERS[noClient] ?? 'лаунчера'}`} onClose={() => setNoClient(null)}>
+                <Modal title={`Немає ${HEROIC && ['epic', 'gog'].includes(noClient) ? 'Heroic' : (LAUNCHERS[noClient] ?? 'лаунчера')}`} onClose={() => setNoClient(null)}>
                     <p className="text-sm text-ink/80">Ця гра запускається лише через свій лаунчер, а на комп’ютері його не знайшли. Встановіть його й увійдіть, тоді «Грати» запрацює.</p>
                     <div className="mt-4 flex justify-end gap-2">
                         <Button onClick={() => setNoClient(null)}>Закрити</Button>
