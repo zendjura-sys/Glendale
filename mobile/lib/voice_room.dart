@@ -957,6 +957,8 @@ class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
       title: text(room['name']),
       builder: (sheet) => SheetActions(children: [
         SheetAction(icon: LucideIcons.link, label: tr('Запросити за посиланням'), onTap: () => Navigator.pop(sheet, 'invite')),
+        if (room['can_invite'] == true) SheetAction(icon: LucideIcons.userPlus, label: tr('Покликати гостя'), onTap: () => Navigator.pop(sheet, 'guest')),
+        if (room['guest_link'] != null) SheetAction(icon: LucideIcons.link2Off, label: tr('Закрити посилання для гостей'), onTap: () => Navigator.pop(sheet, 'close_guests')),
         SheetAction(icon: LucideIcons.pencil, label: tr('Перейменувати'), onTap: () => Navigator.pop(sheet, 'rename')),
         if (stageOn)
           SheetAction(icon: LucideIcons.presentation, label: stage ? tr('Вимкнути сцену') : tr('Зробити сценою'), onTap: () => Navigator.pop(sheet, 'stage')),
@@ -971,6 +973,11 @@ class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
     final id = intOf(room['id']);
     if (action == 'invite') {
       await shareInvite(context, '/voice/rooms/$id/invite-link', name: text(room['name']));
+    } else if (action == 'guest') {
+      await shareInvite(context, '/voice/rooms/$id/guest-link', name: text(room['name']));
+      await _load();
+    } else if (action == 'close_guests') {
+      await _run(() => api.delete(Api.site('/voice/rooms/$id/guest-link')));
     } else if (action == 'rename') {
       final name = (await askText(context, tr('Нова назва'), initial: text(room['name']) ?? ''))?.trim();
       if (name != null && name.isNotEmpty) await _run(() => api.patch('/api/v1/voice/rooms/$id', {'name': name}));
@@ -1119,6 +1126,31 @@ class _VoiceRoomsPanelState extends SafeState<VoiceRoomsPanel> {
         Padding(
           padding: const EdgeInsets.only(left: 36, right: 8, bottom: 4),
           child: Text(tr('Ви на сцені.'), style: body(12.5, color: green, weight: FontWeight.w600)),
+        ),
+      // Гості без акаунта: ні профілю, ні аватара — лише ім’я з позначкою; господар може прибрати.
+      for (final guest in maps(room['guests']))
+        Padding(
+          padding: const EdgeInsets.only(left: 40, right: 4, bottom: 2),
+          child: Row(children: [
+            Icon(LucideIcons.userRound, size: 18, color: call.speaking.contains('g${intOf(guest['id'])}') ? green : faint),
+            const SizedBox(width: 12),
+            Flexible(child: FitText(text(guest['name']) ?? '', style: body(13, color: soft))),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(999)),
+              child: Text(tr('Гість'), style: body(11, color: muted, weight: FontWeight.w600)),
+            ),
+            const Spacer(),
+            if (room['can_invite'] == true)
+              IconButton(
+                onPressed: () => _run(() => api.delete(Api.site('/voice/rooms/$id/guests/${intOf(guest['id'])}'))),
+                icon: const Icon(LucideIcons.userX, size: 18, color: dangerSoft),
+                tooltip: tr('Прибрати гостя'),
+              )
+            else
+              const SizedBox(height: 32),
+          ]),
         ),
       for (final person in people)
         Padding(

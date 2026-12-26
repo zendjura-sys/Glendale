@@ -220,6 +220,7 @@ use App\Http\Controllers\UndoController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\VitalsController;
 use App\Http\Controllers\VoiceController;
+use App\Http\Controllers\VoiceGuestController;
 use App\Http\Controllers\VoiceLiveController;
 use App\Http\Controllers\WaitingController;
 use App\Http\Controllers\WatchPartyController;
@@ -743,6 +744,9 @@ Route::prefix('v1')->group(function () {
             Route::get('friends/import/steam', [FriendImportController::class, 'steam'])->middleware(['module:friends', 'throttle:20,1']);
             Route::post('friends/{user}/call', [FriendController::class, 'call'])->middleware(['module:friends', 'module:party', 'throttle:30,1']);
             Route::post('voice/rooms/{room}/invite-link', [InviteLinkController::class, 'voice'])->whereNumber('room')->middleware('throttle:20,1');
+            Route::post('voice/rooms/{room}/guest-link', [VoiceGuestController::class, 'store'])->whereNumber('room')->middleware('throttle:20,1');
+            Route::delete('voice/rooms/{room}/guest-link', [VoiceGuestController::class, 'destroy'])->whereNumber('room')->middleware('throttle:20,1');
+            Route::delete('voice/rooms/{room}/guests/{guest}', [VoiceGuestController::class, 'kick'])->whereNumber(['room', 'guest'])->withoutScopedBindings()->middleware('throttle:30,1');
             Route::get('people', [PeopleController::class, 'index'])->middleware('module:people');
             Route::post('people/saved', [PeopleController::class, 'saveSearch'])->middleware(['module:people', 'throttle:30,1']);
             Route::put('friends/{user}/mark', [FriendController::class, 'mark'])->middleware(['module:friends', 'throttle:60,1']);

@@ -233,7 +233,8 @@ class HandleInertiaRequests extends Middleware
             // Фірмовий фон з адмінки (картинки для ПК і телефона) або null.
             'siteBackground' => fn () => Backgrounds::image(),
             // Режим «очима людини»: банер з кнопкою виходу.
-            'viewAs' => $request->attributes->get('view_as_admin') !== null && $user ? ['name' => $user->name, 'username' => $user->username] : null,
+            'viewAs' => $request->attributes->has('view_as_sample') ? ['name' => $request->attributes->get('view_as_sample'), 'username' => null]
+                : ($request->attributes->get('view_as_admin') !== null && $user ? ['name' => $user->name, 'username' => $user->username] : null),
             // Ролі команди: які розділи адмінки бачить модератор.
             // Мапа тривог: розділ і інформер — лише для людей з України.
             'airAlerts' => $user ? fn () => app(AirAlertService::class)->isAvailableFor($request) : false,

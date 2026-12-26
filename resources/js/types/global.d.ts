@@ -130,7 +130,7 @@ declare module '@inertiajs/core' {
             /** Режим «очима людини» (адміністратор переглядає сайт як ця людина). */
             /** «Як мене бачать»: чиїми очима відкрито мою сторінку. */
             profilePreview?: 'guest' | 'member' | 'friend' | 'close';
-            viewAs?: { name: string; username: string } | null;
+            viewAs?: { name: string; username: string | null } | null;
             /** Розділи адмінки, доручені модератору. */
             staffSections?: string[] | null;
             /** Термінова проблема сервера (лише адміністратор, лише адмінка). */

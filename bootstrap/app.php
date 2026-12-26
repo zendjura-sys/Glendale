@@ -23,6 +23,7 @@ use App\Http\Middleware\RequireLeader2fa;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottlePerRoute;
 use App\Http\Middleware\TrackUserActivity;
+use App\Http\Middleware\ViewAsSample;
 use App\Http\Middleware\ViewAsUser;
 use App\Models\Community;
 use App\Services\Communities\CommunityGuests;
@@ -33,6 +34,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Inertia\Inertia;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
@@ -63,11 +65,15 @@ return Application::configure(basePath: dirname(__DIR__))
             BlockBannedIps::class,
             TrackUserActivity::class,
             ViewAsUser::class,
+            ViewAsSample::class,
             HandleInertiaRequests::class,
             // Лише перші ресурси (CSS і головні чанки): повний список займав >16 КБ заголовків —
             // nginx із буфером 4–8 КБ віддає на таке 502, а теги modulepreload і так є в HTML.
             AddLinkHeadersForPreloadedAssets::using(12),
         ]);
+
+        // «Сайт чужими очима»: до пошуку записів за адресою, щоб і сторінка зразка знайшлася.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ViewAsSample::class);
 
         $middleware->api(append: ['throttle:api-global', SetLocale::class, BlockCountries::class, BlockBannedIps::class, AnnounceSiteUpdate::class]);
         // Мова з cookie читається до розшифрування — вона не секретна.

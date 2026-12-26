@@ -127,7 +127,7 @@ class LiveKit
      *
      * @param  array<string, mixed>  $grant  додаткові права (canPublish тощо)
      */
-    public function token(string $identity, string $name, string $room, array $grant = [], ?string $metadata = null): string
+    public function token(string $identity, string $name, string $room, array $grant = [], ?string $metadata = null, int $ttl = self::TOKEN_TTL): string
     {
         $now = time();
 
@@ -136,7 +136,7 @@ class LiveKit
             'sub' => $identity,
             'name' => $name,
             'nbf' => $now - 10,
-            'exp' => $now + self::TOKEN_TTL,
+            'exp' => $now + $ttl,
             'metadata' => $metadata,
             'video' => [
                 'room' => $room,

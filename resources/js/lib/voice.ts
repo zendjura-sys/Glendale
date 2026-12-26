@@ -270,7 +270,7 @@ function syncPtt() {
 }
 
 /** Рація: мікрофон увімкнено, поки клавішу (чи кнопку) затиснуто. */
-function pushToTalk(down: boolean) {
+export function pushToTalk(down: boolean) {
     if (!room || state.micBlocked || pttHeld === down) return;
     pttHeld = down;
     void setMic(down);
@@ -813,6 +813,39 @@ export async function joinVoice(
             owner,
         },
         tr('Не вдалося підключитися до голосової кімнати'),
+    );
+}
+
+/** Гість без акаунта (T118): доступ видає сторінка-запрошення після перевірки «людина». */
+export function joinGuestVoice(
+    token: string,
+    name: string,
+    roomName: string,
+    quiet: boolean,
+    human: () => Promise<string>,
+): Promise<boolean> {
+    return connect(
+        async () => {
+            const access = await api<Access>('POST', `/voice-guest/${token}`, {
+                name,
+                // Немає зв’язку з перевіркою — сервер сам пояснить, що робити.
+                human: await human().catch(() => ''),
+            });
+            quietRoom = quiet;
+
+            return access;
+        },
+        { kind: 'room', roomId: null, roomName, label: '', href: '' },
+        tr('Не вдалося підключитися до голосової кімнати'),
+    );
+}
+
+/** Хто зараз у розмові: лише імена (для гостя, якому список кімнат недоступний). */
+export function voicePeople(): { id: string; name: string }[] {
+    if (!room) return [];
+
+    return [room.localParticipant, ...room.remoteParticipants.values()].map(
+        (p) => ({ id: p.identity, name: p.name || p.identity }),
     );
 }
 

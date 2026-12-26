@@ -4,6 +4,7 @@ import { createInertiaApp, router } from '@inertiajs/react';
 import { countVisit } from '@/lib/lobby-use';
 import { toast } from 'sonner';
 import { shapesOf, variant } from '@/lib/skeleton-memory';
+import { ViewAsBar } from '@/components/gc/view-as-bar';
 import { tr } from '@/lib/i18n';
 import { installVitals } from '@/lib/vitals';
 import { registerOffline } from '@/lib/offline';
@@ -261,6 +262,7 @@ void createInertiaApp({
             case name === 'wrapped':
             case name === 'parental/rest':
             case name === 'links/show':
+            case name === 'join/voice-guest':
             case name === 'start/mode':
             case name === 'start/phone':
             case name === 'admin/ui-sample':
@@ -324,6 +326,7 @@ void createInertiaApp({
         return (
             <LazyMotion features={motionFeatures} strict>
                 {/* Режим «Простий» (№280) — без анімацій, як за системним «менше руху». */}
+                <ViewAsBar initial={page.props.viewAs} />
                 <MotionConfig
                     transition={SPRING_SMOOTH}
                     reducedMotion={

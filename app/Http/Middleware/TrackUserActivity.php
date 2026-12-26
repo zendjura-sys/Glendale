@@ -17,6 +17,10 @@ class TrackUserActivity
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // «Сайт чужими очима»: зразок не «був у мережі» й не рахується відвідувачем.
+        if ($request->attributes->has('view_as_sample')) {
+            return $next($request);
+        }
         $user = $request->user();
 
         if ($user && $user->isBanned()) {

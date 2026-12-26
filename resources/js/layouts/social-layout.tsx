@@ -21,7 +21,6 @@ import {
     LogOut,
     Megaphone,
     TriangleAlert,
-    Eye,
     MessageSquareHeart,
     Headset,
     Snowflake,
@@ -312,34 +311,6 @@ function Announcement() {
 }
 
 /** Активний збій зі сторінки статусу: тонкий рядок з посиланням на подробиці. */
-/** Адміністратор дивиться сайт очима людини — нагадування й вихід. */
-function ViewAsBanner() {
-    const { viewAs } = usePage().props;
-
-    if (!viewAs) return null;
-
-    return (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl bg-amber-400/15 px-4 py-3 text-sm text-amber-100">
-            <Eye className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1">
-                {tr(
-                    'Ви бачите сайт очима {name} (@{username}). Лише перегляд.',
-                    {
-                        name: viewAs.name,
-                        username: viewAs.username,
-                    },
-                )}
-            </span>
-            <a
-                href="/view-as/stop"
-                className="shrink-0 font-semibold text-white hover:underline"
-            >
-                {tr('Вийти')}
-            </a>
-        </div>
-    );
-}
-
 /** «Сайт оновиться о 4:00»: за 15 хвилин до оновлення, а за хвилину до нього зникає саме. */
 function UpdateBanner() {
     const page = usePage().props.updateAt;
@@ -531,7 +502,6 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                         tabIndex={-1}
                         className="gc-vt-main min-w-0 outline-none"
                     >
-                        <ViewAsBanner />
                         <UpdateBanner />
                         <IncidentBanner />
                         <AlertBanner />

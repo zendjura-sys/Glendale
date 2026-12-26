@@ -1,4 +1,4 @@
-import { Headphones, Lock, Mic, MicOff, PhoneCall, Radio } from 'lucide-react';
+import { Headphones, Lock, Mic, MicOff, PhoneCall, Radio, UserPlus, UserX } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { CallRoom, CallState } from '../../../preload';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
@@ -8,7 +8,7 @@ import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 
 type Person = User & { muted?: boolean; hand?: boolean; speaker?: boolean };
-type Room = { id: number; name: string; locked: boolean; stage: boolean; count: number; participants: Person[] };
+type Room = { id: number; name: string; locked: boolean; stage: boolean; count: number; participants: Person[]; guests?: { id: number; name: string }[]; guest_link?: { url: string; expires_at: string } | null; can_invite?: boolean };
 export type Owner = { type: string; id: number; title: string };
 type Group = Owner & { enabled: boolean; rooms: Room[] };
 
@@ -51,6 +51,7 @@ export function VoiceModule({ header, owner }: { header?: ReactNode; /** Лиш�
     const [groups, setGroups] = useState<Group[] | null>(null);
     const [call, setCall] = useState<CallState | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [copied, setCopied] = useState<number | null>(null);
 
     useEffect(() => {
         let alive = true;
@@ -79,6 +80,25 @@ export function VoiceModule({ header, owner }: { header?: ReactNode; /** Лиш�
             off();
         };
     }, [sections, owner?.type, owner?.id]);
+
+    /** Гості без акаунта: посилання на дві години, прибрати, закрити. Відповідь — новий стан групи. */
+    const guests = async (g: Group, r: Room, action: 'invite' | 'close' | number): Promise<void> => {
+        const path = `/api/v1/site/voice/rooms/${r.id}`;
+        try {
+            if (action === 'invite') {
+                const link = await api<{ url: string; expires_at: string }>('POST', `${path}/guest-link`);
+                await navigator.clipboard.writeText(link.url);
+                setCopied(r.id);
+                window.setTimeout(() => setCopied(null), 2500);
+                setGroups((all) => all?.map((x) => (x === g ? { ...x, rooms: x.rooms.map((y) => (y.id === r.id ? { ...y, guest_link: link } : y)) } : x)) ?? null);
+            } else {
+                const state = await api<{ rooms: Room[] }>('DELETE', action === 'close' ? `${path}/guest-link` : `${path}/guests/${action}`);
+                setGroups((all) => all?.map((x) => (x.type === g.type && x.id === g.id ? { ...x, rooms: state.rooms } : x)) ?? null);
+            }
+        } catch (e) {
+            setError((e as Error).message);
+        }
+    };
 
     const live = groups?.reduce((n, g) => n + g.rooms.reduce((m, r) => m + r.count, 0), 0) ?? 0;
     const join = (g: Group, r: Room): void => {
@@ -116,6 +136,29 @@ export function VoiceModule({ header, owner }: { header?: ReactNode; /** Лиш�
                                             {r.locked && <Lock size={12} className="text-ink/65" />}
                                             {r.count > 0 && <span className="text-xs text-gc-accent">{r.count}</span>}
                                         </button>
+                                        {(r.guests ?? []).map((guest) => (
+                                            <div key={guest.id} className="flex min-h-7 items-center gap-2 pl-6 text-xs text-ink/70">
+                                                <span className="truncate">{guest.name}</span>
+                                                <span className="rounded-full bg-ink/10 px-2 py-0.5">Гість</span>
+                                                {r.can_invite && (
+                                                    <button type="button" title="Прибрати гостя" aria-label={`Прибрати гостя ${guest.name}`} onClick={() => void guests(g, r, guest.id)} className="no-drag ml-auto grid size-7 place-items-center rounded-lg text-rose-300 hover:bg-ink/10">
+                                                        <UserX size={14} />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ))}
+                                        {r.can_invite && (
+                                            <div className="flex min-h-7 items-center gap-3 pl-6 text-xs text-ink/65">
+                                                <button type="button" onClick={() => void guests(g, r, 'invite')} className="no-drag flex items-center gap-1 hover:text-ink">
+                                                    <UserPlus size={13} /> {copied === r.id ? 'Посилання скопійовано' : r.guest_link ? 'Скопіювати посилання для гостей' : 'Покликати гостя'}
+                                                </button>
+                                                {r.guest_link && (
+                                                    <button type="button" onClick={() => void guests(g, r, 'close')} className="no-drag hover:text-ink">
+                                                        Закрити посилання
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
                                         {r.participants.length > 0 && (
                                             <div className="mt-1 flex flex-wrap gap-1 pl-6">
                                                 {r.participants.slice(0, 8).map((p) => (

@@ -174,6 +174,8 @@ class VoiceRooms
                 'join_sounds' => ! $room->join_sounds_off,
                 'count' => count($people),
                 'participants' => $locked && ! $manager ? [] : $people,
+                // Гості без акаунта — окремо: у них немає ні профілю, ні ніка.
+                ...app(VoiceGuests::class)->state($room, $viewer, ! $locked || $manager),
             ];
         }
 
@@ -392,6 +394,7 @@ class VoiceRooms
                 $this->livekit->setCanPublish($room->livekitName(), $this->identity($participant->user), ! $stage && ! $participant->muted, LiveKit::ROOM_SOURCES);
             }
         }
+        app(VoiceGuests::class)->setStage($room, $stage);
         $this->changed($owner);
     }
 
@@ -440,7 +443,15 @@ class VoiceRooms
             return;
         }
 
-        $userId = $this->userIdFromIdentity((string) ($event['participant']['identity'] ?? ''));
+        $identity = (string) ($event['participant']['identity'] ?? '');
+        $guests = app(VoiceGuests::class);
+        if (preg_match('/^g(\d+)$/', $identity, $m) === 1) {
+            $guests->webhook($room, (string) ($event['event'] ?? ''), (int) $m[1]);
+            $this->changed($this->ownerOf($room));
+
+            return;
+        }
+        $userId = $this->userIdFromIdentity($identity);
 
         match ($event['event'] ?? null) {
             'participant_joined' => $userId && User::query()->whereKey($userId)->exists()
@@ -457,6 +468,7 @@ class VoiceRooms
             'room_finished' => VoiceParticipant::query()->where('voice_room_id', $room->id)->delete(),
             default => null,
         };
+        $guests->settle($room);
 
         $this->changed($this->ownerOf($room));
     }

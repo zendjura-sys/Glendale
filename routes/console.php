@@ -39,6 +39,7 @@ use App\Services\System\SiteHealth;
 use App\Services\System\SiteUpdate;
 use App\Services\System\SiteWatch;
 use App\Services\Uploads\ResumableUploads;
+use App\Services\Voice\VoiceGuests;
 use App\Support\Mail\ActivityMailer;
 use App\Support\Plugins\Plugins;
 use App\Support\RecentSearches;
@@ -239,4 +240,5 @@ Schedule::command('notify:recaps week')->weeklyOn(0, '18:11')->timezone('Europe/
 Schedule::call(fn () => app(ParentalControl::class)->sendWeeklyReports())->name('parental-weekly')->weeklyOn(0, '19:07')->timezone('Europe/Kyiv')->withoutOverlapping(60);
 Schedule::command('notify:recaps capsules')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('voice:tick streaks')->dailyAt('20:17')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
+Schedule::call(fn () => app(VoiceGuests::class)->sweep())->name('voice:guests')->everyMinute()->withoutOverlapping(5);
 Schedule::command('voice:tick purge')->hourlyAt(23)->withoutOverlapping(10);

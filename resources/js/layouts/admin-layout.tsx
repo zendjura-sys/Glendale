@@ -18,6 +18,7 @@ import {
     CloudDownload,
     ArrowLeft,
     Send,
+    Eye,
     ChevronLeft,
     ChevronDown,
     Smartphone,
@@ -151,6 +152,11 @@ function groups(): { title: string; description: string; items: Item[] }[] {
                     icon: ShieldCheck,
                 },
                 { label: tr('Ролі'), href: '/admin/roles', icon: KeyRound },
+                {
+                    label: tr('Сайт чужими очима'),
+                    href: '/admin/view-as',
+                    icon: Eye,
+                },
             ],
         },
         {

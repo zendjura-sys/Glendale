@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\StaffRole;
 use App\Models\User;
+use App\Support\SampleViewer;
 use App\Support\Staff\StaffRoles;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -139,14 +141,39 @@ class TeamController extends Controller
     public function viewAs(Request $request, User $user): RedirectResponse
     {
         abort_if($user->isAdmin(), 422, 'Переглядати очима іншого адміністратора не можна.');
+        SampleViewer::choose($request->session()->getId(), null);
         $request->session()->put('view_as', $user->id);
         Log::info('team: view-as started', ['user' => $user->id, 'by' => $request->user()->id]);
 
         return redirect('/feed');
     }
 
+    /** «Сайт чужими очима»: вибір зразкового глядача. */
+    public function samples(Request $request, SampleViewer $samples): Response
+    {
+        return Inertia::render('admin/view-as', ['options' => $samples->options($request->user())]);
+    }
+
+    public function viewAsSample(Request $request, SampleViewer $samples): JsonResponse
+    {
+        $data = $request->validate(['kind' => ['required', 'string', 'max:60']]);
+        abort_if($samples->name($data['kind'], $request->user()) === null, 422, 'Такого вибору немає.');
+        $request->session()->forget('view_as');
+        SampleViewer::choose($request->session()->getId(), $data['kind']);
+        Log::info('team: view-as sample started', ['kind' => $data['kind'], 'by' => $request->user()->id]);
+
+        return response()->json(['url' => $data['kind'] === SampleViewer::GUEST ? '/' : '/feed']);
+    }
+
     public function stopViewAs(Request $request): RedirectResponse
     {
+        $sample = SampleViewer::chosen($request->session()->getId());
+        if ($sample !== null) {
+            SampleViewer::choose($request->session()->getId(), null);
+            Log::info('team: view-as sample stopped', ['kind' => $sample, 'by' => $request->user()?->id]);
+
+            return redirect('/admin/view-as');
+        }
         $id = $request->session()->pull('view_as');
         Log::info('team: view-as stopped', ['user' => $id, 'by' => $request->user()?->id]);
 

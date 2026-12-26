@@ -202,6 +202,7 @@ use App\Http\Controllers\TrashController;
 use App\Http\Controllers\UndoController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\VoiceController;
+use App\Http\Controllers\VoiceGuestController;
 use App\Http\Controllers\VoiceLiveController;
 use App\Http\Controllers\WaitingController;
 use App\Http\Controllers\WatchPartyController;
@@ -356,6 +357,9 @@ Route::post('account-recovery/support', [AccessRecoveryController::class, 'store
 Route::get('account-recovery/support/{recovery}/open', [AccessRecoveryController::class, 'open'])->whereNumber('recovery')->middleware(['signed', 'throttle:20,1'])->name('recovery.support.open');
 Route::get('account-recovery/support/{recovery}/cancel', [AccessRecoveryController::class, 'confirmCancel'])->whereNumber('recovery')->middleware(['signed', 'throttle:20,1'])->name('recovery.support.cancel');
 Route::post('account-recovery/support/{recovery}/cancel', [AccessRecoveryController::class, 'cancel'])->whereNumber('recovery')->middleware(['signed', 'throttle:20,1']);
+// Гість у голосовій (T118): сторінка входу для людини без акаунта.
+Route::get('voice-guest/{token}', [VoiceGuestController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:30,1')->name('voice-guest');
+Route::post('voice-guest/{token}', [VoiceGuestController::class, 'join'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('voice-guest.join');
 Route::get('human-check', HumanCheckController::class)->middleware('throttle:60,1')->name('human-check');
 Route::post('account-recovery/{token}', [SecurityCenterController::class, 'verifyRecovery'])->middleware('throttle:10,1')->name('recovery.friends.verify');
 // «Це не я» з листа про новий вхід — підписане посилання, працює без входу.
@@ -810,6 +814,9 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::post('rooms/{room}/join', [VoiceController::class, 'join'])->whereNumber('room')->middleware('throttle:30,1')->name('join');
         Route::post('rooms/{room}/hand', [VoiceController::class, 'hand'])->whereNumber('room')->middleware('throttle:30,1')->name('hand');
         Route::post('rooms/{room}/invite-link', [InviteLinkController::class, 'voice'])->whereNumber('room')->middleware('throttle:20,1')->name('invite-link');
+        Route::post('rooms/{room}/guest-link', [VoiceGuestController::class, 'store'])->whereNumber('room')->middleware('throttle:20,1')->name('guest-link');
+        Route::delete('rooms/{room}/guest-link', [VoiceGuestController::class, 'destroy'])->whereNumber('room')->middleware('throttle:20,1')->name('guest-link.close');
+        Route::delete('rooms/{room}/guests/{guest}', [VoiceGuestController::class, 'kick'])->whereNumber(['room', 'guest'])->withoutScopedBindings()->middleware('throttle:30,1')->name('guests.kick');
         Route::post('rooms/{room}/members/{user:id}', [VoiceController::class, 'moderate'])->whereNumber(['room', 'user'])->withoutScopedBindings()->name('moderate');
         // Група 9: субтитри, звуки, музика, караоке, запис, налаштування голосу.
         Route::get('live/{key}', [VoiceLiveController::class, 'live'])->where('key', RoomLive::KEY)->middleware('throttle:120,1')->name('live');
@@ -1996,6 +2003,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::put('team/roles/{role}', [Admin\TeamController::class, 'updateRole'])->whereNumber('role')->name('team.roles.update');
         Route::delete('team/roles/{role}', [Admin\TeamController::class, 'destroyRole'])->whereNumber('role')->name('team.roles.destroy');
         Route::get('funnel', [Admin\TeamController::class, 'funnel'])->name('funnel');
+        Route::get('view-as', [Admin\TeamController::class, 'samples'])->name('view-as.samples');
+        Route::post('view-as', [Admin\TeamController::class, 'viewAsSample'])->name('view-as.sample');
         Route::post('view-as/{user}', [Admin\TeamController::class, 'viewAs'])->name('view-as');
         Route::post('system/backups', [Admin\SystemController::class, 'backup'])->middleware('throttle:3,10')->name('system.backup');
         Route::get('system/backups/{name}', [Admin\SystemController::class, 'download'])->where('name', 'gamecon-\d{8}-\d{6}\.sql\.gz')->name('system.backups.download');

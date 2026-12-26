@@ -41,6 +41,8 @@ import {
 } from '@/lib/voice';
 import type { VoiceOwner } from '@/lib/voice';
 import { openSoundCheck } from '@/lib/sound-check-open';
+import { inviteGuest, VoiceGuests } from '@/components/gc/voice-guests';
+import type { GuestRoom } from '@/components/gc/voice-guests';
 import type { UserCard } from '@/types';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -57,8 +59,7 @@ type Participant = UserCard & {
     join_sound_id?: number | null;
 };
 
-type VoiceRoom = {
-    id: number;
+type VoiceRoom = GuestRoom & {
     name: string;
     locked: boolean;
     system: boolean;
@@ -394,6 +395,16 @@ export function VoiceRooms({
                                             >
                                                 <Pencil /> {tr('Перейменувати')}
                                             </DropdownMenuItem>
+                                            {room.can_invite && (
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        inviteGuest(room, load)
+                                                    }
+                                                >
+                                                    <Link2 />{' '}
+                                                    {tr('Покликати гостя')}
+                                                </DropdownMenuItem>
+                                            )}
                                             {stageOn && (
                                                 <DropdownMenuItem
                                                     onClick={() =>
@@ -498,6 +509,11 @@ export function VoiceRooms({
                                         </div>
                                     );
                                 })()}
+                            <VoiceGuests<VoiceState>
+                                room={room}
+                                speaking={voice.speaking}
+                                onState={setData}
+                            />
                             {room.participants.length > 0 && (
                                 <ul className="mt-0.5 mb-1 space-y-0.5 pl-8">
                                     {room.participants.map((p) => {

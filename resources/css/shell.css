@@ -798,3 +798,14 @@
         transition: none !important;
     }
 }
+
+/* «Сайт чужими очима»: смуга вгорі не ховає шапку й меню. */
+:root {
+    --gc-view-as: 40px;
+}
+:root[data-view-as] body {
+    padding-top: var(--gc-view-as);
+}
+:root[data-view-as] :is(.gc-lobby-top, .gc-rail, .gc-guest-bar) {
+    margin-top: var(--gc-view-as);
+}
