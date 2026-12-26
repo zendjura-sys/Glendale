@@ -527,6 +527,11 @@ class AppSiteParityTest extends TestCase
         $reminder = $this->withToken($token)->postJson("{$base}/messages/{$root->id}/remind", ['preset' => 'hour'])->assertSuccessful()->json('reminder.id');
         $this->withToken($token)->getJson("{$base}/day?date=2020-01-01")->assertOk()->assertJsonStructure(['message_id', 'messages', 'has_more', 'has_newer']);
         $this->withToken($token)->getJson("{$base}/history?after=1")->assertOk()->assertJsonStructure(['messages', 'has_newer']);
+        $this->withToken($token)->getJson("{$base}/call-plans/events")->assertOk()->assertJsonPath('events', []);
+        $plan = $this->withToken($token)->postJson("{$base}/call-plans", ['title' => 'Рейд', 'at' => now()->addDay()->toIso8601String()])->assertCreated()->json('message.id');
+        $this->withToken($token)->postJson("{$base}/messages/{$plan}/call-plan", ['going' => false])->assertOk();
+        $this->withToken($token)->patchJson("{$base}/messages/{$plan}/call-plan", ['title' => 'Рейд 2', 'at' => now()->addDays(2)->toIso8601String()])->assertOk();
+        $this->withToken($token)->deleteJson("{$base}/messages/{$plan}/call-plan")->assertOk()->assertJsonPath('message.call_plan.cancelled', true);
         $this->withToken($token)->getJson('/api/v1/site/messages/reminders')->assertOk()->assertJsonPath('items.0.id', $reminder);
         $this->withToken($token)->deleteJson("/api/v1/site/messages/reminders/{$reminder}")->assertOk();
         $this->withToken($token)->putJson('/api/v1/site/settings/reaction', ['emoji' => '🔥'])->assertOk();

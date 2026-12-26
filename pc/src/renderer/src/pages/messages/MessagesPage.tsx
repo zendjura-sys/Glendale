@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, Ban, BellOff, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
@@ -9,6 +9,8 @@ import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { type ChatGame, ChatSearch, EmojiText, GameCard, GamePicker, SmartReplies, StreakFlame } from '@/components/ChatFun';
 import { lazyPage } from '@/lib/lazy-page';
+import type { CallPlan } from '@/lib/call-plan';
+import { CallPlanCard, CallPlanDialog } from './CallPlan';
 import { DayMark, type DayWindow, newDay } from './ChatDay';
 import { PICK_LIMIT, SelectionBar, canPick, nextPick } from './Selection';
 
@@ -27,6 +29,7 @@ type Message = {
     sticker: { id: number; url: string; emoji: string | null; group?: { name: string } | null } | null;
     game?: ChatGame | null;
     emoji?: Record<string, string> | null;
+    call_plan?: CallPlan | null;
     /** Блок кіно, музики, гри чи розділу замість посилання. */
     card?: ChatCard | null;
     /** Схоже на шахрайство: пояснення, отримувач бачить розмитим. */
@@ -79,7 +82,7 @@ function RequestBar({ id, name, onAccepted, onGone }: { id: number; name: string
     );
 }
 
-type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; unread_mark?: { after: number; first_id: number; count: number; far: boolean } | null; is_muted: boolean; members_count: number; can_pin: boolean; my_role?: string; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
+type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; unread_mark?: { after: number; first_id: number; count: number; far: boolean } | null; is_muted: boolean; members_count: number; can_pin: boolean; can_call?: boolean; calls_enabled?: boolean; community_channel_id?: number | null; my_role?: string; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
 type Packs = { packs: { id: number; name: string; stickers: { id: number; url: string; emoji: string }[]; locked: boolean }[] };
 
 const EMOJI = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
@@ -223,7 +226,9 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
     const seen = useRef(0);
     const sent = useRef(0);
     const { call, refresh: refreshCall } = useConversationCall(id);
-    const [inCall, setInCall] = useState<{ mode: 'start' | 'join'; callId?: number; video?: boolean; move?: boolean } | null>(answer ? { mode: 'join', callId: answer, move } : null);
+    /** Відкрите вікно запланованого дзвінка: новий чи зміна наявного. */
+    const [planning, setPlanning] = useState<{ message?: Message } | null>(null);
+    const [inCall, setInCall] = useState<{ mode: 'start' | 'join'; callId?: number; video?: boolean; move?: boolean; plan?: number } | null>(answer ? { mode: 'join', callId: answer, move } : null);
 
     const load = useCallback(async () => {
         try {
@@ -478,7 +483,7 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                     onDecline={() => void api('POST', `/api/v1/calls/${call.id}/decline`).then(refreshCall, () => undefined)}
                 />
             )}
-            {inCall && <DirectCall conversationId={id} callId={inCall.callId} mode={inCall.mode} video={inCall.video} move={inCall.move} title={c.title} peer={c.peer} onEnd={() => (setInCall(null), void refreshCall(), void load())} />}
+            {inCall && <DirectCall conversationId={id} callId={inCall.callId} mode={inCall.mode} video={inCall.video} move={inCall.move} plan={inCall.plan} title={c.title} peer={c.peer} onEnd={() => (setInCall(null), void refreshCall(), void load())} />}
             {c.pins.length > 0 && (
                 <div className="flex items-center gap-2 border-b border-white/5 bg-gc-accent/[0.06] px-4 py-2 text-sm">
                     <Pin size={14} className="text-gc-accent" />
@@ -555,6 +560,18 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                                     {m.sticker && <img src={m.sticker.url} alt={m.sticker.emoji ?? ''} className="h-32 w-32 object-contain" />}
                                     {m.sticker?.group && <span className="block text-[11px] text-gc-accent">{m.sticker.group.name}</span>}
                                     {m.type === 'game' && m.game && <GameCard conversationId={id} messageId={m.id} game={m.game} me={me?.id ?? 0} />}
+                                    {m.type === 'call_plan' && m.call_plan && (
+                                        <CallPlanCard
+                                            conversationId={id}
+                                            message={m}
+                                            me={me?.id ?? 0}
+                                            canManage={mine || (c.type === 'group' && c.can_pin)}
+                                            inCall={!!inCall}
+                                            onEnter={() => setInCall({ mode: 'start', plan: m.id })}
+                                            onChange={() => void load()}
+                                            onEdit={() => setPlanning({ message: m })}
+                                        />
+                                    )}
                                     {m.attachments.map((a) =>
                                         a.type === 'image' && a.url ? (
                                             <StrangerPhotoGate key={a.id} veiled={!mine && Array.isArray(c.photos_from) && !c.photos_from.includes(m.user?.id ?? 0)}>
@@ -574,7 +591,7 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                                         ) : null,
                                     )}
                                     {m.card && <div data-link><ChatCardBlock card={m.card} /></div>}
-                                    {m.body && m.type !== 'game' && (
+                                    {m.body && m.type !== 'game' && !m.call_plan && (
                                         <ScamGate warning={mine ? null : (m.scam ?? null)}>
                                             <p className="break-words whitespace-pre-wrap">
                                                 <EmojiText text={m.body} emoji={m.emoji} />
@@ -764,6 +781,11 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                                 <Clapperboard size={19} />
                             </ComposerButton>
                         )}
+                        {plugins?.call_plans !== false && c.can_call && c.calls_enabled && !c.community_channel_id && (
+                            <ComposerButton label="Запланувати дзвінок" onClick={() => setPlanning({})}>
+                                <CalendarClock size={19} />
+                            </ComposerButton>
+                        )}
                         <ComposerButton label="Стікери" onClick={() => void openStickers()}>
                             <Sticker size={19} />
                         </ComposerButton>
@@ -787,6 +809,7 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
             ) : (
                 <p className="border-t border-white/5 p-4 text-center text-sm text-white/65">У цій бесіді писати не можна.</p>
             )}
+            {planning && <CallPlanDialog conversationId={id} message={planning.message} onClose={() => setPlanning(null)} onSaved={() => void load()} />}
             {searching && <ChatSearch conversationId={id} onClose={() => setSearching(false)} />}
             {picking && <GamePicker conversationId={id} onSent={() => void load()} onClose={() => setPicking(false)} />}
             {zoom && (

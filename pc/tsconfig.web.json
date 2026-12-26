@@ -23,6 +23,9 @@
       "@/components/gc/subscription-mark": [
         "../resources/js/components/gc/subscription-mark.tsx"
       ],
+      "@/lib/call-plan": [
+        "../resources/js/lib/call-plan.ts"
+      ],
       "@/lib/sound-check": [
         "../resources/js/lib/sound-check.ts"
       ],
@@ -56,6 +59,7 @@
     "src/main/encoders.ts",
     "src/main/record-pure.ts",
     "../resources/js/components/icons/animated/*.tsx",
+    "../resources/js/lib/call-plan.ts",
     "../resources/js/lib/sound-check.ts",
     "../resources/js/components/gc/module-icon.tsx",
     "../resources/js/components/gc/subscription-mark.tsx"

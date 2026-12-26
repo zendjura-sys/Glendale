@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BotInstall;
+use App\Models\CallPlan;
 use App\Models\CommunityChannel;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
@@ -120,6 +121,7 @@ class MessengerPresenter
             'game' => $message->type === Message::TYPE_GAME && is_array($meta['game'] ?? null) ? ChatGames::present($meta['game']) : null,
             'contact' => $message->type === Message::TYPE_CONTACT ? $this->contact($message)?->toCard() : null,
             'poll' => $message->type === Message::TYPE_POLL ? $this->poll($message) : null,
+            'call_plan' => $message->type === Message::TYPE_CALL_PLAN ? $this->callPlan($message) : null,
             'edited_at' => $message->edited_at?->toIso8601String(),
             'publish_at' => $message->publish_at?->isFuture() ? $message->publish_at->toIso8601String() : null,
             'expires_at' => $message->expires_at?->isFuture() ? $message->expires_at->toIso8601String() : null,
@@ -220,6 +222,7 @@ class MessengerPresenter
             Message::TYPE_VOICE => 'Голосове повідомлення',
             Message::TYPE_VIDEO_NOTE => 'Відеоповідомлення',
             Message::TYPE_POLL => 'Опитування: '.Str::limit((string) $message->body, 80),
+            Message::TYPE_CALL_PLAN => 'Запланований дзвінок: '.Str::limit((string) $message->body, 80),
             Message::TYPE_CONTACT => 'Контакт: '.(($contact = $this->contact($message)) instanceof User ? $contact->name : 'видалений акаунт'),
             default => $this->textPreview($message),
         };
@@ -251,6 +254,34 @@ class MessengerPresenter
             'anonymous' => $anonymous,
             'closed' => (bool) ($poll['closed'] ?? false),
             'mine' => $viewer ? $votes->where('user_id', $viewer)->pluck('option')->map(fn ($o) => (int) $o)->values()->all() : [],
+        ];
+    }
+
+    /**
+     * Запланований дзвінок. Хто буде — списком id: кожен пристрій сам знаходить у ньому свою відповідь.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function callPlan(Message $message): ?array
+    {
+        $plan = CallPlan::query()->with('answers')->where('message_id', $message->id)->first();
+        if ($plan === null) {
+            return null;
+        }
+        // Хто вийшов із чату, той уже не в списку.
+        $members = array_flip($message->loadMissing('conversation')->conversation->activeParticipants()->pluck('user_id')->all());
+        $answers = $plan->answers->filter(fn (User $user) => isset($members[$user->id]));
+        $going = $answers->filter(fn (User $user) => (bool) $user->getRelationValue('pivot')->going)->values();
+
+        return [
+            'starts_at' => $plan->starts_at->toIso8601String(),
+            'opens_at' => $plan->opensAt()->toIso8601String(),
+            'ends_at' => $plan->endsAt()->toIso8601String(),
+            'cancelled' => $plan->cancelled_at !== null,
+            'from_event' => $plan->event_kind !== null,
+            'going_ids' => $going->pluck('id')->map(fn ($id) => (int) $id)->all(),
+            'declined_ids' => $answers->reject(fn (User $user) => $going->contains('id', $user->id))->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+            'going' => $going->take(6)->map(fn (User $user) => $user->toCard())->all(),
         ];
     }
 

@@ -49,6 +49,9 @@ class Message extends Model
     /** Міні-гра в чаті: вікторина, «вгадай гру», хрестики-нулики. */
     public const TYPE_GAME = 'game';
 
+    /** Запланований дзвінок: тема — текст, час і відповіді — call_plans. */
+    public const TYPE_CALL_PLAN = 'call_plan';
+
     public const EDIT_WINDOW_HOURS = 24;
 
     protected function casts(): array

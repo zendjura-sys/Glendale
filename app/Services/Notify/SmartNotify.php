@@ -14,7 +14,7 @@ class SmartNotify
     /** Види, що йдуть одразу навіть у режимі зведення. */
     public const IMPORTANT = [
         'call', 'missed_call', 'new_login', 'broadcast', 'party_invite', 'party_quick', 'game_night_invite', 'join_game',
-        'time_capsule', 'daily_digest', 'missed_you', 'my_week', 'memories', 'event_reminder', 'message_reminder', 'admin_digest', 'site_watch', 'site_update',
+        'time_capsule', 'daily_digest', 'missed_you', 'my_week', 'memories', 'event_reminder', 'message_reminder', 'call_plan', 'admin_digest', 'site_watch', 'site_update',
     ];
 
     /** Розділи центру сповіщень: «Близькі», «Соціальне» й розділи сайту. */

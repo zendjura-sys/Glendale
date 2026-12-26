@@ -188,6 +188,7 @@ export function ChatView({
     const [around, setAround] = useState<number | null>(null);
     const [reminding, setReminding] = useState<ChatMessage | null>(null);
     const remindersOn = usePlugin('message_reminders');
+    const callPlansOn = usePlugin('call_plans');
     // Межа «Нові повідомлення» — така, якою була на мить відкриття; зникає з виходом із чату.
     const [mark] = useState(() => active.unread_mark ?? null);
     const [readAtOpen] = useState(
@@ -1029,7 +1030,7 @@ export function ChatView({
                 current.map((m) => (m.id === message.id ? message : m)),
             ),
         canClosePoll: (message) =>
-            message.user?.id === me.id || !!active.can_pin,
+            message.user?.id === me.id || (isGroup && !!active.can_pin),
         onThread: threadsOn ? (message) => setThread(message) : undefined,
         onPin:
             pinsOn && (active.can_pin ?? !isGroup)
@@ -1801,6 +1802,11 @@ export function ChatView({
                     <Composer
                         pollConversationId={isGroup ? active.id : null}
                         onPollCreated={appendIncoming}
+                        callConversationId={
+                            canCall && !channel && callPlansOn
+                                ? active.id
+                                : null
+                        }
                         canWrite={active.can_write && timeoutText === null}
                         lockedText={timeoutText ?? active.locked_text ?? null}
                         draft={draft}

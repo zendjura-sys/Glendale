@@ -16,6 +16,7 @@ import { GifPicker } from '@/components/gc/gif-picker';
 import {
     BarChart3,
     Eye,
+    CalendarClock,
     Camera,
     Clock,
     FileUp,
@@ -56,6 +57,7 @@ import { usePlayer } from '@/lib/player';
 import { fitTextarea } from '@/lib/textarea';
 import { cn, dockedAboveNav } from '@/lib/utils';
 import type { ChatMessage, OutgoingMessage, UserCard } from '@/types';
+import { CallPlanDialog } from './chat-call-plan';
 import { CreatePollDialog } from './chat-poll';
 import { ContactShareDialog } from './contact-share-dialog';
 import { AiWriter } from './ai-writer';
@@ -98,6 +100,8 @@ type Props = {
     /** Групова бесіда, де можна створити опитування (null — пункт ховається). */
     pollConversationId?: number | null;
     onPollCreated?: (message: ChatMessage) => void;
+    /** Бесіда, у якій можна запланувати дзвінок. */
+    callConversationId?: number | null;
     /** Учасники бесіди — підказки після @. */
     people?: UserCard[];
     /** Ролі спільноти для @ (канал спільноти). */
@@ -148,6 +152,7 @@ export function Composer({
     draftKey = null,
     pollConversationId = null,
     onPollCreated,
+    callConversationId = null,
     people = [],
     roles = [],
     botCommands = [],
@@ -194,6 +199,7 @@ export function Composer({
     const sendHeld = useRef(false);
     const [contactOpen, setContactOpen] = useState(false);
     const [pollOpen, setPollOpen] = useState(false);
+    const [planOpen, setPlanOpen] = useState(false);
     const textRef = useRef<HTMLTextAreaElement>(null);
     // @ і #: підказки учасників і кімнат біля курсора.
     const rooms = useChatRooms();
@@ -357,6 +363,7 @@ export function Composer({
             | 'camera'
             | 'file'
             | 'poll'
+            | 'call-plan'
             | 'contact'
             | 'movie'
             | 'track'
@@ -371,6 +378,8 @@ export function Composer({
             docRef.current?.click();
         } else if (kind === 'poll') {
             setPollOpen(true);
+        } else if (kind === 'call-plan') {
+            setPlanOpen(true);
         } else if (kind === 'contact') {
             setContactOpen(true);
         } else {
@@ -932,6 +941,20 @@ export function Composer({
                                                   },
                                               ]
                                             : []),
+                                        ...(callConversationId
+                                            ? [
+                                                  {
+                                                      label: tr(
+                                                          'Запланувати дзвінок',
+                                                      ),
+                                                      hint: tr(
+                                                          'Тема, час і нагадування',
+                                                      ),
+                                                      icon: CalendarClock,
+                                                      run: 'call-plan' as const,
+                                                  },
+                                              ]
+                                            : []),
                                         {
                                             label: tr('Контакт'),
                                             hint: tr('Пошук на GameCon'),
@@ -1363,6 +1386,14 @@ export function Composer({
                     onOpenChange={setPollOpen}
                     conversationId={pollConversationId}
                     onCreated={(m) => onPollCreated?.(m)}
+                />
+            )}
+            {callConversationId && (
+                <CallPlanDialog
+                    open={planOpen}
+                    onOpenChange={setPlanOpen}
+                    conversationId={callConversationId}
+                    onSaved={(m) => onPollCreated?.(m)}
                 />
             )}
             <ContactShareDialog

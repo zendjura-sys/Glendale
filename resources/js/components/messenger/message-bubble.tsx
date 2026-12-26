@@ -45,6 +45,7 @@ import { UserAvatar } from '@/components/gc/user-avatar';
 import { clockTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { GameCard } from './chat-game';
+import { CallPlanCard } from './chat-call-plan';
 import { PollCard } from './chat-poll';
 import type { ChatAttachment, ChatMessage } from '@/types';
 import {
@@ -91,7 +92,7 @@ export type BubbleActions = {
     onPin?: (message: ChatMessage) => void;
     /** Повідомлення змінилось на сервері (голос в опитуванні) — замінити в списку. */
     onReplace?: (message: ChatMessage) => void;
-    /** Чи може людина закривати опитування (автор або адміністратор бесіди). */
+    /** Чи може людина закривати опитування й керувати запланованим дзвінком (автор або адміністратор бесіди). */
     canClosePoll?: (message: ChatMessage) => boolean;
     isPinned?: (message: ChatMessage) => boolean;
     /** Відкрити гілку під повідомленням (групи). */
@@ -666,6 +667,16 @@ export function MessageBubble({
                                     message={message}
                                     own={own}
                                     canClose={
+                                        actions.canClosePoll?.(message) ?? own
+                                    }
+                                    onChange={(m) => actions.onReplace?.(m)}
+                                />
+                            ) : message.type === 'call_plan' &&
+                              message.call_plan ? (
+                                <CallPlanCard
+                                    message={message}
+                                    meId={me ?? 0}
+                                    canManage={
                                         actions.canClosePoll?.(message) ?? own
                                     }
                                     onChange={(m) => actions.onReplace?.(m)}

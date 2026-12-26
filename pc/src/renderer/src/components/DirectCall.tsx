@@ -26,6 +26,7 @@ export function DirectCall({
     mode,
     video = false,
     move = false,
+    plan,
     onEnd,
 }: {
     conversationId: number;
@@ -36,6 +37,8 @@ export function DirectCall({
     video?: boolean;
     /** Перехід із телефона чи браузера: чужий дзвінок не розпочинаємо, мікрофон — як був там. */
     move?: boolean;
+    /** Вхід із картки запланованого дзвінка (id повідомлення): нікому не дзвонимо. */
+    plan?: number;
     onEnd: () => void;
 }) {
     const toast = useToast();
@@ -90,7 +93,7 @@ export function DirectCall({
                 const access =
                     mode === 'join' && callId
                         ? await api<Access>('POST', `/api/v1/calls/${callId}/join`, { move })
-                        : await api<Access>('POST', `/api/v1/messages/${conversationId}/call`);
+                        : await api<Access>('POST', `/api/v1/messages/${conversationId}/call`, plan ? { plan } : undefined);
                 if (!alive) return;
                 setJoinedCall(access.call.id);
                 link.current = access.link;

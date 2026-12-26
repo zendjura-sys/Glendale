@@ -163,11 +163,12 @@ class VoiceCall extends ChangeNotifier {
   }
 
   /// Подзвонити в бесіду або приєднатися до дзвінка, що вже триває.
-  Future<void> call(Api api, int conversation, String title, {void Function(Object error)? onError}) async {
+  /// [plan] — вхід із картки запланованого дзвінка (id повідомлення): нікому не дзвонимо.
+  Future<void> call(Api api, int conversation, String title, {int? plan, void Function(Object error)? onError}) async {
     if (kind == 'call' && conversationId == conversation && active) return;
     await _connect(
       api,
-      () => api.post('/api/v1/messages/$conversation/call'),
+      () => api.post('/api/v1/messages/$conversation/call', plan == null ? null : {'plan': plan}),
       onError: onError,
       failure: tr('Не вдалося зателефонувати.'),
       meta: () => _callMeta(conversation, title),

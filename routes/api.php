@@ -32,6 +32,7 @@ use App\Http\Controllers\BioLinksController;
 use App\Http\Controllers\Bots\BotApiController;
 use App\Http\Controllers\Bots\BotController;
 use App\Http\Controllers\CallController;
+use App\Http\Controllers\CallPlanController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\CharacterController;
@@ -1352,6 +1353,11 @@ Route::prefix('v1')->group(function () {
                 Route::post('{conversation}/messages/{message}/report', [MessageController::class, 'report'])->middleware('throttle:20,1');
                 // Реакція на повідомлення — той самий контролер і набір емодзі, що й на сайті.
                 Route::post('{conversation}/messages/{message}/react', [MessageController::class, 'react'])->middleware('throttle:60,1');
+                Route::get('{conversation}/call-plans/events', [CallPlanController::class, 'events'])->middleware('throttle:60,1');
+                Route::post('{conversation}/call-plans', [CallPlanController::class, 'store'])->middleware('throttle:10,1');
+                Route::patch('{conversation}/messages/{message}/call-plan', [CallPlanController::class, 'update'])->middleware('throttle:20,1');
+                Route::delete('{conversation}/messages/{message}/call-plan', [CallPlanController::class, 'destroy'])->middleware('throttle:20,1');
+                Route::post('{conversation}/messages/{message}/call-plan', [CallPlanController::class, 'answer'])->middleware('throttle:60,1');
                 Route::post('{conversation}/polls', [MessageController::class, 'poll'])->middleware('throttle:10,1');
                 Route::post('{conversation}/messages/{message}/vote', [MessageController::class, 'vote'])->middleware('throttle:60,1');
                 Route::post('{conversation}/messages/{message}/close-poll', [MessageController::class, 'closePoll'])->middleware('throttle:20,1');

@@ -112,11 +112,13 @@ class Calls
     /**
      * Почати дзвінок або приєднатися до того, що вже триває. Повертає доступ до кімнати.
      *
+     * [$quiet] — вхід із картки запланованого дзвінка: нікому не дзвонимо, кожен заходить сам і чекає скільки треба.
+     *
      * @return array<string, mixed>
      */
-    public function start(Conversation $conversation, User $user, ?string $device = null): array
+    public function start(Conversation $conversation, User $user, ?string $device = null, bool $quiet = false): array
     {
-        $call = DB::transaction(function () use ($conversation, $user) {
+        $call = DB::transaction(function () use ($conversation, $user, $quiet) {
             $live = $this->live($conversation);
             if ($live) {
                 return $live;
@@ -125,9 +127,9 @@ class Calls
             $call = Call::query()->create([
                 'conversation_id' => $conversation->id,
                 'started_by' => $user->id,
-                'status' => Call::STATUS_RINGING,
+                'status' => $quiet ? Call::STATUS_ACTIVE : Call::STATUS_RINGING,
             ]);
-            foreach ($conversation->activeParticipants()->pluck('user_id') as $userId) {
+            foreach ($quiet ? [$user->id] : $conversation->activeParticipants()->pluck('user_id') as $userId) {
                 $call->participants()->create([
                     'user_id' => (int) $userId,
                     'state' => (int) $userId === $user->id ? CallParticipant::STATE_JOINED : CallParticipant::STATE_INVITED,
@@ -140,7 +142,7 @@ class Calls
 
         $ringing = $call->wasRecentlyCreated;
         $access = $this->join($call, $user, $device);
-        if ($ringing) {
+        if ($ringing && ! $quiet) {
             $this->ring($call, $conversation, $user);
         }
 

@@ -22,6 +22,7 @@ import 'data_saver.dart';
 import 'catch_up.dart';
 import 'chat_bots.dart';
 import 'chat_bubble.dart';
+import 'chat_call_plan.dart';
 import 'chat_cards.dart';
 import 'chat_extras.dart';
 import 'chat_fun.dart';
@@ -645,7 +646,9 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
   }
 
   Future<void> _attach() async {
-    final group = mapOf(conversation)['type'] == 'group';
+    final chat = mapOf(conversation);
+    final group = chat['type'] == 'group';
+    final planning = chat['can_call'] == true && chat['calls_enabled'] == true && chat['community_channel_id'] == null && AppScope.read(context).session.pluginOn('call_plans');
     final modules = AppScope.read(context).session.modules;
     final copied = await clipboardHasImage();
     if (!mounted) return;
@@ -662,6 +665,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
           _AttachOption(icon: LucideIcons.userRound, title: tr('Контакт'), subtitle: tr('Пошук на GameCon'), onTap: () => Navigator.pop(sheet, 'contact')),
           if (group)
             _AttachOption(icon: LucideIcons.chartBar, title: tr('Опитування'), subtitle: tr('Голосування в групі'), onTap: () => Navigator.pop(sheet, 'poll')),
+          if (planning) _AttachOption(icon: LucideIcons.calendarClock, title: tr('Запланувати дзвінок'), subtitle: tr('Тема, час і нагадування'), onTap: () => Navigator.pop(sheet, 'call-plan')),
           if (modules == null || modules.contains('music'))
             _AttachOption(icon: LucideIcons.music2, title: tr('Музика'), subtitle: tr('Пісня з обкладинкою'), onTap: () => Navigator.pop(sheet, 'track')),
           if (modules == null || modules.contains('games'))
@@ -688,6 +692,8 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
         if (user != null) await _send(extra: {'contact_id': '${user['id']}'});
       case 'poll':
         await _createPoll();
+      case 'call-plan':
+        _sent(await planCall(context, conversation: widget.id));
       case 'track' || 'game':
         final card = await showGcSheet<Map<String, dynamic>>(
           context,
@@ -804,10 +810,14 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
     for (final o in [...options, ...retired]) {
       o.dispose();
     }
-    if (created != null && mounted) {
-      setState(() => _append(created));
-      if (scroll.hasClients) unawaited(scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
-    }
+    _sent(created);
+  }
+
+  /// Нова картка (опитування, запланований дзвінок) — у чат і до неї.
+  void _sent(Map<String, dynamic>? created) {
+    if (created == null || !mounted) return;
+    setState(() => _append(created));
+    if (scroll.hasClients) unawaited(scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
   }
 
   /// Одне фото «на один перегляд» — одразу, без підпису.
@@ -1116,7 +1126,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
         conversationId: widget.id,
         onThread: () => _openThread(message),
         canReact: reactionsOn,
-        canClosePoll: chat['can_pin'] == true,
+        canClosePoll: group && chat['can_pin'] == true,
         mine: _myReaction(message),
         onToggle: reactionsOn ? (emoji) => _react(message, emoji) : null,
         onAdd: reactionsOn ? () => _openReactions(message) : null,

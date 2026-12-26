@@ -1,3 +1,4 @@
+import type { CallPlan } from '@/lib/call-plan';
 import type { CallState } from '@/lib/voice';
 import type { UserCard } from './social';
 
@@ -12,7 +13,8 @@ export type MessageType =
     | 'voice'
     | 'contact'
     | 'video_note'
-    | 'poll';
+    | 'poll'
+    | 'call_plan';
 
 export type ChatAttachment = {
     id: number;
@@ -203,6 +205,7 @@ export type ChatMessage = {
     sticker?: StickerItem | null;
     contact?: ContactCard | null;
     poll?: ChatPoll | null;
+    call_plan?: CallPlan | null;
     game?: ChatGame | null;
     /** Власні емодзі :код: → адреса картинки. */
     emoji?: Record<string, string> | null;

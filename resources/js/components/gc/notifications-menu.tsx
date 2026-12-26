@@ -71,6 +71,7 @@ const kindIcon: Record<string, { icon: typeof Bell; className: string }> = {
     family_event: { icon: CalendarDays, className: 'bg-gc-indigo' },
     event_reminder: { icon: AlarmClock, className: 'bg-amber-500' },
     message_reminder: { icon: AlarmClock, className: 'bg-amber-500' },
+    call_plan: { icon: AlarmClock, className: 'bg-amber-500' },
     party_join: { icon: UserRoundSearch, className: 'bg-gc-indigo' },
     party_invite: { icon: UserRoundSearch, className: 'bg-primary' },
     stream_live: { icon: Radio, className: 'bg-red-500' },

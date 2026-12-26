@@ -675,6 +675,22 @@ class Messenger
         $meta = $message->meta ?? [];
         $meta['poll']['closed'] = true;
         $message->forceFill(['meta' => $meta])->save();
+        $this->updated($message);
+    }
+
+    /**
+     * Картка запланованого дзвінка (див. CallPlans).
+     *
+     * @param  callable(Message): void  $attach
+     */
+    public function sendCallPlan(Conversation $conversation, User $sender, string $title, callable $attach): Message
+    {
+        return $this->deliver($conversation, $sender, ['type' => Message::TYPE_CALL_PLAN, 'body' => $title], null, $attach);
+    }
+
+    /** Картка в чаті змінилася — усім її новий вигляд. */
+    public function updated(Message $message): void
+    {
         $this->broadcast(new MessageUpdated($message->conversation_id, $this->presenter->message($this->presenter->load($message))));
     }
 
@@ -818,7 +834,8 @@ class Messenger
     /** Зникаюче й фото «на один перегляд» не пересилаються: копія пережила б оригінал. */
     public function forwardable(Message $message): bool
     {
-        return $message->type !== Message::TYPE_SYSTEM
+        // Запланований дзвінок живе лише у своєму чаті: час, відповіді й вхід — його учасників.
+        return ! in_array($message->type, [Message::TYPE_SYSTEM, Message::TYPE_CALL_PLAN], true)
             && $message->expires_at === null
             && ! $message->publish_at?->isFuture()
             && ! $message->attachments->contains(fn (MessageAttachment $file) => ($file->meta['view_once'] ?? false) === true);

@@ -6,6 +6,7 @@ use App\Models\Call;
 use App\Models\Conversation;
 use App\Models\User;
 use App\Services\Pc\GameFocus;
+use App\Services\Voice\CallPlans;
 use App\Services\Voice\Calls;
 use App\Services\Voice\LiveKit;
 use Illuminate\Http\JsonResponse;
@@ -52,7 +53,11 @@ class CallController extends Controller
         abort_unless($this->calls->canCall($conversation, $user), 403, 'Ви не можете зателефонувати цьому користувачу.');
         abort_unless($this->livekit->configured(), 503, 'Дзвінки ще не налаштовані адміністратором.');
 
-        return response()->json($this->calls->start($conversation, $user, Calls::device($request)));
+        $data = $request->validate(['plan' => ['nullable', 'integer']]);
+        $quiet = isset($data['plan']) && app(CallPlans::class)->open($conversation, (int) $data['plan']);
+        abort_if(isset($data['plan']) && ! $quiet && $this->calls->live($conversation) === null, 422, 'Зайти можна за 10 хвилин до початку й до трьох годин після нього.');
+
+        return response()->json($this->calls->start($conversation, $user, Calls::device($request), $quiet));
     }
 
     public function join(Request $request, Call $call): JsonResponse

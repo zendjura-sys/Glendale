@@ -416,6 +416,7 @@ class MessageController extends Controller
             'multiple' => ['boolean'],
             'anonymous' => ['boolean'],
         ]);
+        $this->messenger->assertCanSend($conversation, $user);
         $question = (string) $this->filter->guardMessage($user, $conversation, trim($data['question']));
         $message = $this->messenger->sendPoll($conversation, $user, $question, array_values(array_map(fn ($o) => trim((string) $o), $data['options'])), (bool) ($data['multiple'] ?? false), (bool) ($data['anonymous'] ?? false));
 

@@ -44,6 +44,7 @@ class NotifyPrefs
         'community_topic' => 'comments',
         'mention' => 'mentions',
         'event_reminder' => 'events',
+        'call_plan' => 'events',
         'listen_room' => 'events',
         'tournament' => 'events',
         'clan_league' => 'events',
@@ -146,7 +147,7 @@ class NotifyPrefs
     /** Види, що турбують і в тихі години: тривога, нагадування (подія, повідомлення), новий вхід в акаунт. */
     public static function loud(string $kind): bool
     {
-        return str_starts_with($kind, 'air_alert') || in_array($kind, ['event_reminder', 'message_reminder', 'new_login'], true);
+        return str_starts_with($kind, 'air_alert') || in_array($kind, ['event_reminder', 'message_reminder', 'call_plan', 'new_login'], true);
     }
 
     /** Розділ виду сповіщення (для вимкнення розділу цілком) або null, якщо вид загальний. */

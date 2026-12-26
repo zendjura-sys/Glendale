@@ -816,7 +816,11 @@ export async function joinWatchVoice(code: string, title: string) {
 }
 
 /** Подзвонити в бесіду або приєднатися до дзвінка, що вже триває. */
-export async function startCall(conversation: { id: number; title: string }) {
+/** [plan] — вхід із картки запланованого дзвінка (id повідомлення): нікому не дзвонимо. */
+export async function startCall(
+    conversation: { id: number; title: string },
+    plan?: number,
+) {
     if (
         state.kind === 'call' &&
         state.conversationId === conversation.id &&
@@ -825,7 +829,12 @@ export async function startCall(conversation: { id: number; title: string }) {
         return;
 
     await connect(
-        () => api<Access>('POST', `/messages/${conversation.id}/call`),
+        () =>
+            api<Access>(
+                'POST',
+                `/messages/${conversation.id}/call`,
+                plan ? { plan } : undefined,
+            ),
         {
             kind: 'call',
             conversationId: conversation.id,
