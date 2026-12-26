@@ -318,6 +318,13 @@ export type ConversationDetails = {
     locked_text?: string | null;
     /** «Поки вас не було»: зведена непрочитаного в групі. */
     catch_up?: CatchUp | null;
+    /** Де людина зупинилася на мить відкриття; far — непрочитаного понад 200. */
+    unread_mark?: {
+        after: number;
+        first_id: number;
+        count: number;
+        far: boolean;
+    } | null;
     /** Тайм-аут від адміністраторів: до коли не можна писати. */
     timeout_until?: string | null;
     /** Фон чату (особистий або спільний) і що вибрано. */

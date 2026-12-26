@@ -2,6 +2,7 @@ import { AtSign, CalendarClock, Flame, Link2, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import type { RefObject } from 'react';
 import { plural } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import type { CatchUp } from '@/types';
@@ -24,10 +25,15 @@ export function CatchUpCard({
     data,
     conversationId,
     onJump,
+    cardRef,
+    atFirst = false,
 }: {
     data: CatchUp;
     conversationId: number;
     onJump: (id: number) => void;
+    cardRef?: RefObject<HTMLDivElement | null>;
+    /** Чат уже відкрито на першому непрочитаному — кнопка до нього зайва. */
+    atFirst?: boolean;
 }) {
     const reduce = useReducedMotion();
     const [open, setOpen] = useState(true);
@@ -37,6 +43,7 @@ export function CatchUpCard({
         <AnimatePresence>
             {open && (
                 <motion.div
+                    ref={cardRef}
                     initial={reduce ? false : { opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
@@ -107,16 +114,18 @@ export function CatchUpCard({
                         );
                     })}
 
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setOpen(false);
-                            onJump(data.first_id);
-                        }}
-                        className="ios-popover-btn mt-2.5 h-9 w-full rounded-xl text-xs"
-                    >
-                        {tr('До першого непрочитаного')}
-                    </button>
+                    {!atFirst && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOpen(false);
+                                onJump(data.first_id);
+                            }}
+                            className="ios-popover-btn mt-2.5 h-9 w-full rounded-xl text-xs"
+                        >
+                            {tr('До першого непрочитаного')}
+                        </button>
+                    )}
                 </motion.div>
             )}
         </AnimatePresence>

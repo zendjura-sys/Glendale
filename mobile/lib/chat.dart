@@ -52,6 +52,7 @@ import 'share_in.dart';
 part 'chat_list.dart';
 part 'chat_bubbles.dart';
 part 'chat_panels.dart';
+part 'chat_unread.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({required this.id, this.message, super.key});
@@ -64,13 +65,15 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends SafeState<ChatScreen> {
+class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
   Map<String, dynamic>? conversation;
+  @override
   final messages = <Map<String, dynamic>>[];
   bool hasMore = false;
   bool loadingOlder = false;
   Object? error;
   Timer? poll;
+  @override
   final scroll = ScrollController();
   final input = TextEditingController();
   final focus = FocusNode();
@@ -84,12 +87,12 @@ class _ChatScreenState extends SafeState<ChatScreen> {
   final images = <XFile>[];
   final files = <PickedFile>[];
   bool sending = false;
-  int lastRead = 0;
 
   final recorder = VoiceRecorder();
   bool holding = false;
   bool locked = false;
   Offset drag = Offset.zero;
+  @override
   final bubbleKeys = <int, GlobalKey>{};
   int? flashId;
   bool catchUpClosed = false;
@@ -97,6 +100,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
   List<Map<String, dynamic>> botCommands = const [];
 
   Api get api => AppScope.read(context).session.api;
+  @override
   int? get myId => AppScope.read(context).session.myId;
 
   @override
@@ -125,7 +129,8 @@ class _ChatScreenState extends SafeState<ChatScreen> {
     _queued = Outbox.instance.of('message', '/api/v1/messages/${widget.id}').length;
     poll = Timer.periodic(const Duration(seconds: 4), (_) => _refresh());
     scroll.addListener(() {
-      if (scroll.position.pixels > scroll.position.maxScrollExtent - 300) _older();
+      if (scroll.position.pixels > scroll.position.maxScrollExtent - 300 && placed) _older();
+      onTrailScroll();
     });
   }
 
@@ -173,6 +178,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
     }
     Outbox.instance.removeListener(_onOutbox);
     poll?.cancel();
+    _seenTimer?.cancel();
     _draftTimer?.cancel();
     if (_draftListening) input.removeListener(_scheduleDraft);
     // Останні символи могли ще не встигнути зберегтися (пауза 300 мс). Редагування чужого тексту не пишемо.
@@ -253,8 +259,9 @@ class _ChatScreenState extends SafeState<ChatScreen> {
 
   Future<void> _load() async {
     try {
-      final data = await api.get('/api/v1/messages/${widget.id}');
+      final data = await api.get('/api/v1/messages/${widget.id}${conversation == null ? '?opening=1' : ''}');
       if (!mounted) return;
+      final first = conversation == null;
       final history = mapOf(data['history']);
       setState(() {
         conversation = mapOf(data['conversation']);
@@ -263,8 +270,11 @@ class _ChatScreenState extends SafeState<ChatScreen> {
           ..addAll(maps(history['messages']));
         hasMore = history['has_more'] == true;
         error = null;
+        // Відкрили на конкретному повідомленні — туди й гортаємо, а не до риски.
+        if (first && widget.message == null) armMark(mapOf(data['conversation'])['unread_mark']);
+        if (first && widget.message != null) placed = true;
       });
-      _markRead();
+      markRead();
       if (devBotsOn(context)) {
         unawaited(loadBotCommands(api, widget.id).then((list) {
           if (mounted) setState(() => botCommands = list);
@@ -284,13 +294,14 @@ class _ChatScreenState extends SafeState<ChatScreen> {
       final fresh = maps(mapOf(data['history'])['messages']);
       final freshIds = {for (final m in fresh) '${m['id']}'};
       final oldest = fresh.isEmpty ? 0 : intOf(fresh.first['id']);
+      keepPlace();
       setState(() {
         conversation = mapOf(data['conversation']);
         // Замінюємо «вікно» останніх повідомлень, залишаючи старіші, підвантажені раніше.
         messages.removeWhere((m) => intOf(m['id']) >= oldest || freshIds.contains('${m['id']}'));
         messages.addAll(fresh);
       });
-      _markRead();
+      markRead();
     } catch (_) {}
   }
 
@@ -308,15 +319,6 @@ class _ChatScreenState extends SafeState<ChatScreen> {
     } finally {
       loadingOlder = false;
     }
-  }
-
-  void _markRead() {
-    if (messages.isEmpty) return;
-    final last = intOf(messages.last['id']);
-    if (last <= lastRead) return;
-    lastRead = last;
-    final session = AppScope.read(context).session;
-    unawaited(session.api.post('/api/v1/messages/${widget.id}/read', {'message_id': last}).then((_) => session.refreshCounters()).catchError((_) {}));
   }
 
   /// Своє надіслане: фонове оновлення могло вже принести його — тоді замінюємо, а не дублюємо.
@@ -1077,6 +1079,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
     final peer = chat['peer'] is Map ? mapOf(chat['peer']) : null;
     final readUpTo = intOf(chat['read_up_to']);
     final reversed = messages.reversed.toList();
+    final unreadAt = lineAt;
     final subtitle = group
         ? '${chat['members_count']} ${plural(intOf(chat['members_count']), 'учасник', 'учасники', 'учасників')}'
         : (peer?['is_online'] == true ? tr('онлайн') : (text(peer?['last_seen_at']) != null ? lastActivity(peer?['gender'], ago(peer?['last_seen_at'])) : ''));
@@ -1152,7 +1155,10 @@ class _ChatScreenState extends SafeState<ChatScreen> {
                   Positioned.fill(
                     child: messages.isEmpty
                         ? QuietEmpty(icon: LucideIcons.hand, text: tr('Напишіть перше повідомлення'))
-                        : ListView.builder(
+                        : Opacity(
+                          key: listKey,
+                          opacity: placed ? 1 : 0,
+                          child: ListView.builder(
                             controller: scroll,
                             reverse: true,
                             padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
@@ -1184,6 +1190,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
                                 onAdd: reactionsOn ? () => _openReactions(message) : null,
                               );
                               return Column(key: bubbleKeys.putIfAbsent(id, GlobalKey.new), children: [
+                                if (id == unreadAt) _UnreadLine(count: intOf(mark?['count'])),
                                 if (showDay) _DayLabel(iso: message['created_at']),
                                 AnimatedContainer(
                                   duration: const Duration(milliseconds: 300),
@@ -1192,14 +1199,38 @@ class _ChatScreenState extends SafeState<ChatScreen> {
                                 ),
                               ]);
                             },
-                          ),
+                          )),
                   ),
+                  if (mark?['far'] == true && !farSeen && chat['catch_up'] is! Map)
+                    Positioned(
+                      top: 8,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: _TrailPill(
+                          icon: LucideIcons.arrowUp,
+                          label: tr('До першого непрочитаного'),
+                          onTap: () {
+                            setState(() => farSeen = true);
+                            unawaited(_jumpTo(intOf(mark?['first_id'])));
+                          },
+                        ),
+                      ),
+                    ),
+                  if (below > 0 && placed)
+                    Positioned(
+                      bottom: 10,
+                      right: 12,
+                      child: _TrailPill(icon: LucideIcons.arrowDown, label: '$below', hint: tr('До нових повідомлень: {count}', {'count': below}), onTap: toEnd),
+                    ),
                   if (!catchUpClosed && group && session.pluginOn('chat_catch_up') && chat['catch_up'] is Map && intOf(mapOf(chat['catch_up'])['count']) > 0)
                     Positioned(
                       left: 8,
                       right: 8,
                       top: 8,
                       child: CatchUpCard(
+                        key: cardKey,
+                        atFirst: unreadAt != null,
                         data: mapOf(chat['catch_up']),
                         onClose: () => setState(() => catchUpClosed = true),
                         onJump: (id) {

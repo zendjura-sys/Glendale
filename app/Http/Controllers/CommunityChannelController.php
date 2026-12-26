@@ -221,14 +221,15 @@ class CommunityChannelController extends Controller
             $me = $this->channels->open($channel, $user);
             $conversation = $channel->conversation;
             if ($me !== null && $conversation !== null) {
+                $details = $this->presenter->details($conversation, $user, $me, $this->messenger);
                 $props['active'] = [
-                    ...$this->presenter->details($conversation, $user, $me, $this->messenger),
+                    ...$details,
                     'title' => $channel->name,
                     'can_write' => $this->channels->canPost($channel, $user),
                     'locked_text' => $channel->type === CommunityChannel::ANNOUNCEMENT ? 'В оголошеннях пишуть лише адміністратори спільноти.' : null,
                     'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
                 ];
-                $props['history'] = $this->presenter->history($conversation, viewer: $user);
+                $props['history'] = $this->presenter->opening($conversation, $user, $details['unread_mark']);
             }
         }
 

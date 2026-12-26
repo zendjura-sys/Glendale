@@ -23,6 +23,7 @@ use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\RoleMentions;
 use App\Services\Media\ImageTint;
 use App\Support\TeenMode;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -31,6 +32,9 @@ use Illuminate\Support\Str;
 class MessengerPresenter
 {
     public const PAGE = 40;
+
+    /** Скільки непрочитаних завантажуємо одразу; більше — чат відкривається з кінця. */
+    private const UNREAD_REACH = 200;
 
     /** @var array<int, User|null> */
     private array $contacts = [];
@@ -328,11 +332,59 @@ class MessengerPresenter
     }
 
     /**
+     * Межа «Нові повідомлення» на мить відкриття: перше непрочитане й скільки їх у стрічці (без гілок).
+     *
+     * @return array{after: int, first_id: int, count: int, far: bool}|null
+     */
+    private function unreadMark(Conversation $conversation, User $viewer, ConversationParticipant $me, Messenger $messenger): ?array
+    {
+        // Група, яку ще не читали жодного разу: межі немає, показуємо кінець.
+        if ($me->last_read_message_id === null && $conversation->isGroup()) {
+            return null;
+        }
+        $row = DB::query()
+            ->fromSub(function (QueryBuilder $query) use ($conversation, $viewer, $me, $messenger) {
+                $query->select('messages.id')->whereNull('messages.thread_root_id');
+                $messenger->unreadMessages($query, $viewer->id, 'conversation_participants');
+                $query->join('conversation_participants', 'conversation_participants.conversation_id', '=', 'messages.conversation_id')
+                    ->where('conversation_participants.id', $me->id)
+                    ->where('messages.conversation_id', $conversation->id);
+            }, 'unread')
+            ->selectRaw('count(*) as total, min(id) as first_id')
+            ->first();
+        $count = (int) ($row->total ?? 0);
+
+        return $count === 0 ? null : [
+            'after' => (int) $me->last_read_message_id,
+            'first_id' => (int) ($row->first_id ?? 0),
+            'count' => $count,
+            'far' => $count > self::UNREAD_REACH,
+        ];
+    }
+
+    /**
+     * Історія на відкриття бесіди: непрочитаного більше за сторінку — беремо від першого непрочитаного
+     * (і трохи прочитаного над ним), щоб чат відкрився там, де людина зупинилася.
+     *
+     * @param  array{first_id: int, far: bool}|null  $mark
+     * @return array{messages: list<array<string, mixed>>, has_more: bool}
+     */
+    public function opening(Conversation $conversation, User $viewer, ?array $mark): array
+    {
+        $size = self::PAGE;
+        if ($mark !== null && ! $mark['far']) {
+            $size = min(self::UNREAD_REACH * 2, $conversation->messages()->whereNull('thread_root_id')->where('id', '>=', $mark['first_id'])->count() + 10);
+        }
+
+        return $this->history($conversation, null, $viewer, max(self::PAGE, $size));
+    }
+
+    /**
      * Останні повідомлення (або старіші за $beforeId) у хронологічному порядку.
      *
      * @return array{messages: list<array<string, mixed>>, has_more: bool}
      */
-    public function history(Conversation $conversation, ?int $beforeId = null, ?User $viewer = null): array
+    public function history(Conversation $conversation, ?int $beforeId = null, ?User $viewer = null, int $size = self::PAGE): array
     {
         $messages = $conversation->messages()
             ->with(['user', 'attachments', 'reactions', 'replyTo.user', 'replyTo.attachments'])
@@ -348,11 +400,11 @@ class MessengerPresenter
             })
             ->when($beforeId, fn ($q, int $id) => $q->where('id', '<', $id))
             ->orderByDesc('id')
-            ->limit(self::PAGE + 1)
+            ->limit($size + 1)
             ->get();
 
-        $hasMore = $messages->count() > self::PAGE;
-        $page = $messages->take(self::PAGE);
+        $hasMore = $messages->count() > $size;
+        $page = $messages->take($size);
         $this->preloadContacts($messages->concat($messages->pluck('replyTo')->filter()));
         $starred = $viewer === null ? [] : array_map('intval', MessageFavorite::query()
             ->where('user_id', $viewer->id)
@@ -497,6 +549,7 @@ class MessengerPresenter
             // Гостьовий чат спільноти й право банити гостя (адміни каналу — у спільноті, персонал сайту — всюди).
             'community_channel_id' => $conversation->community_channel_id,
             'guest_chat' => $guestChat,
+            'unread_mark' => $this->unreadMark($conversation, $viewer, $me, $messenger),
             // Ролі спільноти для підказок після @ і підсвічування згадок.
             'mention_roles' => $channel?->community !== null ? app(RoleMentions::class)->options($channel->community, $viewer) : [],
             'can_ban_guest' => ($guestChat || $viewer->isStaff()) && $canBanGuest,

@@ -9,7 +9,8 @@ import 'widgets.dart';
 
 /// «Поки вас не було» — зведення непрочитаного в групі (дані з бесіди / catch_up).
 class CatchUpCard extends StatelessWidget {
-  const CatchUpCard({required this.data, required this.onJump, required this.onClose, super.key});
+  const CatchUpCard({required this.data, required this.onJump, required this.onClose, this.atFirst = false, super.key});
+  final bool atFirst;
   final Map<String, dynamic> data;
   final ValueChanged<int> onJump;
   final VoidCallback onClose;
@@ -96,12 +97,15 @@ class CatchUpCard extends StatelessWidget {
                   ),
                 ),
             ],
-            const SizedBox(height: 8),
-            GhostButton(
-              label: tr('До першого непрочитаного'),
-              compact: true,
-              onPressed: () => onJump(intOf(data['first_id'])),
-            ),
+            // Чат уже відкрито на першому непрочитаному — кнопка до нього зайва.
+            if (!atFirst) ...[
+              const SizedBox(height: 8),
+              GhostButton(
+                label: tr('До першого непрочитаного'),
+                compact: true,
+                onPressed: () => onJump(intOf(data['first_id'])),
+              ),
+            ],
           ],
         ),
       ),

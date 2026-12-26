@@ -10,6 +10,7 @@ import { BubblesSkeleton } from '@/components/gc/skeletons';
 import {
     CloudOff,
     ArrowDown,
+    ArrowUp,
     BellOff,
     ChevronLeft,
     Info,
@@ -166,6 +167,7 @@ export function ChatView({
     const [messages, setMessages] = useState<ChatMessage[]>(history.messages);
     const [hasMore, setHasMore] = useState(history.has_more);
     const [loadingOlder, setLoadingOlder] = useState(false);
+    const [farSeen, setFarSeen] = useState(false);
     const [readUpTo, setReadUpTo] = useState(active.read_up_to);
     const [typing, setTyping] = useState<Record<number, string>>({});
     const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -178,10 +180,22 @@ export function ChatView({
     const [around, setAround] = useState<number | null>(null);
     const [reminding, setReminding] = useState<ChatMessage | null>(null);
     const remindersOn = usePlugin('message_reminders');
-    const [newBelow, setNewBelow] = useState(0);
+    // Межа «Нові повідомлення» — така, якою була на мить відкриття; зникає з виходом із чату.
+    const [mark] = useState(() => active.unread_mark ?? null);
+    const [readAtOpen] = useState(
+        () => mark?.after ?? Math.max(0, ...history.messages.map((m) => m.id)),
+    );
+    const [newBelow, setNewBelow] = useState(
+        mark && !mark.far ? mark.count : 0,
+    );
 
     const scrollRef = useRef<HTMLDivElement>(null);
+    const cardRef = useRef<HTMLDivElement>(null);
     const stickRef = useRef(true);
+    /** Найновіше повідомлення, до якого людина догорнула. */
+    const seenRef = useRef(mark?.after ?? 0);
+    const openedRef = useRef(!mark || mark.far);
+    const seenTimer = useRef<number | undefined>(undefined);
     const anchorRef = useRef<number | null>(null);
     const lastMarkedRef = useRef(0);
     const pendingRef = useRef(new Map<string, Pending>());
@@ -205,6 +219,25 @@ export function ChatView({
         const el = scrollRef.current;
         if (!el) return;
 
+        if (!openedRef.current) {
+            // Перше відкриття: ставимо риску вгорі, під зведенням «Поки вас не було».
+            openedRef.current = true;
+            const line = el.querySelector<HTMLElement>('[data-unread-mark]');
+            if (line) {
+                el.scrollTop +=
+                    line.getBoundingClientRect().top -
+                    el.getBoundingClientRect().top -
+                    (cardRef.current?.offsetHeight ?? 0) -
+                    40;
+                stickRef.current =
+                    el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                if (stickRef.current) setNewBelow(0);
+
+                return;
+            }
+            setNewBelow(0);
+        }
+
         if (anchorRef.current !== null) {
             el.scrollTop += el.scrollHeight - anchorRef.current;
             anchorRef.current = null;
@@ -223,18 +256,52 @@ export function ChatView({
         setReadUpTo((value) => Math.max(value, active.read_up_to));
     }, [active.read_up_to]);
 
-    const markRead = useEffectEvent(() => {
-        if (document.visibilityState !== 'visible' || !stickRef.current) {
-            return;
+    /** Останнє повідомлення, яке видно цілком (або хоча б його початок, якщо воно вище за екран). */
+    const lastVisible = () => {
+        const el = scrollRef.current;
+        if (!el) return 0;
+        const bottom = el.getBoundingClientRect().bottom;
+        const rows = el.querySelectorAll<HTMLElement>('[data-row]');
+        for (let i = rows.length - 1; i >= 0; i--) {
+            const box = rows[i].getBoundingClientRect();
+            if (
+                box.bottom <= bottom + 8 ||
+                (box.height > el.clientHeight && box.top < bottom - 80)
+            )
+                return Number(rows[i].dataset.row);
         }
 
-        const last = [...messages]
-            .reverse()
-            .find((m) => !m.pending && m.user?.id !== me.id);
+        return 0;
+    };
 
-        if (!last || last.id <= lastMarkedRef.current) return;
+    // Прочитаним стає лише те, до чого людина справді догорнула.
+    const markRead = useEffectEvent(() => {
+        if (document.visibilityState !== 'visible') return;
+
+        const incoming = messages.filter(
+            (m) => !m.pending && m.id > 0 && m.user?.id !== me.id,
+        );
+        const newest = incoming[incoming.length - 1]?.id ?? 0;
+        const reached = stickRef.current
+            ? newest
+            : Math.min(newest, lastVisible());
+        seenRef.current = Math.max(seenRef.current, reached);
+        // Скільки ще чекає нижче — на кнопці «вниз».
+        setNewBelow((count) =>
+            stickRef.current
+                ? 0
+                : count === 0
+                  ? 0
+                  : incoming.filter((m) => m.id > seenRef.current).length,
+        );
+
+        // Не вгорі давно прочитаного: позначаємо лише рух уперед.
+        const last = incoming.filter((m) => m.id <= reached).pop();
+        if (!last || last.id <= lastMarkedRef.current || last.id <= readAtOpen)
+            return;
+        const previous = lastMarkedRef.current;
         lastMarkedRef.current = last.id;
-        onRead(active.id);
+        if (last.id === newest) onRead(active.id);
 
         void api<{ unread_total: number }>(
             'POST',
@@ -243,7 +310,7 @@ export function ChatView({
         )
             .then((response) => inbox.setUnread(response.unread_total))
             .catch(() => {
-                lastMarkedRef.current = 0;
+                lastMarkedRef.current = previous;
             });
     });
 
@@ -278,7 +345,10 @@ export function ChatView({
     useEffect(() => {
         const timers = typingTimers.current;
 
-        return () => timers.forEach((timer) => window.clearTimeout(timer));
+        return () => {
+            timers.forEach((timer) => window.clearTimeout(timer));
+            window.clearTimeout(seenTimer.current);
+        };
     }, []);
 
     const stopTyping = (userId: number) => {
@@ -484,6 +554,9 @@ export function ChatView({
             setNewBelow(0);
             markRead();
             dropFar();
+        } else if (!stickRef.current) {
+            window.clearTimeout(seenTimer.current);
+            seenTimer.current = window.setTimeout(() => markRead(), 250);
         }
 
         if (el.scrollTop < 160 && hasMore && !loadingOlder) {
@@ -1289,6 +1362,8 @@ export function ChatView({
                     {active.catch_up && (
                         <CatchUpCard
                             data={active.catch_up}
+                            cardRef={cardRef}
+                            atFirst={!!mark && !mark.far}
                             conversationId={active.id}
                             onJump={actions.onJump}
                         />
@@ -1375,12 +1450,22 @@ export function ChatView({
                                 new Date(prev.created_at).toDateString() !==
                                     new Date(message.created_at).toDateString();
 
+                            const unreadHere =
+                                !!mark &&
+                                !mark.far &&
+                                message.id >= mark.first_id &&
+                                !(prev && prev.id >= mark.first_id);
+
                             if (message.type === 'system') {
                                 return (
                                     <div
                                         key={message.local_id ?? message.id}
+                                        data-row={message.id}
                                         className={rowClass}
                                     >
+                                        {unreadHere && (
+                                            <UnreadLine count={mark.count} />
+                                        )}
                                         {newDay && (
                                             <DaySeparator
                                                 iso={message.created_at}
@@ -1393,6 +1478,7 @@ export function ChatView({
 
                             const sameAsPrev =
                                 !newDay &&
+                                !unreadHere &&
                                 prev?.type !== 'system' &&
                                 prev?.user?.id === message.user?.id &&
                                 prev?.guest?.name === message.guest?.name &&
@@ -1418,8 +1504,12 @@ export function ChatView({
                             return (
                                 <div
                                     key={message.local_id ?? message.id}
+                                    data-row={message.id}
                                     className={rowClass}
                                 >
+                                    {unreadHere && (
+                                        <UnreadLine count={mark.count} />
+                                    )}
                                     {newDay && (
                                         <DaySeparator
                                             iso={message.created_at}
@@ -1457,6 +1547,20 @@ export function ChatView({
                         })}
                     </div>
 
+                    {mark?.far && !active.catch_up && !farSeen && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setFarSeen(true);
+                                actions.onJump(mark.first_id);
+                            }}
+                            className="gc-float-menu absolute top-3 left-1/2 z-10 flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-control bg-[var(--gc-l2)] px-4 text-xs font-semibold text-white"
+                        >
+                            <ArrowUp className="size-3.5" />
+                            {tr('До першого непрочитаного')}
+                        </button>
+                    )}
+
                     {newBelow > 0 && (
                         <button
                             type="button"
@@ -1465,7 +1569,7 @@ export function ChatView({
                                 setNewBelow(0);
                                 scrollToBottom(true);
                             }}
-                            className="absolute bottom-4 left-1/2 flex -translate-x-1/2 animate-rise items-center gap-1.5 rounded-control bg-sky-500 px-4 py-2 text-xs font-semibold text-white"
+                            className="absolute bottom-4 left-1/2 flex -translate-x-1/2 animate-rise items-center gap-1.5 rounded-control bg-sky-500 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white"
                         >
                             <ArrowDown className="size-3.5" />
                             {newBelow}{' '}
@@ -1739,6 +1843,19 @@ export function ChatView({
                 )}
             </section>
         </ChatRolesProvider>
+    );
+}
+
+function UnreadLine({ count }: { count: number }) {
+    return (
+        <div
+            data-unread-mark
+            className="flex items-center gap-3 px-4 py-2 text-xs font-semibold text-[#2f5df0] dark:text-[#7ea2ff]"
+        >
+            <span className="h-px flex-1 bg-current opacity-40" />
+            {tr('Нові повідомлення')} · {count}
+            <span className="h-px flex-1 bg-current opacity-40" />
+        </div>
     );
 }
 

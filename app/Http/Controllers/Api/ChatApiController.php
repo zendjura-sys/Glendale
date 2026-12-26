@@ -41,14 +41,18 @@ class ChatApiController extends ApiController
         $me = $conversation->participantFor($user);
         abort_if($me === null, 404);
 
+        $details = $this->presenter->details($conversation, $user, $me, $this->messenger);
+        // Застосунки перечитують бесіду кожні кілька секунд — довшу історію просять лише на відкритті.
+        $mark = $request->boolean('opening') ? $details['unread_mark'] : null;
+
         return response()->json([
             'conversation' => [
-                ...$this->presenter->details($conversation, $user, $me, $this->messenger),
+                ...$details,
                 ...$calls->forViewer($conversation, $user),
                 // «Поки вас не було» — до позначки прочитаного (як на сайті).
                 'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
             ],
-            'history' => $this->presenter->history($conversation, null, $user),
+            'history' => $this->presenter->opening($conversation, $user, $mark),
         ]);
     }
 

@@ -1,5 +1,5 @@
-import { ArrowLeft, Ban, BellOff, Check, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
-import { type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, Ban, BellOff, Check, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { CARD_KINDS, type CardKind, type ChatCard, ChatCardBlock, ChatCardPicker } from '@/components/ChatCards';
@@ -75,7 +75,7 @@ function RequestBar({ id, name, onAccepted, onGone }: { id: number; name: string
     );
 }
 
-type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; is_muted: boolean; members_count: number; can_pin: boolean; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
+type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; unread_mark?: { after: number; first_id: number; count: number; far: boolean } | null; is_muted: boolean; members_count: number; can_pin: boolean; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
 type Packs = { packs: { id: number; name: string; stickers: { id: number; url: string; emoji: string }[]; locked: boolean }[] };
 
 const EMOJI = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
@@ -196,12 +196,26 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
     const [picking, setPicking] = useState(false);
     const scroller = useRef<HTMLDivElement>(null);
     const stick = useRef(true);
+    // Межа «Нові повідомлення» на мить відкриття; прочитаним стає лише те, до чого догорнули.
+    const [mark, setMark] = useState<Detail['conversation']['unread_mark']>(null);
+    const [below, setBelow] = useState(0);
+    const opened = useRef(false);
+    const seen = useRef(0);
+    const sent = useRef(0);
     const { call, refresh: refreshCall } = useConversationCall(id);
     const [inCall, setInCall] = useState<{ mode: 'start' | 'join'; callId?: number; video?: boolean; move?: boolean } | null>(answer ? { mode: 'join', callId: answer, move } : null);
 
     const load = useCallback(async () => {
         try {
-            const d = await api<Detail>('GET', `/api/v1/messages/${id}`);
+            const first = !opened.current;
+            const d = await api<Detail>('GET', `/api/v1/messages/${id}${first ? '?opening=1' : ''}`);
+            if (first && !opened.current) {
+                opened.current = true;
+                const m = d.conversation.unread_mark ?? null;
+                setMark(m);
+                seen.current = m?.after ?? d.history.messages[d.history.messages.length - 1]?.id ?? 0;
+                if (m && !m.far) stick.current = false;
+            }
             setDetail(d);
             setMessages((prev) => {
                 // Свіжі повідомлення поверх уже підвантажених старих.
@@ -210,20 +224,48 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                 return [...older, ...fresh];
             });
             setHasMore((h) => h || d.history.has_more);
-            const last = d.history.messages[d.history.messages.length - 1]?.id;
-            if (last) void api('POST', `/api/v1/messages/${id}/read`, { message_id: last }).then(() => onChanged(), () => undefined);
         } catch (e) {
             toast((e as Error).message, 'error');
         }
-    }, [id, onChanged, toast]);
+    }, [id, toast]);
     useEffect(() => {
         void load();
         const t = window.setInterval(() => void load(), 4000);
         return () => window.clearInterval(t);
     }, [load]);
-    useEffect(() => {
-        if (stick.current) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+    const placed = useRef(false);
+    const trail = useEffectEvent(() => {
+        const el = scroller.current;
+        const newest = messages[messages.length - 1]?.id ?? 0;
+        if (!el || !newest) return;
+        let reached = stick.current ? newest : 0;
+        if (!reached) {
+            const bottom = el.getBoundingClientRect().bottom;
+            const rows = el.querySelectorAll<HTMLElement>('[data-row]');
+            for (let i = rows.length - 1; i >= 0 && !reached; i--) {
+                const box = rows[i].getBoundingClientRect();
+                if (box.bottom <= bottom + 8 || (box.height > el.clientHeight && box.top < bottom - 80)) reached = Number(rows[i].dataset.row);
+            }
+        }
+        seen.current = Math.max(seen.current, reached);
+        setBelow(messages.filter((m) => m.id > seen.current && m.user?.id !== me?.id).length);
+        if (seen.current <= sent.current || (mark && seen.current <= mark.after)) return;
+        sent.current = seen.current;
+        void api('POST', `/api/v1/messages/${id}/read`, { message_id: seen.current }).then(() => onChanged(), () => undefined);
+    });
+    useLayoutEffect(() => {
+        const el = scroller.current;
+        if (!el || messages.length === 0) return;
+        const line = placed.current ? null : el.querySelector<HTMLElement>('[data-unread-mark]');
+        placed.current = true;
+        if (line) {
+            el.scrollTop += line.getBoundingClientRect().top - el.getBoundingClientRect().top - 48;
+            stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        } else if (stick.current) el.scrollTo({ top: el.scrollHeight });
+        trail();
     }, [messages.length]);
+    const settle = useRef(0);
+    useEffect(() => () => window.clearTimeout(settle.current), []);
 
     const older = async (): Promise<void> => {
         const first = messages[0]?.id;
@@ -380,6 +422,8 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                 onScroll={(e) => {
                     const el = e.currentTarget;
                     stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                    window.clearTimeout(settle.current);
+                    settle.current = window.setTimeout(() => trail(), 200);
                 }}
                 onClickCapture={(e) => {
                     if (!c.request || !(e.target as Element).closest('a, [data-link]')) return;
@@ -397,11 +441,20 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                     </div>
                 )}
                 {grouped.map((m, i) => {
-                    if (m.type === 'system') return <p key={m.id} className="py-2 text-center text-xs text-white/65">{m.body ?? m.preview}</p>;
+                    const line = mark && !mark.far && m.id >= mark.first_id && !(grouped[i - 1] && grouped[i - 1].id >= mark.first_id) && (
+                        <div data-unread-mark className="flex items-center gap-3 py-2 text-xs font-semibold text-gc-accent">
+                            <span className="h-px flex-1 bg-current opacity-40" />
+                            Нові повідомлення · {mark.count}
+                            <span className="h-px flex-1 bg-current opacity-40" />
+                        </div>
+                    );
+                    if (m.type === 'system') return <Fragment key={m.id}>{line}<p data-row={m.id} className="py-2 text-center text-xs text-white/65">{m.body ?? m.preview}</p></Fragment>;
                     const mine = m.user?.id === me?.id;
-                    const head = grouped[i - 1]?.user?.id !== m.user?.id;
+                    const head = !!line || grouped[i - 1]?.user?.id !== m.user?.id;
                     return (
-                        <div key={m.id} className={`group flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${head ? 'pt-2' : ''}`}>
+                        <Fragment key={m.id}>
+                        {line}
+                        <div data-row={m.id} className={`group flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${head ? 'pt-2' : ''}`}>
                             <span className="w-8 shrink-0">{!mine && head && <Avatar user={m.user} size={32} />}</span>
                             <div className={`flex max-w-[68%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
                                 {!mine && head && c.type !== 'direct' && <span className="mb-0.5 px-1 text-xs text-gc-accent">{m.user?.name}</span>}
@@ -479,9 +532,26 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                                 )}
                             </div>
                         </div>
+                        </Fragment>
                     );
                 })}
             </div>
+            {below > 0 && (
+                <div className="relative">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            stick.current = true;
+                            scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+                            trail();
+                        }}
+                        className="absolute right-4 bottom-3 z-10 flex h-9 items-center gap-1.5 rounded-xl bg-[#2f5df0] px-4 text-xs font-semibold text-[#fff]"
+                    >
+                        <ArrowDown size={14} />
+                        Нових: {below}
+                    </button>
+                </div>
+            )}
             {c.request && <RequestBar id={id} name={c.title} onAccepted={load} onGone={onGone} />}
             {/* Поле вводу. */}
             {c.can_write ? (

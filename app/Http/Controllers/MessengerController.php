@@ -50,6 +50,8 @@ class MessengerController extends Controller
 
         $draft = trim((string) $request->query('text', ''));
 
+        $details = $this->presenter->details($conversation, $user, $me, $this->messenger);
+
         return Inertia::render('messages/index', [
             'rail' => fn () => ! $request->is('api/*') && app(Plugins::class)->on('hub')
                 ? app(HubSpaces::class)->rail($request->user())
@@ -57,12 +59,12 @@ class MessengerController extends Controller
             'conversations' => $this->presenter->inbox($user, $this->messenger, $conversation->id),
             'requests' => $this->presenter->requests($user, $this->messenger),
             'active' => [
-                ...$this->presenter->details($conversation, $user, $me, $this->messenger),
+                ...$details,
                 ...$calls->forViewer($conversation, $user),
                 // «Поки вас не було» — до того, як бесіду позначено прочитаною.
                 'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
             ],
-            'history' => $this->presenter->history($conversation, viewer: $user),
+            'history' => $this->presenter->opening($conversation, $user, $details['unread_mark']),
             'draft' => $draft === '' ? null : mb_substr($draft, 0, 120),
         ]);
     }

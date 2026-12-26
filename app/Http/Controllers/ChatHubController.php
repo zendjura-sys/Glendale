@@ -66,12 +66,13 @@ class ChatHubController extends Controller
             }
             $me = $conversation?->participantFor($user);
             if ($conversation !== null && $me !== null) {
+                $details = $this->presenter->details($conversation, $user, $me, $this->messenger);
                 $active = [
-                    ...$this->presenter->details($conversation, $user, $me, $this->messenger),
+                    ...$details,
                     ...$calls->forViewer($conversation, $user),
                     'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
                 ];
-                $history = $this->presenter->history($conversation, viewer: $user);
+                $history = $this->presenter->opening($conversation, $user, $details['unread_mark']);
             }
         }
 
