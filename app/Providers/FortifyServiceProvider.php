@@ -11,7 +11,6 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
-use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -49,7 +48,6 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
         ]));
 
@@ -90,6 +88,15 @@ class FortifyServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($throttleKey);
         });
+
+        // Реєстрація, відновлення й новий пароль: 20 спроб за хвилину з адреси. Перегляд сторінок не рахуємо.
+        RateLimiter::for('auth-forms', fn (Request $request) => $request->isMethodSafe()
+            ? Limit::none() : Limit::perMinute(20)->by('auth-forms|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
+
+        // «Увійти через застосунок»: нові запити — 6 за хвилину з IP, опитування стану кожні 2 с.
+        RateLimiter::for('app-login', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
+        RateLimiter::for('app-login-poll', fn (Request $request) => Limit::perMinute(90)->by($request->ip()));
+        RateLimiter::for('app-login-app', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
 
         RateLimiter::for('passkeys', function (Request $request) {
             return Limit::perMinute(10)->by(

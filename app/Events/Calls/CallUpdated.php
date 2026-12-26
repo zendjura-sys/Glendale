@@ -4,12 +4,13 @@ namespace App\Events\Calls;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
 /**
  * Стан дзвінка змінився: бесіда показує плашку «Іде дзвінок», а запрошені — вхідний дзвінок
  * (або перестають дзвонити, коли дзвінок прийняли, відхилили чи завершили).
  */
-class CallUpdated implements ShouldBroadcastNow
+class CallUpdated implements ShouldBroadcastNow, ShouldRescue
 {
     /**
      * @param  list<int>  $userIds  кому надіслати в особистий канал

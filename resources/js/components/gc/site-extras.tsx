@@ -1,5 +1,11 @@
-import { router, useForm } from '@inertiajs/react';
-import { Keyboard, MessageSquareHeart, Sparkles } from 'lucide-react';
+import { ModuleIcon } from '@/components/gc/module-icon';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Keyboard,
+    Lightbulb,
+    MessageSquareHeart,
+    Sparkles,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
     Dialog,
@@ -7,125 +13,16 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { formatDate } from '@/lib/format';
+import { ReleaseNotes } from '@/components/gc/release-notes';
+import type { ChangelogRelease } from '@/components/gc/release-notes';
+import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-
-/** Останні оновлення сайту: нова версія — нова позначка в шапці. */
-const CHANGELOG = () => [
-    {
-        version: '2026.10.16',
-        date: '2026-10-16',
-        items: [
-            tr(
-                'Оплата GameCon+ карткою через monobank: Visa, Mastercard, Apple Pay і Google Pay. Баланс прибрано — платите напряму, залишок старого балансу зарахується в наступну оплату.',
-            ),
-            tr(
-                'Автопродовження збереженою карткою (вмикається лише за вашим вибором), подарунок GameCon+ другу, нові промокоди: знижка на підписку чи перший платіж, безкоштовні місяці.',
-            ),
-            tr(
-                'Документи оновлено за законодавством України: публічна оферта, політика конфіденційності й повернення коштів.',
-            ),
-        ],
-    },
-    {
-        version: '2026.10.13',
-        date: '2026-10-13',
-        items: [
-            tr(
-                'Банка Monobank для сімей і спільнот: вставте посилання в налаштуваннях — на сторінці з’явиться картка «Підтримати» з прогресом збору.',
-            ),
-        ],
-    },
-    {
-        version: '2026.10.12',
-        date: '2026-10-12',
-        items: [
-            tr(
-                'GameCon+: значок і колір ніку, рамка й GIF-аватар, більше місця, підняття паті, стікери й реакції. Можна подарувати другу.',
-            ),
-            tr(
-                'GameCon+ для сім’ї: виділена картка, власні кольори сторінки й до 20 голосових кімнат.',
-            ),
-            tr(
-                'Просування серверів: місце в топі, виділена картка й банер із позначкою «Реклама».',
-            ),
-            tr(
-                'Кіно: другий плеєр Videoseed, порядок і фільтри озвучок в адмінці, автопарсинг TMDB з автододаванням популярних тайтлів, посерійний вибір серій.',
-            ),
-            tr(
-                'Білінг у GameCon+: особистий рахунок, поповнення донатом (Donatello, Diaka та інші), покупки з рахунку й автопродовження. Нова картка GameCon+ у меню. Оформлення профілю: анімований нік (перелив, відблиск) і ефект шапки (сяйво, жива рамка). «Дивилися й слухали разом» — з назвою фільму чи треку, можна прибрати людину або сховати блок. Сторінки: умови використання, конфіденційність, повернення коштів і ціни — вісьмома мовами.',
-            ),
-        ],
-    },
-    {
-        version: '2026.10.11.2',
-        date: '2026-10-11',
-        items: [
-            tr(
-                'Моменти: кліпи з YouTube, Twitch і Medal — стрічка, найкраще за тиждень і моменти на сторінці гри.',
-            ),
-            tr(
-                '«Зараз у стрімі»: канал Twitch чи YouTube у профілі, позначка LIVE і «Друзі в ефірі» в стрічці.',
-            ),
-            tr(
-                'Завдання дня й сезони: три завдання щодня, досвід у рівень і таблиця лідерів місяця.',
-            ),
-            tr(
-                'Запрошення друзів: особисте посилання, досвід і бейджі за кожного друга.',
-            ),
-            tr(
-                'Власникам серверів — аналітика за 30 днів: перегляди, переходи й голоси.',
-            ),
-        ],
-    },
-    {
-        version: '2026.10.11',
-        date: '2026-10-10',
-        items: [
-            tr(
-                'Сервери: щоденне голосування, топ дня й місяця, голоси по днях для власника й бейдж «Голос спільноти».',
-            ),
-            tr(
-                'Персонажі RP: біографія, історія, портрет і фото, сім’я на сервері — у профілі й на сторінці сервера.',
-            ),
-            tr(
-                'Пошук паті: оголошення з грою, сервером, часом і ролями та своя голосова кімната для паті.',
-            ),
-            tr(
-                'Сповіщення в браузері: лайки, коментарі й повідомлення приходять, навіть коли вкладку закрито.',
-            ),
-            tr(
-                'Боти GameCon для Telegram і Discord: події з кнопками «Піду», нагадування й меню групи — без жодних команд.',
-            ),
-            tr(
-                '«Увійти через GameCon» для серверів: власники підключають вхід і онлайн, гравці отримують позначку «підтверджений гравець».',
-            ),
-        ],
-    },
-    {
-        version: '2026.10.10',
-        date: '2026-10-10',
-        items: [
-            tr(
-                'Спільноти: правила й довідник, черга постів на перевірку, мітки, свої заборонені слова, повільний режим, привітання й підписи ролей з кольором.',
-            ),
-            tr(
-                'Акаунт: пристрої й сесії, журнал входів, завантаження своїх даних, заморожування, оскарження рішень і скарга на людину.',
-            ),
-            tr(
-                'Події: черга, якщо місць немає, обкладинка, код відмітки, альбом після події, файл для календаря й нагадування за 10 хвилин – добу.',
-            ),
-            tr(
-                'Стрічка: фільтр за мовою, «завтра подія вашого клану», мова оригіналу біля кожного запису.',
-            ),
-        ],
-    },
-];
 
 const SEEN_KEY = 'gc-whats-new';
 const FEEDBACK_EVENT = 'gc:feedback';
 const SHORTCUTS_EVENT = 'gc:shortcuts';
+const NEWS_EVENT = 'gc:whats-new';
 
 function readSeen(): string | null {
     try {
@@ -143,81 +40,201 @@ export function openShortcuts() {
     window.dispatchEvent(new Event(SHORTCUTS_EVENT));
 }
 
+type Release = {
+    version: string;
+    codename: string;
+    codename_note: string;
+    date: string;
+};
+
+/** Версія сайту з кодовою назвою релізу — у «Що нового» й довідці. */
+export function ReleaseLine({
+    release,
+    className,
+}: {
+    release: Release;
+    className?: string;
+}) {
+    return (
+        <div
+            className={cn(
+                'mx-6 mb-3 flex items-start gap-3 rounded-2xl bg-white/[0.05] px-4 py-3',
+                className,
+            )}
+        >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-sky-400">
+                <Sparkles className="size-4" />
+            </span>
+            <div className="min-w-0">
+                <p className="text-sm font-semibold text-white">
+                    {tr('Версія {version}', { version: release.version })}{' '}
+                    <span className="text-sky-400">«{release.codename}»</span>
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-white/55">
+                    {tr(release.codename_note)}
+                </p>
+            </div>
+        </div>
+    );
+}
+
 /** «Що нового» в шапці: крапка, доки людина не відкрила список. */
-export function WhatsNewButton() {
-    const entries = CHANGELOG();
-    const latest = entries[0];
-    const [open, setOpen] = useState(false);
-    const [seen, setSeen] = useState<string | null>(latest.version);
+export function WhatsNewButton({
+    labeled = false,
+    rail = false,
+    onOpen,
+}: {
+    labeled?: boolean;
+    /** Рядок бічної рейки. */
+    rail?: boolean;
+    /** Меню, з якого відкрили: воно має закритись. */
+    onOpen?: () => void;
+} = {}) {
+    const latest = usePage().props.site.news;
+    const [seen, setSeen] = useState<string | null>(latest);
 
     useEffect(() => setSeen(readSeen()), []);
 
-    const unseen = seen !== latest.version;
+    const unseen = seen !== latest;
     const show = () => {
-        setOpen(true);
-        setSeen(latest.version);
+        onOpen?.();
+        window.dispatchEvent(new Event(NEWS_EVENT));
+        setSeen(latest);
         try {
-            window.localStorage.setItem(SEEN_KEY, latest.version);
+            window.localStorage.setItem(SEEN_KEY, latest);
         } catch {
             // Без сховища позначка просто з’явиться знову.
         }
     };
 
     return (
-        <>
-            <button
-                type="button"
-                onClick={show}
-                aria-label={tr('Що нового')}
-                title={tr('Що нового')}
-                className={cn(
-                    'relative size-11 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/[0.06] hover:text-white',
-                    unseen ? 'flex' : 'hidden sm:flex',
-                )}
-            >
-                <Sparkles className="size-[19px]" />
-                {unseen && (
-                    <span
-                        aria-hidden
-                        className="absolute top-2.5 right-2.5 size-2 rounded-full bg-gc-indigo ring-2 ring-background"
-                    />
-                )}
-            </button>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="glass-strong max-h-[85dvh] overflow-y-auto rounded-3xl border-white/10 p-6 text-white sm:max-w-lg">
-                    <DialogTitle className="flex items-center gap-2 font-display text-lg">
-                        <Sparkles className="size-5 text-gc-lilac-300" />
+        <button
+            type="button"
+            onClick={show}
+            aria-label={tr('Що нового')}
+            title={tr('Що нового')}
+            className={rail ? 'gc-rail__item' : 'relative'}
+        >
+            {rail ? (
+                <>
+                    <span className="gc-rail__icon">
+                        <ModuleIcon name="sparkles" animated size={21} />
+                        {unseen && (
+                            <span aria-hidden className="gc-rail__dot" />
+                        )}
+                    </span>
+                    <span className="gc-rail__label">{tr('Що нового')}</span>
+                </>
+            ) : (
+                <>
+                    <ModuleIcon name="sparkles" animated size={19} />
+                    {labeled && tr('Що нового')}
+                </>
+            )}
+            {unseen && !rail && (
+                <span
+                    aria-hidden
+                    className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary"
+                />
+            )}
+        </button>
+    );
+}
+
+/** Вікно «Що нового». Живе окремо від кнопки: меню, з якого його відкрили, закривається одразу. */
+export function WhatsNewDialog() {
+    const release = usePage().props.site.release;
+    const [open, setOpen] = useState(false);
+    const [entries, setEntries] = useState<ChangelogRelease[] | null>(null);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        // Історію читаємо, коли її справді відкрили: сторінка не носить її з собою.
+        const load = () => {
+            setFailed(false);
+            void api<{ entries: ChangelogRelease[] }>(
+                'GET',
+                '/changelog/entries?limit=3',
+            )
+                .then((r) => setEntries(r.entries))
+                .catch(() => setFailed(true));
+        };
+        const onOpen = () => {
+            setOpen(true);
+            load();
+        };
+        window.addEventListener(NEWS_EVENT, onOpen);
+
+        return () => window.removeEventListener(NEWS_EVENT, onOpen);
+    }, []);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent className="glass-strong flex max-h-[calc(100dvh-196px)] flex-col gap-0 overflow-hidden rounded-dialog p-0 text-white sm:max-w-lg md:max-h-[85dvh]">
+                <div className="flex items-center gap-2 px-6 pt-6 pb-3">
+                    <Sparkles className="size-5 text-sky-400" />
+                    <DialogTitle className="font-display text-lg">
                         {tr('Що нового')}
                     </DialogTitle>
-                    <DialogDescription className="text-sm text-white/50">
-                        {tr('Оновлення від {date}', {
-                            date: formatDate(latest.date),
-                        })}
-                    </DialogDescription>
-                    <ul className="space-y-2.5">
-                        {latest.items.map((item) => (
-                            <li
-                                key={item}
-                                className="rounded-2xl bg-white/[0.04] px-3.5 py-3 text-sm leading-relaxed text-white/80"
-                            >
-                                {item}
-                            </li>
-                        ))}
-                    </ul>
+                </div>
+                {release && <ReleaseLine release={release} />}
+                <DialogDescription className="sr-only">
+                    {tr(
+                        'Останні оновлення сайту, застосунку й програми для ПК',
+                    )}
+                </DialogDescription>
+                <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-6 pb-3">
+                    {entries?.map((entry) => (
+                        <ReleaseNotes
+                            key={entry.id}
+                            entry={entry}
+                            compact
+                            onNavigate={() => setOpen(false)}
+                        />
+                    ))}
+                    {!entries && (
+                        <p
+                            role="status"
+                            className="py-10 text-center text-sm text-white/60"
+                        >
+                            {failed
+                                ? tr(
+                                      'Не вдалося завантажити. Перевірте інтернет і відкрийте ще раз.',
+                                  )
+                                : tr('Завантажуємо…')}
+                        </p>
+                    )}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4">
+                    <Link
+                        href="/ideas"
+                        onClick={() => setOpen(false)}
+                        className="inline-flex items-center gap-2 text-sm font-medium text-sky-400 hover:text-white"
+                    >
+                        <Lightbulb className="size-4" />
+                        {tr('Дошка ідей')}
+                    </Link>
                     <button
                         type="button"
                         onClick={() => {
                             setOpen(false);
                             openFeedback();
                         }}
-                        className="inline-flex items-center gap-2 text-sm font-medium text-gc-lilac-300 hover:text-white"
+                        className="inline-flex items-center gap-2 text-sm font-medium text-sky-400 hover:text-white"
                     >
                         <MessageSquareHeart className="size-4" />
                         {tr('Розкажіть, що думаєте')}
                     </button>
-                </DialogContent>
-            </Dialog>
-        </>
+                </div>
+                <Link
+                    href="/changelog"
+                    onClick={() => setOpen(false)}
+                    className="block border-t border-white/[0.06] px-6 py-3 text-center text-sm font-medium text-sky-400 hover:text-white"
+                >
+                    {tr('Усі оновлення')}
+                </Link>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -245,7 +262,7 @@ export function FeedbackDialog() {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="glass-strong rounded-3xl border-white/10 p-6 text-white sm:max-w-md">
+            <DialogContent className="glass-strong rounded-dialog p-6 text-white sm:max-w-md">
                 <DialogTitle className="font-display text-lg">
                     {tr('Відгук адмінам')}
                 </DialogTitle>
@@ -267,7 +284,7 @@ export function FeedbackDialog() {
                     }}
                     className="space-y-3"
                 >
-                    <div className="flex gap-1 rounded-xl bg-white/[0.04] p-1">
+                    <div className="gc-solid-2 flex gap-1 rounded-xl p-1">
                         {KINDS().map((kind) => (
                             <button
                                 key={kind.value}
@@ -277,7 +294,7 @@ export function FeedbackDialog() {
                                 className={cn(
                                     'h-9 flex-1 rounded-lg text-sm font-medium transition',
                                     form.data.kind === kind.value
-                                        ? 'bg-white/10 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                 )}
                             >
@@ -296,7 +313,7 @@ export function FeedbackDialog() {
                         className="input-glass w-full rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none"
                     />
                     {form.errors.body && (
-                        <p className="text-xs text-rose-300">
+                        <p className="text-xs text-red-400">
                             {form.errors.body}
                         </p>
                     )}
@@ -318,14 +335,67 @@ export function FeedbackDialog() {
     );
 }
 
-const SHORTCUTS = () => [
-    { keys: ['/'], label: tr('Пошук') },
-    { keys: ['G', 'F'], label: tr('Новини') },
-    { keys: ['G', 'M'], label: tr('Повідомлення') },
-    { keys: ['G', 'P'], label: tr('Моя сторінка') },
-    { keys: ['G', 'N'], label: tr('Сповіщення') },
-    { keys: ['G', 'S'], label: tr('Налаштування') },
-    { keys: ['?'], label: tr('Ця підказка') },
+type Shortcut = { keys: string[]; label: string };
+type ShortcutGroup = {
+    id: string;
+    title: string;
+    paths: string[];
+    items: Shortcut[];
+};
+
+/** Групи гарячих клавіш; група поточного розділу показується першою. */
+const SHORTCUT_GROUPS = (): ShortcutGroup[] => [
+    {
+        id: 'nav',
+        title: tr('Навігація'),
+        paths: [],
+        items: [
+            { keys: ['/'], label: tr('Пошук') },
+            { keys: ['Ctrl', 'K'], label: tr('Командна палітра') },
+            { keys: ['G', 'F'], label: tr('Новини') },
+            { keys: ['G', 'M'], label: tr('Повідомлення') },
+            { keys: ['G', 'P'], label: tr('Моя сторінка') },
+            { keys: ['G', 'N'], label: tr('Сповіщення') },
+            { keys: ['G', 'C'], label: tr('Кіно') },
+            { keys: ['G', 'U'], label: tr('Музика') },
+            { keys: ['G', 'I'], label: tr('Ігри') },
+            { keys: ['G', 'S'], label: tr('Налаштування') },
+            { keys: ['?'], label: tr('Ця підказка') },
+        ],
+    },
+    {
+        id: 'feed',
+        title: tr('Стрічка'),
+        paths: ['/feed', '/posts'],
+        items: [
+            { keys: ['J'], label: tr('Наступний запис у стрічці') },
+            { keys: ['K'], label: tr('Попередній запис') },
+            { keys: ['L'], label: tr('Вподобати обраний запис') },
+        ],
+    },
+    {
+        id: 'chat',
+        title: tr('Чат'),
+        paths: ['/messages'],
+        items: [
+            { keys: ['Enter'], label: tr('Надіслати повідомлення') },
+            { keys: ['Shift', 'Enter'], label: tr('Новий рядок') },
+            { keys: ['↑'], label: tr('Змінити останнє своє повідомлення') },
+            { keys: ['Esc'], label: tr('Скасувати відповідь чи зміну') },
+        ],
+    },
+    {
+        id: 'player',
+        title: tr('Плеєр'),
+        paths: ['/music'],
+        items: [
+            {
+                keys: ['Space'],
+                label: tr('Пауза / грати (на сторінці музики)'),
+            },
+            { keys: ['Esc'], label: tr('Згорнути повноекранний плеєр') },
+        ],
+    },
 ];
 
 const GO: Record<string, (username: string) => string> = {
@@ -334,7 +404,35 @@ const GO: Record<string, (username: string) => string> = {
     p: (username) => `/${username}`,
     n: () => '/notifications',
     s: () => '/settings/profile',
+    c: () => '/cinema',
+    u: () => '/music',
+    i: () => '/games',
 };
+
+/** J/K: перейти до наступного чи попереднього запису стрічки й позначити його для L. */
+function stepPost(step: number) {
+    const list = Array.from(
+        document.querySelectorAll<HTMLElement>('article.gc-post'),
+    );
+    if (list.length === 0) return;
+    let index = list.findIndex((el) => el.hasAttribute('data-hotkey-focus'));
+    if (index < 0) {
+        // Ще не ходили клавішами — від запису, що зараз угорі екрана.
+        index =
+            list.findIndex((el) => el.getBoundingClientRect().bottom > 120) -
+            (step > 0 ? 1 : 0);
+    }
+    const next = list[Math.min(list.length - 1, Math.max(0, index + step))];
+    list.forEach((el) => el.removeAttribute('data-hotkey-focus'));
+    next.setAttribute('data-hotkey-focus', '');
+    const reduce = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+    ).matches;
+    window.scrollTo({
+        top: next.getBoundingClientRect().top + window.scrollY - 96,
+        behavior: reduce ? 'auto' : 'smooth',
+    });
+}
 
 function typing(target: EventTarget | null): boolean {
     const el = target as HTMLElement | null;
@@ -349,6 +447,26 @@ function typing(target: EventTarget | null): boolean {
 /** Гарячі клавіші сайту й підказка до них (клавіша «?»). */
 export function KeyboardShortcuts({ username }: { username: string }) {
     const [open, setOpen] = useState(false);
+    const [filter, setFilter] = useState('');
+    const { url } = usePage();
+    const q = filter.trim().toLowerCase();
+    const groups = SHORTCUT_GROUPS()
+        .map((g) => ({
+            ...g,
+            items: q
+                ? g.items.filter(
+                      (i) =>
+                          i.label.toLowerCase().includes(q) ||
+                          i.keys.join(' ').toLowerCase().includes(q),
+                  )
+                : g.items,
+        }))
+        .filter((g) => g.items.length > 0)
+        .sort(
+            (a, b) =>
+                Number(b.paths.some((p) => url.startsWith(p))) -
+                Number(a.paths.some((p) => url.startsWith(p))),
+        );
 
     useEffect(() => {
         let pendingG = 0;
@@ -364,6 +482,7 @@ export function KeyboardShortcuts({ username }: { username: string }) {
             const key = event.key.toLowerCase();
             if (event.key === '?') {
                 event.preventDefault();
+                setFilter('');
                 setOpen(true);
 
                 return;
@@ -373,6 +492,19 @@ export function KeyboardShortcuts({ username }: { username: string }) {
                 window.dispatchEvent(
                     new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }),
                 );
+
+                return;
+            }
+            if (key === 'j' || key === 'k') {
+                event.preventDefault();
+                stepPost(key === 'j' ? 1 : -1);
+
+                return;
+            }
+            if (key === 'l') {
+                document
+                    .querySelector('article.gc-post[data-hotkey-focus]')
+                    ?.dispatchEvent(new CustomEvent('gc:like'));
 
                 return;
             }
@@ -387,7 +519,10 @@ export function KeyboardShortcuts({ username }: { username: string }) {
                 router.visit(GO[key](username));
             }
         };
-        const onOpen = () => setOpen(true);
+        const onOpen = () => {
+            setFilter('');
+            setOpen(true);
+        };
         window.addEventListener('keydown', onKey);
         window.addEventListener(SHORTCUTS_EVENT, onOpen);
 
@@ -399,49 +534,58 @@ export function KeyboardShortcuts({ username }: { username: string }) {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="glass-strong rounded-3xl border-white/10 p-6 text-white sm:max-w-sm">
+            <DialogContent className="glass-strong rounded-dialog p-6 text-white sm:max-w-md">
                 <DialogTitle className="flex items-center gap-2 font-display text-lg">
-                    <Keyboard className="size-5 text-gc-lilac-300" />
+                    <Keyboard className="size-5 text-sky-400" />
                     {tr('Гарячі клавіші')}
                 </DialogTitle>
                 <DialogDescription className="text-sm text-white/50">
-                    {tr('Працюють, коли курсор не в полі введення.')}
+                    {tr(
+                        'Працюють, коли курсор не в полі введення. Клавіші цього розділу — першими.',
+                    )}
                 </DialogDescription>
-                <ul className="space-y-1.5">
-                    {SHORTCUTS().map((item) => (
-                        <li
-                            key={item.label}
-                            className="flex items-center justify-between rounded-xl bg-white/[0.03] px-3 py-2 text-sm text-white/80"
-                        >
-                            {item.label}
-                            <span className="flex gap-1">
-                                {item.keys.map((key) => (
-                                    <kbd
-                                        key={key}
-                                        className="min-w-7 rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-center font-sans text-xs text-white"
+                <input
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                    placeholder={tr('Знайти дію…')}
+                    autoFocus
+                    className="input-glass h-10 w-full rounded-xl px-3 text-sm text-white placeholder:text-white/35"
+                />
+                <div className="-mr-2 max-h-[60vh] space-y-4 overflow-y-auto pr-2">
+                    {groups.map((group) => (
+                        <section key={group.id}>
+                            <h3 className="mb-1.5 text-xs font-semibold text-white/45">
+                                {group.title}
+                            </h3>
+                            <ul className="space-y-1.5">
+                                {group.items.map((item) => (
+                                    <li
+                                        key={item.label}
+                                        className="gc-solid-2 flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm text-white/80"
                                     >
-                                        {key}
-                                    </kbd>
+                                        {item.label}
+                                        <span className="flex shrink-0 gap-1">
+                                            {item.keys.map((key) => (
+                                                <kbd
+                                                    key={key}
+                                                    className="gc-solid-2 min-w-7 rounded-md px-1.5 py-0.5 text-center font-sans text-xs text-white"
+                                                >
+                                                    {key}
+                                                </kbd>
+                                            ))}
+                                        </span>
+                                    </li>
                                 ))}
-                            </span>
-                        </li>
+                            </ul>
+                        </section>
                     ))}
-                </ul>
+                    {groups.length === 0 && (
+                        <p className="py-4 text-center text-sm text-white/45">
+                            {tr('Нічого не знайшли')}
+                        </p>
+                    )}
+                </div>
             </DialogContent>
         </Dialog>
-    );
-}
-
-/** Ненав’язлива підказка внизу бічної панелі (лише на комп’ютері). */
-export function KeyboardHint() {
-    return (
-        <button
-            type="button"
-            onClick={openShortcuts}
-            className="mt-3 hidden items-center gap-2 px-3 text-xs text-white/35 transition hover:text-white/70 lg:flex"
-        >
-            <Keyboard className="size-3.5" />
-            {tr('Натисніть ? — гарячі клавіші')}
-        </button>
     );
 }

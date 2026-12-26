@@ -1,0 +1,1011 @@
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans:
+        var(--gc-font, 'Onest Variable'), 'Manrope Variable', ui-sans-serif,
+        system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Noto Color Emoji';
+    --font-display:
+        var(--gc-font, 'Onest Variable'), 'Manrope Variable', ui-sans-serif,
+        system-ui, sans-serif;
+    --font-brand:
+        'Unbounded Variable', 'Unbounded', 'Manrope Variable', sans-serif;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-chip: 9999px;
+    --radius-control: 9999px;
+    --radius-dialog: 1.25rem;
+    --radius-menu: 1rem;
+
+    /* Arena Black brand — singular blue on charcoal (Spotify theater model). */
+    --color-gc-blue: #6b8afd;
+    --color-gc-indigo: #6b8afd;
+    --color-gc-purple: #5b8cff;
+    --color-gc-pink: #6b8afd;
+    --color-gc-cyan: #8fa5ff;
+    --color-gc-mint: #3ee0a8;
+    --color-gc-sky: #b3c2ff;
+    --color-gc-lilac-200: #dde5ff;
+    --color-gc-lilac-300: #b3c2ff;
+    --color-gc-lilac-400: #8fa5ff;
+    --color-gc-lilac-500: #6b8afd;
+    --color-gc-violet-300: #b3c2ff;
+    --color-gc-violet-400: #8fa5ff;
+    --color-gc-amber: #ffa42b;
+    --color-gc-gold: #ffd36b;
+    --color-gc-coral: #f3727f;
+    --color-gc-ink: #131313;
+    --color-spotify: #3ee0a8;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    /* GameCon palette */
+    --color-void: #05070f;
+    --color-abyss: #0a0e1c;
+    --color-deep: #0f1426;
+    --color-neon-blue: #6b8afd;
+    --color-neon-indigo: #6b8afd;
+    --color-neon-violet: #8fa5ff;
+    --color-neon-pink: #6b8afd;
+    --color-neon-cyan: #5eead4;
+    --color-gold: #f5c451;
+
+    --animate-aurora: aurora 22s ease-in-out infinite alternate;
+    --animate-float: float 7s ease-in-out infinite;
+    --animate-shimmer: shimmer 2.2s linear infinite;
+    --animate-pop: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+    --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    --animate-spin-slow: spin 9s linear infinite;
+    --animate-pulse-ring: pulse-ring 2s ease-out infinite;
+
+    @keyframes aurora {
+        0% {
+            transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+        }
+        50% {
+            transform: translate3d(6%, -4%, 0) scale(1.15) rotate(8deg);
+        }
+        100% {
+            transform: translate3d(-5%, 5%, 0) scale(1.05) rotate(-6deg);
+        }
+    }
+    @keyframes float {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-12px);
+        }
+    }
+    @keyframes shimmer {
+        from {
+            background-position: -200% 0;
+        }
+        to {
+            background-position: 200% 0;
+        }
+    }
+    @keyframes pop {
+        0% {
+            transform: scale(1);
+        }
+        40% {
+            transform: scale(1.35);
+        }
+        100% {
+            transform: scale(1);
+        }
+    }
+    @keyframes rise {
+        from {
+            opacity: 0;
+            transform: translateY(14px) scale(0.985);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+    @keyframes pulse-ring {
+        0% {
+            box-shadow: 0 0 0 0 rgb(52 211 153 / 0.55);
+        }
+        100% {
+            box-shadow: 0 0 0 7px rgb(52 211 153 / 0);
+        }
+    }
+}
+
+:root,
+.dark {
+    /* Палітра з референсів: темна — #131313 / #2e333d / #6b8afd, бейджі — #ff7a55. */
+    --glass: rgb(34 37 44 / 0.72);
+    --glass-rim: rgb(255 255 255 / 0.06);
+    --matte: rgb(34 37 44 / 0.96);
+    --matte-solid: #2e333d;
+    --background: #131313;
+    --foreground: #ffffff;
+    --card: #22252c;
+    --card-foreground: #ffffff;
+    --popover: #2e333d;
+    --popover-foreground: #ffffff;
+    --primary: #6b8afd;
+    --primary-foreground: #ffffff;
+    --secondary: #2e333d;
+    --secondary-foreground: #ffffff;
+    --muted: #2e333d;
+    --muted-foreground: #9aa1ad;
+    --accent: #393f4b;
+    --accent-foreground: #ffffff;
+    --destructive: #ff5f5f;
+    --destructive-foreground: #ffd0d0;
+    --border: rgb(255 255 255 / 0.06);
+    --input: #2e333d;
+    --ring: #8fa5ff;
+    --chart-1: #6b8afd;
+    --chart-2: #3ee0a8;
+    --chart-3: #ff7a55;
+    --chart-4: #ffc861;
+    --chart-5: #8fa5ff;
+    --radius: 1.125rem;
+    --sidebar: #22252c;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #6b8afd;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #2e333d;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgb(255 255 255 / 0.06);
+    --sidebar-ring: #6b8afd;
+    --gc-live: #3ee0a8;
+    --gc-alert: #ff7a55;
+
+    --gc-gradient: linear-gradient(120deg, #6b8afd 0%, #7678ed 100%);
+}
+
+/* Палітри учасника. Фон темний, міняється лише акцент. */
+html[data-palette='ocean'] {
+    --color-gc-blue: #38bdf8;
+    --color-gc-indigo: #0284c7;
+    --color-gc-purple: #22d3ee;
+    --color-gc-pink: #2dd4bf;
+    --color-gc-lilac-400: #7dd3fc;
+    --color-gc-violet-400: #22d3ee;
+    --primary: #0284c7;
+    --ring: #38bdf8;
+}
+html[data-palette='forest'] {
+    --color-gc-blue: #34d399;
+    --color-gc-indigo: #059669;
+    --color-gc-purple: #14b8a6;
+    --color-gc-pink: #84cc16;
+    --color-gc-lilac-400: #6ee7b7;
+    --color-gc-violet-400: #2dd4bf;
+    --primary: #059669;
+    --ring: #34d399;
+}
+html[data-palette='ember'] {
+    --color-gc-blue: #fb7185;
+    --color-gc-indigo: #ea580c;
+    --color-gc-purple: #f59e0b;
+    --color-gc-pink: #ef4444;
+    --color-gc-lilac-400: #fdba74;
+    --color-gc-violet-400: #fb923c;
+    --primary: #ea580c;
+    --ring: #fb7185;
+}
+html[data-palette='sunset'] {
+    --color-gc-blue: #fb923c;
+    --color-gc-indigo: #e11d48;
+    --color-gc-purple: #e879f9;
+    --color-gc-pink: #facc15;
+    --color-gc-lilac-400: #fda4af;
+    --color-gc-violet-400: #f472b6;
+    --primary: #e11d48;
+    --ring: #fb923c;
+}
+html[data-palette='royal'] {
+    --color-gc-blue: #a78bfa;
+    --color-gc-indigo: #6d28d9;
+    --color-gc-purple: #f5c451;
+    --color-gc-pink: #c4b5fd;
+    --color-gc-lilac-400: #ddd6fe;
+    --color-gc-violet-400: #c4b5fd;
+    --primary: #6d28d9;
+    --ring: #a78bfa;
+}
+html[data-palette='rose'] {
+    --color-gc-blue: #fb7185;
+    --color-gc-indigo: #e11d48;
+    --color-gc-purple: #fda4af;
+    --color-gc-pink: #e879f9;
+    --color-gc-lilac-400: #fecdd3;
+    --color-gc-violet-400: #fb7185;
+    --primary: #e11d48;
+    --ring: #fb7185;
+}
+html[data-palette='sakura'] {
+    --color-gc-blue: #f9a8d4;
+    --color-gc-indigo: #db2777;
+    --color-gc-purple: #c084fc;
+    --color-gc-pink: #fbcfe8;
+    --color-gc-lilac-400: #fbcfe8;
+    --color-gc-violet-400: #f0abfc;
+    --primary: #db2777;
+    --ring: #f9a8d4;
+}
+html[data-palette='midnight'] {
+    --color-gc-blue: #818cf8;
+    --color-gc-indigo: #4338ca;
+    --color-gc-purple: #6366f1;
+    --color-gc-pink: #a5b4fc;
+    --color-gc-lilac-400: #c7d2fe;
+    --color-gc-violet-400: #a5b4fc;
+    --primary: #4338ca;
+    --ring: #818cf8;
+}
+html[data-palette='ice'] {
+    --color-gc-blue: #bae6fd;
+    --color-gc-indigo: #0284c7;
+    --color-gc-purple: #67e8f9;
+    --color-gc-pink: #e0f2fe;
+    --color-gc-lilac-400: #e0f2fe;
+    --color-gc-violet-400: #7dd3fc;
+    --primary: #0284c7;
+    --ring: #7dd3fc;
+}
+html[data-palette='neon'] {
+    --color-gc-blue: #22d3ee;
+    --color-gc-indigo: #c026d3;
+    --color-gc-purple: #e879f9;
+    --color-gc-pink: #a3e635;
+    --color-gc-lilac-400: #67e8f9;
+    --color-gc-violet-400: #e879f9;
+    --primary: #c026d3;
+    --ring: #22d3ee;
+}
+html[data-palette='venom'] {
+    --color-gc-blue: #a3e635;
+    --color-gc-indigo: #65a30d;
+    --color-gc-purple: #c084fc;
+    --color-gc-pink: #bef264;
+    --color-gc-lilac-400: #d9f99d;
+    --color-gc-violet-400: #a3e635;
+    --primary: #65a30d;
+    --ring: #a3e635;
+}
+html[data-palette='gold'] {
+    --color-gc-blue: #fbbf24;
+    --color-gc-indigo: #d97706;
+    --color-gc-purple: #fde68a;
+    --color-gc-pink: #f59e0b;
+    --color-gc-lilac-400: #fde68a;
+    --color-gc-violet-400: #fbbf24;
+    --primary: #d97706;
+    --ring: #fbbf24;
+}
+html[data-palette='blood'] {
+    --color-gc-blue: #fb7185;
+    --color-gc-indigo: #be123c;
+    --color-gc-purple: #9f1239;
+    --color-gc-pink: #fecdd3;
+    --color-gc-lilac-400: #fda4af;
+    --color-gc-violet-400: #fb7185;
+    --primary: #be123c;
+    --ring: #fb7185;
+}
+html[data-palette='grape'] {
+    --color-gc-blue: #c084fc;
+    --color-gc-indigo: #7e22ce;
+    --color-gc-purple: #a855f7;
+    --color-gc-pink: #e9d5ff;
+    --color-gc-lilac-400: #e9d5ff;
+    --color-gc-violet-400: #d8b4fe;
+    --primary: #7e22ce;
+    --ring: #c084fc;
+}
+html[data-palette='arctic'] {
+    --color-gc-blue: #5eead4;
+    --color-gc-indigo: #0f766e;
+    --color-gc-purple: #38bdf8;
+    --color-gc-pink: #a5f3fc;
+    --color-gc-lilac-400: #99f6e4;
+    --color-gc-violet-400: #5eead4;
+    --primary: #0f766e;
+    --ring: #5eead4;
+}
+html[data-palette='candy'] {
+    --color-gc-blue: #f472b6;
+    --color-gc-indigo: #0891b2;
+    --color-gc-purple: #22d3ee;
+    --color-gc-pink: #facc15;
+    --color-gc-lilac-400: #fbcfe8;
+    --color-gc-violet-400: #67e8f9;
+    --primary: #0891b2;
+    --ring: #f472b6;
+}
+html[data-palette='sand'] {
+    --color-gc-blue: #fdba74;
+    --color-gc-indigo: #c2410c;
+    --color-gc-purple: #fcd34d;
+    --color-gc-pink: #d6d3d1;
+    --color-gc-lilac-400: #fed7aa;
+    --color-gc-violet-400: #fdba74;
+    --primary: #c2410c;
+    --ring: #fdba74;
+}
+html[data-palette='matrix'] {
+    --color-gc-blue: #4ade80;
+    --color-gc-indigo: #15803d;
+    --color-gc-purple: #86efac;
+    --color-gc-pink: #22c55e;
+    --color-gc-lilac-400: #bbf7d0;
+    --color-gc-violet-400: #4ade80;
+    --primary: #15803d;
+    --ring: #4ade80;
+}
+html[data-palette='copper'] {
+    --color-gc-blue: #fb923c;
+    --color-gc-indigo: #c2410c;
+    --color-gc-purple: #fdba74;
+    --color-gc-pink: #ea580c;
+    --color-gc-lilac-400: #fed7aa;
+    --color-gc-violet-400: #fb923c;
+    --primary: #c2410c;
+    --ring: #fb923c;
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    /*
+     * Сітка без явних колонок (`grid gap-2`) має неявну колонку auto: довгий рядок розтягує її
+     * ширше за картку, і truncate усередині не спрацьовує — текст вилазить за межі блоку.
+     * Даємо таким сіткам колонку minmax(0, 1fr). :where — нульова специфічність, тож
+     * grid-cols-*, sm:grid-cols-* і grid-flow-col перекривають це правило як і раніше
+     * (базові grid-cols-* виключені селектором, адаптивні перемагають завдяки :where).
+     */
+    :where(
+        .grid:not([class^='grid-cols']):not([class*=' grid-cols']):not(
+                [class*='grid-flow-col']
+            )
+    ) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    html {
+        /* Тло — на <html> (полотно), а не на <body>: інакше body зафарбовує живий фон із z-index < 0. */
+        background-color: var(--background);
+        scrollbar-color: rgb(255 255 255 / 0.14) transparent;
+        touch-action: manipulation;
+        scroll-behavior: smooth;
+        /* Будь-що ширше за екран (довге посилання, широка таблиця) не має розсувати сторінку:
+           інакше мобільний браузер зменшує масштаб, і стрічка стає вужчою за шапку. clip, а не hidden, —
+           щоб не ламати sticky. */
+        overflow-x: clip;
+    }
+
+    body {
+        overflow-x: clip;
+        @apply text-foreground;
+    }
+
+    ::selection {
+        background: rgb(109 93 252 / 0.45);
+        color: #fff;
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: rgb(255 255 255 / 0.1);
+        border-radius: 999px;
+        border: 3px solid transparent;
+        background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: rgb(255 255 255 / 0.2);
+    }
+}
+
+@layer components {
+    /* Quiet Arena glass: hairline rim, soft depth, quiet specular. */
+    .glass {
+        position: relative;
+        background:
+            linear-gradient(
+                180deg,
+                rgb(255 255 255 / 0.055),
+                rgb(255 255 255 / 0.012) 48%
+            ),
+            var(--glass);
+        border: 1px solid var(--glass-rim);
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.1),
+            0 20px 48px -28px rgb(0 0 0 / 0.65);
+        -webkit-backdrop-filter: blur(28px) saturate(140%);
+        backdrop-filter: blur(28px) saturate(140%);
+        transition:
+            transform 0.2s ease,
+            border-color 0.2s ease,
+            box-shadow 0.2s ease;
+    }
+    a.glass:hover,
+    button.glass:hover {
+        border-color: rgb(255 255 255 / 0.14);
+        transform: translateY(-1px);
+    }
+
+    .glass-strong {
+        background:
+            linear-gradient(
+                180deg,
+                rgb(255 255 255 / 0.04),
+                rgb(255 255 255 / 0.01) 50%
+            ),
+            var(--matte);
+        border: 1px solid rgb(255 255 255 / 0.08);
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.07),
+            0 28px 70px -32px rgb(0 0 0 / 0.78);
+        -webkit-backdrop-filter: blur(22px) saturate(125%);
+        backdrop-filter: blur(22px) saturate(125%);
+    }
+
+    /* Градієнтна рамка через маску */
+
+    .text-gradient {
+        background: var(--gc-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    /* Arena Black CTA — solid accent pill (Spotify geometry). */
+    .btn-glow {
+        position: relative;
+        /* Затемнена заливка: білий текст на акценті читається (контраст ≥ 4.5:1, WCAG AA). */
+        background-color: color-mix(in oklab, var(--primary) 72%, black);
+        color: var(--primary-foreground);
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+        transition:
+            background-color 0.2s ease,
+            transform 0.15s ease,
+            filter 0.2s ease;
+    }
+    .btn-glow:hover {
+        background-color: color-mix(in oklab, var(--primary) 80%, black);
+        filter: brightness(1.05);
+        transform: scale(1.02);
+    }
+    .btn-glow:active {
+        transform: scale(0.98);
+    }
+
+    /* Заглушка: суцільний брусок, що тихо дихає (лише прозорість, без перемальовування). */
+    .skeleton {
+        background-color: var(--gc-sk, rgb(255 255 255 / 0.08));
+        animation: gc-sk-breathe 1.1s ease-in-out infinite alternate;
+    }
+    :where(span.skeleton) {
+        display: block;
+    }
+
+    .noise::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.05;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .grid-lines {
+        background-image:
+            linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+            linear-gradient(
+                90deg,
+                rgb(255 255 255 / 0.035) 1px,
+                transparent 1px
+            );
+        background-size: 56px 56px;
+        mask-image: radial-gradient(
+            ellipse at 50% 0%,
+            #000 0%,
+            transparent 70%
+        );
+    }
+
+    .nav-active {
+        background:
+            linear-gradient(
+                90deg,
+                rgb(79 139 255 / 0.22),
+                rgb(168 85 247 / 0.08) 70%,
+                transparent
+            ),
+            rgb(255 255 255 / 0.03);
+        box-shadow:
+            inset 0 0 0 1px rgb(61 139 255 / 0.3),
+            0 8px 24px -12px rgb(61 139 255 / 0.45);
+    }
+
+    .ring-gradient {
+        background: conic-gradient(
+            from 180deg,
+            var(--gc-accent),
+            var(--gc-accent),
+            #3ee0a8,
+            #5eead4,
+            var(--gc-accent)
+        );
+    }
+
+    .input-glass {
+        background-color: #0c1220;
+        border: 1px solid rgb(255 255 255 / 0.1);
+        transition:
+            border-color 0.2s,
+            box-shadow 0.2s,
+            background-color 0.2s;
+    }
+    .input-glass:focus,
+    .input-glass:focus-within {
+        outline: none;
+        background-color: #101826;
+        border-color: rgb(47 123 255 / 0.55);
+        box-shadow: 0 0 0 3px rgb(47 123 255 / 0.18);
+    }
+}
+
+.gc-spark {
+    animation: gc-spark 0.6s ease-out forwards;
+}
+
+@keyframes gc-spark {
+    from {
+        opacity: 1;
+        transform: rotate(var(--r)) translateY(-6px) scale(1.2);
+    }
+    to {
+        opacity: 0;
+        transform: rotate(var(--r)) translateY(-17px) scale(0);
+    }
+}
+
+.gc-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 14px;
+}
+
+.gc-eq > span {
+    width: 3px;
+    border-radius: 2px;
+    background: linear-gradient(
+        to top,
+        var(--gc-accent-strong),
+        var(--gc-accent)
+    );
+    animation: gc-eq 0.9s ease-in-out infinite;
+}
+
+.gc-eq > span:nth-child(2) {
+    animation-delay: -0.3s;
+}
+
+.gc-eq > span:nth-child(3) {
+    animation-delay: -0.6s;
+}
+
+.gc-eq.is-paused > span {
+    animation-play-state: paused;
+}
+
+@keyframes gc-eq {
+    0%,
+    100% {
+        height: 25%;
+    }
+    50% {
+        height: 100%;
+    }
+}
+
+.gc-range {
+    --value: 0%;
+    appearance: none;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+        to right,
+        #8b6bff 0%,
+        #38e1ff var(--value),
+        rgb(255 255 255 / 0.12) var(--value)
+    );
+    cursor: pointer;
+}
+
+.gc-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 0 10px rgb(124 140 255 / 0.9);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.gc-range::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+}
+
+.gc-range:hover::-webkit-slider-thumb,
+.gc-range:focus-visible::-webkit-slider-thumb {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .gc-range::-webkit-slider-thumb,
+    .gc-range::-moz-range-thumb {
+        opacity: 1;
+        width: 16px;
+        height: 16px;
+    }
+}
+
+@utility bg-gradient-brand {
+    background-image: var(--gc-gradient);
+}
+
+@utility scrollbar-none {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Каскад появи блоків сторінки. Під час переходу клас gc-page-settled
+   лишає контент видимим для знімка View Transition. Заповнення backwards, не both: анімація,
+   що й після кінця тримає opacity, робить блок «коренем підкладки» — скло карток не розмиває фон. */
+.gc-page:not(.gc-page-settled) {
+    /* Нова сторінка: проявлення й легкий підйом 6px за 180 мс (шапка й навбар стоять на місці). */
+    animation: gc-page-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes gc-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+@keyframes gc-page-fade {
+    from {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gc-page:not(.gc-page-settled) {
+        animation-name: gc-page-fade;
+    }
+}
+
+@keyframes gc-vt-out {
+    to {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+@keyframes gc-vt-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/*
+ * Ім'я переходу на <main> — лише під час переходу (клас gc-vt на <html>, див. app.tsx). Постійне
+ * view-transition-name робить main «коренем підкладки»: скло карток усередині не бачило б фону сайту
+ * й не розмивало його.
+ */
+.gc-vt .gc-vt-main {
+    view-transition-name: gc-main;
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(root),
+::view-transition-old(gc-main) {
+    animation: gc-vt-out 0.15s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root),
+::view-transition-new(gc-main) {
+    animation: gc-vt-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-group(gc-main) {
+    animation-duration: 0.18s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Обкладинка чи аватар з картки перелітає на сторінку (lib/shared-art.ts). */
+::view-transition-group(gc-art) {
+    z-index: 10;
+    animation-duration: 0.31s;
+    animation-timing-function: cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+::view-transition-old(gc-art),
+::view-transition-new(gc-art) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    overflow: clip;
+}
+
+/* Шапка, меню, плеєр лишаються на місці. */
+::view-transition-group(gc-topbar) {
+    z-index: 40;
+    animation: none;
+}
+::view-transition-group(gc-tabbar) {
+    z-index: 40;
+    animation: none;
+}
+::view-transition-group(gc-player) {
+    z-index: 35;
+    animation: none;
+}
+::view-transition-group(gc-sidebar) {
+    z-index: 20;
+    animation: none;
+}
+
+::view-transition-old(gc-topbar),
+::view-transition-new(gc-topbar),
+::view-transition-old(gc-sidebar),
+::view-transition-new(gc-sidebar),
+::view-transition-old(gc-tabbar),
+::view-transition-new(gc-tabbar),
+::view-transition-old(gc-player),
+::view-transition-new(gc-player) {
+    animation: none;
+}
+
+/* Нижня панель сайту ⇄ панель «Музики»: однакова форма, тож вміст лише перетікає (≈250 мс). */
+::view-transition-old(gc-tabbar) {
+    animation: gc-tab-out 0.2s ease both;
+}
+::view-transition-new(gc-tabbar) {
+    animation: gc-tab-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes gc-tab-out {
+    to {
+        opacity: 0;
+        transform: translateY(4px) scale(0.985);
+    }
+}
+@keyframes gc-tab-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.985);
+    }
+}
+
+::view-transition-old(gc-topbar):only-child,
+::view-transition-old(gc-sidebar):only-child,
+::view-transition-old(gc-tabbar):only-child,
+::view-transition-old(gc-player):only-child {
+    animation: gc-vt-out 0.28s ease both;
+}
+
+::view-transition-new(gc-topbar):only-child,
+::view-transition-new(gc-sidebar):only-child,
+::view-transition-new(gc-tabbar):only-child,
+::view-transition-new(gc-player):only-child {
+    animation: gc-vt-in 0.4s ease both;
+}
+
+@media (hover: hover) {
+    .gc-page a.glass {
+        transition:
+            transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+            box-shadow 0.3s ease,
+            background-color 0.25s ease,
+            border-color 0.25s ease;
+    }
+
+    .gc-page a.glass:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 18px 44px -28px rgb(109 93 252 / 0.95);
+    }
+}
+
+/* Телефон: системний скролбар на 10px виглядає як біла смуга і з’їдає ширину. */
+@media (hover: none) and (pointer: coarse) {
+    * {
+        scrollbar-width: none;
+    }
+
+    *::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+
+    /*
+     * Легший мобільний UI: без smooth-scroll і без анімацій переходів сторінок
+     * (View Transitions + каскад .gc-page їдять GPU на слабких телефонах).
+     */
+    html {
+        scroll-behavior: auto;
+    }
+
+    .gc-page:not(.gc-page-settled) {
+        animation: none;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+
+    /*
+     * Менше 16px змушує Chrome масштабувати поле. Зум під час утримання
+     * пробілу зсуває каретку, і клавіатура згортається замість зміни мови.
+     */
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not(
+            [type='file']
+        ):not([type='button']):not([type='submit']):not([type='hidden']):not(
+            [type='color']
+        ),
+    textarea,
+    select {
+        font-size: 16px;
+    }
+
+    textarea {
+        overflow-anchor: none;
+    }
+
+    /*
+     * backdrop-filter на предку поля вводу змушує Chrome перерахувати шар,
+     * коли з’являється меню мови, і клавіатура згортається. Щільними лишаються
+     * картки й шапка з сильним розмиттям. Нижнє меню — окремий шар
+     * (backdrop-blur-md), воно не обгортає поле, тож розмиття там лишається.
+     */
+    .glass,
+    .glass-strong,
+    header.backdrop-blur-2xl,
+    nav.backdrop-blur-2xl {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .glass,
+    .glass-strong {
+        background-color: var(--matte);
+    }
+
+    header.backdrop-blur-2xl,
+    nav.backdrop-blur-2xl {
+        background-color: rgb(7 10 22 / 0.97);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
+/*
+ * Keyboard focus ring. Unlayered on purpose: it must win over the
+ * `outline-none` utilities that many custom buttons and links carry.
+ * Only shows for keyboard focus (:focus-visible), never on mouse clicks.
+ * Fields keep their own glow; shadcn controls that already draw a
+ * focus ring (button, checkbox, toggle, select) keep theirs.
+ */
+:where(
+        a,
+        button,
+        summary,
+        [role='button'],
+        [role='tab'],
+        [role='link'],
+        [role='menuitem'],
+        [role='option'],
+        [role='switch'],
+        [tabindex]:not([tabindex='-1'])
+    ):not(
+        [data-slot='button'],
+        [data-slot='badge'],
+        [data-slot='checkbox'],
+        [data-slot='toggle'],
+        [data-slot='select-trigger']
+    ):focus-visible,
+label:has(
+    > input.sr-only:focus-visible,
+    > input[type='checkbox']:focus-visible,
+    > input[type='radio']:focus-visible
+) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}

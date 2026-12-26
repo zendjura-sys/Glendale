@@ -8,7 +8,9 @@ use App\Models\FamilyEventAttendance;
 use App\Models\FamilyMember;
 use App\Models\FamilyReport;
 use App\Models\FamilySeason;
+use App\Models\GtaServer;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -175,6 +177,31 @@ class FamilyRating
     public function familyScore(Family $family): int
     {
         return (int) collect($this->leaderboard($family, 'month'))->sum('points');
+    }
+
+    /**
+     * Рейтинг сімей за поточний місяць (усіх або одного сервера): топ-50 за балами.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function monthTop(?GtaServer $server = null, bool $fresh = false): array
+    {
+        $key = 'families.top.'.($server !== null ? $server->id : 'all').'.'.now(ReportService::TIMEZONE)->format('Y-m');
+        if ($fresh) {
+            Cache::forget($key);
+        }
+
+        return array_values(Cache::remember($key, now()->addMinutes(15), function () use ($server) {
+            $rows = Family::query()->with('server')
+                ->whereIn('status', Family::WORKING)
+                ->when($server, fn (Builder $q, GtaServer $s) => $q->where('server_id', $s->id))
+                ->orderByDesc('members_count')->limit(200)->get()
+                ->map(fn (Family $f) => [...$f->toCard(), 'score' => $this->familyScore($f)])
+                ->filter(fn (array $row) => $row['score'] > 0)
+                ->sortByDesc('score')->take(50)->values();
+
+            return $rows->map(fn (array $row, int $i) => [...$row, 'place' => $i + 1])->all();
+        }));
     }
 
     public function flush(Family $family): void

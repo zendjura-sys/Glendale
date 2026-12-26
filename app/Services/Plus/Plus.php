@@ -94,7 +94,31 @@ class Plus
         $owner = $this->owner($grant->owner_type, $grant->owner_id);
         $grant->update(['ends_at' => now()]);
         if ($owner !== null) {
+            $this->closeGaps($grant);
             $this->refresh($owner);
+        }
+    }
+
+    /**
+     * Після знятого періоду наступні в черзі підтягуються до сьогодні: інакше людина з другою оплаченою
+     * підпискою чекала б, поки мине час першої, уже поверненої.
+     */
+    private function closeGaps(PlusGrant $removed): void
+    {
+        $household = $removed->source === 'household';
+        $all = PlusGrant::query()->where('owner_type', $removed->owner_type)->where('owner_id', $removed->owner_id)
+            ->where('source', '!=', 'subscription')->where('ends_at', '>', now())->orderBy('starts_at')->orderBy('id')->get();
+        $end = now();
+        foreach ($all as $grant) {
+            // Спільна підписка стоїть у своїй черзі: рухаємо її, лише коли зняли саме її період.
+            $movable = $grant->starts_at->isFuture() && ($household ? $grant->source === 'household' : $grant->source !== 'household');
+            if ($movable && $grant->starts_at->gt($end)) {
+                $length = $grant->starts_at->diffInSeconds($grant->ends_at);
+                $grant->update(['starts_at' => $end->copy(), 'ends_at' => $end->copy()->addSeconds((int) $length)]);
+            }
+            if ((! $household || $grant->source === 'household') && $grant->ends_at->gt($end)) {
+                $end = $grant->ends_at->copy();
+            }
         }
     }
 

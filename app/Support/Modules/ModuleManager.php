@@ -4,6 +4,10 @@ namespace App\Support\Modules;
 
 use App\Models\Module;
 use App\Models\User;
+use App\Services\Geo\CountryRestrictions;
+use App\Support\ModeRules;
+use App\Support\NetworkModes;
+use App\Support\Plugins\Plugins;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
@@ -21,8 +25,11 @@ class ModuleManager
      */
     public function __construct(private readonly array $definitions) {}
 
+    /** @var array<string, list<string>> Розділи режиму людини за запит (ключ — id і режим). */
+    private array $modeModules = [];
+
     /**
-     * @return Collection<string, array{key: string, name: string, description: string, icon: string, core: bool, available: bool, enabled: bool, nav: array{label: string, route: string, position: int}|null}>
+     * @return Collection<string, array{key: string, name: string, description: string, icon: string, core: bool, available: bool, enabled: bool, nav: array{label: string, route: string, position: int, group: string|null}|null}>
      */
     public function all(): Collection
     {
@@ -47,18 +54,63 @@ class ModuleManager
             });
     }
 
+    /**
+     * Ключі всіх розділів — без побудови описів (потрібні десятки разів за запит).
+     *
+     * @return list<string>
+     */
+    public function keys(): array
+    {
+        return array_keys($this->definitions);
+    }
+
+    public function isCore(string $key): bool
+    {
+        return (bool) ($this->definitions[$key]['core'] ?? false);
+    }
+
     public function exists(string $key): bool
     {
         return array_key_exists($key, $this->definitions);
     }
 
+    /**
+     * Розділ доступний зараз: увімкнений на сайті й є в режимі людини, що зайшла («Класика» —
+     * без ігор і кіно, «Мінімал»…). Без людини (гість, фонова задача) — лише налаштування сайту.
+     */
     public function enabled(string $key): bool
+    {
+        if (! $this->enabledForSite($key)) {
+            return false;
+        }
+        $user = Plugins::viewer();
+        if ($user === null) {
+            return true;
+        }
+        // Розділи режиму — один раз на запит (країна відвідувача теж впливає) для людини й її режиму.
+        $memo = spl_object_id(request()).'|'.$user->id.'|'.(string) (app(ModeRules::class)->resolve($user)['id'] ?? $user->pref('network_mode'))
+            .'|'.md5((string) json_encode([$user->pref('network_goals'), $user->pref('network_extra'), $user->pref('simple_start')]));
+        $this->modeModules[$memo] ??= app(NetworkModes::class)->modulesFor($user);
+
+        return in_array($key, $this->modeModules[$memo], true);
+    }
+
+    /** Розділ увімкнено для всього сайту (без режиму людини) — для адмінки й рішень за інших людей. */
+    public function enabledForSite(string $key): bool
     {
         if (! $this->exists($key)) {
             return false;
         }
 
         return $this->resolveEnabled($key, $this->definitions[$key], $this->state());
+    }
+
+    /** Розділ увімкнено на сайті, але закрито для країни відвідувача. */
+    public function blockedByCountry(string $key): bool
+    {
+        return $this->exists($key) && ! ($this->definitions[$key]['core'] ?? false)
+            && $this->enabledOnSite($key, $this->definitions[$key], $this->state())
+            && app(CountryRestrictions::class)->moduleBlocked($key);
     }
 
     public function set(string $key, bool $enabled): void
@@ -85,7 +137,7 @@ class ModuleManager
     /**
      * Пункти лівого меню для увімкнених модулів, відсортовані за позицією.
      *
-     * @return list<array{key: string, label: string, icon: string, href: string}>
+     * @return list<array{key: string, label: string, icon: string, href: string, group: string|null}>
      */
     public function navigation(): array
     {
@@ -100,6 +152,7 @@ class ModuleManager
                 'label' => $nav['label'],
                 'icon' => $module['icon'],
                 'href' => route($nav['route'], absolute: false),
+                'group' => $nav['group'],
             ];
         }
 
@@ -132,6 +185,7 @@ class ModuleManager
     public function flush(): void
     {
         $this->state = null;
+        $this->modeModules = [];
         Cache::forget(self::CACHE_KEY);
     }
 
@@ -147,7 +201,7 @@ class ModuleManager
     }
 
     /**
-     * @return array{label: string, route: string, position: int}|null
+     * @return array{label: string, route: string, position: int, group: string|null}|null
      */
     private function navigationItem(mixed $nav): ?array
     {
@@ -160,6 +214,7 @@ class ModuleManager
         return [
             'label' => $nav['label'],
             'route' => $nav['route'],
+            'group' => in_array($nav['group'] ?? null, ['people', 'play', 'media'], true) ? $nav['group'] : null,
             'position' => is_int($position) ? $position : (is_numeric($position) ? (int) $position : 0),
         ];
     }
@@ -169,6 +224,22 @@ class ModuleManager
      * @param  array<string, bool>  $state
      */
     private function resolveEnabled(string $key, array $definition, array $state): bool
+    {
+        if ($definition['core'] ?? false) {
+            return (bool) ($definition['available'] ?? true);
+        }
+
+        // Розділ вимкнено для країни відвідувача (Адмінка → Країни → Обмеження).
+        return $this->enabledOnSite($key, $definition, $state) && ! app(CountryRestrictions::class)->moduleBlocked($key);
+    }
+
+    /**
+     * Стан для всього сайту, без урахування країни відвідувача.
+     *
+     * @param  array<string, mixed>  $definition
+     * @param  array<string, bool>  $state
+     */
+    private function enabledOnSite(string $key, array $definition, array $state): bool
     {
         if (! ($definition['available'] ?? true)) {
             return false;

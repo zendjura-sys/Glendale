@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'uk_count.dart';
+
 /// Переклад застосунку. Джерело — українська: сам текст і є ключем (`tr('Друзі')`).
 /// Словник приходить із сервера (/api/v1/i18n) і зберігається на телефоні, тож нова мова
 /// з адмінки з’являється без оновлення застосунку.
@@ -107,7 +109,19 @@ Future<void> refreshLanguage(dynamic api) async {
 String tr(String source, [Map<String, Object?>? params]) {
   var text = I18n.lookup(source) ?? source;
   if (params != null) {
+    if (I18n.locale == 'uk') return ukFill(text, params);
     text = text.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => params.containsKey(m[1]) ? '${params[m[1]] ?? ''}' : m[0]!);
   }
   return text;
 }
+
+/// Select a whole translated phrase. Unknown or private values never imply a gender.
+String genderForm(Object? gender, {required String male, required String female, required String neutral}) =>
+    switch (gender) { 'male' => male, 'female' => female, _ => neutral };
+
+String lastActivity(Object? gender, String when) => genderForm(
+  gender,
+  male: tr('Був у мережі {time}', {'time': when}),
+  female: tr('Була в мережі {time}', {'time': when}),
+  neutral: tr('Остання активність {time}', {'time': when}),
+);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Modules\ModuleManager;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,11 +19,12 @@ class NavigationController extends Controller
 {
     public function __construct(private readonly ModuleManager $modules) {}
 
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
         return Inertia::render('settings/navigation', [
             'defaults' => User::DEFAULT_NAV,
             'max' => User::MAX_NAV,
+            ...AppearanceController::modes($request->user()),
         ]);
     }
 
@@ -43,5 +45,111 @@ class NavigationController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Нижню панель оновлено.']);
 
         return back();
+    }
+
+    /**
+     * Свій порядок розділів у меню (сайт, застосунок, ПК). Порожньо — порядок за замовчуванням.
+     */
+    public function order(Request $request): RedirectResponse|JsonResponse
+    {
+        $data = $request->validate([
+            'order' => ['present', 'array', 'max:60'],
+            'order.*' => ['string', 'distinct', Rule::in(array_column($this->modules->navigation(), 'key'))],
+        ], ['order.*.in' => 'Цей розділ недоступний.']);
+        $user = $request->user();
+        $user->mergePref(['menu_order' => array_values($data['order'])]);
+
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json(['menu_order' => self::menuOrder($user)]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Порядок розділів збережено.']);
+
+        return back();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function menuOrder(User $user): array
+    {
+        $saved = $user->pref('menu_order');
+
+        return is_array($saved) ? array_values(array_filter($saved, 'is_string')) : [];
+    }
+
+    /**
+     * Розставляє пункти за збереженим порядком; нові розділи, яких людина ще не бачила, — у своїх місцях за замовчуванням.
+     *
+     * @template T of array{key: string}
+     *
+     * @param  list<T>  $items
+     * @param  list<string>  $order
+     * @return list<T>
+     */
+    public static function applyOrder(array $items, array $order): array
+    {
+        if ($order === []) {
+            return $items;
+        }
+        $rank = array_flip($order);
+        $indexed = [];
+        foreach ($items as $i => $item) {
+            $indexed[] = [$rank[$item['key']] ?? null, $i, $item];
+        }
+        // Невпорядковані йдуть поруч із попереднім сусідом за замовчуванням.
+        $last = -1;
+        foreach ($indexed as &$row) {
+            if ($row[0] === null) {
+                $row[0] = $last + 0.5;
+            } else {
+                $last = $row[0];
+            }
+        }
+        unset($row);
+        usort($indexed, fn (array $a, array $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+
+        return array_values(array_map(fn (array $row) => $row[2], $indexed));
+    }
+
+    /** Скільки кнопок швидкого переходу вміщає шапка на ПК і планшеті (решта розділів у бічному меню). */
+    public const MAX_HEADER = 3;
+
+    /** Кнопки шапки, поки людина не вибрала свої: чати, музика, друзі. */
+    public const DEFAULT_HEADER = ['messages', 'music', 'friends'];
+
+    /**
+     * Кнопки шапки на ПК і планшеті та їх порядок. Порожній список повертає типові.
+     */
+    public function header(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'header' => ['present', 'array', 'max:'.self::MAX_HEADER],
+            'header.*' => ['string', 'distinct', Rule::in(array_column($this->modules->navigation(), 'key'))],
+        ], [
+            'header.max' => 'У шапці поміщається не більше '.self::MAX_HEADER.' кнопок.',
+            'header.*.in' => 'Цей розділ недоступний.',
+        ]);
+        $request->user()->mergePref(['header_tabs' => array_values($data['header'])]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Шапку оновлено.']);
+
+        return back();
+    }
+
+    /**
+     * Кнопки шапки, які людина бачить у своєму режимі.
+     *
+     * @param  list<string>  $modules  розділи режиму
+     * @return list<string>
+     */
+    public static function headerTabs(User $user, array $modules): array
+    {
+        $saved = $user->pref('header_tabs');
+        $tabs = is_array($saved) ? array_values(array_intersect(array_filter($saved, 'is_string'), $modules)) : [];
+        if ($tabs === []) {
+            $tabs = array_values(array_intersect(self::DEFAULT_HEADER, $modules));
+        }
+
+        return array_slice($tabs, 0, self::MAX_HEADER);
     }
 }

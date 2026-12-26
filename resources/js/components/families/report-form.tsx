@@ -1,7 +1,10 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import {
+    Bookmark,
+    BookmarkPlus,
     Briefcase,
     Coins,
+    FilePen,
     ImagePlus,
     Sparkles,
     Swords,
@@ -10,12 +13,20 @@ import {
     X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { FieldError, inputClass } from '@/components/servers/server-form';
 import { toMinor, uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import type { ReportConfig, ReportType, RosterEntry } from '@/types';
-import { btnPrimary, kyivDate, textareaClass } from './ui';
+import type {
+    ReportConfig,
+    ReportDraft,
+    ReportTemplate,
+    ReportType,
+    RosterEntry,
+} from '@/types';
+import { btnGhost, btnPrimary, kyivDate, textareaClass } from './ui';
+import { FamilyAiHelper } from './ai-helper';
+import { DictateButton } from './dictate-button';
 import { tr } from '@/lib/i18n';
 
 type Tier = 'light' | 'medium' | 'heavy';
@@ -33,6 +44,7 @@ type Form = {
     amount: string;
     description: string;
     proofs: File[];
+    draft_id: number | null;
 };
 
 const typeIcons: Record<ReportType, LucideIcon> = {
@@ -62,6 +74,8 @@ export function ReportForm({
     meId,
     allowed,
     onDone,
+    draft,
+    draftsOn = false,
 }: {
     action: string;
     config: ReportConfig;
@@ -70,22 +84,33 @@ export function ReportForm({
     meId: number;
     allowed: ReportType[];
     onDone?: () => void;
+    /** Продовжуємо чернетку: її поля й кадри вже у формі (передавайте key, щоб форма оновилась). */
+    draft?: ReportDraft;
+    draftsOn?: boolean;
 }) {
+    const saved = draft?.data;
     const form = useForm<Form>({
-        type: allowed[0] ?? 'other',
-        for: 'self',
-        beneficiary_id: '',
-        event_date: config.today,
-        wins: 0,
-        losses: 0,
-        hours: [],
-        tier: 'light',
-        count: 1,
-        amount: '',
-        description: '',
+        type:
+            draft && allowed.includes(draft.type)
+                ? draft.type
+                : (allowed[0] ?? 'other'),
+        for: saved?.for ?? 'self',
+        beneficiary_id: saved?.beneficiary_id
+            ? Number(saved.beneficiary_id)
+            : '',
+        event_date: draft && !draft.expired ? draft.event_date : config.today,
+        wins: Number(saved?.wins ?? 0),
+        losses: Number(saved?.losses ?? 0),
+        hours: (saved?.hours ?? []).map(Number),
+        tier: saved?.tier ?? 'light',
+        count: Number(saved?.count ?? 1),
+        amount: saved?.amount != null ? String(saved.amount) : '',
+        description: draft?.description ?? '',
         proofs: [],
+        draft_id: draft?.id ?? null,
     });
     const { data, setData, errors } = form;
+    const shots = draft?.shots ?? [];
     const fileRef = useRef<HTMLInputElement>(null);
     const [previews, setPreviews] = useState<string[]>([]);
 
@@ -131,13 +156,34 @@ export function ReportForm({
                 : [...data.hours, h].sort((a, b) => a - b),
         );
 
+    const room = config.max_proofs - shots.length;
     const addFiles = (files: FileList | null) => {
-        if (!files) return;
-        setData(
-            'proofs',
-            [...data.proofs, ...Array.from(files)].slice(0, config.max_proofs),
+        const images = Array.from(files ?? []).filter((f) =>
+            ['image/png', 'image/jpeg', 'image/webp'].includes(f.type),
         );
+        if (images.length === 0) return;
+        setData((d) => ({
+            ...d,
+            proofs: [...d.proofs, ...images].slice(0, room),
+        }));
     };
+    const rootRef = useRef<HTMLDivElement>(null);
+    const [over, setOver] = useState(false);
+    const onPaste = useEffectEvent((event: ClipboardEvent) => {
+        const root = rootRef.current;
+        const files = event.clipboardData?.files;
+        // Форма буває схована (телефон) або під вікном: скриншот бере лише та, що видна зверху.
+        const top = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+        if (!root?.offsetParent || !files?.length) return;
+        if (top && !top.contains(root)) return;
+        event.preventDefault();
+        addFiles(files);
+    });
+    useEffect(() => {
+        document.addEventListener('paste', onPaste);
+
+        return () => document.removeEventListener('paste', onPaste);
+    }, []);
 
     const submit = () =>
         form.post(action, {
@@ -157,10 +203,122 @@ export function ReportForm({
             },
         });
 
+    const saveDraft = () =>
+        form.post(draft ? `${action}/drafts/${draft.id}` : `${action}/drafts`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                onDone?.();
+            },
+        });
+
     const friends = roster.filter((m) => m.id !== meId);
+    const templates = config.templates ?? [];
+    const [naming, setNaming] = useState<string | null>(null);
+
+    // Шаблон заповнює форму; дата й докази лишаються поточні.
+    const apply = (t: ReportTemplate) => {
+        form.setData((d) => ({
+            ...d,
+            type: allowed.includes(t.type) ? t.type : d.type,
+            for: t.for ?? d.for,
+            beneficiary_id: t.beneficiary_id ?? d.beneficiary_id,
+            wins: t.wins ?? 0,
+            losses: t.losses ?? 0,
+            hours: t.hours ?? [],
+            tier: t.tier ?? d.tier,
+            count: t.count ?? 1,
+            amount: t.amount !== undefined ? String(t.amount) : '',
+            description: t.description ?? '',
+        }));
+    };
+
+    const saveTemplate = () => {
+        const name = (naming ?? '').trim();
+        if (!name) return;
+        router.post(
+            `${action}/templates`,
+            {
+                name,
+                type: data.type,
+                for: data.for,
+                beneficiary_id: data.beneficiary_id || null,
+                wins: data.type === 'bizwar' ? data.wins : null,
+                losses: data.type === 'bizwar' ? data.losses : null,
+                hours: data.type === 'bizwar' ? data.hours : null,
+                tier: data.type === 'contract' ? data.tier : null,
+                count: data.type === 'contract' ? data.count : null,
+                amount:
+                    data.type === 'investment' && data.amount
+                        ? data.amount
+                        : null,
+                description: data.description || null,
+            },
+            { preserveScroll: true, onSuccess: () => setNaming(null) },
+        );
+    };
 
     return (
-        <div className="space-y-4">
+        <div ref={rootRef} className="space-y-4">
+            {templates.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 text-xs text-white/45">
+                        {tr('Шаблони:')}
+                    </span>
+                    {templates.map((t, i) => (
+                        <span
+                            key={`${t.name}-${i}`}
+                            className="gc-solid-2 inline-flex items-center rounded-full text-sm"
+                        >
+                            <button
+                                type="button"
+                                onClick={() => apply(t)}
+                                className="inline-flex items-center gap-1.5 py-1.5 pr-1 pl-3 text-white/80 hover:text-white"
+                            >
+                                <Bookmark className="size-3.5" />
+                                {t.name}
+                            </button>
+                            <button
+                                type="button"
+                                aria-label={tr('Видалити шаблон {name}', {
+                                    name: t.name,
+                                })}
+                                onClick={() =>
+                                    router.delete(`${action}/templates/${i}`, {
+                                        preserveScroll: true,
+                                    })
+                                }
+                                className="py-1.5 pr-2.5 pl-1 text-white/35 hover:text-rose-400"
+                            >
+                                <X className="size-3.5" />
+                            </button>
+                        </span>
+                    ))}
+                </div>
+            )}
+            <FamilyAiHelper<{
+                type: ReportType;
+                tier: Tier | null;
+                count: number;
+                event_date: string;
+                note: string;
+            }>
+                url={`/f/${action.split('/')[2] ?? ''}/ai/report`}
+                field="text"
+                label={tr('Опишіть словами — помічник заповнить звіт')}
+                placeholder={tr('Напр.: вчора зробили 3 середні контракти')}
+                button={tr('Заповнити')}
+                onResult={(r) => {
+                    if (allowed.includes(r.type)) form.setData('type', r.type);
+                    if (r.tier) form.setData('tier', r.tier);
+                    form.setData('count', r.count);
+                    if (days.includes(r.event_date)) {
+                        form.setData('event_date', r.event_date);
+                    }
+                    if (r.note) form.setData('description', r.note);
+                }}
+            />
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(Object.keys(config.types) as ReportType[]).map((type) => {
                     const Icon = typeIcons[type];
@@ -180,10 +338,10 @@ export function ReportForm({
                             }
                             onClick={() => setData('type', type)}
                             className={cn(
-                                'flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-30',
+                                'flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-30',
                                 data.type === type
-                                    ? 'border-amber-300/50 bg-amber-300/10 text-amber-100 shadow-[0_0_24px_-8px_rgb(250_204_21/0.7)]'
-                                    : 'border-white/[0.07] bg-white/[0.03] text-white/60 hover:text-white',
+                                    ? 'bg-[var(--gc-own)] text-[var(--gc-accent)]'
+                                    : 'gc-solid-2 text-white/60 hover:text-white',
                             )}
                         >
                             <Icon className="size-4" />
@@ -195,7 +353,7 @@ export function ReportForm({
             <FieldError message={errors.type} />
 
             <div>
-                <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.04] p-1">
+                <div className="gc-solid-2 grid grid-cols-2 gap-1 rounded-2xl p-1">
                     {(
                         [
                             ['self', tr('За себе'), User],
@@ -209,7 +367,7 @@ export function ReportForm({
                             className={cn(
                                 'flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-medium transition',
                                 data.for === value
-                                    ? 'bg-white/10 text-white'
+                                    ? 'bg-[var(--gc-text)] text-[var(--gc-l1)]'
                                     : 'text-white/50 hover:text-white',
                             )}
                         >
@@ -220,6 +378,7 @@ export function ReportForm({
                 {data.for === 'friend' && (
                     <div className="mt-2">
                         <select
+                            aria-label={tr('Кому допомогли')}
                             value={data.beneficiary_id}
                             onChange={(e) =>
                                 setData(
@@ -267,8 +426,8 @@ export function ReportForm({
                             className={cn(
                                 'h-10 shrink-0 rounded-xl px-3.5 text-sm font-medium transition',
                                 data.event_date === d
-                                    ? 'bg-gradient-brand text-white'
-                                    : 'bg-white/[0.04] text-white/60 hover:text-white',
+                                    ? 'bg-[var(--gc-accent-strong)] text-[#fff]'
+                                    : 'gc-solid-2 text-white/60 hover:text-white',
                             )}
                         >
                             {i === 0
@@ -289,14 +448,14 @@ export function ReportForm({
                             label={tr('Перемоги')}
                             value={data.wins}
                             onChange={(v) => setData('wins', v)}
-                            tone="text-emerald-300"
+                            tone="text-emerald-400"
                             hint={uah(toMinor(config.rates.bizwar_win ?? 0))}
                         />
                         <Stepper
                             label={tr('Поразки')}
                             value={data.losses}
                             onChange={(v) => setData('losses', v)}
-                            tone="text-rose-300"
+                            tone="text-red-400"
                             hint={uah(toMinor(config.rates.bizwar_loss ?? 0))}
                         />
                     </div>
@@ -312,10 +471,10 @@ export function ReportForm({
                                     type="button"
                                     onClick={() => toggleHour(h)}
                                     className={cn(
-                                        'h-9 w-12 rounded-lg font-mono text-sm transition',
+                                        'h-9 w-14 rounded-lg text-sm tabular-nums transition',
                                         data.hours.includes(h)
-                                            ? 'bg-amber-300/20 text-amber-100 ring-1 ring-amber-300/40'
-                                            : 'bg-white/[0.04] text-white/55 hover:text-white',
+                                            ? 'bg-[var(--gc-own)] font-semibold text-[var(--gc-accent)]'
+                                            : 'gc-solid-2 text-white/55 hover:text-white',
                                     )}
                                 >
                                     {h}:00
@@ -336,10 +495,10 @@ export function ReportForm({
                                 type="button"
                                 onClick={() => setData('tier', tier)}
                                 className={cn(
-                                    'rounded-2xl border px-2 py-2.5 text-center transition',
+                                    'rounded-2xl px-2 py-2.5 text-center transition',
                                     data.tier === tier
-                                        ? 'border-gc-lilac-500/60 bg-gc-indigo/15 text-white'
-                                        : 'border-white/[0.07] bg-white/[0.03] text-white/55 hover:text-white',
+                                        ? 'bg-[var(--gc-own)] text-white'
+                                        : 'gc-solid-2 text-white/55 hover:text-white',
                                 )}
                             >
                                 <div className="text-sm font-semibold">
@@ -377,7 +536,7 @@ export function ReportForm({
                         }
                     />
                     {left === 0 && (
-                        <p className="text-xs text-rose-300">
+                        <p className="text-xs text-red-400">
                             {tr(
                                 'Ліміт контрактів цього рівня на обрану дату вичерпано.',
                             )}
@@ -403,7 +562,7 @@ export function ReportForm({
                 </div>
             )}
 
-            <div>
+            <div className="relative">
                 <textarea
                     value={data.description}
                     onChange={(e) => setData('description', e.target.value)}
@@ -415,7 +574,18 @@ export function ReportForm({
                               )
                             : tr('Коментар (необов’язково)')
                     }
-                    className={textareaClass}
+                    className={cn(textareaClass, 'pr-12')}
+                />
+                <DictateButton
+                    className="absolute top-2 right-2"
+                    onText={(t) =>
+                        setData(
+                            'description',
+                            data.description
+                                ? `${data.description.trimEnd()} ${t}`
+                                : t,
+                        )
+                    }
                 />
                 <FieldError message={errors.description} />
             </div>
@@ -423,20 +593,83 @@ export function ReportForm({
             <div>
                 <div className="mb-1.5 flex items-center justify-between text-xs">
                     <span className="font-medium text-white/60">
-                        {tr('Скріншоти-докази')}
+                        {tr('Скриншоти-докази')}
                         {config.require_proof && (
-                            <span className="text-rose-300"> *</span>
+                            <span className="text-red-400"> *</span>
                         )}
                     </span>
                     <span className="text-white/35">
-                        {data.proofs.length}/{config.max_proofs}
+                        {shots.length + data.proofs.length}/{config.max_proofs}
                     </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                {data.proofs.length < room && (
+                    <button
+                        type="button"
+                        onClick={() => fileRef.current?.click()}
+                        onDragOver={(e) => {
+                            e.preventDefault();
+                            setOver(true);
+                        }}
+                        onDragLeave={() => setOver(false)}
+                        onDrop={(e) => {
+                            e.preventDefault();
+                            setOver(false);
+                            addFiles(e.dataTransfer.files);
+                        }}
+                        className={cn(
+                            'flex w-full items-center gap-3 rounded-2xl p-3 text-left transition',
+                            over
+                                ? 'bg-[var(--gc-own)]'
+                                : 'bg-[var(--gc-l2)] hover:bg-[var(--gc-l3)]',
+                        )}
+                    >
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--gc-l3)] text-[var(--gc-accent)]">
+                            <ImagePlus className="size-5" />
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-white">
+                                {tr('Додати скриншоти')}
+                            </span>
+                            <span className="hidden text-xs text-white/60 [@media(hover:hover)]:block">
+                                {tr('Перетягніть сюди або вставте: Ctrl+V')}
+                            </span>
+                        </span>
+                    </button>
+                )}
+                <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
+                    {shots.map((shot) => (
+                        <div
+                            key={shot.id}
+                            className="relative size-20 overflow-hidden rounded-xl"
+                        >
+                            <a href={shot.url} target="_blank" rel="noreferrer">
+                                <img
+                                    loading="lazy"
+                                    decoding="async"
+                                    src={shot.url}
+                                    alt={tr('Кадр із чернетки')}
+                                    className="size-full object-cover"
+                                />
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.delete(shot.url, {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                    })
+                                }
+                                className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/70 text-white"
+                                aria-label={tr('Прибрати')}
+                            >
+                                <X className="size-3.5" />
+                            </button>
+                        </div>
+                    ))}
                     {previews.map((src, i) => (
                         <div
                             key={src}
-                            className="relative size-20 overflow-hidden rounded-xl ring-1 ring-white/10"
+                            className="relative size-20 overflow-hidden rounded-xl"
                         >
                             <img
                                 loading="lazy"
@@ -460,15 +693,6 @@ export function ReportForm({
                             </button>
                         </div>
                     ))}
-                    {data.proofs.length < config.max_proofs && (
-                        <button
-                            type="button"
-                            onClick={() => fileRef.current?.click()}
-                            className="flex size-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/15 text-xs text-white/45 transition hover:border-white/30 hover:text-white"
-                        >
-                            <ImagePlus className="size-5" /> {tr('Додати')}
-                        </button>
-                    )}
                 </div>
                 <input
                     ref={fileRef}
@@ -491,15 +715,66 @@ export function ReportForm({
                 />
             </div>
 
-            <div className="flex items-center gap-3 rounded-2xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
+            <FieldError message={(errors as Record<string, string>).draft} />
+            <div className="gc-solid-2 flex flex-wrap items-center gap-3 rounded-2xl p-3">
                 <div className="min-w-0 flex-1">
                     <div className="text-xs text-white/40">
                         {tr('Очікувана винагорода')}
                     </div>
-                    <div className="font-display text-xl font-bold text-emerald-300">
+                    <div className="font-display text-xl font-bold text-emerald-400">
                         {reward === null ? tr('визначить офіцер') : uah(reward)}
                     </div>
                 </div>
+                {naming === null ? (
+                    <button
+                        type="button"
+                        onClick={() => setNaming('')}
+                        title={tr('Зберегти як шаблон')}
+                        aria-label={tr('Зберегти як шаблон')}
+                        className="gc-solid-2 inline-flex size-12 items-center justify-center rounded-2xl text-white/60 hover:text-white"
+                    >
+                        <BookmarkPlus className="size-5" />
+                    </button>
+                ) : (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            saveTemplate();
+                        }}
+                        className="flex items-center gap-1.5"
+                    >
+                        <input
+                            autoFocus
+                            value={naming}
+                            maxLength={40}
+                            onChange={(e) => setNaming(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Escape') setNaming(null);
+                            }}
+                            placeholder={tr('Назва шаблону')}
+                            aria-label={tr('Назва шаблону')}
+                            className={cn(inputClass, 'h-12 w-40')}
+                        />
+                        <button
+                            type="submit"
+                            disabled={!naming.trim()}
+                            className={cn(btnPrimary, 'h-12 px-4')}
+                        >
+                            {tr('Зберегти')}
+                        </button>
+                    </form>
+                )}
+                {draftsOn && (
+                    <button
+                        type="button"
+                        onClick={saveDraft}
+                        disabled={form.processing}
+                        className={cn(btnGhost, 'h-12 px-4 sm:h-12')}
+                    >
+                        <FilePen className="size-4" />
+                        {tr('Зберегти чернетку')}
+                    </button>
+                )}
                 <button
                     type="button"
                     onClick={submit}
@@ -537,7 +812,7 @@ function Stepper({
     const set = (v: number) => onChange(Math.max(min, Math.min(max, v)));
 
     return (
-        <div className="rounded-2xl bg-white/[0.03] p-2.5 ring-1 ring-white/[0.06]">
+        <div className="gc-solid-2 rounded-2xl p-2.5">
             <div className="flex items-center justify-between px-1 text-xs">
                 <span className="font-medium text-white/60">{label}</span>
                 {hint && <span className="text-white/35">{hint}</span>}
@@ -546,7 +821,7 @@ function Stepper({
                 <button
                     type="button"
                     onClick={() => set(value - 1)}
-                    className="size-10 rounded-xl bg-white/[0.06] text-lg text-white/70 hover:bg-white/10"
+                    className="size-10 rounded-xl bg-[var(--gc-l3)] text-lg text-white/80 hover:text-white"
                 >
                     −
                 </button>
@@ -561,7 +836,7 @@ function Stepper({
                 <button
                     type="button"
                     onClick={() => set(value + 1)}
-                    className="size-10 rounded-xl bg-white/[0.06] text-lg text-white/70 hover:bg-white/10"
+                    className="size-10 rounded-xl bg-[var(--gc-l3)] text-lg text-white/80 hover:text-white"
                 >
                     +
                 </button>

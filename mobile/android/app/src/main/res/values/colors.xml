@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="gc_void">#05070F</color>
-    <color name="gc_icon_background">#070B18</color>
+    <color name="gc_icon_background">#0C1226</color>
+    <color name="shortcut_background">#4F46E5</color>
     <color name="notification_accent">#6D7DFF</color>
+    <!-- Віджет музики: світле скло, темний текст; темна тема — у values-night. -->
+    <color name="music_widget_ink">#FF14161C</color>
+    <color name="music_widget_soft">#D914161C</color>
+    <color name="music_widget_glass">#ADFFFFFF</color>
+    <color name="music_widget_bar">#D9FFFFFF</color>
+    <color name="music_widget_edge">#4DFFFFFF</color>
 </resources>

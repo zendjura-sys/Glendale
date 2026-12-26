@@ -51,12 +51,13 @@ class VoiceRecorder extends ChangeNotifier {
   Duration get elapsed => _clock.elapsed;
 
   /// `false`, якщо мікрофон не дозволено.
-  Future<bool> start() async {
+  /// [bitRate] — 48 кбіт/с, в економії трафіку менше (див. `DataSaver.voiceBitrate`).
+  Future<bool> start({int bitRate = 48000}) async {
     if (active) return true;
     if (!await _recorder.hasPermission()) return false;
     final dir = await getTemporaryDirectory();
     final path = '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
-    await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 48000, sampleRate: 44100, numChannels: 1), path: path);
+    await _recorder.start(RecordConfig(encoder: AudioEncoder.aacLc, bitRate: bitRate, sampleRate: 44100, numChannels: 1), path: path);
     _path = path;
     levels.clear();
     _clock

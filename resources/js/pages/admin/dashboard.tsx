@@ -1,8 +1,13 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Deferred, Head, Link } from '@inertiajs/react';
+import { ActivityHeatmap } from '@/components/admin/activity-heatmap';
+import type { HeatmapData } from '@/components/admin/activity-heatmap';
 import {
     Activity,
     Ban,
     Blocks,
+    CircleCheck,
+    CalendarClock,
     FileText,
     Heart,
     MessageSquare,
@@ -14,6 +19,7 @@ import {
 import { useState } from 'react';
 import { PageHeader, Pill, StatCard } from '@/components/gc/admin';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import { cn } from '@/lib/utils';
 import { compactNumber, formatDate, timeAgo } from '@/lib/format';
 import type { UserCard } from '@/types';
 import { tr } from '@/lib/i18n';
@@ -35,9 +41,13 @@ type Stats = {
 
 type ChartPoint = { date: string; users: number; posts: number };
 
+type WaitingItem = { key: string; count: number; href: string };
+
 type Props = {
+    waiting: WaitingItem[];
     stats: Stats;
     chart?: ChartPoint[];
+    heatmap?: HeatmapData;
     latestUsers: (UserCard & { created_at: string })[];
     latestPosts: {
         id: number;
@@ -51,8 +61,8 @@ type Props = {
 };
 
 const SERIES = {
-    posts: { label: tr('Записи'), color: '#a855f7' },
-    users: { label: tr('Реєстрації'), color: '#4f8bff' },
+    posts: { label: tr('Записи'), color: '#22d3ee' },
+    users: { label: tr('Реєстрації'), color: '#2f7bff' },
 } as const;
 
 function path(points: [number, number][]) {
@@ -104,29 +114,30 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
 
     return (
         <div>
-            <div className="mb-4 flex flex-wrap gap-5">
+            <div className="mb-4 flex flex-wrap gap-3.5">
                 {(Object.keys(SERIES) as (keyof typeof SERIES)[]).map((key) => (
                     <div key={key} className="flex items-center gap-2.5">
                         <span
                             className="size-2.5 rounded-full"
                             style={{
                                 background: SERIES[key].color,
-                                boxShadow: `0 0 12px ${SERIES[key].color}`,
                             }}
                         />
-                        <span className="text-sm text-white/55">
+                        <span className="text-sm text-(--gc-text-2)">
                             {SERIES[key].label}
                         </span>
-                        <span className="font-display text-lg font-bold text-white">
+                        <span className="font-display text-lg font-bold text-(--gc-text)">
                             {totals[key]}
                         </span>
                     </div>
                 ))}
                 {point && (
-                    <div className="ml-auto text-sm text-white/55">
+                    <div className="ml-auto text-sm text-(--gc-text-2)">
                         {formatDate(point.date, false)}:{' '}
                         <span className="text-gc-sky">{point.users}</span> /{' '}
-                        <span className="text-[#d3b0ff]">{point.posts}</span>
+                        <span className="text-(--gc-accent)">
+                            {point.posts}
+                        </span>
                     </div>
                 )}
             </div>
@@ -179,9 +190,6 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
                             stroke={SERIES[key].color}
                             strokeWidth="2.5"
                             strokeLinecap="round"
-                            style={{
-                                filter: `drop-shadow(0 0 6px ${SERIES[key].color})`,
-                            }}
                         />
                     </g>
                 ))}
@@ -221,7 +229,8 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
                     />
                 ))}
                 {data.map((d, i) =>
-                    i % 5 === 0 || i === data.length - 1 ? (
+                    (i % 5 === 0 && data.length - 1 - i >= 5) ||
+                    i === data.length - 1 ? (
                         <text
                             key={d.date}
                             x={x(i)}
@@ -245,8 +254,10 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
 }
 
 export default function AdminDashboard({
+    waiting,
     stats,
     chart,
+    heatmap,
     latestUsers,
     latestPosts,
     system,
@@ -255,10 +266,12 @@ export default function AdminDashboard({
         <>
             <Head title={tr('Адмін-панель')} />
             <PageHeader
-                title={tr('Огляд')}
-                description={tr('Пульс спільноти GameCon у реальному часі')}
+                title={tr('Центр керування GameCon')}
+                description={tr(
+                    'Спершу те, що чекає на вас, далі — показники. Будь-яке налаштування, людину чи розділ швидко знайде пошук (Ctrl K).',
+                )}
             />
-
+            <Waiting items={waiting} />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
                     label={tr('Користувачі')}
@@ -311,10 +324,10 @@ export default function AdminDashboard({
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
-                <section className="glass rounded-3xl p-5 sm:p-6">
+                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                     <div className="mb-4 flex items-center gap-2">
-                        <Activity className="size-4 text-gc-lilac-400" />
-                        <h2 className="font-display text-sm font-semibold text-white/90">
+                        <Activity className="size-4 text-sky-400" />
+                        <h2 className="font-display text-sm font-semibold text-(--gc-text)/90">
                             {tr('Активність за 30 днів')}
                         </h2>
                     </div>
@@ -326,62 +339,79 @@ export default function AdminDashboard({
                     >
                         <ActivityChart data={chart ?? []} />
                     </Deferred>
+                    <div className="mt-6 mb-3 flex items-center gap-2">
+                        <CalendarClock className="size-4 text-sky-400" />
+                        <h2 className="font-display text-sm font-semibold text-(--gc-text)/90">
+                            {tr('Коли люди активні')}
+                        </h2>
+                        <span className="text-xs text-(--gc-text-2)">
+                            {tr('4 тижні, час київський')}
+                        </span>
+                    </div>
+                    <Deferred
+                        data="heatmap"
+                        fallback={
+                            <div className="skeleton h-[170px] rounded-2xl" />
+                        }
+                    >
+                        {heatmap ? <ActivityHeatmap data={heatmap} /> : <></>}
+                    </Deferred>
                 </section>
 
-                <div className="grid gap-4">
+                <div className="grid content-start gap-4">
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="glass rounded-3xl p-4">
+                        <div className="gc-solid rounded-2xl p-4">
                             <UserPlus className="size-4 text-gc-sky" />
-                            <div className="mt-3 font-display text-2xl font-bold text-white">
+                            <div className="mt-3 font-display text-xl font-bold text-(--gc-text) sm:text-2xl">
                                 {compactNumber(stats.friendships)}
                             </div>
-                            <div className="text-xs text-white/45">
+                            <div className="text-xs text-(--gc-text-2)">
                                 {tr('дружб')}
                             </div>
                         </div>
-                        <div className="glass rounded-3xl p-4">
-                            <Ban className="size-4 text-rose-300" />
-                            <div className="mt-3 font-display text-2xl font-bold text-white">
+                        <div className="gc-solid rounded-2xl p-4">
+                            <Ban className="size-4 text-red-400" />
+                            <div className="mt-3 font-display text-xl font-bold text-(--gc-text) sm:text-2xl">
                                 {stats.banned}
                             </div>
-                            <div className="text-xs text-white/45">
+                            <div className="text-xs text-(--gc-text-2)">
                                 {tr('заблоковано')}
                             </div>
                         </div>
                     </div>
                     <Link
                         href="/admin/modules"
-                        className="glass group rounded-3xl p-5 transition hover:border-white/15"
+                        className="gc-solid group rounded-2xl p-3.5 transition hover:border-white/15"
                     >
                         <div className="flex items-center justify-between">
                             <Blocks className="size-5 text-[#d3b0ff]" />
-                            <span className="text-xs text-white/40 group-hover:text-white/70">
+                            <span className="text-xs text-(--gc-text-2) group-hover:text-(--gc-text-2)">
                                 {tr('Керувати →')}
                             </span>
                         </div>
-                        <div className="mt-3 font-display text-2xl font-bold text-white">
+                        <div className="mt-3 font-display text-xl font-bold text-(--gc-text) sm:text-2xl">
                             {stats.modules_enabled}
-                            <span className="text-base text-white/35">
+                            <span className="text-base text-(--gc-text-2)">
                                 {' '}
                                 / {stats.modules_total}
                             </span>
                         </div>
-                        <div className="text-xs text-white/45">
+                        <div className="text-xs text-(--gc-text-2)">
                             {tr('модулів увімкнено')}
                         </div>
-                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                        <div className="gc-solid-2 mt-3 h-1.5 overflow-hidden rounded-full">
                             <div
-                                className="h-full rounded-full bg-gradient-brand"
+                                className="h-full rounded-full bg-sky-500"
                                 style={{
                                     width: `${(stats.modules_enabled / Math.max(1, stats.modules_total)) * 100}%`,
                                 }}
                             />
                         </div>
                     </Link>
-                    <section className="glass rounded-3xl p-5">
+                    <section className="gc-solid rounded-2xl p-3.5">
                         <div className="mb-3 flex items-center gap-2">
-                            <Server className="size-4 text-gc-lilac-400" />
-                            <h2 className="font-display text-xs font-semibold text-white/80">
+                            <Server className="size-4 text-sky-400" />
+                            <h2 className="font-display text-xs font-semibold text-(--gc-text)">
                                 {tr('Система')}
                             </h2>
                         </div>
@@ -398,8 +428,8 @@ export default function AdminDashboard({
                                     key={k}
                                     className="flex justify-between gap-2"
                                 >
-                                    <dt className="text-white/40">{k}</dt>
-                                    <dd className="truncate font-medium text-white/80">
+                                    <dt className="text-(--gc-text-2)">{k}</dt>
+                                    <dd className="truncate font-medium text-(--gc-text)">
                                         {v}
                                     </dd>
                                 </div>
@@ -410,14 +440,14 @@ export default function AdminDashboard({
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <section className="glass rounded-3xl p-5">
+                <section className="gc-solid rounded-2xl p-3.5">
                     <div className="mb-3 flex items-center justify-between">
-                        <h2 className="font-display text-sm font-semibold text-white/90">
+                        <h2 className="font-display text-sm font-semibold text-(--gc-text)/90">
                             {tr('Нові користувачі')}
                         </h2>
                         <Link
                             href="/admin/users"
-                            className="text-xs text-white/45 hover:text-white"
+                            className="-my-2 -mr-2 grid min-h-9 place-items-center px-2 text-xs text-(--gc-text-2) hover:text-(--gc-text)"
                         >
                             {tr('Усі')}
                         </Link>
@@ -433,31 +463,31 @@ export default function AdminDashboard({
                                     href={`/${u.username}`}
                                     className="min-w-0 flex-1"
                                 >
-                                    <span className="block truncate text-sm font-medium text-white">
+                                    <span className="block text-sm font-medium break-words text-(--gc-text)">
                                         {u.name}
                                     </span>
-                                    <span className="block text-xs text-white/40">
+                                    <span className="block text-xs text-(--gc-text-2)">
                                         @{u.username}
                                     </span>
                                 </Link>
                                 {u.is_online ? (
                                     <Pill tone="green">{tr('онлайн')}</Pill>
                                 ) : null}
-                                <span className="text-xs text-white/35">
+                                <span className="text-xs text-(--gc-text-2)">
                                     {timeAgo(u.created_at)}
                                 </span>
                             </li>
                         ))}
                     </ul>
                 </section>
-                <section className="glass rounded-3xl p-5">
+                <section className="gc-solid rounded-2xl p-3.5">
                     <div className="mb-3 flex items-center justify-between">
-                        <h2 className="font-display text-sm font-semibold text-white/90">
+                        <h2 className="font-display text-sm font-semibold text-(--gc-text)/90">
                             {tr('Останні записи')}
                         </h2>
                         <Link
                             href="/admin/posts"
-                            className="text-xs text-white/45 hover:text-white"
+                            className="-my-2 -mr-2 grid min-h-9 place-items-center px-2 text-xs text-(--gc-text-2) hover:text-(--gc-text)"
                         >
                             {tr('Усі')}
                         </Link>
@@ -474,17 +504,17 @@ export default function AdminDashboard({
                                     href={`/posts/${p.id}`}
                                     className="min-w-0 flex-1"
                                 >
-                                    <span className="block text-xs text-white/45">
-                                        <span className="font-medium text-white/85">
+                                    <span className="block text-xs text-(--gc-text-2)">
+                                        <span className="font-medium text-(--gc-text)">
                                             {p.author.name}
                                         </span>{' '}
                                         · {timeAgo(p.created_at)}
                                     </span>
-                                    <span className="line-clamp-2 text-sm text-white/70">
-                                        {p.body || tr('Фото')}
+                                    <span className="line-clamp-2 text-sm text-(--gc-text-2)">
+                                        {formatText(p.body) || tr('Фото')}
                                     </span>
                                 </Link>
-                                <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-white/40">
+                                <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-(--gc-text-2)">
                                     <span className="flex items-center gap-1">
                                         <Heart className="size-3" />{' '}
                                         {p.likes_count}
@@ -500,5 +530,52 @@ export default function AdminDashboard({
                 </section>
             </div>
         </>
+    );
+}
+
+const waitingText = (key: string) =>
+    ({
+        child_safety: tr('Скарги про безпеку дітей'),
+        reports: tr('Скарги'),
+        appeals: tr('Оскарження'),
+        support: tr('Звернення в підтримку'),
+        verification: tr('Заявки на верифікацію'),
+        errors: tr('Відкриті помилки сайту'),
+        app_errors: tr('Помилки застосунку'),
+    })[key] ?? key;
+
+/** Що чекає рішення просто зараз: натиснув — і вже в потрібній черзі. */
+function Waiting({ items }: { items: WaitingItem[] }) {
+    if (items.length === 0)
+        return (
+            <p className="gc-solid mb-4 flex items-center gap-2 rounded-2xl p-4 text-sm text-(--gc-text)">
+                <CircleCheck className="size-5 text-emerald-400" />
+                {tr('Усе розглянуто: нічого не чекає.')}
+            </p>
+        );
+    return (
+        <section className="mb-4">
+            <h2 className="mb-2 font-display text-base font-semibold">
+                {tr('Чекає на вас')}
+            </h2>
+            <ul className="flex flex-wrap gap-2">
+                {items.map((item) => (
+                    <li key={item.key}>
+                        <Link
+                            href={item.href}
+                            className={cn(
+                                'gc-solid flex min-h-11 items-center gap-2.5 rounded-2xl px-4 text-sm font-medium text-(--gc-text) hover:underline',
+                                item.key === 'child_safety' && 'text-red-300',
+                            )}
+                        >
+                            <span className="font-display text-lg font-bold tabular-nums">
+                                {item.count}
+                            </span>
+                            {waitingText(item.key)}
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\PostInteraction;
+use App\Support\Mail\ActivityMailer;
 use App\Support\Mail\MailBrand;
 use App\Support\Mail\MailCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,26 +47,41 @@ class MailCategoryTest extends TestCase
 
     public function test_friend_request_is_a_social_letter(): void
     {
-        $from = User::factory()->create(['first_name' => 'Олена', 'last_name' => 'Коваль']);
+        $from = User::factory()->create(['first_name' => 'Олена', 'last_name' => 'Коваль', 'gender' => 'female']);
         $to = User::factory()->create();
 
         $this->actingAs($from)->post(route('friends.store', $to))->assertRedirect();
 
-        $email = $this->onlyEmail();
+        $email = $this->activityEmail();
         $this->assertSame(MailCategory::SOCIAL, MailCategory::categoryOf($email));
         $this->assertSame('social@gamecon.online', $email->getFrom()[0]->getAddress());
-        $this->assertSame('Олена Коваль', $email->getFrom()[0]->getName());
+        $this->assertSame('GameCon', $email->getFrom()[0]->getName());
         $this->assertSame([$to->email], array_map(fn ($address) => $address->getAddress(), $email->getTo()));
-        $this->assertStringContainsString('хоче додати вас у друзі', $email->getSubject());
+        $this->assertStringContainsString('надіслала вам заявку в друзі', $email->getSubject());
         $this->assertStringContainsString('Олена Коваль', $email->getSubject());
         $this->assertSame('social:activity:site:gamecon', $email->getHeaders()->get('Feedback-ID')->getBodyAsString());
         $this->assertBranded($email);
     }
 
+    public function test_share_uses_the_actors_gender_instead_of_the_recipients(): void
+    {
+        $recipient = User::factory()->make(['gender' => 'female']);
+        $actor = User::factory()->make();
+        $notice = new PostInteraction(PostInteraction::SHARE, $actor, Post::factory()->make(['id' => 1]));
+        foreach ([
+            ['male', 'поділився вашим записом'],
+            ['female', 'поділилася вашим записом'],
+            [null, '— поширення вашого запису'],
+        ] as [$gender, $expected]) {
+            $actor->gender = $gender;
+            $this->assertSame($expected, $notice->toArray($recipient)['text']);
+        }
+    }
+
     public function test_like_is_a_social_letter_and_does_not_mail_the_actor(): void
     {
         $author = User::factory()->create();
-        $actor = User::factory()->create(['first_name' => 'Ігор', 'last_name' => 'Мельник']);
+        $actor = User::factory()->create(['first_name' => 'Ігор', 'last_name' => 'Мельник', 'gender' => null]);
         $post = Post::factory()->create([
             'author_id' => $author->id,
             'wall_type' => 'user',
@@ -74,11 +90,11 @@ class MailCategoryTest extends TestCase
 
         $author->notify(new PostInteraction(PostInteraction::LIKE, $actor, $post));
 
-        $email = $this->onlyEmail();
+        $email = $this->activityEmail();
         $this->assertSame('social@gamecon.online', $email->getFrom()[0]->getAddress());
         $this->assertSame([$author->email], array_map(fn ($address) => $address->getAddress(), $email->getTo()));
         $this->assertStringContainsString('Ігор Мельник', $email->getSubject());
-        $this->assertStringContainsString('оцінив(-ла) ваш запис', $email->getSubject());
+        $this->assertStringContainsString('нова оцінка вашого запису', $email->getSubject());
     }
 
     public function test_social_letter_offers_one_click_unsubscribe_that_stops_activity_mail(): void
@@ -88,7 +104,7 @@ class MailCategoryTest extends TestCase
 
         $this->actingAs($from)->post(route('friends.store', $to))->assertRedirect();
 
-        $email = $this->onlyEmail();
+        $email = $this->activityEmail();
         $headers = $email->getHeaders();
         $this->assertSame('bulk', $headers->get('Precedence')->getBodyAsString());
         $this->assertSame('List-Unsubscribe=One-Click', $headers->get('List-Unsubscribe-Post')->getBodyAsString());
@@ -103,6 +119,8 @@ class MailCategoryTest extends TestCase
         $this->assertFalse($to->fresh()->email_social);
 
         $this->actingAs(User::factory()->create())->post(route('friends.store', $to))->assertRedirect();
+        $this->travel(13)->hours();
+        app(ActivityMailer::class)->run();
         $this->assertCount(1, app('mail.manager')->mailer('array')->getSymfonyTransport()->messages());
     }
 
@@ -113,7 +131,7 @@ class MailCategoryTest extends TestCase
         $this->post(route('password.email'), ['email' => $user->email])->assertRedirect();
 
         $html = (string) $this->onlyEmail()->getHtmlBody();
-        $this->assertStringContainsString('#10142A', $html);
+        $this->assertStringContainsString('#161C29', $html);
         $this->assertStringContainsString('Задати новий пароль', $html);
         $this->assertStringNotContainsString('Не надсилати листи про активність', $html);
     }
@@ -138,10 +156,19 @@ class MailCategoryTest extends TestCase
         $html = $email->getHtmlBody();
         $this->assertIsString($html);
         $this->assertStringContainsString(MailBrand::src(), $html);
-        $this->assertStringContainsString('alt="GameCon"', $html);
+        $this->assertStringContainsString('>GameCon</td>', $html);
 
         $ids = array_map(fn ($part) => $part->getContentId(), $email->getAttachments());
         $this->assertContains(MailBrand::CONTENT_ID, $ids);
+    }
+
+    /** Лист про активність іде не одразу: зведенням, коли сповіщення пів години не читали. */
+    private function activityEmail(): Email
+    {
+        $this->travel(ActivityMailer::WAIT_MINUTES + 1)->minutes();
+        app(ActivityMailer::class)->run();
+
+        return $this->onlyEmail();
     }
 
     private function onlyEmail(): Email

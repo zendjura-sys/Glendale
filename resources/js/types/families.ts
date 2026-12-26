@@ -1,4 +1,6 @@
 export type GtaServerCard = {
+    /** Посилання, з яким гра сама підключиться; немає — лише копіювання адреси. */
+    join_url?: string | null;
     id: number;
     slug: string;
     name: string;
@@ -20,6 +22,9 @@ export type GtaServerCard = {
     discord_online: number | null;
     stats_updated_at: string | null;
     is_featured: boolean;
+    is_verified?: boolean;
+    /** Безкоштовне партнерство з GameCon (не просування). */
+    is_partner?: boolean;
     families_count: number;
     votes_month?: number;
     /** Платне просування: top, highlight, banner. */
@@ -42,7 +47,8 @@ export type FamilyCard = {
     tag: string;
     logo_url: string | null;
     cover_url: string | null;
-    status: 'pending_verification' | 'verified' | 'suspended';
+    status: 'active' | 'pending_verification' | 'verified' | 'suspended';
+    verification_kind?: string | null;
     status_label: string;
     members_count: number;
     is_recruiting: boolean;
@@ -88,6 +94,11 @@ export type FamilyAbilities = {
     'sanctions.issue': boolean;
     'events.manage': boolean;
     'audit.view': boolean;
+    'polls.manage': boolean;
+    'map.manage': boolean;
+    'map.marks': boolean;
+    'rally.call': boolean;
+    'assets.manage': boolean;
     'settings.manage': boolean;
     owner: boolean;
 };
@@ -101,9 +112,21 @@ export type FamilySection =
     | 'members'
     | 'discipline'
     | 'events'
+    | 'shifts'
     | 'rating'
+    | 'charter'
+    | 'wiki'
+    | 'relations'
+    | 'history'
+    | 'polls'
+    | 'map'
+    | 'assets'
     | 'audit'
-    | 'settings';
+    | 'settings'
+    // Живі картки огляду: розкриваються з готовим вмістом (без сторінки розділу).
+    | 'chat'
+    | 'voice'
+    | 'listen';
 
 export type FamilyShellProps = {
     family: FamilyCard & {
@@ -113,6 +136,10 @@ export type FamilyShellProps = {
         conversation_id: number | null;
         owner_id: number | null;
         rank_titles: Record<string, string>;
+        shifts_enabled?: boolean;
+        /** Майно є лише на підключеному до GameCon сервері. */
+        assets_enabled?: boolean;
+        sections?: Record<string, boolean>;
     };
     me: MemberCard & { balance: number };
     can: FamilyAbilities;
@@ -123,6 +150,23 @@ export type FamilyShellProps = {
         alerts: number;
         my_pending: number;
     };
+    /** Живі дані для карток розділів. */
+    pulse?: FamilyPulse;
+};
+
+export type FamilyPulse = {
+    event: { title: string; starts_at: string } | null;
+    shift: { title: string; starts_at: string } | null;
+    swaps: number;
+    low_stock: number;
+    assets_mine: number;
+    warns: number;
+    polls: number;
+    map_marks?: number;
+    wiki: number;
+    charter: number;
+    alliances: number;
+    wars: number;
 };
 
 export type ReportType = 'bizwar' | 'contract' | 'investment' | 'other';
@@ -172,6 +216,51 @@ export type ReportConfig = {
     max_proofs: number;
     today: string;
     min_date: string;
+    templates?: ReportTemplate[];
+};
+
+/** Чернетка звіту: бачить лише автор, доки сам не надішле. */
+export type ReportDraft = {
+    id: number;
+    type: ReportType;
+    type_label: string;
+    event_date: string;
+    data: Partial<{
+        for: 'self' | 'friend' | null;
+        beneficiary_id: number | string | null;
+        wins: number | string | null;
+        losses: number | string | null;
+        hours: (number | string)[] | null;
+        tier: 'light' | 'medium' | 'heavy' | null;
+        count: number | string | null;
+        amount: number | string | null;
+    }>;
+    description: string | null;
+    game: string | null;
+    source: 'site' | 'pc';
+    expired: boolean;
+    updated_at: string;
+    shots: {
+        id: number;
+        url: string;
+        width: number | null;
+        height: number | null;
+    }[];
+};
+
+/** Особистий шаблон звіту: усе, крім дати й доказів. */
+export type ReportTemplate = {
+    name: string;
+    type: ReportType;
+    for?: 'self' | 'friend';
+    beneficiary_id?: number;
+    wins?: number;
+    losses?: number;
+    hours?: number[];
+    tier?: 'light' | 'medium' | 'heavy';
+    count?: number;
+    amount?: number | string;
+    description?: string;
 };
 
 export type LedgerEntry = {

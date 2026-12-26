@@ -1,12 +1,12 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    ExternalLink,
     FileText,
     Globe,
     Scale,
     Mail,
     Search,
     ShieldCheck,
-    Smartphone,
     Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -18,14 +18,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { PLAY_BADGES } from '@/components/gc/play-store';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
+import { SpellcheckTextarea } from '@/components/gc/spellcheck';
 
 type Settings = {
     site_name: string;
     tagline: string;
     seo_description: string;
+    seo_same_as: string | null;
+    analytics_ga_id: string | null;
     play_store_enabled: boolean;
     play_store_url: string;
     play_store_badge: 'get' | 'preregister';
@@ -89,7 +91,7 @@ const LEGAL_FIELDS = (): {
         key: 'legal_phone',
         label: tr('Телефон'),
         hint: tr(
-            'Зберігається лише для вас і платіжних сервісів — на сайті не показується (для зв’язку — e-mail).',
+            'Зберігається лише для вас і платіжних сервісів — на сайті не показується (для зв’язку — пошта).',
         ),
     },
     {
@@ -101,7 +103,7 @@ const LEGAL_FIELDS = (): {
     },
     {
         key: 'legal_email',
-        label: tr('E-mail для звернень'),
+        label: tr('Пошта для звернень'),
         hint: tr(
             'Сюди пишуть покупці й платіжні сервіси; скринька має приймати листи.',
         ),
@@ -138,17 +140,17 @@ function Section({
     description: string;
 }>) {
     return (
-        <section className="glass grid grid-cols-1 gap-6 rounded-3xl p-6 md:grid-cols-[260px_1fr]">
+        <section className="gc-solid grid grid-cols-1 gap-6 rounded-2xl p-4 sm:p-6 lg:grid-cols-[230px_minmax(0,1fr)]">
             <div>
-                <span className="mb-3 flex size-10 items-center justify-center rounded-xl bg-white/[0.05] ring-1 ring-white/10">
-                    <Icon className="size-[18px] text-gc-lilac-300" />
+                <span className="gc-solid-2 mb-3 flex size-10 items-center justify-center rounded-xl">
+                    <Icon className="size-[18px] text-sky-400" />
                 </span>
-                <h2 className="font-semibold text-white">{title}</h2>
-                <p className="mt-1 text-[13px] leading-relaxed text-white/45">
+                <h2 className="font-semibold text-(--gc-text)">{title}</h2>
+                <p className="mt-1 text-[13px] leading-relaxed text-(--gc-text-2)">
                     {description}
                 </p>
             </div>
-            <div className="grid content-start gap-5">{children}</div>
+            <div className="grid content-start gap-3.5">{children}</div>
         </section>
     );
 }
@@ -165,10 +167,12 @@ function SwitchRow({
     onChange: (v: boolean) => void;
 }) {
     return (
-        <div className="flex items-start gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
+        <div className="gc-solid-2 flex items-start gap-4 rounded-2xl p-4">
             <div className="flex-1">
-                <div className="text-sm font-medium text-white">{title}</div>
-                <div className="mt-0.5 text-xs text-white/45">{text}</div>
+                <div className="text-sm font-medium text-(--gc-text)">
+                    {title}
+                </div>
+                <div className="mt-0.5 text-xs text-(--gc-text-2)">{text}</div>
             </div>
             <Toggle checked={checked} onChange={onChange} label={title} />
         </div>
@@ -205,23 +209,23 @@ function MailSection({ mail }: { mail: MailStatus }) {
         >
             <div
                 className={cn(
-                    'rounded-2xl border px-4 py-3 text-sm',
+                    'rounded-2xl px-4 py-3 text-sm',
                     mail.ready
-                        ? 'border-white/10 text-white/70'
-                        : 'border-amber-400/30 bg-amber-400/10 text-amber-100',
+                        ? 'text-(--gc-text-2)'
+                        : 'bg-amber-400/10 text-amber-100',
                 )}
             >
                 {mail.ready ? (
                     <>
-                        {tr('Відправка:')}{' '}
-                        <b className="text-white">{mail.mailer}</b>
+                        {tr('Надсилання:')}{' '}
+                        <b className="text-(--gc-text)">{mail.mailer}</b>
                         <span className="mt-1 block">
                             {tr('Оповіщення:')}{' '}
-                            <b className="text-white">{mail.from}</b>
+                            <b className="text-(--gc-text)">{mail.from}</b>
                         </span>
                         <span className="mt-1 block">
                             {tr('Соцмережі:')}{' '}
-                            <b className="text-white">{mail.social}</b>
+                            <b className="text-(--gc-text)">{mail.social}</b>
                         </span>
                     </>
                 ) : (
@@ -273,6 +277,8 @@ export default function AdminSettings({
         ...settings,
         tagline: settings.tagline ?? '',
         seo_description: settings.seo_description ?? '',
+        seo_same_as: settings.seo_same_as ?? '',
+        analytics_ga_id: settings.analytics_ga_id ?? '',
         play_store_enabled: Boolean(settings.play_store_enabled),
         play_store_url: settings.play_store_url ?? '',
         play_store_badge:
@@ -288,6 +294,22 @@ export default function AdminSettings({
         legal_phone: settings.legal_phone ?? '',
         legal_tax_status: settings.legal_tax_status ?? '',
     });
+    const legalGroups: [string, LegalKey[]][] = [
+        [
+            tr('Відомості про продавця'),
+            [
+                'legal_operator',
+                'legal_tax_id',
+                'legal_registry',
+                'legal_tax_status',
+            ],
+        ],
+        [
+            tr('Контакти'),
+            ['legal_email', 'legal_phone', 'legal_address', 'legal_country'],
+        ],
+        [tr('Редакція документів'), ['legal_updated']],
+    ];
     const { data, setData, errors, processing } = form;
 
     const submit = (e: FormEvent) => {
@@ -357,16 +379,61 @@ export default function AdminSettings({
                             rows={3}
                             maxLength={300}
                             placeholder={tr('Коротко, чим є GameCon')}
-                            className="input-glass w-full resize-y rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30"
+                            className="gc-solid-2 w-full resize-y rounded-xl px-3.5 py-3 text-sm text-(--gc-text) placeholder:text-(--gc-text-2)"
                         />
                         <InputError message={errors.seo_description} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="seo_same_as">
+                            {tr('Офіційні сторінки в соцмережах')}
+                        </Label>
+                        <textarea
+                            data-plain
+                            id="seo_same_as"
+                            value={data.seo_same_as ?? ''}
+                            onChange={(e) =>
+                                setData('seo_same_as', e.target.value)
+                            }
+                            rows={3}
+                            maxLength={2000}
+                            placeholder={
+                                'https://t.me/gamecon\nhttps://www.instagram.com/gamecon'
+                            }
+                            className="gc-solid-2 w-full resize-y rounded-xl px-3.5 py-3 text-sm text-(--gc-text) placeholder:text-(--gc-text-2)"
+                        />
+                        <p className="text-xs text-(--gc-text-2)">
+                            {tr(
+                                'По одній адресі в рядку: Telegram, Instagram, TikTok, YouTube, Discord. Пошуковики пов’язують їх із сайтом.',
+                            )}
+                        </p>
+                        <InputError message={errors.seo_same_as} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="analytics_ga_id">
+                            {tr('Google Analytics 4')}
+                        </Label>
+                        <Input
+                            id="analytics_ga_id"
+                            value={data.analytics_ga_id ?? ''}
+                            onChange={(e) =>
+                                setData('analytics_ga_id', e.target.value)
+                            }
+                            placeholder="G-XXXXXXXXXX"
+                            className="gc-solid-2 h-11 rounded-xl"
+                        />
+                        <p className="text-xs text-(--gc-text-2)">
+                            {tr(
+                                'Ідентифікатор потоку з analytics.google.com → Адміністратор → Потоки даних. Аналітика вмикається лише тим, хто погодився на cookie.',
+                            )}
+                        </p>
+                        <InputError message={errors.analytics_ga_id} />
                     </div>
                     <img
                         loading="lazy"
                         decoding="async"
                         src="/og.jpg"
                         alt={tr('Превʼю посилання GameCon')}
-                        className="aspect-[1200/630] w-full max-w-md rounded-2xl border border-white/10"
+                        className="aspect-[1200/630] w-full max-w-md rounded-2xl"
                     />
                 </Section>
 
@@ -377,123 +444,94 @@ export default function AdminSettings({
                         'Реквізити продавця в умовах використання, політиці конфіденційності й політиці повернення коштів. Їх бачать покупці й платіжні сервіси під час перевірки сайту.',
                     )}
                 >
-                    {LEGAL_FIELDS().map((field) => (
-                        <div key={field.key} className="grid gap-2">
-                            <Label htmlFor={field.key}>{field.label}</Label>
-                            <Input
-                                id={field.key}
-                                type={field.type ?? 'text'}
-                                value={data[field.key]}
-                                onChange={(e) =>
-                                    setData(field.key, e.target.value)
-                                }
-                                placeholder={legal_defaults[field.key]}
-                                maxLength={250}
-                            />
-                            <p className="text-xs text-white/45">
-                                {field.hint}
-                                {field.type === 'date' &&
-                                    !data[field.key] &&
-                                    legal_defaults[field.key] &&
-                                    ` ${tr('Зараз')}: ${legal_defaults[field.key]}.`}
-                            </p>
-                            <InputError message={errors[field.key]} />
-                        </div>
+                    {legalGroups.map(([heading, keys]) => (
+                        <fieldset key={heading} className="min-w-0">
+                            <legend className="mb-3 text-sm font-semibold text-(--gc-text)">
+                                {heading}
+                            </legend>
+                            <div className="grid gap-4 xl:grid-cols-2">
+                                {LEGAL_FIELDS()
+                                    .filter((field) => keys.includes(field.key))
+                                    .map((field) => (
+                                        <div
+                                            key={field.key}
+                                            className="grid min-w-0 content-start gap-2"
+                                        >
+                                            <Label htmlFor={field.key}>
+                                                {field.label}
+                                            </Label>
+                                            <Input
+                                                id={field.key}
+                                                type={field.type ?? 'text'}
+                                                value={data[field.key]}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        field.key,
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder={
+                                                    legal_defaults[field.key]
+                                                }
+                                                maxLength={250}
+                                                aria-invalid={
+                                                    !!errors[field.key]
+                                                }
+                                                aria-describedby={
+                                                    field.key + '-details'
+                                                }
+                                                className="gc-solid-2 text-(--gc-text) placeholder:text-(--gc-text-2) focus-visible:ring-2 focus-visible:ring-primary"
+                                            />
+                                            <div id={field.key + '-details'}>
+                                                <p className="text-xs leading-relaxed text-(--gc-text-2)">
+                                                    {field.hint}
+                                                    {field.type === 'date' &&
+                                                        !data[field.key] &&
+                                                        legal_defaults[
+                                                            field.key
+                                                        ] &&
+                                                        ' ' +
+                                                            legal_defaults[
+                                                                field.key
+                                                            ]}
+                                                </p>
+                                                <InputError
+                                                    message={errors[field.key]}
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+                            </div>
+                        </fieldset>
                     ))}
-                    <p className="text-xs text-white/45">
+                    <p className="text-xs leading-relaxed text-(--gc-text-2)">
                         {tr(
-                            'Порожнє поле — значення з .env (показане сірим). Сторінки:',
-                        )}{' '}
-                        {[
-                            '/terms',
-                            '/privacy',
-                            '/refund-policy',
-                            '/pricing',
-                        ].map((href, i) => (
-                            <span key={href}>
-                                {i > 0 && ' · '}
-                                <a
-                                    href={href}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-gc-lilac-300 hover:underline"
-                                >
-                                    {href}
-                                </a>
-                            </span>
-                        ))}
-                    </p>
-                </Section>
-
-                <Section
-                    icon={Smartphone}
-                    title="Google Play"
-                    description={tr(
-                        'Кнопка завантаження зʼявляється на головній, у бічному меню і в мобільному меню, коли ввімкнено і вказано посилання.',
-                    )}
-                >
-                    <SwitchRow
-                        title={tr('Показувати кнопку')}
-                        text={tr(
-                            'Вимкнено — кнопка ніде не зʼявляється, навіть якщо посилання збережене.',
+                            'Для порожніх полів діють типові значення. Посилання відкривають опубліковані сторінки без незбережених змін.',
                         )}
-                        checked={data.play_store_enabled}
-                        onChange={(v) => setData('play_store_enabled', v)}
-                    />
-                    <div className="grid gap-2">
-                        <Label htmlFor="play_store_url">
-                            {tr('Посилання на Google Play')}
-                        </Label>
-                        <Input
-                            id="play_store_url"
-                            type="url"
-                            inputMode="url"
-                            value={data.play_store_url}
-                            onChange={(e) =>
-                                setData('play_store_url', e.target.value)
-                            }
-                            maxLength={300}
-                            placeholder="https://play.google.com/store/apps/details?id=…"
-                        />
-                        <InputError message={errors.play_store_url} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label>{tr('Тип застосунку')}</Label>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            {PLAY_BADGES.map((badge) => (
-                                <button
-                                    key={badge.value}
-                                    type="button"
-                                    aria-pressed={
-                                        data.play_store_badge === badge.value
-                                    }
-                                    onClick={() =>
-                                        setData('play_store_badge', badge.value)
-                                    }
-                                    className={cn(
-                                        'grid gap-2 rounded-2xl border p-3 text-left transition',
-                                        data.play_store_badge === badge.value
-                                            ? 'border-primary/70 bg-primary/10'
-                                            : 'border-white/10 hover:border-white/25',
-                                    )}
-                                >
-                                    <img
-                                        loading="lazy"
-                                        decoding="async"
-                                        src={badge.src}
-                                        alt={badge.title}
-                                        className="h-11 w-auto self-start"
-                                    />
-                                    <span className="text-sm font-medium text-white/85">
-                                        {badge.title}
-                                    </span>
-                                    <span className="text-xs text-white/50">
-                                        {badge.text}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-                        <InputError message={errors.play_store_badge} />
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {[
+                            ['/terms', tr('Публічна оферта')],
+                            ['/privacy', tr('Конфіденційність')],
+                            ['/refund-policy', tr('Повернення коштів')],
+                            ['/pricing', tr('Тарифи')],
+                            ['/child-safety', tr('Безпека дітей')],
+                            ['/contacts', tr('Контакти')],
+                        ].map(([href, label]) => (
+                            <a
+                                key={href}
+                                href={href}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="gc-solid-2 flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium text-(--gc-text) hover:underline"
+                            >
+                                {label}
+                                <ExternalLink
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 text-(--gc-text-2)"
+                                />
+                            </a>
+                        ))}
                     </div>
                 </Section>
 
@@ -513,7 +551,7 @@ export default function AdminSettings({
                     <SwitchRow
                         title={tr('Підтвердження пошти')}
                         text={tr(
-                            'Вимагати підтвердження email перед доступом до сайту.',
+                            'Вимагати підтвердження пошти перед доступом до сайту.',
                         )}
                         checked={data.email_verification}
                         onChange={(v) => setData('email_verification', v)}
@@ -637,29 +675,29 @@ export default function AdminSettings({
                         <Label htmlFor="maintenance_message">
                             {tr('Текст оголошення')}
                         </Label>
-                        <textarea
+                        <SpellcheckTextarea
                             id="maintenance_message"
                             value={data.maintenance_message}
-                            onChange={(e) =>
-                                setData('maintenance_message', e.target.value)
+                            onValueChange={(v) =>
+                                setData('maintenance_message', v)
                             }
                             rows={3}
                             maxLength={500}
                             placeholder={tr('Порожньо — банер не показується')}
-                            className="input-glass w-full resize-y rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30"
+                            className="gc-solid-2 w-full resize-y rounded-xl px-3.5 py-3 text-sm text-(--gc-text) placeholder:text-(--gc-text-2)"
                         />
                         <InputError message={errors.maintenance_message} />
                     </div>
                 </Section>
 
-                <div className="glass-strong sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-2xl p-3">
+                <div className="gc-solid sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-2xl p-3">
                     {form.recentlySuccessful && (
                         <span className="text-sm text-emerald-300">
                             {tr('Збережено')}
                         </span>
                     )}
                     {form.isDirty && (
-                        <span className="mr-auto pl-2 text-xs text-amber-200/70">
+                        <span className="mr-auto pl-2 text-xs text-(--gc-text-2)">
                             {tr('Є незбережені зміни')}
                         </span>
                     )}

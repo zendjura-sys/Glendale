@@ -5,6 +5,8 @@ export type AlbumPrivacy = 'public' | 'friends' | 'private';
 
 export type PhotoThumb = {
     id: number;
+    /** Колірна пляма, доки фото вантажиться (lib/tint.ts). */
+    tint?: string;
     url: string;
     width: number | null;
     height: number | null;
@@ -33,6 +35,8 @@ export type PhotoAlbumCard = {
     comments_enabled: boolean;
     photos_count: number;
     cover_url: string | null;
+    /** Альбом скриншотів гри. */
+    game?: { id: number; slug: string; name: string } | null;
     updated_at: string;
 };
 
@@ -53,6 +57,8 @@ export type PhotoDetails = PhotoThumb & {
     position: number;
     album: PhotoAlbumDetails;
     prev_id: number | null;
+    prev_url?: string | null;
+    next_url?: string | null;
     next_id: number | null;
     can: { edit: boolean; delete: boolean; cover: boolean; comment: boolean };
     tags: { id: number; username: string; name: string }[];

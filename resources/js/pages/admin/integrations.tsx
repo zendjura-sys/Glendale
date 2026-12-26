@@ -63,7 +63,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                 )}
             />
 
-            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="mb-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <StatCard
                     label={tr('Статус Spotify')}
                     value={
@@ -79,7 +79,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                     }
                 />
                 <StatCard
-                    label={tr('Під’єднали Spotify')}
+                    label={tr('Підключили Spotify')}
                     value={String(spotify.accounts)}
                     icon={UsersRound}
                     delay={60}
@@ -93,14 +93,14 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                 />
             </div>
 
-            <section className="glass relative overflow-hidden rounded-3xl p-6">
+            <section className="gc-solid relative overflow-hidden rounded-3xl p-4 sm:p-6">
                 <div className="pointer-events-none absolute -top-24 -right-20 size-80 rounded-full bg-spotify/10 blur-3xl" />
                 <header className="relative mb-6 flex flex-wrap items-center gap-4">
-                    <span className="flex size-12 items-center justify-center rounded-2xl bg-spotify/10 ring-1 ring-spotify/30">
+                    <span className="flex size-12 items-center justify-center rounded-2xl bg-spotify/10 ring-spotify/30">
                         <SpotifyLogo className="size-7" />
                     </span>
-                    <div className="min-w-0 flex-1">
-                        <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
+                    <div className="min-w-0 grow basis-52">
+                        <h2 className="flex flex-wrap items-center gap-2 font-display text-lg font-semibold text-white">
                             Spotify
                             {spotify.configured ? (
                                 <Pill tone="green">
@@ -124,7 +124,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                         href="https://developer.spotify.com/dashboard"
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-xl bg-white/[0.06] px-4 py-2.5 text-sm text-white/80 transition hover:bg-white/10 hover:text-white"
+                        className="gc-solid-2 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm text-white/80 transition hover:bg-white/10 hover:text-white"
                     >
                         Spotify Dashboard <ExternalLink className="size-4" />
                     </a>
@@ -149,7 +149,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                                 className="font-mono"
                             />
                             {form.errors.client_id && (
-                                <p className="text-xs text-rose-300">
+                                <p className="text-xs text-red-400">
                                     {form.errors.client_id}
                                 </p>
                             )}
@@ -182,7 +182,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => setReveal(!reveal)}
-                                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1.5 text-white/40 hover:text-white"
+                                    className="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-2.5 text-white/40 hover:text-white"
                                     aria-label={tr('Показати секрет')}
                                 >
                                     {reveal ? (
@@ -193,7 +193,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                                 </button>
                             </div>
                             {form.errors.client_secret && (
-                                <p className="text-xs text-rose-300">
+                                <p className="text-xs text-red-400">
                                     {form.errors.client_secret}
                                 </p>
                             )}
@@ -227,7 +227,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                                     )
                                 }
                                 disabled={!spotify.configured}
-                                className="inline-flex items-center gap-2 rounded-xl bg-white/[0.06] px-4 py-2.5 text-sm text-white/80 transition hover:bg-white/10 disabled:opacity-40"
+                                className="gc-solid-2 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm text-white/80 transition hover:bg-white/10 disabled:opacity-40"
                             >
                                 <PlugZap className="size-4" />{' '}
                                 {tr('Перевірити з’єднання')}
@@ -247,7 +247,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                                             { preserveScroll: true },
                                         )
                                     }
-                                    className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm text-rose-300 transition hover:bg-rose-500/10"
+                                    className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm text-red-400 transition hover:bg-red-500/10"
                                 >
                                     <Trash2 className="size-4" />{' '}
                                     {tr('Видалити')}
@@ -303,6 +303,12 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                 </div>
             </section>
 
+            <a
+                href="/admin/android"
+                className="mt-5 inline-flex rounded-xl bg-primary/15 px-4 py-3 text-sm"
+            >
+                {tr('Android · Firebase та Google Play')} →
+            </a>
             {(
                 [
                     [
@@ -313,17 +319,10 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                         ),
                     ],
                     [
-                        'push',
-                        tr('Застосунок'),
-                        tr(
-                            'Push-сповіщення в Android-застосунку GameCon: лайки, коментарі, заявки, події сімей і нові повідомлення.',
-                        ),
-                    ],
-                    [
                         'bots',
-                        tr('Боти, стріми й автоперевірка'),
+                        tr('Алерти, стріми й автоперевірка'),
                         tr(
-                            'Офіційні боти GameCon для груп у Telegram і Discord, позначка LIVE для стрімерів Twitch і автоперевірка фото.',
+                            'Службові алерти адміністраторам у Telegram, позначка LIVE для стрімерів Twitch і автоперевірка фото.',
                         ),
                     ],
                     [
@@ -355,10 +354,50 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                         ),
                     ],
                     [
-                        'translate',
-                        tr('Переклад'),
+                        'alerts',
+                        tr('Мапа тривог'),
                         tr(
-                            'Автопереклад інтерфейсу на інші мови й кнопка «Перекласти» під записами.',
+                            'Тривоги за областями й радар цілей для людей з України: alerts.in.ua і зведення Повітряних сил.',
+                        ),
+                    ],
+                    [
+                        'media',
+                        tr('GIF і медіа'),
+                        tr('Пошук GIF у записах і чатах.'),
+                    ],
+                    [
+                        'ai',
+                        tr('Штучний інтелект'),
+                        tr(
+                            'Власний ключ Claude чи OpenAI-сумісного сервісу: ШІ-редактор, підсумок чату, опис спільноти, ШІ-модерація й ШІ-бот у чатах.',
+                        ),
+                    ],
+                    [
+                        'developers',
+                        tr('Розробникам'),
+                        tr(
+                            'Платний пакет GameCon Dev Pro: що входить, ціна й ліміти.',
+                        ),
+                    ],
+                    [
+                        'backups',
+                        tr('Резервні копії'),
+                        tr(
+                            'Зашифровані копії бази в S3-сумісному сховищі — на випадок, коли сервер утрачено разом із диском.',
+                        ),
+                    ],
+                    [
+                        'translate',
+                        tr('Переклад і орфографія'),
+                        tr(
+                            'Автопереклад інтерфейсу на інші мови, кнопка «Перекласти» під записами (DeepL, а коли ліміт вичерпано — LibreTranslate) і перевірка орфографії текстів адміністрації.',
+                        ),
+                    ],
+                    [
+                        'music',
+                        tr('Музика: метадані'),
+                        tr(
+                            'Розпізнавання треків за звуком, альбоми, роки, жанри, обкладинки й біографії виконавців. MusicBrainz, Cover Art Archive і LRCLIB працюють без ключа.',
                         ),
                     ],
                     [
@@ -377,7 +416,11 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                     <p className="mb-4 text-sm text-white/45">{text}</p>
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                         {cinema
-                            .filter((c) => c.group === group)
+                            .filter(
+                                (c) =>
+                                    c.group === group &&
+                                    c.key !== 'google_play',
+                            )
                             .map((c) => (
                                 <IntegrationCard key={c.key} integration={c} />
                             ))}

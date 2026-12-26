@@ -1,6 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/safe_state.dart';
+import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,11 +11,15 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'characters.dart';
+import 'server_community.dart';
+import 'server_partner.dart';
+import 'tournaments.dart';
 import 'extras.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'skeletons.dart';
 
 List<(String, String)> _serverSorts(bool votes) => [
       ('online', tr('За онлайном')),
@@ -29,7 +36,7 @@ class ServersScreen extends StatefulWidget {
   State<ServersScreen> createState() => _ServersScreenState();
 }
 
-class _ServersScreenState extends State<ServersScreen> {
+class _ServersScreenState extends SafeState<ServersScreen> {
   Map<String, dynamic>? page;
   String platform = '';
   String sort = 'online';
@@ -76,7 +83,7 @@ class _ServersScreenState extends State<ServersScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    if (data == null) return const ScreenSkeleton(id: 'servers', like: SkeletonLike.catalog);
     final stats = mapOf(data['stats']);
     final servers = maps(data['servers']);
     final mine = maps(data['my_suggestions']);
@@ -94,7 +101,7 @@ class _ServersScreenState extends State<ServersScreen> {
           text: tr('ПК і мобільні проєкти з живим онлайном. Іконки, онлайн і Discord оновлюються автоматично. Не знайшли свій сервер — додайте його.'),
           children: [
             Row(children: [
-              Expanded(child: MetricTile(label: tr('Гравців онлайн'), value: compact(stats['online']), gradient: const LinearGradient(colors: [Color(0xFF34D399), Color(0xFF38E1FF)]))),
+              Expanded(child: MetricTile(label: tr('Гравців онлайн'), value: compact(stats['online']), color: green)),
               const SizedBox(width: 8),
               Expanded(child: MetricTile(label: tr('Серверів'), value: '${stats['servers'] ?? 0}')),
               const SizedBox(width: 8),
@@ -153,6 +160,10 @@ class _ServersScreenState extends State<ServersScreen> {
               const SizedBox(width: 8),
               Expanded(child: GhostButton(label: tr('Порівняти'), icon: LucideIcons.gitCompareArrows, onPressed: () => context.push('/servers/compare'))),
             ]),
+            if (AppScope.of(context).session.pluginOn('server_seek')) ...[
+              const SizedBox(height: 8),
+              GhostButton(label: tr('Шукаємо сервер / бізнес'), icon: LucideIcons.search, onPressed: () => context.push('/servers/seek')),
+            ],
           ],
         ),
         if (mine.isNotEmpty) ...[
@@ -183,16 +194,18 @@ class _ServersScreenState extends State<ServersScreen> {
         ],
         const SizedBox(height: 12),
         if (servers.isEmpty)
-          EmptyState(icon: LucideIcons.server, title: tr('Серверів не знайдено'), text: tr('Спробуйте інший запит або додайте сервер.'))
+          ...[EmptyState(icon: LucideIcons.server, title: tr('Серверів не знайдено'), text: tr('Спробуйте інший запит або додайте сервер.')), const SizedBox(height: 12)]
         else
           for (final server in servers) Padding(padding: const EdgeInsets.only(bottom: 10), child: ServerCard(server: server)),
-        Glass(
+        // Реклама «Сімей» — лише коли розділ є в режимі людини.
+        if (AppScope.of(context).session.modules?.contains('families') ?? true)
+          Glass(
           child: Row(children: [
             Container(
               width: 52,
               height: 52,
-              decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(16)),
-              child: const Icon(LucideIcons.crown, color: Colors.white),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
+              child: Icon(LucideIcons.crown, color: ink),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -226,7 +239,7 @@ class ServerIcon extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(size * 0.26)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(size * 0.26)),
       child: Text(letters, style: display(size * 0.32)),
     );
   }
@@ -252,11 +265,12 @@ class ServerCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Flexible(child: Text(text(server['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: display(16))),
+                Flexible(child: FitText(text(server['name']) ?? '', style: display(16))),
                 if (server['is_featured'] == true) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(LucideIcons.sparkles, size: 16, color: gold)),
               ]),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 4, children: [
+                if (server['is_partner'] == true) const PartnerBadge(),
                 Pill(label: text(server['platform_label']) ?? '', icon: server['platform'] == 'mobile' ? LucideIcons.smartphone : LucideIcons.monitor),
                 Pill(label: text(server['multiplayer_label']) ?? '', color: const Color(0xFFB79CFF)),
                 Pill(label: (text(server['language']) ?? 'uk') == 'uk' ? '🇺🇦 UA' : (text(server['language']) ?? '').toUpperCase(), color: gold),
@@ -268,22 +282,21 @@ class ServerCard extends StatelessWidget {
         const SizedBox(height: 10),
         if (online is num) ...[
           Row(children: [
-            Container(width: 8, height: 8, decoration: const BoxDecoration(color: green, shape: BoxShape.circle)),
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: green, shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Text(tr('{v} онлайн', {'v': compact(online)}), style: body(12.5, color: green, weight: FontWeight.w600)),
-            const Spacer(),
+            Expanded(child: Text(tr('{v} онлайн', {'v': compact(online)}), style: body(12.5, color: green, weight: FontWeight.w600))),
             if (max > 0) Text(tr('з {v}', {'v': compact(max)}), style: body(12, color: muted)),
           ]),
           if (progress != null) ...[
             const SizedBox(height: 6),
-            ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: progress, minHeight: 4, color: primary, backgroundColor: Colors.white.withValues(alpha: 0.06))),
+            ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: progress, minHeight: 4, color: primary, backgroundColor: fg.withValues(alpha: 0.06))),
           ],
         ] else if (server['discord_members'] != null)
           Text(tr('{v} у Discord · {v2} в мережі', {'v': compact(server['discord_members']), 'v2': compact(server['discord_online'])}), style: body(12.5, color: muted)),
         const SizedBox(height: 10),
         Row(children: [
           if (text(server['connect']) != null)
-            Flexible(
+            Expanded(
               child: GestureDetector(
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: text(server['connect'])!));
@@ -291,21 +304,67 @@ class ServerCard extends StatelessWidget {
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: line)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(10)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(LucideIcons.copy, size: 13, color: muted),
+                    Icon(LucideIcons.copy, size: 13, color: muted),
                     const SizedBox(width: 6),
-                    Flexible(child: Text(text(server['connect'])!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: soft).copyWith(fontFamily: 'monospace'))),
+                    Flexible(child: FitText(text(server['connect'])!, style: body(12, color: soft).copyWith(fontFamily: 'monospace'))),
                   ]),
                 ),
               ),
             )
           else
-            Text('${server['families_count'] ?? 0} ${plural(intOf(server['families_count']), 'сім’я', 'сім’ї', 'сімей')}', style: body(12, color: muted)),
-          const Spacer(),
-          if (text(server['website']) != null) RoundIcon(icon: LucideIcons.globe, size: 34, onTap: () => launchUrl(Uri.parse(text(server['website'])!), mode: LaunchMode.externalApplication)),
-          if (text(server['discord']) != null) RoundIcon(icon: LucideIcons.messagesSquare, size: 34, onTap: () => launchUrl(Uri.parse(text(server['discord'])!), mode: LaunchMode.externalApplication)),
+            Expanded(child: Text('${server['families_count'] ?? 0} ${plural(intOf(server['families_count']), 'сім’я', 'сім’ї', 'сімей')}', style: body(12, color: muted))),
+          if (text(server['website']) != null) RoundIcon(icon: LucideIcons.globe, tooltip: tr('Сайт сервера'), size: 48, onTap: () => launchUrl(Uri.parse(text(server['website'])!), mode: LaunchMode.externalApplication)),
+          if (text(server['discord']) != null) RoundIcon(icon: LucideIcons.messagesSquare, tooltip: tr('Discord сервера'), size: 48, onTap: () => launchUrl(Uri.parse(text(server['discord'])!), mode: LaunchMode.externalApplication)),
         ]),
+      ]),
+    );
+  }
+}
+
+/// Повний сервер: «Сповістити, коли буде місце». Одне сповіщення, запит згасає за 3 години.
+class SlotWait extends StatefulWidget {
+  const SlotWait({required this.slug, required this.slot, super.key});
+  final String slug;
+  final Map<String, dynamic> slot;
+
+  @override
+  State<SlotWait> createState() => _SlotWaitState();
+}
+
+class _SlotWaitState extends SafeState<SlotWait> {
+  late Map<String, dynamic>? slot = widget.slot;
+  bool busy = false;
+
+  Future<void> _toggle() async {
+    final api = AppScope.read(context).session.api;
+    final path = Api.site('/servers/${widget.slug}/slot');
+    setState(() => busy = true);
+    await attempt(context, () async {
+      final data = await (slot?['until'] == null ? api.post(path) : api.delete(path));
+      if (mounted) setState(() => slot = data['slot'] is Map ? mapOf(data['slot']) : null);
+      return data;
+    });
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = slot;
+    if (now == null) return const SizedBox.shrink();
+    final until = text(now['until']);
+    return Glass(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(until == null ? tr('Місць зараз немає') : tr('Скажемо, щойно буде місце'), style: body(14.5, weight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(
+          until == null ? tr('Одне сповіщення, коли хтось вийде. Запит діє 3 години.') : tr('Запит діє до {time}', {'time': clock(until)}),
+          style: body(12.5, color: muted),
+        ),
+        const SizedBox(height: 10),
+        GhostButton(label: until == null ? tr('Сповістити, коли буде місце') : tr('Не чекати'), icon: until == null ? LucideIcons.bellRing : LucideIcons.bellOff, compact: true, onPressed: busy ? null : _toggle),
       ]),
     );
   }
@@ -321,7 +380,7 @@ class _SuggestServer extends StatefulWidget {
   State<_SuggestServer> createState() => _SuggestServerState();
 }
 
-class _SuggestServerState extends State<_SuggestServer> {
+class _SuggestServerState extends SafeState<_SuggestServer> {
   final name = TextEditingController();
   final tagline = TextEditingController();
   final website = TextEditingController();
@@ -398,7 +457,7 @@ class _SuggestServerState extends State<_SuggestServer> {
         const SizedBox(height: 10),
         LabeledField(label: 'Discord', child: GcField(controller: discord, label: tr('discord.gg/код'))),
         const SizedBox(height: 10),
-        LabeledField(label: 'Telegram', child: GcField(controller: telegram, label: tr('https://t.me/… або @канал'))),
+        LabeledField(label: 'Telegram', child: GcField(controller: telegram, label: tr('https://t.me/… або @канал'), keyboard: TextInputType.url)),
         const SizedBox(height: 10),
         LabeledField(label: tr('Адреса підключення'), child: GcField(controller: connect, label: tr('ip:port або домен:port'))),
         const SizedBox(height: 16),
@@ -415,11 +474,14 @@ class ServerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'server', like: SkeletonLike.server,
       load: () => api.get(Api.site('/servers/$slug')),
       builder: (data, reload) {
         final server = mapOf(data['server']);
         final families = maps(data['families']);
+        final partner = server['is_partner'] == true;
+        final showFamilies = AppScope.of(context).session.modules?.contains('families') ?? true;
+        final news = maps(mapOf(data['ownership'])['news']);
         return ScreenScroll(
           onRefresh: reload,
           children: [
@@ -433,9 +495,29 @@ class ServerScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 10),
             ServerCard(server: server),
+            if (data['slot'] is Map) ...[const SizedBox(height: 12), SlotWait(slug: slug, slot: mapOf(data['slot']))],
+            if (news.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ServerNewsPanel(news: news),
+            ],
+            // У партнера набір у сім’ї вище: це частина співпраці, а не оплачене місце.
+            if (partner && showFamilies) ...[
+              const SizedBox(height: 12),
+              ServerFamiliesPanel(families: families),
+            ],
             if (data['votes'] is Map) ...[
               const SizedBox(height: 12),
               VotePanel(slug: slug, votes: mapOf(data['votes'])),
+            ],
+            if (data['tournaments'] is Map && maps(mapOf(data['tournaments'])['list']).isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Glass(
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  CardTitle(tr('Турніри'), icon: LucideIcons.trophy, trailing: tr('Усі'), onTrailing: () => context.push('/tournaments')),
+                  for (final t in maps(mapOf(data['tournaments'])['list'])) TournamentTile(tournament: t, showServer: false),
+                ]),
+              ),
             ],
             if (data['characters'] is List) ...[
               const SizedBox(height: 12),
@@ -457,33 +539,16 @@ class ServerScreen extends StatelessWidget {
                 ]),
               ),
             ],
+            const SizedBox(height: 12),
+            ServerCommunityPanel(slug: slug),
             if (text(server['telegram']) != null) ...[
               const SizedBox(height: 12),
               GhostButton(label: 'Telegram', icon: LucideIcons.send, onPressed: () => launchUrl(Uri.parse(text(server['telegram'])!), mode: LaunchMode.externalApplication)),
             ],
-            SectionLabel(tr('Сім’ї сервера')),
-            if (families.isEmpty)
-              EmptyState(icon: LucideIcons.crown, title: tr('Сімей поки немає'), text: tr('Станьте першими — створіть сім’ю на цьому сервері.'), action: tr('Створити сім’ю'), onAction: () => context.push('/families/create'))
-            else
-              Glass(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                child: Column(children: [
-                  for (var i = 0; i < families.length; i++)
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      leading: SizedBox(
-                        width: 64,
-                        child: Row(children: [
-                          SizedBox(width: 20, child: Text('${i + 1}', style: body(13, color: i < 3 ? gold : muted, weight: FontWeight.w700))),
-                          Avatar(url: text(families[i]['logo_url']), name: text(families[i]['tag']) ?? '?', size: 40, square: true),
-                        ]),
-                      ),
-                      title: Text('[${families[i]['tag']}] ${families[i]['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14.5, weight: FontWeight.w600)),
-                      subtitle: Text(tr('{v} учасників · {v2} балів', {'v': families[i]['members_count'] ?? 0, 'v2': compact(families[i]['score'])}), style: body(12, color: muted)),
-                      onTap: () => context.push('/families/${families[i]['slug']}'),
-                    ),
-                ]),
-              ),
+            if (!partner && showFamilies) ...[
+              const SizedBox(height: 12),
+              ServerFamiliesPanel(families: families),
+            ],
           ],
         );
       },
@@ -500,7 +565,7 @@ class VoteTops extends StatefulWidget {
   State<VoteTops> createState() => _VoteTopsState();
 }
 
-class _VoteTopsState extends State<VoteTops> {
+class _VoteTopsState extends SafeState<VoteTops> {
   late String period = maps(widget.votes['day']).isNotEmpty ? 'day' : 'month';
 
   @override
@@ -540,7 +605,7 @@ class _VoteTopsState extends State<VoteTops> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(text(rows[i]['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
+                      FitText(text(rows[i]['name']) ?? '', style: body(14, weight: FontWeight.w600)),
                       Text(text(rows[i]['platform_label']) ?? '', style: body(11.5, color: muted)),
                     ]),
                   ),
@@ -563,7 +628,7 @@ class VotePanel extends StatefulWidget {
   State<VotePanel> createState() => _VotePanelState();
 }
 
-class _VotePanelState extends State<VotePanel> {
+class _VotePanelState extends SafeState<VotePanel> {
   late Map<String, dynamic> votes = widget.votes;
   bool sending = false;
 

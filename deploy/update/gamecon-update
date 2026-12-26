@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Оновлення GameCon однією командою. Ставить deploy/update/install.sh у /usr/local/sbin.
+#   gamecon-update            — забрати останній код і оновити сайт
+#   gamecon-update rollback   — повернути попередню версію (секунди)
+#   gamecon-update log        — журнал останнього запуску
+# Кнопка в Адмінка → Оновлення сайту лише кладе слово «update» чи «rollback» у файл запиту; гілку, репозиторій і
+# команди сайт не вибирає — вони тут і в /etc/gamecon/update.conf, куди веб-сервер не пише.
+set -euo pipefail
+
+CONF="${GAMECON_UPDATE_CONF:-/etc/gamecon/update.conf}"
+STATE="${GAMECON_UPDATE_STATE:-/var/lib/gamecon-deploy}"
+LIB="${GAMECON_UPDATE_LIB:-/usr/local/lib/gamecon}"
+# Журнал читають без root: переглядач під root дав би повний доступ до сервера.
+if [ "${1:-}" = log ]; then exec less -fR +G "$STATE/log"; fi
+# Звичайний користувач: sudo без пароля дозволено лише для цих двох дій (/etc/sudoers.d/gamecon-update).
+# Своя тека стану (тести) — root не потрібен: sudo все одно відкидає ці змінні.
+if [ "$(id -u)" != 0 ] && [ -z "${GAMECON_UPDATE_STATE:-}" ]; then exec sudo /usr/local/sbin/gamecon-update "$@"; fi
+[ -r "$CONF" ] || { echo "✗ Немає $CONF — спершу deploy/update/install.sh" >&2; exit 1; }
+# shellcheck disable=SC1090
+. "$CONF"
+APP="${APP:-/var/www/gamecon}"; SRC="${SRC:-/root/gamecon-src}"
+: "${REPO:?}" "${BRANCH:?}"
+
+ACTION="${1:-update}"; BY=console
+if [ "$ACTION" = --from-site ]; then
+    REQUEST="$APP/storage/app/deploy/request"
+    [ -e "$REQUEST" ] || [ -L "$REQUEST" ] || exit 0
+    ACTION=''
+    [ -f "$REQUEST" ] && [ ! -L "$REQUEST" ] && ACTION="$(head -c 16 "$REQUEST" | tr -dc 'a-z')"
+    rm -f "$REQUEST"
+    BY=site
+    # Навіть зламаний сайт не зможе ганяти оновлення без упину.
+    LAST=$(stat -c %Y "$STATE/last-site-run" 2>/dev/null || echo 0)
+    [ $(($(date +%s) - LAST)) -ge 120 ] || { echo "✗ Зачасто: зачекайте дві хвилини" >&2; exit 0; }
+    touch "$STATE/last-site-run"
+fi
+case "$ACTION" in update | rollback) ;; *) echo "✗ Невідома дія" >&2; exit 1 ;; esac
+
+exec 9> "$STATE/lock"
+flock -n 9 || { echo "✗ Оновлення вже йде: gamecon-update log" >&2; exit 1; }
+
+# З консолі: робота йде окремо від термінала, тож обрив зв'язку чи Ctrl+C її не зупинить.
+if [ "$BY" = console ] && [ -z "${GAMECON_DETACHED:-}" ]; then
+    : > "$STATE/log"; chmod 644 "$STATE/log"
+    exec 9>&-
+    GAMECON_DETACHED=1 setsid nohup "$0" "$ACTION" > /dev/null 2>&1 < /dev/null &
+    PID=$!
+    tail --pid="$PID" -n +1 -f "$STATE/log" 2>/dev/null || true
+    CODE=0; wait "$PID" || CODE=$?
+    exit "$CODE"
+fi
+
+revision() { head -c 160 "$APP/REVISION" 2>/dev/null | tr -d '\n\r"\\' || true; }
+STARTED=$(date -u +%FT%TZ); FROM="$(revision)"
+release() { # «1.2612.20.8 «Aquila»» робочого сайту
+    php -r '$r = @require $argv[1]; echo is_array($r) ? $r["version"]." «".$r["codename"]."»" : "";' "$APP/config/release.php" 2>/dev/null | tr -d '\n\r"\\' || true
+}
+write_state() { # стан, код виходу
+    local json
+    json=$(printf '{"state":"%s","action":"%s","by":"%s","started_at":"%s","finished_at":%s,"from":"%s","to":"%s","version":"%s"}' \
+        "$1" "$ACTION" "$BY" "$STARTED" "$([ "$1" = running ] && echo null || date -u +'"%FT%TZ"')" "$FROM" "$(revision)" "$(release)")
+    echo "$json" > "$STATE/status.json.new" && chmod 644 "$STATE/status.json.new" && mv "$STATE/status.json.new" "$STATE/status.json"
+    if [ "$1" != running ]; then
+        { echo "$json"; head -n 19 "$STATE/history.jsonl" 2>/dev/null || true; } > "$STATE/history.new"
+        chmod 644 "$STATE/history.new"; mv "$STATE/history.new" "$STATE/history.jsonl"
+    fi
+}
+[ -n "${GAMECON_DETACHED:-}" ] || { : > "$STATE/log"; chmod 644 "$STATE/log"; }
+write_state running
+
+run() {
+    if [ "$ACTION" = rollback ]; then
+        bash "$LIB/rollback.sh"
+        return
+    fi
+    # Токен (якщо репозиторій закритий) іде через змінні git: його не видно ні в списку процесів, ні в .git/config.
+    if [ -n "${GH_TOKEN:-}" ]; then
+        export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+        GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"; export GIT_CONFIG_VALUE_0
+    fi
+    rm -rf "$SRC"
+    GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 -b "$BRANCH" "${REPO_URL:-https://github.com/$REPO.git}" "$SRC"
+    unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GH_TOKEN
+    bash "$SRC/deploy/server-deploy.sh"
+    install -m 755 "$SRC/deploy/rollback.sh" "$LIB/rollback.sh"
+    [ "${SELF_UPDATE:-1}" = 1 ] && install -m 755 "$SRC/deploy/update/gamecon-update" /usr/local/sbin/gamecon-update
+    return 0
+}
+
+set +e
+(set -e; run) 2>&1 | tee -a "$STATE/log"
+CODE=${PIPESTATUS[0]}
+set -e
+write_state "$([ "$CODE" = 0 ] && echo done || echo failed)"
+exit "$CODE"

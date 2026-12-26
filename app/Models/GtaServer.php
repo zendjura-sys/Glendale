@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\I18n\Locales;
+use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -32,6 +33,9 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $players_online
  * @property int|null $players_max
  * @property int|null $players_peak
+ * @property bool|null $is_up
+ * @property Carbon|null $up_changed_at
+ * @property int|null $players_queue
  * @property int|null $discord_members
  * @property int|null $discord_online
  * @property Carbon|null $stats_updated_at
@@ -48,11 +52,17 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $discord_events_at
  * @property Carbon $created_at
  * @property-read string|null $icon
+ * @property Carbon|null $verified_at
+ * @property Carbon|null $verify_requested_at
+ * @property Carbon|null $partner_since
+ * @property bool $whitelist_open
+ * @property list<string>|null $whitelist_questions
  */
 #[Fillable([
     'slug', 'name', 'platform', 'multiplayer', 'tagline', 'description', 'website', 'discord_invite', 'telegram',
     'connect', 'icon_url', 'status', 'origin', 'review_note', 'suggested_by', 'is_featured', 'position',
     'discord_guild_id', 'discord_events_at', 'language',
+    'verified_at', 'verified_by', 'verify_token', 'verify_requested_at', 'whitelist_open', 'whitelist_questions',
 ])]
 class GtaServer extends Model
 {
@@ -137,8 +147,21 @@ class GtaServer extends Model
             'icon_fetched_at' => 'datetime',
             'stats_updated_at' => 'datetime',
             'discord_events_at' => 'datetime',
+            'verified_at' => 'datetime',
+            'verify_requested_at' => 'datetime',
+            'partner_since' => 'datetime',
             'tags' => 'array',
+            'whitelist_open' => 'boolean',
+            'is_up' => 'boolean',
+            'up_changed_at' => 'datetime',
+            'whitelist_questions' => 'array',
         ];
+    }
+
+    /** Партнер GameCon: рішення адміністрації діє, доки сервер підтверджений. */
+    public function isPartner(): bool
+    {
+        return $this->partner_since !== null && $this->verified_at !== null && app(Plugins::class)->on('server_partners');
     }
 
     public function getRouteKeyName(): string
@@ -211,6 +234,7 @@ class GtaServer extends Model
             'discord' => $this->discordUrl(),
             'telegram' => $this->telegram,
             'connect' => $this->connect,
+            'join_url' => $this->joinUrl(),
             'players_online' => $this->players_online,
             'players_max' => $this->players_max,
             'players_peak' => $this->players_peak,
@@ -218,11 +242,28 @@ class GtaServer extends Model
             'discord_online' => $this->discord_online,
             'stats_updated_at' => $this->stats_updated_at?->toIso8601String(),
             'is_featured' => $this->is_featured,
+            'is_verified' => $this->verified_at !== null,
+            'is_partner' => $this->isPartner(),
             'families_count' => (int) ($this->families_count ?? 0),
             'tags' => [
                 'mode' => is_array($this->tags) ? ($this->tags['mode'] ?? null) : null,
                 'region' => is_array($this->tags) ? ($this->tags['region'] ?? null) : null,
             ],
         ];
+    }
+
+    /** Адреса, з якою гра сама підключиться до сервера; немає такої — лишається копіювання. */
+    public function joinUrl(): ?string
+    {
+        if ($this->connect === null || preg_match('/^[a-z0-9.\-]+(:\d{1,5})?$/i', $this->connect) !== 1) {
+            return null;
+        }
+
+        return match ($this->multiplayer) {
+            'fivem' => 'fivem://connect/'.$this->connect,
+            'altv' => 'altv://connect/'.$this->connect,
+            'ragemp' => 'rage://v/connect?ip='.$this->connect,
+            default => null,
+        };
     }
 }

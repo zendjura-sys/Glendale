@@ -1,235 +1,72 @@
+import { ProfilePreviewFrame } from '@/components/profile/profile-preview';
+import { useProfilePreview } from '@/lib/profile-preview';
+import { SupportAuthorButton } from '@/components/billing/support-author';
+import { AnimatePresence, useReducedMotion } from 'motion/react';
+import { Head, InfiniteScroll, Link, usePage } from '@inertiajs/react';
+import { ErrorBoundary } from '@/components/gc/error-boundary';
+import type { SetupData } from '@/components/profile/my-setup';
 import {
-    Deferred,
-    Head,
-    InfiniteScroll,
-    Link,
-    router,
-    usePage,
-} from '@inertiajs/react';
+    ProfileSectionBody,
+    ProfileSectionTabs,
+} from '@/components/profile/profile-sections';
+import type { ProfileSection } from '@/components/profile/profile-sections';
+import { RecordingsList } from '@/components/recordings/recordings-list';
 import {
-    Ban,
-    CalendarDays,
-    Eye,
+    Pin,
     Camera,
     Cake,
-    QrCode,
-    Globe,
-    ImageIcon,
     Lock,
-    MapPin,
     MessageCircle,
-    Music2,
     PenLine,
-    ShieldCheck,
-    UsersRound,
+    UserPlus,
+    Gamepad2,
 } from 'lucide-react';
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { FriendButton } from '@/components/gc/friend-button';
-import { PhoneBadge } from '@/components/phone/phone-badge';
 import { PostCard } from '@/components/gc/post-card';
 import { PostComposer } from '@/components/gc/post-composer';
 import { PostSkeleton } from '@/components/gc/post-skeleton';
-import { ReportPersonButton } from '@/components/gc/report-person';
+import { ReportDialog } from '@/components/gc/report-dialog';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { PlusBadge, plusNameProps } from '@/components/gc/plus';
-import { WatchedTogether } from '@/components/profile/watched-together';
-import type { TogetherPerson } from '@/components/profile/watched-together';
-import { EmptyState, Widget } from '@/components/gc/widget';
-import { NowPlayingCard } from '@/components/music/now-playing';
-import { AchievementsCard } from '@/components/gc/achievements';
-import { PlayingBadge } from '@/components/gc/playing';
-import type { AchievementsData } from '@/components/gc/achievements';
-import { CharactersWidget } from '@/components/characters/character-card';
-import type { CharacterCardData } from '@/components/characters/character-card';
-import { compactNumber, formatDate, lastSeen, plural } from '@/lib/format';
+import { cosmeticNameStyle } from '@/components/season/cosmetics';
+import { EmptyState } from '@/components/gc/widget';
+import { StatusDialog, statusUntilLabel } from '@/components/gc/status-dialog';
+import { genderForm, lastSeen } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type {
-    NowPlaying,
-    PhoneCard,
-    PostItem,
-    Relation,
-    ScrollData,
-    UserCard,
-} from '@/types';
 import { tr } from '@/lib/i18n';
-import { LiveBadge, ProfileStream } from '@/components/streams/stream';
-import type { StreamInfo } from '@/components/streams/stream';
+import { LiveBadge } from '@/components/streams/stream';
+import { ClipShowcase } from '@/components/profile/clip-showcase';
+import { StreamerShowcase } from '@/components/streams/streamer-showcase';
 import { useFeature, usePlugin } from '@/lib/plugins';
 import { setPageBackgroundVideo } from '@/lib/backgrounds';
+import type { Props } from '@/components/profile/profile-types';
+import { ProfileBentoStats } from '@/components/profile/bento-stats';
+import { Uploader } from '@/components/profile/cover-uploader';
+import { ProfileSide } from '@/components/profile/page-side';
+import { ProfileDetails } from '@/components/profile/page-details';
+import { ProfileOwnerTools } from '@/components/profile/page-owner-tools';
+import { ProfileChips } from '@/components/profile/page-chips';
+import { ProfileMenu } from '@/components/profile/page-menu';
 
-const PROFILE_BLOCKS = [
-    'platforms',
-    'steam',
-    'about',
-    'achievements',
-    'audio',
-    'friends',
-    'photos',
-    'characters',
-];
-
-function blockSequence(order: string[]): string[] {
-    const picked: string[] = [];
-    for (const key of order) {
-        if (PROFILE_BLOCKS.includes(key) && !picked.includes(key))
-            picked.push(key);
-    }
-    for (const key of PROFILE_BLOCKS) {
-        if (!picked.includes(key)) picked.push(key);
-    }
-
-    return picked;
-}
-
-type Profile = UserCard & {
-    last_name: string;
-    cover_url: string | null;
-    /** GameCon+: кольори сторінки. */
-    accent?: string[] | null;
-    /** GameCon+: ефект шапки — сяйво внизу обкладинки або жива рамка. */
-    header_fx?: 'aurora' | 'rim' | null;
-    /** GameCon+: відеофон власника (ID YouTube) — фон сторінки й для гостей. */
-    background_video?: string | null;
-    /** Внутрішній номер (якщо власник показує його в профілі). */
-    phone?: (PhoneCard & { can_call: boolean }) | null;
-    about: string | null;
-    city: string | null;
-    birthday: string | null;
-    website: string | null;
-    gender: string | null;
-    is_private: boolean;
-    last_seen_at: string | null;
-    joined_at: string | null;
-    role: string;
-    looking_for_group?: boolean;
-    languages?: string[];
-    pin?: { title: string; hint: string; href: string } | null;
-    alias?: string | null;
-    note?: string | null;
-    list?: 'raid' | 'cinema' | 'work' | null;
-    platforms?: {
-        steam: string | null;
-        xbox: string | null;
-        xbox_name: string | null;
-        playstation: string | null;
-        playstation_name: string | null;
-    } | null;
-};
-
-type Props = {
-    profile: Profile;
-    relation: Relation;
-    canSeeContent: boolean;
-    limited?: boolean;
-    blocked?: boolean;
-    friendsSince?: string | null;
-    anniversary?: boolean;
-    anniversaryYears?: number;
-    birthdayToday?: boolean;
-    showVisitors?: boolean;
-    visitors?: (UserCard & { visited_at: string })[];
-    blockOrder?: string[];
-    canPost: boolean;
-    canMessage: boolean;
-    stats: {
-        friends: number;
-        posts: number;
-        photos: number;
-        mutual: number;
-    };
-    friends: UserCard[];
-    photos: {
-        id: number;
-        url: string;
-        href: string;
-        alt?: string | null;
-        is_sensitive?: boolean;
-    }[];
-    photosHref: string | null;
-    achievements?: AchievementsData;
-    audio: { href: string; tracks: number } | null;
-    nowPlaying?: NowPlaying | null;
-    posts: ScrollData<PostItem>;
-    steamLibrary?: { name: string; hours: number; href: string | null }[];
-    characters?: CharacterCardData[];
-    stream?: StreamInfo | null;
-    together?: TogetherPerson[];
-    togetherOff?: boolean;
-};
-
-function Counter({
-    value,
-    label,
-    href,
-}: {
-    value: number;
-    label: string;
-    href?: string;
-}) {
-    const content = (
-        <>
-            <span className="font-display text-xl font-bold text-white tabular-nums">
-                {compactNumber(value)}
-            </span>
-            <span className="text-xs text-white/45">{label}</span>
-        </>
-    );
-
-    return href ? (
-        <Link
-            href={href}
-            className="flex flex-col items-center rounded-2xl px-4 py-2 transition hover:bg-white/[0.05]"
-        >
-            {content}
-        </Link>
-    ) : (
-        <div className="flex flex-col items-center px-4 py-2">{content}</div>
-    );
-}
-
-function Uploader({
-    field,
-    url,
-    children,
-    className,
-}: {
-    field: 'avatar' | 'cover';
-    url: string;
-    children: React.ReactNode;
-    className?: string;
-}) {
-    const input = useRef<HTMLInputElement>(null);
-
-    return (
-        <>
-            <input
-                ref={input}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file)
-                        router.post(
-                            url,
-                            { [field]: file },
-                            { forceFormData: true, preserveScroll: true },
-                        );
-                }}
-            />
-            <button
-                type="button"
-                onClick={() => input.current?.click()}
-                className={className}
-            >
-                {children}
-            </button>
-        </>
-    );
-}
+const setupFilled = (setup?: SetupData | null) =>
+    !!setup &&
+    (Object.values(setup.pc ?? {}).some(Boolean) ||
+        Object.values(setup.gear ?? {}).some(Boolean));
 
 export default function ProfileShow({
+    compatibility = null,
+    setup = null,
+    cardShowcase = null,
+    clipShowcase = null,
+    cinemaStats = null,
+    profileTrack = null,
+    streamSchedule = null,
+    account = null,
+    steamAchievements = false,
+    matchStats = false,
+    cs2Inventory = false,
     profile,
     relation,
     canSeeContent,
@@ -244,29 +81,99 @@ export default function ProfileShow({
     blockOrder = [],
     canPost,
     canMessage,
-    stats,
-    friends,
-    photos,
+    stats = { friends: 0, posts: 0, photos: 0, mutual: 0 },
+    friends = [],
+    photos = [],
     photosHref,
     achievements,
+    tieredBadges = [],
+    questPoints = null,
+    linkedAccounts = [],
+    wishlistVisible = false,
+    backlog = null,
+    ready = null,
     audio,
     nowPlaying,
-    posts,
+    posts = { data: [] },
     steamLibrary,
     together = [],
     togetherOff = false,
     characters = [],
     stream = null,
 }: Props) {
-    const { modules } = usePage().props;
+    // deferIf / Deferred можуть віддати null або не-масив — не покладаємось на дефолти параметрів.
+    const asList = <T,>(value: T[] | null | undefined): T[] =>
+        Array.isArray(value) ? value : [];
+    const safeStats = {
+        friends: stats?.friends ?? 0,
+        posts: stats?.posts ?? 0,
+        photos: stats?.photos ?? 0,
+        mutual: stats?.mutual ?? 0,
+        thanks: stats?.thanks,
+    };
+    const safeFriends = asList(friends);
+    const safePhotos = asList(photos);
+    const safeVisitors = asList(visitors);
+    const safeBlockOrder = asList(blockOrder);
+    const safeTieredBadges = asList(tieredBadges);
+    const safeLinkedAccounts = asList(linkedAccounts);
+    const safeTogether = asList(together);
+    const safeCharacters = asList(characters);
+    const safeSteamLibrary = asList(steamLibrary);
+    const safePosts = {
+        data: asList(posts?.data),
+    };
+    const { modules, auth } = usePage().props;
+    const partyOn = modules.includes('party');
     const isSelf = relation === 'self';
+    const emptyBlocks = new Set(
+        isSelf
+            ? Object.entries({
+                  about: !profile.about,
+                  track: !profileTrack,
+                  platforms:
+                      !profile.platforms?.steam &&
+                      !profile.platforms?.ids?.length,
+                  setup: !setupFilled(setup),
+                  stream_schedule: !streamSchedule?.length,
+                  characters: asList(characters).length === 0,
+              })
+                  .filter(([, empty]) => empty)
+                  .map(([key]) => key)
+            : [],
+    );
+    const [section, setSection] = useState<ProfileSection>('main');
+    const wishlistVisibility =
+        ((auth.user as { wishlist_visibility?: string } | null)
+            ?.wishlist_visibility as 'all' | 'friends' | 'none' | undefined) ??
+        'friends';
+    const statusOn = usePlugin('status_emoji');
+    const gamerIdsOn = usePlugin('gamer_ids');
+    const profileTrackOn = usePlugin('profile_track');
+    const pixelOn = usePlugin('pixel_avatar');
+    const duelsOn = usePlugin('duels');
+    const videoCoverOn = usePlugin('plus_video_cover');
+    const [statusOpen, setStatusOpen] = useState(false);
+    const [reportOpen, setReportOpen] = useState(false);
+    const [toolsOpen, setToolsOpen] = useState(false);
+    const [detailsOpen, setDetailsOpen] = useState(false);
+    const reduce = useReducedMotion();
+    // Профіль відкритий гостям і пошуковикам — замість дій лише запрошення приєднатися.
+    const preview = useProfilePreview();
+    const previewOn = usePlugin('profile_preview');
+    const guest = !auth.user || preview === 'guest';
     // Кольори ефекту шапки: кольори сторінки, інакше колір ніку, інакше акцент сайту.
     const headerColors = profile.accent?.length
         ? profile.accent
         : profile.plus?.name?.length
           ? [...profile.plus.name, '#a855f7']
           : ['#6366f1', '#a855f7', '#22d3ee'];
-    const nameProps = plusNameProps(profile.plus);
+    const nameProps = profile.plus
+        ? plusNameProps(profile.plus)
+        : {
+              style: cosmeticNameStyle(profile.cosmetics),
+              className: undefined,
+          };
     // Відеофон учасника GameCon+ замінює фон сайту, поки відкрита його сторінка.
     useEffect(() => {
         setPageBackgroundVideo(profile.background_video ?? null);
@@ -275,19 +182,68 @@ export default function ProfileShow({
     }, [profile.background_video]);
     const charactersOn = usePlugin('rp_characters');
     const liveOn = useFeature('live');
+    const recordingsOn = usePlugin('broadcast_recordings');
     const playingOn = useFeature('playing');
+    // Роль команди: назва з Адмінка → Команда → Ролі, інакше — загальна.
     const roleBadge =
-        profile.role === 'admin'
+        profile.staff_title?.name ??
+        (profile.role === 'admin'
             ? tr('Адміністратор')
             : profile.role === 'moderator'
               ? tr('Модератор')
-              : null;
+              : null);
 
     return (
-        <>
+        <ProfilePreviewFrame>
             <Head title={profile.name} />
 
-            <section className="glass relative overflow-hidden rounded-[28px]">
+            {/* Шапка профілю: чиста обкладинка, під нею — аватар, ім’я й дії. Тексту на фото немає. */}
+            <section className="gc-web-profile gc-ph gc-solid">
+                <div className="gc-ph-cover" aria-hidden>
+                    {profile.cover_video_url && !reduce ? (
+                        <video
+                            src={profile.cover_video_url}
+                            poster={
+                                profile.skin_image ||
+                                profile.cover_url ||
+                                undefined
+                            }
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                        />
+                    ) : profile.skin_image || profile.cover_url ? (
+                        <img
+                            src={
+                                profile.skin_image ||
+                                profile.cover_url ||
+                                undefined
+                            }
+                            alt=""
+                            onError={(e) => {
+                                e.currentTarget.hidden = true;
+                            }}
+                        />
+                    ) : (
+                        <div
+                            className="gc-ph-cover__empty"
+                            style={
+                                profile.accent
+                                    ? {
+                                          backgroundImage: `linear-gradient(120deg, ${profile.accent.join(', ')})`,
+                                      }
+                                    : undefined
+                            }
+                        />
+                    )}
+                    {/* Візерунок скіна профілю чи теми GameCon+ — тонко поверх обкладинки. */}
+                    {profile.pattern && (
+                        <div
+                            className={`profile-pattern profile-pattern-${profile.pattern}`}
+                        />
+                    )}
+                </div>
                 {profile.header_fx === 'rim' && (
                     <div
                         aria-hidden
@@ -297,346 +253,237 @@ export default function ProfileShow({
                         }}
                     />
                 )}
-                <div className="relative h-52 overflow-hidden sm:h-72">
-                    {profile.cover_url ? (
-                        <img
-                            decoding="async"
-                            fetchPriority="high"
-                            src={profile.cover_url}
-                            alt=""
-                            className="size-full object-cover"
-                        />
-                    ) : profile.accent ? (
-                        <div
-                            className="size-full opacity-80"
-                            style={{
-                                backgroundImage: `radial-gradient(circle at 20% 20%, ${profile.accent[0]} 0%, transparent 45%), radial-gradient(circle at 80% 30%, ${profile.accent[1]} 0%, transparent 45%), radial-gradient(circle at 50% 100%, ${profile.accent[2]} 0%, transparent 50%)`,
-                            }}
-                        />
-                    ) : (
-                        <div className="size-full bg-[radial-gradient(circle_at_20%_20%,#4f8bff_0%,transparent_45%),radial-gradient(circle_at_80%_30%,#a855f7_0%,transparent_45%),radial-gradient(circle_at_50%_100%,#f04fd8_0%,transparent_50%)] opacity-80" />
-                    )}
-                    {profile.header_fx === 'aurora' && (
-                        <div
-                            aria-hidden
-                            className="profile-aurora absolute inset-x-0 bottom-0 z-10 h-2/3 [mask-image:linear-gradient(to_top,black,transparent)] opacity-45 mix-blend-screen"
-                            style={{
-                                backgroundImage: `linear-gradient(90deg, ${headerColors.join(', ')}, ${headerColors[0]})`,
-                            }}
-                        />
-                    )}
-                    <div className="scrim absolute inset-0" />
-                    <div className="grid-lines absolute inset-0 opacity-40" />
-                    {isSelf && (
-                        <Uploader
-                            field="cover"
-                            url="/me/cover"
-                            className="absolute top-4 right-4 inline-flex items-center gap-2 rounded-xl bg-black/40 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/60"
-                        >
-                            <Camera className="size-4" />{' '}
-                            {tr('Змінити обкладинку')}
-                        </Uploader>
-                    )}
-                </div>
 
-                <div className="relative px-5 pb-5 sm:px-8">
-                    <div className="-mt-20 flex flex-col gap-5 sm:-mt-24 sm:flex-row sm:items-end">
-                        {/* Світний обідок аватара (стиль Dune); з рамкою GameCon+ — лише рамка. */}
-                        <div
-                            className={cn(
-                                'group relative isolate w-fit rounded-full',
-                                !profile.plus?.frame && 'glow-ring',
-                            )}
-                        >
-                            <UserAvatar
-                                user={profile}
-                                size="hero"
-                                ring={!profile.plus?.frame}
-                            />
-                            {isSelf && (
-                                <Uploader
-                                    field="avatar"
-                                    url="/me/avatar"
-                                    className="absolute inset-[6px] flex items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100"
-                                >
-                                    <Camera className="size-7" />
-                                </Uploader>
-                            )}
-                        </div>
+                {/* Дії сторінки — одним рядом у куті обкладинки. */}
+                <ProfileMenu
+                    profile={profile}
+                    isSelf={isSelf}
+                    guest={guest}
+                    previewOn={previewOn}
+                    modules={modules}
+                    setToolsOpen={setToolsOpen}
+                    toolsOpen={toolsOpen}
+                    duelsOn={duelsOn}
+                    blocked={blocked}
+                    setReportOpen={setReportOpen}
+                />
+                {!guest && !isSelf && (
+                    <ReportDialog
+                        target={{
+                            type: 'user',
+                            username: profile.username,
+                            name: profile.name,
+                        }}
+                        open={reportOpen}
+                        onOpenChange={setReportOpen}
+                    />
+                )}
 
-                        <div className="min-w-0 flex-1 pb-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h1
-                                    className={cn(
-                                        'font-display text-2xl font-bold tracking-tight text-white sm:text-[30px]',
-                                        nameProps.className,
-                                    )}
-                                    style={nameProps.style}
-                                >
-                                    {profile.alias || profile.name}
-                                </h1>
-                                {liveOn && stream?.live && <LiveBadge />}
-                                {profile.is_verified && (
-                                    <VerifiedBadge className="size-6" />
-                                )}
-                                {profile.plus && (
-                                    <Link href="/plus" title="GameCon+">
-                                        <PlusBadge className="size-6 rounded-lg [&_svg]:size-4" />
-                                    </Link>
-                                )}
-                                {roleBadge && (
-                                    <span className="inline-flex items-center gap-1 rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-xs font-semibold text-gold">
-                                        <ShieldCheck className="size-3" />{' '}
-                                        {roleBadge}
-                                    </span>
-                                )}
-                            </div>
-                            {profile.alias && (
-                                <p className="mt-1 text-sm text-white/45">
-                                    {profile.name}
-                                </p>
-                            )}
-                            {profile.note && (
-                                <p className="mt-1 text-sm text-white/60">
-                                    {profile.note}
-                                </p>
-                            )}
-                            {profile.status && (
-                                <p className="mt-1.5 text-[15px] text-white/75">
-                                    {profile.status}
-                                </p>
-                            )}
-                            {(profile.looking_for_group ||
-                                (profile.languages?.length ?? 0) > 0) && (
-                                <div className="mt-2 flex flex-wrap gap-1.5">
-                                    {profile.looking_for_group && (
-                                        <span className="rounded-full bg-white/[0.08] px-2.5 py-1 text-xs font-medium text-white">
-                                            {tr('Шукаю групу')}
-                                        </span>
-                                    )}
-                                    {profile.languages?.map((code) => (
-                                        <span
-                                            key={code}
-                                            className="rounded-full bg-white/[0.05] px-2.5 py-1 text-xs text-white/70"
-                                        >
-                                            {code}
-                                        </span>
-                                    ))}
-                                </div>
-                            )}
-                            {/* «Граю в…» — лише коли людина справді грає; налаштування — у Налаштуваннях профілю. */}
-                            {profile.pin && (
-                                <Link
-                                    href={profile.pin.href}
-                                    className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-xs text-white/80"
-                                >
-                                    <span className="text-white/40">
-                                        {tr(profile.pin.hint)}
-                                    </span>
-                                    {profile.pin.title}
-                                </Link>
-                            )}
-                            {profile.playing && (
-                                <div className="mt-2">
-                                    {playingOn && (
-                                        <PlayingBadge
-                                            playing={profile.playing}
-                                        />
-                                    )}
-                                </div>
-                            )}
-                            <WatchedTogether
-                                key={profile.id}
-                                people={together}
-                                isSelf={isSelf}
-                                hiddenForOthers={togetherOff}
-                            />
-                            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/45">
-                                {profile.is_online ? (
-                                    <>
-                                        <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgb(52_211_153)]" />{' '}
-                                        {tr('онлайн')}
-                                    </>
-                                ) : (
-                                    lastSeen(
-                                        profile.last_seen_at,
-                                        profile.gender,
-                                    )
-                                )}
-                            </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 pb-1">
-                            <Link
-                                href={`/${profile.username}/card`}
-                                className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.11]"
+                <div className="gc-ph-body">
+                    <div className="gc-ph-avatar gc-art-landing group">
+                        <UserAvatar
+                            user={profile}
+                            size="xl"
+                            className="!size-full !text-3xl"
+                        />
+                        {isSelf && (
+                            <Uploader
+                                field="avatar"
+                                url="/me/avatar"
+                                className="absolute inset-0 flex items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition group-hover:opacity-100 focus-within:opacity-100"
                             >
-                                <QrCode className="size-4" /> {tr('Картка')}
-                            </Link>
-                            {isSelf ? (
-                                <Link
-                                    href="/settings/profile"
-                                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.11]"
-                                >
-                                    <PenLine className="size-4" />{' '}
-                                    {tr('Редагувати профіль')}
-                                </Link>
-                            ) : (
-                                <>
-                                    <FriendButton
-                                        username={profile.username}
-                                        relation={relation}
-                                    />
-                                    {modules.includes('messages') &&
-                                        canMessage && (
-                                            <Link
-                                                href={`/messages/with/${profile.username}`}
-                                                className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.11]"
-                                            >
-                                                <MessageCircle className="size-4" />{' '}
-                                                {tr('Написати')}
-                                            </Link>
-                                        )}
-                                    {modules.includes('messages') &&
-                                        canMessage &&
-                                        relation === 'friends' &&
-                                        birthdayToday && (
-                                            <Link
-                                                href={`/messages/with/${profile.username}?text=${encodeURIComponent('З днем народження!')}`}
-                                                className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-gc-ink transition hover:bg-white/90"
-                                            >
-                                                <Cake className="size-4" />{' '}
-                                                {tr('Привітати')}
-                                            </Link>
-                                        )}
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            router.post(
-                                                `/block/${profile.username}`,
-                                                {},
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold text-white/80 transition hover:bg-white/[0.11]"
-                                    >
-                                        <Ban className="size-4" />
-                                        {blocked
-                                            ? tr('Зняти обмеження')
-                                            : tr('Обмежити')}
-                                    </button>
-                                    <ReportPersonButton
-                                        username={profile.username}
-                                        name={profile.name}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold text-white/80 transition hover:bg-white/[0.11]"
-                                    />
-                                </>
-                            )}
-                        </div>
+                                <Camera className="size-5" />
+                            </Uploader>
+                        )}
                     </div>
 
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
-                        <div className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-white/55">
-                            {friendsSince && (
-                                <span className="inline-flex items-center gap-1.5">
-                                    <CalendarDays className="size-3.5" />
-                                    {anniversary
-                                        ? tr('Річниця дружби · {years}', {
-                                              years: anniversaryYears,
-                                          })
-                                        : tr('Друзі з {date}', {
-                                              date: formatDate(
-                                                  friendsSince,
-                                                  false,
-                                              ),
-                                          })}
-                                </span>
-                            )}
-                            {profile.phone &&
-                                (profile.phone.can_call ? (
-                                    <Link
-                                        href={`/phone?dial=${encodeURIComponent(profile.phone.number)}`}
-                                        title={tr('Набрати номер')}
-                                        className="inline-flex items-center rounded-lg transition hover:opacity-80"
-                                    >
-                                        <PhoneBadge
-                                            phone={profile.phone}
-                                            size="sm"
-                                        />
-                                    </Link>
-                                ) : (
-                                    <PhoneBadge
-                                        phone={profile.phone}
-                                        size="sm"
-                                    />
-                                ))}
-                            {profile.city && (
-                                <span className="inline-flex items-center gap-1.5">
-                                    <MapPin className="size-4 text-gc-lilac-400" />{' '}
-                                    {profile.city}
-                                </span>
-                            )}
-                            {profile.birthday && (
-                                <span className="inline-flex items-center gap-1.5">
-                                    <Cake className="size-4 text-gc-pink" />{' '}
-                                    {formatDate(profile.birthday, false)}
-                                </span>
-                            )}
-                            {profile.website && (
-                                <a
-                                    href={profile.website}
-                                    target="_blank"
-                                    rel="noreferrer nofollow"
-                                    className="inline-flex items-center gap-1.5 hover:text-white"
-                                >
-                                    <Globe className="size-4 text-gc-cyan" />{' '}
-                                    {profile.website.replace(
-                                        /^https?:\/\//,
-                                        '',
-                                    )}
-                                </a>
-                            )}
-                            {profile.joined_at && (
-                                <span className="inline-flex items-center gap-1.5">
-                                    <CalendarDays className="size-4 text-white/40" />{' '}
-                                    {tr('В GameCon з')}{' '}
-                                    {formatDate(profile.joined_at)}
-                                </span>
-                            )}
-                        </div>
-                        <div className="flex">
-                            <Counter
-                                value={stats.friends}
-                                label={plural(stats.friends, [
-                                    'друг',
-                                    'друзі',
-                                    'друзів',
-                                ])}
-                                href={isSelf ? '/friends' : undefined}
-                            />
-                            <Counter
-                                value={stats.posts}
-                                label={plural(stats.posts, [
-                                    'запис',
-                                    'записи',
-                                    'записів',
-                                ])}
-                            />
-                            <Counter
-                                value={stats.photos}
-                                label={tr('фото')}
-                                href={photosHref ?? undefined}
-                            />
-                            {audio && (
-                                <Counter
-                                    value={audio.tracks}
-                                    label={tr('аудіо')}
-                                    href={audio.href}
+                    <div className="gc-ph-who">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                            <h1
+                                className={cn('truncate', nameProps.className)}
+                                style={nameProps.style}
+                            >
+                                {profile.alias || profile.name}
+                            </h1>
+                            {profile.is_verified && (
+                                <VerifiedBadge
+                                    kind={profile.verified_kind}
+                                    className="size-[18px] shrink-0"
                                 />
                             )}
+                            {profile.plus && (
+                                <Link
+                                    href="/plus"
+                                    title="GameCon+"
+                                    className="inline-flex shrink-0"
+                                >
+                                    <PlusBadge className="size-[15px]" />
+                                </Link>
+                            )}
+                            {liveOn && stream?.live && <LiveBadge />}
                         </div>
+                        <p className="gc-ph-handle">
+                            @{profile.username} ·{' '}
+                            {profile.is_online ? (
+                                <span className="gc-ph-online">
+                                    {tr('онлайн')}
+                                </span>
+                            ) : (
+                                lastSeen(profile.last_seen_at, profile.gender)
+                            )}
+                        </p>
+                        {statusOn &&
+                            (isSelf ||
+                                profile.status ||
+                                profile.status_emoji) && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (isSelf) setStatusOpen(true);
+                                    }}
+                                    disabled={!isSelf}
+                                    className="gc-ph-status"
+                                >
+                                    <span aria-hidden>
+                                        {profile.status_emoji || '😊'}
+                                    </span>
+                                    <span className="min-w-0 truncate">
+                                        {profile.status ||
+                                            (isSelf
+                                                ? tr('Встановити статус')
+                                                : '')}
+                                        {profile.status_until &&
+                                            ` · ${statusUntilLabel(profile.status_until)}`}
+                                    </span>
+                                </button>
+                            )}
+                        {isSelf && statusOn && (
+                            <StatusDialog
+                                user={profile}
+                                open={statusOpen}
+                                onOpenChange={setStatusOpen}
+                            />
+                        )}
+                    </div>
+
+                    <div
+                        className={cn(
+                            'gc-ph-actions',
+                            !isSelf && 'gc-ph-actions--wide',
+                        )}
+                    >
+                        {isSelf ? (
+                            <Link
+                                href="/settings/profile"
+                                className="gc-ph-btn"
+                            >
+                                <PenLine className="size-4" />
+                                {tr('Редагувати')}
+                            </Link>
+                        ) : guest ? (
+                            <Link
+                                href="/register"
+                                className="gc-ph-btn gc-ph-btn--main"
+                            >
+                                <UserPlus className="size-4" />
+                                {tr('Приєднатися')}
+                            </Link>
+                        ) : (
+                            <>
+                                <FriendButton
+                                    username={profile.username}
+                                    relation={relation}
+                                />
+                                {modules.includes('messages') && canMessage && (
+                                    <Link
+                                        href={`/messages/with/${profile.username}${
+                                            relation === 'friends' &&
+                                            birthdayToday
+                                                ? `?text=${encodeURIComponent(tr('З днем народження!'))}`
+                                                : ''
+                                        }`}
+                                        className="gc-ph-btn"
+                                    >
+                                        {relation === 'friends' &&
+                                        birthdayToday ? (
+                                            <>
+                                                <Cake className="size-4" />
+                                                {tr('Привітати')}
+                                            </>
+                                        ) : (
+                                            <>
+                                                <MessageCircle className="size-4" />
+                                                {tr('Написати')}
+                                            </>
+                                        )}
+                                    </Link>
+                                )}
+                                {profile.has_tiers && (
+                                    <SupportAuthorButton
+                                        username={profile.username}
+                                        name={profile.name}
+                                    />
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
+
+                <ProfileBentoStats
+                    stats={safeStats}
+                    audio={audio}
+                    isSelf={isSelf}
+                    photosHref={photosHref}
+                />
+
+                {/* 4. Ролі / ранг + ігри / соцмережі — рівні ряди, на телефоні з перенесенням */}
+                <ProfileChips
+                    profile={profile}
+                    roleBadge={roleBadge}
+                    questPoints={questPoints}
+                    safeTieredBadges={safeTieredBadges}
+                    isSelf={isSelf}
+                    safeLinkedAccounts={safeLinkedAccounts}
+                    ready={ready}
+                    playingOn={playingOn}
+                    guest={guest}
+                    safeTogether={safeTogether}
+                    togetherOff={togetherOff}
+                    compatibility={compatibility}
+                />
+
+                {/* Шестерня: інструменти + зміна обкладинки (функція лишається, банера немає). */}
+                <AnimatePresence initial={false}>
+                    {isSelf && toolsOpen && (
+                        <ProfileOwnerTools
+                            reduce={reduce}
+                            profile={profile}
+                            pixelOn={pixelOn}
+                            videoCoverOn={videoCoverOn}
+                            auth={auth}
+                        />
+                    )}
+                </AnimatePresence>
+
+                {/* 5. Спойлер «Детальна інформація» */}
+                {(friendsSince ||
+                    profile.phone ||
+                    profile.gender ||
+                    profile.city ||
+                    profile.birthday ||
+                    profile.website ||
+                    profile.joined_at ||
+                    (profile.languages?.length ?? 0) > 0) && (
+                    <ProfileDetails
+                        setDetailsOpen={setDetailsOpen}
+                        detailsOpen={detailsOpen}
+                        profile={profile}
+                        reduce={reduce}
+                        friendsSince={friendsSince}
+                        anniversary={anniversary}
+                        anniversaryYears={anniversaryYears}
+                    />
+                )}
             </section>
 
             {!canSeeContent ? (
@@ -659,327 +506,196 @@ export default function ProfileShow({
                     />
                 </div>
             ) : (
-                <div className="mt-5 flex flex-col gap-5 xl:flex-row">
-                    <aside className="w-full shrink-0 space-y-4 xl:sticky xl:top-[76px] xl:h-fit xl:w-[320px]">
-                        {showVisitors && (
-                            <Widget title={tr('Хто заходив')} icon={Eye}>
-                                {visitors.length === 0 ? (
-                                    <p className="px-1 text-sm text-white/45">
-                                        {tr('Поки ніхто не заходив.')}
-                                    </p>
-                                ) : (
-                                    <div className="space-y-2">
-                                        {visitors.map((visitor) => (
-                                            <Link
-                                                key={visitor.id}
-                                                href={`/${visitor.username}`}
-                                                className="flex items-center gap-2 rounded-2xl px-1 py-1 transition hover:bg-white/[0.04]"
-                                            >
-                                                <UserAvatar
-                                                    user={visitor}
-                                                    size="sm"
-                                                />
-                                                <span className="min-w-0 flex-1">
-                                                    <span className="block truncate text-sm text-white">
-                                                        {visitor.first_name}
-                                                    </span>
-                                                    <span className="block text-xs text-white/40">
-                                                        {formatDate(
-                                                            visitor.visited_at,
-                                                            false,
-                                                        )}
-                                                    </span>
-                                                </span>
-                                            </Link>
-                                        ))}
-                                    </div>
-                                )}
-                            </Widget>
-                        )}
-                        {liveOn && stream && <ProfileStream stream={stream} />}
-                        {blockSequence(blockOrder).map((key) => {
-                            const widgets: Record<string, ReactNode> = {
-                                // Ігрові блоки — лише в режимах, де є «Граю в…» (не в «Класиці», «Кіномані»…).
-                                platforms: playingOn &&
-                                    profile.platforms &&
-                                    (profile.platforms.steam ||
-                                        profile.platforms.xbox ||
-                                        profile.platforms.playstation) && (
-                                        <Widget title={tr('Платформи')}>
-                                            <div className="flex flex-wrap gap-2 px-1">
-                                                {profile.platforms.steam && (
-                                                    <a
-                                                        href={
-                                                            profile.platforms
-                                                                .steam
-                                                        }
-                                                        className="rounded-full bg-white/10 px-3 py-1 text-xs text-white"
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                    >
-                                                        Steam
-                                                    </a>
-                                                )}
-                                                {profile.platforms.xbox && (
-                                                    <a
-                                                        href={
-                                                            profile.platforms
-                                                                .xbox
-                                                        }
-                                                        className="rounded-full bg-white/10 px-3 py-1 text-xs text-white"
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                    >
-                                                        Xbox ·{' '}
-                                                        {
-                                                            profile.platforms
-                                                                .xbox_name
-                                                        }
-                                                    </a>
-                                                )}
-                                                {profile.platforms
-                                                    .playstation && (
-                                                    <a
-                                                        href={
-                                                            profile.platforms
-                                                                .playstation
-                                                        }
-                                                        className="rounded-full bg-white/10 px-3 py-1 text-xs text-white"
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                    >
-                                                        PlayStation ·{' '}
-                                                        {
-                                                            profile.platforms
-                                                                .playstation_name
-                                                        }
-                                                    </a>
-                                                )}
-                                            </div>
-                                        </Widget>
-                                    ),
-                                steam: playingOn &&
-                                    (steamLibrary?.length ?? 0) > 0 && (
-                                        <Widget title={tr('Бібліотека Steam')}>
-                                            <div className="space-y-1 px-1">
-                                                {steamLibrary?.map((game) =>
-                                                    game.href ? (
-                                                        <Link
-                                                            key={game.name}
-                                                            href={game.href}
-                                                            className="flex justify-between gap-3 text-sm text-white"
-                                                        >
-                                                            <span className="truncate">
-                                                                {game.name}
-                                                            </span>
-                                                            <span className="text-xs text-white/40">
-                                                                {game.hours}г
-                                                            </span>
-                                                        </Link>
-                                                    ) : (
-                                                        <div
-                                                            key={game.name}
-                                                            className="flex justify-between gap-3 text-sm text-white/80"
-                                                        >
-                                                            <span className="truncate">
-                                                                {game.name}
-                                                            </span>
-                                                            <span className="text-xs text-white/40">
-                                                                {game.hours}г
-                                                            </span>
-                                                        </div>
-                                                    ),
-                                                )}
-                                            </div>
-                                        </Widget>
-                                    ),
-                                about: profile.about && (
-                                    <Widget title={tr('Про себе')}>
-                                        <p className="px-1 text-sm leading-relaxed whitespace-pre-line text-white/75">
-                                            {profile.about}
-                                        </p>
-                                    </Widget>
-                                ),
-                                characters: (characters.length > 0 ||
-                                    (isSelf && charactersOn)) && (
-                                    <CharactersWidget
-                                        characters={characters}
-                                        isSelf={isSelf}
-                                    />
-                                ),
-                                achievements: achievements && (
-                                    <AchievementsCard
-                                        data={achievements}
-                                        isSelf={isSelf}
-                                    />
-                                ),
-                                audio: audio && (
-                                    <>
-                                        <Deferred
-                                            data="nowPlaying"
-                                            fallback={<span hidden />}
-                                        >
-                                            {nowPlaying ? (
-                                                <NowPlayingCard
-                                                    track={nowPlaying}
-                                                />
-                                            ) : null}
-                                        </Deferred>
-                                        {audio.tracks > 0 && (
-                                            <Link
-                                                href={audio.href}
-                                                className="glass group flex items-center gap-3 rounded-3xl p-4 transition hover:border-white/15"
-                                            >
-                                                <span className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-gc-purple to-gc-blue shadow-[0_10px_30px_-10px_rgb(168_85_247/0.9)]">
-                                                    <Music2 className="size-5 text-white" />
-                                                </span>
-                                                <span className="min-w-0 flex-1">
-                                                    <span className="block text-sm font-semibold text-white">
-                                                        {tr('Аудіозаписи')}
-                                                    </span>
-                                                    <span className="block text-xs text-white/45">
-                                                        {audio.tracks}{' '}
-                                                        {plural(audio.tracks, [
-                                                            'трек',
-                                                            'треки',
-                                                            'треків',
-                                                        ])}
-                                                    </span>
-                                                </span>
-                                                <span className="text-xs text-white/40 transition group-hover:text-white">
-                                                    {tr('Слухати →')}
-                                                </span>
-                                            </Link>
+                <>
+                    <ProfileSectionTabs
+                        value={section}
+                        onChange={setSection}
+                        wishlist={wishlistVisible}
+                    />
+                    {section !== 'main' && (
+                        <div className="mt-4">
+                            {/* key + ErrorBoundary: зміна вкладки не лишає stale-дані й не валить увесь профіль. */}
+                            <ErrorBoundary
+                                key={`${section}:${profile.username}`}
+                                resetKey={`${section}:${profile.username}`}
+                                fallback={
+                                    <EmptyState
+                                        icon={Gamepad2}
+                                        title={tr('Не вдалося відкрити розділ')}
+                                        text={tr(
+                                            'Спробуйте ще раз або поверніться на Головне.',
                                         )}
-                                    </>
-                                ),
-                                friends: (
-                                    <Widget
-                                        title={tr('Друзі')}
-                                        icon={UsersRound}
-                                        action={
-                                            stats.mutual > 0 ? (
-                                                <span className="text-xs text-white/45">
-                                                    {stats.mutual}{' '}
-                                                    {plural(stats.mutual, [
-                                                        'спільний',
-                                                        'спільні',
-                                                        'спільних',
-                                                    ])}
-                                                </span>
-                                            ) : undefined
-                                        }
-                                    >
-                                        {friends.length === 0 ? (
-                                            <p className="px-1 text-sm text-white/45">
-                                                {tr('Поки немає друзів.')}
-                                            </p>
-                                        ) : (
-                                            <div className="grid grid-cols-3 gap-2">
-                                                {friends.map((friend) => (
-                                                    <Link
-                                                        key={friend.id}
-                                                        href={`/${friend.username}`}
-                                                        className="flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition hover:bg-white/[0.04]"
-                                                    >
-                                                        <UserAvatar
-                                                            user={friend}
-                                                            size="lg"
-                                                        />
-                                                        <span className="w-full truncate text-xs text-white/75">
-                                                            {friend.first_name}
-                                                        </span>
-                                                    </Link>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </Widget>
-                                ),
-                                photos: photos.length > 0 && (
-                                    <Widget
-                                        title={tr('Фото')}
-                                        icon={ImageIcon}
-                                        action={
-                                            photosHref ? (
-                                                <Link
-                                                    href={photosHref}
-                                                    className="text-xs text-cyan-300/80 transition hover:text-cyan-200"
-                                                >
-                                                    {tr('Усі')} {stats.photos}
-                                                </Link>
-                                            ) : undefined
-                                        }
-                                    >
-                                        <div className="grid grid-cols-3 gap-1.5 overflow-hidden rounded-2xl">
-                                            {photos.map((photo) => (
-                                                <Link
-                                                    key={photo.id}
-                                                    href={photo.href}
-                                                    className="group aspect-square overflow-hidden bg-white/5"
-                                                >
-                                                    <img
-                                                        src={photo.url}
-                                                        alt={photo.alt ?? ''}
-                                                        loading="lazy"
-                                                        className={cn(
-                                                            'size-full object-cover transition duration-500',
-                                                            photo.is_sensitive
-                                                                ? 'scale-110 blur-2xl'
-                                                                : 'group-hover:scale-110',
-                                                        )}
-                                                    />
-                                                </Link>
-                                            ))}
-                                        </div>
-                                    </Widget>
-                                ),
-                            };
-                            const node = widgets[key];
-                            if (!node) return null;
-
-                            return <Fragment key={key}>{node}</Fragment>;
-                        })}
-                    </aside>
-
-                    <div className="min-w-0 flex-1 space-y-4">
-                        {canPost && (
-                            <PostComposer wall={isSelf ? null : profile} />
-                        )}
-
-                        {posts.data.length === 0 ? (
-                            <EmptyState
-                                icon={PenLine}
-                                title={tr('На стіні поки порожньо')}
-                                text={
-                                    isSelf
-                                        ? tr(
-                                              'Розкажіть світу щось цікаве — перший запис завжди найкращий.',
-                                          )
-                                        : tr(
-                                              '{first_name} ще нічого не публікував(-ла).',
-                                              {
-                                                  first_name:
-                                                      profile.first_name,
-                                              },
-                                          )
+                                    />
                                 }
-                            />
-                        ) : (
-                            <InfiniteScroll
-                                data="posts"
-                                preserveUrl
-                                buffer={600}
-                                loading={<PostSkeleton />}
-                                className={cn('space-y-4')}
                             >
-                                {posts.data.map((post) => (
-                                    <PostCard key={post.id} post={post} />
-                                ))}
-                            </InfiniteScroll>
+                                <ProfileSectionBody
+                                    key={`${section}:${profile.username}`}
+                                    section={section}
+                                    username={profile.username}
+                                    isSelf={isSelf}
+                                    visibility={wishlistVisibility}
+                                />
+                            </ErrorBoundary>
+                        </div>
+                    )}
+                    {section === 'main' &&
+                        clipShowcase &&
+                        clipShowcase.length > 0 && (
+                            <ErrorBoundary fallback={null}>
+                                <ClipShowcase
+                                    key={profile.id}
+                                    clips={clipShowcase}
+                                    isSelf={isSelf}
+                                />
+                            </ErrorBoundary>
                         )}
+                    {section === 'main' && liveOn && recordingsOn && (
+                        <div className="mt-4">
+                            <RecordingsList
+                                user={profile.id}
+                                hideEmpty
+                                title={tr('Записи ефірів')}
+                            />
+                        </div>
+                    )}
+                    {section === 'main' &&
+                        liveOn &&
+                        account?.type === 'streamer' && (
+                            <ErrorBoundary fallback={null}>
+                                <StreamerShowcase
+                                    stream={stream ?? null}
+                                    account={account}
+                                    schedule={streamSchedule}
+                                />
+                            </ErrorBoundary>
+                        )}
+                    <div
+                        className={cn(
+                            'mt-5 flex flex-col gap-5 xl:flex-row',
+                            section !== 'main' && 'hidden',
+                        )}
+                    >
+                        <ProfileSide
+                            guest={guest}
+                            profile={profile}
+                            isSelf={isSelf}
+                            showVisitors={showVisitors}
+                            safeVisitors={safeVisitors}
+                            liveOn={liveOn}
+                            stream={stream}
+                            account={account}
+                            safeBlockOrder={safeBlockOrder}
+                            emptyBlocks={emptyBlocks}
+                            profileTrack={profileTrack}
+                            profileTrackOn={profileTrackOn}
+                            playingOn={playingOn}
+                            gamerIdsOn={gamerIdsOn}
+                            safeSteamLibrary={safeSteamLibrary}
+                            steamAchievements={steamAchievements}
+                            canSeeContent={canSeeContent}
+                            matchStats={matchStats}
+                            cs2Inventory={cs2Inventory}
+                            setup={setup}
+                            streamSchedule={streamSchedule}
+                            cinemaStats={cinemaStats}
+                            cardShowcase={cardShowcase}
+                            safeCharacters={safeCharacters}
+                            charactersOn={charactersOn}
+                            backlog={backlog}
+                            partyOn={partyOn}
+                            achievements={achievements}
+                            audio={audio}
+                            nowPlaying={nowPlaying}
+                            safeStats={safeStats}
+                            safeFriends={safeFriends}
+                            safePhotos={safePhotos}
+                            photosHref={photosHref}
+                            clipShowcase={clipShowcase}
+                        />
+
+                        <div
+                            id="wall"
+                            className="min-w-0 flex-1 scroll-mt-24 space-y-4"
+                        >
+                            <ErrorBoundary fallback={null}>
+                                {canPost && (
+                                    <PostComposer
+                                        wall={isSelf ? null : profile}
+                                    />
+                                )}
+
+                                {(safePosts.data?.length ?? 0) === 0 ? (
+                                    <EmptyState
+                                        icon={PenLine}
+                                        title={tr('На стіні поки порожньо')}
+                                        text={
+                                            isSelf
+                                                ? tr(
+                                                      'Розкажіть світу щось цікаве — перший запис завжди найкращий.',
+                                                  )
+                                                : genderForm(profile.gender, {
+                                                      male: tr(
+                                                          '{first_name} ще нічого не публікував.',
+                                                          {
+                                                              first_name:
+                                                                  profile.first_name,
+                                                          },
+                                                      ),
+                                                      female: tr(
+                                                          '{first_name} ще нічого не публікувала.',
+                                                          {
+                                                              first_name:
+                                                                  profile.first_name,
+                                                          },
+                                                      ),
+                                                      neutral: tr(
+                                                          'Тут поки немає публікацій.',
+                                                      ),
+                                                  })
+                                        }
+                                    />
+                                ) : (
+                                    <InfiniteScroll
+                                        data="posts"
+                                        preserveUrl
+                                        buffer={600}
+                                        loading={<PostSkeleton />}
+                                        className={cn('space-y-4')}
+                                    >
+                                        {(safePosts.data ?? []).some(
+                                            (p) => p.is_pinned,
+                                        ) && (
+                                            <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-white/50">
+                                                <Pin className="size-3.5" />
+                                                {tr('Закріплене')}
+                                            </p>
+                                        )}
+                                        {(safePosts.data ?? []).map(
+                                            (post, i) => (
+                                                <Fragment key={post.id}>
+                                                    {/* Межа між закріпленими й рештою стрічки. */}
+                                                    {i > 0 &&
+                                                        !post.is_pinned &&
+                                                        (safePosts.data ?? [])[
+                                                            i - 1
+                                                        ]?.is_pinned && (
+                                                            <p className="px-1 pt-2 text-xs font-semibold text-white/50">
+                                                                {tr(
+                                                                    'Усі записи',
+                                                                )}
+                                                            </p>
+                                                        )}
+                                                    <PostCard post={post} />
+                                                </Fragment>
+                                            ),
+                                        )}
+                                    </InfiniteScroll>
+                                )}
+                            </ErrorBoundary>
+                        </div>
                     </div>
-                </div>
+                </>
             )}
-        </>
+        </ProfilePreviewFrame>
     );
 }

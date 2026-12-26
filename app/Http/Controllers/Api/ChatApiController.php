@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MessengerController;
 use App\Models\Conversation;
 use App\Models\MessageAttachment;
 use App\Models\User;
+use App\Services\ChatCatchUp;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
+use App\Services\PostCards;
 use App\Services\Voice\Calls;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +31,7 @@ class ChatApiController extends ApiController
 
         return response()->json([
             'conversations' => $this->presenter->inbox($user, $this->messenger),
+            'requests' => $this->presenter->requests($user, $this->messenger),
             'unread' => $this->messenger->unreadConversations($user),
         ]);
     }
@@ -36,20 +40,30 @@ class ChatApiController extends ApiController
     {
         $user = $this->user($request);
         $me = $conversation->participantFor($user);
-        abort_if($me === null, 404);
+        abort_if($me === null, 404, MessengerController::CLOSED);
+
+        $details = $this->presenter->details($conversation, $user, $me, $this->messenger);
+        // Застосунки перечитують бесіду кожні кілька секунд — довшу історію просять лише на відкритті.
+        $mark = $request->boolean('opening') ? $details['unread_mark'] : null;
 
         return response()->json([
-            'conversation' => [...$this->presenter->details($conversation, $user, $me, $this->messenger), ...$calls->forViewer($conversation, $user)],
-            'history' => $this->presenter->history($conversation),
+            'conversation' => [
+                ...$details,
+                ...$calls->forViewer($conversation, $user),
+                // «Поки вас не було» — до позначки прочитаного (як на сайті).
+                'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
+            ],
+            'history' => $this->presenter->opening($conversation, $user, $mark),
         ]);
     }
 
     public function history(Request $request, Conversation $conversation): JsonResponse
     {
-        abort_if($conversation->participantFor($this->user($request)) === null, 404);
+        $user = $this->user($request);
+        abort_if($conversation->participantFor($user) === null, 404);
         $before = $request->integer('before') ?: null;
 
-        return response()->json($this->presenter->history($conversation, $before));
+        return response()->json($this->presenter->history($conversation, $before, $user));
     }
 
     public function direct(Request $request, User $user): JsonResponse
@@ -100,6 +114,12 @@ class ChatApiController extends ApiController
         $this->messenger->setMuted($conversation, $this->user($request), $data['muted']);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Пошук кіно, музики, гри чи сервера для картки в чаті (скріпка). */
+    public function cards(Request $request, MessageController $messages): JsonResponse
+    {
+        return $messages->cards($request, app(PostCards::class));
     }
 
     public function stickers(MessageController $messages): JsonResponse

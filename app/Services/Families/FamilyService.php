@@ -6,6 +6,7 @@ use App\Models\Family;
 use App\Models\FamilyCashout;
 use App\Models\FamilyMember;
 use App\Models\User;
+use App\Support\Declines;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -37,7 +38,7 @@ class FamilyService
                 'name' => $data['name'],
                 'tag' => Str::upper($data['tag']),
                 'description' => $data['description'] ?? null,
-                'status' => Family::STATUS_PENDING,
+                'status' => Family::STATUS_ACTIVE,
                 'rank_titles' => Family::DEFAULT_RANKS,
                 'permissions' => Family::DEFAULT_PERMISSIONS,
             ]);
@@ -59,6 +60,8 @@ class FamilyService
         });
 
         $this->gate->forget();
+        // Чат сім’ї — одразу: верифікація тепер лише для значка.
+        $this->chat->ensure($family);
 
         return $family;
     }
@@ -68,8 +71,8 @@ class FamilyService
      */
     public function apply(Family $family, User $user, array $data, bool $invited = false): FamilyMember
     {
-        if (! $family->isVerified()) {
-            throw ValidationException::withMessages(['family' => 'Сім’я ще не пройшла верифікацію — заявки поки не приймаються.']);
+        if (! $family->isActive()) {
+            throw ValidationException::withMessages(['family' => 'Сім’ю призупинено — заявки поки не приймаються.']);
         }
         if (! $family->is_recruiting && ! $invited) {
             throw ValidationException::withMessages(['family' => 'Набір у сім’ю закрито.']);
@@ -88,7 +91,17 @@ class FamilyService
             throw ValidationException::withMessages(['family' => 'Після виключення подати заявку можна через 7 днів.']);
         }
 
+        if (! $invited && $existing?->status === FamilyMember::STATUS_DECLINED) {
+            Declines::ensureCanRetry($existing, 'family');
+        }
+
         $this->ensureIdentityFree($family, $data['rp_nickname'], $data['static_id'], $existing);
+
+        // Тест за статутом: без проходження заявку не подати (запрошеним — не потрібно).
+        $score = $invited ? null : app(FamilyCharter::class)->grade($family, (array) ($data['quiz'] ?? []));
+        if ($score !== null) {
+            $data['note'] = trim('Тест за статутом: '.$score.'. '.($data['note'] ?? ''));
+        }
 
         $member = DB::transaction(function () use ($family, $user, $data, $existing) {
             $member = $existing ?? new FamilyMember(['family_id' => $family->id, 'user_id' => $user->id]);
@@ -96,10 +109,18 @@ class FamilyService
                 'rp_nickname' => $data['rp_nickname'],
                 'static_id' => $data['static_id'],
                 'application_note' => $data['note'] ?? null,
+                // Відповіді анкети — лише на актуальні питання, без порожніх.
+                'answers' => array_filter(array_intersect_key(
+                    array_map(fn ($a) => trim((string) $a), (array) ($data['answers'] ?? [])),
+                    array_flip(array_column($family->applicationQuestions(), 'id')),
+                ), fn (string $a) => $a !== '') ?: null,
+                'onboarding_done' => null,
+                'onboarded_at' => null,
                 'status' => FamilyMember::STATUS_PENDING,
                 'rank' => 1,
                 'duties' => null,
                 'left_at' => null,
+                ...Declines::CLEAR,
             ])->save();
 
             $this->audit->log($family, 'MEMBER_APPLY', null, $member, ['nickname' => $member->rp_nickname, 'static_id' => $member->static_id], $user);
@@ -122,25 +143,29 @@ class FamilyService
         $this->ensureFreeOnServer($applicant->user, (int) $family->server_id, $family);
 
         DB::transaction(function () use ($family, $actor, $applicant) {
-            $applicant->update(['status' => FamilyMember::STATUS_ACTIVE, 'joined_at' => now(), 'left_at' => null]);
+            $probation = (int) $family->setting('newbies.probation_days', 0);
+            $applicant->update([
+                'status' => FamilyMember::STATUS_ACTIVE, 'joined_at' => now(), 'left_at' => null,
+                'probation_until' => $probation > 0 ? now()->addDays($probation) : null, 'probation_noticed_at' => null,
+            ]);
             $this->recount($family);
             $this->audit->log($family, 'MEMBER_ACCEPT', $actor, $applicant, ['nickname' => $applicant->rp_nickname, 'static_id' => $applicant->static_id]);
         });
 
         $this->chat->memberJoined($family, $applicant);
-        $this->notifier->members($applicant, $family, 'accepted', "Вас прийнято до сім’ї [{$family->tag}] {$family->name}! 🎉", route('families.show', $family, absolute: false));
+        $this->notifier->members($applicant, $family, 'accepted', "Вас прийнято до сім’ї [{$family->tag}] {$family->name}! 🎉".($applicant->probation_until ? " Випробувальний термін — до {$applicant->probation_until->copy()->timezone('Europe/Kyiv')->format('d.m')}." : ''), route('families.show', $family, absolute: false));
         $this->notifier->refresh($family, 'members');
     }
 
-    public function decline(Family $family, FamilyMember $actor, FamilyMember $applicant, ?string $reason): void
+    public function decline(Family $family, FamilyMember $actor, FamilyMember $applicant, ?string $reason, int $days = 0): void
     {
         if ($applicant->status !== FamilyMember::STATUS_PENDING) {
             throw ValidationException::withMessages(['member' => 'Заявку вже розглянуто.']);
         }
 
-        $applicant->update(['status' => FamilyMember::STATUS_DECLINED, 'left_at' => now()]);
-        $this->audit->log($family, 'MEMBER_DECLINE', $actor, $applicant, ['reason' => $reason]);
-        $this->notifier->members($applicant, $family, 'declined', "Заявку до [{$family->tag}] {$family->name} відхилено".($reason ? ": {$reason}" : ''), route('families.show', $family, absolute: false));
+        $applicant->update(['status' => FamilyMember::STATUS_DECLINED, 'left_at' => now(), ...Declines::fields($reason, $days)]);
+        $this->audit->log($family, 'MEMBER_DECLINE', $actor, $applicant, ['reason' => $applicant->decline_reason, 'days' => $days]);
+        $this->notifier->members($applicant, $family, 'declined', Declines::text("[{$family->tag}] {$family->name}", $applicant), route('families.show', $family, absolute: false));
         $this->notifier->refresh($family, 'members');
     }
 
@@ -151,14 +176,14 @@ class FamilyService
         }
 
         DB::transaction(function () use ($family, $member) {
-            $member->update(['status' => FamilyMember::STATUS_LEFT, 'left_at' => now(), 'duties' => null]);
+            $member->update(['status' => FamilyMember::STATUS_LEFT, 'left_at' => now(), 'duties' => null, 'probation_until' => null]);
             $this->recount($family);
             $this->audit->log($family, 'MEMBER_LEAVE', $member, $member);
         });
 
         $this->gate->forget();
         $this->chat->sync($family);
-        $this->chat->announce($family, "{$member->displayName()} покинув(-ла) сім’ю.");
+        $this->chat->announce($family, "{$member->displayName()} {$member->user->genderForm('покинув сім’ю.', 'покинула сім’ю.', 'більше не в сім’ї.')}");
         $this->notifier->refresh($family, 'members');
     }
 
@@ -172,7 +197,7 @@ class FamilyService
         }
 
         DB::transaction(function () use ($family, $actor, $target, $reason, $logged) {
-            $target->update(['status' => FamilyMember::STATUS_KICKED, 'left_at' => now(), 'duties' => null]);
+            $target->update(['status' => FamilyMember::STATUS_KICKED, 'left_at' => now(), 'duties' => null, 'probation_until' => null]);
             $this->recount($family);
             if (! $logged) {
                 $this->audit->log($family, 'MEMBER_KICK', $actor, $target, ['reason' => $reason]);
@@ -243,24 +268,6 @@ class FamilyService
         $this->audit->log($family, 'MEMBER_UPDATE', $actor, $target, ['from' => $before, 'to' => ['nickname' => $nickname, 'static_id' => $staticId]]);
     }
 
-    public function transfer(Family $family, FamilyMember $owner, FamilyMember $target): void
-    {
-        if ($owner->user_id !== $family->owner_id || ! $target->isActive() || $target->id === $owner->id) {
-            throw ValidationException::withMessages(['member_id' => 'Лідерство можна передати лише активному учаснику.']);
-        }
-
-        DB::transaction(function () use ($family, $owner, $target) {
-            $owner->update(['rank' => Family::DEPUTY_RANK]);
-            $target->update(['rank' => Family::LEADER_RANK, 'duties' => null]);
-            $family->update(['owner_id' => $target->user_id]);
-            $this->audit->log($family, 'RANK_UPDATE', $owner, $target, ['transfer' => true, 'from' => $owner->displayName(), 'to' => $target->displayName()]);
-        });
-
-        $this->gate->forget();
-        $this->chat->ensure($family);
-        $this->chat->announce($family, "👑 Лідерство передано: {$target->displayName()}.");
-    }
-
     /**
      * Рішення платформи (суперадмін) щодо статусу сім’ї.
      */
@@ -274,14 +281,15 @@ class FamilyService
         ]);
         $this->audit->log($family, 'FAMILY_STATUS', null, null, ['from' => $before, 'to' => $status, 'reason' => $reason], $admin);
 
-        if ($status === Family::STATUS_VERIFIED) {
+        if (in_array($status, Family::WORKING, true)) {
             $this->chat->ensure($family);
         }
 
         $text = match ($status) {
             Family::STATUS_VERIFIED => "Сім’ю [{$family->tag}] {$family->name} верифіковано ✅ Чат сім’ї вже доступний.",
             Family::STATUS_SUSPENDED => "Сім’ю [{$family->tag}] {$family->name} призупинено".($reason ? ": {$reason}" : '.'),
-            default => "Сім’ю [{$family->tag}] {$family->name} повернуто на верифікацію".($reason ? ": {$reason}" : '.'),
+            Family::STATUS_ACTIVE => "Сім’ю [{$family->tag}] {$family->name} знову активна".($reason ? ": {$reason}" : '.'),
+            default => "Статус сім’ї [{$family->tag}] {$family->name} змінено".($reason ? ": {$reason}" : '.'),
         };
         $leaders = $family->activeMembers()->with('user')->where('rank', '>=', Family::DEPUTY_RANK)->get();
         $this->notifier->members($leaders, $family, 'status', $text, route('families.show', $family, absolute: false));
@@ -349,7 +357,7 @@ class FamilyService
         if ($clash) {
             throw ValidationException::withMessages($clash->static_id === $staticId
                 ? ['static_id' => 'Цей Static ID уже є в сім’ї.']
-                : ['rp_nickname' => 'Цей нікнейм уже є в сім’ї.']);
+                : ['rp_nickname' => 'Цей нік уже є в сім’ї.']);
         }
     }
 }

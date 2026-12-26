@@ -1,33 +1,49 @@
-import { Plus } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { cn } from '@/lib/utils';
+import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import type { PlusMark } from '@/types';
 
-/** Позначка GameCon+ біля імені: плоский квадрат з плюсом в акцентному кольорі. */
-export function PlusBadge({ className }: { className?: string }) {
-    return (
-        <span
-            title="GameCon+"
-            aria-label="GameCon+"
-            className={cn(
-                'inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] bg-[var(--btn-primary,#6366f1)] text-white',
-                className,
-            )}
-        >
-            <Plus className="size-3" strokeWidth={3} />
-        </span>
-    );
+/** Позначка GameCon+ біля імені. detail — повний знак для заголовків і карток (від 28 px). */
+export function PlusBadge({
+    className,
+    detail,
+}: {
+    className?: string;
+    detail?: boolean;
+}) {
+    return <SubscriptionMark detail={detail} className={className} />;
 }
 
-/** Колір ніку GameCon+: однотонний або градієнт (значення лише з сервера). */
-export function plusNameStyle(
+const loadedFonts = new Set<string>();
+
+/** Шрифт ніку: підвантажуємо з Google Fonts один раз (лише кирилиця й латиниця, display=swap). */
+export function loadNameFont(family: string | null | undefined): void {
+    if (!family || loadedFonts.has(family) || typeof document === 'undefined')
+        return;
+    loadedFonts.add(family);
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, '+')}&display=swap&subset=cyrillic`;
+    document.head.appendChild(link);
+}
+
+function fontStyle(plus: PlusMark | null | undefined): CSSProperties {
+    if (!plus?.font) return {};
+    loadNameFont(plus.font);
+
+    return { fontFamily: `'${plus.font}', var(--font-sans, sans-serif)` };
+}
+
+/** Колір і шрифт ніку GameCon+: однотонний або градієнт (значення лише з сервера). */
+function plusNameStyle(
     plus: PlusMark | null | undefined,
 ): CSSProperties | undefined {
     const colors = plus?.name;
-    if (!colors?.length) return undefined;
-    if (colors.length === 1) return { color: colors[0] };
+    const font = fontStyle(plus);
+    if (!colors?.length) return plus?.font ? font : undefined;
+    if (colors.length === 1) return { ...font, color: colors[0] };
 
     return {
+        ...font,
         backgroundImage: `linear-gradient(90deg, ${colors.join(', ')})`,
         WebkitBackgroundClip: 'text',
         backgroundClip: 'text',
@@ -47,6 +63,18 @@ export function plusNameProps(plus: PlusMark | null | undefined): {
     const colors = plus.name?.length ? plus.name : ['#ffffff'];
     const first = colors[0];
     const last = colors[colors.length - 1];
+    // Світіння й веселка лягають поверх звичайного кольору ніку.
+    if (plus.fx === 'neon' || plus.fx === 'rainbow') {
+        return {
+            className:
+                plus.fx === 'neon' ? 'plus-name-neon' : 'plus-name-rainbow',
+            style: {
+                ...(plusNameStyle(plus) ?? { color: first }),
+                ...fontStyle(plus),
+                ['--plus-glow' as string]: first,
+            },
+        };
+    }
     const stops =
         plus.fx === 'flow'
             ? colors.length > 1
@@ -63,6 +91,7 @@ export function plusNameProps(plus: PlusMark | null | undefined): {
     return {
         className: plus.fx === 'flow' ? 'plus-name-flow' : 'plus-name-shine',
         style: {
+            ...fontStyle(plus),
             backgroundImage: `linear-gradient(100deg, ${stops.join(', ')})`,
             WebkitBackgroundClip: 'text',
             backgroundClip: 'text',
@@ -71,26 +100,18 @@ export function plusNameProps(plus: PlusMark | null | undefined): {
     };
 }
 
-/** Ім’я з кольором GameCon+ і позначкою. */
-export function PlusName({
-    name,
-    plus,
-    className,
-    badgeClassName,
-}: {
-    name: string;
-    plus: PlusMark | null | undefined;
-    className?: string;
-    badgeClassName?: string;
-}) {
-    return (
-        <>
-            <span className={className} style={plusNameStyle(plus)}>
-                {name}
-            </span>
-            {plus && <PlusBadge className={badgeClassName} />}
-        </>
-    );
+/**
+ * Стиль імені в стрічці, коментарях і картках: нік GameCon+ (з анімацією), інакше — колір
+ * з нагород сезону (fallback).
+ */
+export function nameDisplayProps(
+    plus: PlusMark | null | undefined,
+    fallback?: CSSProperties,
+): { style?: CSSProperties; className?: string } {
+    if (!plus) return { style: fallback };
+    const props = plusNameProps(plus);
+
+    return props.style ? props : { ...props, style: fallback };
 }
 
 /** Рамка аватара: плоске двоколірне кільце. */
@@ -102,5 +123,7 @@ export function plusFrameStyle(
 
     return {
         backgroundImage: `linear-gradient(135deg, ${colors.join(', ')})`,
+        // Для руху рамки «spin»: конічний перелив тих самих кольорів.
+        ['--gc-frame-conic' as string]: `conic-gradient(from var(--gc-frame-angle, 0deg), ${colors.join(', ')}, ${colors[0]})`,
     };
 }

@@ -7,6 +7,7 @@ use App\Models\GtaServer;
 use App\Models\User;
 use App\Services\Games\GameCatalog;
 use App\Services\Presence\DiscordPresence;
+use App\Services\Presence\PlayingStatus;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -91,7 +92,7 @@ class PlayingStatusTest extends TestCase
         Http::fake([
             'api.steampowered.com/ISteamUser/ResolveVanityURL/*' => Http::response(['response' => ['success' => 1, 'steamid' => '76561198000000001']]),
             'api.steampowered.com/ISteamUser/GetPlayerSummaries/*' => Http::response(['response' => ['players' => [
-                ['steamid' => '76561198000000001', 'gameid' => '730', 'gameextrainfo' => 'Counter-Strike 2'],
+                ['steamid' => '76561198000000001', 'gameid' => '730', 'gameextrainfo' => 'Counter-Strike 2', 'gameserverip' => '185.10.1.2:27015'],
             ]]]),
         ]);
         $user = User::factory()->create();
@@ -101,6 +102,8 @@ class PlayingStatusTest extends TestCase
 
         $this->artisan('steam:presence')->assertSuccessful();
         $this->assertSame('/games/counter-strike-2', $user->fresh()?->playing()['url'] ?? null);
+        // «Приєднатися»: сервер, на якому друг, — одразу в Steam.
+        $this->assertSame('steam://connect/185.10.1.2:27015', $user->fresh()?->playing()['join'] ?? null);
 
         // Вимкнув автоматичний статус — він зникає й більше не ставиться.
         $this->actingAs($user)->put(route('playing.auto'), ['auto' => false])->assertSessionHasNoErrors();
@@ -134,5 +137,26 @@ class PlayingStatusTest extends TestCase
             ->assertOk()->assertJsonPath('playing.url', '/servers/black-russia');
 
         $this->withToken($token)->postJson('/api/v1/me/playing/mobile', ['package' => null])->assertOk()->assertJsonPath('playing', null);
+
+        // Програма для ПК: назва вікна гри на весь екран → гра з каталогу; порожньо — статус знято.
+        $this->withToken($token)->postJson('/api/v1/me/playing/pc', ['title' => 'Brawl Stars'])
+            ->assertOk()->assertJsonPath('playing.url', '/games/brawl-stars');
+        $this->withToken($token)->postJson('/api/v1/me/playing/pc', ['title' => null])->assertOk()->assertJsonPath('playing', null);
+    }
+
+    public function test_join_links_for_servers_and_steam_lobbies(): void
+    {
+        $server = new GtaServer(['connect' => '51.1.2.3:22005', 'multiplayer' => 'ragemp']);
+        $this->assertSame('rage://v/connect?ip=51.1.2.3:22005', PlayingStatus::serverJoin($server));
+        $server->multiplayer = 'fivem';
+        $this->assertSame('fivem://connect/51.1.2.3:22005', PlayingStatus::serverJoin($server));
+        $server->multiplayer = 'samp';
+        $this->assertSame('51.1.2.3:22005', PlayingStatus::serverJoin($server));
+        $server->connect = '';
+        $this->assertNull(PlayingStatus::serverJoin($server));
+
+        $this->assertSame('steam://joinlobby/570/109775241000000001/76561198000000001', PlayingStatus::steamJoin('570', ['steamid' => '76561198000000001', 'lobbysteamid' => '109775241000000001']));
+        $this->assertNull(PlayingStatus::steamJoin('570', ['steamid' => '76561198000000001', 'gameserverip' => '0.0.0.0:0']));
+        $this->assertNull(PlayingStatus::steamJoin('570', ['steamid' => 'x; rm', 'lobbysteamid' => 'javascript:alert(1)']));
     }
 }

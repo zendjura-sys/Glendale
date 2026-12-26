@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ClanEvent;
 use App\Models\FamilyEvent;
 use App\Models\ServerEvent;
+use App\Support\UserTime;
 
 /**
  * Щотижнева подія після старту отримує наступну копію через сім днів.
@@ -24,7 +25,7 @@ class RecurringEvents
                     'title' => $event->title,
                     'type' => $event->type,
                     'description' => $event->description,
-                    'starts_at' => $event->starts_at->copy()->addWeek(),
+                    'starts_at' => UserTime::addWeeks($event->starts_at),
                     'points' => $event->points,
                     'reward' => $event->reward,
                     'status' => FamilyEvent::STATUS_PLANNED,
@@ -43,7 +44,7 @@ class RecurringEvents
                     'title' => $event->title,
                     'type' => $event->type,
                     'description' => $event->description,
-                    'starts_at' => $event->starts_at->copy()->addWeek(),
+                    'starts_at' => UserTime::addWeeks($event->starts_at),
                     'is_official' => $event->is_official,
                     'source' => $event->source,
                     'repeat' => 'weekly',
@@ -59,7 +60,7 @@ class RecurringEvents
                     'user_id' => $event->user_id,
                     'title' => $event->title,
                     'description' => $event->description,
-                    'starts_at' => $event->starts_at->copy()->addWeek(),
+                    'starts_at' => UserTime::addWeeks($event->starts_at),
                     'repeat' => 'weekly',
                 ]);
                 $count++;

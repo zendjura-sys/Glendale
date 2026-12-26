@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $height
  * @property int|null $size
  * @property int $position
+ * @property string|null $tint Колірна пляма (App\Services\Media\ImageTint)
  */
-#[Fillable(['type', 'path', 'mime', 'width', 'height', 'size', 'position'])]
+#[Fillable(['type', 'path', 'mime', 'width', 'height', 'size', 'tint', 'position'])]
 class PostAttachment extends Model
 {
     public const TYPE_IMAGE = 'image';

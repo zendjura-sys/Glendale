@@ -1,6 +1,8 @@
+import { formatText } from '@/components/gc/inline-format';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Link } from '@inertiajs/react';
 import {
+    Flag,
     ChevronLeft,
     ChevronRight,
     Download,
@@ -27,10 +29,13 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { usePreload, ZoomImage } from '@/components/photos/zoom-image';
 import { api, ApiError } from '@/lib/api';
 import { compactNumber, timeAgo } from '@/lib/format';
 import type { CommentItem, PhotoDetails, PhotoShowResponse } from '@/types';
+import { ReportDialog, useCanReport } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
+import { toastRestore, type Undo } from '@/lib/undo';
 
 type Props = {
     photoId: number | null;
@@ -90,6 +95,8 @@ export function PhotoViewer({
     }, [photoId]);
 
     const photo = data?.photo.id === photoId ? data.photo : null;
+    const canReport = useCanReport(photo?.user?.id);
+    const [reporting, setReporting] = useState(false);
 
     useEffect(() => {
         if (photoId === null) return;
@@ -150,9 +157,12 @@ export function PhotoViewer({
     };
 
     const remove = async () => {
-        if (!photo || !window.confirm(tr('Видалити це фото?'))) return;
-        await api('DELETE', `/photos/${photo.id}`);
-        toast.success(tr('Фото видалено.'));
+        if (!photo) return;
+        const { undo } = await api<{ undo: Undo }>(
+            'DELETE',
+            `/photos/${photo.id}`,
+        );
+        toastRestore(tr('Фото видалено.'), undo);
         onDeleted?.(photo.id);
         const next = photo.next_id ?? photo.prev_id;
         if (next) onNavigate(next);
@@ -168,6 +178,7 @@ export function PhotoViewer({
     };
 
     const imageUrl = photo?.url ?? previewUrl ?? null;
+    usePreload([photo?.next_url, photo?.prev_url]);
     const owner = photo?.album.owner;
 
     return (
@@ -186,20 +197,27 @@ export function PhotoViewer({
                     </DialogPrimitive.Title>
 
                     <div
-                        className="relative flex min-h-[55vh] flex-1 items-center justify-center p-3 sm:p-6"
+                        className="relative flex min-h-[55vh] flex-1 items-center justify-center overflow-hidden p-3 sm:p-6"
                         onClick={(event) => {
                             if (event.target === event.currentTarget) onClose();
                         }}
                     >
                         {imageUrl ? (
                             <>
-                                <img
-                                    decoding="async"
+                                <ZoomImage
                                     key={imageUrl}
                                     src={imageUrl}
                                     alt={photo?.alt ?? ''}
+                                    onDismiss={onClose}
+                                    onSwipe={(delta) => {
+                                        const id =
+                                            delta > 0
+                                                ? photo?.next_id
+                                                : photo?.prev_id;
+                                        if (id) onNavigate(id);
+                                    }}
                                     className={cn(
-                                        'max-h-[calc(55vh-1.5rem)] max-w-full animate-in rounded-xl object-contain shadow-[0_30px_120px_-30px_rgb(124_92_255/0.6)] duration-300 fade-in-0 zoom-in-95 lg:max-h-[calc(100vh-3rem)]',
+                                        'max-h-[calc(55vh-1.5rem)] animate-in rounded-xl duration-300 fade-in-0 zoom-in-95 lg:max-h-[calc(100vh-3rem)]',
                                         photo?.is_sensitive &&
                                             !revealed &&
                                             'scale-105 blur-3xl',
@@ -209,7 +227,7 @@ export function PhotoViewer({
                                     <button
                                         type="button"
                                         onClick={() => setRevealed(true)}
-                                        className="absolute rounded-full bg-black/60 px-4 py-2 text-sm font-medium text-white ring-1 ring-white/15"
+                                        className="absolute rounded-control bg-black/60 px-4 py-2 text-sm font-medium text-white"
                                     >
                                         {tr('Показати')}
                                     </button>
@@ -223,7 +241,7 @@ export function PhotoViewer({
                             <button
                                 type="button"
                                 onClick={() => onNavigate(photo.prev_id!)}
-                                className="absolute top-1/2 left-3 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/[0.06] text-white/80 ring-1 ring-white/10 backdrop-blur transition hover:bg-white/15 hover:text-white sm:left-6"
+                                className="gc-solid-2 absolute top-1/2 left-3 z-20 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-white/80 backdrop-blur transition hover:bg-white/15 hover:text-white sm:left-6"
                                 aria-label={tr('Попереднє фото')}
                             >
                                 <ChevronLeft className="size-6" />
@@ -233,7 +251,7 @@ export function PhotoViewer({
                             <button
                                 type="button"
                                 onClick={() => onNavigate(photo.next_id!)}
-                                className="absolute top-1/2 right-3 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/[0.06] text-white/80 ring-1 ring-white/10 backdrop-blur transition hover:bg-white/15 hover:text-white sm:right-6"
+                                className="gc-solid-2 absolute top-1/2 right-3 z-20 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-white/80 backdrop-blur transition hover:bg-white/15 hover:text-white sm:right-6"
                                 aria-label={tr('Наступне фото')}
                             >
                                 <ChevronRight className="size-6" />
@@ -242,7 +260,7 @@ export function PhotoViewer({
 
                         <div className="absolute top-3 left-3 flex items-center gap-2 sm:top-5 sm:left-6">
                             {photo && (
-                                <span className="rounded-full bg-black/40 px-3 py-1.5 text-xs font-medium text-white/75 backdrop-blur">
+                                <span className="rounded-chip bg-black/40 px-3 py-1.5 text-xs font-medium text-white/75 backdrop-blur">
                                     {photo.position} {tr('з')}{' '}
                                     {photo.album.photos_count} ·{' '}
                                     <Link
@@ -255,15 +273,15 @@ export function PhotoViewer({
                             )}
                         </div>
                         <DialogPrimitive.Close
-                            className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full bg-white/[0.06] text-white/80 ring-1 ring-white/10 backdrop-blur transition hover:bg-white/15 hover:text-white sm:top-5 sm:right-6 lg:hidden"
+                            className="gc-solid-2 absolute top-3 right-3 z-20 flex size-10 items-center justify-center rounded-full text-white/80 backdrop-blur transition hover:bg-white/15 hover:text-white sm:top-5 sm:right-6 lg:hidden"
                             aria-label={tr('Закрити')}
                         >
                             <X className="size-5" />
                         </DialogPrimitive.Close>
                     </div>
 
-                    <aside className="glass-strong flex max-h-[45vh] w-full shrink-0 flex-col border-white/[0.06] lg:max-h-none lg:w-[400px] lg:border-l">
-                        <header className="flex items-center gap-3 border-b border-white/[0.06] p-4">
+                    <aside className="glass-strong flex max-h-[45vh] w-full shrink-0 flex-col lg:max-h-none lg:w-[400px] lg:border-l">
+                        <header className="flex items-center gap-3 p-4">
                             {owner ? (
                                 <>
                                     <Link href={owner.href} onClick={onClose}>
@@ -296,7 +314,7 @@ export function PhotoViewer({
                                             {timeAgo(photo!.created_at)}
                                             {photo!.user &&
                                                 owner.type === 'community' &&
-                                                tr(' · додав(ла) {name}', {
+                                                tr(' · від {name}', {
                                                     name: photo!.user.name,
                                                 })}
                                         </p>
@@ -309,14 +327,24 @@ export function PhotoViewer({
                                 </div>
                             )}
 
+                            {photo && canReport && (
+                                <ReportDialog
+                                    target={{ type: 'photo', id: photo.id }}
+                                    open={reporting}
+                                    onOpenChange={setReporting}
+                                />
+                            )}
                             {photo && (
                                 <DropdownMenu>
-                                    <DropdownMenuTrigger className="rounded-full p-1.5 text-white/50 transition outline-none hover:bg-white/[0.06] hover:text-white">
+                                    <DropdownMenuTrigger
+                                        aria-label={tr('Дії з фото')}
+                                        className="rounded-full p-1.5 text-white/50 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white"
+                                    >
                                         <MoreHorizontal className="size-5" />
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent
                                         align="end"
-                                        className="glass-strong z-[60] w-56 rounded-2xl border-white/10 p-1.5 text-white"
+                                        className="glass-strong z-[60] w-56 rounded-2xl p-1.5 text-white"
                                     >
                                         <DropdownMenuItem
                                             className={itemClass}
@@ -365,14 +393,24 @@ export function PhotoViewer({
                                                 {tr('Зробити обкладинкою')}
                                             </DropdownMenuItem>
                                         )}
+                                        {canReport && (
+                                            <DropdownMenuItem
+                                                className={itemClass}
+                                                onSelect={() =>
+                                                    setReporting(true)
+                                                }
+                                            >
+                                                <Flag /> {tr('Поскаржитися')}
+                                            </DropdownMenuItem>
+                                        )}
                                         {photo.can.delete && (
                                             <>
                                                 <DropdownMenuSeparator className="bg-white/5" />
                                                 <DropdownMenuItem
-                                                    className="rounded-lg text-rose-300 focus:bg-rose-500/10 focus:text-rose-200"
+                                                    className="rounded-lg text-red-400 focus:bg-red-500/10 focus:text-red-400"
                                                     onSelect={remove}
                                                 >
-                                                    <Trash2 className="text-rose-300" />{' '}
+                                                    <Trash2 className="text-red-400" />{' '}
                                                     {tr('Видалити фото')}
                                                 </DropdownMenuItem>
                                             </>
@@ -381,7 +419,7 @@ export function PhotoViewer({
                                 </DropdownMenu>
                             )}
                             <DialogPrimitive.Close
-                                className="hidden rounded-full p-1.5 text-white/50 transition hover:bg-white/[0.06] hover:text-white lg:block"
+                                className="hidden rounded-full p-1.5 text-white/50 transition hover:bg-[var(--gc-l3)] hover:text-white lg:block"
                                 aria-label={tr('Закрити')}
                             >
                                 <X className="size-5" />
@@ -415,7 +453,7 @@ export function PhotoViewer({
                                                 }
                                                 maxLength={200}
                                                 placeholder={tr(
-                                                    'Підпис для тих, хто не бачить зображення',
+                                                    'Підпис для тих, хто не бачить картинки',
                                                 )}
                                                 className="input-glass mt-2 w-full rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none"
                                             />
@@ -454,7 +492,7 @@ export function PhotoViewer({
                                     ) : (
                                         photo.caption && (
                                             <p className="mb-4 text-[15px] leading-relaxed whitespace-pre-line text-white/85">
-                                                {photo.caption}
+                                                {formatText(photo.caption)}
                                             </p>
                                         )
                                     )}
@@ -469,7 +507,7 @@ export function PhotoViewer({
                                                 {photo.tags.map((person) => (
                                                     <span
                                                         key={person.username}
-                                                        className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-sm text-white"
+                                                        className="gc-solid-2 inline-flex items-center gap-1 rounded-chip px-2.5 py-1 text-sm text-white"
                                                     >
                                                         <Link
                                                             href={`/${person.username}`}
@@ -554,7 +592,7 @@ export function PhotoViewer({
                                             onToggle={toggleLike}
                                         />
                                         {photo.is_cover && (
-                                            <span className="rounded-full bg-gc-indigo/15 px-3 py-1.5 text-xs font-medium text-[#b3bcff]">
+                                            <span className="rounded-chip bg-gc-indigo/15 px-3 py-1.5 text-xs font-medium text-(--gc-accent)">
                                                 {tr('Обкладинка альбому')}
                                             </span>
                                         )}
@@ -577,7 +615,7 @@ export function PhotoViewer({
                                             }
                                         />
                                     ) : (
-                                        <p className="border-t border-white/[0.06] pt-4 text-center text-xs text-white/40">
+                                        <p className="pt-4 text-center text-xs text-white/40">
                                             {tr(
                                                 'Коментарі до цього альбому вимкнено.',
                                             )}

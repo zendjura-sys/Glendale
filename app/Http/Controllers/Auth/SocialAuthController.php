@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Services\Auth\ApiTokens;
 use App\Services\Auth\DiscordOAuth;
 use App\Services\Auth\FirebaseAuth;
+use App\Services\Auth\GcId;
+use App\Services\Auth\RegistrationRequired;
 use App\Services\Auth\SocialAuthException;
 use App\Services\Auth\SocialLogin;
 use App\Services\Auth\SocialProfile;
@@ -90,7 +92,7 @@ class SocialAuthController extends Controller
     public function unlink(Request $request, string $provider): RedirectResponse
     {
         $this->social->unlink($request->user(), $provider);
-        Inertia::flash('toast', ['type' => 'success', 'message' => SocialLogin::PROVIDERS[$provider].' від’єднано.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => SocialLogin::PROVIDERS[$provider].' відключено.']);
 
         return back();
     }
@@ -99,18 +101,53 @@ class SocialAuthController extends Controller
     {
         if ($current = $request->user()) {
             $this->social->link($current, $profile);
-            Inertia::flash('toast', ['type' => 'success', 'message' => $profile->label().' під’єднано — тепер можна входити в один клік.']);
+            Inertia::flash('toast', ['type' => 'success', 'message' => $profile->label().' підключено — тепер можна входити в один клік.']);
 
-            return to_route('profile.edit');
+            return to_route('account.edit');
         }
 
-        return $this->login($request, $this->social->resolve($profile));
+        try {
+            $user = $this->social->resolve($profile);
+        } catch (RegistrationRequired $pending) {
+            // GC ID: нова людина — крок «Завершіть реєстрацію» (у застосунку — свій екран).
+            if ($request->attributes->get('gamecon_app') === true) {
+                return redirect()->away('gamecon://auth?register='.$pending->token);
+            }
+            $request->session()->put('gcid.pending', $pending->token);
+
+            return to_route('gcid.register');
+        }
+
+        return $this->login($request, $user);
+    }
+
+    /** GC ID: «Завершіть реєстрацію» після Google чи Discord. */
+    public function gcidForm(Request $request, GcId $gcid): HttpResponse
+    {
+        $preview = $gcid->preview((string) $request->session()->get('gcid.pending', ''));
+        if ($preview === null) {
+            return $this->fail($request, 'Час на реєстрацію минув. Увійдіть через Google чи Discord ще раз.');
+        }
+
+        return Inertia::render('auth/gcid-complete', ['profile' => $preview])->toResponse($request);
+    }
+
+    public function gcidStore(Request $request, GcId $gcid): RedirectResponse
+    {
+        try {
+            $user = $gcid->complete((string) $request->session()->get('gcid.pending', ''), $request->all());
+        } catch (SocialAuthException $e) {
+            return $this->fail($request, $e->getMessage());
+        }
+        $request->session()->forget('gcid.pending');
+
+        return $this->login($request, $user);
     }
 
     private function login(Request $request, User $user): RedirectResponse
     {
         if ($user->isBanned()) {
-            throw new SocialAuthException('Обліковий запис заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'));
+            throw new SocialAuthException('Акаунт заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'));
         }
 
         if ($request->attributes->get('gamecon_app') === true) {
@@ -143,6 +180,6 @@ class SocialAuthController extends Controller
 
         Inertia::flash('toast', ['type' => 'error', 'message' => $message]);
 
-        return $request->user() ? to_route('profile.edit') : to_route('login');
+        return $request->user() ? to_route('account.edit') : to_route('login');
     }
 }

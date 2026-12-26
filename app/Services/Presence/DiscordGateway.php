@@ -131,7 +131,7 @@ class DiscordGateway
         $parts = parse_url($url);
         $host = is_array($parts) ? (string) ($parts['host'] ?? '') : '';
         if ($host === '') {
-            throw new RuntimeException('Невірна адреса шлюзу Discord.');
+            throw new RuntimeException('Неправильна адреса шлюзу Discord.');
         }
         $path = ($parts['path'] ?? '/').(isset($parts['query']) ? '?'.$parts['query'] : '');
         $socket = @stream_socket_client('tls://'.$host.':443', $errno, $error, 15, STREAM_CLIENT_CONNECT, stream_context_create(['ssl' => ['SNI_enabled' => true, 'peer_name' => $host]]));

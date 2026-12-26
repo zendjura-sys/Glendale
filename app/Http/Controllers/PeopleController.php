@@ -7,10 +7,13 @@ use App\Models\Follow;
 use App\Models\Game;
 use App\Models\User;
 use App\Services\FriendshipService;
+use App\Services\Search\QuickActions;
 use App\Services\Search\SiteSearch;
+use App\Services\Search\SmartSearch;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use App\Support\RecentSearches;
+use App\Support\TeenMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -60,12 +63,15 @@ class PeopleController extends Controller
                 'game' => $filters['game'] ?? '',
             ],
             'total' => $users->total(),
-            'users' => Inertia::scroll(fn () => $users->through(fn (User $u) => [
-                ...$u->toCard(),
-                'city' => $u->city,
-                'relation' => $this->friendships->status($viewer, $u),
-                'mutual' => $this->friendships->mutualCount($viewer, $u),
-            ])),
+            'users' => Inertia::scroll(function () use ($users, $viewer) {
+                $relations = $this->friendships->relations($viewer, $users->getCollection());
+
+                return $users->through(fn (User $u) => [
+                    ...$u->toCard(),
+                    'city' => $u->city,
+                    ...$relations[$u->id],
+                ]);
+            }),
         ]);
     }
 
@@ -86,17 +92,36 @@ class PeopleController extends Controller
                 'hits' => [],
                 'recent' => $recent,
                 'popular' => app(SiteSearch::class)->popular(),
+                'trending' => RecentSearches::trending(),
+                // Дії для Ctrl+K — лише з розділів поточного режиму.
+                'actions' => app(QuickActions::class)->for(),
             ]);
         }
+
+        $found = app(SiteSearch::class)->search($q, $request->user());
 
         return response()->json([
             'users' => $this->search(['q' => $q])->limit(8)->get()->map->toCard()->values(),
             'communities' => app(ModuleManager::class)->enabled('communities')
-                ? Community::query()->search($q)->orderByDesc('members_count')->limit(4)->get()->map->toCard()->values()
+                ? Community::query()->where('is_listed', true)->search($q)->orderByDesc('members_count')->limit(4)->get()->map->toCard()->values()
                 : [],
-            'hits' => app(SiteSearch::class)->hits($q),
+            'hits' => $found['hits'],
+            // Набрано не в тій розкладці («ghbdsn»): шукали «привіт» — підказка «Можливо, ви мали на увазі».
+            'fixed' => $found['fixed'],
+            'near' => $found['near'],
             'recent' => $recent,
+            'suggest' => RecentSearches::trending($q, 4),
+            'actions' => app(QuickActions::class)->for($q),
         ]);
+    }
+
+    /** Прибрати запит з історії пошуку (без q — очистити всю). */
+    public function forgetSearch(Request $request): JsonResponse
+    {
+        $q = $request->input('q');
+        RecentSearches::forget($request->user(), is_string($q) ? $q : null);
+
+        return response()->json(['recent' => RecentSearches::list($request->user())]);
     }
 
     public function saveSearch(Request $request): RedirectResponse
@@ -139,25 +164,12 @@ class PeopleController extends Controller
      */
     private function search(array $filters): Builder
     {
-        return User::query()
+        return TeenMode::hideFrom(User::query(), request()->user())
             ->whereNull('banned_at')->whereNull('frozen_at')
-            ->when($filters['q'] ?? null, function (Builder $query, string $q) {
-                $words = preg_split('/\s+/', trim($q));
-                if ($words === false) {
-                    return $query;
-                }
-                foreach ($words as $word) {
-                    $query->where(fn (Builder $w) => $w
-                        ->where('first_name', 'like', "{$word}%")
-                        ->orWhere('last_name', 'like', "{$word}%")
-                        ->orWhere('username', 'like', "{$word}%"));
-                }
-
-                return $query;
-            })
+            ->when($filters['q'] ?? null, fn (Builder $query, string $q) => SmartSearch::apply($query, ['name', 'first_name', 'last_name', 'username'], $q))
             ->when($filters['city'] ?? null, fn (Builder $q, string $city) => $q->where('city', 'like', "{$city}%"))
             ->when($filters['gender'] ?? null, fn (Builder $q, string $gender) => $q->where('gender', $gender))
-            ->when($filters['online'] ?? false, fn (Builder $q) => $q->where('last_seen_at', '>=', now()->subMinutes(5)))
+            ->when($filters['online'] ?? false, fn (Builder $q) => $q->seenOnline())
             ->when($filters['language'] ?? null, fn (Builder $q, string $code) => $q->whereJsonContains('preferences->languages', $code))
             ->when($filters['country'] ?? null, fn (Builder $q, string $country) => $q->where('country', 'like', $country.'%'))
             ->when($filters['game'] ?? null, function (Builder $q, string $game) {

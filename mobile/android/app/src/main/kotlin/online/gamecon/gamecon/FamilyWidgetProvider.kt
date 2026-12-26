@@ -40,7 +40,7 @@ class FamilyWidgetProvider : HomeWidgetProvider() {
 
             val slug = text("fw_slug")
             val open = Uri.parse(if (slug.isEmpty()) "gamecon://widget/families" else "gamecon://widget/family/$slug")
-            views.setOnClickPendingIntent(R.id.widget_root, HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, open))
+            views.setOnClickPendingIntent(R.id.widget_root, HomeWidgetLaunchIntent.getActivity(context, HostActivity::class.java, open))
             views.setOnClickPendingIntent(R.id.widget_refresh, HomeWidgetBackgroundIntent.getBroadcast(context, Uri.parse("gamecon://widget/refresh")))
 
             appWidgetManager.updateAppWidget(id, views)

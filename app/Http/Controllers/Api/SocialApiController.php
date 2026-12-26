@@ -3,11 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\NotificationController;
+use App\Models\FriendMark;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\Antispam\Lookalikes;
 use App\Services\Auth\SocialLogin;
+use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
+use App\Services\Phones\PhoneNumbers;
 use App\Services\PostPresenter;
+use App\Services\Search\SmartSearch;
+use App\Support\TeenMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -29,15 +35,18 @@ class SocialApiController extends ApiController
         $tab = in_array($request->query('tab'), ['all', 'online', 'requests', 'outgoing'], true) ? (string) $request->query('tab') : 'all';
         $search = trim((string) $request->query('q', ''));
 
+        $list = app(FriendList::class);
+        $zones = $list->zones($user);
+        $here = [...$zones['playing'], ...$zones['online']];
         $query = match ($tab) {
             'requests' => $this->friendships->incomingQuery($user),
             'outgoing' => $this->friendships->outgoingQuery($user),
-            'online' => $this->friendships->friendsQuery($user)->where('last_seen_at', '>=', now()->subMinutes(5)),
+            'online' => $this->friendships->friendsQuery($user)->whereIn('id', $here ?: [0]),
             default => $this->friendships->friendsQuery($user),
         };
 
         if ($search !== '') {
-            $query->where(fn (Builder $q) => $q->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%"));
+            SmartSearch::apply($query, ['name', 'username'], $search);
         }
 
         $relation = match ($tab) {
@@ -46,19 +55,29 @@ class SocialApiController extends ApiController
             default => FriendshipService::FRIENDS,
         };
 
-        $users = $query->orderByDesc('last_seen_at')->paginate(24);
+        $friendTab = ! in_array($tab, ['requests', 'outgoing'], true);
+        $marks = FriendMark::query()->where('user_id', $user->id)->get()->keyBy('friend_id');
+        $lookalikes = app(Lookalikes::class);
+        $users = ($friendTab ? $list->order($query, $zones) : $query->orderByDesc('last_seen_at'))->paginate(24);
 
         return response()->json([
             'tab' => $tab,
             'users' => $this->page($users, $users->getCollection()->map(fn (User $u) => [
                 ...$u->toCard(),
                 'city' => $u->city,
+                'zone' => $friendTab ? $list->zone($u, $zones) : null,
                 'relation' => $relation,
+                // Заявка від людини, схожої на вашого друга чи лідера, — попередити перед «Прийняти».
+                'lookalike' => $tab === 'requests' ? $lookalikes->warning($user, $u) : null,
                 'mutual' => $this->friendships->mutualCount($user, $u),
+                'alias' => $marks->get($u->id)?->nickname,
+                'note' => $marks->get($u->id)?->note,
+                'list' => $marks->get($u->id)?->list,
             ])->values()->all()),
             'counts' => [
                 'all' => count($this->friendships->friendIds($user)),
-                'online' => $this->friendships->friendsQuery($user)->where('last_seen_at', '>=', now()->subMinutes(5))->count(),
+                'online' => count($here),
+                'playing' => count($zones['playing']),
                 'requests' => $this->friendships->incomingCount($user),
                 'outgoing' => $this->friendships->outgoingQuery($user)->count(),
             ],
@@ -92,25 +111,25 @@ class SocialApiController extends ApiController
         $q = trim((string) $request->query('q', ''));
         $city = trim((string) $request->query('city', ''));
 
-        $users = User::query()
+        $users = TeenMode::hideFrom(User::query(), $viewer)
             ->whereNull('banned_at')->whereNull('frozen_at')
             ->whereKeyNot($viewer->id)
-            ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $w) => $w->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%")))
+            ->when($q !== '', fn (Builder $query) => SmartSearch::apply($query, ['name', 'username', 'first_name', 'last_name'], $q))
             ->when($city !== '', fn (Builder $query) => $query->where('city', 'like', "%{$city}%"))
             ->when(
                 is_string($request->query('gender')) && in_array($request->query('gender'), ['male', 'female'], true),
                 fn (Builder $query) => $query->where('gender', $request->query('gender')),
             )
-            ->when($request->boolean('online'), fn (Builder $query) => $query->where('last_seen_at', '>=', now()->subMinutes(5)))
+            ->when($request->boolean('online'), fn (Builder $query) => $query->seenOnline())
             ->orderByDesc('last_seen_at')
             ->paginate(20);
+        $relations = $this->friendships->relations($viewer, $users->getCollection());
 
         return response()->json([
             'users' => $this->page($users, $users->getCollection()->map(fn (User $u) => [
                 ...$u->toCard(),
                 'city' => $u->city,
-                'relation' => $this->friendships->status($viewer, $u),
-                'mutual' => $this->friendships->mutualCount($viewer, $u),
+                ...$relations[$u->id],
             ])->values()->all()),
         ]);
     }
@@ -123,10 +142,10 @@ class SocialApiController extends ApiController
         }
 
         $viewer = $this->user($request);
-        $users = User::query()
+        $users = TeenMode::hideFrom(User::query(), $viewer)
             ->whereNull('banned_at')->whereNull('frozen_at')
             ->whereKeyNot($viewer->id)
-            ->where(fn (Builder $w) => $w->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
+            ->tap(fn (Builder $query) => SmartSearch::apply($query, ['name', 'username', 'first_name', 'last_name'], $q))
             ->orderByDesc('last_seen_at')
             ->limit(8)
             ->get()
@@ -138,31 +157,37 @@ class SocialApiController extends ApiController
 
     public function profile(Request $request, User $user): JsonResponse
     {
-        $viewer = $this->user($request);
-        abort_if($user->isBanned() && ! $viewer->isStaff(), 404);
+        // Гостя застосунок не має, але власник може глянути на сторінку його очима (PreviewProfile).
+        $viewer = $request->user();
+        abort_if($user->isBanned() && ! $viewer?->isStaff(), 404);
+        // Заморожену власником сторінку не видно й у застосунку — як на сайті (profile/frozen).
+        abort_if($user->isFrozen() && ! $viewer?->is($user) && ! $viewer?->isStaff(), 404, 'Сторінку заморожено.');
 
         $relation = $this->friendships->status($viewer, $user);
-        $open = $viewer->is($user) || ! $user->is_private || $relation === FriendshipService::FRIENDS || $viewer->isStaff();
+        $open = $viewer?->is($user) || ! $user->is_private || $relation === FriendshipService::FRIENDS || $viewer?->isStaff();
 
         $posts = Post::query()
             ->where('wall_type', $user->getMorphClass())
             ->where('wall_id', $user->id)
-            ->visibleTo($viewer, $this->friendships->friendIds($viewer))
+            ->visibleTo($viewer, $viewer ? $this->friendships->friendIds($viewer) : [])
             ->orderByDesc('is_pinned')
             ->orderByDesc('id')
             ->paginate(10);
+        $shielded = TeenMode::shields($user, $viewer);
 
         return response()->json([
             'user' => [
                 ...$user->toCard(),
                 'cover_url' => $user->cover_url,
-                'city' => $open ? $user->city : null,
+                'city' => $open && ! $shielded ? $user->city : null,
                 'about' => $open ? $user->about : null,
                 'website' => $open ? $user->website : null,
-                'birthday' => $open ? $user->birthday?->toDateString() : null,
+                'birthday' => $open && ! $shielded ? $user->birthday?->toDateString() : null,
                 'gender' => $open ? $user->gender : null,
                 'relation' => $relation,
                 'role' => $user->role,
+                // Внутрішній номер, як у профілі на сайті (з урахуванням приватності).
+                'phone' => app(PhoneNumbers::class)->profileCard($viewer, $user),
                 'created_at' => $user->created_at?->toIso8601String(),
                 'friends' => count($this->friendships->friendIds($user)),
                 'friends_preview' => $open
@@ -188,9 +213,11 @@ class SocialApiController extends ApiController
             'website' => ['nullable', 'url:http,https', 'max:255'],
             'is_private' => ['sometimes', 'boolean'],
             'message_privacy' => ['sometimes', Rule::in(User::MESSAGE_PRIVACY)],
+            'call_privacy' => ['sometimes', Rule::in(User::CALL_PRIVACY)],
+            'group_add' => ['sometimes', Rule::in(User::GROUP_ADD_PRIVACY)],
         ]);
 
-        $user->fill($data)->save();
+        $user->fill($user->applyContactPrivacy($data))->save();
 
         return response()->json(['user' => AccountPresenter::make($user->refresh())]);
     }
@@ -204,7 +231,7 @@ class SocialApiController extends ApiController
         ]);
 
         if (! Hash::check($data['current_password'], $user->password)) {
-            return response()->json(['message' => 'Поточний пароль невірний.', 'errors' => ['current_password' => ['Поточний пароль невірний.']]], 422);
+            return response()->json(['message' => 'Поточний пароль неправильний.', 'errors' => ['current_password' => ['Поточний пароль неправильний.']]], 422);
         }
 
         $user->forceFill(['password' => $data['password']])->save();
@@ -234,7 +261,7 @@ class SocialApiController extends ApiController
 
     public function notifications(Request $request, NotificationController $notifications): JsonResponse
     {
-        return $notifications->index($request);
+        return $notifications->list($request);
     }
 
     public function readNotifications(Request $request, NotificationController $notifications): JsonResponse

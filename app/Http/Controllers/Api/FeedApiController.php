@@ -8,15 +8,21 @@ use App\Http\Controllers\PostController;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\CommunityService;
-use App\Services\FeedSignals;
+use App\Services\Feed\DiscoverRank;
+use App\Services\Feed\FeedQuery;
+use App\Services\Feed\Topics;
+use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
+use App\Services\Onboarding\NewcomerWeek;
 use App\Services\PostPresenter;
+use App\Services\Undo;
+use App\Support\AndroidCarousel;
 use App\Support\I18n\LanguageGuess;
-use App\Support\MutedWords;
-use Illuminate\Database\Eloquent\Builder;
+use App\Support\NetworkModes;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class FeedApiController extends ApiController
 {
@@ -24,7 +30,6 @@ class FeedApiController extends ApiController
         private readonly FriendshipService $friendships,
         private readonly PostPresenter $presenter,
         private readonly CommunityService $communities,
-        private readonly FeedSignals $signals,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -42,50 +47,68 @@ class FeedApiController extends ApiController
             default => 'discover',
         };
 
-        $query = Post::query()
-            ->visibleTo($user, $friendIds)
-            ->whereHas('author', fn (Builder $q) => $q->whereNull('banned_at')->whereNull('frozen_at'));
+        $feed = app(FeedQuery::class);
+        $night = $feed->night($request, $user, $tab);
+        $lang = $feed->lang($request);
+        $query = $feed->build($request, $user, $tab, $friendIds, $communityIds);
 
-        if ($tab === 'friends') {
-            $query->where(fn (Builder $q) => $q
-                ->where(fn (Builder $w) => $w->where('wall_type', '!=', 'community')->whereIn('author_id', [...$friendIds, $user->id]))
-                ->orWhere(fn (Builder $w) => $w->where('wall_type', 'community')->whereIn('wall_id', $communityIds ?: [0])));
-        } elseif ($tab === 'country' && is_string($user->country) && $user->country !== '') {
-            $query->where('visibility', Post::VISIBILITY_PUBLIC)
-                ->whereHas('author', fn (Builder $q) => $q->where('country', $user->country));
-        } elseif ($tab === 'country') {
-            $query->whereRaw('1 = 0');
-        } else {
-            $query->where('visibility', Post::VISIBILITY_PUBLIC)
-                ->where('created_at', '>=', now()->subDays(30))
-                ->orderByDesc('likes_count');
+        $posts = $tab === 'discover'
+            ? app(DiscoverRank::class)->page($query, $user, $request->integer('page', 1), 10, (string) $lang)
+            : $query->orderByDesc('id')->paginate(10);
+        $shown = array_values($posts->items());
+        $mixed = null;
+        if ($tab === 'friends' && ! $night) {
+            // Нижня межа попередньої сторінки: домішаний запис не з’явиться двічі.
+            $before = $posts->currentPage() > 1 ? (clone $query)->reorder('id', 'desc')->offset(($posts->currentPage() - 1) * 10 - 1)->limit(1)->value('id') : null;
+            [$shown, $mixed] = $feed->mixTopics($request, $user, $shown, $friendIds, $communityIds, $before === null ? null : (int) $before);
+        }
+        $items = $this->presenter->many(new Collection($shown), $user);
+        if ($mixed !== [] && $tab !== 'country') {
+            $items = app(Topics::class)->label($items, $user, $mixed);
         }
 
-        $rawLang = $request->query('lang');
-        $lang = is_string($rawLang) && in_array($rawLang, LanguageGuess::LANGS, true) ? $rawLang : null;
-        if ($lang !== null) {
-            $query->where('lang', $lang);
+        $firstPage = $request->integer('page', 1) <= 1;
+
+        $highlights = [];
+        if ($firstPage && ! $night) {
+            $modes = app(NetworkModes::class);
+            $cards = AndroidCarousel::visible($modes->modulesFor($user), $modes->pluginsFor($user));
+            $highlights = AndroidCarousel::articles($cards);
+            if (in_array('posts', $cards, true)) {
+                // Only promote a card that survived the current feed's filters and visibility checks.
+                $presented = array_column($items, null, 'id');
+                foreach ($posts->items() as $post) {
+                    $card = $presented[$post->id] ?? null;
+                    if ($card && $post->carousel_poster_path && ! $post->spoiler && ! $card['locked']) {
+                        $highlights['posts'] = [
+                            'id' => $post->id,
+                            'title' => str((string) $card['body'])->squish()->limit(90)->toString(),
+                            'poster' => Storage::disk('public')->url($post->carousel_poster_path),
+                        ];
+                        break;
+                    }
+                }
+            }
         }
-
-        $this->signals->apply($query, $user, $tab === 'discover');
-        MutedWords::hidePosts($query, $user);
-
-        $posts = $query->orderByDesc('id')->paginate(10);
-        $items = $this->presenter->many(new Collection($posts->items()), $user);
 
         return response()->json([
+            'android_highlights' => (object) $highlights,
             'tab' => $tab,
+            'night' => $night,
             'lang' => $lang,
             'languages' => LanguageGuess::LANGS,
-            'tomorrow' => $request->integer('page', 1) > 1 ? [] : app(FeedController::class)->tomorrowFor($user),
+            'tomorrow' => $firstPage ? app(FeedController::class)->tomorrowFor($user) : [],
+            // «Тиждень новачка» — той самий блок, що на сайті (перша сторінка).
+            'newcomer' => $firstPage ? app(NewcomerWeek::class)->forUser($user) : null,
+            'simple_start' => $firstPage ? app(NetworkModes::class)->simpleCard($user) : null,
             'has_sources' => $hasSources,
             'posts' => $this->page($posts, $items),
             'suggestions' => collect($this->friendships->suggestions($user, 5))
-                ->map(fn (array $s) => [...$s['user']->toCard(), 'mutual' => $s['mutual']])
+                ->map(fn (array $s) => [...$s['user']->toCard(), 'mutual' => $s['mutual'], 'reasons' => $s['reasons']])
                 ->values(),
             'online_friends' => User::query()
-                ->whereIn('id', $friendIds)
-                ->where('last_seen_at', '>=', now()->subMinutes(5))
+                ->whereIn('id', app(FriendList::class)->here($user))
+                ->orderByDesc('last_seen_at')
                 ->limit(12)
                 ->get()
                 ->map->toCard()
@@ -118,7 +141,7 @@ class FeedApiController extends ApiController
 
         $post->delete();
 
-        return response()->json(['ok' => true]);
+        return response()->json(['ok' => true, 'undo' => app(Undo::class)->remember($user, Undo::POST, $post->id)]);
     }
 
     public function like(Request $request, Post $post, PostController $posts): JsonResponse

@@ -1,0 +1,724 @@
+/* ---------- Кабінет сім’ї ----------
+   Компактна шапка: лого, назва, мій ранг і баланс, «Чат» і «Звіт» — в одному ряду.
+   ПК: усі розділи групами одразу під шапкою (без прокрутки вбік). Телефон: 4 частих + «Розділи». */
+.gc-family-head {
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--gc-l1);
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+    color: var(--gc-text);
+}
+.gc-family-head__cover {
+    height: 72px;
+}
+@media (min-width: 640px) {
+    .gc-family-head__cover {
+        height: 96px;
+    }
+}
+.gc-family-me {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    background: var(--gc-l2);
+}
+@media (min-width: 640px) {
+    .gc-family-me {
+        flex: none;
+        min-width: 230px;
+    }
+}
+.gc-family-nav {
+    border-top: 1px solid var(--gc-hairline);
+}
+/* Комп’ютер: часті розділи в один рядок, решта — «Усі розділи». */
+.gc-family-nav--strip {
+    display: none;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 10px;
+}
+@media (min-width: 1024px) {
+    .gc-family-nav--strip {
+        display: flex;
+    }
+}
+
+/* ---------- Сім’я: обкладинка огляду з цифрами тижня ---------- */
+.gc-family-hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 232px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--gc-l2);
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+    color: #fff;
+}
+.gc-family-hero__art {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 85% 40%;
+}
+/* Розмиття під цифрами, що плавно сходить у картинку. */
+.gc-family-hero__top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px;
+}
+.gc-family-hero__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.gc-family-hero__glass {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px 24px;
+    padding: 0 18px 16px;
+}
+.gc-family-hero__stats {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 4px 28px;
+    margin: 0;
+}
+.gc-family-hero__stats dt {
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.72);
+}
+.gc-family-hero__stats dd {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+.gc-family-hero__chart {
+    margin: 0;
+}
+.gc-family-hero__chart figcaption {
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.72);
+}
+.gc-family-hero__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 64px;
+}
+.gc-family-hero__bars > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    width: 18px;
+    height: 100%;
+}
+.gc-family-hero__bars span {
+    width: 100%;
+    border-radius: 5px;
+    background: rgb(255 255 255 / 0.22);
+}
+.gc-family-hero__bars span.is-on {
+    background: linear-gradient(
+        to top,
+        var(--gc-accent-strong),
+        var(--gc-accent)
+    );
+}
+.gc-family-hero__bars small {
+    font-size: 10.5px;
+    color: rgb(255 255 255 / 0.65);
+    text-transform: uppercase;
+}
+@media (max-width: 639px) {
+    .gc-family-hero__stats {
+        grid-template-columns: repeat(2, auto);
+        gap: 8px 22px;
+    }
+    .gc-family-hero__stats dd {
+        font-size: 22px;
+    }
+}
+
+/* ---------- Сім’я: розділи як бенто з живих карток-картинок ---------- */
+.gc-family-tiles {
+    display: grid;
+    grid-template-columns: repeat(var(--gc-tile-cols, 6), minmax(0, 1fr));
+    grid-auto-rows: 132px;
+    grid-auto-flow: row dense;
+    gap: 6px;
+}
+@media (max-width: 639px) {
+    .gc-family-tiles {
+        grid-auto-rows: 104px;
+    }
+    .gc-family-tiles .gc-family-card__note {
+        display: none;
+    }
+    .gc-family-tiles .gc-family-card__title {
+        font-size: 13px;
+    }
+}
+.gc-family-tiles.is-compact {
+    grid-auto-rows: 104px;
+}
+.gc-family-card {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--gc-l2);
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+    color: #fff;
+    transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gc-family-cell {
+    min-width: 0;
+}
+.gc-family-cell.is-wide {
+    grid-column: span 2;
+}
+.gc-family-cell > .gc-family-card {
+    height: 100%;
+}
+/* Розкрито розділ: решта карток — квадратики 1:1, розкрита — на всю ширину сітки. */
+.gc-family-tiles.is-open {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-auto-rows: auto;
+}
+.gc-family-tiles.is-open > .gc-family-cell:not(.is-open) {
+    aspect-ratio: 1;
+}
+.gc-family-tiles.is-open > .gc-family-cell.is-open {
+    grid-column: 1 / -1;
+}
+/* Текст, що не влазить у вузьку картку, плавно зникає — лишається сама картинка. */
+.gc-family-card {
+    container-type: inline-size;
+}
+.gc-family-card__foot,
+.gc-family-card__value {
+    transition: opacity 0.25s ease;
+}
+@container (max-width: 112px) {
+    .gc-family-card__foot,
+    .gc-family-card__value {
+        opacity: 0;
+    }
+}
+/* Розкрита картка: смуга-картинка з назвою і хрестиком, під нею — увесь розділ. */
+.gc-family-card--open {
+    display: flex;
+    flex-direction: column;
+    background: var(--gc-l1);
+    color: var(--gc-text);
+}
+.gc-family-card__banner {
+    position: relative;
+    isolation: isolate;
+    height: 112px;
+    flex: none;
+    overflow: hidden;
+    color: #fff;
+}
+.gc-family-card--open .gc-family-card__title {
+    font-size: 18px;
+}
+.gc-family-card__close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 9999px;
+    color: #fff;
+    animation: gc-neon-close-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Неоновий хрестик — лише сам значок: світиться лінія, сяйво дихає, при наведенні — поворот. */
+.gc-family-card__close.gc-family-card__close > svg.lucide-x {
+    transform: none;
+    stroke-width: 2.6;
+    filter: drop-shadow(0 0 3px var(--gc-accent))
+        drop-shadow(0 0 8px var(--gc-accent));
+    animation: gc-neon-close-pulse 2.4s ease-in-out 0.5s infinite;
+}
+.gc-family-card__close:hover {
+    transform: rotate(90deg) scale(1.12);
+}
+.gc-family-card__close:active {
+    transform: rotate(90deg) scale(0.92);
+}
+@keyframes gc-neon-close-in {
+    from {
+        opacity: 0;
+        transform: rotate(-180deg) scale(0.4);
+    }
+    to {
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+    }
+}
+@keyframes gc-neon-close-pulse {
+    0%,
+    100% {
+        filter: drop-shadow(0 0 3px var(--gc-accent))
+            drop-shadow(0 0 8px var(--gc-accent));
+    }
+    50% {
+        filter: drop-shadow(0 0 5px var(--gc-accent))
+            drop-shadow(0 0 16px var(--gc-accent));
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gc-family-card__close,
+    .gc-family-card__close > svg.lucide-x {
+        animation: none !important;
+        transition: none;
+    }
+}
+.gc-family-card__close:focus-visible {
+    outline: 2px solid var(--gc-accent);
+    outline-offset: 3px;
+}
+.gc-family-card__body {
+    padding: 12px;
+}
+.gc-family-card:active {
+    transform: scale(0.98);
+}
+.gc-family-card:focus-visible {
+    outline: 2px solid var(--gc-accent);
+    outline-offset: 2px;
+}
+/* Картинка розділу — на всю картку, головний предмет праворуч. */
+/* Підпис: розмиття картинки під назвою, що плавно сходить нанівець догори. */
+.gc-family-card__foot {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 12px 10px;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
+}
+.gc-family-card__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+.gc-family-card__note {
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.74);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* Живе значення — матове скло в лівому верхньому куті. */
+.gc-family-card__value {
+    position: absolute;
+    top: 9px;
+    left: 9px;
+    max-width: calc(100% - 18px);
+    padding: 3px 9px;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.gc-family-card.is-hot .gc-family-card__value {
+    background: var(--gc-accent-strong);
+    box-shadow: none;
+}
+.gc-family-card.is-active {
+    box-shadow:
+        inset 0 0 0 2px var(--gc-accent),
+        0 0 0 0 transparent;
+}
+/* Світла тема: світла картинка, світле матове скло, темний текст. */
+@media (prefers-reduced-motion: reduce) {
+    .gc-family-card,
+    .gc-family-card__art {
+        transition: none;
+    }
+}
+.gc-family-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--gc-text-2);
+    transition:
+        color 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+        background-color 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gc-family-link:hover {
+    color: var(--gc-text);
+    background: var(--gc-l2);
+}
+.gc-family-link.is-active {
+    color: var(--gc-text);
+    background: var(--gc-active);
+}
+.gc-family-link:focus-visible,
+.gc-family-tile:focus-visible {
+    outline: 2px solid var(--gc-accent);
+    outline-offset: 2px;
+}
+.gc-family-link__badge {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background: var(--gc-alert);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.gc-family-link__dot {
+    position: absolute;
+    top: 6px;
+    right: calc(50% - 16px);
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--gc-alert);
+}
+/* Телефон: п’ять рівних кнопок — іконка над підписом, палець влучає з першого разу. */
+.gc-family-nav--phone {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px;
+}
+@media (min-width: 1024px) {
+    .gc-family-nav--phone {
+        display: none;
+    }
+}
+.gc-family-link--compact {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 54px;
+    padding: 0 2px;
+    border-radius: 12px;
+    font-size: 11.5px;
+    min-width: 0;
+}
+.gc-family-link--compact
+    > span:not(.gc-family-link__badge):not(.gc-family-link__dot) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gc-family-tile {
+    position: relative;
+    display: flex;
+    min-height: 72px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 4px;
+    border-radius: 14px;
+    background: var(--gc-l2);
+    color: var(--gc-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+}
+.gc-family-tile.is-active {
+    background: var(--gc-active);
+    color: var(--gc-accent);
+}
+
+/* ---------- Помічник сім’ї (ШІ) ---------- */
+.gc-ai-helper {
+    padding: 14px;
+    border-radius: 8px;
+    background: color-mix(in oklab, var(--gc-accent-strong) 10%, var(--gc-l1));
+    box-shadow: inset 0 0 0 1px
+        color-mix(in oklab, var(--gc-accent-strong) 30%, transparent);
+    color: var(--gc-text);
+}
+.gc-ai-input {
+    min-width: 0;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: var(--gc-l2);
+    color: var(--gc-text);
+    font-size: 14px;
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+    resize: vertical;
+}
+.gc-ai-input:focus {
+    box-shadow: inset 0 0 0 1.5px var(--gc-accent);
+}
+
+/* ---------- Лобі: одна бенто-мозаїка живих блоків (мітка в куті, «New!», вибір категорій) ---------- */
+.gc-live-block {
+    position: relative;
+}
+/* Класична форма блоку: рівна заокруглена картка без вирізу; мітка-капсула лежить усередині,
+   у правому верхньому куті, з рівним відступом від країв. */
+.gc-live-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: calc(100% - 20px);
+    pointer-events: none;
+}
+.gc-live-badge__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    background: var(--gc-l2);
+    color: var(--gc-text-2);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.gc-live-badge .gc-new-tag {
+    flex-shrink: 0;
+}
+.gc-live-badge--live {
+    color: var(--gc-live);
+}
+.gc-live-badge--alert {
+    color: #fff;
+    background: var(--gc-alert);
+}
+.gc-live-badge--accent {
+    color: var(--gc-accent);
+}
+.gc-live-badge__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .gc-live-badge--live .gc-live-badge__dot {
+        animation: gc-live-pulse 1.6s ease-in-out infinite;
+    }
+}
+@keyframes gc-live-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+.gc-new-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 7px;
+    border-radius: 9999px;
+    background: #ef3b4d;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+.gc-new-tag--corner {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    z-index: 3;
+    pointer-events: none;
+}
+.gc-lobby-bento
+    > .gc-bento-cell
+    > .gc-live-block
+    > :not(.gc-live-badge, .gc-new-tag) {
+    border-radius: 8px;
+}
+.gc-cat-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--gc-l2);
+}
+.gc-cat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gc-text-2);
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+}
+.gc-cat-chip.is-main {
+    align-self: flex-start;
+    height: 32px;
+    font-size: 14px;
+}
+.gc-cat-chip.is-sub {
+    height: 26px;
+    font-size: 12px;
+}
+.gc-cat-chip.is-on {
+    color: var(--gc-text);
+    background: color-mix(in oklab, var(--gc-accent-strong) 22%, transparent);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in oklab, var(--gc-accent-strong) 45%, transparent);
+}
+/* Смартфон: блоки на всю ширину (лише тут розтягування дозволене). */
+@media (max-width: 699px) {
+    .gc-bento,
+    .gc-widget-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+.gc-lobby-hero-block {
+    padding: 20px 24px 24px;
+}
+@media (max-width: 699px) {
+    .gc-lobby-hero-block {
+        padding: 16px;
+    }
+}
+/* Блок — одна картка: внутрішні картки віджетів і дописів без власного фону й рамки. */
+:root[data-skin] .gc-lobby-bento .gc-live-block > :not(.gc-live-badge),
+:root[data-skin]
+    .gc-lobby-bento
+    .gc-live-block
+    > :not(.gc-live-badge)
+    > :is(.gc-solid, .gc-post, section) {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Суцільні елементи керування поверх обкладинок. */
+.gc-glass-s,
+.gc-glass-m {
+    background: #25282f;
+    border: none;
+    box-shadow: none;
+    color: white;
+}
+.gc-glass-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    transition:
+        transform 0.15s,
+        background-color 0.15s;
+}
+.gc-glass-btn:hover {
+    background: rgb(19 19 19 / 0.2);
+}
+html[data-theme='light'] :is(.gc-glass-s, .gc-glass-m) {
+    background: rgb(255 255 255 / 0.1);
+    border-color: rgb(255 255 255 / 0.4);
+}
+html[data-theme='light'] .gc-glass-btn:hover {
+    background: rgb(255 255 255 / 0.2);
+}
+.gc-glass-btn:active {
+    transform: scale(0.95);
+}
+.gc-glass-btn:focus-visible,
+.gc-glass-input:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+.gc-glass-btn.is-on {
+    color: #ff7a8a;
+}
+.gc-glass-btn--icon {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    flex-shrink: 0;
+}
+.gc-glass-btn.is-recording {
+    background: rgb(239 59 77 / 0.55);
+}
+.gc-glass-input {
+    min-width: 0;
+    flex: 1;
+    height: 40px;
+    padding: 0 15px;
+    border-radius: 9999px;
+    font-size: 14px;
+    outline: none;
+}
+.gc-glass-input::placeholder {
+    color: rgb(255 255 255 / 0.78);
+}

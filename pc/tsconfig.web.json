@@ -1,0 +1,75 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "target": "ES2023",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@/*": [
+        "./src/renderer/src/*"
+      ],
+      "@/components/icons/animated/*": [
+        "../resources/js/components/icons/animated/*"
+      ],
+      "@/components/gc/subscription-mark": [
+        "../resources/js/components/gc/subscription-mark.tsx"
+      ],
+      "@/lib/rally": [
+        "../resources/js/lib/rally.ts"
+      ],
+      "@/lib/call-plan": [
+        "../resources/js/lib/call-plan.ts"
+      ],
+      "@/lib/connection-check": [
+        "../resources/js/lib/connection-check.ts"
+      ],
+      "@/lib/sound-check": [
+        "../resources/js/lib/sound-check.ts"
+      ],
+      "@/components/gc/module-icon": [
+        "../resources/js/components/gc/module-icon.tsx"
+      ],
+      "motion/react": [
+        "./node_modules/motion/dist/react.d.ts"
+      ],
+      "react": [
+        "./node_modules/@types/react/index.d.ts"
+      ],
+      "react/jsx-runtime": [
+        "./node_modules/@types/react/jsx-runtime.d.ts"
+      ],
+      "lucide-react": [
+        "./node_modules/lucide-react/dist/lucide-react.d.ts"
+      ]
+    },
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src/renderer/src/**/*",
+    "src/preload/global.d.ts",
+    "src/preload/index.ts",
+    "src/main/pure.ts",
+    "src/main/restream-pure.ts",
+    "src/main/studio-hotkeys.ts", "src/main/hotkeys.ts",
+    "src/main/encoders.ts",
+    "src/main/record-pure.ts",
+    "../resources/js/components/icons/animated/*.tsx",
+    "../resources/js/lib/call-plan.ts",
+    "../resources/js/lib/rally.ts",
+    "../resources/js/lib/connection-check.ts",
+    "../resources/js/lib/sound-check.ts",
+    "../resources/js/components/gc/module-icon.tsx",
+    "../resources/js/components/gc/subscription-mark.tsx"
+  ]
+}

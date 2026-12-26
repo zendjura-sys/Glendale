@@ -1,28 +1,28 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
-    CalendarDays,
-    Clapperboard,
-    Gamepad2,
-    Heart,
-    ImageIcon,
-    MessageCircle,
-    Music2,
-    Newspaper,
-    ShieldCheck,
-    Sparkles,
-    UsersRound,
+    ChevronLeft,
+    ChevronRight,
+    Globe,
+    Monitor,
+    Smartphone,
 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { SiteBackground } from '@/components/backgrounds/site-background';
+import { CtaBanner } from '@/components/gc/cta-banner';
+import { ModuleIcon } from '@/components/gc/module-icon';
 import { Seasonal } from '@/components/gc/seasonal';
-import { Logo } from '@/components/gc/logo';
-import { PlayStoreLink } from '@/components/gc/play-store';
+import { SiteFooter } from '@/components/gc/site-footer';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import { GuestHeader } from '@/components/guest/guest-header';
 import { compactNumber, plural } from '@/lib/format';
+import { useAppLabel, useAppPlatforms } from '@/lib/app-platforms';
+import { tr } from '@/lib/i18n';
+import type { Line } from '@/lib/lines';
+import { cn } from '@/lib/utils';
 import { login, register } from '@/routes';
 import type { UserCard } from '@/types';
-import { tr } from '@/lib/i18n';
-import { SiteFooter } from '@/components/gc/site-footer';
 
 type Props = {
     stats: { users: number; online: number; posts: number };
@@ -31,147 +31,288 @@ type Props = {
     tagline?: string;
 };
 
-const FEATURES = [
-    {
-        icon: Newspaper,
-        title: tr('Розумна стрічка'),
-        text: tr(
-            'Пости друзів і цікаве від спільноти — з фото, реакціями й обговореннями.',
-        ),
-        tone: 'from-gc-blue to-gc-indigo',
-    },
-    {
-        icon: UsersRound,
-        title: tr('Друзі та підписники'),
-        text: tr(
-            'Заявки, спільні друзі, рекомендації — як ти звик, тільки красивіше.',
-        ),
-        tone: 'from-gc-indigo to-gc-purple',
-    },
-    {
-        icon: MessageCircle,
-        title: tr('Повідомлення'),
-        text: tr('Миттєві чати, голосові та групові розмови.'),
-        tone: 'from-gc-cyan to-gc-blue',
-    },
-    {
-        icon: Gamepad2,
-        title: tr('Ігри та клани'),
-        text: tr('Збирай команду, турніри, рейтинги та ігрові профілі.'),
-        tone: 'from-gc-purple to-gc-pink',
-    },
-    {
-        icon: Clapperboard,
-        title: tr('Кінопортал'),
-        text: tr('Тисячі фільмів і серіалів — дивись і обговорюй з друзями.'),
-        tone: 'from-gc-pink to-gc-coral',
-    },
-    {
-        icon: ShieldCheck,
-        title: tr('Приватність'),
-        text: tr('Закритий профіль, видимість постів, 2FA та ключі доступу.'),
-        tone: 'from-gc-mint to-gc-cyan',
-    },
-];
+/** Скільки учасників має бути, щоб показувати лічильник (менше виглядає порожньо). */
+const PROOF_FROM = 50;
 
-function MockPost() {
+function Cta({
+    href,
+    ghost = false,
+    children,
+}: {
+    href: string;
+    ghost?: boolean;
+    children: ReactNode;
+}) {
     return (
-        <div className="glass-strong w-[340px] animate-float rounded-3xl p-4 shadow-[0_30px_80px_-30px_rgb(79_70_229/0.7)]">
-            <div className="flex items-center gap-3">
-                {/* Макет без сторонніх картинок: перша сторінка не ходить на чужі сервери. */}
-                <span
-                    aria-hidden
-                    className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-gc-pink to-gc-purple text-sm font-bold text-white ring-2 ring-gc-indigo/60"
-                >
-                    СМ
-                </span>
-                <div className="leading-tight">
-                    <div className="text-sm font-semibold text-white">
-                        {tr('Софія Мельник')}
-                    </div>
-                    <div className="text-xs text-white/40">
-                        {tr('2 хв тому')}
-                    </div>
-                </div>
-            </div>
-            <p className="mt-3 text-[13px] leading-relaxed text-white/75">
-                {tr(
-                    "Нарешті пройшли рейд усією командою! Хто з нами в п'ятницю? 🔥",
-                )}
-            </p>
-            <div
+        <Link
+            href={href}
+            className={cn('gc-home-cta', ghost && 'gc-home-cta--ghost')}
+        >
+            {children}
+        </Link>
+    );
+}
+
+/** Кадри самого сайту: розмір і чи є опис для читачів екрана. */
+const SHOTS = {
+    chat: [720, 846],
+    community: [720, 678],
+    event: [720, 366],
+    family: [720, 556],
+    phone: [640, 1284],
+    'family-wide': [1000, 836],
+    'community-wide': [900, 1004],
+} as const;
+
+/** Кадр сайту: окремий для темної й світлої теми, видно лише потрібний. */
+function Shot({
+    name,
+    className,
+    alt = '',
+    eager = false,
+}: {
+    name: keyof typeof SHOTS;
+    className?: string;
+    alt?: string;
+    eager?: boolean;
+}) {
+    const [width, height] = SHOTS[name];
+    // Одразу вантажимо лише кадр поточної теми; прихований кадр іншої теми чекає, доки його покажуть.
+    const current =
+        typeof document === 'undefined'
+            ? 'dark'
+            : document.documentElement.dataset.theme;
+
+    return (
+        <div className={className}>
+            {(['dark', 'light'] as const).map((theme) => (
+                <img
+                    key={theme}
+                    src={`/images/home/${name}-${theme}.webp`}
+                    alt={alt}
+                    width={width}
+                    height={height}
+                    loading={eager && theme === current ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className={`gc-shot-${theme}`}
+                />
+            ))}
+        </div>
+    );
+}
+
+function Bullet({ line, icon }: { line: Line; icon: string }) {
+    return (
+        <span className="gc-bullet" data-line={line} aria-hidden>
+            <ModuleIcon name={icon} size={22} strokeWidth={2.2} />
+        </span>
+    );
+}
+
+/** Колаж у шапці: чотири кадри сайту, між ними — лінії зі станціями. */
+function Collage() {
+    return (
+        <div className="gc-collage">
+            <svg
+                viewBox="0 0 640 680"
+                preserveAspectRatio="none"
+                fill="none"
                 aria-hidden
-                className="relative mt-3 aspect-[17/10] w-full overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_70%_30%,#ff9d5c_0,#c2417a_32%,#3b1d6e_62%,#0d1030_100%)]"
             >
-                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(170deg,transparent_40%,#0b0d24_41%)] opacity-90" />
-                <div className="absolute bottom-[38%] left-[18%] size-10 rounded-full bg-[#ffd9a8] shadow-[0_0_40px_#ffb36b]" />
+                <path data-line="talk" d="M150 90 V40 Q150 14 176 14 H280" />
+                <circle data-line="talk" cx="288" cy="14" r="9" />
+                <path
+                    data-line="club"
+                    d="M590 250 H604 Q628 250 628 274 V506"
+                />
+                <circle data-line="club" cx="628" cy="516" r="9" />
+                <path
+                    data-line="event"
+                    d="M180 600 V642 Q180 666 206 666 H380"
+                />
+                <circle data-line="event" cx="390" cy="666" r="9" />
+            </svg>
+            <div>
+                <Shot
+                    name="chat"
+                    eager
+                    alt={tr('Чат сім’ї: домовляються про рейд')}
+                />
+                <Shot name="event" eager alt={tr('Картка події з квитком')} />
+                <Bullet line="talk" icon="message-circle" />
             </div>
-            <div className="mt-3 flex items-center gap-4 text-xs text-white/50">
-                <span className="flex items-center gap-1.5 text-[#ff7ad9]">
-                    <Heart className="size-4 fill-current" /> 248
-                </span>
-                <span className="flex items-center gap-1.5">
-                    <MessageCircle className="size-4" /> 36
-                </span>
-            </div>
-        </div>
-    );
-}
-
-function MockChat() {
-    return (
-        <div className="glass-strong w-[260px] animate-float rounded-3xl p-4 [animation-delay:-2.5s]">
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-white/80">
-                <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_10px] shadow-emerald-400" />{' '}
-                {tr('Команда «Нова Хвиля»')}
-            </div>
-            <div className="space-y-2 text-[12px]">
-                <div className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-white/[0.07] px-3 py-2 text-white/80">
-                    {tr('Збираємось о 20:00?')}
-                </div>
-                <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-gradient-brand px-3 py-2 text-white">
-                    {tr('Так! Я вже в лобі 🎮')}
-                </div>
-                <div className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-white/[0.07] px-3 py-2 text-white/80">
-                    {tr('Беру мікрофон 🎧')}
-                </div>
+            <div>
+                <Shot name="community" eager alt={tr('Сторінка спільноти')} />
+                <Shot
+                    name="family"
+                    eager
+                    alt={tr('Підсумки сім’ї за тиждень')}
+                />
+                <Bullet line="club" icon="crown" />
             </div>
         </div>
     );
 }
 
-function MockMovie() {
+type Route = {
+    line: Line;
+    icon: string;
+    title: string;
+    text: string;
+    stops: string[];
+};
+
+/** Шість ліній сайту словами: що на кожній і навіщо. */
+function routes(): Route[] {
+    return [
+        {
+            line: 'home',
+            icon: 'newspaper',
+            title: tr('Твоє лобі'),
+            text: tr(
+                'Головна збирається з блоків, які ти обираєш сам. Записи друзів, фото й усе, що відбувається просто зараз.',
+            ),
+            stops: [tr('Лобі'), tr('Стрічка'), tr('Профіль'), tr('Статті')],
+        },
+        {
+            line: 'talk',
+            icon: 'message-circle',
+            title: tr('Розмови'),
+            text: tr(
+                'Особисті й групові чати, голосові кімнати й дзвінки. Свій внутрішній номер: випадковий безкоштовно, гарний на вибір.',
+            ),
+            stops: [tr('Чати'), tr('Друзі'), tr('Дзвінки'), tr('Телефон')],
+        },
+        {
+            line: 'club',
+            icon: 'crown',
+            title: tr('Свої'),
+            text: tr(
+                'Штаб для тих, хто тримається разом: спільний банк, звіти, чергування, правила й ролі.',
+            ),
+            stops: [tr('Сім’ї'), tr('Клани'), tr('Гільдії'), tr('Спільноти')],
+        },
+        {
+            line: 'play',
+            icon: 'gamepad-2',
+            title: tr('Гра'),
+            text: tr(
+                'Знайди компанію на вечір, стеж за улюбленими серверами й закривай завдання з нагородами.',
+            ),
+            stops: [
+                tr('Ігри'),
+                tr('Сервери'),
+                tr('Пошук паті'),
+                tr('Завдання'),
+            ],
+        },
+        {
+            line: 'media',
+            icon: 'music',
+            title: tr('Дивитись і слухати'),
+            text: tr(
+                'Музика й кіно разом з друзями, короткі відео та живі розмовні ефіри з гостями й питаннями з залу.',
+            ),
+            stops: [tr('Музика'), tr('Кіно'), tr('Моменти'), 'GameCast'],
+        },
+        {
+            line: 'event',
+            icon: 'calendar-days',
+            title: tr('Події'),
+            text: tr(
+                'Зустрічі, турніри й сезонні події з нагородами для профілю. Нагадаємо вчасно.',
+            ),
+            stops: [tr('Календар'), tr('Турніри'), tr('Сезони')],
+        },
+    ];
+}
+
+/** Шість ліній каруселлю: гортається пальцем, колесом, кнопками й клавіатурою. */
+function Lines() {
+    const track = useRef<HTMLUListElement>(null);
+    const [edge, setEdge] = useState<'start' | 'end' | null>('start');
+    const go = (dir: 1 | -1) => {
+        const el = track.current;
+        const card = el?.firstElementChild;
+        if (el && card) {
+            el.scrollBy({
+                left: dir * (card.clientWidth + 24),
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'auto'
+                    : 'smooth',
+            });
+        }
+    };
+
     return (
-        <div className="glass-strong flex w-[250px] animate-float items-center gap-3 rounded-2xl p-3 [animation-delay:-5s]">
-            <span
-                aria-hidden
-                className="h-[72px] w-[52px] shrink-0 rounded-lg bg-[linear-gradient(160deg,#1d2b64_0%,#7a1fa2_55%,#ff6b3d_100%)]"
-            />
-            <div className="min-w-0">
-                <div className="text-xs font-medium text-[#ff9de6]">
-                    {tr('Дивляться зараз')}
+        <section className="gc-home-wrap gc-home-section">
+            <div className="flex items-end justify-between gap-6">
+                <div>
+                    <h2 className="gc-home-h2">
+                        {tr('Шість ліній, одне місце')}
+                    </h2>
+                    <p className="gc-home-lead mt-4">
+                        {tr(
+                            'Кожен розділ має свій колір, тож ти завжди знаєш, де ти зараз і куди перейти далі.',
+                        )}
+                    </p>
                 </div>
-                <div className="truncate text-sm font-semibold text-white">
-                    {tr('Нічне місто')}
-                </div>
-                <div className="mt-1 flex -space-x-1.5">
-                    {[
-                        'from-gc-blue to-gc-cyan',
-                        'from-gc-mint to-gc-blue',
-                        'from-gc-purple to-gc-pink',
-                    ].map((tone) => (
-                        <span
-                            key={tone}
-                            aria-hidden
-                            className={`size-5 rounded-full border border-[#0c1024] bg-gradient-to-br ${tone}`}
-                        />
-                    ))}
-                    <span className="pl-3 text-xs text-white/45">
-                        {tr('+12 друзів')}
-                    </span>
+                <div className="gc-home-arrows">
+                    <button
+                        type="button"
+                        aria-label={tr('Попередні')}
+                        disabled={edge === 'start'}
+                        onClick={() => go(-1)}
+                    >
+                        <ChevronLeft className="size-6" />
+                    </button>
+                    <button
+                        type="button"
+                        aria-label={tr('Наступні')}
+                        disabled={edge === 'end'}
+                        onClick={() => go(1)}
+                    >
+                        <ChevronRight className="size-6" />
+                    </button>
                 </div>
             </div>
-        </div>
+            <ul
+                ref={track}
+                className="gc-home-lines"
+                tabIndex={0}
+                aria-label={tr('Шість ліній, одне місце')}
+                onScroll={(e) => {
+                    const el = e.currentTarget;
+                    setEdge(
+                        el.scrollLeft < 8
+                            ? 'start'
+                            : el.scrollLeft + el.clientWidth >
+                                el.scrollWidth - 8
+                              ? 'end'
+                              : null,
+                    );
+                }}
+            >
+                {routes().map((r) => (
+                    <li key={r.line} data-line={r.line}>
+                        <div className="gc-home-lines__top">
+                            <ModuleIcon
+                                name={r.icon}
+                                size={56}
+                                strokeWidth={1.8}
+                            />
+                            <ol>
+                                {r.stops.map((stop) => (
+                                    <li key={stop}>{stop}</li>
+                                ))}
+                            </ol>
+                        </div>
+                        <h3>{r.title}</h3>
+                        <p>{r.text}</p>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }
 
@@ -181,231 +322,258 @@ export default function Welcome({
     canRegister,
     tagline,
 }: Props) {
+    const appLabel = useAppLabel();
+    const platforms = useAppPlatforms();
     return (
         <>
-            <Head title={tr('Соціальна мережа для геймерів і кіноманів')} />
+            <Head title={tr('Соцмережа, де свої поруч')} />
             <SiteBackground />
             <Seasonal />
+            <GuestHeader />
 
-            <header className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)]">
-                <div className="liquid-glass liquid-glass--dense mx-2 mt-2 flex h-14 items-center gap-3 rounded-[22px] px-3 sm:mx-3 sm:px-4 xl:mx-auto xl:max-w-[1240px]">
-                    {/* На вузьких екранах (чи з великим системним шрифтом) — лише знак, щоб кнопки не вилазили за край. */}
-                    <Logo compact className="min-[400px]:hidden" />
-                    <Logo className="max-[399px]:hidden" />
-                    <nav className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-                        <Link
-                            href={login()}
-                            className="rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap text-white/75 transition hover:bg-white/[0.06] hover:text-white sm:px-4"
-                        >
-                            {tr('Увійти')}
-                        </Link>
-                        {canRegister && (
-                            <Link
-                                href={register()}
-                                className="btn-glow rounded-xl px-3.5 py-2 text-sm font-semibold whitespace-nowrap sm:px-4"
-                            >
-                                {tr('Реєстрація')}
-                            </Link>
-                        )}
-                    </nav>
-                </div>
-            </header>
-
-            <main id="main-content" className="relative">
-                <section className="mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-14 px-5 pt-32 pb-20 lg:grid-cols-[1.05fr_1fr] lg:pt-40">
-                    <div className="animate-rise">
-                        <span className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/75">
-                            <Sparkles className="size-3.5 text-gc-violet-300" />
-                            {tagline || tr('Соціальна мережа нового покоління')}
-                        </span>
-                        <h1 className="mt-6 font-display text-[clamp(2.6rem,6vw,5rem)] leading-[1.02] font-extrabold tracking-tight text-white">
-                            {tr('Грай. Дивись.')}
+            <main
+                id="main-content"
+                tabIndex={-1}
+                className="gc-home relative outline-none"
+            >
+                <section className="gc-home-hero">
+                    <div>
+                        <h1 className="gc-home-h1">
+                            {tr('Твої люди.')}
                             <br />
-                            <span className="text-gradient">
-                                {tr('Спілкуйся.')}
+                            <span className="text-(--gc-accent)">
+                                {tr('Твоє місце.')}
                             </span>
                         </h1>
-                        <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-white/55">
-                            {tr(
-                                'GameCon — місце, де живуть твої друзі, команди, улюблені ігри та кіно. Знайоме з першого кліку, неймовірне з першого погляду.',
-                            )}
+                        <p className="gc-home-lead mt-6">
+                            {tagline ||
+                                tr(
+                                    'Друзі, спільноти й сім’ї, живі чати й голосові кімнати, події та ефіри — усе, щоб завжди бути поруч зі своїми.',
+                                )}
                         </p>
-
-                        {/* Телефон: кнопки однакової ширини одна під одною, значок Google Play по центру. */}
-                        <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+                        <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                             {canRegister && (
-                                <Link
-                                    href={register()}
-                                    className="btn-glow group inline-flex h-13 items-center justify-center gap-2 rounded-2xl px-7 text-[15px] font-semibold"
-                                >
+                                <Cta href={register.url()}>
                                     {tr('Створити акаунт')}
-                                    <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-                                </Link>
+                                    <ArrowRight className="size-4" />
+                                </Cta>
                             )}
-                            <Link
-                                href={login()}
-                                className="glass inline-flex h-13 items-center justify-center rounded-2xl px-7 text-[15px] font-semibold text-white/85 transition hover:border-white/20 hover:text-white"
-                            >
+                            <Cta href={login.url()} ghost>
                                 {tr('У мене вже є акаунт')}
-                            </Link>
-                            <PlayStoreLink className="mt-1 justify-self-center sm:mt-0" />
+                            </Cta>
                         </div>
-
-                        <div className="mt-10 flex items-center gap-4">
-                            <div className="flex -space-x-2.5">
-                                {members.slice(0, 6).map((m) => (
-                                    <UserAvatar
-                                        key={m.id}
-                                        user={m}
-                                        size="sm"
-                                        showOnline={false}
-                                        className="rounded-full border-2 border-background"
-                                    />
-                                ))}
-                            </div>
-                            <div className="text-sm leading-tight">
-                                <div className="font-semibold text-white">
-                                    {compactNumber(stats.users)}{' '}
-                                    {plural(stats.users, [
-                                        'учасник',
-                                        'учасники',
-                                        'учасників',
-                                    ])}
+                        {stats.users >= PROOF_FROM && (
+                            <div className="mt-9 flex items-center gap-3">
+                                <div className="flex -space-x-2">
+                                    {members.slice(0, 5).map((mb) => (
+                                        <UserAvatar
+                                            key={mb.id}
+                                            user={mb}
+                                            size="sm"
+                                            showOnline={false}
+                                            className="rounded-full ring-2 ring-(--gc-page)"
+                                        />
+                                    ))}
                                 </div>
-                                <div className="flex items-center gap-1.5 text-white/45">
-                                    <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400" />
-                                    {stats.online} {tr('зараз онлайн')}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="relative hidden h-[560px] lg:block">
-                        <div className="absolute inset-0 m-auto size-[460px] rounded-full bg-gradient-brand opacity-25 blur-[90px]" />
-                        <div className="absolute top-6 left-8 z-10">
-                            <MockPost />
-                        </div>
-                        <div className="absolute top-0 right-0 z-20">
-                            <MockChat />
-                        </div>
-                        <div className="absolute right-6 bottom-10 z-20">
-                            <MockMovie />
-                        </div>
-                    </div>
-                </section>
-
-                <section className="mx-auto max-w-[1240px] px-5 pb-10">
-                    <div className="glass grid grid-cols-3 divide-x divide-white/[0.06] rounded-3xl py-6">
-                        {[
-                            {
-                                value: compactNumber(stats.users),
-                                label: tr('учасників'),
-                            },
-                            {
-                                value: compactNumber(stats.posts),
-                                label: tr('публікацій'),
-                            },
-                            {
-                                value: compactNumber(stats.online),
-                                label: tr('онлайн зараз'),
-                            },
-                        ].map((s) => (
-                            <div key={s.label} className="text-center">
-                                <div className="text-gradient font-display text-3xl font-bold sm:text-4xl">
-                                    {s.value}
-                                </div>
-                                <div className="mt-1 text-xs text-white/40">
-                                    {s.label}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-                <section className="mx-auto max-w-[1240px] px-5 py-20">
-                    <div className="mx-auto max-w-2xl text-center">
-                        <h2 className="font-display text-[clamp(1.9rem,3.6vw,2.8rem)] leading-tight font-bold text-white">
-                            {tr('Усе, що ти любиш,')}{' '}
-                            <span className="text-gradient">
-                                {tr('в одному місці')}
-                            </span>
-                        </h2>
-                        <p className="mt-4 text-white/50">
-                            {tr(
-                                'Модульна платформа: нові розділи вмикаються без зупинки сайту.',
-                            )}
-                        </p>
-                    </div>
-
-                    <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {FEATURES.map(({ icon: Icon, title, text, tone }) => (
-                            <div
-                                key={title}
-                                className="glass group relative overflow-hidden rounded-3xl p-6 transition duration-300 hover:-translate-y-1 hover:border-white/15"
-                            >
-                                <div
-                                    className={`absolute -top-16 -right-16 size-40 rounded-full bg-gradient-to-br ${tone} opacity-0 blur-3xl transition duration-500 group-hover:opacity-40`}
-                                />
-                                <span
-                                    className={`relative flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tone} shadow-[0_10px_30px_-10px_rgb(109_93_252/0.9)]`}
-                                >
-                                    <Icon
-                                        aria-hidden
-                                        className="size-[22px] text-white"
-                                    />
-                                </span>
-                                <h3 className="relative mt-5 flex items-center gap-2 text-lg font-semibold text-white">
-                                    {title}
-                                </h3>
-                                <p className="relative mt-2 text-sm leading-relaxed text-white/50">
-                                    {text}
+                                <p className="text-sm text-(--gc-text-2)">
+                                    <span className="font-semibold text-(--gc-text)">
+                                        {compactNumber(stats.users)}{' '}
+                                        {plural(stats.users, [
+                                            'учасник',
+                                            'учасники',
+                                            'учасників',
+                                        ])}
+                                    </span>
+                                    {stats.online > 0 && (
+                                        <>
+                                            {', '}
+                                            {stats.online} {tr('зараз онлайн')}
+                                        </>
+                                    )}
                                 </p>
                             </div>
-                        ))}
-                    </div>
-
-                    <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs text-white/40">
-                        {[
-                            { icon: ImageIcon, label: tr('Фотоальбоми') },
-                            { icon: Music2, label: tr('Музика') },
-                            { icon: CalendarDays, label: tr('Події') },
-                            { icon: UsersRound, label: tr('Спільноти') },
-                        ].map(({ icon: Icon, label }) => (
-                            <span
-                                key={label}
-                                className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
-                            >
-                                <Icon className="size-3.5" /> {label}
-                            </span>
-                        ))}
-                    </div>
-                </section>
-
-                <section className="mx-auto max-w-[1240px] px-5 pb-24">
-                    <div className="gradient-border glass-strong relative overflow-hidden rounded-[32px] px-8 py-14 text-center sm:px-16">
-                        <div className="absolute inset-0 bg-gradient-brand opacity-[0.12]" />
-                        <h2 className="relative font-display text-[clamp(1.8rem,3.4vw,2.6rem)] font-bold text-white">
-                            {tr('Твоя команда вже тут')}
-                        </h2>
-                        <p className="relative mx-auto mt-3 max-w-md text-white/55">
-                            {tr(
-                                'Реєстрація займає хвилину. Без реклами в стрічці друзів.',
-                            )}
-                        </p>
-                        {canRegister && (
-                            <Link
-                                href={register()}
-                                className="btn-glow relative mt-8 inline-flex h-13 items-center gap-2 rounded-2xl px-8 text-[15px] font-semibold text-white"
-                            >
-                                {tr('Приєднатися безкоштовно')}{' '}
-                                <ArrowRight className="size-4" />
-                            </Link>
                         )}
                     </div>
+                    <Collage />
                 </section>
+
+                <ul
+                    className="gc-home-wrap gc-home-where"
+                    aria-label={tr('Де працює GameCon')}
+                >
+                    <li>
+                        <Globe aria-hidden /> {tr('Сайт')}
+                    </li>
+                    {platforms.map((platform) => (
+                        <li key={platform}>
+                            {['Android', 'iPhone'].includes(platform) ? (
+                                <Smartphone aria-hidden />
+                            ) : (
+                                <Monitor aria-hidden />
+                            )}{' '}
+                            {platform}
+                        </li>
+                    ))}
+                </ul>
+
+                <section className="gc-home-wrap gc-home-section">
+                    <h2 className="gc-home-h2">{tr('Чому тут зручно')}</h2>
+                    <ul className="gc-home-why">
+                        <li>
+                            <Bullet line="talk" icon="message-circle" />
+                            <h3>{tr('Усе в одному місці')}</h3>
+                            <p>
+                                {tr(
+                                    'Чати, голос, події й штаб сім’ї поруч. Не треба тримати п’ять програм заради однієї гри.',
+                                )}
+                            </p>
+                        </li>
+                        <li>
+                            <Bullet line="home" icon="layout-grid" />
+                            <h3>{tr('Збираєш під себе')}</h3>
+                            <p>
+                                {tr(
+                                    'Сам обираєш, що стоїть на головній, який вигляд має сайт і які розділи тобі взагалі потрібні.',
+                                )}
+                            </p>
+                        </li>
+                        <li>
+                            <Bullet line="play" icon="shield" />
+                            <h3>{tr('Захищений вхід')}</h3>
+                            <p>
+                                {tr(
+                                    'Один акаунт GC ID на сайт, телефон і ПК. Ключі доступу й перевірка в два кроки вже всередині.',
+                                )}
+                            </p>
+                        </li>
+                    </ul>
+                </section>
+
+                <Lines />
+
+                <section className="gc-home-pocket">
+                    <div className="gc-home-pocket__shape">
+                        <Shot
+                            name="phone"
+                            className="gc-phone"
+                            alt={tr('Чат GameCon на телефоні')}
+                        />
+                    </div>
+                    <div className="gc-home-pocket__text">
+                        <h2 className="gc-home-h2">
+                            {tr('Свої завжди під рукою')}
+                        </h2>
+                        <p className="gc-home-lead mt-5">
+                            {tr(
+                                'Почни розмову на сайті, продовж у телефоні, а під час гри відповідай просто з ПК-програми.',
+                            )}
+                        </p>
+                        <dl>
+                            <div>
+                                <dt>{tr('людей в одному груповому чаті')}</dt>
+                                <dd>{tr('до {n}', { n: 200 })}</dd>
+                            </div>
+                            <div>
+                                <dt>
+                                    {tr('рангів у сім’ї, назви й права свої')}
+                                </dt>
+                                <dd>10</dd>
+                            </div>
+                            <div>
+                                <dt>{tr('режимів сайту під твій настрій')}</dt>
+                                <dd>5</dd>
+                            </div>
+                            <div>
+                                <dt>{tr('за сім’ю, клан чи спільноту')}</dt>
+                                <dd>0 ₴</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </section>
+
+                <section className="gc-home-wrap gc-home-section gc-home-lead-grid">
+                    <div>
+                        <h2 className="gc-home-h2">
+                            {tr('Для лідерів спільнот і сімей')}
+                        </h2>
+                        <p className="gc-home-lead mt-5">
+                            {tr(
+                                'Менше таблиць і нагадувань у чаті. Сайт рахує й нагадує сам.',
+                            )}
+                        </p>
+                        <ul>
+                            <li>
+                                <Bullet line="club" icon="crown" />
+                                <div>
+                                    <h3>{tr('Штаб сім’ї')}</h3>
+                                    <p>
+                                        {tr(
+                                            'Анкета новачка, чергування, спільний банк і підсумки сезону однією картинкою.',
+                                        )}
+                                    </p>
+                                </div>
+                            </li>
+                            <li>
+                                <Bullet line="event" icon="calendar-days" />
+                                <div>
+                                    <h3>{tr('Події з відповідями')}</h3>
+                                    <p>
+                                        {tr(
+                                            'Видно, хто прийде. Нагадування надійде кожному вчасно.',
+                                        )}
+                                    </p>
+                                </div>
+                            </li>
+                            <li>
+                                <Bullet line="media" icon="users-round" />
+                                <div>
+                                    <h3>{tr('Сторінка спільноти')}</h3>
+                                    <p>
+                                        {tr(
+                                            'Правила, адміни, канали й власна стіна. Перевірені спільноти мають значок.',
+                                        )}
+                                    </p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    <div className="gc-home-pair">
+                        <Shot
+                            name="community-wide"
+                            alt={tr('Сторінка спільноти')}
+                        />
+                        <Shot
+                            name="family-wide"
+                            alt={tr('Штаб сім’ї з розділами')}
+                        />
+                    </div>
+                </section>
+
+                <div className="gc-home-wrap pb-20 lg:pb-28">
+                    <CtaBanner
+                        tone="solid"
+                        title={tr('Твої вже тут')}
+                        text={tr(
+                            'Реєстрація займає хвилину. Без реклами в стрічці друзів.',
+                        )}
+                        actions={
+                            <>
+                                {canRegister && (
+                                    <Cta href={register.url()}>
+                                        {tr('Приєднатися безкоштовно')}
+                                        <ArrowRight className="size-4" />
+                                    </Cta>
+                                )}
+                                <Cta href="/app" ghost>
+                                    {appLabel}
+                                </Cta>
+                            </>
+                        }
+                    />
+                </div>
             </main>
 
-            <SiteFooter className="py-8" />
+            <SiteFooter className="px-5 pb-8" />
         </>
     );
 }

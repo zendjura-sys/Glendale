@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Globe,
@@ -9,6 +10,7 @@ import {
     Search,
     Trash2,
     UsersRound,
+    ListChecks,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -46,6 +48,7 @@ const VISIBILITY = {
     public: { label: tr('Усім'), icon: Globe },
     friends: { label: tr('Друзям'), icon: UsersRound },
     private: { label: tr('Лише автор'), icon: Lock },
+    list: { label: tr('Списку друзів'), icon: ListChecks },
 } as const;
 
 export default function AdminPosts({ posts, filters }: Props) {
@@ -87,7 +90,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                         : tr('Усього: {total}', { total: posts.total })
                 }
                 actions={
-                    <div className="glass flex rounded-xl p-1 text-sm">
+                    <div className="gc-solid flex rounded-xl p-1 text-sm">
                         {[
                             { label: tr('Опубліковані'), value: false },
                             { label: tr('Кошик'), value: true },
@@ -99,7 +102,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                                 className={cn(
                                     'rounded-lg px-3.5 py-1.5 font-medium transition',
                                     filters.trashed === tab.value
-                                        ? 'bg-gradient-brand text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                 )}
                             >
@@ -110,7 +113,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                 }
             />
 
-            <div className="glass mb-4 flex flex-wrap items-center gap-2 rounded-2xl p-2.5">
+            <div className="gc-solid mb-4 flex flex-wrap items-center gap-2 rounded-2xl p-2.5">
                 <form
                     onSubmit={submit}
                     className="relative min-w-[220px] flex-1"
@@ -124,6 +127,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                     />
                 </form>
                 <select
+                    aria-label={tr('Видимість')}
                     value={filters.visibility}
                     onChange={(e) => apply({ visibility: e.target.value })}
                     className={selectClass}
@@ -145,7 +149,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                         <article
                             key={p.id}
                             className={cn(
-                                'glass flex gap-4 rounded-2xl p-4',
+                                'gc-solid flex gap-4 rounded-2xl p-4',
                                 p.deleted_at && 'opacity-70',
                             )}
                         >
@@ -178,7 +182,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                                     )}
                                 </div>
                                 <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed whitespace-pre-line text-white/80">
-                                    {p.body || (
+                                    {formatText(p.body) || (
                                         <span className="text-white/35 italic">
                                             {tr('Без тексту')}
                                         </span>
@@ -202,7 +206,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                                     {!p.deleted_at && (
                                         <Link
                                             href={`/posts/${p.id}`}
-                                            className="ml-auto text-gc-lilac-300 hover:underline"
+                                            className="ml-auto text-sky-400 hover:underline"
                                         >
                                             {tr('Відкрити')}
                                         </Link>
@@ -229,7 +233,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => remove(p)}
-                                    className="flex size-9 items-center justify-center rounded-xl text-rose-300 transition hover:bg-rose-500/10"
+                                    className="flex size-9 items-center justify-center rounded-xl text-red-400 transition hover:bg-red-500/10"
                                     title={
                                         p.deleted_at
                                             ? tr('Видалити назавжди')
@@ -243,7 +247,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                     );
                 })}
                 {posts.data.length === 0 && (
-                    <div className="glass rounded-3xl px-6 py-14 text-center text-sm text-white/40">
+                    <div className="gc-solid rounded-2xl px-6 py-14 text-center text-sm text-white/40">
                         {tr('Записів не знайдено')}
                     </div>
                 )}

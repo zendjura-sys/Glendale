@@ -25,11 +25,13 @@ jobs:
           php-version: '8.3'
           tools: composer:v2
           coverage: none
+          # Як на сервері: без JIT. setup-php вмикає його сам, а PHP 8.3 з ним падає посеред запиту (segfault).
+          ini-values: opcache.jit_buffer_size=0, opcache.jit=disable
 
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22'
+          node-version: '26'
 
       - name: Create SQLite database
         run: touch database/database.sqlite
@@ -38,7 +40,70 @@ jobs:
         env:
           DB_CONNECTION: sqlite
           DB_DATABASE: database/database.sqlite
+          # Redis у CI немає: міграції, що чистять кеш, працюють із кешем у пам'яті.
+          CACHE_STORE: array
         run: composer setup
 
       - name: Run CI Checks
         run: composer ci:check
+
+  # e2e-тести сайту (Playwright): реєстрація, оплата, сім'я, дзвінок, стрім, вхід, лобі, чат, кіно, доступність.
+  # Оточення — tests/e2e/env.sh і stack.sh (SQLite, Reverb, LiveKit, підставний банк). Паралельно з ci.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+          # Як на сервері: без JIT. setup-php вмикає його сам, а PHP 8.3 з ним падає посеред запиту (segfault).
+          ini-values: opcache.jit_buffer_size=0, opcache.jit=disable
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '26'
+
+      - name: Сайт
+        run: |
+          . tests/e2e/env.sh
+          touch database/e2e.sqlite
+          composer setup
+
+      - name: Playwright
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Сервер, події, відео, банк
+        run: |
+          . tests/e2e/env.sh
+          bash tests/e2e/stack.sh
+
+      - name: Тести в браузері
+        run: |
+          . tests/e2e/env.sh
+          cd tests/e2e && npx playwright test --trace off --project=desktop --project=phone
+
+      # Справжні скрипти деплою на тимчасовій теці: оновлення проходить, зламана версія відкочується.
+      - name: Пробний деплой
+        run: sudo bash deploy/selftest.sh "$(id -un)"
+
+      - name: Знімки й журнал при падінні
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures
+          path: |
+            tests/e2e/test-results
+            storage/logs
+          retention-days: 7

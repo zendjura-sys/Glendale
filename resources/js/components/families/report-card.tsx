@@ -1,4 +1,5 @@
 import {
+    CircleHelp,
     AlertTriangle,
     Briefcase,
     CheckCircle2,
@@ -53,17 +54,17 @@ const statusView = {
     pending: {
         icon: Clock3,
         label: tr('На перевірці'),
-        tone: 'bg-amber-300/10 text-amber-200',
+        tone: 'bg-amber-400/15 text-amber-400',
     },
     approved: {
         icon: CheckCircle2,
         label: tr('Схвалено'),
-        tone: 'bg-emerald-400/10 text-emerald-200',
+        tone: 'bg-emerald-500/15 text-emerald-400',
     },
     rejected: {
         icon: XCircle,
         label: tr('Відхилено'),
-        tone: 'bg-rose-400/10 text-rose-200',
+        tone: 'bg-red-500/15 text-red-400',
     },
 };
 
@@ -77,7 +78,7 @@ export function ReportStatus({
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+                'inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-medium',
                 s.tone,
             )}
         >
@@ -93,33 +94,69 @@ export function ReportRow({
     report: FamilyReportItem;
     meId: number;
 }) {
-    const Icon = reportIcons[report.type];
+    const Icon = reportIcons[report.type] ?? CircleHelp;
+    const similar = !!report.flags?.similar_reports;
+    // Плитка-статус ліворуч: схожий скрін — червона, схвалено — зелена, інакше — тип звіту.
+    const box = similar
+        ? 'bg-red-500/15 text-red-400'
+        : report.status === 'approved'
+          ? 'bg-emerald-500/15 text-emerald-400'
+          : report.status === 'rejected'
+            ? 'bg-[var(--gc-l3)] text-white/50'
+            : 'bg-amber-400/15 text-amber-400';
+
+    const money = (
+        <>
+            <div
+                className={cn(
+                    'text-sm font-bold whitespace-nowrap tabular-nums',
+                    report.status === 'approved'
+                        ? 'text-emerald-400'
+                        : report.status === 'rejected'
+                          ? 'text-white/50 line-through'
+                          : 'text-white',
+                )}
+            >
+                {report.reward > 0 ? uah(report.reward) : '—'}
+            </div>
+            {report.points > 0 && (
+                <div className="text-xs font-semibold text-amber-400">
+                    +{tr('{n} балів', { n: report.points })}
+                </div>
+            )}
+        </>
+    );
 
     return (
-        <article className="flex gap-3 rounded-2xl bg-white/[0.03] p-3 ring-1 ring-white/[0.05]">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.05]">
-                <Icon className="size-5 text-amber-200" />
+        <article className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 odd:bg-[var(--gc-l2)] sm:grid-cols-[40px_minmax(0,1fr)_auto_104px]">
+            <span
+                className={cn(
+                    'flex size-10 items-center justify-center rounded-xl',
+                    box,
+                )}
+            >
+                {similar ? (
+                    <AlertTriangle className="size-5" />
+                ) : (
+                    <Icon className="size-5" />
+                )}
             </span>
-            <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-white">
+            <div className="min-w-0">
+                <div className="flex min-w-0 items-baseline gap-2">
+                    <span className="truncate text-sm font-semibold text-white">
                         {report.type_label}
                     </span>
-                    <span className="text-xs text-white/35">
+                    <span className="shrink-0 text-xs text-white/50 tabular-nums max-sm:hidden">
                         #{report.id} · {kyivDate(report.event_date)}
                     </span>
-                    <ReportStatus status={report.status} />
-                    {report.flags?.similar_reports && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-xs text-rose-200">
-                            <AlertTriangle className="size-3" />{' '}
-                            {tr('схожий скрін')}
-                        </span>
-                    )}
                 </div>
-                <div className="mt-0.5 truncate text-sm text-white/60">
+                <div className="truncate text-[13px] text-white/60">
                     {reportSummary(report)}
                 </div>
-                <div className="mt-1 text-xs text-white/40">
+                <div className="truncate text-xs text-white/50 tabular-nums sm:hidden">
+                    #{report.id} · {kyivDate(report.event_date)}
+                </div>
+                <div className="truncate text-xs text-white/50">
                     {report.for_friend &&
                         (report.beneficiary.id === meId
                             ? tr('від {display} · ', {
@@ -134,31 +171,23 @@ export function ReportRow({
                             display: report.reviewer.display,
                         })}
                 </div>
-                {report.review_comment && (
-                    <div className="mt-1.5 rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-xs text-white/60">
-                        {report.review_comment}
-                    </div>
-                )}
             </div>
-            <div className="text-right">
-                <div
-                    className={cn(
-                        'font-display font-bold whitespace-nowrap',
-                        report.status === 'approved'
-                            ? 'text-emerald-300'
-                            : report.status === 'rejected'
-                              ? 'text-white/30 line-through'
-                              : 'text-white/70',
-                    )}
-                >
-                    {report.reward > 0 ? uah(report.reward) : '—'}
-                </div>
-                {report.points > 0 && (
-                    <div className="text-xs text-amber-200/70">
-                        +{report.points} {tr('балів')}
-                    </div>
+            <div className="flex flex-col items-end gap-1 max-sm:col-start-3">
+                <ReportStatus status={report.status} />
+                {similar && (
+                    <span className="inline-flex items-center gap-1 rounded-chip bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-400">
+                        <AlertTriangle className="size-3" />{' '}
+                        {tr('схожий скриншот')}
+                    </span>
                 )}
+                <div className="text-right sm:hidden">{money}</div>
             </div>
+            <div className="text-right max-sm:hidden">{money}</div>
+            {report.review_comment && (
+                <p className="col-span-full mt-2 rounded-lg bg-[var(--gc-l3)] px-3 py-2 text-xs text-white/75 sm:ml-[52px]">
+                    {report.review_comment}
+                </p>
+            )}
         </article>
     );
 }

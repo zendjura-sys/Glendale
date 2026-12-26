@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Clan;
 use App\Models\Game;
 use App\Services\Games\GameCatalog;
+use App\Services\Games\GameTidy;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -42,14 +44,16 @@ class GameController extends Controller
             ->orderByDesc('popularity')
             ->orderBy('name')
             ->paginate(40)
-            ->withQueryString()
-            ->through(fn (Game $g) => [
-                ...$g->toCard(),
-                'is_published' => $g->is_published,
-                'source' => $g->igdb_id ? 'IGDB' : ($g->rawg_id ? 'RAWG' : 'Стартовий список'),
-                'clans_count' => Clan::query()->where('game_id', $g->id)->count(),
-                'updated_at' => $g->updated_at?->toIso8601String(),
-            ]);
+            ->withQueryString();
+        $clans = Clan::query()->whereIn('game_id', $games->getCollection()->modelKeys())
+            ->selectRaw('game_id, count(*) as n')->groupBy('game_id')->pluck('n', 'game_id');
+        $games->through(fn (Game $g) => [
+            ...$g->toCard(),
+            'is_published' => $g->is_published,
+            'source' => collect([$g->igdb_id ? 'IGDB' : null, $g->rawg_id ? 'RAWG' : null])->filter()->implode(' · ') ?: 'Стартовий список',
+            'clans_count' => (int) ($clans[$g->id] ?? 0),
+            'updated_at' => $g->updated_at?->toIso8601String(),
+        ]);
 
         return Inertia::render('admin/games', [
             'games' => $games,
@@ -57,6 +61,7 @@ class GameController extends Controller
             'categories' => Game::CATEGORIES,
             'features' => collect(Game::FEATURES)->map(fn (array $f, string $key) => [...$f, 'key' => $key])->values(),
             'enabled' => Game::features($this->settings->get('games_features')),
+            'gaps' => app(GameTidy::class)->gaps(),
             'stats' => [
                 'total' => Game::query()->count(),
                 'hidden' => Game::query()->where('is_published', false)->count(),
@@ -87,14 +92,28 @@ class GameController extends Controller
     {
         $seeded = $this->catalog->seed();
         if (! $this->catalog->configured()) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Спершу додайте ключі IGDB в Інтеграціях. Зі стартового списку: +'.$seeded]);
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Спершу додайте ключі IGDB або RAWG в Інтеграціях. Зі стартового списку: +'.$seeded]);
 
             return back();
         }
         set_time_limit(300);
-        $result = $this->catalog->sync(1);
+        $result = $this->catalog->sync(1, 40);
         Cache::forget('games.genres');
         Inertia::flash('toast', ['type' => 'success', 'message' => "Джерело: {$this->catalog->source()}. Ігор оновлено: {$result['games']}, посилань: {$result['links']}."]);
+
+        return back();
+    }
+
+    /** «Навести лад»: дублі, жанри й перші описи зі Steam; решта — щогодини сама. */
+    public function tidy(Request $request, GameTidy $tidy): RedirectResponse
+    {
+        set_time_limit(120);
+        $merged = $tidy->merge();
+        $genres = $tidy->translateGenres();
+        $filled = $tidy->fill(20, 300)['filled'];
+        Cache::forget('games.genres');
+        Log::info('admin: лад у каталозі ігор', ['admin' => $request->user()?->id, 'merged' => $merged, 'genres' => $genres, 'filled' => $filled]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Дублів злито: {$merged}. Доповнено карток: {$filled}. Решту добере розклад."]);
 
         return back();
     }

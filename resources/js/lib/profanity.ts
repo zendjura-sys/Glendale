@@ -16,7 +16,7 @@ function compile(source: string): RegExp | null {
 }
 
 /** Ховає мат зірочками, якщо людина ввімкнула це в налаштуваннях акаунта. */
-export function maskProfanity(text: string, source: string | null | undefined) {
+function maskProfanity(text: string, source: string | null | undefined) {
     const pattern = source ? compile(source) : null;
     if (!pattern || !text) return text;
 

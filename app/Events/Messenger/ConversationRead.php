@@ -4,8 +4,9 @@ namespace App\Events\Messenger;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
-class ConversationRead implements ShouldBroadcastNow
+class ConversationRead implements ShouldBroadcastNow, ShouldRescue
 {
     public function __construct(public int $conversationId, public int $userId, public int $messageId) {}
 

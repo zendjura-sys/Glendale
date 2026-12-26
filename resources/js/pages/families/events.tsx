@@ -1,4 +1,7 @@
-import { router, useForm } from '@inertiajs/react';
+import { ZoneNote } from '@/components/events/zone-note';
+import { thumb } from '@/lib/thumb';
+import { formatText } from '@/components/gc/inline-format';
+import { Link, router, useForm } from '@inertiajs/react';
 import {
     CalendarDays,
     CalendarPlus,
@@ -8,6 +11,7 @@ import {
     Hourglass,
     Images,
     KeyRound,
+    MapPin,
     Star,
     Users,
 } from 'lucide-react';
@@ -27,7 +31,7 @@ import { Field, inputClass } from '@/components/servers/server-form';
 import { uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { FamilyShellProps, RosterEntry } from '@/types';
-import { eventDay, eventTime } from '@/lib/event-time';
+import { eventDay, eventTime, localInput, zoned } from '@/lib/event-time';
 import { tr } from '@/lib/i18n';
 
 type FamilyEvent = {
@@ -36,6 +40,7 @@ type FamilyEvent = {
     type: string;
     type_label: string;
     description: string | null;
+    place?: { title: string; href: string } | null;
     starts_at: string;
     points: number;
     reward: number;
@@ -65,19 +70,9 @@ type Props = FamilyShellProps & {
     default_points: number;
 };
 
-const kyivInput = () => {
-    const d = new Date(Date.now() + 3600000);
-    const parts = new Intl.DateTimeFormat('sv-SE', {
-        timeZone: 'Europe/Kyiv',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(d);
-
-    return parts.replace(' ', 'T').slice(0, 14) + '00';
-};
+/** За годину, рівно — за годинником людини. */
+const soon = () =>
+    localInput(new Date(Date.now() + 3600000)).slice(0, 14) + '00';
 
 export default function FamilyEvents(props: Props) {
     const { family, can, events, types, roster, default_points } = props;
@@ -88,7 +83,7 @@ export default function FamilyEvents(props: Props) {
         title: '',
         type: 'meeting',
         description: '',
-        starts_at: kyivInput(),
+        starts_at: soon(),
         points: default_points,
         reward: '',
         weekly: false,
@@ -125,24 +120,24 @@ export default function FamilyEvents(props: Props) {
                     />
                 </Panel>
             ) : (
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="gc-compact-grid-2">
                     {planned.map((e) => (
                         <Panel key={e.id}>
                             {e.cover_url && (
                                 <img
                                     loading="lazy"
                                     decoding="async"
-                                    src={e.cover_url}
+                                    src={thumb(e.cover_url, 640)}
                                     alt=""
                                     className="-mx-1 -mt-1 mb-3 aspect-[3/1] w-[calc(100%+0.5rem)] rounded-2xl object-cover"
                                 />
                             )}
                             <div className="flex items-start gap-3">
-                                <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300/20 to-rose-500/20 ring-1 ring-amber-300/25">
-                                    <span className="font-display text-lg leading-none font-bold text-white">
+                                <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-amber-400/15 text-amber-400">
+                                    <span className="font-display text-lg leading-none font-bold">
                                         {eventDay(e.starts_at, 'day')}
                                     </span>
-                                    <span className="text-xs text-white/55 uppercase">
+                                    <span className="text-xs text-amber-400/80">
                                         {eventDay(e.starts_at, 'month')}
                                     </span>
                                 </div>
@@ -154,9 +149,18 @@ export default function FamilyEvents(props: Props) {
                                         {e.type_label} ·{' '}
                                         {eventTime(e.starts_at)}
                                     </div>
+                                    {e.place && (
+                                        <Link
+                                            href={e.place.href}
+                                            className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-[var(--gc-accent)] hover:underline"
+                                        >
+                                            <MapPin className="size-4" />
+                                            {e.place.title}
+                                        </Link>
+                                    )}
                                     {e.description && (
                                         <p className="mt-1.5 text-sm text-white/60">
-                                            {e.description}
+                                            {formatText(e.description)}
                                         </p>
                                     )}
                                     <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-white/50">
@@ -181,13 +185,13 @@ export default function FamilyEvents(props: Props) {
                                             </span>
                                         )}
                                         {e.points > 0 && (
-                                            <span className="flex items-center gap-1 text-amber-200">
+                                            <span className="flex items-center gap-1 text-amber-400">
                                                 <Star className="size-3.5" /> +
                                                 {e.points}
                                             </span>
                                         )}
                                         {e.reward > 0 && (
-                                            <span className="flex items-center gap-1 text-emerald-300">
+                                            <span className="flex items-center gap-1 text-emerald-400">
                                                 <Coins className="size-3.5" />{' '}
                                                 {uah(e.reward)}
                                             </span>
@@ -255,13 +259,13 @@ export default function FamilyEvents(props: Props) {
                                 )}
                             </div>
                             {e.checkin_code && (
-                                <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
+                                <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-300/10 px-3 py-2 text-sm text-amber-400">
                                     <KeyRound className="size-4 shrink-0" />
                                     {tr('Код відмітки:')}{' '}
                                     <span className="font-mono text-base font-bold tracking-[0.3em]">
                                         {e.checkin_code}
                                     </span>
-                                    <span className="text-xs text-amber-100/60">
+                                    <span className="text-xs text-amber-400/60">
                                         {tr('назвіть його на початку')}
                                     </span>
                                 </p>
@@ -330,7 +334,7 @@ export default function FamilyEvents(props: Props) {
                                 {e.album_url ? (
                                     <a
                                         href={e.album_url}
-                                        className="flex items-center gap-1 text-xs text-gc-lilac-300 hover:text-white"
+                                        className="flex items-center gap-1 text-xs text-[var(--gc-accent)] hover:text-white"
                                     >
                                         <Images className="size-3.5" />
                                         {tr('Альбом')}
@@ -344,7 +348,7 @@ export default function FamilyEvents(props: Props) {
                                                     `${base}/events/${e.id}/album`,
                                                 )
                                             }
-                                            className="flex items-center gap-1 text-xs text-gc-lilac-300 hover:text-white"
+                                            className="flex items-center gap-1 text-xs text-[var(--gc-accent)] hover:text-white"
                                         >
                                             <Images className="size-3.5" />
                                             {tr('Створити альбом')}
@@ -356,7 +360,7 @@ export default function FamilyEvents(props: Props) {
                                         {tr('скасовано')}
                                     </span>
                                 ) : (
-                                    <span className="text-xs text-emerald-300">
+                                    <span className="text-xs text-emerald-400">
                                         {
                                             e.attendance.filter(
                                                 (a) => a.status === 'attended',
@@ -391,15 +395,19 @@ export default function FamilyEvents(props: Props) {
                         <button
                             type="button"
                             disabled={form.processing}
-                            onClick={() =>
+                            onClick={() => {
+                                form.transform((data) => ({
+                                    ...data,
+                                    starts_at: zoned(data.starts_at),
+                                }));
                                 form.post(`${base}/events`, {
                                     preserveScroll: true,
                                     onSuccess: () => {
                                         form.reset();
                                         setCreating(false);
                                     },
-                                })
-                            }
+                                });
+                            }}
                             className={btnPrimary}
                         >
                             {tr('Створити')}
@@ -447,10 +455,7 @@ export default function FamilyEvents(props: Props) {
                         />
                         {tr('Щотижня')}
                     </label>
-                    <Field
-                        label={tr('Початок (за Києвом)')}
-                        error={form.errors.starts_at}
-                    >
+                    <Field label={tr('Початок')} error={form.errors.starts_at}>
                         <input
                             type="datetime-local"
                             value={form.data.starts_at}
@@ -459,6 +464,7 @@ export default function FamilyEvents(props: Props) {
                             }
                             className={cn(inputClass, '[color-scheme:dark]')}
                         />
+                        <ZoneNote at={form.data.starts_at} />
                     </Field>
                     <Field
                         label={tr('Бали за присутність')}
@@ -622,8 +628,8 @@ function CloseDialog({
                             className={cn(
                                 'flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition',
                                 on
-                                    ? 'bg-emerald-400/15 text-white ring-1 ring-emerald-300/30'
-                                    : 'bg-white/[0.03] text-white/60',
+                                    ? 'bg-emerald-400/15 text-white'
+                                    : 'gc-solid-2 text-white/60',
                             )}
                         >
                             <span

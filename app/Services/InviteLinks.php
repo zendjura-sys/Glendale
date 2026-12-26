@@ -7,10 +7,14 @@ use App\Models\Community;
 use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Models\InviteLink;
+use App\Models\PartyPost;
 use App\Models\User;
+use App\Models\VoiceRoom;
 use App\Services\Clans\ClanService;
 use App\Services\Families\FamilyGate;
 use App\Services\Families\FamilyService;
+use App\Services\Party\PartyBoard;
+use App\Services\Voice\VoiceRooms;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +28,8 @@ class InviteLinks
         private readonly CommunityService $communities,
         private readonly FamilyService $families,
         private readonly FamilyGate $gate,
+        private readonly PartyBoard $parties,
+        private readonly VoiceRooms $voice,
     ) {}
 
     public function issue(User $user, string $kind, int $id): InviteLink
@@ -40,6 +46,36 @@ class InviteLinks
     }
 
     /**
+     * Вітальний шлях сім’ї: діюче посилання-запрошення (повторні відкриття беруть те саме, поки
+     * воно діє ще тиждень) і готовий текст оголошення про набір.
+     *
+     * @return array{invite: string, announcement: string, expires_at: string}
+     */
+    public function familyWelcome(User $user, Family $family): array
+    {
+        $link = InviteLink::query()->where('kind', InviteLink::FAMILY)->where('subject_id', $family->id)
+            ->where('user_id', $user->id)->where('expires_at', '>', now()->addDays(7))->latest('id')->first()
+            ?? $this->issue($user, InviteLink::FAMILY, $family->id);
+        $url = url('/join/'.$link->token);
+
+        return ['invite' => $url, 'announcement' => self::familyAnnouncement($family, $url), 'expires_at' => $link->expires_at->toIso8601String()];
+    }
+
+    /** Оголошення про набір (простий текст): назва, сервер, опис і посилання. */
+    public static function familyAnnouncement(Family $family, string $url): string
+    {
+        $server = $family->server?->name;
+        $about = trim(Str::limit(preg_replace('/\s+/u', ' ', (string) $family->description) ?? '', 220));
+
+        return implode("\n", array_filter([
+            "[{$family->tag}] {$family->name} набирає склад".($server ? " на сервері {$server}" : '').'!',
+            $about !== '' ? $about : null,
+            '',
+            "Вступ за посиланням — нік і static ID, без анкет і очікування: {$url}",
+        ], fn (?string $line) => $line !== null));
+    }
+
+    /**
      * @return array{kind: string, name: string, href: string, needs_identity: bool}
      */
     public function preview(InviteLink $link): array
@@ -49,6 +85,8 @@ class InviteLinks
         return match ($link->kind) {
             InviteLink::CLAN => $this->clanPreview($link),
             InviteLink::FAMILY => $this->familyPreview($link),
+            InviteLink::PARTY => $this->partyPreview($link),
+            InviteLink::VOICE => $this->voicePreview($link),
             default => $this->communityPreview($link),
         };
     }
@@ -63,6 +101,8 @@ class InviteLinks
         return match ($link->kind) {
             InviteLink::CLAN => $this->acceptClan($user, $link),
             InviteLink::FAMILY => $this->acceptFamily($user, $link, $data),
+            InviteLink::PARTY => $this->acceptParty($user, $link),
+            InviteLink::VOICE => $this->acceptVoice($user, $link),
             default => $this->acceptCommunity($user, $link),
         };
     }
@@ -73,6 +113,8 @@ class InviteLinks
             InviteLink::CLAN => $this->authorizeClan($user, $id),
             InviteLink::FAMILY => $this->authorizeFamily($user, $id),
             InviteLink::COMMUNITY => $this->authorizeCommunity($user, $id),
+            InviteLink::PARTY => $this->authorizeParty($user, $id),
+            InviteLink::VOICE => $this->authorizeVoice($user, $id),
             default => abort(404),
         };
     }
@@ -95,6 +137,20 @@ class InviteLinks
     {
         $community = Community::query()->findOrFail($id);
         abort_unless($community->membershipFor($user)?->isManager() === true, 403);
+    }
+
+    /** Покликати в паті може автор або учасник, поки оголошення відкрите. */
+    private function authorizeParty(User $user, int $id): void
+    {
+        $party = PartyPost::query()->findOrFail($id);
+        abort_unless($party->isOpen() && $party->hasMember($user), 403);
+    }
+
+    /** Посилання на голосову кімнату — для тих, хто сам може в неї зайти. */
+    private function authorizeVoice(User $user, int $id): void
+    {
+        $room = VoiceRoom::query()->findOrFail($id);
+        abort_unless($this->voice->canEnter($user, $room), 403);
     }
 
     private function usable(InviteLink $link): void
@@ -133,6 +189,71 @@ class InviteLinks
         return ['kind' => InviteLink::COMMUNITY, 'name' => $community->name, 'href' => '/c/'.$community->slug, 'needs_identity' => false];
     }
 
+    /**
+     * @return array{kind: string, name: string, href: string, needs_identity: bool}
+     */
+    private function partyPreview(InviteLink $link): array
+    {
+        $party = PartyPost::query()->findOrFail($link->subject_id);
+
+        return ['kind' => InviteLink::PARTY, 'name' => $party->title, 'href' => '/party/'.$party->id, 'needs_identity' => false];
+    }
+
+    /**
+     * @return array{kind: string, name: string, href: string, needs_identity: bool}
+     */
+    private function voicePreview(InviteLink $link): array
+    {
+        $room = VoiceRoom::query()->findOrFail($link->subject_id);
+
+        return ['kind' => InviteLink::VOICE, 'name' => $room->name, 'href' => $this->voiceHref($room), 'needs_identity' => false];
+    }
+
+    private function acceptParty(User $user, InviteLink $link): string
+    {
+        $party = PartyPost::query()->findOrFail($link->subject_id);
+        $this->authorizeParty($link->user, $party->id);
+        if (! $party->hasMember($user)) {
+            $this->parties->join($party, $user, null);
+        }
+
+        return '/party/'.$party->id;
+    }
+
+    /**
+     * Голосова кімната: учасник групи заходить одразу (?voice= на сторінці групи); у відкриту спільноту —
+     * спершу вступ; у закриту групу, сім’ю чи клан посилання на кімнату не пускає.
+     */
+    private function acceptVoice(User $user, InviteLink $link): string
+    {
+        $room = VoiceRoom::query()->findOrFail($link->subject_id);
+        abort_unless($this->voice->canEnter($link->user, $room), 410, 'Посилання більше не діє.');
+        $owner = $this->voice->ownerOf($room);
+        if (! $this->voice->canEnter($user, $room)) {
+            if ($owner instanceof Community && ! $owner->isClosed()) {
+                $this->communities->join($owner, $user);
+            } elseif ($owner instanceof PartyPost) {
+                $this->parties->join($owner, $user, null);
+            }
+            abort_unless($this->voice->canEnter($user, $room), 403, 'Ця голосова кімната — лише для учасників групи.');
+        }
+
+        return $this->voiceHref($room).'?voice='.$room->id;
+    }
+
+    private function voiceHref(VoiceRoom $room): string
+    {
+        $owner = $this->voice->ownerOf($room);
+
+        return match (true) {
+            $owner instanceof Family => '/f/'.$owner->slug,
+            $owner instanceof Community => '/c/'.$owner->slug,
+            $owner instanceof Clan => '/clans/'.$owner->slug,
+            $owner instanceof PartyPost => '/party/'.$owner->id,
+            default => '/servers/'.$owner->slug,
+        };
+    }
+
     private function acceptClan(User $user, InviteLink $link): string
     {
         $clan = Clan::query()->findOrFail($link->subject_id);
@@ -153,7 +274,7 @@ class InviteLinks
         $nickname = trim((string) ($data['rp_nickname'] ?? ''));
         $static = trim((string) ($data['static_id'] ?? ''));
         if ($nickname === '' || $static === '') {
-            throw ValidationException::withMessages(['rp_nickname' => 'Вкажіть нікнейм і static ID.']);
+            throw ValidationException::withMessages(['rp_nickname' => 'Вкажіть нік і static ID.']);
         }
         $member = $this->families->apply($family, $user, [
             'rp_nickname' => $nickname,

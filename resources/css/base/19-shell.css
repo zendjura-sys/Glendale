@@ -1,0 +1,343 @@
+/* Ширина оболонки: шапка-острів і три колонки (Gamer Dock, стрічка, права колонка). */
+:root.gc-vk[data-skin][data-theme] {
+    --gc-shell-max: 1600px;
+}
+html:root.gc-vk[data-theme='light'] {
+    /* «Лобі v2», світла: #F4F5F8 / #FFFFFF / індиго var(--gc-accent-strong); шрифт той самий — Onest. */
+    --gc-page: #f4f5f8;
+    --gc-l1: #ffffff;
+    --gc-l2: #eceef3;
+    --gc-l3: #e2e5ed;
+    --gc-input: #f8f9fb;
+    --gc-active: rgb(99 102 241 / 0.12);
+    --gc-text: #111827;
+    --gc-text-2: #4b5563;
+    --gc-text-3: #6b7280;
+    --gc-hairline: rgb(15 23 42 / 0.08);
+    --gc-hairline-strong: rgb(15 23 42 / 0.12);
+    --gc-accent: #4f46e5;
+    --gc-accent-strong: #6366f1;
+    --gc-accent-soft: rgb(99 102 241 / 0.12);
+    --gc-success: #059669;
+    --gc-warning: #d97706;
+    --gc-alert: #e11d48;
+    --gc-ink-2: #374151;
+    --gc-glass-bg: rgb(255 255 255 / 0.85);
+}
+html:root.gc-vk[data-theme],
+html:root.gc-vk[data-theme] body {
+    background: var(--gc-page) !important;
+    background-image: none !important;
+}
+
+/* Суцільні поверхні: рівень 1 — картка/секція, рівень 2 — вкладений блок, поле, плашка.
+   Hairline via inset shadow so box size (window layout) stays unchanged. */
+.gc-solid {
+    background: var(--gc-l1);
+    box-shadow:
+        inset 0 0 0 1px var(--gc-hairline, rgb(255 255 255 / 0.08)),
+        inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+.gc-solid-2 {
+    background: var(--gc-l2);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+html:root.gc-vk[data-theme]
+    :is(
+        .glass,
+        .liquid-glass,
+        .glass-matte,
+        .glass-strong,
+        [data-slot='card'],
+        .ios-arctic-card,
+        .gc-post,
+        .gc-vk-group,
+        .vkuiGroup__modeCard
+    ):not(.gc-player-glass, .gc-glass-island, .am *, .am) {
+    background: var(--gc-l1) !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow:
+        inset 0 0 0 1px var(--gc-hairline),
+        inset 0 1px 0 rgb(255 255 255 / 0.04) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-radius: 16px !important;
+}
+html:root.gc-vk[data-theme]
+    :is(.glass, [data-slot='card'], .ios-arctic-card, .gc-post, .gc-solid)
+    :is(.glass, [data-slot='card'], .ios-arctic-card, .glass-matte):not(.am *) {
+    background: var(--gc-l2) !important;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06) !important;
+    border-radius: 12px !important;
+}
+@media (hover: hover) {
+    html:root.gc-vk[data-theme]
+        a:is(.glass, [data-slot='card'], .ios-arctic-card):not(.am *):hover {
+        background: var(--gc-l3) !important;
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12) !important;
+    }
+}
+/* Menus / dialogs — solid L2 with quiet hairline (no layout change). */
+html:root.gc-vk[data-theme]
+    :is(
+        .ios-float,
+        [data-slot='dropdown-menu-content'],
+        [data-slot='select-content'],
+        [data-slot='popover-content'],
+        [data-slot='dialog-content'],
+        .gc-vk-sheet
+    ):not(.am *) {
+    background: var(--gc-l2) !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow:
+        inset 0 0 0 1px var(--gc-hairline),
+        inset 0 1px 0 rgb(255 255 255 / 0.06),
+        0 24px 48px -28px rgb(0 0 0 / 0.7) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* Розмиття лише на склі: шапка, навбар, плеєр і затемнення під діалогами. */
+html:root.gc-vk[data-theme]
+    [class*='backdrop-blur']:not(
+        .gc-glass-island,
+        .gc-glass-island *,
+        .gc-player-glass,
+        .gc-player-glass *,
+        .gc-vk-tabbar,
+        .gc-vk-tabbar *,
+        .ios-glass-panel,
+        [data-slot='dialog-overlay'],
+        [data-slot='sheet-overlay']
+    ) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* ---------- Скло №1: шапка-острів (парить над сторінкою) ---------- */
+html:root.gc-vk[data-theme] .app-header-wrapper {
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 0 !important;
+}
+html:root.gc-vk[data-theme] .ios-header-search {
+    background: var(--gc-l2) !important;
+    border: 0 !important;
+    border-radius: 12px;
+}
+html:root.gc-vk[data-theme] .gc-vk-shell {
+    padding-top: calc(88px + env(safe-area-inset-top)) !important;
+    gap: 16px;
+}
+
+/* ---------- Скло №2: навбар (нижня панель на телефоні) ---------- */
+/*
+ * .ios-glass-panel — «дороге» матове скло Arctic Glass для фіксованих елементів:
+ * шапка-острів, поле пошуку в ній і нижній навбар. Щільний градієнт (≈80 %) + розмиття
+ * з насиченістю: текст під панеллю не прочитується й не рябить під час скролу.
+ * Тонка рамка, верхній мікроблиск і глибока тінь. Картки контенту лишаються суцільними (--gc-l1).
+ */
+html:root.gc-vk[data-theme] .ios-glass-panel {
+    background: linear-gradient(
+        180deg,
+        var(--gc-panel-top) 0%,
+        var(--gc-panel-bottom) 100%
+    ) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+    backdrop-filter: blur(24px) saturate(180%) !important;
+    border: 1px solid var(--gc-panel-border) !important;
+    box-shadow:
+        inset 0 1px 0 0 var(--gc-panel-hi),
+        var(--gc-panel-shadow) !important;
+}
+/* Пошук усередині шапки — те саме скло, але без зовнішньої тіні (вона вже в шапки). */
+html:root.gc-vk[data-theme] .ios-glass-panel .ios-glass-panel {
+    box-shadow: inset 0 1px 0 0 var(--gc-panel-hi) !important;
+}
+html:root.gc-vk[data-theme] {
+    --gc-panel-top: rgb(24 24 24 / 0.9);
+    --gc-panel-bottom: rgb(14 14 14 / 0.88);
+    --gc-panel-border: rgb(255 255 255 / 0.12);
+    --gc-panel-hi: rgb(255 255 255 / 0.16);
+    --gc-panel-shadow: 0 12px 32px rgb(0 0 0 / 0.55);
+}
+html:root.gc-vk[data-theme='light'] {
+    --gc-panel-top: rgb(255 255 255 / 0.86);
+    --gc-panel-bottom: rgb(246 249 252 / 0.82);
+    --gc-panel-border: rgb(24 23 21 / 0.08);
+    --gc-panel-hi: rgb(255 255 255 / 0.95);
+    --gc-panel-shadow: 0 10px 30px rgb(16 42 80 / 0.16);
+}
+/* «Зменшити прозорість» у системі — суцільна підкладка без розмиття. */
+@media (prefers-reduced-transparency: reduce) {
+    html:root.gc-vk[data-theme] .ios-glass-panel {
+        background: var(--gc-l1) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+}
+
+/* ---------- Скло №3: капсула музичного плеєра ---------- */
+html:root.gc-vk[data-theme] .gc-player-glass {
+    background: var(--gc-glass-bg) !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: blur(40px) saturate(1.4) !important;
+    backdrop-filter: blur(40px) saturate(1.4) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+html:root.gc-vk[data-theme] .gc-player-glass::before {
+    display: none !important;
+}
+
+/* ---------- Кнопки: небесний градієнт без світіння й тіней ---------- */
+/* Заливка трохи темніша за акцент — білий текст читається (контраст ≥ 4.5:1, WCAG AA). */
+html:root.gc-vk[data-theme]
+    :is(.btn-glow, button.bg-primary, a.bg-primary, .bg-gradient-brand):not(
+        .am *
+    ):not(:disabled) {
+    background: color-mix(
+        in oklab,
+        var(--gc-accent-strong) 72%,
+        black
+    ) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    border: 0 !important;
+}
+html:root.gc-vk[data-theme='light']
+    :is(.btn-glow, button.bg-primary, a.bg-primary, .bg-gradient-brand):not(
+        .am *
+    ):not(:disabled) {
+    background: color-mix(
+        in oklab,
+        var(--gc-accent-strong) 80%,
+        black
+    ) !important;
+    color: #fff !important;
+}
+html:root.gc-vk[data-theme]
+    :is(.btn-glow, button.bg-primary, a.bg-primary, .bg-gradient-brand):not(
+        .am *
+    ):not(:disabled):hover {
+    box-shadow: none !important;
+    filter: brightness(1.08);
+}
+html:root.gc-vk[data-theme] .gc-vk-pill {
+    background: var(--gc-l2);
+    box-shadow: none;
+}
+html:root.gc-vk[data-theme] .gc-vk-pill:hover {
+    background: var(--gc-l3);
+}
+html:root.gc-vk[data-theme]
+    :is(.gc-vk-pill.is-on, .gc-vk-pill[aria-pressed='true']) {
+    background: var(--gc-active);
+    color: var(--gc-accent);
+}
+
+/* ---------- Поля вводу — рівень 2, без рамок і внутрішніх тіней ---------- */
+html:root.gc-vk[data-theme]
+    :is(.input-glass, [data-slot='input'], textarea, select):not(.am *) {
+    background-color: var(--gc-l2) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+html:root.gc-vk[data-theme]
+    :is(.input-glass, [data-slot='input'], textarea, select):not(.am *):focus,
+html:root.gc-vk[data-theme] .input-glass:focus-within {
+    outline: 2px solid color-mix(in oklab, var(--gc-accent) 55%, transparent);
+    outline-offset: 0;
+}
+
+/* ---------- Текст: читабельний вторинний колір замість блідого білого на темному ---------- */
+html:root.gc-vk[data-theme='dark']
+    :is(
+        .text-white\/30,
+        .text-white\/35,
+        .text-white\/40,
+        .text-white\/45,
+        .text-white\/50,
+        .text-white\/55
+    ):not([data-on-dark] *, [data-on-dark]) {
+    color: var(--gc-text-2) !important;
+}
+html:root.gc-vk[data-theme='dark']
+    :is(
+        .text-white\/60,
+        .text-white\/65,
+        .text-white\/70,
+        .text-white\/75,
+        .text-white\/80
+    ):not([data-on-dark] *, [data-on-dark]) {
+    color: #cbd5e1 !important;
+}
+
+/* Меню-картка зі старої оболонки й підвал — без тла й тіней. */
+html:root.gc-vk[data-theme] .gc-footer-card {
+    background: transparent !important;
+}
+/* Телефон: картки не впритул до країв — 12px з боків, як у острова-шапки. */
+@media (max-width: 767px) {
+    html:root.gc-vk[data-theme] .gc-vk-shell {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+        gap: 12px;
+    }
+}
+/* Шторка «Меню» — тло сторінки, щоб картки Bento Hub (рівень 1) читалися над нею. */
+html:root.gc-vk[data-theme] .gc-vk-sheet {
+    background: var(--gc-page) !important;
+}
+/* Поле коментаря й рядок композера: обведення фокуса — на плашці, не на внутрішньому полі. */
+html:root.gc-vk[data-theme]
+    :is(.gc-comment-pill, .gc-composer-main)
+    textarea:focus {
+    outline: none !important;
+}
+html:root.gc-vk[data-theme] :is(.gc-comment-pill, .gc-composer-main) textarea {
+    background-color: transparent !important;
+}
+html:root.gc-vk[data-theme] .gc-comment-pill:focus-within {
+    outline: 2px solid color-mix(in oklab, var(--gc-accent) 45%, transparent);
+}
+/* Усередині запису — без обведень: вкладення (фото, картки) відділяються тлом рівня 2. */
+html:root.gc-vk[data-theme] .gc-post [class*='border']:not(input, textarea) {
+    border-color: transparent !important;
+}
+html:root.gc-vk[data-theme] .gc-post [class*='ring-']:not(:focus-visible) {
+    --tw-ring-color: transparent;
+}
+
+/* «Музика» в загальній оболонці сайту: тло, шрифт і поверхні — як у решті розділів
+   (суцільні картки L1/L2, небесний акцент), без власного «скла» й iOS-тла. */
+.am.am-in-site {
+    --color-white: inherit;
+    --am-bg: transparent;
+    --am-bg2: var(--gc-l2);
+    --am-elevated: var(--gc-l1);
+    --am-fill: var(--gc-l2);
+    --am-fill2: var(--gc-l3);
+    --am-glass: var(--gc-l1);
+    --am-glass-rim: transparent;
+    --am-glass-shadow: none;
+    --am-accent: #38bdf8;
+    --am-tab-active: var(--gc-active);
+    background: transparent;
+    font-family: inherit;
+}
+html[data-theme='dark'] .am.am-in-site {
+    --am-bg: transparent;
+    --am-bg2: var(--gc-l2);
+    --am-elevated: var(--gc-l1);
+    --am-fill: var(--gc-l2);
+    --am-fill2: var(--gc-l3);
+    --am-glass: var(--gc-l1);
+    --am-glass-rim: transparent;
+    --am-glass-shadow: none;
+    --am-accent: #38bdf8;
+}
+.am.am-in-site .am-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}

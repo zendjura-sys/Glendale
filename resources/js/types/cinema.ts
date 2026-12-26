@@ -7,7 +7,12 @@ export type MovieType =
     | 'cartoon'
     | 'documentary';
 
-export type MovieStatus = 'planned' | 'watching' | 'watched' | 'dropped';
+export type MovieStatus =
+    | 'planned'
+    | 'watching'
+    | 'watched'
+    | 'on_hold'
+    | 'dropped';
 
 export type MovieCard = {
     id: number;
@@ -25,11 +30,19 @@ export type MovieCard = {
     rating: number | null;
     age_rating: string | null;
     episodes_count: number | null;
+    /** Статус виходу для бейджа: анонс / виходить / завершено. */
+    release?: 'announced' | 'ongoing' | 'released';
+    /** Пояснення рекомендації: «Бо вам сподобалося …». */
+    reason?: string | null;
+    /** Скільки переглянуто, % (лише в картках, де відомий глядач). */
+    progress_pct?: number | null;
 };
 
 export type MovieFeatured = MovieCard & {
     description: string | null;
     duration: number | null;
+    countries?: string[];
+    trailer_url?: string | null;
 };
 
 export type MovieDetail = MovieCard & {
@@ -62,6 +75,8 @@ export type MoviePlayer = {
     link: string;
     /** Схована адміністратором (лише в адмінці). */
     is_hidden?: boolean;
+    /** Останнім часом не відкривається (показуємо останнім). */
+    broken?: boolean;
 };
 
 export type MovieState = {

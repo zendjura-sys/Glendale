@@ -6,21 +6,28 @@ use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\MessageFavorite;
 use App\Models\User;
+use App\Services\ChatCatchUp;
 use App\Services\FriendshipService;
+use App\Services\Hub\HubSpaces;
 use App\Services\ImageStorage;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
 use App\Services\Voice\Calls;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class MessengerController extends Controller
 {
+    /** Чужий чат і чат, якого немає, — та сама сторінка: посилання не видає, чи існує розмова. */
+    public const CLOSED = 'Цей чат відкривають лише його учасники.';
+
     public function __construct(
         private readonly Messenger $messenger,
         private readonly MessengerPresenter $presenter,
@@ -30,7 +37,11 @@ class MessengerController extends Controller
     public function index(Request $request): Response
     {
         return Inertia::render('messages/index', [
+            'rail' => fn () => ! $request->is('api/*') && app(Plugins::class)->on('hub')
+                ? app(HubSpaces::class)->rail($request->user())
+                : null,
             'conversations' => $this->presenter->inbox($request->user(), $this->messenger),
+            'requests' => $this->presenter->requests($request->user(), $this->messenger),
             'active' => null,
             'history' => null,
             'draft' => null,
@@ -40,24 +51,66 @@ class MessengerController extends Controller
     public function show(Request $request, Conversation $conversation, Calls $calls): Response
     {
         $user = $request->user();
-        $me = $this->participant($conversation, $user);
+        $me = $conversation->participantFor($user);
+        abort_if($me === null, 403, self::CLOSED);
 
         $draft = trim((string) $request->query('text', ''));
 
+        $details = $this->presenter->details($conversation, $user, $me, $this->messenger);
+
         return Inertia::render('messages/index', [
+            'rail' => fn () => ! $request->is('api/*') && app(Plugins::class)->on('hub')
+                ? app(HubSpaces::class)->rail($request->user())
+                : null,
             'conversations' => $this->presenter->inbox($user, $this->messenger, $conversation->id),
-            'active' => [...$this->presenter->details($conversation, $user, $me, $this->messenger), ...$calls->forViewer($conversation, $user)],
-            'history' => $this->presenter->history($conversation, viewer: $user),
+            'requests' => $this->presenter->requests($user, $this->messenger),
+            'active' => [
+                ...$details,
+                ...$calls->forViewer($conversation, $user),
+                // «Поки вас не було» — до того, як бесіду позначено прочитаною.
+                'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
+            ],
+            'history' => $this->presenter->opening($conversation, $user, $details['unread_mark']),
             'draft' => $draft === '' ? null : mb_substr($draft, 0, 120),
         ]);
+    }
+
+    /** Зведена непрочитаного для застосунку: від свого маркера прочитаного або від ?after=. */
+    public function catchUp(Request $request, Conversation $conversation, ChatCatchUp $catchUp): JsonResponse
+    {
+        $me = $this->participant($conversation, $request->user());
+        $after = $request->integer('after') ?: $me->last_read_message_id;
+
+        return response()->json(['catch_up' => $catchUp->for($conversation, $request->user(), $after)]);
     }
 
     public function history(Request $request, Conversation $conversation): JsonResponse
     {
         $this->participant($conversation, $request->user());
+        if ($after = $request->integer('after')) {
+            return response()->json($this->presenter->newer($conversation, $after, $request->user()));
+        }
         $before = $request->integer('before') ?: null;
 
         return response()->json($this->presenter->history($conversation, $before, $request->user()));
+    }
+
+    /** «Перейти до дати»: день рахуємо за поясом людини. */
+    public function day(Request $request, Conversation $conversation): JsonResponse
+    {
+        $this->participant($conversation, $request->user());
+        $date = $request->validate(['date' => ['required', 'date_format:Y-m-d']])['date'];
+        $from = Carbon::createFromFormat('!Y-m-d', $date, UserTime::zone($request->user()))->utc();
+
+        return response()->json($this->presenter->since($conversation, $from, $request->user()) ?? ['message_id' => null]);
+    }
+
+    /** Старе повідомлення з розмовою навколо: «Перейти до повідомлення», коли до нього тисячі рядків. */
+    public function around(Request $request, Conversation $conversation, int $message): JsonResponse
+    {
+        $this->participant($conversation, $request->user());
+
+        return response()->json(['messages' => $this->presenter->around($conversation, $message, $request->user())]);
     }
 
     public function saved(Request $request): Response
@@ -82,7 +135,7 @@ class MessengerController extends Controller
                     'preview' => $card['preview'],
                     'author' => $message->user?->first_name,
                     'created_at' => $card['created_at'],
-                    'href' => '/messages/'.$message->conversation_id,
+                    'href' => "/messages/{$message->conversation_id}?m={$message->id}",
                 ];
             })
             ->filter()
@@ -187,6 +240,23 @@ class MessengerController extends Controller
         return back();
     }
 
+    public function automod(Request $request, Conversation $conversation): RedirectResponse
+    {
+        app(Plugins::class)->ensure('group_automod');
+        $data = $request->validate([
+            'links' => ['required', 'boolean'],
+            'caps' => ['required', 'boolean'],
+            'flood' => ['required', 'boolean'],
+            'words' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $words = preg_split('/[\n,]+/u', (string) ($data['words'] ?? '')) ?: [];
+        $this->messenger->setAutomod($conversation, $request->user(), [
+            'links' => (bool) $data['links'], 'caps' => (bool) $data['caps'], 'flood' => (bool) $data['flood'], 'words' => $words,
+        ]);
+
+        return back();
+    }
+
     public function memberRole(Request $request, Conversation $conversation, User $user): RedirectResponse
     {
         app(Plugins::class)->ensure('chat_roles');
@@ -270,7 +340,7 @@ class MessengerController extends Controller
     private function participant(Conversation $conversation, User $user): ConversationParticipant
     {
         $row = $conversation->participantFor($user);
-        abort_if($row === null, 404);
+        abort_if($row === null, 404, self::CLOSED);
 
         return $row;
     }

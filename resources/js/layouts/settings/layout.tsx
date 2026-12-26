@@ -1,170 +1,336 @@
-import { Link } from '@inertiajs/react';
-import {
-    MonitorSmartphone,
-    Palette,
-    PanelBottom,
-    ShieldCheck,
-    UserRound,
-} from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { ChevronLeft, LifeBuoy } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import type { PropsWithChildren } from 'react';
-import { useCurrentUrl } from '@/hooks/use-current-url';
-import { cn, toUrl } from '@/lib/utils';
-import { edit as editAppearance } from '@/routes/appearance';
-import { edit as editNavigation } from '@/routes/navigation';
-import { edit } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
+import { Fragment, useRef } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { PageTransition } from '@/components/gc/page-transition';
+import { PageMap, useSettingsBlock } from '@/components/settings/page-map';
+import {
+    ResetSection,
+    useSectionVersion,
+} from '@/components/settings/reset-section';
+import { SaveState } from '@/components/settings/save-state';
+import { SUBPAGES, useSettingsGroups } from '@/components/settings/sections';
+import { SettingsSearch } from '@/components/settings/settings-search';
 import { tr } from '@/lib/i18n';
 import { motionOr, SNAP } from '@/lib/motion';
-
-const items = [
-    {
-        title: tr('Профіль'),
-        description: tr("Ім'я, адреса сторінки, про себе"),
-        href: edit(),
-        icon: UserRound,
-    },
-    {
-        title: tr('Вигляд'),
-        description: tr('Палітра, тиша і сповіщення'),
-        href: editAppearance(),
-        icon: Palette,
-    },
-    {
-        title: tr('Безпека'),
-        description: tr('Пароль, 2FA, ключі доступу'),
-        href: editSecurity(),
-        icon: ShieldCheck,
-    },
-    {
-        title: tr('Акаунт'),
-        description: tr('Пристрої, входи, свої дані'),
-        href: '/settings/account',
-        icon: MonitorSmartphone,
-    },
-    {
-        title: tr('Панель'),
-        description: tr('Розділи панелі на телефоні'),
-        href: editNavigation(),
-        icon: PanelBottom,
-    },
-];
+import { useFound } from '@/lib/use-found';
+import { cn } from '@/lib/utils';
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { url } = usePage();
     const reduce = useReducedMotion();
+    const groups = useSettingsGroups();
+    const region = useRef<HTMLDivElement>(null);
+    useFound(region, url);
+    const [version, rebuild] = useSectionVersion();
+
+    const pages = groups.flatMap((group) => group.items);
+    const path = url.split(/[?#]/)[0];
+    const sub = SUBPAGES[path];
+    const active = sub?.parent ?? path;
+    const section = pages.find((item) => item.href === path);
+    const title = sub?.title ?? section?.title ?? tr('Налаштування');
+    const home = path === '/settings';
+    const parent = sub && pages.find((item) => item.href === sub.parent);
+
+    if (home)
+        return (
+            <div className="mx-auto max-w-[980px]">
+                <h1 className="mb-4 font-display text-2xl font-bold text-white">
+                    {title}
+                </h1>
+                <SettingsSearch pages={pages} className="mb-7" />
+                {children}
+            </div>
+        );
 
     return (
-        <div className="mx-auto max-w-[980px]">
-            <div className="mb-5">
-                <h1 className="font-display text-2xl font-bold text-white">
-                    {tr('Налаштування')}
-                </h1>
-                <p className="mt-1 text-sm text-white/45">
-                    {tr('Керуйте сторінкою, приватністю та безпекою акаунта')}
-                </p>
-            </div>
-
-            <div className="flex flex-col gap-5 md:flex-row">
-                <aside className="md:w-[250px] md:shrink-0">
+        <div className="mx-auto flex max-w-[980px] flex-col gap-6 md:flex-row">
+            <aside className="hidden w-[232px] shrink-0 md:block">
+                <div className="sticky top-[var(--gc-stick)]">
+                    <Link
+                        href="/settings"
+                        className="mb-3 block px-1 font-display text-xl font-bold text-white"
+                    >
+                        {tr('Налаштування')}
+                    </Link>
+                    <SettingsSearch pages={pages} className="mb-3" wide />
                     <nav
-                        className="glass scrollbar-none flex gap-1 overflow-x-auto rounded-2xl p-2 md:sticky md:top-[76px] md:flex-col md:overflow-visible"
+                        className="gc-group max-h-[calc(100dvh-var(--gc-stick)-7.5rem)] overflow-y-auto p-1.5"
                         aria-label={tr('Налаштування')}
                     >
-                        {items.map(
-                            ({ title, description, href, icon: Icon }) => {
-                                const active = isCurrentOrParentUrl(href);
-
-                                return (
-                                    <Link
-                                        key={toUrl(href)}
-                                        href={href}
-                                        aria-current={
-                                            active ? 'page' : undefined
-                                        }
-                                        className={cn(
-                                            'relative flex flex-1 shrink-0 items-center gap-3 rounded-xl px-2.5 py-2 whitespace-nowrap transition-colors',
-                                            active
-                                                ? 'text-white'
-                                                : 'text-white/60 hover:bg-white/[0.045] hover:text-white',
-                                        )}
-                                    >
-                                        {/* Підсвітка активного розділу «перетікає» між пунктами. */}
-                                        {active && (
-                                            <m.span
-                                                layoutId="settings-nav-active"
-                                                transition={motionOr(
-                                                    reduce,
-                                                    SNAP,
-                                                )}
-                                                className="absolute inset-0 rounded-xl bg-white/[0.07] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]"
-                                            />
-                                        )}
-                                        <span
+                        {groups.map((group, gi) => (
+                            <div
+                                key={group.title}
+                                role="group"
+                                aria-label={group.title}
+                            >
+                                <p
+                                    className={cn(
+                                        'px-2.5 pb-1 text-xs font-semibold text-(--gc-text-2)',
+                                        gi > 0 ? 'pt-3' : 'pt-1.5',
+                                    )}
+                                >
+                                    {group.title}
+                                </p>
+                                {group.items.map(
+                                    ({ title: name, href, icon: Icon }) => (
+                                        <Link
+                                            key={href}
+                                            href={href}
+                                            aria-current={
+                                                active === href
+                                                    ? 'page'
+                                                    : undefined
+                                            }
                                             className={cn(
-                                                'relative flex size-8 shrink-0 items-center justify-center rounded-[10px] transition-colors',
-                                                active
-                                                    ? 'bg-primary text-primary-foreground'
-                                                    : 'bg-white/[0.05] text-white/50',
+                                                'relative flex min-h-9 items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors',
+                                                active === href
+                                                    ? 'text-white'
+                                                    : 'text-white/60 hover:bg-white/[0.045] hover:text-white',
                                             )}
                                         >
-                                            <Icon className="size-4" />
-                                        </span>
-                                        <span className="relative min-w-0">
-                                            <span className="block text-sm font-medium">
-                                                {title}
+                                            {/* Підсвітка відкритого розділу «перетікає» між пунктами. */}
+                                            {active === href && (
+                                                <m.span
+                                                    layoutId="settings-nav-active"
+                                                    transition={motionOr(
+                                                        reduce,
+                                                        SNAP,
+                                                    )}
+                                                    className="absolute inset-0 rounded-lg bg-[var(--gc-own)]"
+                                                />
+                                            )}
+                                            <Icon className="relative size-4 shrink-0" />
+                                            <span className="relative min-w-0">
+                                                {name}
                                             </span>
-                                            <span className="hidden truncate text-xs text-white/35 md:block">
-                                                {description}
-                                            </span>
-                                        </span>
-                                    </Link>
-                                );
-                            },
-                        )}
+                                        </Link>
+                                    ),
+                                )}
+                            </div>
+                        ))}
+                        <Link
+                            href="/help"
+                            className="mt-2 flex min-h-9 items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm font-medium text-white/60 hover:bg-white/[0.045] hover:text-white"
+                        >
+                            <LifeBuoy className="size-4 shrink-0" />
+                            {tr('Довідка')}
+                        </Link>
                     </nav>
-                </aside>
+                </div>
+            </aside>
 
-                <PageTransition nested className="min-w-0 flex-1 space-y-5">
-                    {children}
-                </PageTransition>
+            <div ref={region} className="min-w-0 flex-1">
+                <Link
+                    href={parent?.href ?? '/settings'}
+                    className={cn(
+                        'mb-1 -ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-white/60 hover:text-white',
+                        !parent && 'md:hidden',
+                    )}
+                >
+                    <ChevronLeft className="size-5" />
+                    {parent?.title ?? tr('Налаштування')}
+                </Link>
+                {/* Липне до верху: «Збережено» видно й тоді, коли сторінку прогорнули. */}
+                <div className="pointer-events-none sticky top-[calc(var(--gc-stick)+0.25rem)] z-30 flex h-0 justify-end">
+                    <SaveState />
+                </div>
+                <div className="mb-5 pr-28">
+                    <h1 className="font-display text-2xl font-bold text-white">
+                        {title}
+                    </h1>
+                    {section && (
+                        <p className="mt-1 text-sm text-white/50">
+                            {section.description}
+                        </p>
+                    )}
+                </div>
+                <PageMap key={path} page={title}>
+                    <PageTransition nested className="space-y-7">
+                        <Fragment key={version}>{children}</Fragment>
+                    </PageTransition>
+                </PageMap>
+                <ResetSection path={path} onDone={rebuild} />
             </div>
         </div>
     );
 }
 
+/**
+ * Група налаштувань у стилі iOS: заголовок і пояснення над нею, під ними — плоска підкладка з
+ * радіусом 12px. Усередині — рядки (SettingsRow / SettingsSwitch), розділені тонкими лініями, або
+ * довільний вміст (сітки тем, фонів тощо). `list` — група лише з рядків, без внутрішніх відступів.
+ */
 export function SettingsCard({
     title,
     description,
     children,
     tone = 'default',
+    list = false,
+    icon,
 }: PropsWithChildren<{
     title: string;
+    /** Значок перед заголовком (напр. щит GC ID Protect). */
+    icon?: ReactNode;
     description?: string;
     tone?: 'default' | 'danger';
+    list?: boolean;
+}>) {
+    const block = useRef<HTMLElement>(null);
+    const same = useSettingsBlock(title, block);
+
+    return (
+        <section
+            ref={block}
+            className="scroll-mt-[calc(var(--gc-stick)+0.5rem)]"
+        >
+            <div className={cn('px-1', (!same || description) && 'mb-2')}>
+                <h2
+                    className={cn(
+                        same && 'sr-only',
+                        'flex items-center gap-2 text-[15px] font-semibold',
+                        tone === 'danger' ? 'text-rose-300' : 'text-white',
+                    )}
+                >
+                    {icon}
+                    {title}
+                </h2>
+                {description && (
+                    <p className="mt-0.5 text-[13px] leading-snug text-white/50">
+                        {description}
+                    </p>
+                )}
+            </div>
+            <div
+                className={cn(
+                    'gc-group',
+                    list ? 'px-4 sm:px-5' : 'p-4 sm:p-5',
+                    tone === 'danger' && 'gc-group--danger',
+                )}
+            >
+                {children}
+            </div>
+        </section>
+    );
+}
+
+/** Список рядків усередині групи з довільним вмістом: тонка лінія зверху, рядки на всю ширину групи. */
+export function SettingsRows({
+    children,
+    className,
+}: PropsWithChildren<{ className?: string }>) {
+    return (
+        <div
+            className={cn(
+                'gc-rows -mx-4 mt-4 border-t px-4 sm:-mx-5 sm:px-5',
+                className,
+            )}
+        >
+            {children}
+        </div>
+    );
+}
+
+/**
+ * Рядок налаштування: назва (і підказка) ліворуч, елемент керування праворуч. `stack` — на телефоні
+ * поле переноситься під назву (довгі поля вводу), на ширших екранах стоїть праворуч.
+ */
+export function SettingsRow({
+    label,
+    hint,
+    icon,
+    htmlFor,
+    stack = false,
+    children,
+    className,
+}: PropsWithChildren<{
+    label: ReactNode;
+    hint?: ReactNode;
+    icon?: ReactNode;
+    htmlFor?: string;
+    stack?: boolean;
+    className?: string;
 }>) {
     return (
         <div
             className={cn(
-                'glass rounded-3xl p-6 sm:p-7',
-                tone === 'danger' && 'border-rose-400/15 bg-rose-500/[0.03]',
+                'gc-row flex min-h-12 gap-x-4 gap-y-2 py-3',
+                stack ? 'flex-col sm:flex-row sm:items-center' : 'items-center',
+                className,
             )}
         >
-            <div className="mb-6">
-                <h2
-                    className={cn(
-                        'text-[17px] font-semibold',
-                        tone === 'danger' ? 'text-rose-200' : 'text-white',
-                    )}
-                >
-                    {title}
-                </h2>
-                {description && (
-                    <p className="mt-1 text-sm text-white/45">{description}</p>
+            <div className="flex min-w-0 flex-1 items-center gap-3 sm:max-w-[45%]">
+                {icon && (
+                    <span className="flex shrink-0 text-white/50 [&_svg]:size-[18px]">
+                        {icon}
+                    </span>
                 )}
+                <div className="min-w-0">
+                    <label
+                        htmlFor={htmlFor}
+                        className="block text-[15px] text-white"
+                    >
+                        {label}
+                    </label>
+                    {hint && (
+                        <p className="mt-0.5 text-[13px] leading-snug text-white/50">
+                            {hint}
+                        </p>
+                    )}
+                </div>
             </div>
-            {children}
+            <div
+                className={cn(
+                    'ml-auto flex min-w-0 shrink-0 items-center justify-end gap-2',
+                    stack && 'w-full sm:w-auto sm:flex-1',
+                )}
+            >
+                {children}
+            </div>
         </div>
+    );
+}
+
+/** Рядок-перемикач: увесь рядок — мітка, перемикач праворуч. */
+export function SettingsSwitch({
+    label,
+    hint,
+    icon,
+    checked,
+    onChange,
+    disabled,
+}: {
+    label: ReactNode;
+    hint?: ReactNode;
+    icon?: ReactNode;
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+    disabled?: boolean;
+}) {
+    return (
+        <label className="gc-row flex min-h-12 cursor-pointer items-center gap-4 py-3">
+            {icon && (
+                <span className="flex shrink-0 text-white/50 [&_svg]:size-[18px]">
+                    {icon}
+                </span>
+            )}
+            <span className="min-w-0 flex-1">
+                <span className="block text-[15px] text-white">{label}</span>
+                {hint && (
+                    <span className="mt-0.5 block text-[13px] leading-snug text-pretty text-white/50 first-letter:uppercase">
+                        {hint}
+                    </span>
+                )}
+            </span>
+            <input
+                type="checkbox"
+                checked={checked}
+                disabled={disabled}
+                onChange={(e) => onChange(e.target.checked)}
+                className="gc-switch shrink-0"
+            />
+        </label>
     );
 }

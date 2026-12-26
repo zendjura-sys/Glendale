@@ -94,7 +94,7 @@ class AdminTest extends TestCase
             'last_name' => 'Тест',
             'email' => 'igor@example.com',
             'password' => 'password',
-            'password_confirmation' => 'password',
+            'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1',
         ]);
 
         $this->assertGuest();

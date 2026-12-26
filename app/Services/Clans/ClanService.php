@@ -12,8 +12,12 @@ use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Game;
 use App\Models\User;
+use App\Notifications\ClanApplicationNotice;
 use App\Services\ImageStorage;
+use App\Services\Leadership\Groups;
 use App\Services\Messenger;
+use App\Services\Partners\Packs;
+use App\Support\Declines;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -121,12 +125,22 @@ class ClanService
      */
     public function join(Clan $clan, User $user, ?string $note, ?string $nickname, ?array $answers = null, bool $invited = false): ClanMember
     {
+        if (app(Groups::class)->blocked($clan, $user)) {
+            throw ValidationException::withMessages(['clan' => 'Вас внесено до чорного списку клану.']);
+        }
         $existing = ClanMember::query()->where('clan_id', $clan->id)->where('user_id', $user->id)->first();
         if ($existing && in_array($existing->status, [ClanMember::STATUS_ACTIVE, ClanMember::STATUS_PENDING], true)) {
             throw ValidationException::withMessages(['clan' => $existing->status === ClanMember::STATUS_ACTIVE ? 'Ви вже в цьому клані.' : 'Заявку вже надіслано.']);
         }
         if (! $invited && ($clan->join_mode === Clan::JOIN_CLOSED || ! $clan->is_recruiting)) {
             throw ValidationException::withMessages(['clan' => 'Набір у клан зараз закрито.']);
+        }
+        if (! $invited) {
+            Declines::ensureCanRetry($existing, 'clan');
+        }
+        $cap = Packs::limit('clan_members', Packs::clan($clan));
+        if (ClanMember::query()->where('clan_id', $clan->id)->where('status', ClanMember::STATUS_ACTIVE)->count() >= $cap) {
+            throw ValidationException::withMessages(['clan' => $cap >= Packs::limit('clan_members', true) ? 'У клані вже максимум учасників.' : 'У клані вже '.$cap.' учасників — більше з «Клан+».']);
         }
 
         $open = $invited || $clan->join_mode === Clan::JOIN_OPEN;
@@ -153,6 +167,7 @@ class ClanService
             'nickname' => $nickname,
             'answers' => $clean === [] ? null : $clean,
             'joined_at' => $open ? now() : null,
+            ...Declines::CLEAR,
         ])->save();
 
         if ($open) {
@@ -173,12 +188,13 @@ class ClanService
         }
     }
 
-    public function decline(Clan $clan, ClanMember $actor, ClanMember $member): void
+    public function decline(Clan $clan, ClanMember $actor, ClanMember $member, ?string $reason = null, int $days = 0): void
     {
         $this->authorize($actor, $clan, 'members.manage');
         abort_unless($member->clan_id === $clan->id && $member->status === ClanMember::STATUS_PENDING, 404);
-        $member->update(['status' => ClanMember::STATUS_LEFT]);
-        $this->log($clan, $actor->user, 'decline', 'Заявку '.($member->user->name ?? '').' відхилено');
+        $member->update(['status' => ClanMember::STATUS_LEFT, ...Declines::fields($reason, $days)]);
+        $this->log($clan, $actor->user, 'decline', 'Заявку '.($member->user->name ?? '').' відхилено'.($member->decline_reason ? ': '.$member->decline_reason : ''));
+        $member->user?->notify(new ClanApplicationNotice(Declines::text($clan->display_name, $member), $clan->display_name, '/clans/'.$clan->slug));
     }
 
     public function kick(Clan $clan, ClanMember $actor, ClanMember $member): void
@@ -195,7 +211,7 @@ class ClanService
             throw ValidationException::withMessages(['clan' => 'Засновник не може вийти — спершу передайте лідерство.']);
         }
         $member->update(['status' => ClanMember::STATUS_LEFT]);
-        $this->left($clan, $member, null, 'вийшов(-ла)');
+        $this->left($clan, $member, null, $member->user->genderForm('вийшов', 'вийшла', 'більше не в клані'));
     }
 
     public function setRank(Clan $clan, ClanMember $actor, ClanMember $member, int $rank): void
@@ -208,19 +224,6 @@ class ClanService
         }
         $member->update(['rank' => $rank]);
         $this->log($clan, $actor->user, 'rank', ($member->user->name ?? '').' → '.$clan->rankTitle($rank));
-        $this->syncChat($clan);
-    }
-
-    public function transfer(Clan $clan, ClanMember $actor, ClanMember $member): void
-    {
-        abort_unless($actor->user_id === $clan->owner_id, 403, 'Передати лідерство може лише засновник.');
-        abort_unless($member->clan_id === $clan->id && $member->status === ClanMember::STATUS_ACTIVE && $member->id !== $actor->id, 404);
-        DB::transaction(function () use ($clan, $actor, $member) {
-            $clan->update(['owner_id' => $member->user_id]);
-            $member->update(['rank' => Clan::LEADER_RANK]);
-            $actor->update(['rank' => Clan::LEADER_RANK - 1]);
-        });
-        $this->log($clan, $actor->user, 'transfer', 'Лідерство передано '.($member->user->name ?? ''));
         $this->syncChat($clan);
     }
 
@@ -269,6 +272,24 @@ class ClanService
             $fill['permissions'] = $matrix;
         }
 
+        if (isset($data['settings']) && is_array($data['settings'])) {
+            $before = $clan->resolvedSettings();
+            $next = [];
+            foreach (Clan::DEFAULT_SETTINGS as $key => $default) {
+                $value = $data['settings'][$key] ?? $before[$key];
+                $next[$key] = is_bool($default) ? (bool) $value : max(0, min(21, (int) $value));
+            }
+            $fill['settings'] = $next;
+            $changed = array_keys(array_diff_assoc(array_map('intval', $next), array_map('intval', $before)));
+            if ($changed !== []) {
+                $labels = ['mvp' => 'Гравець місяця', 'bracket' => 'Турнірна сітка', 'nudge' => 'Нагадування неактивним', 'listen' => 'Слухати разом',
+                    'shifts_self_claim' => 'Зміни: самі беруть', 'shifts_week_limit' => 'Зміни: ліміт на тиждень', 'shifts_remind' => 'Зміни: нагадування'];
+                $this->log($clan, $actor->user, 'settings', 'Функції: '.implode(', ', array_map(
+                    fn (string $k) => ($labels[$k] ?? $k).' → '.(is_bool($next[$k]) ? ($next[$k] ? 'увімк.' : 'вимк.') : $next[$k]),
+                    $changed,
+                )));
+            }
+        }
         $clan->update($fill);
         if ($logo) {
             $old = $clan->logo_path;
@@ -450,9 +471,9 @@ class ClanService
     private function joined(Clan $clan, ClanMember $member, User $user, ?ClanMember $actor = null): void
     {
         $this->recount($clan);
-        $this->log($clan, $actor === null ? $user : $actor->user, 'join', "{$user->name} приєднався(-лась)");
+        $this->log($clan, $actor === null ? $user : $actor->user, 'join', "{$user->name} {$user->genderForm('приєднався', 'приєдналася', 'долучається')}");
         $this->syncChat($clan);
-        $this->announce($clan, "{$user->name} приєднався(-лась) до клану. Ласкаво просимо! 🎉");
+        $this->announce($clan, "{$user->name} {$user->genderForm('приєднався', 'приєдналася', 'долучається')} до клану. Ласкаво просимо! 🎉");
     }
 
     private function left(Clan $clan, ClanMember $member, ?ClanMember $actor, string $how): void
@@ -471,7 +492,8 @@ class ClanService
         abort_unless($allowed, 403, 'Можна керувати лише учасниками нижчого рангу.');
     }
 
-    private function announce(Clan $clan, string $text): void
+    /** Системне повідомлення в чат клану (якщо чат увімкнено). */
+    public function announce(Clan $clan, string $text): void
     {
         $conversation = $clan->hasFeature('chat') && $clan->conversation_id ? Conversation::query()->find($clan->conversation_id) : null;
         if ($conversation) {
@@ -489,7 +511,7 @@ class ClanService
         $base = Str::limit(Str::slug($name) ?: 'clan', 60, '');
         $slug = $base;
         $n = 2;
-        while (Clan::query()->where('slug', $slug)->exists()) {
+        while (Clan::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $base.'-'.$n++;
         }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Community;
+use App\Models\FriendMark;
 use App\Models\Like;
 use App\Models\Movie;
 use App\Models\Poll;
@@ -17,8 +18,10 @@ use App\Models\UserMute;
 use App\Notifications\PostInteraction;
 use App\Services\CommunityService;
 use App\Services\CommunityWall;
+use App\Services\Feed\FeedTaste;
 use App\Services\FriendshipService;
 use App\Services\ImageStorage;
+use App\Services\Media\GifSearch;
 use App\Services\Media\LinkPreview;
 use App\Services\Media\YoutubePreview;
 use App\Services\Moderation\ContentFilter;
@@ -26,8 +29,10 @@ use App\Services\Plus\Plus;
 use App\Services\PostCards;
 use App\Services\PostPresenter;
 use App\Services\ReactionDigest;
+use App\Services\Reactors;
 use App\Services\ScheduledPosts;
 use App\Services\Spotify\SpotifyClient;
+use App\Services\Undo;
 use App\Support\I18n\LanguageGuess;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
@@ -36,6 +41,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -130,16 +136,25 @@ class PostController extends Controller
         $maxKb = (int) $this->settings->get('max_upload_mb') * 1024;
 
         $data = $request->validate([
-            'body' => ['nullable', 'string', 'max:'.(int) $this->settings->get('max_post_length'), 'required_without_all:images,music,movie_id,poll,card,sticker'],
+            'body' => ['nullable', 'string', 'max:'.(int) $this->settings->get('max_post_length'), 'required_without_all:images,music,movie_id,poll,card,sticker,gif'],
             'sticker' => ['nullable', 'string', Rule::in(array_keys(Stickers::ITEMS))],
             'card' => ['nullable', 'array'],
-            'card.kind' => ['required_with:card', Rule::in(['game', 'server', 'game_event', 'server_event'])],
+            'gif' => ['nullable', 'array'],
+            'gif.url' => ['required_with:gif', 'string', 'max:300'],
+            'gif.title' => ['nullable', 'string', 'max:120'],
+            'card.kind' => ['required_with:card', Rule::in(['movie', 'game', 'server', 'game_event', 'server_event'])],
             'card.id' => ['required_with:card', 'integer', 'min:1'],
             'poll' => ['nullable', 'array'],
             'poll.question' => ['required_with:poll', 'string', 'max:200'],
             'poll.options' => ['required_with:poll', 'array', 'min:2', 'max:4'],
             'poll.options.*' => ['required', 'string', 'max:80'],
+            'poll.anonymous' => ['nullable', 'boolean'],
+            // Картинка варіанта — під тим самим номером, що й варіант (плагін poll_images).
+            'poll.images' => ['nullable', 'array', 'max:4'],
+            'poll.images.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'subscribers_only' => ['nullable', 'boolean'],
             'visibility' => ['required', Rule::in(Post::VISIBILITIES)],
+            'audience' => ['nullable', 'required_if:visibility,'.Post::VISIBILITY_LIST, Rule::in(FriendMark::LISTS)],
             'spoiler' => ['sometimes', 'boolean'],
             'draft' => ['sometimes', 'boolean'],
             'publish_at' => ['nullable', 'date'],
@@ -147,8 +162,14 @@ class PostController extends Controller
             'community' => ['nullable', 'string'],
             'as_community' => ['nullable', 'boolean'],
             'tag' => ['nullable', 'string', 'max:24'],
+            'carousel_poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:min_width=440,min_height=200,max_width=8192,max_height=8192'],
             'images' => ['nullable', 'array', 'max:'.$maxFiles],
-            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:'.$maxKb],
+            // Фото й відео разом — до max_attachments; відео до 50 МБ (фото — за налаштуванням сайту).
+            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,mp4,webm,mov', 'max:'.max($maxKb, 51200), function (string $attribute, mixed $file, \Closure $fail) use ($maxKb) {
+                if ($file instanceof UploadedFile && str_starts_with((string) $file->getMimeType(), 'image/') && $file->getSize() > $maxKb * 1024) {
+                    $fail('Фото завелике: до '.intdiv($maxKb, 1024).' МБ.');
+                }
+            }],
             'music' => ['nullable', 'array'],
             'music.source' => ['required_with:music', Rule::in(['local', 'spotify'])],
             'music.id' => ['required_with:music'],
@@ -198,7 +219,9 @@ class PostController extends Controller
         }
 
         $card = null;
-        if (isset($data['card'])) {
+        if (isset($data['gif']) && app(Plugins::class)->on('gif_search')) {
+            $card = app(GifSearch::class)->card($data['gif']);
+        } elseif (isset($data['card'])) {
             $card = app(PostCards::class)->resolve($data['card']['kind'], (int) $data['card']['id']);
             if ($card === null) {
                 throw ValidationException::withMessages(['card' => 'Картку не знайдено.']);
@@ -208,7 +231,10 @@ class PostController extends Controller
         $publishAt = $this->schedule($request, $data);
 
         $post = DB::transaction(function () use ($request, $user, $wallOwner, $data, $asCommunity, $music, $movieId, $card, $publishAt, $pending, $tag) {
+            $poster = $request->file('carousel_poster');
             $post = Post::query()->create([
+                'carousel_poster_path' => $poster instanceof UploadedFile
+                    ? $this->images->store($poster, 'carousel', 1320, [1320, 600])['path'] : null,
                 'author_id' => $user->id,
                 'wall_type' => $wallOwner->getMorphClass(),
                 'wall_id' => $wallOwner->id,
@@ -220,21 +246,30 @@ class PostController extends Controller
                 'link' => $this->linkCard($data['body'] ?? null),
                 'card' => $card,
                 'visibility' => $data['visibility'],
+                'audience' => $data['visibility'] === Post::VISIBILITY_LIST ? $data['audience'] : null,
                 'spoiler' => (bool) ($data['spoiler'] ?? false),
                 'is_draft' => $request->boolean('draft'),
                 'publish_at' => $publishAt,
                 'is_pending' => $pending,
                 'tag' => $tag,
                 'lang' => LanguageGuess::guess($data['body'] ?? null),
+                // Лише для платних підписників: тільки на власній стіні й коли в автора є рівні підписки.
+                'subscribers_only' => $request->boolean('subscribers_only') && $wallOwner instanceof User && $wallOwner->id === $user->id
+                    && app(Plugins::class)->on('author_subscriptions') && DB::table('author_tiers')->where('user_id', $user->id)->exists(),
             ]);
 
             if (isset($data['poll'])) {
                 $poll = Poll::query()->create([
                     'post_id' => $post->id,
                     'question' => trim($data['poll']['question']),
+                    // Відкрите опитування (видно, хто як голосував) — лише якщо плагін увімкнено.
+                    'is_anonymous' => ! (app(Plugins::class)->on('open_polls') && array_key_exists('anonymous', $data['poll']) && ! filter_var($data['poll']['anonymous'], FILTER_VALIDATE_BOOLEAN)),
                 ]);
+                $pictures = app(Plugins::class)->on('poll_images') ? (array) $request->file('poll.images', []) : [];
                 foreach (array_values($data['poll']['options']) as $position => $label) {
+                    $picture = $pictures[$position] ?? null;
                     $poll->options()->create([
+                        'image_path' => $picture instanceof UploadedFile ? $this->images->store($picture, 'polls', 800)['path'] : null,
                         'label' => trim((string) $label),
                         'position' => $position,
                     ]);
@@ -242,6 +277,20 @@ class PostController extends Controller
             }
 
             foreach (array_values($request->file('images', [])) as $position => $file) {
+                // Відео — як є (браузер грає mp4/webm); фото проходять обробку й стискання.
+                if (str_starts_with((string) $file->getMimeType(), 'video/')) {
+                    $post->attachments()->create([
+                        'type' => PostAttachment::TYPE_VIDEO,
+                        'path' => $file->store('posts/videos', 'public'),
+                        'mime' => (string) $file->getMimeType(),
+                        'width' => null,
+                        'height' => null,
+                        'size' => (int) $file->getSize(),
+                        'position' => $position,
+                    ]);
+
+                    continue;
+                }
                 $stored = $this->images->store($file, 'posts');
                 $post->attachments()->create([
                     'type' => PostAttachment::TYPE_IMAGE,
@@ -250,6 +299,7 @@ class PostController extends Controller
                     'width' => $stored['width'],
                     'height' => $stored['height'],
                     'size' => $stored['size'],
+                    'tint' => $stored['tint'],
                     'position' => $position,
                 ]);
             }
@@ -346,24 +396,55 @@ class PostController extends Controller
 
         $post->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Запис видалено.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Запис видалено.', 'undo' => app(Undo::class)->remember($user, Undo::POST, $post->id)]);
 
         return back();
     }
 
-    public function hide(Request $request, Post $post): RedirectResponse
+    public function hide(Request $request, Post $post): RedirectResponse|JsonResponse
     {
         app(Plugins::class)->ensure('not_interested');
         $user = $request->user();
         $this->authorizeView($user, $post);
         abort_if($post->author_id === $user->id, 422);
 
+        $data = $request->validate([
+            'scope' => ['sometimes', Rule::in(['post', ...FeedTaste::KINDS])],
+            'value' => ['sometimes', 'string', 'max:80'],
+        ]);
+        $scope = $data['scope'] ?? 'author';
         PostHide::query()->firstOrCreate(
             ['user_id' => $user->id, 'post_id' => $post->id],
-            ['author_id' => $post->author_id],
+            ['author_id' => $post->author_id, 'scope' => $scope === 'author' ? 'author' : 'post'],
         );
+        if ($scope !== 'post') {
+            app(FeedTaste::class)->less($user, $post, $scope, (string) ($data['value'] ?? ''));
+        }
 
-        return back();
+        return $request->wantsJson() ? response()->json(['hidden' => true]) : back();
+    }
+
+    /** «Повернути» одразу після «Не цікаво». */
+    public function unhide(Request $request, Post $post): JsonResponse
+    {
+        PostHide::query()->where('user_id', $request->user()->id)->where('post_id', $post->id)->delete();
+
+        return response()->json(['hidden' => false]);
+    }
+
+    /** Знову показувати автора, тему чи гру (налаштування стрічки). */
+    public function restoreTaste(Request $request, FeedTaste $taste): JsonResponse
+    {
+        $data = $request->validate(['kind' => ['required', Rule::in(FeedTaste::KINDS)], 'value' => ['required', 'string', 'max:80']]);
+        $taste->restore($request->user(), $data['kind'], $data['value']);
+
+        return response()->json(['less' => $taste->all($request->user())]);
+    }
+
+    /** Що людина просила показувати рідше. */
+    public function taste(Request $request, FeedTaste $taste): JsonResponse
+    {
+        return response()->json(['less' => $taste->all($request->user())]);
     }
 
     public function mute(Request $request, Post $post): RedirectResponse
@@ -463,11 +544,13 @@ class PostController extends Controller
         $user = $request->user();
         abort_unless(($post->wall_type === $user->getMorphClass() && $post->wall_id === $user->id) || $this->managesWall($user, $post), 403);
 
-        // На своїй стіні з GameCon+ можна закріпити до трьох записів; інакше — один (новий замінює старий).
+        // На своїй стіні — до трьох записів (з GameCon+ — до п’яти); на інших стінах — один.
+        // Понад ліміт новий запис замінює найстаріший закріплений — про це кажемо тостом.
         $limit = $post->wall_type === $user->getMorphClass() && $post->wall_id === $user->id
             ? (int) app(Plus::class)->limit($user, 'pinned_posts')
             : 1;
-        DB::transaction(function () use ($post, $limit) {
+        $replaced = false;
+        DB::transaction(function () use ($post, $limit, &$replaced) {
             if ($post->is_pinned) {
                 $post->update(['is_pinned' => false]);
 
@@ -481,9 +564,13 @@ class PostController extends Controller
                 ->pluck('id');
             if ($pinned->count() >= $limit) {
                 Post::query()->whereIn('id', $pinned->take($pinned->count() - $limit + 1))->update(['is_pinned' => false]);
+                $replaced = $limit > 1;
             }
             $post->update(['is_pinned' => true]);
         });
+        if ($replaced) {
+            Inertia::flash('toast', ['type' => 'info', 'message' => "Закріплено. Можна до {$limit} записів — найстаріший закріплений відкріплено."]);
+        }
 
         return back();
     }
@@ -589,9 +676,21 @@ class PostController extends Controller
             && in_array($post->wall_id, $this->communities->managedIds($user));
     }
 
+    /** Хто поставив реакцію — окремим запитом, по 50 людей. */
+    public function reactors(Request $request, Post $post, Reactors $reactors): JsonResponse
+    {
+        app(Plugins::class)->ensure('reactions');
+        $user = $request->user();
+        $this->authorizeView($user, $post);
+        $data = $request->validate(['reaction' => ['nullable', 'string', 'max:16'], 'page' => ['nullable', 'integer', 'min:1', 'max:1000']]);
+        $likes = Like::query()->where('likeable_type', $post->getMorphClass())->where('likeable_id', $post->id);
+
+        return response()->json($reactors->list($likes, 'reaction', $user, $data['reaction'] ?? null, (int) ($data['page'] ?? 1)));
+    }
+
     private function authorizeView(?User $viewer, Post $post): void
     {
-        if ($post->is_draft || $post->publish_at?->isFuture() || $post->is_pending) {
+        if ($post->is_draft || $post->publish_at?->isFuture() || $post->is_pending || $post->archived_at !== null) {
             abort_unless($viewer && ($viewer->id === $post->author_id || $viewer->isStaff()), 404);
 
             return;

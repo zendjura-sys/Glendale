@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Clapperboard, Database, Tv } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -22,6 +22,10 @@ export type PlayersData = {
         configured: boolean;
         sources: number;
     }[];
+    health: {
+        by_provider: Record<string, number>;
+        movies: { id: number; title: string; players: number; all: boolean }[];
+    };
 };
 
 export type TmdbData = {
@@ -93,7 +97,7 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
     };
 
     return (
-        <form onSubmit={save} className="glass space-y-4 rounded-3xl p-5">
+        <form onSubmit={save} className="glass space-y-4 rounded-2xl p-5">
             <header>
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
                     <Tv className="size-5 text-gc-lilac-400" />
@@ -124,7 +128,7 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
                                     type="button"
                                     disabled={i === 0}
                                     onClick={() => move(i, -1)}
-                                    className="text-white/40 hover:text-white disabled:opacity-20"
+                                    className="-m-1 grid size-8 place-items-center rounded-lg text-white/40 hover:text-white disabled:opacity-20"
                                     title={tr('Вище')}
                                 >
                                     <ArrowUp className="size-4" />
@@ -133,7 +137,7 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
                                     type="button"
                                     disabled={i === order.length - 1}
                                     onClick={() => move(i, 1)}
-                                    className="text-white/40 hover:text-white disabled:opacity-20"
+                                    className="-m-1 grid size-8 place-items-center rounded-lg text-white/40 hover:text-white disabled:opacity-20"
                                     title={tr('Нижче')}
                                 >
                                     <ArrowDown className="size-4" />
@@ -155,6 +159,14 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
                                     {tr('{n} озвучок у каталозі', {
                                         n: p?.sources ?? 0,
                                     })}
+                                    {data.health.by_provider[key] ? (
+                                        <span className="text-amber-300">
+                                            {' · '}
+                                            {tr('не відкривається: {n}', {
+                                                n: data.health.by_provider[key],
+                                            })}
+                                        </span>
+                                    ) : null}
                                 </span>
                             </span>
                             <Input
@@ -184,6 +196,43 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
                 })}
             </ul>
 
+            {data.health.movies.length > 0 && (
+                <div className="rounded-2xl bg-white/[0.03] p-4">
+                    <p className="text-sm font-semibold text-white">
+                        {tr('Не відкриваються')}
+                    </p>
+                    <p className="text-xs text-white/60">
+                        {tr(
+                            'Сайт сам перевіряє плеєри й показує неробочі останніми. Нічого не видаляється, а порядок вище лишається вашим. Тут найпопулярніші фільми з такими плеєрами.',
+                        )}
+                    </p>
+                    <ul className="mt-2 divide-y divide-white/[0.06] text-sm">
+                        {data.health.movies.map((m) => (
+                            <li key={m.id}>
+                                <Link
+                                    href={`/admin/cinema/${m.id}/edit`}
+                                    className="flex min-h-10 items-center justify-between gap-3 py-1.5 hover:underline"
+                                >
+                                    <span className="min-w-0 truncate">
+                                        {m.title}
+                                    </span>
+                                    <span
+                                        className={cn(
+                                            'shrink-0 text-xs text-white/60',
+                                            m.all && 'text-red-300',
+                                        )}
+                                    >
+                                        {m.all
+                                            ? tr('жоден не працює')
+                                            : m.players}
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
             <div className="flex items-start gap-3 rounded-2xl bg-white/[0.03] p-4">
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-white">
@@ -191,7 +240,7 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
                     </p>
                     <p className="text-xs text-white/45">
                         {tr(
-                            'Під плеєром серіалу, аніме чи мультсеріалу — сезони й серії. Обрана серія відкривається окремо в Kodik чи Videoseed (вкладку плеєра глядач обирає сам).',
+                            'Під плеєром серіалу, аніме чи мультсеріалу — сезони й серії. Обрана серія відкривається окремо в Плеєрі 1 чи Плеєрі 2 (вкладку плеєра глядач обирає сам).',
                         )}
                     </p>
                 </div>
@@ -208,7 +257,7 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
                     <textarea
                         value={prefer}
                         onChange={(e) => setPrefer(e.target.value)}
-                        placeholder={'Українськ\nLostFilm\nHDrezka'}
+                        placeholder={'Українськ\nДубляж\nОригінал'}
                         className={textarea}
                     />
                 </label>
@@ -256,7 +305,7 @@ export function TmdbPanel({ data }: { data: TmdbData }) {
                 event.preventDefault();
                 form.put('/admin/cinema/tmdb', { preserveScroll: true });
             }}
-            className="glass space-y-4 rounded-3xl p-5"
+            className="glass space-y-4 rounded-2xl p-5"
         >
             <header className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 flex-1">
@@ -297,7 +346,7 @@ export function TmdbPanel({ data }: { data: TmdbData }) {
                             type="button"
                             onClick={() => toggle('fields', f.key)}
                             className={cn(
-                                'rounded-full border px-3 py-1 text-xs transition',
+                                'min-h-9 rounded-control border px-3 py-1 text-xs transition',
                                 d.fields.includes(f.key)
                                     ? 'border-gc-lilac-400/50 bg-gc-indigo/20 text-white'
                                     : 'border-white/10 text-white/55 hover:text-white',
@@ -363,7 +412,7 @@ export function TmdbPanel({ data }: { data: TmdbData }) {
                         </p>
                         <p className="text-xs text-white/45">
                             {tr(
-                                'Лише якщо для тайтлу знайдено плеєр: Videoseed шукає за ID TMDB, Kodik — за IMDb.',
+                                'Лише якщо для тайтлу знайдено плеєр: Плеєр 2 шукає за ID TMDB, Плеєр 1 — за IMDb.',
                             )}
                         </p>
                     </div>
@@ -390,7 +439,7 @@ export function TmdbPanel({ data }: { data: TmdbData }) {
                                     type="button"
                                     onClick={() => toggle('lists', l.key)}
                                     className={cn(
-                                        'rounded-full border px-3 py-1 text-xs transition',
+                                        'min-h-9 rounded-control border px-3 py-1 text-xs transition',
                                         d.lists.includes(l.key)
                                             ? 'border-gc-lilac-400/50 bg-gc-indigo/20 text-white'
                                             : 'border-white/10 text-white/55 hover:text-white',

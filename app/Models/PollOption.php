@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $position
  * @property int $votes_count
  */
-#[Fillable(['poll_id', 'label', 'position', 'votes_count'])]
+#[Fillable(['poll_id', 'label', 'position', 'votes_count', 'image_path'])]
 class PollOption extends Model
 {
     public $timestamps = false;

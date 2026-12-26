@@ -1,4 +1,5 @@
-import { router, usePage } from '@inertiajs/react';
+import { thumb } from '@/lib/thumb';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     Clock3,
@@ -23,6 +24,7 @@ import type {
     SpotifyPlaylist,
     SpotifyTrack,
 } from '@/types';
+import { useShowListening } from './listening-switch';
 import { SpotifyLogo } from './track-cover';
 import { TrackList } from './track-list';
 import { tr } from '@/lib/i18n';
@@ -99,7 +101,7 @@ function Tracks({ url, empty }: { url: string | null; empty: string }) {
     if (loading) return <Skeleton />;
     if (error)
         return (
-            <p className="py-10 text-center text-sm text-rose-300">{error}</p>
+            <p className="py-10 text-center text-sm text-red-400">{error}</p>
         );
     if (!data?.tracks.length)
         return (
@@ -151,7 +153,8 @@ function Playlists() {
                             {open.name}
                         </h3>
                         <p className="text-xs text-white/45">
-                            {open.owner} · {open.tracks_count} {tr('треків')}
+                            {open.owner} ·{' '}
+                            {tr('{n} треків', { n: open.tracks_count })}
                         </p>
                     </div>
                 </div>
@@ -166,7 +169,7 @@ function Playlists() {
     if (loading) return <Skeleton />;
     if (error)
         return (
-            <p className="py-10 text-center text-sm text-rose-300">{error}</p>
+            <p className="py-10 text-center text-sm text-red-400">{error}</p>
         );
     if (!data?.playlists.length)
         return (
@@ -182,21 +185,21 @@ function Playlists() {
                     key={playlist.id}
                     type="button"
                     onClick={() => setOpen(playlist)}
-                    className="group rounded-2xl bg-white/[0.035] p-3 text-left transition hover:bg-white/[0.07]"
+                    className="group rounded-2xl bg-white/[0.035] p-3 text-left transition hover:bg-[var(--gc-l3)]"
                 >
                     <span className="relative block aspect-square overflow-hidden rounded-xl bg-white/5">
                         {playlist.cover_url ? (
                             <img
                                 loading="lazy"
                                 decoding="async"
-                                src={playlist.cover_url}
+                                src={thumb(playlist.cover_url, 640)}
                                 alt=""
                                 className="size-full object-cover transition duration-500 group-hover:scale-105"
                             />
                         ) : (
                             <ListMusic className="absolute inset-0 m-auto size-8 text-white/30" />
                         )}
-                        <span className="absolute right-2 bottom-2 flex size-10 translate-y-2 items-center justify-center rounded-full bg-spotify text-[#06140b] opacity-0 shadow-lg transition group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+                        <span className="absolute right-2 bottom-2 flex size-10 translate-y-2 items-center justify-center rounded-full bg-spotify text-[#06140b] opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                             <Play className="ml-0.5 size-4 fill-current" />
                         </span>
                     </span>
@@ -204,7 +207,7 @@ function Playlists() {
                         {playlist.name}
                     </span>
                     <span className="block truncate text-xs text-white/45">
-                        {playlist.tracks_count} {tr('треків')}
+                        {tr('{n} треків', { n: playlist.tracks_count })}
                     </span>
                 </button>
             ))}
@@ -256,11 +259,12 @@ export function SpotifyPanel({
     account: SpotifyAccountCard | null;
 }) {
     const { auth } = usePage().props;
+    const showListening = useShowListening();
     const [section, setSection] = useState<Section>(account ? 'top' : 'search');
 
     if (!configured) {
         return (
-            <div className="glass flex flex-col items-center rounded-3xl px-6 py-14 text-center">
+            <div className="gc-solid flex flex-col items-center rounded-3xl px-6 py-14 text-center">
                 <SpotifyLogo className="size-14 opacity-60" />
                 <h3 className="mt-4 font-display text-lg font-semibold text-white">
                     {tr('Spotify ще не підключено до GameCon')}
@@ -286,57 +290,84 @@ export function SpotifyPanel({
     return (
         <div className="space-y-4">
             {account ? (
-                <section className="glass relative overflow-hidden rounded-3xl p-5">
+                <section className="gc-solid relative overflow-hidden rounded-3xl">
                     <div className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-spotify/15 blur-3xl" />
-                    <div className="relative flex flex-wrap items-center gap-4">
+                    {/* Профіль зверху, налаштування — рядками списку, як в iOS: на вузькому екрані нічого не «їде». */}
+                    <div className="relative flex items-center gap-4 p-4">
                         {account.avatar_url ? (
                             <img
                                 loading="lazy"
                                 decoding="async"
                                 src={account.avatar_url}
                                 alt=""
-                                className="size-14 rounded-full object-cover ring-2 ring-spotify/60"
+                                className="size-14 shrink-0 rounded-full object-cover ring-2 ring-spotify/60"
                             />
                         ) : (
-                            <span className="flex size-14 items-center justify-center rounded-full bg-spotify/15">
+                            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-spotify/15">
                                 <SpotifyLogo className="size-7" />
                             </span>
                         )}
                         <div className="min-w-0 flex-1">
-                            <p className="flex items-center gap-2 text-xs font-medium text-spotify">
-                                <SpotifyLogo className="size-3.5" />{' '}
-                                {tr('Spotify під’єднано')}
+                            <p className="flex items-center gap-1.5 text-[13px] font-medium text-spotify">
+                                <SpotifyLogo className="size-3.5 shrink-0" />
+                                <span className="truncate">
+                                    {tr('Spotify підключено')}
+                                </span>
                             </p>
                             <a
                                 href={account.profile_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="block truncate font-display text-lg font-semibold text-white hover:underline"
+                                className="block truncate text-[17px] font-semibold text-white hover:underline"
                             >
                                 {account.display_name ?? account.spotify_id}
                             </a>
-                            <p className="text-xs text-white/50">
+                            <p className="mt-0.5 flex min-w-0 items-center gap-2 text-[13px] text-white/50">
                                 {account.premium ? (
-                                    <span className="mr-2 rounded-full bg-gradient-to-r from-spotify to-gc-cyan px-2 py-0.5 font-semibold text-[#04140a]">
+                                    <span className="shrink-0 rounded-full bg-gradient-to-r from-spotify to-gc-cyan px-2 py-0.5 text-[11px] font-semibold text-[#04140a]">
                                         Premium
                                     </span>
                                 ) : (
-                                    <span className="mr-2 rounded-full bg-white/10 px-2 py-0.5 font-medium text-white/70">
+                                    <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/70">
                                         Free
                                     </span>
                                 )}
-                                {account.premium
-                                    ? tr('Повні треки прямо в плеєрі GameCon')
-                                    : tr(
-                                          'Треки грають через вбудований плеєр Spotify',
-                                      )}
+                                <span className="truncate">
+                                    {account.premium
+                                        ? tr(
+                                              'Повні треки прямо в плеєрі GameCon',
+                                          )
+                                        : tr(
+                                              'Треки грають через вбудований плеєр Spotify',
+                                          )}
+                                </span>
                             </p>
                         </div>
-                        <label className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-white/70">
-                            <Radio className="size-4 text-spotify" />
-                            {tr('Показувати «Зараз грає»')}
+                    </div>
+                    <div className="relative">
+                        <label className="flex min-h-12 items-center gap-3 px-4 py-2 text-[15px] text-white/85">
+                            <Radio className="size-5 shrink-0 text-spotify" />
+                            <span className="min-w-0 flex-1">
+                                {tr('Показувати «Зараз грає»')}
+                                {!showListening && (
+                                    <span className="mt-0.5 block text-[13px] leading-snug text-white/50">
+                                        {tr(
+                                            'Вимкнено в налаштуваннях «Показувати, що я слухаю» — для всієї музики.',
+                                        )}{' '}
+                                        <Link
+                                            href="/settings/privacy-check"
+                                            className="text-white/75 underline-offset-2 hover:underline"
+                                        >
+                                            {tr('Змінити')}
+                                        </Link>
+                                    </span>
+                                )}
+                            </span>
                             <Toggle
-                                checked={account.show_now_playing}
+                                checked={
+                                    showListening && account.show_now_playing
+                                }
+                                disabled={!showListening}
                                 onChange={(value) =>
                                     router.patch(
                                         '/music/spotify',
@@ -350,25 +381,26 @@ export function SpotifyPanel({
                         <button
                             type="button"
                             onClick={() =>
-                                window.confirm(tr('Від’єднати Spotify?')) &&
+                                window.confirm(tr('Відключити Spotify?')) &&
                                 router.delete('/music/spotify', {
                                     preserveScroll: true,
                                 })
                             }
-                            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-white/50 transition hover:bg-rose-500/10 hover:text-rose-300"
+                            className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] text-red-400 transition hover:bg-red-500/10"
                         >
-                            <Link2Off className="size-4" /> {tr('Від’єднати')}
+                            <Link2Off className="size-5 shrink-0" />
+                            {tr('Відключити')}
                         </button>
                     </div>
                 </section>
             ) : (
-                <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f3d24] via-[#0b1d1a] to-[#120c2c] p-6 ring-1 ring-spotify/25 sm:p-8">
+                <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f3d24] via-[#0b1d1a] to-[#120c2c] p-6 ring-spotify/25 sm:p-8">
                     <div className="pointer-events-none absolute -top-20 -right-20 size-80 rounded-full bg-spotify/25 blur-3xl" />
                     <div className="relative flex flex-wrap items-center gap-6">
                         <SpotifyLogo className="size-16 drop-shadow-[0_0_24px_rgb(30_215_96/0.6)]" />
                         <div className="min-w-0 flex-1">
                             <h3 className="font-display text-2xl font-bold text-white">
-                                {tr('Під’єднайте свій Spotify')}
+                                {tr('Підключіть свій Spotify')}
                             </h3>
                             <ul className="mt-2 grid grid-cols-1 gap-1 text-sm text-white/70 sm:grid-cols-2">
                                 <li className="flex items-center gap-2">
@@ -391,7 +423,7 @@ export function SpotifyPanel({
                         </div>
                         <a
                             href="/music/spotify/connect"
-                            className="inline-flex h-12 items-center gap-2 rounded-full bg-spotify px-6 text-sm font-bold text-[#04140a] shadow-[0_0_30px_-6px_rgb(30_215_96/0.9)] transition hover:scale-[1.03]"
+                            className="inline-flex h-12 items-center gap-2 rounded-full bg-spotify px-6 text-sm font-bold text-[#04140a] transition hover:scale-[1.03]"
                         >
                             <SpotifyLogo className="size-5 fill-[#04140a]" />
                             {tr('Увійти через Spotify')}
@@ -400,8 +432,8 @@ export function SpotifyPanel({
                 </section>
             )}
 
-            <section className="glass rounded-3xl p-3 sm:p-4">
-                <div className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-white/[0.04] p-1">
+            <section className="gc-solid rounded-3xl p-3 sm:p-4">
+                <div className="gc-solid-2 mb-4 flex gap-1 overflow-x-auto rounded-xl p-1">
                     {sections
                         .filter((s) => account || s.value === 'search')
                         .map((item) => (
@@ -412,7 +444,7 @@ export function SpotifyPanel({
                                 className={cn(
                                     'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition',
                                     section === item.value
-                                        ? 'bg-white/10 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/50 hover:text-white',
                                 )}
                             >

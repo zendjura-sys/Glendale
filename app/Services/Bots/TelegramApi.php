@@ -4,10 +4,9 @@ namespace App\Services\Bots;
 
 use App\Support\Settings\SiteSettings;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 use Throwable;
 
-/** Клієнт Bot API Telegram для офіційного бота GameCon. Токен — у налаштуваннях адмінки. */
+/** Клієнт Bot API Telegram — лише для алертів адміністраторам. Токен — у налаштуваннях адмінки. */
 class TelegramApi
 {
     public function __construct(private readonly SiteSettings $settings) {}
@@ -29,18 +28,6 @@ class TelegramApi
         $value = $this->settings->get('telegram_bot_username');
 
         return is_string($value) && $value !== '' ? ltrim($value, '@') : null;
-    }
-
-    /** Секрет вебхука: Telegram надсилає його в заголовку, так ми відрізняємо справжні оновлення. */
-    public function webhookSecret(): string
-    {
-        $secret = $this->settings->secret('telegram_webhook_secret');
-        if ($secret === null) {
-            $secret = Str::random(48);
-            $this->settings->putSecret('telegram_webhook_secret', $secret);
-        }
-
-        return $secret;
     }
 
     /**
@@ -65,35 +52,19 @@ class TelegramApi
         return is_array($json) && ($json['ok'] ?? false) === true ? (is_array($json['result'] ?? null) ? $json['result'] : ['value' => $json['result'] ?? true]) : null;
     }
 
-    /** Перевіряє токен і запам’ятовує @username бота; вмикає вебхук на цей сайт. */
-    public function connect(string $webhookUrl): ?string
+    /**
+     * Перевіряє токен і запам’ятовує @username бота. Бот лише надсилає алерти адміністраторам,
+     * тож старий вебхук (боти груп, прибрані разом з інтеграціями) вимикаємо.
+     */
+    public function check(): ?string
     {
         $me = $this->call('getMe');
         if (! is_array($me) || ! isset($me['username'])) {
             return null;
         }
         $this->settings->put(['telegram_bot_username' => (string) $me['username']]);
-        $this->call('setWebhook', [
-            'url' => $webhookUrl,
-            'secret_token' => $this->webhookSecret(),
-            'allowed_updates' => ['message', 'callback_query', 'my_chat_member'],
-            'drop_pending_updates' => true,
-        ]);
+        $this->call('deleteWebhook', ['drop_pending_updates' => true]);
 
         return (string) $me['username'];
-    }
-
-    public function groupLink(string $code): ?string
-    {
-        $bot = $this->username();
-
-        return $bot ? "https://t.me/{$bot}?startgroup={$code}" : null;
-    }
-
-    public function privateLink(string $code): ?string
-    {
-        $bot = $this->username();
-
-        return $bot ? "https://t.me/{$bot}?start={$code}" : null;
     }
 }

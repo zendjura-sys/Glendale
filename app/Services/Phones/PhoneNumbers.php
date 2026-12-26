@@ -9,7 +9,9 @@ use App\Models\User;
 use App\Notifications\BillingNotice;
 use App\Services\Billing\Catalog;
 use App\Services\FriendshipService;
+use App\Support\Modules\ModuleManager;
 use App\Support\Settings\SiteSettings;
+use App\Support\TeenMode;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -319,7 +321,7 @@ class PhoneNumbers
     /** Чи можна дзвонити й писати людині за номером (її налаштування приватності). */
     public function reachable(User $viewer, User $owner): bool
     {
-        if ($viewer->is($owner)) {
+        if ($viewer->is($owner) || TeenMode::shields($owner, $viewer)) {
             return false;
         }
 
@@ -334,6 +336,22 @@ class PhoneNumbers
     public function visibleOnProfile(User $owner): bool
     {
         return $owner->pref('phone_visible', true) !== false;
+    }
+
+    /**
+     * Номер у профілі (сайт і застосунок): лише коли модуль увімкнено й власник показує номер;
+     * can_call — чи може глядач дзвонити й писати за ним.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function profileCard(?User $viewer, User $owner): ?array
+    {
+        if (! app(ModuleManager::class)->enabled('phone') || ! $this->visibleOnProfile($owner)) {
+            return null;
+        }
+        $number = $this->current($owner);
+
+        return $number === null ? null : [...$number->toCard(), 'can_call' => $viewer !== null && $this->reachable($viewer, $owner)];
     }
 
     /**
@@ -470,7 +488,7 @@ class PhoneNumbers
             $this->random($from, force: true);
         }
         $to->mergePref(['phone_prompt' => false]);
-        $from->notify(new BillingNotice('phone_offer_result', $to->name.' прийняв(-ла) номер '.$number->formatted().'.', '/phone'));
+        $from->notify(new BillingNotice('phone_offer_result', $to->name.$to->genderForm(' прийняв номер ', ' прийняла номер ', ' — номер прийнято: ').$number->formatted().'.', '/phone'));
 
         return $number;
     }
@@ -480,7 +498,7 @@ class PhoneNumbers
     {
         $this->close($offer, $to->id, 'to_user_id', 'declined');
         $offer->number->update(['gift_to' => null]);
-        $offer->from->notify(new BillingNotice('phone_offer_result', $to->name.' відмовився(-лась) від номера '.$offer->number->formatted().'.', '/phone'));
+        $offer->from->notify(new BillingNotice('phone_offer_result', $to->name.$to->genderForm(' відмовився від номера ', ' відмовилася від номера ', ' — відмова від номера ').$offer->number->formatted().'.', '/phone'));
     }
 
     /** Дарувальник чи власник скасовує свою пропозицію. */

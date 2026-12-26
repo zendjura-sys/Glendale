@@ -1,19 +1,31 @@
+import { AbsenceBadge, AbsencePanel } from '@/components/gc/absence';
+import type { AbsencePanelData, AbsenceState } from '@/components/gc/absence';
+import {
+    ProbationBadge,
+    ProbationManage,
+} from '@/components/families/probation';
+import type { ProbationState } from '@/components/families/probation';
+import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
     BellRing,
     Check,
     Crown,
+    GraduationCap,
     KeyRound,
     Search,
     Settings2,
+    Sprout,
     TriangleAlert,
     UserCheck,
     Users,
     X,
+    ScrollText,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DiscordIcon } from '@/components/auth/brand-icons';
 import { FamilyShell } from '@/components/families/family-shell';
+import { FamilyAiHelper } from '@/components/families/ai-helper';
 import {
     Empty,
     Modal,
@@ -26,6 +38,8 @@ import {
     btnSuccess,
 } from '@/components/families/ui';
 import { selectClass } from '@/components/gc/admin';
+import { DeclineDialog } from '@/components/gc/decline-dialog';
+import type { DeclineReplies } from '@/components/gc/decline-dialog';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { Field, inputClass } from '@/components/servers/server-form';
 import { lastSeen, timeAgo } from '@/lib/format';
@@ -41,9 +55,23 @@ type Member = MemberCard & {
     warns: number;
     manageable: boolean;
     last_seen_at: string | null;
+    away: boolean;
+    gender?: string | null;
+    /** Новачок: XP до авторангу (null — уже не новачок). */
+    newbie: { xp: number; need_xp: number } | null;
+    /** Випробувальний термін: до коли й чи час вирішувати. */
+    probation: ProbationState | null;
+    absence?: AbsenceState | null;
+    mentor_id: number | null;
+    /** Скільки новачків довів до рангу — бейдж «Наставник». */
+    mentees: number;
 };
 
-type Application = MemberCard & { note: string | null; applied_at: string };
+type Application = MemberCard & {
+    note: string | null;
+    applied_at: string;
+    answers?: { question: string; answer: string }[];
+};
 
 type Props = FamilyShellProps & {
     tab: 'members' | 'applications';
@@ -53,6 +81,8 @@ type Props = FamilyShellProps & {
     matrix: Record<string, number[]>;
     voice_rooms: Record<string, string>;
     warn_limit: number;
+    decline_replies: DeclineReplies | null;
+    absence?: AbsencePanelData | null;
 };
 
 export default function FamilyMembers(props: Props) {
@@ -67,10 +97,14 @@ export default function FamilyMembers(props: Props) {
         matrix,
         voice_rooms,
         warn_limit,
+        absence,
     } = props;
     const base = `/f/${family.slug}`;
+    const mentorName = (id: number) =>
+        members.find((x) => x.id === id)?.display;
     const [q, setQ] = useState('');
     const [editing, setEditing] = useState<Member | null>(null);
+    const [declining, setDeclining] = useState<Application | null>(null);
     const [ranksOpen, setRanksOpen] = useState(false);
 
     const filtered = useMemo(
@@ -92,6 +126,15 @@ export default function FamilyMembers(props: Props) {
 
     return (
         <FamilyShell {...props} title={tr('Учасники')}>
+            {declining && props.decline_replies && (
+                <DeclineDialog
+                    name={declining.display}
+                    url={`${base}/members/${declining.id}/decline`}
+                    repliesUrl={`${base}/decline-replies`}
+                    replies={props.decline_replies}
+                    onClose={() => setDeclining(null)}
+                />
+            )}
             <div className="flex min-w-0 flex-wrap items-center gap-2">
                 {can['members.manage'] && (
                     <Segmented
@@ -147,7 +190,7 @@ export default function FamilyMembers(props: Props) {
                             {applications.map((a) => (
                                 <div
                                     key={a.id}
-                                    className="flex flex-col gap-3 rounded-2xl bg-white/[0.03] p-3 ring-1 ring-white/[0.05] sm:flex-row sm:items-center"
+                                    className="gc-solid-2 flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center"
                                 >
                                     <div className="flex min-w-0 flex-1 gap-3">
                                         <UserAvatar
@@ -175,8 +218,24 @@ export default function FamilyMembers(props: Props) {
                                             </div>
                                             {a.note && (
                                                 <p className="mt-1 text-sm break-words text-white/65">
-                                                    {a.note}
+                                                    {formatText(a.note)}
                                                 </p>
+                                            )}
+                                            {(a.answers ?? []).length > 0 && (
+                                                <dl className="mt-2 space-y-1.5 rounded-xl bg-white/[0.04] p-2.5">
+                                                    {a.answers!.map((qa) => (
+                                                        <div key={qa.question}>
+                                                            <dt className="text-xs text-white/45">
+                                                                {qa.question}
+                                                            </dt>
+                                                            <dd className="text-sm break-words text-white/80">
+                                                                {formatText(
+                                                                    qa.answer,
+                                                                )}
+                                                            </dd>
+                                                        </div>
+                                                    ))}
+                                                </dl>
                                             )}
                                         </div>
                                     </div>
@@ -192,36 +251,21 @@ export default function FamilyMembers(props: Props) {
                                             }
                                             className={cn(
                                                 btnSuccess,
-                                                'h-11 w-full sm:w-auto',
+                                                'h-9 w-full sm:w-auto',
                                             )}
                                         >
-                                            <Check className="size-4" />{' '}
+                                            <Check className="size-3.5" />{' '}
                                             {tr('Прийняти')}
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                const reason = prompt(
-                                                    tr(
-                                                        'Причина відмови (необов’язково)',
-                                                    ),
-                                                );
-                                                if (reason !== null) {
-                                                    router.post(
-                                                        `${base}/members/${a.id}/decline`,
-                                                        { reason },
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    );
-                                                }
-                                            }}
+                                            onClick={() => setDeclining(a)}
                                             className={cn(
                                                 btnDanger,
-                                                'h-11 w-full sm:w-auto',
+                                                'h-9 w-full sm:w-auto',
                                             )}
                                         >
-                                            <X className="size-4" />{' '}
+                                            <X className="size-3.5" />{' '}
                                             {tr('Відхилити')}
                                         </button>
                                     </div>
@@ -231,128 +275,207 @@ export default function FamilyMembers(props: Props) {
                     )}
                 </Panel>
             ) : (
-                <Panel padded={false} className="overflow-hidden">
-                    {filtered.length === 0 ? (
-                        <Empty icon={Users} text={tr('Нікого не знайдено')} />
-                    ) : (
-                        <ul className="divide-y divide-white/[0.05]">
-                            {filtered.map((m) => (
-                                <li
-                                    key={m.id}
-                                    className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap"
-                                >
-                                    <UserAvatar
-                                        user={{
-                                            name: m.nickname,
-                                            avatar_url: m.avatar_url,
-                                            is_online: m.is_online,
-                                        }}
-                                        size="md"
-                                        showOnline
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="font-mono text-sm font-semibold text-white">
-                                                {m.display}
-                                            </span>
-                                            {m.is_owner && (
-                                                <Crown className="size-4 text-amber-300" />
-                                            )}
-                                            <RankBadge
-                                                rank={m.rank}
-                                                title={m.rank_title}
-                                            />
-                                            {m.warns > 0 && (
-                                                <span
-                                                    className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-xs text-rose-200"
-                                                    title={tr('Попередження')}
-                                                >
-                                                    <TriangleAlert
-                                                        className="size-3"
-                                                        aria-hidden
+                <>
+                    {absence && (
+                        <AbsencePanel
+                            key={absence.max_days}
+                            kind="family"
+                            id={family.id}
+                            data={absence}
+                        />
+                    )}
+                    <Panel padded={false} className="overflow-hidden">
+                        {filtered.length === 0 ? (
+                            <Empty
+                                icon={Users}
+                                text={tr('Нікого не знайдено')}
+                            />
+                        ) : (
+                            <ul className="divide-y divide-white/[0.05]">
+                                {filtered.map((m) => (
+                                    <li
+                                        key={m.id}
+                                        className="flex flex-wrap items-center gap-2.5 px-3 py-2.5 sm:flex-nowrap"
+                                    >
+                                        <UserAvatar
+                                            user={{
+                                                name: m.nickname,
+                                                avatar_url: m.avatar_url,
+                                                is_online: m.is_online,
+                                            }}
+                                            size="md"
+                                            showOnline
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-mono text-sm font-semibold text-white">
+                                                    {m.display}
+                                                </span>
+                                                {m.is_owner && (
+                                                    <Crown className="size-4 text-amber-400" />
+                                                )}
+                                                <RankBadge
+                                                    rank={m.rank}
+                                                    title={m.rank_title}
+                                                />
+                                                {m.newbie && (
+                                                    <span
+                                                        className="inline-flex items-center gap-1 rounded-chip bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400"
+                                                        title={tr(
+                                                            'Новачок: досвід до авторангу',
+                                                        )}
+                                                    >
+                                                        <Sprout
+                                                            className="size-3"
+                                                            aria-hidden
+                                                        />
+                                                        {tr('{xp}/{need} XP', {
+                                                            xp: m.newbie.xp,
+                                                            need: m.newbie
+                                                                .need_xp,
+                                                        })}
+                                                    </span>
+                                                )}
+                                                {m.probation && (
+                                                    <ProbationBadge
+                                                        data={m.probation}
                                                     />
-                                                    {m.warns}/{warn_limit}
-                                                </span>
-                                            )}
+                                                )}
+                                                {m.absence && (
+                                                    <AbsenceBadge
+                                                        data={m.absence}
+                                                    />
+                                                )}
+                                                {m.mentees > 0 && (
+                                                    <span
+                                                        className="inline-flex items-center gap-1 rounded-chip bg-[var(--gc-accent)]/15 px-2 py-0.5 text-xs text-[var(--gc-accent)]"
+                                                        title={tr(
+                                                            'Наставник: довів новачків до рангу — {n}',
+                                                            { n: m.mentees },
+                                                        )}
+                                                    >
+                                                        <GraduationCap
+                                                            className="size-3"
+                                                            aria-hidden
+                                                        />
+                                                        {tr('Наставник')}
+                                                        {m.mentees > 1 &&
+                                                            ` ×${m.mentees}`}
+                                                    </span>
+                                                )}
+                                                {m.warns > 0 && (
+                                                    <span
+                                                        className="inline-flex items-center gap-1 rounded-chip bg-red-500/10 px-2 py-0.5 text-xs text-red-400"
+                                                        title={tr(
+                                                            'Попередження',
+                                                        )}
+                                                    >
+                                                        <TriangleAlert
+                                                            className="size-3"
+                                                            aria-hidden
+                                                        />
+                                                        {m.warns}/{warn_limit}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="mt-0.5 truncate text-xs text-white/40">
+                                                {m.duties && (
+                                                    <span className="text-[#c4b5fd]">
+                                                        {m.duties} ·{' '}
+                                                    </span>
+                                                )}
+                                                {m.discord && (
+                                                    <span className="text-(--gc-accent)">
+                                                        <DiscordIcon className="mr-1 inline size-3 align-[-1px]" />
+                                                        {m.discord} ·{' '}
+                                                    </span>
+                                                )}
+                                                {m.mentor_id &&
+                                                    mentorName(m.mentor_id) && (
+                                                        <span className="text-emerald-400/80">
+                                                            {tr(
+                                                                'наставник {name}',
+                                                                {
+                                                                    name: mentorName(
+                                                                        m.mentor_id,
+                                                                    ),
+                                                                },
+                                                            )}{' '}
+                                                            ·{' '}
+                                                        </span>
+                                                    )}
+                                                {m.is_online
+                                                    ? tr('онлайн')
+                                                    : lastSeen(
+                                                          m.last_seen_at,
+                                                          m.gender,
+                                                      )}
+                                                {m.joined_at &&
+                                                    tr(' · у сім’ї {replace}', {
+                                                        replace: timeAgo(
+                                                            m.joined_at,
+                                                        ).replace(' тому', ''),
+                                                    })}
+                                            </div>
                                         </div>
-                                        <div className="mt-0.5 truncate text-xs text-white/40">
-                                            {m.duties && (
-                                                <span className="text-[#c4b5fd]">
-                                                    {m.duties} ·{' '}
-                                                </span>
+                                        {can['members.manage'] &&
+                                            m.id !== me.id &&
+                                            !m.is_online &&
+                                            m.away && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            `${base}/members/${m.id}/nudge`,
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-amber-300/10 px-3 text-xs font-medium text-amber-400 hover:bg-amber-300/20"
+                                                    title={tr(
+                                                        'Давно не заходив — надіслати нагадування',
+                                                    )}
+                                                >
+                                                    <BellRing className="size-3.5" />
+                                                    {tr('Нагадати')}
+                                                </button>
                                             )}
-                                            {m.discord && (
-                                                <span className="text-[#aab2ff]">
-                                                    <DiscordIcon className="mr-1 inline size-3 align-[-1px]" />
-                                                    {m.discord} ·{' '}
-                                                </span>
-                                            )}
-                                            {m.is_online
-                                                ? tr('онлайн')
-                                                : lastSeen(m.last_seen_at)}
-                                            {m.joined_at &&
-                                                tr(' · у сім’ї {replace}', {
-                                                    replace: timeAgo(
-                                                        m.joined_at,
-                                                    ).replace(' тому', ''),
-                                                })}
-                                        </div>
-                                    </div>
-                                    {can['members.manage'] &&
-                                        m.id !== me.id &&
-                                        !m.is_online &&
-                                        away(m.last_seen_at) && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    router.post(
-                                                        `${base}/members/${m.id}/nudge`,
-                                                        {},
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
-                                                }
-                                                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-amber-300/10 px-3 text-xs font-medium text-amber-100 hover:bg-amber-300/20"
-                                                title={tr(
-                                                    'Давно не заходив — надіслати нагадування',
+                                        {m.balance !== null && (
+                                            <span
+                                                className={cn(
+                                                    'text-sm font-semibold whitespace-nowrap',
+                                                    m.balance < 0
+                                                        ? 'text-red-400'
+                                                        : 'text-emerald-400',
                                                 )}
                                             >
-                                                <BellRing className="size-3.5" />
-                                                {tr('Нагадати')}
+                                                {uah(m.balance)}
+                                            </span>
+                                        )}
+                                        {(m.manageable ||
+                                            (can.owner && m.id !== me.id) ||
+                                            (m.id === me.id &&
+                                                (can['ranks.manage'] ||
+                                                    can[
+                                                        'members.manage'
+                                                    ]))) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditing(m)}
+                                                className="flex size-9 items-center justify-center rounded-xl text-white/50 hover:bg-[var(--gc-l3)] hover:text-white"
+                                                aria-label={tr('Керувати')}
+                                            >
+                                                <Settings2 className="size-4" />
                                             </button>
                                         )}
-                                    {m.balance !== null && (
-                                        <span
-                                            className={cn(
-                                                'text-sm font-semibold whitespace-nowrap',
-                                                m.balance < 0
-                                                    ? 'text-rose-300'
-                                                    : 'text-emerald-300',
-                                            )}
-                                        >
-                                            {uah(m.balance)}
-                                        </span>
-                                    )}
-                                    {(m.manageable ||
-                                        (can.owner && m.id !== me.id) ||
-                                        (m.id === me.id &&
-                                            (can['ranks.manage'] ||
-                                                can['members.manage']))) && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditing(m)}
-                                            className="flex size-9 items-center justify-center rounded-xl text-white/50 hover:bg-white/[0.06] hover:text-white"
-                                            aria-label={tr('Керувати')}
-                                        >
-                                            <Settings2 className="size-4" />
-                                        </button>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </Panel>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
+                </>
             )}
 
             {editing && (
@@ -360,6 +483,7 @@ export default function FamilyMembers(props: Props) {
                     key={editing.id}
                     base={base}
                     member={editing}
+                    members={members}
                     meRank={me.rank}
                     isSelf={editing.id === me.id}
                     can={can}
@@ -385,6 +509,7 @@ export default function FamilyMembers(props: Props) {
 function MemberDialog({
     base,
     member,
+    members,
     meRank,
     isSelf,
     can,
@@ -393,6 +518,7 @@ function MemberDialog({
 }: {
     base: string;
     member: Member;
+    members: Member[];
     meRank: number;
     isSelf: boolean;
     can: FamilyShellProps['can'];
@@ -431,6 +557,18 @@ function MemberDialog({
             })}
             wide
         >
+            {can['audit.view'] && (
+                <button
+                    type="button"
+                    onClick={() =>
+                        router.visit(`${base}/audit?member=${member.id}`)
+                    }
+                    className={cn(btnGhost, 'mb-3 h-9 px-3 text-sm')}
+                >
+                    <ScrollText className="size-4" />
+                    {tr('Журнал дій учасника')}
+                </button>
+            )}
             {manage && !member.is_owner && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
                     <Field label={tr('Ранг')} error={form.errors.rank}>
@@ -495,11 +633,8 @@ function MemberDialog({
                 )}
 
             {can['members.manage'] && (manage || isSelf) && (
-                <div className="grid grid-cols-1 gap-3 rounded-2xl bg-white/[0.03] p-3 sm:grid-cols-[1fr_140px_auto]">
-                    <Field
-                        label={tr('RP-нікнейм')}
-                        error={form.errors.rp_nickname}
-                    >
+                <div className="gc-solid-2 grid grid-cols-1 gap-3 rounded-2xl p-3 sm:grid-cols-[1fr_140px_auto]">
+                    <Field label={tr('RP-нік')} error={form.errors.rp_nickname}>
                         <input
                             value={form.data.rp_nickname}
                             onChange={(e) =>
@@ -532,9 +667,59 @@ function MemberDialog({
                 </div>
             )}
 
+            {can['members.manage'] &&
+                manage &&
+                !member.is_owner &&
+                (member.probation || member.newbie) && (
+                    <ProbationManage
+                        url={url}
+                        probation={member.probation}
+                        onDone={onClose}
+                    />
+                )}
+
+            {can['members.manage'] && member.newbie && (
+                <div className="gc-solid-2 rounded-2xl p-3">
+                    <Field
+                        label={tr('Наставник новачка')}
+                        hint={tr(
+                            'Допомагає освоїтися; коли новачок отримає ранг — наставник отримає бейдж.',
+                        )}
+                    >
+                        <select
+                            value={member.mentor_id ?? ''}
+                            onChange={(e) =>
+                                router.post(
+                                    `${url}/mentor`,
+                                    {
+                                        mentor_id: e.target.value
+                                            ? Number(e.target.value)
+                                            : null,
+                                    },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: onClose,
+                                    },
+                                )
+                            }
+                            className={cn(selectClass, 'h-11 w-full')}
+                        >
+                            <option value="">{tr('Без наставника')}</option>
+                            {members
+                                .filter((m) => !m.newbie && m.id !== member.id)
+                                .map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                        {m.display} — {m.rank_title}
+                                    </option>
+                                ))}
+                        </select>
+                    </Field>
+                </div>
+            )}
+
             {manage && !member.is_owner && (
-                <div className="rounded-2xl border border-rose-400/20 bg-rose-500/[0.05] p-3">
-                    <div className="mb-2 text-sm font-semibold text-rose-100">
+                <div className="rounded-2xl bg-red-500/[0.05] p-3">
+                    <div className="mb-2 text-sm font-semibold text-red-400">
                         {tr('Виключити з сім’ї')}
                     </div>
                     <div className="flex gap-2">
@@ -571,8 +756,8 @@ function MemberDialog({
                     onClick={() =>
                         confirm(
                             tr(
-                                'Передати лідерство {display}? Ви станете заступником (ранг 9).',
-                                { display: member.display },
+                                'Запропонувати лідерство {name}? Лідер зміниться, лише коли людина погодиться.',
+                                { name: member.display },
                             ),
                         ) &&
                         router.post(
@@ -581,7 +766,7 @@ function MemberDialog({
                             { preserveScroll: true, onSuccess: onClose },
                         )
                     }
-                    className={cn(btnGhost, 'w-full text-amber-200')}
+                    className={cn(btnGhost, 'w-full text-amber-400')}
                 >
                     <Crown className="size-4" /> {tr('Передати лідерство')}
                 </button>
@@ -630,8 +815,8 @@ function RanksDialog({
                             className={cn(
                                 'size-6 rounded-md transition disabled:cursor-not-allowed',
                                 on
-                                    ? 'bg-gradient-brand text-white'
-                                    : 'bg-white/[0.05] hover:bg-white/10',
+                                    ? 'bg-[var(--gc-accent-strong)] text-white'
+                                    : 'gc-solid-2 hover:bg-white/10',
                                 locked && 'opacity-30',
                             )}
                             aria-label={tr('{label}: ранг {r}', { label, r })}
@@ -688,6 +873,28 @@ function RanksDialog({
                 </>
             }
         >
+            <div className="mb-3">
+                <FamilyAiHelper<{ ranks: Record<string, string> }>
+                    url={`/f/${action.split('/')[2] ?? ''}/ai/ranks`}
+                    field="style"
+                    label={tr('Назви рангів у вашому стилі')}
+                    placeholder={tr(
+                        'Напр.: італійська мафія 30-х, військова частина, кіберпанк-банда',
+                    )}
+                    button={tr('Придумати')}
+                    onResult={(r) =>
+                        form.setData(
+                            'titles',
+                            Array.from(
+                                { length: 10 },
+                                (_, i) =>
+                                    r.ranks[String(i + 1)] ??
+                                    form.data.titles[i],
+                            ),
+                        )
+                    }
+                />
+            </div>
             <label className="mb-3 flex flex-wrap items-center gap-2 text-sm text-white/60">
                 {tr('Шаблон назв:')}
                 <select
@@ -832,7 +1039,7 @@ function RANK_TEMPLATES(): { key: string; label: string; titles: string[] }[] {
                 tr('Бувалий'),
                 tr('Ветеран'),
                 tr('Правиця'),
-                tr('Смотрящий'),
+                tr('Наглядач'),
                 tr('Авторитет'),
                 tr('Права рука'),
                 tr('Бос'),
@@ -842,7 +1049,7 @@ function RANK_TEMPLATES(): { key: string; label: string; titles: string[] }[] {
             key: 'business',
             label: tr('Бізнес'),
             titles: [
-                tr('Стажер'),
+                tr('Стажист'),
                 tr('Співробітник'),
                 tr('Спеціаліст'),
                 tr('Старший спеціаліст'),
@@ -855,12 +1062,4 @@ function RANK_TEMPLATES(): { key: string; label: string; titles: string[] }[] {
             ],
         },
     ];
-}
-
-/** Не заходив два тижні — керівник може нагадати. */
-function away(lastSeen: string | null): boolean {
-    return (
-        lastSeen === null ||
-        Date.now() - new Date(lastSeen).getTime() > 14 * 24 * 3600 * 1000
-    );
 }

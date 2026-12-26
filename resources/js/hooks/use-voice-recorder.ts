@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { voiceBitrate } from '@/lib/data-saver';
 
-export type VoiceRecording = {
+type VoiceRecording = {
     blob: Blob;
     duration: number;
     waveform: number[];
@@ -13,7 +14,7 @@ const MIME_TYPES = [
     'audio/mp4',
 ];
 
-export const MAX_VOICE_SECONDS = 600;
+const MAX_VOICE_SECONDS = 600;
 const WAVEFORM_BARS = 48;
 const LIVE_BARS = 36;
 
@@ -106,7 +107,9 @@ export function useVoiceRecorder(onLimit: (recording: VoiceRecording) => void) {
         const mimeType = pickMime();
         const recorder = new MediaRecorder(
             stream,
-            mimeType ? { mimeType, audioBitsPerSecond: 32000 } : undefined,
+            mimeType
+                ? { mimeType, audioBitsPerSecond: voiceBitrate() }
+                : undefined,
         );
 
         const context = new AudioContext();

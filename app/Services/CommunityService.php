@@ -6,15 +6,26 @@ use App\Models\Community;
 use App\Models\CommunityMember;
 use App\Models\User;
 use App\Notifications\CommunityActivity;
+use App\Services\Chat\ChatBots;
+use App\Services\Communities\CommunityChannels;
+use App\Services\Communities\RaidGuard;
+use App\Services\Leadership\Groups;
+use App\Support\Plugins\Plugins;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class CommunityService
 {
     public const MAX_OWNED = 20;
+
+    /** Скільки питань може бути в анкеті вступу. */
+    public const MAX_QUESTIONS = 5;
 
     /** Слаги, що конфліктують з маршрутами або вводять в оману. */
     public const RESERVED_SLUGS = ['admin', 'create', 'new', 'settings', 'members', 'api', 'gamecon', 'support', 'help'];
@@ -65,37 +76,84 @@ class CommunityService
     /**
      * Вступ або заявка. Повертає статус участі.
      */
-    public function join(Community $community, User $user, bool $invited = false): string
+    /**
+     * @param  array<int|string, string|null>  $answers  Відповіді на анкету (за номером питання)
+     */
+    public function join(Community $community, User $user, bool $invited = false, ?string $password = null, array $answers = []): string
     {
         $existing = $community->membershipFor($user);
+        if (! $existing?->isActive() && ! $user->isStaff() && app(Groups::class)->blocked($community, $user)) {
+            throw ValidationException::withMessages(['community' => 'Вас внесено до чорного списку спільноти.']);
+        }
+        // Під час нальоту вступають лише за заявкою — навіть із посиланням чи паролем.
+        $raid = ! $community->auto_join && ! $user->isStaff() && app(RaidGuard::class)->active($community);
+        // Правила при вступі: спершу «Погоджуюся з правилами» (позначка живе 2 години).
+        if (! $existing && ! $invited && $community->rulesRequired() && ! $user->isStaff()
+            && ! Cache::has(self::rulesKey($community, $user))) {
+            throw ValidationException::withMessages(['rules' => 'Спершу прочитайте правила спільноти й погодьтеся з ними.']);
+        }
+        // Спільнота з паролем: правильний пароль одразу робить учасником (без заявки), запрошення — без пароля.
+        $byPassword = false;
+        if (! $existing && ! $invited && $community->join_password !== null && ! $user->isStaff()) {
+            $this->checkPassword($community, $user, $password);
+            $byPassword = true;
+        }
 
         if ($existing) {
-            if ($invited && $existing->status === CommunityMember::STATUS_PENDING) {
+            if ($invited && ! $raid && $existing->status === CommunityMember::STATUS_PENDING) {
                 $existing->update(['status' => CommunityMember::STATUS_ACTIVE]);
                 $this->recount($community);
                 app(CommunityWall::class)->welcome($community, $user);
+                app(ChatBots::class)->greetCommunity($community, $user);
             }
 
             return $existing->fresh()->status;
         }
 
-        $status = $invited || ! $community->isClosed() ? CommunityMember::STATUS_ACTIVE : CommunityMember::STATUS_PENDING;
+        $status = ! $raid && ($invited || $byPassword || ! $community->isClosed()) ? CommunityMember::STATUS_ACTIVE : CommunityMember::STATUS_PENDING;
 
         $community->memberships()->create([
             'user_id' => $user->id,
             'role' => CommunityMember::ROLE_MEMBER,
             'status' => $status,
+            'answers' => $status === CommunityMember::STATUS_PENDING ? $this->answers($community, $answers) : null,
         ]);
 
         if ($status === CommunityMember::STATUS_PENDING) {
             Notification::send($this->admins($community), new CommunityActivity(CommunityActivity::REQUEST, $user, $community));
         } else {
             app(CommunityWall::class)->welcome($community, $user);
+            app(ChatBots::class)->greetCommunity($community, $user);
         }
 
         $this->recount($community);
+        app(RaidGuard::class)->joined($community);
 
         return $status;
+    }
+
+    /** Пароль для вступу: 5 помилок за 10 хвилин — пауза, щоб не перебирали. */
+    private function checkPassword(Community $community, User $user, ?string $password): void
+    {
+        $key = 'community-password:'.$community->id.':'.$user->id;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['password' => 'Забагато спроб. Спробуйте за '.ceil(RateLimiter::availableIn($key) / 60).' хв.']);
+        }
+        if ($password === null || $password === '') {
+            throw ValidationException::withMessages(['password' => 'Щоб вступити, введіть пароль спільноти.']);
+        }
+        if (! Hash::check($password, (string) $community->join_password)) {
+            RateLimiter::hit($key, 600);
+            throw ValidationException::withMessages(['password' => 'Неправильний пароль.']);
+        }
+        RateLimiter::clear($key);
+    }
+
+    /** Новий акаунт: вступ у спільноти, які адмін сайту позначив «для всіх новачків». */
+    public function autoJoin(User $user): void
+    {
+        Community::query()->where('auto_join', true)->get()
+            ->each(fn (Community $community) => $this->join($community, $user, invited: true));
     }
 
     public function leave(Community $community, User $user): void
@@ -111,6 +169,7 @@ class CommunityService
         }
 
         $membership->delete();
+        app(CommunityChannels::class)->forget($community, $user);
         $this->recount($community);
     }
 
@@ -125,6 +184,7 @@ class CommunityService
             $user->notify(new CommunityActivity(CommunityActivity::APPROVED, null, $community));
             $this->recount($community);
             app(CommunityWall::class)->welcome($community, $user);
+            app(ChatBots::class)->greetCommunity($community, $user);
         }
     }
 
@@ -143,11 +203,12 @@ class CommunityService
         );
 
         $targetRow->delete();
+        app(CommunityChannels::class)->forget($community, $target);
         $this->recount($community);
     }
 
     /**
-     * Призначення ролі. Власника передає лише власник — сам стає адміністратором.
+     * Призначення ролі. Права власника передаються окремо й лише за згодою (Leadership).
      */
     public function setRole(Community $community, User $actor, User $target, string $role): void
     {
@@ -160,17 +221,11 @@ class CommunityService
 
         $isOwner = $actorRow->role === CommunityMember::ROLE_OWNER;
         abort_if($targetRow->role === CommunityMember::ROLE_OWNER, 403);
-        abort_if(in_array($role, [CommunityMember::ROLE_OWNER, CommunityMember::ROLE_ADMIN], true) && ! $isOwner, 403, 'Призначати адміністраторів може лише власник.');
+        abort_if($role === CommunityMember::ROLE_OWNER, 422);
+        abort_if($role === CommunityMember::ROLE_ADMIN && ! $isOwner, 403, 'Призначати адміністраторів може лише власник.');
         abort_if($targetRow->role === CommunityMember::ROLE_ADMIN && ! $isOwner, 403);
 
-        DB::transaction(function () use ($community, $actorRow, $targetRow, $role) {
-            if ($role === CommunityMember::ROLE_OWNER) {
-                $actorRow->update(['role' => CommunityMember::ROLE_ADMIN]);
-                $community->update(['owner_id' => $targetRow->user_id]);
-            }
-
-            $targetRow->update(['role' => $role]);
-        });
+        $targetRow->update(['role' => $role]);
     }
 
     public function canView(Community $community, ?User $user, ?CommunityMember $membership = null): bool
@@ -182,7 +237,7 @@ class CommunityService
 
     public function canPost(Community $community, ?CommunityMember $membership): bool
     {
-        if (! $membership?->isActive()) {
+        if (! $membership?->isActive() || app(RaidGuard::class)->silences($community, $membership)) {
             return false;
         }
 
@@ -244,5 +299,41 @@ class CommunityService
         return User::query()
             ->whereIn('id', $community->activeMembers()->whereIn('role', [CommunityMember::ROLE_OWNER, CommunityMember::ROLE_ADMIN])->select('user_id'))
             ->get();
+    }
+
+    /**
+     * Анкета вступу: на кожне питання — відповідь (обовʼязкова, якщо плагін увімкнено).
+     *
+     * @param  array<int|string, string|null>  $answers
+     * @return list<array{q: string, a: string}>|null
+     */
+    private function answers(Community $community, array $answers): ?array
+    {
+        $questions = $community->join_questions ?? [];
+        if ($questions === [] || ! app(Plugins::class)->on('join_forms')) {
+            return null;
+        }
+
+        $result = [];
+        foreach ($questions as $i => $question) {
+            $answer = trim((string) ($answers[$i] ?? ''));
+            if ($answer === '') {
+                throw ValidationException::withMessages(['answers' => 'Дайте відповідь на всі питання анкети.']);
+            }
+            $result[] = ['q' => $question, 'a' => mb_substr($answer, 0, 1000)];
+        }
+
+        return $result;
+    }
+
+    public static function rulesKey(Community $community, User $user): string
+    {
+        return 'community.rules.'.$community->id.'.'.$user->id;
+    }
+
+    /** Людина погодилася з правилами — можна вступати. */
+    public function acceptRules(Community $community, User $user): void
+    {
+        Cache::put(self::rulesKey($community, $user), true, now()->addHours(2));
     }
 }

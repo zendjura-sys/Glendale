@@ -55,20 +55,23 @@ export function ServerPromotion({
         buyProduct(product, { server_id: serverId });
 
     return (
-        <section className="glass rounded-3xl p-5">
+        <section className="gc-solid rounded-2xl p-5">
             <h2 className="font-display text-lg font-bold text-white">
                 {tr('Просування сервера')}
             </h2>
             <p className="mt-1 text-sm text-white/50">
                 {tr(
-                    'Платні місця позначаються «Реклама» і не впливають на голоси та рейтинг. Оплата карткою через monobank.',
+                    'Платні місця позначаються «Реклама» і не впливають на голоси та рейтинг. Оплата карткою через plata by mono.',
                 )}
             </p>
             <div className="mt-4 grid gap-3 md:grid-cols-3">
                 {KINDS().map(({ kind, icon: Icon, title, text }) => {
                     const products = Object.entries(catalog)
                         .filter(
-                            ([, p]) => p.kind === 'promo' && p.promo === kind,
+                            ([, p]) =>
+                                p.kind === 'promo' &&
+                                p.promo === kind &&
+                                p.available,
                         )
                         .map(([key]) => key);
                     const mine = data.active.filter((p) => p.kind === kind);
@@ -80,7 +83,7 @@ export function ServerPromotion({
                     return (
                         <div
                             key={kind}
-                            className="flex flex-col gap-2 rounded-2xl bg-white/[0.04] p-4"
+                            className="gc-solid-2 flex flex-col gap-2 rounded-2xl p-4"
                         >
                             <span className="flex items-center gap-2 font-semibold text-white">
                                 <Icon className="size-4 text-indigo-300" />
@@ -113,20 +116,29 @@ export function ServerPromotion({
                             )}
                             <div className="mt-auto flex flex-wrap gap-2 pt-1">
                                 {products.map((product) => (
-                                    <button
+                                    <div
                                         key={product}
-                                        type="button"
-                                        disabled={
-                                            !data.available.includes(product)
-                                        }
-                                        onClick={() => buy(product)}
-                                        className="inline-flex h-9 items-center rounded-xl bg-[var(--btn-primary,#6366f1)] px-3 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
+                                        className="flex min-w-0 flex-col gap-1.5"
                                     >
-                                        {tr('{days} дн. · {price} ₴', {
-                                            days: catalog[product].days,
-                                            price: catalog[product].price,
-                                        })}
-                                    </button>
+                                        <span className="text-sm text-(--gc-text-2) tabular-nums">
+                                            {tr('{days} дн. · {price} ₴', {
+                                                days: catalog[product].days,
+                                                price: catalog[product].price,
+                                            })}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={
+                                                !data.available.includes(
+                                                    product,
+                                                )
+                                            }
+                                            onClick={() => buy(product)}
+                                            className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
+                                        >
+                                            {tr('Купити')}
+                                        </button>
+                                    </div>
                                 ))}
                             </div>
                         </div>

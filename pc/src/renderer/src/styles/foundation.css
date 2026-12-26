@@ -1,0 +1,109 @@
+/*
+ * Єдиний шар токенів: рух (docs/MOTION_ZERO_LOADING_SPEC.md) + ахроматичне скло
+ * (docs/ACHROMATIC_GLASS_DESIGN_SPEC.md). Фаза 1: токени й примітив .gs-* (компонент GlassSurface).
+ * У склі немає кольору — лише білий, сірий і чорний через альфу; колір живе в контенті під склом.
+ * Темна тема — типова (:root), світла — :root[data-theme='light'].
+ */
+
+:root {
+    /* ---- Рух: тривалості й криві (дзеркало resources/js/lib/motion.ts) ---- */
+    --motion-micro: 120ms;
+    --motion-standard: 210ms;
+    --motion-exit: 170ms;
+    --motion-screen: 270ms;
+    --motion-hero: 310ms;
+    --motion-crossfade: 110ms;
+    --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
+    --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+    /* ---- Скло: темна тема (димчасто-графітове) ---- */
+    --canvas-base: #090a0c;
+    --canvas-glow: #16181d;
+    --glass-bento-fill: rgb(28 30 34 / 0.68);
+    --glass-optical-fill-start: rgb(34 36 40 / 0.5);
+    --glass-optical-fill-end: rgb(34 36 40 / 0.5);
+    --glass-optical-veil: rgb(255 255 255 / 0.04);
+    --glass-nested-fill: rgb(255 255 255 / 0.08);
+    --glass-nested-hover: rgb(255 255 255 / 0.13);
+    --glass-nested-pressed: rgb(255 255 255 / 0.05);
+    --glass-nested-recessed: rgb(0 0 0 / 0.28);
+    --glass-blur-bento: 20px;
+    --glass-blur-optical: 20px;
+    --glass-saturate: 1.25;
+    /* Пресет «Liquid Glass — Medium»: подвійна діагональна кромка 135° + внутрішній об'єм. */
+    --glass-rim-start: rgb(255 255 255 / 0.3);
+    --glass-rim-mid: rgb(255 255 255 / 0.04);
+    --glass-rim-end: rgb(255 255 255 / 0.16);
+    --glass-outer-hairline: rgb(255 255 255 / 0);
+    --glass-inner-volume: rgb(255 255 255 / 0.05);
+    --glass-text-primary: #f5f6f8;
+    --glass-text-secondary: rgb(245 246 248 / 0.62);
+    --glass-focus: rgb(255 255 255 / 0.7);
+    /* Суцільна заміна, коли розмиття немає або людина просить менше прозорості. */
+    --glass-solid-fallback: rgb(22 24 28 / 0.94);
+
+    /* ---- Радіуси: внутрішній = max(8px, зовнішній − відступ) ---- */
+    --glass-radius-panel: 28px;
+    --glass-radius-card: 20px;
+    --glass-radius-control: 14px;
+}
+
+:root[data-theme='light'] {
+    /* ---- Скло: світла тема (молочно-крижане) ---- */
+    --canvas-base: #eceef2;
+    --canvas-glow: #f7f8fa;
+    --glass-bento-fill: rgb(255 255 255 / 0.64);
+    --glass-optical-fill-start: rgb(255 255 255 / 0.48);
+    --glass-optical-fill-end: rgb(255 255 255 / 0.48);
+    --glass-optical-veil: rgb(255 255 255 / 0);
+    --glass-nested-fill: rgb(255 255 255 / 0.58);
+    --glass-nested-hover: rgb(255 255 255 / 0.78);
+    --glass-nested-pressed: rgb(255 255 255 / 0.42);
+    --glass-nested-recessed: rgb(0 0 0 / 0.045);
+    --glass-blur-bento: 20px;
+    --glass-blur-optical: 20px;
+    --glass-saturate: 1.35;
+    --glass-rim-start: rgb(255 255 255 / 0.92);
+    --glass-rim-mid: rgb(255 255 255 / 0.2);
+    --glass-rim-end: rgb(255 255 255 / 0.6);
+    --glass-outer-hairline: rgb(15 23 42 / 0.07);
+    --glass-inner-volume: rgb(255 255 255 / 0.35);
+    --glass-text-primary: #0f1115;
+    --glass-text-secondary: rgb(15 17 21 / 0.62);
+    --glass-focus: rgb(15 17 21 / 0.6);
+    --glass-solid-fallback: rgb(250 250 251 / 0.94);
+}
+
+/* ---------- Примітив скла: .gs (база) + рівень ----------
+   Пресет «Liquid Glass — Medium»: без зовнішніх тіней; кромка — подвійний
+   діагональний блік (::before), об'єм — inset-світіння, hairline — лише світла тема. */
+.gs {
+    position: relative;
+    isolation: isolate;
+    color: var(--glass-text-primary);
+    transform: translateZ(0);
+}
+
+/* Tier 3 — Nested: пілюлі, круглі кнопки, поля всередині скла; власного розмиття немає. */
+.gs:focus-visible {
+    outline: 2px solid var(--glass-focus);
+    outline-offset: 2px;
+}
+
+/* Слабкі середовища без backdrop-filter — суцільна напівматова поверхня. */
+
+/* «Менше прозорості» в системі: щільніше й без розмиття. */
+
+/* Високий контраст: заливка майже суцільна. */
+
+/* «Менше руху»: лише м'яка зміна прозорості, без масштабу й зсувів. */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --motion-micro: 0ms;
+        --motion-standard: var(--motion-crossfade);
+        --motion-exit: var(--motion-crossfade);
+        --motion-screen: var(--motion-crossfade);
+        --motion-hero: var(--motion-crossfade);
+    }
+}

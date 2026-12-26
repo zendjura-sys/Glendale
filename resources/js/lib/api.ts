@@ -15,10 +15,42 @@ export class ApiError extends Error {
     }
 }
 
+/** GET-запити, на які ще чекаємо: кілька блоків сторінки просять те саме одночасно — на сервер іде один. */
+const waiting = new Map<string, Promise<unknown>>();
+
 /**
  * JSON-запит до бекенду з CSRF-токеном Laravel (для лайків, коментарів, пошуку).
  */
-export async function api<T>(
+export function api<T>(
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    url: string,
+    body?: Record<string, unknown> | FormData,
+): Promise<T> {
+    if (method !== 'GET') {
+        // Після зміни даних наступний GET має прочитати вже нове.
+        waiting.clear();
+
+        const sent = send<T>(method, url, body);
+        // «Повернути типові» в налаштуваннях дивиться, чи щось змінилося.
+        if (url.startsWith('/settings/'))
+            void sent.then(
+                () => window.dispatchEvent(new Event('gc:saved')),
+                () => undefined,
+            );
+
+        return sent;
+    }
+    const same = waiting.get(url);
+    if (same) return same as Promise<T>;
+    const request = send<T>(method, url).finally(() => {
+        if (waiting.get(url) === request) waiting.delete(url);
+    });
+    waiting.set(url, request);
+
+    return request;
+}
+
+async function send<T>(
     method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     url: string,
     body?: Record<string, unknown> | FormData,

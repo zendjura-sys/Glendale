@@ -32,6 +32,9 @@ use Illuminate\Support\Carbon;
 #[Fillable(['gta_server_id', 'user_id', 'family_id', 'title', 'type', 'description', 'starts_at', 'is_official', 'reminded_at', 'source', 'external_id', 'ends_at', 'url', 'repeat', 'spawned_at'])]
 class ServerEvent extends Model
 {
+    /** Подію додав власник сервера-партнера від імені адміністрації сервера. */
+    public const SOURCE_PARTNER = 'partner';
+
     public const TYPES = [
         'tournament' => 'Турнір',
         'event' => 'Захід',

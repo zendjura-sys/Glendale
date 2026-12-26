@@ -26,7 +26,7 @@ class FriendRequestReceived extends Notification
         return [
             'kind' => 'friend_request',
             'actor_id' => $this->from->id,
-            'text' => 'хоче додати вас у друзі',
+            'text' => $this->from->genderForm('надіслав вам заявку в друзі', 'надіслала вам заявку в друзі', 'хоче додати вас у друзі'),
             'url' => route('friends.index', ['tab' => 'requests'], absolute: false),
         ];
     }

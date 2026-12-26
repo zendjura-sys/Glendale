@@ -8,6 +8,8 @@ use App\Models\CommunityMember;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\CommunityActivity;
+use App\Services\Analytics\PageAnalytics;
+use App\Services\Communities\CommunityPermissions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +31,7 @@ class CommunityWall
      */
     public function guard(Community $community, User $user, ?CommunityMember $membership, ?string $body): void
     {
-        if ($membership?->isManager() || $user->isStaff()) {
+        if (app(CommunityPermissions::class)->has($community, $user, CommunityPermissions::TRUSTED, $membership)) {
             return;
         }
 
@@ -56,7 +58,7 @@ class CommunityWall
         if (! $community instanceof Community || $community->banned_words === null || $community->banned_words === []) {
             return;
         }
-        if ($community->membershipFor($user)?->isManager() || $user->isStaff()) {
+        if (app(CommunityPermissions::class)->has($community, $user, CommunityPermissions::TRUSTED)) {
             return;
         }
         $this->ensureClean($community, $body);
@@ -64,7 +66,12 @@ class CommunityWall
 
     public function needsReview(Community $community, ?CommunityMember $membership): bool
     {
-        return $community->premoderation && ! $membership?->isManager();
+        if (! $community->premoderation) {
+            return false;
+        }
+
+        return $membership === null || $membership->user === null
+            || ! app(CommunityPermissions::class)->has($community, $membership->user, CommunityPermissions::TRUSTED, $membership);
     }
 
     /**
@@ -183,6 +190,8 @@ class CommunityWall
             'comments' => Comment::query()->whereIn('post_id', $postIds)->where('created_at', '>=', $since)->count(),
             'active_share' => $community->members_count > 0 ? (int) round($writers * 100 / $community->members_count) : 0,
             'weeks' => $weeks,
+            // Перегляди сторінки й звідки приходять (№288).
+            'page' => app(PageAnalytics::class)->report('community', $community->id),
         ];
     }
 

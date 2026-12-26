@@ -6,22 +6,33 @@ use App\Models\Clan;
 use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\GameGuide;
+use App\Models\Post;
 use App\Models\User;
 use App\Services\EventCalendar;
 use App\Services\FollowAlerts;
 use App\Services\FriendshipService;
+use App\Services\Games\Backlog;
+use App\Services\Games\CommunityRatings;
+use App\Services\Games\GameLeaderboard;
 use App\Services\Games\PosterPalette;
 use App\Services\Presence\PlayingStatus;
 use App\Services\SavedItems;
+use App\Services\Search\SmartSearch;
+use App\Services\Seo\PublicCatalog;
+use App\Services\Seo\RelatedLinks;
+use App\Services\Thanks;
 use App\Support\Modules\ModuleManager;
+use App\Support\PageSeo;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -119,7 +130,8 @@ class GameController extends Controller
 
         return $request->expectsJson() && ! $request->header('X-Inertia')
             ? response()->json($props)
-            : Inertia::render('games/index', $props);
+            : Inertia::render('games/index', [...$props, 'collections' => array_map(fn (array $c) => ['title' => $c['value'], 'href' => $c['path'], 'count' => $c['count']], $collections = app(PublicCatalog::class)->collections('games'))])
+                ->withViewData(PageSeo::games(array_values($games->items()), $collections, $games->currentPage(), $games->lastPage(), $request));
     }
 
     /**
@@ -136,13 +148,24 @@ class GameController extends Controller
         return Inertia::defer(fn () => $palettes->resolve($poster), 'palette');
     }
 
-    public function show(Request $request, Game $game, PlayingStatus $playing, FriendshipService $friendships): Response|JsonResponse
+    public function show(Request $request, Game $game, PlayingStatus $playing, FriendshipService $friendships, RelatedLinks $related): Response|JsonResponse|RedirectResponse
     {
+        // Дубль: старі посилання й закладки ведуть на головну картку.
+        if ($game->merged_into_id !== null && ($original = Game::query()->find($game->merged_into_id)) !== null) {
+            if (! $request->expectsJson()) {
+                return redirect()->route('games.show', $original, 301);
+            }
+            $game = $original;
+        }
         abort_unless($game->is_published || $request->user()?->isStaff(), 404);
 
         $on = $this->features();
         $plugins = app(Plugins::class);
         $details = $game->details ?? [];
+        if (filled($details['summary_uk'] ?? null) && app()->getLocale() === 'uk') {
+            $details['summary'] = $details['summary_uk'];
+        }
+        unset($details['summary_uk']);
         foreach (self::DETAIL_FEATURES as $feature => $keys) {
             if (! $on[$feature]) {
                 $details = array_diff_key($details, array_flip($keys));
@@ -184,10 +207,19 @@ class GameController extends Controller
             'saved' => $request->user() ? app(SavedItems::class)->has($request->user(), 'game', $game->id) : false,
             'following' => $request->user() ? app(FollowAlerts::class)->has($request->user(), 'game', $game->id) : false,
             'pinned' => is_array($pin = $request->user()?->pref('pin')) && ($pin['kind'] ?? null) === 'game' && (int) ($pin['id'] ?? 0) === $game->id,
+            'wallpapers' => $plugins->on('game_wallpapers') && $on['media'] ? GameWallpaperController::list($game) : [],
+            'soundtracks' => $plugins->on('game_soundtracks') && app(ModuleManager::class)->enabled('music') ? GameSoundtrackController::forGame($game, $request->user()) : null,
+            'backlog' => $plugins->on('game_backlog') && $request->user() ? app(Backlog::class)->statusOf($request->user(), $game) : null,
+            'backlog_on' => $plugins->on('game_backlog'),
+            'community_rating' => $plugins->on('game_community_rating') ? app(CommunityRatings::class)->summary($game, $request->user()) : null,
             'steam_friends' => $plugins->on('steam_friends') ? $this->steamFriends($game, $request->user(), $friendships) : [],
+            'leaderboard' => $plugins->on('game_leaderboards') && $request->user()
+                ? app(GameLeaderboard::class)->board($game, $request->user(), $friendships->friendIds($request->user())) : null,
+            // Записи з #згадкою гри (публічні).
+            'tagged_posts' => $plugins->on('game_tags') ? $this->taggedPosts($game) : [],
             'can_curate' => $plugins->on('game_collections') && $request->user()?->isStaff() === true,
             'guides' => $plugins->on('game_guides')
-                ? GameGuide::query()->with('user')->where('game_id', $game->id)->latest('id')->limit(20)->get()
+                ? $this->guides($game, $request->user())
                     ->map(fn (GameGuide $guide) => [
                         'id' => $guide->id,
                         'title' => $guide->title,
@@ -195,9 +227,20 @@ class GameController extends Controller
                         'created_at' => $guide->created_at->toIso8601String(),
                         'user' => $guide->user?->toCard(),
                         'mine' => $request->user()?->id === $guide->user_id || $request->user()?->isStaff() === true,
+                        'thanks' => app(Thanks::class)->count('guide', $guide->id),
+                        'thanked' => $request->user() !== null && app(Thanks::class)->has($request->user(), 'guide', $guide->id),
+                        'can_thank' => $request->user() !== null && $request->user()->id !== $guide->user_id && $plugins->on('thanks'),
+                        // Корисність (№259): голоси й мій голос; автор за свій гайд не голосує.
+                        'helpful' => $guide->helpful_count,
+                        'unhelpful' => $guide->unhelpful_count,
+                        'my_vote' => $guide->getAttribute('my_vote') === null ? null : (bool) $guide->getAttribute('my_vote'),
+                        'can_vote' => $request->user() !== null && $request->user()->id !== $guide->user_id,
                     ])->values()
                 : [],
         ];
+
+        // Скриншоти гравців цієї гри (публічні альбоми) — кількість для посилання на галерею.
+        $props['screenshots'] = $request->user() && app(ModuleManager::class)->enabled('photos') ? ScreenshotController::countFor($game) : 0;
 
         $props['moments'] = $request->user() && app(ModuleManager::class)->enabled('moments')
             ? MomentController::forGame($game, $request->user(), $request)
@@ -210,7 +253,9 @@ class GameController extends Controller
             return response()->json($props);
         }
 
-        return Inertia::render('games/show', $props);
+        $seo = PageSeo::game($game, is_array($props['community_rating']) ? $props['community_rating'] : null, $related->game($game));
+
+        return Inertia::render('games/show', [...$props, 'page_title' => $seo['seoTitle'], 'genre_links' => $related->genres($game)])->withViewData($seo);
     }
 
     public function collections(Request $request, Game $game): RedirectResponse
@@ -247,9 +292,56 @@ class GameController extends Controller
             'title' => trim($data['title']),
             'body' => trim($data['body']),
         ]);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Гід опубліковано.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Гайд опубліковано.']);
 
         return back();
+    }
+
+    /**
+     * Гайди гри: найкорисніші вгорі (Вілсон), далі — новіші; з моїм голосом.
+     *
+     * @return Collection<int, GameGuide>
+     */
+    private function guides(Game $game, ?User $viewer): Collection
+    {
+        return GameGuide::query()->with('user')->where('game_id', $game->id)
+            ->when($viewer, fn ($q) => $q->addSelect(['my_vote' => DB::table('game_guide_votes')->select('helpful')
+                ->whereColumn('game_guide_id', 'game_guides.id')->where('user_id', $viewer->id)->limit(1)]))
+            ->latest('id')->limit(50)->get()
+            ->sortByDesc(fn (GameGuide $guide) => [$guide->usefulness(), $guide->id])
+            ->take(20)->values();
+    }
+
+    /** «Корисно / Не дуже» для гайду (№259); helpful = null — зняти голос. */
+    public function voteGuide(Request $request, Game $game, GameGuide $guide): JsonResponse
+    {
+        app(Plugins::class)->ensure('game_guides');
+        abort_unless($guide->game_id === $game->id, 404);
+        abort_if($guide->user_id === $request->user()->id, 422, 'За свій гайд голосувати не можна.');
+        $data = $request->validate(['helpful' => ['present', 'nullable', 'boolean']]);
+
+        DB::transaction(function () use ($guide, $request, $data) {
+            $query = DB::table('game_guide_votes')->where('game_guide_id', $guide->id)->where('user_id', $request->user()->id);
+            if ($data['helpful'] === null) {
+                $query->delete();
+            } else {
+                DB::table('game_guide_votes')->updateOrInsert(
+                    ['game_guide_id' => $guide->id, 'user_id' => $request->user()->id],
+                    ['helpful' => (bool) $data['helpful'], 'updated_at' => now(), 'created_at' => now()],
+                );
+            }
+            // Лічильники — з голосів, без дрейфу від повторних натискань.
+            $guide->forceFill([
+                'helpful_count' => DB::table('game_guide_votes')->where('game_guide_id', $guide->id)->where('helpful', true)->count(),
+                'unhelpful_count' => DB::table('game_guide_votes')->where('game_guide_id', $guide->id)->where('helpful', false)->count(),
+            ])->save();
+        });
+
+        return response()->json([
+            'helpful' => $guide->helpful_count,
+            'unhelpful' => $guide->unhelpful_count,
+            'my_vote' => $data['helpful'] === null ? null : (bool) $data['helpful'],
+        ]);
     }
 
     public function deleteGuide(Request $request, Game $game, GameGuide $guide): RedirectResponse
@@ -258,7 +350,7 @@ class GameController extends Controller
         abort_unless($guide->game_id === $game->id, 404);
         abort_unless($guide->user_id === $request->user()->id || $request->user()->isStaff(), 403);
         $guide->delete();
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Гід видалено.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Гайд видалено.']);
 
         return back();
     }
@@ -322,15 +414,30 @@ class GameController extends Controller
         $q = trim((string) ($filters['q'] ?? ''));
 
         return Game::query()->published()
-            ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $w) => $w
-                ->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%')
-                ->orWhere('slug', 'like', '%'.str_replace(['%', '_', ' '], ['\%', '\_', '-'], mb_strtolower($q)).'%')
-                ->when($aliases, fn (Builder $a) => $a->orWhere('aliases', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%'))))
+            ->when($q !== '', fn (Builder $query) => SmartSearch::apply($query, $aliases ? ['name', 'slug', 'aliases'] : ['name', 'slug'], $q))
             ->when($filters['genre'] ?? null, fn (Builder $query, string $g) => $query->whereJsonContains('genres', $g))
             ->when($filters['mode'] ?? null, fn (Builder $query, string $m) => $query->whereJsonContains('modes', $m))
             ->when($filters['category'] ?? null, fn (Builder $query, string $c) => $query->where('category', $c))
             ->when($filters['platform'] ?? null, fn (Builder $query, string $p) => $query->whereJsonContains('platforms', $p))
             ->when($filters['letter'] ?? null, fn (Builder $query, string $l) => $query->where('letter', $l))
             ->when($filters['collection'] ?? null, fn (Builder $query, string $collection) => $query->whereJsonContains('collections', $collection));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function taggedPosts(Game $game): array
+    {
+        return array_values(Post::query()->whereIn('id', DB::table('post_game')->where('game_id', $game->id)->select('post_id'))
+            ->where('visibility', Post::VISIBILITY_PUBLIC)->where('is_draft', false)->where('is_pending', false)
+            ->where(fn ($q) => $q->whereNull('publish_at')->orWhere('publish_at', '<=', now()))
+            ->with('author')->latest('id')->limit(4)->get()
+            ->map(fn (Post $post) => [
+                'id' => $post->id,
+                'body' => Str::limit((string) $post->body, 220),
+                'author' => $post->author->toCard(),
+                'created_at' => $post->created_at->toIso8601String(),
+                'likes_count' => $post->likes_count,
+            ])->all());
     }
 }

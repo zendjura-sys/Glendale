@@ -1,18 +1,26 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/safe_state.dart';
+import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'game_reviews.dart';
+import 'game_extras.dart';
 import 'clans.dart';
 import 'events.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'ui/shared_art.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'extras.dart';
+import 'skeletons.dart';
+import 'ui/big_text.dart';
 
 final _categories = [('', tr('Усі')), ('pc', tr('ПК')), ('mobile', tr('Мобільні')), ('console', tr('Консолі'))];
 
@@ -45,7 +53,7 @@ class GamesScreen extends StatefulWidget {
   State<GamesScreen> createState() => _GamesScreenState();
 }
 
-class _GamesScreenState extends State<GamesScreen> {
+class _GamesScreenState extends SafeState<GamesScreen> {
   final query = TextEditingController();
   final scroll = ScrollController();
   Timer? debounce;
@@ -139,10 +147,11 @@ class _GamesScreenState extends State<GamesScreen> {
           children: [
             Row(children: [
               Expanded(child: MetricTile(label: tr('Ігор у каталозі'), value: compact(total))),
-              const SizedBox(width: 8),
-              Expanded(
-                child: GhostButton(label: tr('Клани'), icon: LucideIcons.swords, compact: true, onPressed: () => context.push('/clans')),
-              ),
+              if (AppScope.of(context).session.modules?.contains('clans') ?? true) const SizedBox(width: 8),
+              if (AppScope.of(context).session.modules?.contains('clans') ?? true)
+                Expanded(
+                  child: GhostButton(label: tr('Клани'), icon: LucideIcons.swords, compact: true, onPressed: () => context.push('/clans')),
+                ),
             ]),
             const SizedBox(height: 12),
             GcField(
@@ -172,7 +181,7 @@ class _GamesScreenState extends State<GamesScreen> {
         if (modes.isNotEmpty) ...[
           const SizedBox(height: 12),
           SizedBox(
-            height: 38,
+            height: grow(context, 38),
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -225,7 +234,7 @@ class _GamesScreenState extends State<GamesScreen> {
         const SizedBox(height: 12),
         if (letters.isNotEmpty)
           SizedBox(
-            height: 38,
+            height: grow(context, 38),
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -246,20 +255,20 @@ class _GamesScreenState extends State<GamesScreen> {
                 radius: 18,
                 onTap: () => context.push('/games/${g['slug']}'),
                 child: Row(children: [
-                  GameCover(g),
+                  SharedArt(tag: 'game:${g['slug']}', child: GameCover(g)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(text(g['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w600)),
+                      FitText(text(g['name']) ?? '', style: body(15, weight: FontWeight.w600)),
                       const SizedBox(height: 3),
-                      Text(platformsLabel(g), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
+                      FitText(platformsLabel(g), style: body(12, color: muted)),
                     ]),
                   ),
                   Pill(label: text(g['category_label']) ?? '', color: soft),
                 ]),
               ),
             ),
-        if (page < last) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(strokeWidth: 2.4))),
+        if (page < last) const Padding(padding: EdgeInsets.fromLTRB(0, 4, 0, 12), child: ListSkeleton(rows: 2, square: true)),
         Padding(padding: EdgeInsets.only(top: 8), child: Text(tr('Дані про ігри: IGDB і RAWG'), textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: faint))),
       ],
     );
@@ -297,17 +306,22 @@ class GameScreen extends StatelessWidget {
   void _showImage(BuildContext context, String url) {
     showDialog<void>(
       context: context,
-      builder: (dialog) => GestureDetector(
+      builder: (dialog) => TapLabel(tr('Закрити'), child: GestureDetector(
         onTap: () => Navigator.pop(dialog),
         child: InteractiveViewer(child: Center(child: NetImage(url.replaceFirst('t_screenshot_big', 't_1080p'), fit: BoxFit.contain))),
-      ),
+      )),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return ArtLanding(tag: 'game:$slug', builder: (context, art) => Remote(id: 'game', like: SkeletonLike.game,
+      loading: art == null ? null : (_) => ScreenScroll(children: [
+        ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(24)), child: SizedBox(height: 300, child: art(null))),
+        const SizedBox(height: 12),
+        const LoadingSkeleton(like: SkeletonLike.fields),
+      ]),
       load: () => api.get('/api/v1/games/$slug'),
       builder: (data, reload) {
         final game = mapOf(data['game']);
@@ -374,14 +388,18 @@ class GameScreen extends StatelessWidget {
         }
 
         final palette = mapOf(data['palette']);
+        // Відлік до виходу (лише майбутні релізи) — як на сайті.
+        final releaseDate = DateTime.tryParse(text(game['released']) ?? '');
+        final today = DateUtils.dateOnly(DateTime.now());
+        final releaseIn = AppScope.of(context).session.pluginOn('release_alerts') && releaseDate != null && !releaseDate.isBefore(today) ? releaseDate.difference(today).inDays : null;
         final accent = hexColor(palette['accent']) ?? primary;
-        final soft2 = hexColor(palette['soft']) ?? const Color(0xFFB4BFFF);
+        final soft2 = hexColor(palette['soft']) ?? const Color(0xFF9DD8FF);
         final base = hexColor(palette['base']);
 
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            _GameHero(game: game, poster: artwork ?? text(game['cover']), ages: _strings(d['age_ratings']), accent: accent, base: base),
+            _GameHero(art: art, game: game, poster: artwork ?? text(game['cover']), ages: _strings(d['age_ratings']), accent: accent, base: base),
             if (game['id'] != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -392,8 +410,14 @@ class GameScreen extends StatelessWidget {
               ),
             Glass(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (modes.isNotEmpty || genres.isNotEmpty) ...[
+                if (modes.isNotEmpty || genres.isNotEmpty || releaseIn != null) ...[
                   Wrap(spacing: 6, runSpacing: 6, children: [
+                    if (releaseIn != null)
+                      Pill(
+                        label: releaseIn == 0 ? tr('Виходить сьогодні') : tr('Вихід через {n}', {'n': '$releaseIn ${plural(releaseIn, 'день', 'дні', 'днів')}'}),
+                        color: Colors.white,
+                        background: primary.withValues(alpha: 0.35),
+                      ),
                     for (final m in modes) Pill(label: text(m['label']) ?? '', color: soft2, background: accent.withValues(alpha: 0.18)),
                     for (final g in genres) Pill(label: g),
                   ]),
@@ -412,6 +436,7 @@ class GameScreen extends StatelessWidget {
                 ],
               ]),
             ),
+            if (AppScope.of(context).session.pluginOn('game_reviews')) GameReviewsSection(slug: slug),
             if (videos.isNotEmpty || shots.isNotEmpty)
               _section(tr('Трейлери й скриншоти'), LucideIcons.images, [
                 SizedBox(
@@ -422,7 +447,7 @@ class GameScreen extends StatelessWidget {
                       for (final v in videos)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: GestureDetector(
+                          child: TapLabel(tr('Відео'), child: GestureDetector(
                             onTap: () => _open('https://www.youtube.com/watch?v=${v['id']}'),
                             child: Stack(alignment: Alignment.center, children: [
                               NetImage('https://i.ytimg.com/vi/${v['id']}/hqdefault.jpg', width: 200, height: 120, radius: 14),
@@ -433,12 +458,12 @@ class GameScreen extends StatelessWidget {
                                 child: const Icon(LucideIcons.play, color: Colors.white),
                               ),
                             ]),
-                          ),
+                          )),
                         ),
                       for (final shot in shots)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: GestureDetector(onTap: () => _showImage(context, shot), child: NetImage(shot, width: 200, height: 120, radius: 14)),
+                          child: TapLabel(tr('Скриншот гри'), child: GestureDetector(onTap: () => _showImage(context, shot), child: NetImage(shot, width: 200, height: 120, radius: 14))),
                         ),
                     ],
                   ),
@@ -493,8 +518,38 @@ class GameScreen extends StatelessWidget {
                   if (text(d['igdb_url']) != null) GhostButton(label: 'IGDB', icon: LucideIcons.externalLink, expand: false, compact: true, onPressed: () => _open(text(d['igdb_url'])!)),
                 ]),
               ]),
+            // Публічні кадри гравців — як посилання на сайті, коли лічильник > 0.
+            if (intOf(data['screenshots']) > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Glass(
+                  onTap: () => context.push('/screenshots?game=${Uri.encodeQueryComponent(slug)}'),
+                  child: Row(children: [
+                    const Icon(LucideIcons.images, size: 20, color: Color(0xFF38BDF8)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(tr('Скриншоти гравців'), style: body(15, weight: FontWeight.w600))),
+                    Text(compact(data['screenshots']), style: body(13, color: muted)),
+                  ]),
+                ),
+              ),
+            if (AppScope.of(context).session.pluginOn('game_guides'))
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Glass(
+                  onTap: () => context.push('/games/$slug/guides'),
+                  child: Row(children: [
+                    const Icon(LucideIcons.bookOpen, size: 20, color: Color(0xFF38BDF8)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(tr('Гайди'), style: body(15, weight: FontWeight.w600))),
+                    if (maps(data['guides']).isNotEmpty) Text(compact(maps(data['guides']).length), style: body(13, color: muted)),
+                  ]),
+                ),
+              ),
+            // Блоки сайту: беклог, оцінка гравців, лідерборд, музика, ціни, «чи потягне ПК», новини, цілі, FPS, Q&A, наставники, досягнення.
+            GameExtras(key: ValueKey('extras-$slug'), slug: slug, name: text(d['name']) ?? slug),
+            const SizedBox(height: 12),
             if (events.isNotEmpty) ...[
-              SectionLabel(tr('Події гри'), trailing: tr('Календар'), onTrailing: () => context.push('/events')),
+              SectionLabel(tr('Події гри'), trailing: (AppScope.of(context).session.modules?.contains('events') ?? true) ? tr('Календар') : null, onTrailing: () => context.push('/events')),
               for (final e in events)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -508,7 +563,7 @@ class GameScreen extends StatelessWidget {
                 ),
               const SizedBox(height: 4),
             ],
-            if (features['clans'] != false) ...[
+            if (features['clans'] != false && (AppScope.of(context).session.modules?.contains('clans') ?? true)) ...[
               SectionLabel(tr('Клани й гільдії'), trailing: tr('Створити'), onTrailing: () => context.push('/clans/create?game=$slug')),
               if (clans.isEmpty)
                 EmptyState(icon: LucideIcons.swords, title: tr('Кланів ще немає'), text: tr('Створіть перший клан або гільдію для цієї гри.'), action: tr('Створити'), onAction: () => context.push('/clans/create?game=$slug'))
@@ -518,7 +573,7 @@ class GameScreen extends StatelessWidget {
             if (similar.isNotEmpty) ...[
               SectionLabel(tr('Схожі ігри')),
               SizedBox(
-                height: 150,
+                height: grow(context, 150, 36),
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
@@ -531,7 +586,7 @@ class GameScreen extends StatelessWidget {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             GameCover(g, size: 110),
                             const SizedBox(height: 6),
-                            Text(text(g['name']) ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: body(12.5)),
+                            FitText(text(g['name']) ?? '', style: body(12.5), maxLines: 2),
                           ]),
                         ),
                       ),
@@ -542,7 +597,7 @@ class GameScreen extends StatelessWidget {
           ],
         );
       },
-    );
+    ));
   }
 }
 
@@ -556,8 +611,29 @@ Color? hexColor(dynamic value) {
 
 /// Постер гри на всю ширину: назва, рік, платформи й оцінка зверху, знизу постер розчиняється у фон.
 /// Кольори — свотчі Palette API, які рахує сервер (ті самі, що й на сайті).
+/// Постер, що розчиняється донизу.
+class _GamePoster extends StatelessWidget {
+  const _GamePoster(this.url);
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.expand(
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.black, Colors.black, Colors.transparent],
+            stops: [0, 0.45, 1],
+          ).createShader(rect),
+          child: url != null ? NetImage(url) : Container(color: raised),
+        ),
+      );
+}
+
 class _GameHero extends StatelessWidget {
-  const _GameHero({required this.game, required this.poster, required this.ages, required this.accent, this.base});
+  const _GameHero({this.art, required this.game, required this.poster, required this.ages, required this.accent, this.base});
+  final Widget Function(Widget? child)? art;
   final Map<String, dynamic> game;
   final String? poster;
   final List<String> ages;
@@ -593,16 +669,7 @@ class _GameHero extends StatelessWidget {
             height: 300,
             width: double.infinity,
             child: Stack(fit: StackFit.expand, children: [
-              ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.black, Colors.black, Colors.transparent],
-                  stops: [0, 0.45, 1],
-                ).createShader(rect),
-                child: poster != null ? NetImage(poster) : Container(color: raised),
-              ),
+              art?.call(_GamePoster(poster)) ?? _GamePoster(poster),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -618,12 +685,12 @@ class _GameHero extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     text(game['name']) ?? '',
-                    style: display(26).copyWith(fontWeight: FontWeight.w800, shadows: const [Shadow(color: Color(0x99000000), blurRadius: 12)]),
+                    style: display(26).copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 8),
                   Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    if (game['year'] != null) Text('${game['year']}', style: body(13, color: Colors.white.withValues(alpha: 0.88), weight: FontWeight.w600)),
-                    if (platformsLabel(game, 8).isNotEmpty) Text(platformsLabel(game, 8), style: body(13, color: Colors.white.withValues(alpha: 0.85), weight: FontWeight.w500)),
+                    if (game['year'] != null) Text('${game['year']}', style: body(13, color: fg.withValues(alpha: 0.88), weight: FontWeight.w600)),
+                    if (platformsLabel(game, 8).isNotEmpty) Text(platformsLabel(game, 8), style: body(13, color: fg.withValues(alpha: 0.85), weight: FontWeight.w500)),
                     if (rating is num)
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         const Icon(LucideIcons.star, size: 14, color: gold),
@@ -637,8 +704,8 @@ class _GameHero extends StatelessWidget {
                       for (final a in ages)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white.withValues(alpha: 0.3))),
-                          child: Text(a, style: body(11.5, color: Colors.white.withValues(alpha: 0.9), weight: FontWeight.w500)),
+                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
+                          child: Text(a, style: body(11.5, color: fg.withValues(alpha: 0.9), weight: FontWeight.w500)),
                         ),
                     ]),
                   ],

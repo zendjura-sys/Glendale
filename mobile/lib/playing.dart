@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/safe_state.dart';
+import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,6 +16,8 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'skeletons.dart';
+import 'ui/big_text.dart';
 
 const _channel = MethodChannel('gamecon/app');
 
@@ -30,7 +35,7 @@ class PlayingBadge extends StatelessWidget {
       onTap: url == null ? null : () => context.push(appPathFor(url)),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(color: green.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null)
             NetImage(icon, width: 16, height: 16, radius: 4)
@@ -38,14 +43,45 @@ class PlayingBadge extends StatelessWidget {
             Icon(playing['kind'] == 'server' ? LucideIcons.server : LucideIcons.gamepad2, size: 14, color: green),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(
-              tr('Грає в {v}{v2}', {'v': playing['label'], 'v2': note != null ? ' · $note' : ''}),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: body(12.5, color: const Color(0xFFA7F3D0), weight: FontWeight.w600),
-            ),
+            child: FitText(tr('Грає в {v}{v2}', {'v': playing['label'], 'v2': note != null ? ' · $note' : ''}), style: body(12.5, color: const Color(0xFFA7F3D0), weight: FontWeight.w600)),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// «Приєднатися до гри»: steam:// / fivem:// … відкриває гру на сервері чи в лобі друга;
+/// якщо програми гри тут немає (телефон) або це проста адреса — копіюємо її.
+class JoinGameButton extends StatelessWidget {
+  const JoinGameButton(this.playing, {super.key});
+  final Map<String, dynamic> playing;
+
+  @override
+  Widget build(BuildContext context) {
+    final join = text(playing['join']);
+    if (join == null) return const SizedBox.shrink();
+    return Semantics(
+      button: true,
+      label: tr('Приєднатися до гри'),
+      child: GestureDetector(
+        onTap: () async {
+          final uri = RegExp(r'^[a-z][a-z0-9+.-]*://', caseSensitive: false).hasMatch(join) ? Uri.tryParse(join) : null;
+          var opened = false;
+          if (uri != null) opened = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+          if (opened) return;
+          await Clipboard.setData(ClipboardData(text: join));
+          if (context.mounted) toast(context, tr('Адресу скопійовано — підключіться з комп’ютера'));
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(20)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(LucideIcons.logIn, size: 14, color: Color(0xFF052E1B)),
+            const SizedBox(width: 5),
+            Text(tr('Приєднатися'), style: body(12.5, color: const Color(0xFF052E1B), weight: FontWeight.w700)),
+          ]),
+        ),
       ),
     );
   }
@@ -61,7 +97,7 @@ class PlayingSettingsCard extends StatefulWidget {
   State<PlayingSettingsCard> createState() => _PlayingSettingsCardState();
 }
 
-class _PlayingSettingsCardState extends State<PlayingSettingsCard> {
+class _PlayingSettingsCardState extends SafeState<PlayingSettingsCard> {
   Map<String, dynamic>? data;
 
   @override
@@ -111,7 +147,7 @@ class PlayingSettingsScreen extends StatefulWidget {
   State<PlayingSettingsScreen> createState() => _PlayingSettingsScreenState();
 }
 
-class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with WidgetsBindingObserver {
+class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with WidgetsBindingObserver {
   Map<String, dynamic>? data;
   final search = TextEditingController();
   final note = TextEditingController();
@@ -225,7 +261,7 @@ class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with Widg
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    if (d == null) return const ScreenSkeleton(id: 'playing', like: SkeletonLike.settings);
     final playing = d['playing'] is Map ? mapOf(d['playing']) : null;
     final discord = mapOf(d['discord']);
     final steamInfo = mapOf(d['steam']);
@@ -243,10 +279,11 @@ class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with Widg
               IconButton(
                 tooltip: tr('Прибрати'),
                 onPressed: () => _act(() => api.delete(Api.site('/me/playing'))),
-                icon: const Icon(LucideIcons.x, size: 18, color: muted),
+                icon: NeonIcon(LucideIcons.x, size: 18, color: muted),
               ),
             ]),
           ),
+        if (playing != null && playing['id'] != null) ...[const SizedBox(height: 12), PlayingTogether(key: ValueKey('${playing['label']}'))],
         const SizedBox(height: 12),
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -259,7 +296,7 @@ class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with Widg
             const SizedBox(height: 12),
             if (Platform.isAndroid) ...[
               Row(children: [
-                const Icon(LucideIcons.smartphone, size: 18, color: primary),
+                Icon(LucideIcons.smartphone, size: 18, color: primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -269,54 +306,56 @@ class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with Widg
                 ),
                 GcSwitch(value: mobile && usageAccess, onChanged: _setMobile),
               ]),
-              const Divider(height: 24, color: line),
+              Divider(height: 24, color: line),
             ],
-            Row(children: [
-              const Icon(LucideIcons.messageCircle, size: 18, color: primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ActionRow(
+              leading: [
+                Icon(LucideIcons.messageCircle, size: 18, color: primary),
+                const SizedBox(width: 10),
+              ],
+              action: [
+                if (discord['linked'] != true)
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse('${Api.root}/auth/discord'), mode: LaunchMode.externalApplication),
+                    child: Text(tr('Підключити'), style: body(13, color: primary, weight: FontWeight.w700)),
+                  ),
+              ],
+              label: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Discord', style: body(14, weight: FontWeight.w600)),
                   Text(
                     discord['linked'] == true
-                        ? tr('Прив’язано. Будьте на Discord-сервері GameCon і ввімкніть показ активності.')
-                        : tr('Прив’яжіть Discord — гра й сервер GTA підтягнуться з вашого статусу в Discord.'),
+                        ? tr('Підключено. Будьте на Discord-сервері GameCon і ввімкніть показ активності.')
+                        : tr('Підключіть Discord — гра й сервер GTA підтягнуться з вашого статусу в Discord.'),
                     style: body(12, color: faint),
                   ),
-                ]),
-              ),
-              if (discord['linked'] != true)
-                TextButton(
-                  onPressed: () => launchUrl(Uri.parse('${Api.root}/auth/discord'), mode: LaunchMode.externalApplication),
-                  child: Text(tr('Прив’язати'), style: body(13, color: primary, weight: FontWeight.w700)),
-                ),
-            ]),
+              ]),
+            ),
             if (steamInfo['available'] == true) ...[
-              const Divider(height: 24, color: line),
+              Divider(height: 24, color: line),
               Row(children: [
-                const Icon(LucideIcons.monitor, size: 18, color: primary),
+                Icon(LucideIcons.monitor, size: 18, color: primary),
                 const SizedBox(width: 10),
                 Expanded(child: Text(tr('Steam (ігри на ПК)'), style: body(14, weight: FontWeight.w600))),
                 if (steamInfo['linked'] == true)
                   TextButton(
                     onPressed: () => _act(() => api.delete(Api.site('/me/playing/steam'))),
-                    child: Text(tr('Відв’язати'), style: body(13, color: dangerSoft)),
+                    child: Text(tr('Відключити'), style: body(13, color: dangerSoft)),
                   ),
               ]),
               if (steamInfo['linked'] != true) ...[
                 const SizedBox(height: 8),
                 Row(children: [
-                  Expanded(child: GcField(controller: steam, label: tr('Посилання на профіль Steam'), dense: true)),
+                  Expanded(child: GcField(controller: steam, label: tr('Посилання на профіль Steam'), keyboard: TextInputType.url, dense: true)),
                   const SizedBox(width: 8),
                   PrimaryButton(
-                    label: tr('Прив’язати'),
+                    label: tr('Підключити'),
                     expand: false,
                     compact: true,
                     onPressed: () => _act(() => api.post(Api.site('/me/playing/steam'), {'profile': steam.text.trim()})),
                   ),
                 ]),
               ] else
-                Text(tr('Прив’язано'), style: body(12, color: green)),
+                Text(tr('Підключено'), style: body(12, color: green)),
             ],
           ]),
         ),
@@ -336,11 +375,11 @@ class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with Widg
           ListTile(
             contentPadding: EdgeInsets.zero,
             selected: picked?['kind'] == o['kind'] && picked?['id'] == o['id'],
-            selectedTileColor: indigo.withValues(alpha: 0.15),
+            selectedTileColor: activeGlass,
             leading: text(o['icon']) != null
                 ? NetImage(text(o['icon']), width: 36, height: 36, radius: 9)
                 : Icon(o['kind'] == 'server' ? LucideIcons.server : LucideIcons.gamepad2, color: muted),
-            title: Text(text(o['label']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14)),
+            title: FitText(text(o['label']) ?? '', style: body(14)),
             subtitle: Text(text(o['hint']) ?? '', style: body(11.5, color: faint)),
             onTap: () => setState(() => picked = o),
           ),
@@ -357,6 +396,89 @@ class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with Widg
           ),
         ],
       ],
+    );
+  }
+}
+
+
+/// «Граємо зараз»: друзі в тій самій грі й кнопка «Голосова з друзями» (паті з голосовою кімнатою + запрошення).
+class PlayingTogether extends StatefulWidget {
+  const PlayingTogether({super.key});
+
+  @override
+  State<PlayingTogether> createState() => _PlayingTogetherState();
+}
+
+class _PlayingTogetherState extends SafeState<PlayingTogether> {
+  List<Map<String, dynamic>>? friends;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final d = await AppScope.read(context).session.api.get(Api.site('/me/playing/friends'));
+        if (mounted) setState(() => friends = maps(d['friends']));
+      } catch (_) {
+        if (mounted) setState(() => friends = []);
+      }
+    });
+  }
+
+  Future<void> _voice() async {
+    setState(() => busy = true);
+    try {
+      final d = await AppScope.read(context).session.api.post(Api.site('/me/playing/voice'));
+      if (!mounted) return;
+      final invited = intOf(d['invited']);
+      toast(context, invited > 0 ? tr('Голосову створено, запрошено друзів: {n}.', {'n': invited}) : tr('Голосову створено. Друзів у цій грі зараз немає — поділіться посиланням.'));
+      context.push('/party/${d['party_id']}');
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = friends;
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(LucideIcons.users, size: 18, color: primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(tr('Граємо зараз'), style: body(15, weight: FontWeight.w700))),
+          if (list != null && list.isNotEmpty) Text(tr('{n} друзів у грі', {'n': list.length}), style: body(12, color: muted)),
+        ]),
+        const SizedBox(height: 8),
+        if (list == null)
+          const LoadingSkeleton(id: 'playing_together', like: SkeletonLike.avatars)
+        else if (list.isEmpty)
+          Text(tr('Друзів у цій грі зараз немає. Голосову все одно можна створити й поділитися посиланням.'), style: body(12.5, color: muted))
+        else
+          SizedBox(
+            height: 36,
+            child: Stack(children: [
+              for (var i = 0; i < list.length && i < 8; i++)
+                Positioned(
+                  left: i * 24.0,
+                  child: GestureDetector(
+                    onTap: () => context.push('/u/${list[i]['username']}'),
+                    child: Avatar(url: text(list[i]['avatar_url']), name: text(list[i]['name']) ?? '?', size: 34),
+                  ),
+                ),
+            ]),
+          ),
+        const SizedBox(height: 10),
+        PrimaryButton(
+          label: list != null && list.isNotEmpty ? tr('Голосова з друзями') : tr('Створити голосову'),
+          icon: LucideIcons.mic,
+          busy: busy,
+          onPressed: busy ? null : _voice,
+        ),
+      ]),
     );
   }
 }

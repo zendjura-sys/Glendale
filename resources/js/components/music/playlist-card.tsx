@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link } from '@inertiajs/react';
 import { Lock, Music2 } from 'lucide-react';
 import { formatLength, plural } from '@/lib/format';
@@ -16,7 +17,7 @@ export function PlaylistCover({
     return (
         <div
             className={cn(
-                'relative aspect-square overflow-hidden bg-gradient-to-br from-[#1b2150] via-[#2a1a5c] to-[#0c1030]',
+                'relative aspect-square overflow-hidden bg-gradient-to-br from-[#12224f] via-[#1a2f7a] to-[#0b1638]',
                 className,
             )}
         >
@@ -24,7 +25,7 @@ export function PlaylistCover({
                 <img
                     loading="lazy"
                     decoding="async"
-                    src={playlist.cover_url}
+                    src={thumb(playlist.cover_url, 640)}
                     alt=""
                     className="size-full object-cover"
                 />
@@ -45,7 +46,7 @@ export function PlaylistCover({
                 <img
                     loading="lazy"
                     decoding="async"
-                    src={covers[0]}
+                    src={thumb(covers[0], 640)}
                     alt=""
                     className="size-full object-cover"
                 />
@@ -62,7 +63,7 @@ export function PlaylistCover({
 export function PlaylistTile({ playlist }: { playlist: Playlist }) {
     return (
         <Link href={`/music/playlists/${playlist.id}`} className="group block">
-            <div className="relative overflow-hidden rounded-2xl shadow-[0_18px_40px_-20px_rgb(109_93_252/0.7)] ring-1 ring-white/10 transition duration-300 group-hover:-translate-y-1 group-hover:ring-gc-lilac-400/40">
+            <div className="relative overflow-hidden rounded-2xl transition duration-300 group-hover:-translate-y-1 group-hover:ring-gc-lilac-400/40">
                 <PlaylistCover
                     playlist={playlist}
                     className="transition duration-500 group-hover:scale-105"

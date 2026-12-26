@@ -1,20 +1,29 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/safe_state.dart';
+import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
-import 'cinema.dart';
+import 'clip_showcase.dart';
+import 'discussions.dart';
 import 'events.dart';
 import 'i18n.dart';
 import 'posts.dart';
 import 'shell.dart';
 import 'state.dart';
+import 'streamer_media.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'chat_reminders.dart';
+import 'skeletons.dart';
+import 'reports.dart';
+import 'ui/big_text.dart';
 
 // Розділи сайту, яких бракувало в застосунку: моменти, завдання й сезон, збережене, чернетки, обрані
 // повідомлення, релізи, «Мої десять» і порівняння серверів. Дані й дії — ті самі контролери через /api/v1/site.
@@ -51,10 +60,10 @@ mixin _SitePage<T extends StatefulWidget> on State<T> {
   Widget loading() {
     if (error != null) {
       return ScreenScroll(onRefresh: load, children: [
-        EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще'), onAction: load),
+        EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще раз'), onAction: load),
       ]);
     }
-    return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    return ScreenSkeleton(id: '${widget.runtimeType}', like: SkeletonLike.listing);
   }
 }
 
@@ -68,7 +77,7 @@ class MomentsScreen extends StatefulWidget {
   State<MomentsScreen> createState() => _MomentsScreenState();
 }
 
-class _MomentsScreenState extends State<MomentsScreen> with _SitePage {
+class _MomentsScreenState extends SafeState<MomentsScreen> with _SitePage {
   String tab = 'new';
   String? game;
 
@@ -121,7 +130,12 @@ class _MomentsScreenState extends State<MomentsScreen> with _SitePage {
           trailing: RoundIcon(icon: LucideIcons.plus, onTap: _add),
         ),
         Segmented(
-          options: [SegmentOption('new', tr('Нові')), SegmentOption('week', tr('Тиждень')), SegmentOption('friends', tr('Друзі'))],
+          options: [
+            SegmentOption('new', tr('Нові')),
+            SegmentOption('week', tr('Тиждень')),
+            SegmentOption('friends', tr('Друзі')),
+            if (AppScope.read(context).session.pluginOn('clip_of_week_games')) SegmentOption('vote', tr('Голосування')),
+          ],
           selected: tab,
           onSelect: (v) {
             setState(() {
@@ -145,15 +159,86 @@ class _MomentsScreenState extends State<MomentsScreen> with _SitePage {
             },
           ),
         ],
+        if (d['clip_of_week'] is Map) ...[
+          const SizedBox(height: 12),
+          _ClipOfWeek(data: mapOf(d['clip_of_week'])),
+        ],
         const SizedBox(height: 12),
-        if (moments.isEmpty)
+        if (tab == 'vote')
+          GameVoteSection(
+            key: ValueKey('vote-${game ?? ''}'),
+            api: api,
+            board: d['vote'] is Map ? mapOf(d['vote']) : null,
+            onPickGame: (slug) {
+              setState(() {
+                game = slug;
+                data = null;
+              });
+              load();
+            },
+            card: (m) => _MomentCard(moment: m, onLike: () => _like(m)),
+          )
+        else if (moments.isEmpty)
           EmptyState(icon: LucideIcons.clapperboard, title: tr('Моментів поки немає'), text: tr('Поділіться першим кліпом — посиланням на YouTube, Twitch або Medal.'), action: tr('Додати момент'), onAction: _add),
-        for (final m in moments)
+        if (tab != 'vote')
+          for (final m in moments)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: _MomentCard(moment: m, onLike: () => _like(m), onDelete: m['can_delete'] == true ? () => _delete(m) : null),
           ),
       ],
+    );
+  }
+}
+
+/// «Кліп тижня»: переможець / лідер (дані з `/site/moments`).
+class _ClipOfWeek extends StatelessWidget {
+  const _ClipOfWeek({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final winner = data['winner'] is Map ? mapOf(data['winner']) : null;
+    final leader = data['leader'] is Map ? mapOf(data['leader']) : null;
+    if (winner == null && leader == null) return const SizedBox.shrink();
+    final moment = mapOf((winner ?? leader)?['moment']);
+    final likes = intOf((winner ?? leader)?['likes']);
+    return Glass(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(winner != null ? LucideIcons.trophy : LucideIcons.flame, size: 18, color: gold),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  winner != null ? tr('Кліп тижня') : tr('Лідер цього тижня'),
+                  style: body(15, weight: FontWeight.w700),
+                ),
+              ),
+              Pill(label: '$likes', icon: LucideIcons.heart, color: dangerSoft),
+            ],
+          ),
+          if (winner == null) ...[
+            const SizedBox(height: 6),
+            Text(tr('Перший «Кліп тижня» оберемо в понеділок — кліп із найбільшою кількістю вподобань за тиждень.'), style: body(12.5, color: muted)),
+          ],
+          if (text(moment['title']) != null) ...[
+            const SizedBox(height: 8),
+            Text(text(moment['title'])!, style: body(14, weight: FontWeight.w600)),
+          ],
+          if (text(moment['url']) != null) ...[
+            const SizedBox(height: 8),
+            GhostButton(
+              label: tr('Дивитися'),
+              icon: LucideIcons.play,
+              compact: true,
+              onPressed: () => launchUrl(Uri.parse(text(moment['url'])!), mode: LaunchMode.externalApplication),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -199,7 +284,7 @@ class _MomentCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(text(moment['title']) ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w700)),
+            FitText(text(moment['title']) ?? '', style: body(15, weight: FontWeight.w700), maxLines: 2),
             const SizedBox(height: 6),
             Row(children: [
               GestureDetector(
@@ -208,22 +293,20 @@ class _MomentCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  [text(user['name']), text(game['name']), text(server['name']), ago(moment['created_at'])].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: body(12.5, color: muted),
-                ),
+                child: FitText([text(user['name']), text(game['name']), text(server['name']), ago(moment['created_at'])].whereType<String>().where((s) => s.isNotEmpty).join(' · '), style: body(12.5, color: muted)),
               ),
               TextButton.icon(
                 onPressed: onLike,
                 icon: Icon(LucideIcons.heart, size: 18, color: moment['liked'] == true ? pink : muted),
                 label: Text(compact(moment['likes']), style: body(13, color: moment['liked'] == true ? pink : muted, weight: FontWeight.w600)),
               ),
-              if (onDelete != null) IconButton(onPressed: onDelete, icon: const Icon(LucideIcons.trash2, size: 18, color: faint)),
+              if (intOf(user['id']) != AppScope.read(context).session.myId) IconButton(tooltip: tr('Поскаржитися'), onPressed: () => reportContent(context, 'moment', intOf(moment['id'])), icon: Icon(LucideIcons.flag, size: 18, color: faint)),
+              if (onDelete != null) IconButton(tooltip: tr('Видалити'), onPressed: onDelete, icon: Icon(LucideIcons.trash2, size: 18, color: faint)),
             ]),
           ]),
         ),
+        if (text(moment['visibility']) != null) ClipVisibilityPicker(api: AppScope.read(context).session.api, moment: moment),
+        MomentMediaActions(api: AppScope.read(context).session.api, moment: moment),
       ]),
     );
   }
@@ -239,7 +322,7 @@ class _MomentForm extends StatefulWidget {
   State<_MomentForm> createState() => _MomentFormState();
 }
 
-class _MomentFormState extends State<_MomentForm> {
+class _MomentFormState extends SafeState<_MomentForm> {
   final url = TextEditingController();
   final title = TextEditingController();
   String? game;
@@ -304,7 +387,7 @@ class _MomentFormState extends State<_MomentForm> {
 
 // ——— Завдання й сезон ———
 
-final _questIcons = <String, IconData>{
+final questIcons = <String, IconData>{
   'pen-line': LucideIcons.penLine,
   'message-circle': LucideIcons.messageCircle,
   'heart': LucideIcons.heart,
@@ -317,7 +400,7 @@ final _questIcons = <String, IconData>{
 };
 
 /// Назви завдань — як на сайті (DailyQuests::POOL).
-Map<String, String> _questTitles() => {
+Map<String, String> questTitles() => {
       'post': tr('Опублікуйте запис'),
       'comment': tr('Залиште 3 коментарі'),
       'like': tr('Вподобайте 5 записів'),
@@ -329,7 +412,7 @@ Map<String, String> _questTitles() => {
       'story': tr('Опублікуйте сторіс'),
     };
 
-const _questLinks = {
+const questLinks = {
   'post': '/feed',
   'comment': '/feed',
   'like': '/feed',
@@ -349,12 +432,17 @@ class QuestsScreen extends StatefulWidget {
   State<QuestsScreen> createState() => _QuestsScreenState();
 }
 
-class _QuestsScreenState extends State<QuestsScreen> with _SitePage {
+class _QuestsScreenState extends SafeState<QuestsScreen> with _SitePage {
   @override
   String get sitePath => '/quests';
 
   Future<void> _claim(String key) async {
     if (await attempt(context, () => api.post(Api.site('/quests/$key/claim')))) await load();
+  }
+
+  /// Челендж тижня (№274): свій адрес нагороди.
+  Future<void> _claimWeekly(String key) async {
+    if (await attempt(context, () => api.post(Api.site('/quests/week/$key/claim')))) await load();
   }
 
   @override
@@ -368,7 +456,7 @@ class _QuestsScreenState extends State<QuestsScreen> with _SitePage {
     final resets = DateTime.tryParse(text(d['resets_at']) ?? '')?.toLocal();
     final ends = DateTime.tryParse(text(season['ends_at']) ?? '')?.toLocal();
     final daysLeft = ends == null ? 0 : (ends.difference(DateTime.now()).inHours / 24).ceil().clamp(0, 99);
-    final titles = _questTitles();
+    final titles = questTitles();
     return ScreenScroll(
       onRefresh: load,
       children: [
@@ -381,12 +469,45 @@ class _QuestsScreenState extends State<QuestsScreen> with _SitePage {
           _QuestTile(
             quest: q,
             title: titles[text(q['key'])] ?? text(q['title']) ?? '',
-            icon: _questIcons[text(q['icon'])] ?? LucideIcons.target,
+            icon: questIcons[text(q['icon'])] ?? LucideIcons.target,
             onClaim: () => _claim(text(q['key'])!),
-            onGo: _questLinks[text(q['key'])] == null ? null : () => context.go(_questLinks[text(q['key'])]!),
+            onGo: questLinks[text(q['key'])] == null ? null : () => context.go(questLinks[text(q['key'])]!),
           ),
           const SizedBox(height: 8),
         ],
+        // Челенджі тижня (№274): однакові для всіх, досвід — у сезон.
+        if (maps(d['weekly']).isNotEmpty) ...[
+          const SizedBox(height: 10),
+          ActionRow(
+            leading: const [Icon(LucideIcons.flame, size: 18, color: Color(0xFFFDBA74)), SizedBox(width: 8)],
+            label: Text(tr('Челенджі тижня'), style: body(16, weight: FontWeight.w700)),
+            action: [Text(tr('однакові для всіх'), style: body(12, color: muted))],
+          ),
+          const SizedBox(height: 8),
+          for (final q in maps(d['weekly'])) ...[
+            _QuestTile(
+              quest: q,
+              title: text(q['title']) ?? '',
+              icon: questIcons[text(q['icon'])] ?? LucideIcons.flame,
+              onClaim: () => _claimWeekly(text(q['key'])!),
+              onGo: questLinks[text(q['key'])] == null ? null : () => context.go(questLinks[text(q['key'])]!),
+            ),
+            if (intOf(q['finishers']) > 0)
+              Padding(padding: const EdgeInsets.only(left: 6, top: 4), child: Text(tr('Уже виконали: {n}', {'n': intOf(q['finishers'])}), style: body(11.5, color: muted))),
+            const SizedBox(height: 8),
+          ],
+        ],
+        const SizedBox(height: 10),
+        Glass(
+          padding: const EdgeInsets.all(14),
+          radius: 12,
+          onTap: () => context.push('/season'),
+          child: ActionRow(
+            leading: [Icon(LucideIcons.ticket, color: primary, size: 20), const SizedBox(width: 12)],
+            label: Text(tr('Сезонний пропуск'), style: body(14, weight: FontWeight.w600)),
+            action: [Text(tr('Нагороди за очки сезону'), style: body(12, color: muted))],
+          ),
+        ),
         const SizedBox(height: 10),
         Glass(
           padding: const EdgeInsets.all(14),
@@ -432,16 +553,23 @@ class _QuestTile extends StatelessWidget {
     return Glass(
       padding: const EdgeInsets.all(12),
       radius: 18,
-      child: Row(children: [
+      child: ActionRow(leading: [
         Container(
           width: 42,
           height: 42,
-          decoration: BoxDecoration(color: (claimed ? green : primary).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
           child: Icon(claimed ? LucideIcons.check : icon, color: claimed ? green : primary, size: 20),
         ),
         const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      ], action: [
+        if (!bigText(context)) const SizedBox(width: 10),
+        if (claimed)
+          Text(tr('Отримано'), style: body(12.5, color: green, weight: FontWeight.w600))
+        else if (done)
+          PrimaryButton(label: tr('Забрати'), compact: true, expand: false, onPressed: onClaim)
+        else if (onGo != null)
+          GhostButton(label: tr('Виконати'), compact: true, expand: false, onPressed: onGo),
+      ], label: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Flexible(child: Text(title, style: body(14, weight: FontWeight.w600))),
               if (quest['bonus'] == true) ...[const SizedBox(width: 6), const Icon(LucideIcons.sparkles, size: 14, color: gold)],
@@ -449,27 +577,19 @@ class _QuestTile extends StatelessWidget {
             const SizedBox(height: 6),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(value: progress / target, minHeight: 5, color: claimed ? green : primary, backgroundColor: Colors.white.withValues(alpha: 0.07)),
+              child: LinearProgressIndicator(value: progress / target, minHeight: 5, color: claimed ? green : primary, backgroundColor: fg.withValues(alpha: 0.07)),
             ),
             const SizedBox(height: 4),
             Text('$progress / $target · +${quest['xp']} XP', style: body(12, color: muted)),
           ]),
-        ),
-        const SizedBox(width: 10),
-        if (claimed)
-          Text(tr('Отримано'), style: body(12.5, color: green, weight: FontWeight.w600))
-        else if (done)
-          PrimaryButton(label: tr('Забрати'), compact: true, expand: false, onPressed: onClaim)
-        else if (onGo != null)
-          GhostButton(label: tr('Виконати'), compact: true, expand: false, onPressed: onGo),
-      ]),
+      ),
     );
   }
 }
 
 // ——— Збережене ———
 
-/// Збережені пости, фільми, ігри й сервери.
+/// Збережені пости, ігри й сервери.
 class SavedScreen extends StatefulWidget {
   const SavedScreen({super.key});
 
@@ -477,7 +597,7 @@ class SavedScreen extends StatefulWidget {
   State<SavedScreen> createState() => _SavedScreenState();
 }
 
-class _SavedScreenState extends State<SavedScreen> with _SitePage {
+class _SavedScreenState extends SafeState<SavedScreen> with _SitePage {
   @override
   String get sitePath => '/saved';
 
@@ -485,12 +605,12 @@ class _SavedScreenState extends State<SavedScreen> with _SitePage {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) return loading();
-    final items = maps(d['items']);
+    final items = maps(d['items']).where((e) => e['kind'] != 'movie').toList();
     return ScreenScroll(
       onRefresh: load,
       children: [
         PageTitle(tr('Збережене')),
-        if (items.isEmpty) EmptyState(icon: LucideIcons.bookmark, title: tr('Тут з’являться пости, фільми, ігри й сервери')),
+        if (items.isEmpty) EmptyState(icon: LucideIcons.bookmark, title: tr('Тут з’являться записи, ігри й сервери')),
         for (final item in items)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -515,11 +635,11 @@ class _SavedScreenState extends State<SavedScreen> with _SitePage {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(text(item['title']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w600)),
+                          FitText(text(item['title']) ?? '', style: body(15, weight: FontWeight.w600)),
                           Text(switch (item['kind']) { 'movie' => tr('Кіно'), 'game' => tr('Гра'), _ => tr('Сервер') }, style: body(12.5, color: muted)),
                         ]),
                       ),
-                      const Icon(LucideIcons.chevronRight, color: muted),
+                      Icon(LucideIcons.chevronRight, color: muted),
                     ]),
                   ),
           ),
@@ -544,7 +664,7 @@ class SubjectActions extends StatefulWidget {
   State<SubjectActions> createState() => _SubjectActionsState();
 }
 
-class _SubjectActionsState extends State<SubjectActions> {
+class _SubjectActionsState extends SafeState<SubjectActions> {
   late bool saved = widget.saved;
   late bool? following = widget.following;
   late bool? pinned = widget.pinned;
@@ -558,7 +678,14 @@ class _SubjectActionsState extends State<SubjectActions> {
           final r = await api.post(Api.site('/saved'), body);
           if (!mounted) return;
           setState(() => saved = r['saved'] == true);
-          toast(context, saved ? tr('Збережено.') : tr('Прибрано зі збереженого.'));
+          if (saved) {
+            toast(context, tr('Збережено.'));
+          } else {
+            toastUndo(context, tr('Прибрано зі збереженого.'), () async {
+              final again = await api.post(Api.site('/saved'), body);
+              if (mounted) setState(() => saved = again['saved'] == true);
+            });
+          }
         case 'follow':
           final r = await api.post(Api.site('/follows'), body);
           if (!mounted) return;
@@ -577,7 +704,20 @@ class _SubjectActionsState extends State<SubjectActions> {
 
   @override
   Widget build(BuildContext context) {
+    final modules = AppScope.read(context).session.modules;
+    final talk = (modules == null || modules.contains('discussions')) && const {'game', 'server', 'movie', 'family', 'clan', 'community', 'article'}.contains(widget.kind);
     return Row(mainAxisSize: MainAxisSize.min, children: [
+      // Обговорення предмета (теми й відповіді) — окремим екраном.
+      if (talk) ...[
+        RoundIcon(
+          icon: LucideIcons.messagesSquare,
+          color: ink,
+          size: widget.size,
+          tooltip: tr('Обговорення'),
+          onTap: () => openDiscussions(context, widget.kind, intOf(widget.id)),
+        ),
+        const SizedBox(width: 6),
+      ],
       RoundIcon(
         icon: saved ? LucideIcons.bookmarkCheck : LucideIcons.bookmark,
         color: saved ? gold : ink,
@@ -619,7 +759,7 @@ class DraftsScreen extends StatefulWidget {
   State<DraftsScreen> createState() => _DraftsScreenState();
 }
 
-class _DraftsScreenState extends State<DraftsScreen> with _SitePage {
+class _DraftsScreenState extends SafeState<DraftsScreen> with _SitePage {
   @override
   String get sitePath => '/posts/drafts';
 
@@ -650,7 +790,7 @@ class _DraftsScreenState extends State<DraftsScreen> with _SitePage {
               padding: const EdgeInsets.all(14),
               radius: 18,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(text(draft['body']) ?? tr('Без тексту'), maxLines: 6, overflow: TextOverflow.ellipsis, style: body(14.5).copyWith(height: 1.4)),
+                FitText(text(draft['body']) ?? tr('Без тексту'), style: body(14.5).copyWith(height: 1.4), maxLines: 6),
                 const SizedBox(height: 8),
                 Text(
                   text(draft['publish_at']) != null ? tr('Вийде {time}', {'time': _when(draft['publish_at'])}) : tr('Чернетка · {time}', {'time': ago(draft['created_at'])}),
@@ -687,7 +827,7 @@ class SavedMessagesScreen extends StatefulWidget {
   State<SavedMessagesScreen> createState() => _SavedMessagesScreenState();
 }
 
-class _SavedMessagesScreenState extends State<SavedMessagesScreen> with _SitePage {
+class _SavedMessagesScreenState extends SafeState<SavedMessagesScreen> with _SitePage {
   @override
   String get sitePath => '/messages/saved';
 
@@ -700,6 +840,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> with _SitePag
       onRefresh: load,
       children: [
         PageTitle(tr('Обрані повідомлення')),
+        if (AppScope.read(context).session.pluginOn('message_reminders')) const MyReminders(),
         if (items.isEmpty) EmptyState(icon: LucideIcons.star, title: tr('Обраних повідомлень немає'), text: tr('Позначайте важливі повідомлення зірочкою в чаті — вони з’являться тут.')),
         for (final item in items)
           Padding(
@@ -713,7 +854,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> with _SitePag
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(text(item['body']) ?? text(item['preview']) ?? '', maxLines: 4, overflow: TextOverflow.ellipsis, style: body(14).copyWith(height: 1.35)),
+                    FitText(text(item['body']) ?? text(item['preview']) ?? '', style: body(14).copyWith(height: 1.35), maxLines: 4),
                     const SizedBox(height: 4),
                     Text([text(item['author']), _when(item['created_at'])].whereType<String>().where((s) => s.isNotEmpty).join(' · '), style: body(12, color: muted)),
                   ]),
@@ -736,7 +877,7 @@ class ReleasesScreen extends StatefulWidget {
   State<ReleasesScreen> createState() => _ReleasesScreenState();
 }
 
-class _ReleasesScreenState extends State<ReleasesScreen> with _SitePage {
+class _ReleasesScreenState extends SafeState<ReleasesScreen> with _SitePage {
   @override
   String get sitePath => '/events/releases';
 
@@ -765,84 +906,6 @@ class _ReleasesScreenState extends State<ReleasesScreen> with _SitePage {
 
 // ——— Мої десять ———
 
-/// Десять улюблених фільмів людини; свої — додаються з картки фільму.
-class TopTenScreen extends StatefulWidget {
-  const TopTenScreen({required this.username, super.key});
-  final String username;
-
-  @override
-  State<TopTenScreen> createState() => _TopTenScreenState();
-}
-
-class _TopTenScreenState extends State<TopTenScreen> with _SitePage {
-  @override
-  String get sitePath => '/cinema/ten/${widget.username}';
-
-  Future<void> _remove(Map<String, dynamic> movie) async {
-    if (await attempt(context, () => api.post(Api.site('/cinema/ten'), {'movie_id': movie['id']}))) await load();
-  }
-
-  Future<void> _follow() async {
-    if (await attempt(context, () => api.post(Api.site('/cinema/ratings/${widget.username}')))) await load();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final d = data;
-    if (d == null) return loading();
-    final owner = mapOf(d['owner']);
-    final movies = maps(d['movies']);
-    final mine = d['mine'] == true;
-    return ScreenScroll(
-      onRefresh: load,
-      children: [
-        PageTitle(
-          mine ? tr('Мої десять') : tr('Десять {name}', {'name': text(owner['first_name']) ?? text(owner['name']) ?? ''}),
-          subtitle: mine ? tr('Додавайте фільми кнопкою «До моїх десяти» на сторінці фільму.') : null,
-          trailing: mine
-              ? null
-              : GhostButton(
-                  label: d['following'] == true ? tr('Ви стежите') : tr('Стежити за оцінками'),
-                  icon: d['following'] == true ? LucideIcons.check : LucideIcons.star,
-                  compact: true,
-                  expand: false,
-                  onPressed: _follow,
-                ),
-        ),
-        if (movies.isEmpty) EmptyState(icon: LucideIcons.film, title: mine ? tr('Ваш список ще порожній') : tr('Список ще порожній')),
-        if (movies.isNotEmpty)
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.52,
-            children: [
-              for (var i = 0; i < movies.length; i++)
-                Stack(children: [
-                  PosterCard(movie: movies[i], footer: '#${i + 1}'),
-                  if (mine)
-                    Positioned(
-                      right: 4,
-                      top: 4,
-                      child: GestureDetector(
-                        onTap: () => _remove(movies[i]),
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                          child: const Icon(LucideIcons.x, size: 14, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                ]),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
 // ——— Порівняння серверів ———
 
 /// Два сервери поруч: онлайн, Discord, сім’ї, оцінка.
@@ -855,7 +918,7 @@ class ServerCompareScreen extends StatefulWidget {
   State<ServerCompareScreen> createState() => _ServerCompareScreenState();
 }
 
-class _ServerCompareScreenState extends State<ServerCompareScreen> with _SitePage {
+class _ServerCompareScreenState extends SafeState<ServerCompareScreen> with _SitePage {
   late String? a = widget.a;
   late String? b = widget.b;
 
@@ -921,7 +984,7 @@ class _ServerCompareScreenState extends State<ServerCompareScreen> with _SitePag
                       flex: 3,
                       child: GestureDetector(
                         onTap: side == null ? null : () => context.push('/servers/${side['slug']}'),
-                        child: Text(text(side?['name']) ?? '—', textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(13, weight: FontWeight.w700, color: side == null ? faint : primary)),
+                        child: FitText(text(side?['name']) ?? '—', style: body(13, weight: FontWeight.w700, color: side == null ? faint : primary), textAlign: TextAlign.center, maxLines: 2),
                       ),
                     ),
                 ]),
@@ -929,7 +992,6 @@ class _ServerCompareScreenState extends State<ServerCompareScreen> with _SitePag
               for (final row in _rows())
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: line))),
                   child: Row(children: [
                     Expanded(flex: 4, child: Text(row.$2, style: body(13, color: muted))),
                     Expanded(flex: 3, child: Text(cell(left, row.$1), textAlign: TextAlign.center, style: body(13.5, weight: FontWeight.w600))),
@@ -970,17 +1032,11 @@ class StreamBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: (live ? danger : Colors.white).withValues(alpha: live ? 0.16 : 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: live ? danger.withValues(alpha: 0.4) : line),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (live) ...[const LiveBadge(), const SizedBox(width: 8)] else ...[const Icon(LucideIcons.radio, size: 15, color: muted), const SizedBox(width: 6)],
+          if (live) ...[const LiveBadge(), const SizedBox(width: 8)] else ...[Icon(LucideIcons.radio, size: 15, color: muted), const SizedBox(width: 6)],
           Flexible(
-            child: Text(
-              live ? (text(stream['title']) ?? tr('В ефірі на {platform}', {'platform': text(stream['platform_label']) ?? ''})) : tr('Стрімить на {platform}', {'platform': text(stream['platform_label']) ?? ''}),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: body(12.5, weight: FontWeight.w600, color: live ? ink : soft),
-            ),
+            child: FitText(live ? (text(stream['title']) ?? tr('В ефірі на {platform}', {'platform': text(stream['platform_label']) ?? ''})) : tr('Стрімить на {platform}', {'platform': text(stream['platform_label']) ?? ''}), style: body(12.5, weight: FontWeight.w600, color: live ? ink : soft)),
           ),
           if (live && details.isNotEmpty) ...[const SizedBox(width: 6), Text(details, style: body(11.5, color: muted))],
         ]),
@@ -1011,7 +1067,7 @@ class StreamSettingsCard extends StatefulWidget {
   State<StreamSettingsCard> createState() => _StreamSettingsCardState();
 }
 
-class _StreamSettingsCardState extends State<StreamSettingsCard> {
+class _StreamSettingsCardState extends SafeState<StreamSettingsCard> {
   final channel = TextEditingController();
   String platform = 'twitch';
   Map<String, dynamic>? stream;
@@ -1067,7 +1123,7 @@ class _StreamSettingsCardState extends State<StreamSettingsCard> {
         Text(tr('Позначка LIVE з’являється сама, коли почнеться ефір. Друзі отримають сповіщення.'), style: body(12.5, color: muted)),
         const SizedBox(height: 12),
         Segmented(
-          options: const [SegmentOption('twitch', 'Twitch'), SegmentOption('youtube', 'YouTube')],
+          options: [SegmentOption('twitch', 'Twitch'), SegmentOption('youtube', 'YouTube')],
           selected: platform,
           onSelect: (v) => setState(() => platform = v),
         ),
@@ -1117,7 +1173,7 @@ class InviteScreen extends StatefulWidget {
   State<InviteScreen> createState() => _InviteScreenState();
 }
 
-class _InviteScreenState extends State<InviteScreen> with _SitePage {
+class _InviteScreenState extends SafeState<InviteScreen> with _SitePage {
   @override
   String get sitePath => '/invite';
 
@@ -1129,6 +1185,8 @@ class _InviteScreenState extends State<InviteScreen> with _SitePage {
     final ladder = maps(d['ladder']);
     final people = maps(d['people']);
     final rewards = _referralRewards();
+    final next = d['next'] is Map ? mapOf(d['next']) : null;
+    final active = intOf(d['active']);
     return ScreenScroll(
       onRefresh: load,
       children: [
@@ -1137,7 +1195,7 @@ class _InviteScreenState extends State<InviteScreen> with _SitePage {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+              decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(14)),
               child: SelectableText(link, style: body(13.5, color: soft)),
             ),
             const SizedBox(height: 10),
@@ -1163,7 +1221,29 @@ class _InviteScreenState extends State<InviteScreen> with _SitePage {
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             CardTitle(tr('Нагороди'), icon: LucideIcons.gift),
-            const SizedBox(height: 8),
+            if (next != null) ...[
+              Row(children: [
+                Expanded(child: Text(tr('До нагороди «{reward}»', {'reward': rewards[intOf(next['target'])] ?? ''}), style: body(13.5, color: soft))),
+                Text('$active/${next['target']}', style: body(13.5, weight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: ((active - intOf(next['from'])) / (intOf(next['target']) - intOf(next['from'])).clamp(1, 1000)).clamp(0.04, 1.0).toDouble(),
+                  minHeight: 6,
+                  color: primary,
+                  backgroundColor: fg.withValues(alpha: 0.06),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                tr('Ще {n} {friends} — і нагорода ваша.', {'n': next['left'], 'friends': plural(intOf(next['left']), 'активний друг', 'активні друзі', 'активних друзів')}),
+                style: body(12, color: muted),
+              ),
+              const SizedBox(height: 10),
+            ] else
+              Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(tr('Усі нагороди отримано — дякуємо, що кличете друзів!'), style: body(13, color: green))),
             for (final step in ladder)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1179,14 +1259,36 @@ class _InviteScreenState extends State<InviteScreen> with _SitePage {
         if (people.isNotEmpty) ...[
           const SizedBox(height: 12),
           Glass(
-            child: Column(children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              CardTitle(tr('Ви запросили'), icon: LucideIcons.users),
+              Text(tr('Смужки — перші кроки друга: пошта, аватар, перший запис і «Граю в…».'), style: body(12, color: muted)),
+              const SizedBox(height: 6),
               for (final p in people)
-                UserTile(
-                  user: p,
-                  size: 40,
-                  onTap: () => context.push('/u/${p['username']}'),
-                  trailing: Icon(p['active'] == true ? LucideIcons.circleCheck : LucideIcons.clock, size: 18, color: p['active'] == true ? green : faint),
-                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  UserTile(
+                    user: p,
+                    size: 40,
+                    onTap: () => context.push('/u/${p['username']}'),
+                    trailing: Icon(p['active'] == true ? LucideIcons.circleCheck : LucideIcons.clock, size: 18, color: p['active'] == true ? green : faint),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 52, bottom: 8),
+                    child: Row(children: [
+                      for (final key in const ['verified', 'avatar', 'post', 'played']) ...[
+                        Expanded(
+                          child: Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: mapOf(p['steps'])[key] == true ? primary : fg.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        if (key != 'played') const SizedBox(width: 4),
+                      ],
+                    ]),
+                  ),
+                ]),
             ]),
           ),
         ],
@@ -1206,7 +1308,7 @@ class JoinInviteScreen extends StatefulWidget {
   State<JoinInviteScreen> createState() => _JoinInviteScreenState();
 }
 
-class _JoinInviteScreenState extends State<JoinInviteScreen> with _SitePage {
+class _JoinInviteScreenState extends SafeState<JoinInviteScreen> with _SitePage {
   final nickname = TextEditingController();
   final staticId = TextEditingController();
   bool busy = false;
@@ -1256,7 +1358,7 @@ class _JoinInviteScreenState extends State<JoinInviteScreen> with _SitePage {
         Glass(
           padding: const EdgeInsets.all(20),
           child: Column(children: [
-            const Icon(LucideIcons.mailOpen, size: 40, color: primary),
+            Icon(LucideIcons.mailOpen, size: 40, color: primary),
             const SizedBox(height: 10),
             Text(tr('Запрошення'), style: display(22)),
             const SizedBox(height: 4),
@@ -1277,5 +1379,32 @@ class _JoinInviteScreenState extends State<JoinInviteScreen> with _SitePage {
         ),
       ],
     );
+  }
+}
+
+/// Завдання дня списком — розгортаються під смугою над стрічкою.
+class QuestsInline extends StatelessWidget {
+  const QuestsInline({required this.quests, required this.onChanged, super.key});
+  final List<Map<String, dynamic>> quests;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final api = AppScope.read(context).session.api;
+    final titles = questTitles();
+    return Column(children: [
+      for (final q in quests) ...[
+        _QuestTile(
+          quest: q,
+          title: titles[text(q['key'])] ?? text(q['title']) ?? '',
+          icon: questIcons[text(q['icon'])] ?? LucideIcons.target,
+          onClaim: () async {
+            if (await attempt(context, () => api.post(Api.site('/quests/${q['key']}/claim')))) onChanged();
+          },
+          onGo: questLinks[text(q['key'])] == null ? null : () => context.go(questLinks[text(q['key'])]!),
+        ),
+        const SizedBox(height: 8),
+      ],
+    ]);
   }
 }

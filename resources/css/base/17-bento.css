@@ -1,0 +1,208 @@
+/* Темна тема: кнопки — помаранчево-рожевий неоновий градієнт, як на референсі; світла — неоновий синій (вище). */
+html.gc-vk[data-theme='dark']
+    :is(.btn-glow, button.bg-primary, a.bg-primary, .bg-gradient-brand):not(
+        .am *
+    ):not(:disabled) {
+    background: linear-gradient(
+        120deg,
+        #ff6a1f 0%,
+        #f5456b 55%,
+        #d93fb0 100%
+    ) !important;
+    box-shadow:
+        0 0 24px -4px rgb(255 84 92 / 0.6),
+        0 10px 22px -10px rgb(240 70 120 / 0.85),
+        inset 0 1px 0 0 rgb(255 255 255 / 0.25) !important;
+}
+html.gc-vk[data-theme='dark']
+    :is(.btn-glow, button.bg-primary, a.bg-primary):not(.am *):not(
+        :disabled
+    ):hover {
+    box-shadow:
+        0 0 32px -2px rgb(255 90 110 / 0.75),
+        0 12px 26px -10px rgb(240 70 120 / 0.95),
+        inset 0 1px 0 0 rgb(255 255 255 / 0.3) !important;
+}
+
+/* Перемикання теми — повільне м'яке переливання всієї сторінки (і закріплених шапки, меню, панелі). */
+html.gc-theme-vt::view-transition-group(*),
+html.gc-theme-vt::view-transition-old(*),
+html.gc-theme-vt::view-transition-new(*) {
+    animation-duration: 0.6s;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Під час зміни теми — одне переливання всієї сторінки: закріплені частини не анімуються окремо. */
+html.gc-theme-vt * {
+    view-transition-name: none !important;
+}
+
+/* Іконки й акцент за темою: світла — неоновий синій, темна — кораловий з помаранчевого градієнта кнопок. */
+html.gc-vk[data-theme='dark'] {
+    --vkui--color_icon_accent: #ff7a50;
+    --vkui--color_text_accent: #ff8a5c;
+    --vkui--color_background_accent: #f5456b;
+    --vkui--color_stroke_accent: #f5456b;
+    --primary: #f5456b;
+    --ring: #f5456b;
+    --color-gc-lilac-400: #ff7a50;
+    --color-gc-lilac-300: #ff8a5c;
+}
+
+/* Bento Grid: порожня плитка (компонент нічого не показав) не займає клітинку; картка заповнює плитку. */
+.gc-bento-tile:empty {
+    display: none;
+}
+.gc-bento-tile > * {
+    height: 100%;
+}
+@media (min-width: 640px) {
+    .gc-bento-row:has(> .gc-bento-tile:empty) > .gc-bento-tile {
+        grid-column: span 6 / span 6;
+    }
+}
+.gc-bento-row:not(:has(> .gc-bento-tile:not(:empty))) {
+    display: none;
+}
+
+/* Запис із фото-тлом: дії, поля й мітки — напівпрозорі «скляні» поверх фото, текст білий. */
+.gc-post-cover .gc-vk-pill {
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+.gc-post-cover .gc-vk-pill:hover,
+.gc-post-cover .gc-vk-pill.is-on {
+    background: rgb(255 255 255 / 0.28);
+    color: #fff;
+}
+:root.gc-vk .gc-post-cover :is(.input-glass, [data-slot='input'], textarea) {
+    background-color: rgb(255 255 255 / 0.12) !important;
+    border-color: rgb(255 255 255 / 0.18) !important;
+    color: #fff;
+}
+.gc-post-cover :is(p, span, a, time, button) {
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
+}
+
+/* Щільніша сітка: між картками сторінки й у колонках — 12px замість 16. */
+:root.gc-vk .gc-vk-shell :is(.space-y-4, .space-y-5) > :not(:last-child) {
+    margin-block-end: 12px;
+}
+:root.gc-vk .gc-vk-shell :is(.gap-4, .gap-5).gc-bento,
+:root.gc-vk .gc-vk-shell .gc-bento-row,
+:root.gc-vk .gc-vk-shell main > div > .flex.gap-5 {
+    gap: 12px;
+}
+
+/* Відступи як у референсі Bento: вузькі щілини між плитками (12px), просторі плитки всередині. */
+:root.gc-vk .gc-vk-group .vkuiHeader__host {
+    padding-inline: 20px;
+    padding-top: 6px;
+}
+html.gc-vk[data-theme='dark']
+    :is(
+        .glass,
+        [data-slot='card'],
+        .ios-arctic-card,
+        .gc-post,
+        .vkuiGroup__modeCard
+    ):not(.am *):not(.glass .glass, [data-slot='card'] [data-slot='card']) {
+    border: 0 !important;
+    border-radius: 16px !important;
+}
+/* Групи VKUI — без обводки й з однаковими кутами (VKUI малює рамку ::before і зрізає кути першій групі). */
+:root.gc-vk .vkuiGroup__modeCard::before {
+    display: none !important;
+}
+:root.gc-vk .vkuiGroup__modeCard,
+:root.gc-vk .vkuiGroup__modeCard:first-of-type {
+    border-radius: 16px !important;
+}
+
+/* Пошук-пігулка (кіно й розділи сайту): суцільна заливка поля, без рамки. */
+.gc-search-pill {
+    background: var(--vkui--color_field_background, rgb(255 255 255 / 0.06));
+}
+.gc-search-pill:focus-within {
+    box-shadow: 0 0 0 2px
+        var(--vkui--color_stroke_accent, rgb(56 122 255 / 0.6));
+}
+/* Усі звичайні поля пошуку сайту — пігулкою. */
+:root.gc-vk :is(input[type='search'], .ios-header-search) {
+    border-radius: 9999px !important;
+}
+/* Чіп-посилання (швидкі переходи розділу): пігулка з іконкою. */
+.gc-chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--vkui--color_background_content, rgb(255 255 255 / 0.06));
+    color: var(--vkui--color_text_primary, #fff);
+    transition: background 0.15s ease;
+}
+.gc-chip:hover {
+    background: var(--vkui--color_background_secondary, rgb(255 255 255 / 0.1));
+}
+.gc-chip svg {
+    color: var(--vkui--color_icon_accent, currentColor);
+}
+
+/* Spacepark: меню карткою — активний пункт з акцентною смужкою зліва й акцентним текстом. */
+:root.gc-vk .gc-menu-card .gc-side-link {
+    position: relative;
+    border-radius: 0 !important;
+    min-height: 44px !important;
+    padding: 0 18px !important;
+    font-size: 14px !important;
+}
+:root.gc-vk .gc-menu-card .gc-side-link[aria-current='page'] {
+    background: transparent;
+    color: var(--vkui--color_text_accent);
+    font-weight: 600;
+}
+:root.gc-vk .gc-menu-card .gc-side-link[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--vkui--color_background_accent);
+}
+:root.gc-vk .gc-menu-card .gc-side-link:hover {
+    background: var(--vkui--color_background_secondary_alpha);
+}
+:root.gc-vk .gc-menu-card .gc-side-link .bg-primary {
+    background: var(--vkui--color_background_accent);
+}
+/* Компактний рядок запису: аватар, «Що нового?» і кнопка; інструменти — після фокуса. */
+.gc-composer[data-compact] > :not(.gc-composer-main) {
+    display: none;
+}
+
+/* ===== Сторінка тайтлу кіно: одна структура на всіх екранах (шапка, статуси, постер, таблиця);
+   горизонтальний сенсорний — постер закріплений ліворуч, уміст прокручується праворуч. ===== */
+.gc-title-aside {
+    display: none;
+}
+@media (orientation: landscape) and (pointer: coarse) {
+    .gc-title {
+        display: grid;
+        grid-template-columns: minmax(180px, 26%) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+    .gc-title-aside {
+        display: block;
+        position: sticky;
+        top: calc(82px + env(safe-area-inset-top));
+    }
+}

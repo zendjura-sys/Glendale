@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Billing\Catalog;
+use App\Services\Billing\CommunityPromotion;
 use App\Services\Billing\Shop;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\Request;
@@ -36,6 +38,20 @@ class LegalController extends Controller
         return $this->document($request, 'refund');
     }
 
+    /**
+     * Стандарти безпеки дітей: заборона CSAE, як повідомити, контакт відповідальних (вимога Google Play
+     * для соцмереж). Публічна HTML-сторінка без входу.
+     */
+    public function accountDeletion(Request $request): Response
+    {
+        return $this->document($request, 'account-deletion');
+    }
+
+    public function childSafety(Request $request): Response
+    {
+        return $this->document($request, 'child-safety');
+    }
+
     /** Контакти для зв’язку з клієнтами (окремий розділ — вимога еквайрингу monobank). */
     public function contacts(Request $request): Response
     {
@@ -47,12 +63,18 @@ class LegalController extends Controller
     {
         $locale = $this->locale($request, null);
 
+        $catalog = app(Catalog::class);
+        $renewals = $catalog->rules()['card_renewals'];
+
         return Inertia::render('legal/pricing', [
             ...$this->chrome($locale),
             // Динамічно: лише товари в продажу (каталог config/plus.php мінус зняті в Адмінка → Білінг).
             'products' => collect(Shop::catalog())->filter(fn (array $p) => $p['available'])
-                ->map(fn (array $p, string $key) => ['key' => $key, ...$p])->values(),
+                ->map(fn (array $p, string $key) => ['key' => $key, ...$p, 'recurring' => $renewals && $p['recurring']])->values(),
             'reactions' => count((array) config('plus.reactions')),
+            'family_plus_discount' => $catalog->familyPlusDiscount(),
+            // Просування спільноти оплачується карткою (ціна в копійках → ₴).
+            'community_promo' => ! $catalog->enabled(CommunityPromotion::PRODUCT) ? null : ['price' => intdiv(app(CommunityPromotion::class)->price(), 100), 'days' => CommunityPromotion::DAYS],
             'limits' => config('plus.limits'),
         ]);
     }
@@ -64,17 +86,27 @@ class LegalController extends Controller
         $view = View::exists("legal.{$document}.{$locale}") ? "legal.{$document}.{$locale}" : "legal.{$document}.{$master}";
         $actual = $view === "legal.{$document}.{$master}" ? $master : $locale;
         $legal = $this->details();
+        $html = View::file(View::getFinder()->find($view), ['legal' => $legal])->render();
+        $sections = [];
+        // Заголовки у власних шаблонах. Ті самі посилання працюють в обох мовах.
+        $html = preg_replace_callback('~<h([23])>(.*?)</h\1>~s', static function (array $match) use (&$sections): string {
+            $id = 'section-'.(count($sections) + 1);
+            $sections[] = ['id' => $id, 'label' => html_entity_decode(strip_tags($match[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'level' => (int) $match[1]];
+
+            return '<h'.$match[1].' id="'.$id.'" tabindex="-1">'.$match[2].'</h'.$match[1].'>';
+        }, $html);
 
         return Inertia::render('legal/show', [
             ...$this->chrome($actual),
             'document' => $document,
-            'title' => __('ui.'.$document, [], $actual),
-            'html' => View::file(View::getFinder()->find($view), ['legal' => $legal])->render(),
+            'title' => __('ui.'.str_replace('-', '_', $document), [], $actual),
+            'html' => $html,
+            'sections' => $sections,
             'is_master' => $actual === $master,
             'master' => $master,
             'translations' => $this->translations($document),
             'updated' => $legal['updated'],
-        ]);
+        ])->withViewData(['seoText' => ['h1' => __('ui.'.str_replace('-', '_', $document), [], $actual), 'html' => $html]]);
     }
 
     /**
@@ -129,6 +161,8 @@ class LegalController extends Controller
                 'refund' => $t('refund'),
                 'pricing' => $t('pricing'),
                 'contacts' => $t('contacts'),
+                'child_safety' => $t('child_safety'),
+                'account_deletion' => $t('account_deletion'),
                 'view_original' => $t('view_original'),
                 'prevail' => $t('prevail'),
                 // Застереження мовою майстер-версії (українською) — показується завжди.
@@ -141,7 +175,7 @@ class LegalController extends Controller
     }
 
     /**
-     * @return array{operator: string, email: string, address: string|null, tax_id: string|null, registry: string|null, phone: string|null, tax_status: string|null, country: string, updated: string, site: string, name: string}
+     * @return array{operator: string, developer: string, email: string, address: string|null, tax_id: string|null, registry: string|null, phone: string|null, tax_status: string|null, country: string, updated: string, site: string, name: string}
      */
     private function details(): array
     {
@@ -149,6 +183,7 @@ class LegalController extends Controller
 
         return [
             'operator' => $this->value('operator'),
+            'developer' => $this->value('developer'),
             'email' => $this->value('email'),
             'address' => $optional('address'),
             'tax_id' => $optional('tax_id'),

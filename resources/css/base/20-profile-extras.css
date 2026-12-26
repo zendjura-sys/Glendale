@@ -1,0 +1,248 @@
+/* ── Жива грань «Офіційний застосунок» і кнопок магазинів (без розмиття — суцільні градієнти) ── */
+.gc-live-edge {
+    background: linear-gradient(110deg, #0ea5e9, #2563eb, #38bdf8, #0ea5e9);
+    background-size: 300% 100%;
+    animation: gc-edge-flow 8s linear infinite;
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+    transition:
+        box-shadow 0.25s ease,
+        transform 0.2s ease;
+}
+.gc-live-edge:hover {
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+}
+.gc-live-edge-strong {
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
+}
+.gc-live-edge-strong:hover {
+    box-shadow: 0 0 30px rgba(56, 189, 248, 0.45);
+}
+.gc-float {
+    animation: gc-logo-float 5s ease-in-out infinite;
+}
+.gc-sparkle {
+    animation: gc-sparkle 3.2s ease-in-out infinite;
+    opacity: 0;
+}
+@keyframes gc-edge-flow {
+    to {
+        background-position: 300% 0;
+    }
+}
+@keyframes gc-logo-float {
+    0%,
+    100% {
+        transform: translateY(0) rotate(-3deg);
+    }
+    50% {
+        transform: translateY(-3px) rotate(2deg);
+    }
+}
+@keyframes gc-sparkle {
+    0%,
+    100% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    50% {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gc-live-edge,
+    .gc-float,
+    .gc-sparkle {
+        animation: none;
+    }
+    .gc-sparkle {
+        opacity: 0.6;
+    }
+}
+
+/* Персонаж-аватар: очі кліпають раз на кілька секунд (без анімацій — нерухомі). */
+.character-svg .character-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: character-blink 5.2s infinite;
+}
+@keyframes character-blink {
+    0%,
+    94%,
+    100% {
+        transform: scaleY(1);
+    }
+    97% {
+        transform: scaleY(0.1);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .character-svg .character-eyes {
+        animation: none;
+    }
+}
+
+/* ---------- GameCon+: рух рамки аватара ---------- */
+@property --gc-frame-angle {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
+}
+.gc-frame-spin {
+    background-image: var(--gc-frame-conic) !important;
+    animation: gc-frame-spin 6s linear infinite;
+}
+@keyframes gc-frame-spin {
+    to {
+        --gc-frame-angle: 360deg;
+    }
+}
+.gc-frame-pulse {
+    animation: gc-frame-pulse 3.2s ease-in-out infinite;
+}
+@keyframes gc-frame-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 0%, transparent);
+    }
+    50% {
+        box-shadow: 0 0 10px 1px
+            color-mix(in oklab, var(--primary) 55%, transparent);
+    }
+}
+.gc-frame-glint {
+    position: relative;
+    overflow: hidden;
+}
+.gc-frame-glint::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+            115deg,
+            transparent 35%,
+            rgb(255 255 255 / 0.75) 50%,
+            transparent 65%
+        )
+        no-repeat;
+    background-size: 250% 100%;
+    animation: gc-frame-glint 4.5s ease-in-out infinite;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+}
+@keyframes gc-frame-glint {
+    0%,
+    60% {
+        background-position: 150% 0;
+    }
+    100% {
+        background-position: -50% 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gc-frame-spin,
+    .gc-frame-pulse,
+    .gc-frame-glint::after {
+        animation: none;
+    }
+}
+
+/* ---------- GameCon+: візерунки тем профілю (тонко, поверх обкладинки) ---------- */
+.profile-pattern {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0.18;
+    mix-blend-mode: overlay;
+}
+.profile-pattern-grid {
+    background-image:
+        linear-gradient(rgb(255 255 255 / 0.6) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(255 255 255 / 0.6) 1px, transparent 1px);
+    background-size: 28px 28px;
+}
+.profile-pattern-stars {
+    background-image:
+        radial-gradient(circle, rgb(255 255 255 / 0.9) 1px, transparent 1.5px),
+        radial-gradient(circle, rgb(255 255 255 / 0.6) 1px, transparent 1.5px);
+    background-size:
+        46px 46px,
+        73px 73px;
+    background-position:
+        0 0,
+        21px 33px;
+}
+.profile-pattern-waves {
+    background-image: repeating-radial-gradient(
+        circle at 0 100%,
+        transparent 0 18px,
+        rgb(255 255 255 / 0.55) 19px 20px
+    );
+}
+.profile-pattern-hex {
+    background-image:
+        linear-gradient(
+            30deg,
+            rgb(255 255 255 / 0.5) 12%,
+            transparent 12.5%,
+            transparent 87%,
+            rgb(255 255 255 / 0.5) 87.5%
+        ),
+        linear-gradient(
+            150deg,
+            rgb(255 255 255 / 0.5) 12%,
+            transparent 12.5%,
+            transparent 87%,
+            rgb(255 255 255 / 0.5) 87.5%
+        );
+    background-size: 40px 70px;
+    opacity: 0.12;
+}
+
+/* ---------- Обрізка кліпу: два повзунки поверх смуги, тягнуться лише ручки ---------- */
+.gc-trim-range {
+    appearance: none;
+    background: transparent;
+    pointer-events: none;
+}
+.gc-trim-range::-webkit-slider-thumb {
+    appearance: none;
+    pointer-events: auto;
+    width: 14px;
+    height: 40px;
+    border-radius: 6px;
+    background: var(--primary);
+    cursor: ew-resize;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
+}
+.gc-trim-range::-moz-range-thumb {
+    pointer-events: auto;
+    width: 14px;
+    height: 40px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--primary);
+    cursor: ew-resize;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
+}
+.gc-trim-range::-webkit-slider-runnable-track,
+.gc-trim-range::-moz-range-track {
+    background: transparent;
+}
+
+/* Картка «Офіційний застосунок»: Quiet Arena blue depth. */
+.gc-app-promo {
+    background: linear-gradient(135deg, #0e1a30 0%, #0a1220 55%, #070b14 100%);
+    border: 1px solid rgb(255 255 255 / 0.08);
+}
+:root[data-theme='light'] .gc-app-promo {
+    background: linear-gradient(135deg, #e8f1ff 0%, #f5f8fc 55%, #eef3fa 100%);
+}
+:root[data-theme='light'] .gc-app-promo .gc-sparkle {
+    background-color: #2f7bff;
+}
+:root[data-theme='light'] [data-on-dark] .gc-app-promo {
+    background: linear-gradient(135deg, #0e1a30 0%, #0a1220 55%, #070b14 100%);
+}

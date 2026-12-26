@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'theme.dart';
@@ -17,7 +18,7 @@ class LanguagePicker extends StatefulWidget {
   State<LanguagePicker> createState() => _LanguagePickerState();
 }
 
-class _LanguagePickerState extends State<LanguagePicker> {
+class _LanguagePickerState extends SafeState<LanguagePicker> {
   bool busy = false;
 
   Future<void> _choose(String? code) async {
@@ -39,7 +40,7 @@ class _LanguagePickerState extends State<LanguagePicker> {
     final locales = I18n.locales;
     if (locales.length < 2) return const SizedBox.shrink();
     return Row(children: [
-      const Icon(LucideIcons.languages, size: 18, color: muted),
+      Icon(LucideIcons.languages, size: 18, color: muted),
       const SizedBox(width: 10),
       Expanded(
         child: GcSelect<String>(
@@ -67,7 +68,7 @@ class Translatable extends StatefulWidget {
   State<Translatable> createState() => _TranslatableState();
 }
 
-class _TranslatableState extends State<Translatable> {
+class _TranslatableState extends SafeState<Translatable> {
   String? translated;
   bool shown = false;
   bool busy = false;
@@ -107,7 +108,7 @@ class _TranslatableState extends State<Translatable> {
         child: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            busy ? const SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 1.6)) : const Icon(LucideIcons.languages, size: 13, color: muted),
+            busy ? const SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 1.6)) : Icon(LucideIcons.languages, size: 13, color: muted),
             const SizedBox(width: 5),
             Text(shown ? tr('Показати оригінал') : tr('Перекласти'), style: body(12, color: muted, weight: FontWeight.w600)),
           ]),

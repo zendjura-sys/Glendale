@@ -1,4 +1,7 @@
+import { thumb } from '@/lib/thumb';
+import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
+import { GridSkeleton } from '@/components/gc/skeletons';
 import {
     ArrowLeft,
     ImagePlus,
@@ -22,6 +25,8 @@ import type {
     ScrollData,
 } from '@/types';
 import { tr } from '@/lib/i18n';
+import { useRestored } from '@/lib/undo';
+import { withUploads } from '@/lib/upload';
 
 type Props = {
     album: PhotoAlbumDetails;
@@ -52,6 +57,9 @@ export default function PhotoAlbum({
     const [editing, setEditing] = useState(false);
     const [openId, setOpenId] = useState<number | null>(openPhoto);
     const [hidden, setHidden] = useState<number[]>([]);
+    useRestored('photo', (id) =>
+        setHidden((list) => list.filter((n) => n !== id)),
+    );
     const [dragging, setDragging] = useState(false);
     const [progress, setProgress] = useState<number | null>(null);
     const [friendName, setFriendName] = useState('');
@@ -60,7 +68,7 @@ export default function PhotoAlbum({
 
     useEffect(() => setPhotoParam(openId), [openId]);
 
-    const upload = (list: FileList | File[]) => {
+    const upload = async (list: FileList | File[]) => {
         const files = Array.from(list).filter((file) =>
             file.type.startsWith('image/'),
         );
@@ -75,9 +83,23 @@ export default function PhotoAlbum({
             return;
         }
 
+        setProgress(0);
+        let ready: Awaited<ReturnType<typeof withUploads>>;
+        try {
+            ready = await withUploads({ photos: files }, setProgress);
+        } catch (error) {
+            setProgress(null);
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося завантажити фото.'),
+            );
+
+            return;
+        }
         router.post(
             `/albums/${album.id}/photos`,
-            { photos: files },
+            ready as Record<string, File[]>,
             {
                 forceFormData: true,
                 preserveScroll: true,
@@ -110,7 +132,7 @@ export default function PhotoAlbum({
         <>
             <Head title={album.title} />
             <div
-                className="space-y-5"
+                className="space-y-3.5"
                 onDragOver={(event) => {
                     if (!can.upload) return;
                     event.preventDefault();
@@ -124,15 +146,15 @@ export default function PhotoAlbum({
                     if (!can.upload) return;
                     event.preventDefault();
                     setDragging(false);
-                    upload(event.dataTransfer.files);
+                    void upload(event.dataTransfer.files);
                 }}
             >
-                <section className="glass relative overflow-hidden rounded-3xl">
+                <section className="gc-solid relative overflow-hidden rounded-2xl">
                     {album.cover_url && (
                         <img
                             loading="lazy"
                             decoding="async"
-                            src={album.cover_url}
+                            src={thumb(album.cover_url, 640)}
                             alt=""
                             className="absolute inset-0 size-full scale-110 object-cover opacity-25 blur-2xl"
                         />
@@ -147,16 +169,16 @@ export default function PhotoAlbum({
                                 <ArrowLeft className="size-3.5" />
                                 {tr('Фотографії')} {album.owner.name}
                             </Link>
-                            <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+                            <h1 className="mt-1 font-display text-xl font-bold text-white sm:text-2xl sm:text-3xl">
                                 {album.title}
                             </h1>
                             {album.description && (
                                 <p className="mt-1.5 max-w-2xl text-sm leading-relaxed whitespace-pre-line text-white/60">
-                                    {album.description}
+                                    {formatText(album.description)}
                                 </p>
                             )}
                             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-white/55">
-                                <span className="rounded-full bg-white/[0.06] px-3 py-1">
+                                <span className="gc-solid-2 rounded-chip px-3 py-1">
                                     {album.photos_count}{' '}
                                     {plural(album.photos_count, [
                                         'фотографія',
@@ -164,12 +186,12 @@ export default function PhotoAlbum({
                                         'фотографій',
                                     ])}
                                 </span>
-                                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1">
+                                <span className="gc-solid-2 inline-flex items-center gap-1.5 rounded-chip px-3 py-1">
                                     <Privacy className="size-3.5" />
                                     {privacyMeta[album.privacy].text}
                                 </span>
                                 {!album.comments_enabled && (
-                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1">
+                                    <span className="gc-solid-2 inline-flex items-center gap-1.5 rounded-chip px-3 py-1">
                                         <MessageCircleOff className="size-3.5" />
                                         {tr('Коментарі вимкнено')}
                                     </span>
@@ -186,17 +208,17 @@ export default function PhotoAlbum({
                                     <button
                                         type="button"
                                         onClick={() => setEditing(true)}
-                                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-white/[0.06] px-4 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+                                        className="gc-solid-2 inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
                                     >
                                         <PenLine className="size-4" />
-                                        <span className="hidden sm:inline">
+                                        <span className="sr-only sm:not-sr-only">
                                             {tr('Редагувати')}
                                         </span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={destroy}
-                                        className="inline-flex size-11 items-center justify-center rounded-xl bg-white/[0.06] text-white/60 transition hover:bg-rose-500/15 hover:text-rose-300"
+                                        className="gc-solid-2 inline-flex size-11 items-center justify-center rounded-xl text-white/60 transition hover:bg-red-500/15 hover:text-red-400"
                                         aria-label={tr('Видалити альбом')}
                                     >
                                         <Trash2 className="size-4" />
@@ -219,7 +241,7 @@ export default function PhotoAlbum({
                     {progress !== null && (
                         <div className="relative h-1 bg-white/5">
                             <div
-                                className="h-full bg-gradient-brand transition-[width]"
+                                className="h-full bg-sky-500 transition-[width]"
                                 style={{ width: `${progress}%` }}
                             />
                         </div>
@@ -233,14 +255,14 @@ export default function PhotoAlbum({
                     multiple
                     hidden
                     onChange={(event) => {
-                        if (event.target.files) upload(event.target.files);
+                        if (event.target.files) void upload(event.target.files);
                         event.target.value = '';
                     }}
                 />
 
                 {album.owner.type === 'user' &&
                     (can.manage || contributors.length > 0) && (
-                        <section className="glass rounded-3xl p-4">
+                        <section className="gc-solid rounded-2xl p-4">
                             <h2 className="text-sm font-semibold text-white">
                                 {tr('Спільний альбом')}
                             </h2>
@@ -248,7 +270,7 @@ export default function PhotoAlbum({
                                 {contributors.map((person) => (
                                     <span
                                         key={person.username}
-                                        className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-sm text-white"
+                                        className="gc-solid-2 inline-flex items-center gap-2 rounded-chip px-3 py-1 text-sm text-white"
                                     >
                                         <Link href={`/${person.username}`}>
                                             {person.name}
@@ -317,18 +339,18 @@ export default function PhotoAlbum({
                             type="button"
                             onClick={() => input.current?.click()}
                             className={cn(
-                                'glass flex w-full flex-col items-center rounded-3xl border-2 border-dashed px-6 py-16 text-center transition',
+                                'gc-solid flex w-full flex-col items-center rounded-2xl border-2 px-6 py-16 text-center transition',
                                 dragging
-                                    ? 'border-gc-lilac-500 bg-gc-indigo/10'
-                                    : 'border-white/10 hover:border-white/25',
+                                    ? 'bg-gc-indigo/10'
+                                    : 'hover:border-white/25',
                             )}
                         >
-                            <UploadCloud className="size-12 text-gc-lilac-300" />
+                            <UploadCloud className="size-12 text-sky-400" />
                             <span className="mt-4 font-display text-lg font-semibold text-white">
                                 {tr('Перетягніть фото сюди')}
                             </span>
                             <span className="mt-1 text-sm text-white/50">
-                                {tr('або натисніть, щоб вибрати — до')}{' '}
+                                {tr('або натисніть, щоб обрати — до')}{' '}
                                 {limits.upload} {tr('файлів за раз')}
                             </span>
                         </button>
@@ -339,9 +361,10 @@ export default function PhotoAlbum({
                         />
                     )
                 ) : (
-                    <section className="glass rounded-3xl p-3 sm:p-4">
+                    <section className="gc-solid rounded-2xl p-3 sm:p-4">
                         <InfiniteScroll
                             data="photos"
+                            loading={<GridSkeleton shape="square" count={4} />}
                             preserveUrl
                             className={photoGridClass}
                         >
@@ -361,8 +384,8 @@ export default function PhotoAlbum({
 
             {dragging && can.upload && (
                 <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-[#05061a]/70 backdrop-blur-sm">
-                    <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-gc-lilac-500 bg-gc-indigo/10 px-16 py-12 text-center">
-                        <UploadCloud className="size-14 animate-bounce text-gc-lilac-300" />
+                    <div className="flex flex-col items-center rounded-2xl border-2 bg-gc-indigo/10 px-16 py-12 text-center">
+                        <UploadCloud className="size-14 animate-bounce text-sky-400" />
                         <p className="mt-4 font-display text-xl font-semibold text-white">
                             {tr('Відпустіть, щоб завантажити в «')}
                             {album.title}»

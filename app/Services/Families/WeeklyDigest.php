@@ -25,7 +25,6 @@ class WeeklyDigest
 
     public function __construct(
         private readonly FamilyChat $chat,
-        private readonly FamilyBot $bot,
         private readonly FamilyAudit $audit,
     ) {}
 
@@ -139,7 +138,6 @@ class WeeklyDigest
             $this->chat->announce($family, $title."\n\n".$text);
             $result['chat'] = true;
         }
-        $result += $this->bot->send($family, $text, $title);
 
         $settings['digest_last'] = $key;
         $family->forceFill(['settings' => $settings])->saveQuietly();

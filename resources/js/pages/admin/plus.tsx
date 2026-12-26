@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     CreditCard,
@@ -7,10 +8,11 @@ import {
     Trash2,
     UsersRound,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageHeader, Pill, StatCard, Toggle } from '@/components/gc/admin';
 import InputError from '@/components/input-error';
-import { Input } from '@/components/ui/input';
+
 import { formatDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { money } from '@/lib/billing';
@@ -56,6 +58,7 @@ type Props = {
         expires_at: string | null;
         usable: boolean;
     }[];
+    trialKeys: string[];
     products: { key: string; name: string; kind: string }[];
 };
 
@@ -94,7 +97,7 @@ const SOURCES = (): Record<string, string> => ({
 });
 
 const button =
-    'inline-flex h-10 items-center justify-center rounded-xl bg-[var(--btn-primary,#6366f1)] px-4 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-40';
+    'inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-40';
 
 export default function AdminPlus({
     stats,
@@ -102,7 +105,17 @@ export default function AdminPlus({
     payments,
     codes,
     products,
+    trialKeys,
 }: Props) {
+    const [search, setSearch] = useState('');
+    const needle = search.trim().toLocaleLowerCase();
+    const filteredCodes = codes.filter(
+        (c) =>
+            !needle ||
+            [c.code, c.note, c.summary].some((value) =>
+                value?.toLocaleLowerCase().includes(needle),
+            ),
+    );
     const grant = useForm({ username: '', days: '30', note: '' });
 
     const submitGrant = (event: FormEvent) => {
@@ -128,7 +141,7 @@ export default function AdminPlus({
                 }
             />
 
-            <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="mb-3.5 grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <StatCard
                     label={tr('Людей з GameCon+')}
                     value={stats.users}
@@ -157,20 +170,22 @@ export default function AdminPlus({
                 />
             </div>
 
-            <div className="mb-5 grid gap-5 lg:grid-cols-2">
+            <div className="mb-3.5 grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                 <form
                     onSubmit={submitGrant}
-                    className="glass space-y-3 rounded-3xl p-5"
+                    className="gc-solid @container min-w-0 space-y-4 rounded-2xl p-4 sm:p-5"
                 >
-                    <h2 className="font-display text-lg font-bold text-white">
+                    <h2 className="font-display text-lg font-bold text-(--gc-text)">
                         {tr('Видати GameCon+')}
                     </h2>
-                    <p className="text-sm text-white/45">
+                    <p className="text-sm text-(--gc-text-2)">
                         {tr(
                             'Наприклад, за допомогу проєкту. Дні додаються після вже наявних.',
                         )}
                     </p>
-                    <Input
+                    <input
+                        className={control}
+                        aria-label={tr('Нік')}
                         value={grant.data.username}
                         onChange={(e) =>
                             grant.setData('username', e.target.value)
@@ -178,24 +193,37 @@ export default function AdminPlus({
                         placeholder={tr('Нік, напр. @olena')}
                     />
                     <InputError message={grant.errors.username} />
-                    <div className="grid grid-cols-[120px_1fr] gap-2">
-                        <Input
-                            type="number"
-                            min={1}
-                            value={grant.data.days}
-                            onChange={(e) =>
-                                grant.setData('days', e.target.value)
-                            }
-                            aria-label={tr('Днів')}
-                        />
-                        <Input
-                            value={grant.data.note}
-                            onChange={(e) =>
-                                grant.setData('note', e.target.value)
-                            }
-                            placeholder={tr('Примітка (необов’язково)')}
-                        />
+                    <div className="grid gap-3 sm:grid-cols-[110px_1fr]">
+                        <label className={field}>
+                            {tr('Днів')}
+                            <input
+                                className={control}
+                                type="number"
+                                min={1}
+                                max={3650}
+                                value={grant.data.days}
+                                onChange={(e) =>
+                                    grant.setData('days', e.target.value)
+                                }
+                                aria-label={tr('Днів')}
+                            />
+                        </label>
+                        <label className={field}>
+                            {tr('Примітка')}
+                            <input
+                                className={control}
+                                aria-label={tr('Примітка')}
+                                value={grant.data.note}
+                                onChange={(e) =>
+                                    grant.setData('note', e.target.value)
+                                }
+                                placeholder={tr('Примітка (необов’язково)')}
+                            />
+                        </label>
                     </div>
+                    <InputError
+                        message={grant.errors.days ?? grant.errors.note}
+                    />
                     <button
                         type="submit"
                         className={button}
@@ -205,19 +233,19 @@ export default function AdminPlus({
                     </button>
                 </form>
 
-                <PromoForm products={products} />
+                <PromoForm products={products} trialKeys={trialKeys} />
             </div>
 
-            <section className="glass mb-5 rounded-3xl p-5">
-                <h2 className="font-display text-lg font-bold text-white">
-                    {tr('Діючі періоди')}
+            <section className="gc-solid mb-3.5 rounded-2xl p-3.5">
+                <h2 className="font-display text-lg font-bold text-(--gc-text)">
+                    {tr('Чинні періоди')}
                 </h2>
                 {grants.length === 0 ? (
-                    <p className="mt-3 text-sm text-white/40">
+                    <p className="mt-3 text-sm text-(--gc-text-2)">
                         {tr('Поки нікого.')}
                     </p>
                 ) : (
-                    <ul className="mt-3 divide-y divide-white/[0.06]">
+                    <ul className="mt-3 divide-y divide-(--gc-l2)">
                         {grants.map((g) => (
                             <li
                                 key={g.id}
@@ -226,12 +254,12 @@ export default function AdminPlus({
                                 {g.owner ? (
                                     <Link
                                         href={g.owner.href}
-                                        className="font-medium text-white hover:underline"
+                                        className="font-medium text-(--gc-text) hover:underline"
                                     >
                                         {g.owner.name}
                                     </Link>
                                 ) : (
-                                    <span className="text-white/40">
+                                    <span className="text-(--gc-text-2)">
                                         {tr('Видалено')}
                                     </span>
                                 )}
@@ -248,11 +276,11 @@ export default function AdminPlus({
                                     {SOURCES()[g.source] ?? g.source}
                                 </Pill>
                                 {g.note && (
-                                    <span className="text-xs text-white/45">
-                                        {g.note}
+                                    <span className="text-xs text-(--gc-text-2)">
+                                        {formatText(g.note)}
                                     </span>
                                 )}
-                                <span className="ml-auto text-xs text-white/50">
+                                <span className="ml-auto text-xs text-(--gc-text-2)">
                                     {tr('до {date}', {
                                         date: formatDate(g.ends_at),
                                     })}
@@ -261,7 +289,7 @@ export default function AdminPlus({
                                     <button
                                         type="button"
                                         title={tr('Зняти')}
-                                        className="text-white/40 transition hover:text-rose-300"
+                                        className="-m-1 grid size-9 place-items-center rounded-lg text-(--gc-text-2) transition hover:text-red-400"
                                         onClick={() => {
                                             if (
                                                 window.confirm(
@@ -286,24 +314,32 @@ export default function AdminPlus({
                 )}
             </section>
 
-            <div className="grid gap-5 lg:grid-cols-2">
-                <section className="glass rounded-3xl p-5">
-                    <h2 className="font-display text-lg font-bold text-white">
+            <div className="grid gap-3.5 xl:grid-cols-2">
+                <section className="gc-solid rounded-2xl p-3.5">
+                    <h2 className="font-display text-lg font-bold text-(--gc-text)">
                         {tr('Промокоди')}
                     </h2>
-                    <ul className="mt-3 divide-y divide-white/[0.06]">
-                        {codes.map((c) => (
+                    <input
+                        className={cn(control, 'mt-3')}
+                        type="search"
+                        aria-label={tr('Знайти промокод')}
+                        placeholder={tr('Код, нотатка або опис')}
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                    <ul className="mt-3 divide-y divide-(--gc-l2)">
+                        {filteredCodes.map((c) => (
                             <li
                                 key={c.id}
                                 className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm"
                             >
-                                <code className="font-mono text-white">
+                                <code className="font-mono wrap-anywhere text-(--gc-text)">
                                     {c.code}
                                 </code>
-                                <span className="text-xs text-white/60">
+                                <span className="text-xs text-(--gc-text-2)">
                                     {c.summary}
                                 </span>
-                                <span className="text-xs text-white/40 tabular-nums">
+                                <span className="text-xs text-(--gc-text-2) tabular-nums">
                                     {c.uses}/{c.max_uses}
                                 </span>
                                 {c.new_only && (
@@ -311,7 +347,7 @@ export default function AdminPlus({
                                 )}
                                 {!c.usable && <Pill>{tr('Неактивний')}</Pill>}
                                 {(c.note || c.products) && (
-                                    <span className="w-full text-xs text-white/40">
+                                    <span className="w-full text-xs text-(--gc-text-2)">
                                         {[
                                             c.products
                                                 ?.map(
@@ -329,7 +365,7 @@ export default function AdminPlus({
                                     </span>
                                 )}
                                 {c.expires_at && (
-                                    <span className="text-xs text-white/40">
+                                    <span className="text-xs text-(--gc-text-2)">
                                         {tr('до {date}', {
                                             date: formatDate(c.expires_at),
                                         })}
@@ -338,7 +374,7 @@ export default function AdminPlus({
                                 <button
                                     type="button"
                                     title={tr('Видалити')}
-                                    className="ml-auto text-white/40 transition hover:text-rose-300"
+                                    className="-my-1 -mr-1 ml-auto grid size-9 place-items-center rounded-lg text-(--gc-text-2) transition hover:text-red-400"
                                     onClick={() =>
                                         router.delete(
                                             `/admin/plus/codes/${c.id}`,
@@ -350,48 +386,48 @@ export default function AdminPlus({
                                 </button>
                             </li>
                         ))}
-                        {codes.length === 0 && (
-                            <li className="py-2.5 text-sm text-white/40">
+                        {filteredCodes.length === 0 && (
+                            <li className="py-2.5 text-sm text-(--gc-text-2)">
                                 {tr('Поки немає.')}
                             </li>
                         )}
                     </ul>
                 </section>
 
-                <section className="glass rounded-3xl p-5">
-                    <h2 className="font-display text-lg font-bold text-white">
+                <section className="gc-solid rounded-2xl p-3.5">
+                    <h2 className="font-display text-lg font-bold text-(--gc-text)">
                         {tr('Останні оплати')}
                     </h2>
-                    <ul className="mt-3 divide-y divide-white/[0.06]">
+                    <ul className="mt-3 divide-y divide-(--gc-l2)">
                         {payments.map((p) => (
                             <li
                                 key={p.id}
                                 className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm"
                             >
-                                <span className="min-w-0 flex-1 text-white">
+                                <span className="min-w-0 flex-1 text-(--gc-text)">
                                     {PRODUCT_LABELS()[p.product] ?? p.product}
                                     {p.user && (
                                         <Link
                                             href={`/${p.user.username}`}
-                                            className="ml-1.5 text-white/50 hover:underline"
+                                            className="ml-1.5 text-(--gc-text-2) hover:underline"
                                         >
                                             {p.user.name}
                                         </Link>
                                     )}
                                 </span>
-                                <span className="text-white/80 tabular-nums">
+                                <span className="text-(--gc-text) tabular-nums">
                                     {money(p.amount)}
                                 </span>
                                 {p.status === 'refunded' && (
                                     <Pill tone="red">{tr('Повернено')}</Pill>
                                 )}
-                                <span className="text-xs text-white/40">
+                                <span className="text-xs text-(--gc-text-2)">
                                     {formatDate(p.created_at)}
                                 </span>
                             </li>
                         ))}
                         {payments.length === 0 && (
-                            <li className="py-2.5 text-sm text-white/40">
+                            <li className="py-2.5 text-sm text-(--gc-text-2)">
                                 {tr('Поки немає.')}
                             </li>
                         )}
@@ -402,11 +438,26 @@ export default function AdminPlus({
     );
 }
 
-const field = 'space-y-1 text-xs text-white/50';
+const control =
+    'block w-full min-w-0 h-11 rounded-xl bg-(--gc-l2) text-(--gc-text) px-3 text-sm placeholder:text-(--gc-text-2) focus-visible:outline-2 focus-visible:outline-primary';
+const field = 'block min-w-0 space-y-1 text-xs font-medium text-(--gc-text-2)';
 
 /** Новий промокод: тип (дні / знижка на підписку / на перший платіж / безкоштовний період) і обмеження. */
-function PromoForm({ products }: { products: Props['products'] }) {
-    const form = useForm({
+/** Групи платних функцій для вибору в промокоді. */
+const PRODUCT_GROUPS = (): { kind: string; title: string }[] => [
+    { kind: 'plus', title: tr('GameCon+') },
+    { kind: 'family', title: tr('GameCon+ для сім’ї') },
+    { kind: 'gift', title: tr('Подарунок GameCon+') },
+    { kind: 'promo', title: tr('Просування сервера') },
+    { kind: 'phone', title: tr('Номери +777') },
+];
+
+function PromoForm({
+    products,
+    trialKeys,
+}: Pick<Props, 'products' | 'trialKeys'>) {
+    const [duration, setDuration] = useState<'days' | 'months'>('months');
+    const initial = {
         code: '',
         type: 'days' as PromoType,
         days: '30',
@@ -420,16 +471,30 @@ function PromoForm({ products }: { products: Props['products'] }) {
         max_uses: '100',
         expires_at: '',
         note: '',
-    });
+    };
+    const form = useForm(initial);
     const type = form.data.type;
     const isDiscount = type === 'discount' || type === 'first_payment';
     const choices = products.filter((p) =>
         type === 'trial'
-            ? p.kind === 'plus'
+            ? trialKeys.includes(p.key)
             : type === 'days'
               ? false
-              : p.kind !== 'promo',
+              : PRODUCT_GROUPS().some((group) => group.kind === p.kind),
     );
+    const groups = PRODUCT_GROUPS()
+        .map((g) => ({
+            ...g,
+            items: choices.filter((p) => p.kind === g.kind),
+        }))
+        .filter((g) => g.items.length > 0);
+    const toggleGroup = (keys: string[], on: boolean) =>
+        form.setData(
+            'products',
+            on
+                ? Array.from(new Set([...form.data.products, ...keys]))
+                : form.data.products.filter((k) => !keys.includes(k)),
+        );
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -438,10 +503,13 @@ function PromoForm({ products }: { products: Props['products'] }) {
             type: data.type,
             days:
                 data.type === 'days' ||
-                (data.type === 'trial' && data.months === '')
+                (data.type === 'trial' && duration === 'days')
                     ? data.days
                     : null,
-            months: data.type === 'trial' ? data.months || 0 : null,
+            months:
+                data.type === 'trial' && duration === 'months'
+                    ? data.months
+                    : null,
             percent:
                 isDiscount && data.unit === 'percent' ? data.percent : null,
             amount_off:
@@ -455,47 +523,71 @@ function PromoForm({ products }: { products: Props['products'] }) {
         }));
         form.post('/admin/plus/codes', {
             preserveScroll: true,
-            onSuccess: () => form.reset('code', 'note'),
+            onSuccess: () => {
+                form.setDefaults(initial);
+                form.reset('code', 'note');
+            },
         });
     };
 
     return (
-        <form onSubmit={submit} className="glass space-y-3 rounded-3xl p-5">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <Ticket className="size-5 text-indigo-300" />
+        <form
+            onSubmit={submit}
+            className="gc-solid @container min-w-0 space-y-4 rounded-2xl p-4 sm:p-5"
+        >
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-(--gc-text)">
+                <Ticket className="size-5 text-primary" />
                 {tr('Новий промокод')}
             </h2>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 gap-2">
                 {(Object.keys(PROMO_TYPES()) as PromoType[]).map((key) => (
                     <button
                         key={key}
                         type="button"
-                        onClick={() => form.setData('type', key)}
+                        aria-pressed={type === key}
+                        onClick={() => {
+                            if (type === key) return;
+                            form.clearErrors();
+                            form.setData((prev) => ({
+                                ...prev,
+                                type: key,
+                                products:
+                                    isDiscount &&
+                                    (key === 'first_payment' ||
+                                        key === 'discount')
+                                        ? prev.products
+                                        : [],
+                            }));
+                        }}
                         className={cn(
-                            'rounded-lg border px-2.5 py-1 text-xs transition',
+                            'min-h-11 rounded-xl px-2.5 py-2 text-sm font-medium transition',
                             type === key
-                                ? 'border-indigo-400/50 bg-indigo-500/15 text-white'
-                                : 'border-white/10 text-white/50 hover:text-white',
+                                ? 'gc-on'
+                                : 'bg-(--gc-l2) text-(--gc-text) hover:opacity-80',
                         )}
                     >
                         {PROMO_TYPES()[key].label}
                     </button>
                 ))}
             </div>
-            <p className="text-xs text-white/45">{PROMO_TYPES()[type].hint}</p>
-            <Input
+            <p className="text-xs text-(--gc-text-2)">
+                {PROMO_TYPES()[type].hint}
+            </p>
+            <input
+                className={control}
+                aria-label={tr('Код промокоду')}
                 value={form.data.code}
                 onChange={(e) => form.setData('code', e.target.value)}
                 placeholder={tr('Код (порожньо — згенерувати)')}
-                className="uppercase"
             />
             <InputError message={form.errors.code} />
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 @lg:grid-cols-3">
                 {type === 'days' && (
                     <label className={field}>
                         {tr('Днів GameCon+')}
-                        <Input
+                        <input
+                            className={control}
                             type="number"
                             min={1}
                             value={form.data.days}
@@ -508,25 +600,34 @@ function PromoForm({ products }: { products: Props['products'] }) {
                 {type === 'trial' && (
                     <>
                         <label className={field}>
-                            {tr('Місяців безкоштовно')}
-                            <Input
-                                type="number"
-                                min={0}
-                                value={form.data.months}
-                                onChange={(e) =>
-                                    form.setData('months', e.target.value)
-                                }
-                            />
+                            {tr('Період')}
+                            <select
+                                className={control}
+                                value={duration}
+                                onChange={(e) => {
+                                    setDuration(
+                                        e.target.value === 'days'
+                                            ? 'days'
+                                            : 'months',
+                                    );
+                                    form.clearErrors('days', 'months');
+                                }}
+                            >
+                                <option value="months">{tr('Місяці')}</option>
+                                <option value="days">{tr('Дні')}</option>
+                            </select>
                         </label>
                         <label className={field}>
-                            {tr('або днів')}
-                            <Input
+                            {tr('Тривалість')}
+                            <input
+                                className={control}
                                 type="number"
                                 min={1}
-                                value={form.data.days}
-                                disabled={Number(form.data.months) > 0}
+                                max={duration === 'months' ? 36 : 3650}
+                                required
+                                value={form.data[duration]}
                                 onChange={(e) =>
-                                    form.setData('days', e.target.value)
+                                    form.setData(duration, e.target.value)
                                 }
                             />
                         </label>
@@ -537,7 +638,7 @@ function PromoForm({ products }: { products: Props['products'] }) {
                         <label className={field}>
                             {tr('Знижка')}
                             <select
-                                className="h-9 w-full rounded-md border border-white/10 bg-white/[0.04] px-2 text-sm text-white"
+                                className={control}
                                 value={form.data.unit}
                                 onChange={(e) =>
                                     form.setData(
@@ -553,7 +654,8 @@ function PromoForm({ products }: { products: Props['products'] }) {
                         {form.data.unit === 'percent' ? (
                             <label className={field}>
                                 {tr('Відсоток')}
-                                <Input
+                                <input
+                                    className={control}
                                     type="number"
                                     min={1}
                                     max={100}
@@ -566,7 +668,8 @@ function PromoForm({ products }: { products: Props['products'] }) {
                         ) : (
                             <label className={field}>
                                 {tr('Сума, ₴')}
-                                <Input
+                                <input
+                                    className={control}
                                     type="number"
                                     min={1}
                                     value={form.data.amount_off}
@@ -584,7 +687,8 @@ function PromoForm({ products }: { products: Props['products'] }) {
                 {type === 'discount' && (
                     <label className={field}>
                         {tr('На скільки оплат')}
-                        <Input
+                        <input
+                            className={control}
                             type="number"
                             min={1}
                             value={form.data.payments}
@@ -597,7 +701,8 @@ function PromoForm({ products }: { products: Props['products'] }) {
                 )}
                 <label className={field}>
                     {tr('Використань')}
-                    <Input
+                    <input
+                        className={control}
                         type="number"
                         min={1}
                         value={form.data.max_uses}
@@ -606,9 +711,10 @@ function PromoForm({ products }: { products: Props['products'] }) {
                         }
                     />
                 </label>
-                <label className={field}>
+                <label className={cn(field, 'col-span-full @lg:col-span-1')}>
                     {tr('Діє до')}
-                    <Input
+                    <input
+                        className={control}
                         type="date"
                         value={form.data.expires_at}
                         onChange={(e) =>
@@ -629,66 +735,138 @@ function PromoForm({ products }: { products: Props['products'] }) {
                 }
             />
 
+            {type === 'trial' && !trialKeys.length && (
+                <p role="status" className="text-sm text-(--gc-text-2)">
+                    {tr('Немає активних тарифів GameCon+ з автопродовженням.')}
+                </p>
+            )}
+            <InputError
+                message={
+                    Object.entries(form.errors).find(
+                        ([key]) =>
+                            key === 'products' || key.startsWith('products.'),
+                    )?.[1]
+                }
+            />
             {choices.length > 0 && (
                 <div>
-                    <p className="text-xs text-white/50">
+                    <p className="text-xs text-(--gc-text-2)">
                         {type === 'trial'
                             ? tr('Тарифи після безкоштовного періоду')
                             : tr(
                                   'Лише для тарифів (порожньо — для всіх підписок)',
                               )}
                     </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {choices.map((p) => {
-                            const on = form.data.products.includes(p.key);
+                    {isDiscount && (
+                        <p className="mt-0.5 text-[11px] text-(--gc-text-2)">
+                            {tr(
+                                'Подарунок, просування сервера й номери +777 — не підписки: знижка діє на них, лише якщо їх обрано тут явно.',
+                            )}
+                        </p>
+                    )}
+                    <div className="mt-2 space-y-2.5">
+                        {groups.map((g) => {
+                            const keys = g.items.map((p) => p.key);
+                            const all = keys.every((k) =>
+                                form.data.products.includes(k),
+                            );
 
                             return (
-                                <button
-                                    key={p.key}
-                                    type="button"
-                                    onClick={() =>
-                                        form.setData(
-                                            'products',
-                                            on
-                                                ? form.data.products.filter(
-                                                      (k) => k !== p.key,
-                                                  )
-                                                : [
-                                                      ...form.data.products,
-                                                      p.key,
-                                                  ],
-                                        )
-                                    }
-                                    className={cn(
-                                        'rounded-lg border px-2 py-0.5 text-xs transition',
-                                        on
-                                            ? 'border-indigo-400/50 bg-indigo-500/15 text-white'
-                                            : 'border-white/10 text-white/50 hover:text-white',
-                                    )}
-                                >
-                                    {p.name}
-                                </button>
+                                <div key={g.kind}>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs font-semibold text-(--gc-text)">
+                                            {g.title}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                toggleGroup(keys, !all)
+                                            }
+                                            className="min-h-9 text-xs font-semibold text-(--gc-text) hover:underline"
+                                        >
+                                            {all
+                                                ? tr('Зняти всі')
+                                                : tr('Обрати всі')}
+                                        </button>
+                                    </div>
+                                    <div className="mt-1 flex flex-wrap gap-1.5">
+                                        {g.items.map((p) => {
+                                            const on =
+                                                form.data.products.includes(
+                                                    p.key,
+                                                );
+
+                                            return (
+                                                <button
+                                                    key={p.key}
+                                                    aria-pressed={on}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        toggleGroup(
+                                                            [p.key],
+                                                            !on,
+                                                        )
+                                                    }
+                                                    className={cn(
+                                                        'min-h-10 rounded-xl px-3 py-1.5 text-xs font-medium transition',
+                                                        on
+                                                            ? 'gc-on'
+                                                            : 'bg-(--gc-l2) text-(--gc-text) hover:opacity-80',
+                                                    )}
+                                                >
+                                                    {p.name}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
                             );
                         })}
                     </div>
                 </div>
             )}
 
-            <label className="flex items-center gap-3 text-sm text-white/80">
+            <label className="flex items-center gap-3 text-sm text-(--gc-text)">
                 <Toggle
                     checked={form.data.new_only}
                     onChange={(v) => form.setData('new_only', v)}
                 />
                 {tr('Лише для тих, хто ще не платив')}
             </label>
-            <Input
+            <input
+                className={control}
+                aria-label={tr('Нотатка')}
                 value={form.data.note}
                 onChange={(e) => form.setData('note', e.target.value)}
                 placeholder={tr('Нотатка (для кого, кампанія)')}
             />
-            <button type="submit" className={button} disabled={form.processing}>
-                {tr('Створити')}
-            </button>
+            <InputError message={form.errors.note} />
+            <div className="flex flex-wrap gap-2">
+                <button
+                    type="submit"
+                    className={button}
+                    disabled={
+                        form.processing ||
+                        (type === 'trial' && !trialKeys.length)
+                    }
+                >
+                    {tr('Створити')}
+                </button>
+                {(form.isDirty || duration === 'days') && (
+                    <button
+                        className="h-11 rounded-xl bg-(--gc-l2) px-4 text-sm font-semibold text-(--gc-text)"
+                        type="button"
+                        disabled={form.processing}
+                        onClick={() => {
+                            form.reset();
+                            form.clearErrors();
+                            setDuration('months');
+                        }}
+                    >
+                        {tr('Скинути')}
+                    </button>
+                )}
+            </div>
         </form>
     );
 }
