@@ -2,6 +2,7 @@ import { Bookmark, Hash, Heart, ImagePlus, MessageCircle, PenLine, Send, Trash2,
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { useState } from 'react';
 import { Button, Select, SmartImage, TextArea, useToast, when } from '@/components/kit';
+import { CoauthorButton, CoauthorInvite } from '@/components/Coauthor';
 import { Reactors } from '@/components/Reactors';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
@@ -38,6 +39,9 @@ export type Post = {
     created_at: string;
     edited_at?: string | null;
     author: User;
+    coauthor?: User;
+    coauthor_invite?: { mine: boolean; name: string };
+    can?: { invite_coauthor?: boolean };
     family?: { tag: string; name: string } | null;
     attachments: { id: number; type: string; url: string; width: number | null; height: number | null }[];
     poll?: { id: number; question: string; total: number; voted: number | null; options: { id: number; label: string; votes: number }[] } | null;
@@ -98,6 +102,8 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
         if (!window.confirm('Видалити запис?')) return;
         await api('DELETE', `/api/v1/posts/${p.id}`).then(() => onDeleted?.(), (e: Error) => toast(e.message, 'error'));
     };
+    // Змінився лише співавтор: вподобайки й текст у картці лишаються як були.
+    const together = (next: Post | null): void => setP((x) => ({ ...x, coauthor: next?.coauthor, coauthor_invite: next?.coauthor_invite, can: next?.can ?? { invite_coauthor: false } }));
     const images = p.attachments.filter((a) => a.type !== 'video');
     const videos = p.attachments.filter((a) => a.type === 'video');
     return (
@@ -108,23 +114,37 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                 </button>
             )}
             <header className="mb-2.5 flex items-center gap-3">
-                <button type="button" onClick={() => p.author.username && nav.go(`/u/${p.author.username}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                <button type="button" onClick={() => p.author.username && nav.go(`/u/${p.author.username}`)} aria-label={p.author.name}>
                     <Avatar user={p.author} size={40} dot={p.author.is_online ? 'online' : null} />
-                    <span className="min-w-0">
-                        <span className="block truncate font-semibold hover:underline">{p.author.name}</span>
-                        <span className="block truncate text-xs text-ink/65">
-                            {when(p.created_at)}
-                            {p.family ? ` · [${p.family.tag}] ${p.family.name}` : ''}
-                            {p.is_pinned ? ' · закріплено' : ''}
-                        </span>
-                    </span>
                 </button>
+                <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                        <button type="button" onClick={() => p.author.username && nav.go(`/u/${p.author.username}`)} className="truncate font-semibold hover:underline">
+                            {p.author.name}
+                        </button>
+                        {p.coauthor && (
+                            <>
+                                <span className="text-ink/65">і</span>
+                                <button type="button" onClick={() => p.coauthor?.username && nav.go(`/u/${p.coauthor.username}`)} className="truncate font-semibold hover:underline">
+                                    {p.coauthor.name}
+                                </button>
+                            </>
+                        )}
+                    </div>
+                    <p className="truncate text-xs text-ink/65">
+                        {when(p.created_at)}
+                        {p.family ? ` · [${p.family.tag}] ${p.family.name}` : ''}
+                        {p.is_pinned ? ' · закріплено' : ''}
+                    </p>
+                </div>
+                <CoauthorButton post={p} onChange={together} />
                 {p.author.id === me?.id && (
                     <button type="button" onClick={() => void remove()} aria-label="Видалити" title="Видалити" className="grid h-9 w-9 place-items-center rounded-xl text-ink/65 hover:bg-ink/10 hover:text-rose-300">
                         <Trash2 size={16} />
                     </button>
                 )}
             </header>
+            {p.coauthor_invite && <CoauthorInvite post={p} onChange={together} />}
             <div className={spoiler ? 'cursor-pointer blur-md select-none' : ''} onClick={() => setSpoiler(false)}>
                 {p.body && <p className="text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-ink/90">{withTopics(p.body, nav.go)}</p>}
                 {images.length > 0 && (

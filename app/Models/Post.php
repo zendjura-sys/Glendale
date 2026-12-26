@@ -3,8 +3,11 @@
 namespace App\Models;
 
 use App\Services\Developer\DeveloperWebhooks;
+use App\Services\Feed\PostCoauthors;
 use App\Services\Feed\Topics;
 use App\Services\Games\GameTags;
+use App\Support\PinnedHere;
+use App\Support\Plugins\Plugins;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +27,7 @@ use Illuminate\Support\Str;
  * @property string|null $carousel_poster_path
  * @property int $id
  * @property int $author_id
+ * @property int|null $coauthor_id Другий автор — лише після його згоди
  * @property string $wall_type
  * @property int $wall_id
  * @property bool $as_community
@@ -133,6 +137,14 @@ class Post extends Model
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function coauthor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'coauthor_id');
+    }
+
+    /**
      * @return BelongsTo<PostSeries, $this>
      */
     public function series(): BelongsTo
@@ -209,6 +221,22 @@ class Post extends Model
     }
 
     /**
+     * Записи на сторінці людини: її стіна й спільні пости, де вона співавтор.
+     * Закріплення автора на сторінці співавтора не діє — стовпець pinned_here замість is_pinned.
+     *
+     * @param  Builder<Post>  $query
+     */
+    public function scopeOnPageOf(Builder $query, User $user): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $w) => $w->where('wall_type', $user->getMorphClass())->where('wall_id', $user->id))
+            ->when(app(Plugins::class)->on(PostCoauthors::PLUGIN), fn (Builder $w) => $w->orWhere('coauthor_id', $user->id)))
+            ->select(['posts.*', new PinnedHere($user->id)])
+            ->orderByDesc('pinned_here')
+            ->orderByDesc('id');
+    }
+
+    /**
      * Записи, які може бачити користувач (null — гість).
      *
      * @param  Builder<Post>  $query
@@ -219,7 +247,8 @@ class Post extends Model
         $query->where('is_draft', false)->where('is_pending', false)->whereNull('archived_at');
         $query->where(fn (Builder $query) => $query->whereNull('publish_at')->orWhere('publish_at', '<=', now()));
         if ($viewer && ! $viewer->isStaff()) {
-            $query->whereNotIn('author_id', UserBlock::query()->where('blocked_id', $viewer->id)->select('user_id'));
+            $blockers = UserBlock::query()->where('blocked_id', $viewer->id)->select('user_id');
+            $query->whereNotIn('author_id', $blockers)->where(fn (Builder $q) => $q->whereNull('coauthor_id')->orWhereNotIn('coauthor_id', $blockers));
         }
 
         $query->where(function (Builder $query) use ($viewer, $friendIds) {
@@ -227,12 +256,13 @@ class Post extends Model
 
             if ($viewer) {
                 $query->orWhere('author_id', $viewer->id)
+                    ->orWhere('coauthor_id', $viewer->id)
                     ->orWhere(fn (Builder $query) => $query
                         ->where('wall_type', $viewer->getMorphClass())
                         ->where('wall_id', $viewer->id))
                     ->orWhere(fn (Builder $query) => $query
                         ->where('visibility', self::VISIBILITY_FRIENDS)
-                        ->whereIn('author_id', $friendIds))
+                        ->where(fn (Builder $q) => $q->whereIn('author_id', $friendIds)->orWhereIn('coauthor_id', $friendIds)))
                     ->orWhere(fn (Builder $query) => $query
                         ->where('visibility', self::VISIBILITY_LIST)
                         ->whereIn('author_id', $friendIds)

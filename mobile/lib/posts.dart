@@ -48,6 +48,7 @@ import 'reports.dart';
 
 part 'post_media.dart';
 part 'post_comments.dart';
+part 'post_coauthor.dart';
 part 'post_composer.dart';
 
 final _visibility = {'public': (LucideIcons.globe, tr('Усім')), 'friends': (LucideIcons.usersRound, tr('Друзям')), 'private': (LucideIcons.lock, tr('Тільки мені'))};
@@ -153,6 +154,17 @@ class _PostCardState extends SafeState<PostCard> {
     return result;
   }
 
+  /// Співавтор чи запрошення змінилися: беремо лише це, решта картки лишається як була.
+  void _together(Map<String, dynamic>? fresh) {
+    if (!mounted) return;
+    setState(() {
+      for (final key in ['coauthor', 'coauthor_invite']) {
+        fresh?[key] == null ? post.remove(key) : post[key] = fresh![key];
+      }
+      if (fresh != null) post['can'] = fresh['can'];
+    });
+  }
+
   void _copyLink() {
     Clipboard.setData(ClipboardData(text: '${Api.root}/posts/${post['id']}'));
     toast(context, tr('Посилання скопійовано.'));
@@ -178,6 +190,9 @@ class _PostCardState extends SafeState<PostCard> {
             if (can['quote'] == true) SheetAction(icon: LucideIcons.quote, label: tr('Цитувати'), onTap: () => Navigator.pop(sheet, 'quote')),
             if (can['hide'] == true) SheetAction(icon: LucideIcons.eyeOff, label: tr('Не цікаво'), onTap: () => Navigator.pop(sheet, 'hide')),
             if (can['mute'] == true) SheetAction(icon: post['muted'] == true ? LucideIcons.volume2 : LucideIcons.volumeX, label: post['muted'] == true ? tr('Зняти заглушку') : tr('Заглушити'), onTap: () => Navigator.pop(sheet, 'mute')),
+            if (can['invite_coauthor'] == true) SheetAction(icon: LucideIcons.userPlus, label: tr('Покликати співавтора'), onTap: () => Navigator.pop(sheet, 'coauthor')),
+            if (post['coauthor'] is Map && [intOf(mapOf(post['coauthor'])['id']), intOf(mapOf(post['author'])['id'])].contains(AppScope.read(context).session.myId))
+              SheetAction(icon: LucideIcons.userMinus, label: intOf(mapOf(post['coauthor'])['id']) == AppScope.read(context).session.myId ? tr('Вийти зі співавторів') : tr('Прибрати співавтора'), onTap: () => Navigator.pop(sheet, 'uncoauthor')),
             if (can['series'] == true) SheetAction(icon: LucideIcons.listOrdered, label: post['series'] is Map ? tr('Змінити серію') : tr('Додати в серію'), onTap: () => Navigator.pop(sheet, 'series')),
             if (can['archive'] == true) SheetAction(icon: post['archived'] == true ? LucideIcons.archiveRestore : LucideIcons.archive, label: post['archived'] == true ? tr('Повернути на стіну') : tr('В архів'), onTap: () => Navigator.pop(sheet, 'archive')),
             if (can['pin'] == true) SheetAction(icon: post['is_pinned'] == true ? LucideIcons.pinOff : LucideIcons.pin, label: post['is_pinned'] == true ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
@@ -277,6 +292,20 @@ class _PostCardState extends SafeState<PostCard> {
         setState(() => post['muted'] = !wasMuted);
         widget.onChanged?.call();
       }
+      return;
+    }
+    if (choice == 'coauthor') {
+      final friend = await pickCoauthor(context, intOf(post['id']));
+      if (friend == null || !mounted) return;
+      await attempt(context, () async => _together(mapOf((await api.post(Api.site('/posts/${post['id']}/coauthor'), {'user_id': friend}))['post'])), success: tr('Запрошення надіслано.'));
+      return;
+    }
+    if (choice == 'uncoauthor') {
+      final mine = intOf(mapOf(post['author'])['id']) == AppScope.read(context).session.myId;
+      await attempt(context, () async {
+        final r = await api.delete(Api.site('/posts/${post['id']}/coauthor'));
+        _together(r['post'] is Map ? mapOf(r['post']) : null);
+      }, success: mine ? tr('Співавтора прибрано.') : tr('Ви більше не співавтор цього запису.'));
       return;
     }
     if (choice == 'series') {
@@ -414,6 +443,14 @@ class _PostCardState extends SafeState<PostCard> {
                           if (badge != null) RoleBadge(title: text(badge['title']) ?? '', color: text(badge['color'])),
                           // Логотипи сім'ї, клану, сервера й гри (дотик — відомості).
                           if (publisher == null) AffiliationBadges(user: author),
+                          if (publisher == null && post['coauthor'] is Map) ...[
+                            Text(tr('і'), style: body(15, color: muted)),
+                            GestureDetector(
+                              onTap: () => context.push('/u/${mapOf(post['coauthor'])['username']}'),
+                              child: Text(text(mapOf(post['coauthor'])['name']) ?? '', style: body(15, weight: FontWeight.w700)),
+                            ),
+                            if (mapOf(post['coauthor'])['is_verified'] == true) Icon(LucideIcons.badgeCheck, size: 15, color: primary),
+                          ],
                           if (wall != null) ...[
                             Icon(LucideIcons.chevronRight, size: 16, color: faint),
                             GestureDetector(
@@ -465,6 +502,7 @@ class _PostCardState extends SafeState<PostCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (post['coauthor_invite'] is Map) CoauthorInviteBar(post: post, onChanged: _together),
             if (text(post['followed_topic']) case final topic?)
               GestureDetector(
                 behavior: HitTestBehavior.opaque,

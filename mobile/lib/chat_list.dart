@@ -31,13 +31,14 @@ class ChatDrafts {
 }
 
 class MessagesScreen extends StatefulWidget {
-  const MessagesScreen({this.selected, this.message, super.key});
+  const MessagesScreen({this.selected, this.message, this.save = false, super.key});
 
   /// Планшет чи розкладний (доступно ≥ 680): відкрита бесіда праворуч, список ліворуч.
   final int? selected;
 
   /// Повідомлення, на якому відкрити бесіду.
   final int? message;
+  final bool save;
 
   /// З якої доступної ширини чати — дві панелі (планшет, розкладний телефон).
   static const splitWidth = 680.0;
@@ -113,7 +114,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
       final split = box.maxWidth >= MessagesScreen.splitWidth;
       if (!split) {
         // Місця на дві панелі забракло (повернули чи склали екран) — відкрита бесіда на весь екран.
-        return selected == null ? _list(context, split: false) : ChatScreen(key: ValueKey('single-$selected'), id: selected!, message: widget.message);
+        return selected == null ? _list(context, split: false) : ChatScreen(key: ValueKey('single-$selected'), id: selected!, message: widget.message, save: widget.save);
       }
       return _split(context, MessagesScreen.listWidth(box.maxWidth));
     });
@@ -133,7 +134,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
                   Text(tr('Оберіть чат ліворуч'), style: body(15, color: muted)),
                 ]),
               )
-            : ChatScreen(key: ValueKey('split-$selected'), id: selected!, message: widget.message),
+            : ChatScreen(key: ValueKey('split-$selected'), id: selected!, message: widget.message, save: widget.save),
       ),
     ]);
   }

@@ -114,11 +114,8 @@ class ProfileController extends Controller
         $viewerFriendIds = $viewer ? $this->friendships->friendIds($viewer) : [];
 
         $posts = Post::query()
-            ->where('wall_type', $user->getMorphClass())
-            ->where('wall_id', $user->id)
+            ->onPageOf($user)
             ->visibleTo($viewer, $viewerFriendIds)
-            ->orderByDesc('is_pinned')
-            ->orderByDesc('id')
             ->cursorPaginate(FeedController::PER_PAGE);
 
         $items = $canSeeContent ? $this->presenter->many(new Collection($posts->items()), $viewer) : [];
@@ -338,7 +335,8 @@ class ProfileController extends Controller
                 'tracks' => $user->library()->count(),
             ] : null,
             'nowPlaying' => $modules->enabled('music') && $canSeeContent ? Inertia::defer(fn () => app(MusicService::class)->currentFor($user, $viewer), 'music') : null,
-            'posts' => Inertia::scroll(fn () => $posts->setCollection(collect($items))),
+            // Курсор наступної сторінки береться з карток, тож стовпець сортування має бути й у них.
+            'posts' => Inertia::scroll(fn () => $posts->setCollection(collect($items)->map(fn (array $card) => [...$card, 'pinned_here' => (int) $card['is_pinned']]))),
         ])->withViewData(PageSeo::profile($user, $canSeeContent));
     }
 

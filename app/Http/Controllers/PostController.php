@@ -19,6 +19,7 @@ use App\Notifications\PostInteraction;
 use App\Services\CommunityService;
 use App\Services\CommunityWall;
 use App\Services\Feed\FeedTaste;
+use App\Services\Feed\PostCoauthors;
 use App\Services\FriendshipService;
 use App\Services\ImageStorage;
 use App\Services\Media\GifSearch;
@@ -653,6 +654,9 @@ class PostController extends Controller
         if ($created && $post->author_id !== $user->id) {
             $post->loadMissing('author');
             app(ReactionDigest::class)->record($post->author, new PostInteraction(PostInteraction::LIKE, $user, $post));
+        }
+        if ($created) {
+            app(PostCoauthors::class)->tell($post, new PostInteraction(PostInteraction::LIKE, $user, $post));
         }
 
         return response()->json([

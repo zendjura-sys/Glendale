@@ -61,7 +61,8 @@ class FeedQuery
             $query->where('wall_type', '!=', 'community')->whereIn('author_id', $this->nights->authors($user, $friendIds));
         } elseif ($tab === 'friends') {
             $query->where(fn (Builder $q) => $q
-                ->where(fn (Builder $w) => $w->where('wall_type', '!=', 'community')->whereIn('author_id', [...$friendIds, $user->id]))
+                ->where(fn (Builder $w) => $w->where('wall_type', '!=', 'community')
+                    ->where(fn (Builder $a) => $a->whereIn('author_id', [...$friendIds, $user->id])->orWhereIn('coauthor_id', [...$friendIds, $user->id])))
                 ->when(! $onlyFriends, fn (Builder $q) => $q->orWhere(fn (Builder $w) => $w->where('wall_type', 'community')->whereIn('wall_id', $communityIds ?: [0]))));
         } elseif ($tab === 'country' && is_string($user->country) && $user->country !== '') {
             $query->where('visibility', Post::VISIBILITY_PUBLIC)

@@ -23,6 +23,8 @@ import {
     Quote,
     Share2,
     Trash2,
+    UserMinus,
+    UserPlus,
     UsersRound,
     Volume2,
     VolumeX,
@@ -47,6 +49,7 @@ import type { PostItem } from '@/types';
 import { MentionText } from './mention-text';
 import { SaveButton } from './save-button';
 import { SeriesPicker } from './series-picker';
+import { CoauthorInvite, CoauthorPicker } from './coauthor';
 import { Comments } from './comments';
 import { RoleBadge } from '@/components/communities/role-badge';
 import { CommunityAvatar } from './community-avatar';
@@ -113,6 +116,12 @@ export function PostCard({
     const [editBody, setEditBody] = useState(post.body ?? '');
     const [quoting, setQuoting] = useState(false);
     const [seriesOpen, setSeriesOpen] = useState(false);
+    const [coauthorOpen, setCoauthorOpen] = useState(false);
+    // Співавтор змінюється просто в картці: сторінку не перезавантажуємо.
+    const [together, setTogether] = useState<PostItem | null>(null);
+    const { coauthor, coauthor_invite: invite } = together ?? post;
+    const canInvite = (together ?? post).can.invite_coauthor;
+    const myId = usePage().props.auth.user?.id;
     const [quoteBody, setQuoteBody] = useState('');
 
     const visibility = visibilityMeta[post.visibility] ?? visibilityMeta.public;
@@ -179,6 +188,32 @@ export function PostCard({
             await api('POST', `/posts/${post.id}/hide`, { scope: 'post' });
         } catch (error) {
             setHidden(false);
+            toast.error(
+                error instanceof ApiError
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
+            );
+        }
+    };
+
+    const leave = async () => {
+        try {
+            await api('DELETE', `/posts/${post.id}/coauthor`);
+            setTogether({
+                ...post,
+                coauthor: undefined,
+                coauthor_invite: undefined,
+                can: {
+                    ...post.can,
+                    invite_coauthor: post.author.id === myId,
+                },
+            });
+            toast.success(
+                post.author.id === myId
+                    ? tr('Співавтора прибрано.')
+                    : tr('Ви більше не співавтор цього запису.'),
+            );
+        } catch (error) {
             toast.error(
                 error instanceof ApiError
                     ? error.message
@@ -269,6 +304,20 @@ export function PostCard({
                         )}
                         {!post.publisher && (
                             <AffiliationBadges badges={post.author.badges} />
+                        )}
+                        {coauthor && !post.publisher && (
+                            <>
+                                <span className="text-(--gc-text-2)">
+                                    {tr('і')}
+                                </span>
+                                <Link
+                                    href={`/${coauthor.username}`}
+                                    className="flex min-h-6 max-w-full min-w-0 items-center gap-1 font-semibold text-white hover:underline"
+                                >
+                                    {coauthor.name}
+                                    {coauthor.is_verified && <VerifiedBadge />}
+                                </Link>
+                            </>
                         )}
                         {post.wall && (
                             <>
@@ -451,6 +500,27 @@ export function PostCard({
                                     : tr('Заглушити')}
                             </DropdownMenuItem>
                         )}
+                        {canInvite && (
+                            <DropdownMenuItem
+                                className="rounded-lg focus:bg-white/[0.06]"
+                                onSelect={() => setCoauthorOpen(true)}
+                            >
+                                <UserPlus /> {tr('Покликати співавтора')}
+                            </DropdownMenuItem>
+                        )}
+                        {coauthor &&
+                            (coauthor.id === myId ||
+                                post.author.id === myId) && (
+                                <DropdownMenuItem
+                                    className="rounded-lg focus:bg-white/[0.06]"
+                                    onSelect={() => void leave()}
+                                >
+                                    <UserMinus />{' '}
+                                    {coauthor.id === myId
+                                        ? tr('Вийти зі співавторів')
+                                        : tr('Прибрати співавтора')}
+                                </DropdownMenuItem>
+                            )}
                         {post.can.series && (
                             <DropdownMenuItem
                                 className="rounded-lg focus:bg-white/[0.06]"
@@ -534,6 +604,22 @@ export function PostCard({
                     target={{ type: 'post', id: post.id }}
                     open={reporting}
                     onOpenChange={setReporting}
+                />
+            )}
+            {invite && (
+                <CoauthorInvite
+                    post={post}
+                    invite={invite}
+                    onChange={setTogether}
+                />
+            )}
+            {coauthorOpen && (
+                <CoauthorPicker
+                    postId={post.id}
+                    onDone={(next) => {
+                        if (next) setTogether(next);
+                        setCoauthorOpen(false);
+                    }}
                 />
             )}
             {seriesOpen && (

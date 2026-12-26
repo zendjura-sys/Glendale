@@ -273,9 +273,14 @@ export type PostItem = {
         share?: boolean;
         quote?: boolean;
         series?: boolean;
+        invite_coauthor?: boolean;
         slow_mode?: boolean;
         archive?: boolean;
     };
+    /** Другий автор спільного поста — лише після його згоди. */
+    coauthor?: UserCard;
+    /** Запрошення в співавтори: бачать лише автор (mine: false) і той, кого покликали. */
+    coauthor_invite?: { mine: boolean; name: string };
     /** Запис в архіві автора: на стіні й у стрічці не показується. */
     archived?: boolean;
 };

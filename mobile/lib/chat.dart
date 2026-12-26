@@ -27,6 +27,7 @@ import 'chat_time_poll.dart';
 import 'chat_cards.dart';
 import 'chat_extras.dart';
 import 'chat_fun.dart';
+import 'chat_save.dart';
 import 'chat_reminders.dart';
 import 'double_tap.dart';
 import 'group_stickers.dart';
@@ -69,8 +70,11 @@ part 'chat_unread.dart';
 part 'chat_past.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({required this.id, this.message, super.key});
+  const ChatScreen({required this.id, this.message, this.save = false, super.key});
   final int id;
+
+  /// Зі сповіщення «Листування збережено»: одразу показати файл.
+  final bool save;
 
   /// Відкрити на цьому повідомленні (нагадування, обране).
   final int? message;
@@ -138,6 +142,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
         ..resumeMusic = () => unawaited(app.player.toggle(forcePlay: true));
       await _load();
       if (mounted && widget.message != null && messages.isNotEmpty) await _jumpTo(widget.message!);
+      if (mounted && widget.save && app.session.pluginOn('chat_save')) await showChatSave(context, widget.id);
     });
     unawaited(Push.instance?.seenChat(widget.id));
     Outbox.instance.addListener(_onOutbox);
@@ -1648,6 +1653,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
           SheetAction(icon: LucideIcons.headphones, label: tr('Слухати музику разом'), onTap: () => Navigator.pop(sheet, 'listen')),
           if (session.pluginOn('chat_games') && chat['can_write'] != false) SheetAction(icon: LucideIcons.gamepad2, label: tr('Міні-гра'), onTap: () => Navigator.pop(sheet, 'game')),
           if (shared) SheetAction(icon: LucideIcons.folderOpen, label: tr('Матеріали чату'), onTap: () => Navigator.pop(sheet, 'shared')),
+          if (session.pluginOn('chat_save')) SheetAction(icon: LucideIcons.download, label: tr('Зберегти листування'), onTap: () => Navigator.pop(sheet, 'save')),
           if (backgrounds) SheetAction(icon: LucideIcons.wallpaper, label: tr('Фон чату'), onTap: () => Navigator.pop(sheet, 'background')),
           if (session.pluginOn('chat_notes')) SheetAction(icon: LucideIcons.stickyNote, label: tr('Нотатка до чату'), onTap: () => Navigator.pop(sheet, 'note')),
           if (session.pluginOn('read_receipts')) SheetAction(icon: LucideIcons.checkCheck, label: chat['share_receipts'] == false ? tr('Показувати, що я прочитав') : tr('Не показувати, що я прочитав'), onTap: () => Navigator.pop(sheet, 'receipts')),
@@ -1661,6 +1667,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
     if (choice == 'search') return showChatSearch(context, conversationId: widget.id, onJump: (id) => unawaited(_jumpTo(id)));
     if (choice == 'rally') return askRally(context, '${mapOf(chat['rally_family'])['slug']}');
     if (choice == 'mute') return _toggleMute();
+    if (choice == 'save') return showChatSave(context, widget.id);
     if (choice == 'note') return _editNote();
     if (choice == 'sound') {
       final sound = await pickChatSound(context, widget.id, current: text(chat['sound']));

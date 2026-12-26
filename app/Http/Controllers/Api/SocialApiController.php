@@ -167,11 +167,8 @@ class SocialApiController extends ApiController
         $open = $viewer?->is($user) || ! $user->is_private || $relation === FriendshipService::FRIENDS || $viewer?->isStaff();
 
         $posts = Post::query()
-            ->where('wall_type', $user->getMorphClass())
-            ->where('wall_id', $user->id)
+            ->onPageOf($user)
             ->visibleTo($viewer, $viewer ? $this->friendships->friendIds($viewer) : [])
-            ->orderByDesc('is_pinned')
-            ->orderByDesc('id')
             ->paginate(10);
         $shielded = TeenMode::shields($user, $viewer);
 

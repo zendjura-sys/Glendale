@@ -3,6 +3,7 @@ import {
     Bell,
     BellOff,
     Bot,
+    Download,
     Eye,
     EyeOff,
     Folder,
@@ -18,7 +19,7 @@ import {
     Volume2,
     Wallpaper,
 } from 'lucide-react';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { askRally } from '@/components/families/rally';
@@ -35,6 +36,7 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { SaveChatDialog } from './save-chat-dialog';
 import { SOUND_LABELS } from '@/components/settings/notify-sound-picker';
 import { api } from '@/lib/api';
 import { PAUSES, pauseLabel } from '@/lib/pause';
@@ -121,6 +123,12 @@ export function ChatMenu({
     const backgroundsOn = usePlugin('chat_backgrounds');
     const notesOn = usePlugin('chat_notes');
     const gamesOn = usePlugin('chat_games');
+    const saveOn = usePlugin('chat_save') && !inChannel;
+    // «?save=1» — зі сповіщення про готовий файл.
+    const page = usePage().url;
+    const [saving, setSaving] = useState(
+        () => new URLSearchParams(page.split('?')[1] ?? '').get('save') === '1',
+    );
     const url = `/messages/${active.id}`;
 
     const chat: ReactNode[] = [
@@ -274,6 +282,12 @@ export function ChatMenu({
                 {tr('Фото, файли й посилання')}
             </DropdownMenuItem>
         ),
+        saveOn && (
+            <DropdownMenuItem key="save" onSelect={() => setSaving(true)}>
+                <Download className="size-4" />
+                {tr('Зберегти листування')}
+            </DropdownMenuItem>
+        ),
         onSummary && (
             <DropdownMenuItem key="summary" onSelect={onSummary}>
                 <Sparkles className="size-4" />
@@ -347,25 +361,34 @@ export function ChatMenu({
     ].filter((group) => group.items.length > 0);
 
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger
-                className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white focus-visible:ring-2 focus-visible:ring-sky-400 data-[state=open]:bg-[var(--gc-l3)] data-[state=open]:text-white"
-                aria-label={tr('Ще')}
-                title={tr('Ще')}
-            >
-                <MoreHorizontal className="size-[18px]" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-72">
-                {groups.map((group, index) => (
-                    <Fragment key={group.title}>
-                        {index > 0 && <DropdownMenuSeparator />}
-                        <DropdownMenuLabel className="text-xs font-medium text-white/45">
-                            {group.title}
-                        </DropdownMenuLabel>
-                        {group.items}
-                    </Fragment>
-                ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <>
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white focus-visible:ring-2 focus-visible:ring-sky-400 data-[state=open]:bg-[var(--gc-l3)] data-[state=open]:text-white"
+                    aria-label={tr('Ще')}
+                    title={tr('Ще')}
+                >
+                    <MoreHorizontal className="size-[18px]" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                    {groups.map((group, index) => (
+                        <Fragment key={group.title}>
+                            {index > 0 && <DropdownMenuSeparator />}
+                            <DropdownMenuLabel className="text-xs font-medium text-white/45">
+                                {group.title}
+                            </DropdownMenuLabel>
+                            {group.items}
+                        </Fragment>
+                    ))}
+                </DropdownMenuContent>
+            </DropdownMenu>
+            {saveOn && (
+                <SaveChatDialog
+                    conversationId={active.id}
+                    open={saving}
+                    onOpenChange={setSaving}
+                />
+            )}
+        </>
     );
 }

@@ -22,6 +22,10 @@ class PostInteraction extends Notification
 
     public const QUOTE = 'post_quote';
 
+    public const COAUTHOR = 'post_coauthor';
+
+    public const COAUTHOR_YES = 'post_coauthor_yes';
+
     public function __construct(
         public readonly string $kind,
         public readonly User $actor,
@@ -56,6 +60,8 @@ class PostInteraction extends Notification
                 self::REPLY => $this->actor->genderForm('відповів на ваш коментар', 'відповіла на ваш коментар', '— відповідь на ваш коментар'),
                 self::SHARE => $this->actor->genderForm('поділився вашим записом', 'поділилася вашим записом', '— поширення вашого запису'),
                 self::QUOTE => $this->actor->genderForm('процитував ваш запис', 'процитувала ваш запис', '— цитата з вашого запису'),
+                self::COAUTHOR => $this->actor->genderForm('кличе вас у співавтори запису', 'кличе вас у співавтори запису', '— запрошення в співавтори запису'),
+                self::COAUTHOR_YES => $this->actor->genderForm('тепер співавтор вашого запису', 'тепер співавторка вашого запису', '— співавтор вашого запису'),
                 default => $this->actor->genderForm('залишив запис на вашій стіні', 'залишила запис на вашій стіні', '— новий запис на вашій стіні'),
             },
             'excerpt' => $this->excerpt,

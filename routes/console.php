@@ -14,6 +14,7 @@ use App\Services\Billing\AuthorSubscriptions;
 use App\Services\Billing\Subscriptions;
 use App\Services\Broadcasts\LiveCastExtras;
 use App\Services\Broadcasts\LiveCastService;
+use App\Services\Chat\ChatExporter;
 use App\Services\Cinema\MovieNights;
 use App\Services\Cinema\PlayerHealth;
 use App\Services\Cinema\Waiting;
@@ -186,6 +187,7 @@ Schedule::call(function () {
 Schedule::command('gc:check-links')->dailyAt('03:25')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
 
 // Прострочені архіви «Мої дані» (копії) — геть з диска.
+Schedule::call(fn () => app(ChatExporter::class)->prune())->name('chat-exports:prune')->hourlyAt(25)->withoutOverlapping();
 Schedule::call(fn () => app(DataExporter::class)->prune())->name('data-exports:prune')->dailyAt('05:50')->withoutOverlapping();
 
 // Відвідини розділів старші за 120 днів не потрібні (DAU-дні лишаються для утримання).

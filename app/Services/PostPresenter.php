@@ -13,12 +13,14 @@ use App\Models\PollOption;
 use App\Models\PollVote;
 use App\Models\Post;
 use App\Models\PostAttachment;
+use App\Models\PostCoauthorInvite;
 use App\Models\PostSeries;
 use App\Models\Save;
 use App\Models\Track;
 use App\Models\User;
 use App\Models\UserMute;
 use App\Services\Billing\AuthorSubscriptions;
+use App\Services\Feed\PostCoauthors;
 use App\Services\Feed\SlowMode;
 use App\Services\Games\GameTags;
 use App\Services\Media\ImageTint;
@@ -58,6 +60,9 @@ class PostPresenter
     /** @var array<int, bool> */
     private array $muted = [];
 
+    /** @var array<int, PostCoauthorInvite> запрошення в співавтори: id запису → кого покликано */
+    private array $invites = [];
+
     /** @var array<string, array{title: string, color: string|null}> підписи ролей у спільнотах: "спільнота:автор" */
     private array $badges = [];
 
@@ -76,7 +81,7 @@ class PostPresenter
             return [];
         }
 
-        $posts->loadMissing(['author', 'wall', 'attachments', 'sharedPost.author', 'sharedPost.wall', 'quotedPost.author']);
+        $posts->loadMissing(['author', 'coauthor', 'wall', 'attachments', 'sharedPost.author', 'sharedPost.wall', 'quotedPost.author']);
         $ids = $posts->modelKeys();
         $this->subscribedTo = $viewer && $posts->contains(fn (Post $p) => $p->subscribers_only)
             ? array_fill_keys(app(AuthorSubscriptions::class)->authorsFor($viewer), true)
@@ -150,6 +155,10 @@ class PostPresenter
             : [];
         $this->muted = $viewer
             ? UserMute::query()->where('user_id', $viewer->id)->pluck('muted_id')->mapWithKeys(fn ($id) => [(int) $id => true])->all()
+            : [];
+
+        $this->invites = $viewer && app(Plugins::class)->on(PostCoauthors::PLUGIN)
+            ? PostCoauthorInvite::query()->with('user')->whereIn('post_id', $ids)->get()->keyBy('post_id')->all()
             : [];
 
         $managed = $viewer && $posts->contains('wall_type', 'community')
@@ -256,7 +265,7 @@ class PostPresenter
             'visibility' => $post->visibility,
             // Список видимості бачить лише автор — іншим назва списку ні до чого.
             'audience' => $post->visibility === Post::VISIBILITY_LIST && $viewer?->id === $post->author_id ? $post->audience : null,
-            'is_pinned' => $post->is_pinned,
+            'is_pinned' => $post->is_pinned && (bool) ($post->getAttributes()['pinned_here'] ?? true),
             'comments_enabled' => $post->comments_enabled,
             'slow_mode' => app(SlowMode::class)->card($post),
             'likes_count' => $post->likes_count,
@@ -265,6 +274,7 @@ class PostPresenter
             'created_at' => $post->created_at->toIso8601String(),
             'edited_at' => $post->edited_at?->toIso8601String(),
             'author' => $post->author->toCard(),
+            ...$this->coauthor($post, $viewer),
             'family' => $publisher ? null : ($this->families[$post->author_id] ?? null),
             'badge' => $community && ! $publisher ? $this->badges[$community->id.':'.$post->author_id] ?? null : null,
             'tag' => $post->tag !== null && $community ? ['name' => $post->tag, 'href' => '/c/'.$community->slug.'?tag='.rawurlencode($post->tag)] : null,
@@ -306,6 +316,7 @@ class PostPresenter
                 'mute' => $viewer !== null && $post->author_id !== $viewer->id && ! $post->is_draft && ! $post->publish_at?->isFuture(),
                 'share' => $shareable,
                 'quote' => $viewer !== null && ! $post->is_draft && ! $post->publish_at?->isFuture(),
+                'invite_coauthor' => app(PostCoauthors::class)->invitable($post, $viewer) && ! isset($this->invites[$post->id]),
                 'series' => $viewer !== null && $post->author_id === $viewer->id && ! $post->as_community,
                 // Архів — лише свої опубліковані записи.
                 'archive' => $viewer !== null && $post->author_id === $viewer->id && ! $post->as_community && ! $post->is_draft && ! $post->publish_at?->isFuture(),
@@ -320,6 +331,25 @@ class PostPresenter
         }
 
         return $card;
+    }
+
+    /**
+     * Другий автор і запрошення: запрошення бачать лише автор і той, кого покликали.
+     *
+     * @return array{coauthor?: array<string, mixed>, coauthor_invite?: array{mine: bool, name: string}}
+     */
+    private function coauthor(Post $post, ?User $viewer): array
+    {
+        $second = $post->coauthor;
+        if ($second !== null && app(Plugins::class)->on(PostCoauthors::PLUGIN) && ! $second->isBanned() && ! $second->isFrozen()) {
+            return ['coauthor' => $second->toCard()];
+        }
+        $invite = $this->invites[$post->id] ?? null;
+        if ($invite?->user === null || $viewer === null || ! in_array($viewer->id, [$post->author_id, $invite->user_id], true)) {
+            return [];
+        }
+
+        return ['coauthor_invite' => ['mine' => $invite->user_id === $viewer->id, 'name' => $invite->user->name]];
     }
 
     /**

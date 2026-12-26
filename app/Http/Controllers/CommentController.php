@@ -11,6 +11,7 @@ use App\Models\Post;
 use App\Models\UserBlock;
 use App\Notifications\PostInteraction;
 use App\Services\CommunityWall;
+use App\Services\Feed\PostCoauthors;
 use App\Services\Feed\SlowMode;
 use App\Services\FriendshipService;
 use App\Services\ImageStorage;
@@ -125,10 +126,13 @@ class CommentController extends Controller
             // Кілька коментарів до того самого запису — одне сповіщення «N людей прокоментували».
             app(ReactionDigest::class)->record($post->author, new PostInteraction(PostInteraction::COMMENT, $user, $post, $excerpt));
         }
+        if ($comment->hidden_at === null) {
+            app(PostCoauthors::class)->tell($post, new PostInteraction(PostInteraction::COMMENT, $user, $post, $comment->spoiler ? 'Спойлер' : $this->excerpt($comment)));
+        }
 
         // Людині, якій відповіли, — окреме сповіщення; автор запису вже отримав своє, згаданому через @ прийде згадка.
         $parent = $parentId === null ? null : Comment::query()->with('user')->whereKey($parentId)->first();
-        if ($parent && $comment->hidden_at === null && ! in_array($parent->user_id, [$user->id, $post->author_id], true)
+        if ($parent && $comment->hidden_at === null && ! in_array($parent->user_id, [$user->id, $post->author_id, $post->coauthor_id], true)
             && ! app(Mentions::class)->people($comment->body, $user)->contains('id', $parent->user_id)
             && ! UserBlock::between($parent->user, $user)) {
             $excerpt = $comment->spoiler ? 'Спойлер' : $this->excerpt($comment);
