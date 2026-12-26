@@ -1,3 +1,4 @@
+import { BestHours } from '@/components/gc/best-hours';
 import { zoned } from '@/lib/event-time';
 import { toast } from 'sonner';
 import { router, useForm, usePage } from '@inertiajs/react';
@@ -1133,6 +1134,13 @@ export function PostComposer({
                                 <X className="size-3.5" />
                             </button>
                         </span>
+                    )}
+                    {scheduling && (
+                        <BestHours
+                            value={publishAt}
+                            onPick={setPublishAt}
+                            className="w-full"
+                        />
                     )}
                 </div>
             )}

@@ -20,7 +20,7 @@ export function registerStudio(openStudio: () => void): void {
     // Камера, мікрофон і захоплення екрана — лише для сторінок самої програми.
     session.defaultSession.setPermissionRequestHandler((wc, permission, callback) => {
         const own = wc.getURL().startsWith('file://') || wc.getURL().startsWith(process.env.ELECTRON_RENDERER_URL ?? '\u0000');
-        callback(own && ['media', 'display-capture', 'mediaKeySystem', 'clipboard-sanitized-write'].includes(permission));
+        callback(own && ['media', 'display-capture', 'mediaKeySystem', 'clipboard-sanitized-write', 'fullscreen', 'screen-wake-lock'].includes(permission));
     });
 
     ipcMain.handle('studio:open', () => openStudio());

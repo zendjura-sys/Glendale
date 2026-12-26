@@ -1050,6 +1050,8 @@ Route::prefix('v1')->group(function () {
             Route::post('settings/account-type/links/{link}', [AccountTypeController::class, 'answer'])->whereNumber('link');
             Route::delete('settings/account-type/links/{link}', [AccountTypeController::class, 'remove'])->whereNumber('link');
             Route::post('settings/verification', [AccountTypeController::class, 'verify'])->middleware('throttle:5,1');
+            Route::get('me/best-hours', [CreatorController::class, 'bestHours'])->middleware('throttle:60,1');
+            Route::match(['put', 'delete'], 'gifts/{user:username}/{game}', [ProfileController::class, 'gift'])->withoutScopedBindings()->middleware('throttle:30,1');
             Route::get('me/author-stats', [CreatorController::class, 'stats'])->middleware('throttle:30,1');
             Route::get('settings/stream-schedule', [SetupController::class, 'scheduleShow'])->middleware('throttle:60,1');
             Route::put('settings/stream-schedule', [SetupController::class, 'schedule'])->middleware('throttle:30,1');
@@ -1116,6 +1118,7 @@ Route::prefix('v1')->group(function () {
 
             // Шапка профілю як на сайті: статистика, друзі, фото, аудіо, права (canPost, canMessage).
             Route::get('u/{user}', [ProfileController::class, 'show'])->middleware('profile.preview');
+            Route::get('u/{user}/tab/{tab}', [ProfileController::class, 'tab'])->whereIn('tab', ['activity', 'wishlist'])->middleware(['throttle:60,1', 'profile.preview']);
             Route::get('u/{user}/card', [ProfileController::class, 'card']);
             Route::post('me/avatar', [ProfileController::class, 'updateAvatar']);
             Route::delete('me/avatar', [ProfileController::class, 'destroyAvatar']);
@@ -1605,6 +1608,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('photos', [PhotoController::class, 'index']);
                 Route::get('photos/u/{user}', [PhotoController::class, 'user']);
                 Route::post('photos/upload', [PhotoController::class, 'quickUpload'])->middleware('throttle:30,1');
+                Route::put('photos/signature', [PhotoController::class, 'signature'])->middleware('throttle:30,1');
+                Route::get('photos/{photo}/clean', [PhotoController::class, 'clean'])->whereNumber('photo')->middleware('throttle:30,1');
                 Route::post('photos/sort', [PhotoController::class, 'sort'])->middleware('throttle:6,1');
                 Route::post('photos/sort/apply', [PhotoController::class, 'applySort'])->middleware('throttle:20,1');
                 Route::get('photos/duplicates', [PhotoController::class, 'duplicates'])->middleware('throttle:10,1');
@@ -1618,6 +1623,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('albums/{album}/photos', [PhotoAlbumController::class, 'upload'])->middleware('throttle:30,1');
                 Route::get('photos/{photo}', [PhotoController::class, 'show']);
                 Route::post('photos/{photo}/like', [PhotoController::class, 'like'])->middleware('throttle:120,1');
+                Route::get('albums/{album}/slides', [PhotoAlbumController::class, 'slides'])->middleware('throttle:60,1');
                 Route::patch('albums/{album}', [PhotoAlbumController::class, 'update']);
                 Route::delete('albums/{album}', [PhotoAlbumController::class, 'destroy']);
                 Route::post('albums/{album}/contributors', [PhotoAlbumController::class, 'storeContributor'])->middleware('throttle:30,1');

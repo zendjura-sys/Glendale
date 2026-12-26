@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight, Copy, Globe, Heart, ImagePlus, Images, Lock, MapPinned, MessageCircle, Pencil, Plus, Sparkles, Star, Trash2, Upload, Users, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Globe, Heart, ImagePlus, Images, Lock, MapPinned, MessageCircle, Pencil, Play, Plus, Sparkles, Star, Trash2, Upload, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Card, Cover, Field, Input, Loading, Masonry, Modal, PageHeader, Select, SmartImage, StatTile, TextArea, useAction, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
+import { Slideshow } from './Slideshow';
 import { useEscape } from '@/lib/escape';
 
 type Thumb = { id: number; url: string; width: number | null; height: number | null; likes_count: number; comments_count: number; alt: string | null; is_sensitive: boolean };
@@ -367,6 +368,8 @@ export function AlbumPage({ id }: { id: number }) {
     const [edit, setEdit] = useState(false);
     const [open, setOpen] = useState<number | null>(null);
     const [uploading, setUploading] = useState(0);
+    const { plugins } = useMe();
+    const [show, setShow] = useState(false);
     if (!page.data) return <Loading id="photos.AlbumPage" like="headerCovers" error={page.error} />;
     const { album: a, photos, can, limits } = page.data;
     const P = PRIVACY[a.privacy];
@@ -403,6 +406,11 @@ export function AlbumPage({ id }: { id: number }) {
                 }
                 actions={
                     <div className="flex gap-2">
+                        {photos.data.length > 0 && plugins?.photo_slideshow && (
+                            <Button onClick={() => setShow(true)}>
+                                <Play size={14} /> Показ
+                            </Button>
+                        )}
                         {can.upload && (
                             <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gc-action px-4 text-sm font-semibold text-ink">
                                 <Upload size={15} /> {uploading ? `Завантажуємо ${uploading}…` : 'Додати фото'}
@@ -475,6 +483,7 @@ export function AlbumPage({ id }: { id: number }) {
             </div>
             {edit && <AlbumForm album={a} onClose={() => setEdit(false)} onDone={page.reload} />}
             {open && <Lightbox id={open} onClose={() => setOpen(null)} onChanged={page.reload} />}
+            {show && <Slideshow albumId={a.id} onClose={() => setShow(false)} />}
         </div>
     );
 }

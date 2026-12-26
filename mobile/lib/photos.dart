@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -18,7 +20,9 @@ import 'zoom_photo.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'phone.dart' show chooseFriend;
+import 'photo_sign.dart';
 import 'skeletons.dart';
+import 'slideshow.dart';
 import 'media_pick.dart';
 import 'upload_queue.dart';
 import 'reports.dart';
@@ -276,6 +280,7 @@ class _PhotosScreenState extends SafeState<PhotosScreen> {
                 Expanded(child: GhostButton(label: busy == 'sort' ? tr('Розкладаємо…') : tr('Розкласти ШІ'), icon: LucideIcons.sparkles, onPressed: busy == null ? _sort : null)),
               ]),
             ],
+            if (data['signature'] is Map) ...[const SizedBox(height: 8), PhotoSignButton(value: mapOf(data['signature']))],
             if (canDupes || canMap) ...[
               const SizedBox(height: 8),
               Row(children: [
@@ -655,9 +660,14 @@ class _AlbumScreenState extends SafeState<AlbumScreen> {
                   ),
               ]),
             ],
-            if (can['upload'] == true) ...[
+            if (photos.isNotEmpty && AppScope.of(context).session.pluginOn('photo_slideshow')) ...[
               const SizedBox(height: 14),
+              GhostButton(label: tr('Показ'), icon: LucideIcons.play, onPressed: () => openSlideshow(context, widget.id)),
+            ],
+            if (can['upload'] == true) ...[
+              SizedBox(height: photos.isEmpty ? 14 : 8),
               PrimaryButton(label: uploading ? tr('Завантажуємо…') : tr('Додати фото'), icon: LucideIcons.imagePlus, busy: uploading, onPressed: uploading ? null : _upload),
+              if (data['signature'] is Map) ...[const SizedBox(height: 8), PhotoSignButton(value: mapOf(data['signature']), sample: text(album['cover_url']))],
             ],
           ]),
         ),
@@ -772,6 +782,7 @@ class _PhotoScreenState extends SafeState<PhotoScreen> {
           if (can['edit'] == true) SheetAction(icon: LucideIcons.textAlignStart, label: tr('Змінити підпис'), onTap: () => Navigator.pop(sheet, 'caption')),
           if (can['edit'] == true) SheetAction(icon: LucideIcons.userRoundPlus, label: tr('Позначити друга'), onTap: () => Navigator.pop(sheet, 'tag')),
           if (can['cover'] == true && photo['is_cover'] != true) SheetAction(icon: LucideIcons.image, label: tr('Зробити обкладинкою альбому'), onTap: () => Navigator.pop(sheet, 'cover')),
+          if (photo['clean'] == true) SheetAction(icon: LucideIcons.download, label: tr('Завантажити без підпису'), onTap: () => Navigator.pop(sheet, 'clean')),
           if (foreign) SheetAction(icon: LucideIcons.flag, label: tr('Поскаржитися'), onTap: () => Navigator.pop(sheet, 'report')),
           if (can['delete'] == true) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити фото'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
         ]),
@@ -787,6 +798,11 @@ class _PhotoScreenState extends SafeState<PhotoScreen> {
         final friend = await chooseFriend(context, title: tr('Хто на фото?'), except: {for (final t in maps(photo['tags'])) t['username']});
         if (friend == null || !mounted) return;
         if (await attempt(context, () => api.post(Api.site('/photos/$id/tags'), {'username': friend['username']}))) _load();
+      case 'clean':
+        await attempt(context, () async {
+          final bytes = await api.bytes(Api.site('/photos/$id/clean'));
+          await MediaPick.saveFile(fileName: 'gamecon-$id.webp', bytes: Uint8List.fromList(bytes));
+        });
       case 'report':
         await reportContent(context, 'photo', id);
       case 'cover':
@@ -823,7 +839,7 @@ class _PhotoScreenState extends SafeState<PhotoScreen> {
       appBar: ArcticGlassAppBar(
         title: photo.isEmpty ? '' : tr('{v} з {v2}', {'v': photo['position'], 'v2': album['photos_count']}),
         actions: [
-          if (can['edit'] == true || can['delete'] == true || can['cover'] == true || _foreign(photo)) IconButton(tooltip: tr('Дії з фото'), onPressed: _menu, icon: const Icon(LucideIcons.ellipsisVertical)),
+          if (can['edit'] == true || can['delete'] == true || can['cover'] == true || photo['clean'] == true || _foreign(photo)) IconButton(tooltip: tr('Дії з фото'), onPressed: _menu, icon: const Icon(LucideIcons.ellipsisVertical)),
         ],
       ),
       body: data == null

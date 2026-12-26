@@ -12,6 +12,7 @@ use App\Notifications\PhotoInteraction;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Moderation\ToxicComments;
 use App\Services\Photos\PhotoInsights;
+use App\Services\Photos\PhotoSignature;
 use App\Services\Photos\PhotoSorter;
 use App\Services\PhotoService;
 use App\Services\PostPresenter;
@@ -24,10 +25,12 @@ use App\Support\Stickers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PhotoController extends Controller
 {
@@ -99,6 +102,8 @@ class PhotoController extends Controller
                 // Сусідні фото вантажаться наперед; чутливі — лише коли їх відкриють.
                 'prev_url' => $previous && ! $previous->is_sensitive ? $previous->url : null,
                 'next_url' => $next && ! $next->is_sensitive ? $next->url : null,
+                // Чисту копію без підпису бачить лише той, хто завантажив.
+                'clean' => $photo->user_id === $viewer->id && app(PhotoSignature::class)->clean($photo->path) !== null,
                 'tags' => $photo->tags()->get()->map->toCard()->values(),
                 'can' => [
                     'edit' => $this->photos->canManage($album, $viewer) || $photo->user_id === $viewer->id,
@@ -255,6 +260,31 @@ class PhotoController extends Controller
         ], 201);
     }
 
+    /** Підпис на нових фото: чи ставити, у якому кутку й наскільки помітний. */
+    public function signature(Request $request, PhotoSignature $signature): JsonResponse
+    {
+        app(Plugins::class)->ensure('photo_sign');
+        $data = $request->validate([
+            'on' => ['required', 'boolean'],
+            'corner' => ['required', Rule::in(PhotoSignature::CORNERS)],
+            'bold' => ['required', 'boolean'],
+        ]);
+        $user = $request->user();
+        $user->mergePref([PhotoSignature::PREF => ['on' => (bool) $data['on'], 'corner' => $data['corner'], 'bold' => (bool) $data['bold']]]);
+
+        return response()->json(['signature' => $signature->settings($user)]);
+    }
+
+    /** Оригінал без підпису — лише тому, хто завантажив. */
+    public function clean(Request $request, Photo $photo, PhotoSignature $signature): StreamedResponse
+    {
+        abort_unless($photo->user_id === $request->user()->id, 404);
+        $path = $signature->clean($photo->path);
+        abort_if($path === null, 404);
+
+        return Storage::disk('local')->download($path, 'gamecon-'.$photo->id.'.webp');
+    }
+
     /** Вільне завантаження без вибору альбому — у «Без альбому». */
     public function quickUpload(Request $request, PhotoSorter $sorter, SiteSettings $settings): JsonResponse
     {
@@ -338,6 +368,7 @@ class PhotoController extends Controller
             'photos' => Inertia::scroll(fn () => $photos),
             'total' => (int) $albums->sum('photos_count'),
             'can' => ['create' => $this->photos->canCreateAlbum($owner, $viewer), 'sort' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('photo_sort'), 'duplicates' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('photo_duplicates'), 'map' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('memory_map')],
+            'signature' => $owner->is($viewer) && app(Plugins::class)->on('photo_sign') ? app(PhotoSignature::class)->settings($viewer) : null,
             'privacyOptions' => $owner instanceof Community ? [PhotoAlbum::PRIVACY_PUBLIC, PhotoAlbum::PRIVACY_PRIVATE] : PhotoAlbum::PRIVACIES,
         ]);
     }

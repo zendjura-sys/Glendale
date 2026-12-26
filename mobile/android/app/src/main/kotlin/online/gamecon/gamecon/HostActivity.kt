@@ -114,6 +114,12 @@ class HostActivity : AudioServiceActivity() {
                 "setAppIcon" -> result.success(AppIcon.set(this, call.arguments as? String ?: AppIcon.NEON))
                 "crashInfo" -> result.success(CrashInfo.read(this, call.argument<Number>("since")?.toLong() ?: 0L))
                 "signingSha1" -> result.success(signingSha1())
+                // Показ альбому: екран не гасне.
+                "keepScreenOn" -> {
+                    val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                    if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
+                    result.success(null)
+                }
                 // «Моя візитка»: повна яскравість лише для цього вікна, поки QR на екрані.
                 "fullBrightness" -> {
                     window.attributes = window.attributes.apply { screenBrightness = if (call.arguments == true) 1f else -1f }

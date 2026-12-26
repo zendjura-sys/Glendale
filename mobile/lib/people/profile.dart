@@ -593,6 +593,8 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
                               FriendAction(username: name, relation: relation, compact: true, onChanged: (_) => _load()),
                               if (data['canMessage'] == true)
                                 GhostButton(label: tr('Написати'), icon: LucideIcons.messageCircle, compact: true, expand: false, onPressed: _message),
+                              if (data['wishlistVisible'] == true && (session.modules?.contains('games') ?? true))
+                                GhostButton(label: tr('Вішлист'), icon: LucideIcons.heart, compact: true, expand: false, onPressed: () => context.push('/u/$name/wishlist')),
                               GhostButton(
                                 label: 'Game Card',
                                 icon: LucideIcons.qrCode,

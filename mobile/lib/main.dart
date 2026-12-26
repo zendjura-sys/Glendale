@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'ai_helpers.dart';
 import 'package:http/http.dart' as http;
 import 'api.dart';
+import 'people/wishlist.dart';
 import 'error_reporter.dart';
 import 'account.dart' show whatsNewVersion;
 import 'app_login.dart';
@@ -427,6 +428,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             path: '/u/:username/card',
             builder: (_, state) => GameCardScreen(username: state.pathParameters['username']!),
           ),
+          GoRoute(path: '/u/:username/wishlist', builder: (_, state) => WishlistScreen(username: state.pathParameters['username']!)),
           GoRoute(
             path: '/u/:username',
             builder: (_, state) => ProfileScreen(key: ValueKey(state.pathParameters['username']), username: state.pathParameters['username']),

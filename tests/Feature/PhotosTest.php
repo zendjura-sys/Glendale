@@ -263,4 +263,19 @@ class PhotosTest extends TestCase
         $this->assertSame(2, $album->photos()->count());
         $this->withToken($token)->post('/api/v1/me/game-shots', ['shot' => UploadedFile::fake()->create('x.txt', 3)], ['Accept' => 'application/json'])->assertStatus(422);
     }
+
+    public function test_album_slideshow_skips_sensitive_photos_and_respects_privacy(): void
+    {
+        $owner = User::factory()->create();
+        $album = $this->album($owner, PhotoAlbum::PRIVACY_FRIENDS, 3);
+        $hidden = $album->photos()->firstOrFail();
+        $hidden->update(['is_sensitive' => true]);
+
+        // Чутливе не потрапляє в показ навіть в автора.
+        $ids = collect($this->actingAs($owner)->getJson("/albums/{$album->id}/slides")->assertOk()->json('slides'))->pluck('id');
+        $this->assertCount(2, $ids);
+        $this->assertNotContains($hidden->id, $ids);
+
+        $this->actingAs(User::factory()->create())->getJson("/albums/{$album->id}/slides")->assertNotFound();
+    }
 }

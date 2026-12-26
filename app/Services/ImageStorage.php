@@ -46,9 +46,10 @@ class ImageStorage
      * Зберігає зображення у WebP, зменшуючи до $maxSide; GIF лишається як є, щоб не втратити анімацію.
      *
      * @param  array{0: int, 1: int}|null  $cover
+     * @param  (callable(ImageInterface): void)|null  $draw  домалювати щось перед збереженням (GIF минає)
      * @return array{path: string, mime: string, width: int, height: int, size: int, tint: string|null}
      */
-    public function store(UploadedFile $file, string $directory, int $maxSide = 2560, ?array $cover = null): array
+    public function store(UploadedFile $file, string $directory, int $maxSide = 2560, ?array $cover = null, ?callable $draw = null): array
     {
         $directory = trim($directory, '/').'/'.now()->format('Y/m');
         $disk = Storage::disk('public');
@@ -77,6 +78,10 @@ class ImageStorage
             $image->cover($cover[0], $cover[1]);
         } else {
             $image->scaleDown($maxSide, $maxSide);
+        }
+
+        if ($draw !== null) {
+            $draw($image);
         }
 
         $encoded = $image->encode(new WebpEncoder(quality: 84));

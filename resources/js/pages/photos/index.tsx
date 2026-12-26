@@ -7,6 +7,8 @@ import { UserAvatar } from '@/components/gc/user-avatar';
 import { EmptyState } from '@/components/gc/widget';
 import { AlbumCard } from '@/components/photos/album-card';
 import { AlbumDialog } from '@/components/photos/album-dialog';
+import { PhotoSignatureButton } from '@/components/photos/photo-signature';
+import type { SignatureSettings } from '@/components/photos/photo-signature';
 import { PhotoTile, photoGridClass } from '@/components/photos/photo-grid';
 import { PhotoDuplicates } from '@/components/photos/photo-duplicates';
 import { PhotoSortBar } from '@/components/photos/photo-sort-bar';
@@ -34,6 +36,7 @@ type Props = {
         map?: boolean;
     };
     privacyOptions: AlbumPrivacy[];
+    signature?: SignatureSettings | null;
 };
 
 export default function PhotosIndex({
@@ -43,6 +46,7 @@ export default function PhotosIndex({
     total,
     can,
     privacyOptions,
+    signature,
 }: Props) {
     const [creating, setCreating] = useState(false);
     const [open, setOpen] = useState<PhotoThumb | null>(null);
@@ -107,6 +111,9 @@ export default function PhotosIndex({
                                 ])}
                             </p>
                         </div>
+                        {signature && (
+                            <PhotoSignatureButton value={signature} />
+                        )}
                         {can.sort && <PhotoSortBar />}
                         {can.duplicates && <PhotoDuplicates map={!!can.map} />}
                         {can.create && (

@@ -10,14 +10,17 @@ import 'fonts.dart';
 
 Future<void> loadShotFonts() => loadTestFonts();
 
-Future<void> saveShot(WidgetTester tester, String name) async {
+/// [images]: false — мережеві картинки в тесті не приходять, чекати на них нема чого.
+Future<void> saveShot(WidgetTester tester, String name, {bool images = true}) async {
   final out = Platform.environment['GC_SHOTS'];
   if (out == null) return;
-  await tester.runAsync(() async {
-    for (final e in find.byType(Image).evaluate()) {
-      await precacheImage((e.widget as Image).image, e);
-    }
-  });
+  if (images) {
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+  }
   await tester.pump();
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
   await tester.runAsync(() async {

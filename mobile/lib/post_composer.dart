@@ -554,6 +554,7 @@ class _ComposerState extends SafeState<Composer> {
                 ],
               ),
             ), const SizedBox(height: 10)],
+          if (publishAt != null) BestHours(value: publishAt, onPick: (at) => setState(() => publishAt = at)),
           if (!compact) const SizedBox(height: 10),
           if (!compact)
           // Компактна панель, як на сайті: фото, «+» з рештою інструментів, видимість поруч із «Пост».

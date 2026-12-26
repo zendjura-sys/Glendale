@@ -578,6 +578,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::post('ideas', [IdeaController::class, 'store'])->middleware('throttle:5,1')->name('ideas.store');
     Route::post('ideas/{idea}/vote', [IdeaController::class, 'toggleVote'])->middleware('throttle:60,1')->name('ideas.vote');
     Route::patch('ideas/{idea}', [IdeaController::class, 'status'])->name('ideas.status');
+    Route::get('me/best-hours', [CreatorController::class, 'bestHours'])->middleware('throttle:60,1')->name('best-hours');
+    Route::match(['put', 'delete'], 'gifts/{user:username}/{game}', [ProfileController::class, 'gift'])->withoutScopedBindings()->middleware('throttle:30,1')->name('gifts.mark');
     Route::get('me/author-stats', [CreatorController::class, 'stats'])->middleware('throttle:30,1')->name('author-stats');
     Route::get('settings/pixel-avatar', [CreatorController::class, 'pixel'])->name('pixel-avatar');
     // LiveCast — нативні відеостріми (окремо від GameCast).
@@ -1047,6 +1049,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::post('photos/upload', [PhotoController::class, 'quickUpload'])->middleware('throttle:30,1')->name('photos.quick-upload');
         Route::post('photos/sort', [PhotoController::class, 'sort'])->middleware('throttle:6,1')->name('photos.sort');
         Route::post('photos/sort/apply', [PhotoController::class, 'applySort'])->middleware('throttle:20,1')->name('photos.sort.apply');
+        Route::put('photos/signature', [PhotoController::class, 'signature'])->middleware('throttle:30,1')->name('photos.signature');
         Route::get('photos/duplicates', [PhotoController::class, 'duplicates'])->middleware('throttle:10,1')->name('photos.duplicates');
         Route::get('photos/map', [PhotoController::class, 'memoriesMap'])->name('photos.map');
         Route::get('screenshots', [ScreenshotController::class, 'index'])->name('screenshots');
@@ -1054,6 +1057,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
 
         Route::whereNumber(['album', 'photo'])->group(function () {
             Route::get('albums/{album}', [PhotoAlbumController::class, 'show'])->name('albums.show');
+            Route::get('albums/{album}/slides', [PhotoAlbumController::class, 'slides'])->middleware('throttle:60,1')->name('albums.slides');
             Route::patch('albums/{album}', [PhotoAlbumController::class, 'update'])->name('albums.update');
             Route::delete('albums/{album}', [PhotoAlbumController::class, 'destroy'])->name('albums.destroy');
             Route::post('albums/{album}/photos', [PhotoAlbumController::class, 'upload'])->middleware('throttle:30,1')->name('albums.upload');
@@ -1061,6 +1065,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::delete('albums/{album}/contributors/{user}', [PhotoAlbumController::class, 'destroyContributor'])->name('albums.contributors.destroy');
 
             Route::get('photos/{photo}', [PhotoController::class, 'show'])->name('photos.show');
+            Route::get('photos/{photo}/clean', [PhotoController::class, 'clean'])->middleware('throttle:30,1')->name('photos.clean');
             Route::post('photos/{photo}/tags', [PhotoController::class, 'tag'])->middleware('throttle:30,1')->name('photos.tags.store');
             Route::delete('photos/{photo}/tags/{user}', [PhotoController::class, 'untag'])->name('photos.tags.destroy');
             Route::patch('photos/{photo}', [PhotoController::class, 'update'])->name('photos.update');

@@ -7,8 +7,11 @@ use App\Models\Like;
 use App\Models\Photo;
 use App\Models\PhotoAlbum;
 use App\Models\User;
+use App\Services\Photos\PhotoSignature;
 use App\Services\PhotoService;
+use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +72,18 @@ class PhotoAlbumController extends Controller
             ],
             'privacyOptions' => $album->ownedByCommunity() ? [PhotoAlbum::PRIVACY_PUBLIC, PhotoAlbum::PRIVACY_PRIVATE] : PhotoAlbum::PRIVACIES,
             'limits' => ['upload' => self::MAX_UPLOAD],
+            'signature' => app(Plugins::class)->on('photo_sign') ? app(PhotoSignature::class)->settings($viewer) : null,
         ]);
+    }
+
+    /** Показ альбому: усі фото одним списком. Чутливі пропускаємо для всіх, навіть для автора — показ дивляться разом. */
+    public function slides(Request $request, PhotoAlbum $album): JsonResponse
+    {
+        app(Plugins::class)->ensure('photo_slideshow');
+        abort_unless($album->owner && $this->photos->canView($album, $request->user()), 404);
+
+        return response()->json(['slides' => $album->photos()->where('is_sensitive', false)->latest('id')->limit(500)->get()
+            ->map(fn (Photo $p) => ['id' => $p->id, 'url' => $p->url, 'alt' => $p->alt])->values()]);
     }
 
     public function update(Request $request, PhotoAlbum $album): RedirectResponse
@@ -96,6 +110,7 @@ class PhotoAlbumController extends Controller
         });
         $paths = $photos->pluck('path');
         Storage::disk('public')->delete($paths->all());
+        $paths->each(fn (string $path) => app(PhotoSignature::class)->forget($path));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Альбом видалено.']);
 

@@ -2027,4 +2027,16 @@ class AppSiteParityTest extends TestCase
         $as($me)->deleteJson("/api/v1/site/podcasts/$id/episodes/$episode")->assertOk();
         $this->assertSame(0, DB::table('podcast_episodes')->count());
     }
+
+    public function test_app_opens_album_show_signature_gifts_and_best_hours(): void
+    {
+        $me = User::factory()->create();
+        $album = PhotoAlbum::query()->forceCreate(['owner_type' => 'user', 'owner_id' => $me->id, 'title' => 'Поїздка', 'privacy' => 'public']);
+        $api = $this->withToken($this->app_token($me));
+
+        $api->getJson("/api/v1/site/albums/$album->id/slides")->assertOk()->assertJsonCount(0, 'slides');
+        $api->putJson('/api/v1/site/photos/signature', ['on' => true, 'corner' => 'tl', 'bold' => false])->assertOk();
+        $api->getJson("/api/v1/site/u/$me->username/tab/wishlist")->assertOk();
+        $api->getJson('/api/v1/site/me/best-hours')->assertOk()->assertJsonPath('enough', false);
+    }
 }

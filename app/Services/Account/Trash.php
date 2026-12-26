@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\TrashItem;
 use App\Models\User;
 use App\Services\Media\ImageThumbs;
+use App\Services\Photos\PhotoSignature;
 use App\Services\Undo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -165,6 +166,7 @@ class Trash
             rescue(function () use ($path): void {
                 Storage::disk('public')->delete($path);
                 $this->thumbs->delete($path);
+                app(PhotoSignature::class)->forget($path);
             });
         }
     }

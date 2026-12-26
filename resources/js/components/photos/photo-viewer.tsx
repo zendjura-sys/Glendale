@@ -353,6 +353,22 @@ export function PhotoViewer({
                                             <Link2 />{' '}
                                             {tr('Копіювати посилання')}
                                         </DropdownMenuItem>
+                                        {photo?.clean && (
+                                            <DropdownMenuItem
+                                                className={itemClass}
+                                                asChild
+                                            >
+                                                <a
+                                                    href={`/photos/${photo.id}/clean`}
+                                                    download
+                                                >
+                                                    <Download />{' '}
+                                                    {tr(
+                                                        'Завантажити без підпису',
+                                                    )}
+                                                </a>
+                                            </DropdownMenuItem>
+                                        )}
                                         <DropdownMenuItem
                                             className={itemClass}
                                             asChild

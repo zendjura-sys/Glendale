@@ -10,11 +10,13 @@ use App\Models\PhotoAlbum;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Services\Photos\PhotoInsights;
+use App\Services\Photos\PhotoSignature;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Intervention\Image\Interfaces\ImageInterface;
 use InvalidArgumentException;
 
 class PhotoService
@@ -192,10 +194,18 @@ class PhotoService
         $photos = DB::transaction(function () use ($album, $user, $files) {
             $created = [];
             $insights = app(PhotoInsights::class);
+            $signature = app(PhotoSignature::class);
+            $sign = $signature->active($user);
             foreach ($files as $file) {
                 // EXIF (дата, місце) — з оригіналу, до перекодування у WebP.
                 $meta = $insights->exif($file);
-                $stored = $this->images->store($file, 'photos');
+                $clean = null;
+                $stored = $this->images->store($file, 'photos', draw: $sign === null ? null : function (ImageInterface $image) use ($signature, $sign, &$clean): void {
+                    $clean = $signature->draw($image, $sign);
+                });
+                if ($clean !== null) {
+                    $signature->keepClean($stored['path'], $clean);
+                }
                 $photo = $album->photos()->create([
                     'user_id' => $user->id,
                     'path' => $stored['path'],

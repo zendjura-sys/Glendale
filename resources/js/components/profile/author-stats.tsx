@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react';
 import { BarChart3, Eye, Heart, MessageCircle, PenLine } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { BestHours } from '@/components/gc/best-hours';
 import { ListSkeleton } from '@/components/gc/skeletons';
 import {
     Dialog,
@@ -121,6 +122,7 @@ export function AuthorStatsButton({ className }: { className?: string }) {
                                     ))}
                                 </div>
                             </div>
+                            <BestHours />
                             {stats.top.length > 0 && (
                                 <div className="space-y-1.5">
                                     <p className="text-xs text-white/45">

@@ -13,6 +13,7 @@ use App\Services\Auth\AccountSecurity;
 use App\Services\Broadcasts\Recordings;
 use App\Services\Leadership\Leadership;
 use App\Services\Media\ImageThumbs;
+use App\Services\Photos\PhotoSignature;
 use App\Services\Voice\JoinSounds;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -164,6 +165,7 @@ class AccountDeletion
                     Storage::disk($disk)->delete($path);
                     if ($disk === 'public') {
                         $this->thumbs->delete($path);
+                        app(PhotoSignature::class)->forget($path);
                     }
                 });
             }

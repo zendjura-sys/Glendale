@@ -54,6 +54,8 @@ export type PhotoDetails = PhotoThumb & {
     user: UserCard | null;
     liked: boolean;
     is_cover: boolean;
+    /** Є чиста копія без підпису ніком (лише тому, хто завантажив). */
+    clean?: boolean;
     position: number;
     album: PhotoAlbumDetails;
     prev_id: number | null;

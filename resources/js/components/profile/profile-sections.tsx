@@ -1,12 +1,20 @@
 import { thumb } from '@/lib/thumb';
 import { Link, router } from '@inertiajs/react';
-import { Clock, Gamepad2, Heart, Home, Sparkles } from 'lucide-react';
+import {
+    Clock,
+    Gamepad2,
+    Gift as GiftIcon,
+    Heart,
+    Home,
+    Sparkles,
+} from 'lucide-react';
 import { m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/gc/widget';
 import { asViewer, useProfilePreview } from '@/lib/profile-preview';
-import { api } from '@/lib/api';
+import { toast } from 'sonner';
+import { api, ApiError } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { GameCard } from '@/types';
@@ -92,7 +100,12 @@ type Activity = {
     steam: { name: string; hours: number; href: string | null }[];
 };
 
-type Wishlist = { games: (GameCard & { added_at: string | null })[] };
+/** «Подарую я»: поле є лише для друзів — власник про нього не знає. */
+type Gift = 'free' | 'mine' | 'taken';
+
+type Wishlist = {
+    games: (GameCard & { added_at: string | null; gift?: Gift })[];
+};
 
 const STATUS: Record<string, string> = {
     playing: 'Граю',
@@ -399,11 +412,80 @@ function ActivityView({ data }: { data: Activity }) {
     );
 }
 
+/** Друзі домовляються про подарунок між собою; імені дарувальника не показуємо. */
+function GiftButton({
+    username,
+    game,
+    initial,
+}: {
+    username: string;
+    game: GameCard;
+    initial: Gift;
+}) {
+    const [gift, setGift] = useState(initial);
+    const [busy, setBusy] = useState(false);
+    if (gift === 'taken')
+        return (
+            <p className="flex min-h-9 items-center justify-center gap-1.5 text-xs text-white/60">
+                <GiftIcon className="size-3.5" />
+                {tr('Уже дарують')}
+            </p>
+        );
+    const mine = gift === 'mine';
+    const toggle = async () => {
+        setBusy(true);
+        try {
+            const r = await api<{ gift: Gift }>(
+                mine ? 'DELETE' : 'PUT',
+                `/gifts/${username}/${game.slug}`,
+            );
+            setGift(r.gift);
+            if (r.gift === 'mine')
+                toast.success(
+                    tr('Домовились. {name} нічого не побачить.', {
+                        name: `@${username}`,
+                    }),
+                );
+        } catch (error) {
+            if (error instanceof ApiError && error.status === 409)
+                setGift('taken');
+            toast.error(
+                error instanceof ApiError
+                    ? error.message
+                    : tr('Не вдалося зберегти.'),
+            );
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <button
+            type="button"
+            onClick={() => void toggle()}
+            disabled={busy}
+            aria-pressed={mine}
+            aria-label={`${mine ? tr('Дарую я') : tr('Подарую я')}: ${game.name}`}
+            className={cn(
+                'flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition disabled:opacity-50',
+                mine
+                    ? 'bg-(--gc-text) text-(--gc-l1)'
+                    : 'bg-white/[0.08] text-white/80 hover:bg-white/[0.14]',
+            )}
+        >
+            <GiftIcon className="size-3.5" />
+            {mine ? tr('Дарую я') : tr('Подарую я')}
+        </button>
+    );
+}
+
 function WishlistView({
+    username,
     data,
     isSelf,
     visibility,
 }: {
+    username: string;
     data: Wishlist;
     isSelf: boolean;
     visibility: 'all' | 'friends' | 'none';
@@ -438,7 +520,7 @@ function WishlistView({
                             className={cn(
                                 'h-8 rounded-full px-3 text-xs font-semibold transition',
                                 visibility === key
-                                    ? 'bg-white text-[#0b1020]'
+                                    ? 'bg-(--gc-text) text-(--gc-l1)'
                                     : 'bg-white/[0.08] text-white/75 hover:text-white',
                             )}
                         >
@@ -456,7 +538,16 @@ function WishlistView({
             ) : (
                 <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
                     {games.map((g) => (
-                        <GameTile key={g.id} game={g} />
+                        <div key={g.id} className="space-y-1.5">
+                            <GameTile game={g} />
+                            {g.gift && (
+                                <GiftButton
+                                    username={username}
+                                    game={g}
+                                    initial={g.gift}
+                                />
+                            )}
+                        </div>
                     ))}
                 </div>
             )}
@@ -530,7 +621,12 @@ export function ProfileSectionBody({
         if (!isWishlist(data)) return <ActivitySkeleton />;
 
         return (
-            <WishlistView data={data} isSelf={isSelf} visibility={visibility} />
+            <WishlistView
+                username={username}
+                data={data}
+                isSelf={isSelf}
+                visibility={visibility}
+            />
         );
     }
 

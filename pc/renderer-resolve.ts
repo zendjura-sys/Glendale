@@ -12,6 +12,7 @@ export const rendererResolve = {
         '@/hooks/use-voice-recorder': resolve('../resources/js/hooks/use-voice-recorder.ts'),
         '@/lib/sounds': resolve('../resources/js/lib/sounds.ts'),
         '@/lib/call-plan': resolve('../resources/js/lib/call-plan.ts'),
+        '@/lib/slideshow': resolve('../resources/js/lib/slideshow.ts'),
         '@/lib/rally': resolve('../resources/js/lib/rally.ts'),
         '@': resolve('src/renderer/src'),
     },

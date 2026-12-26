@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\FriendMark;
+use App\Models\Game;
 use App\Models\GameBacklog;
 use App\Models\GameWishlist;
 use App\Models\Photo;
@@ -23,6 +24,7 @@ use App\Services\GameCard;
 use App\Services\Games\Backlog;
 use App\Services\Games\Cs2Inventory;
 use App\Services\Games\GamerCompatibility;
+use App\Services\Games\SecretGifts;
 use App\Services\ImageStorage;
 use App\Services\Messenger;
 use App\Services\Moderation\PeopleModeration;
@@ -386,9 +388,14 @@ class ProfileController extends Controller
         if ($tab === 'wishlist') {
             abort_unless($this->wishlistVisible($user, $viewer, $relation), 403);
 
-            return response()->json(['games' => GameWishlist::query()->with('game')->where('user_id', $user->id)->latest('id')->limit(60)->get()
-                ->filter(fn (GameWishlist $w) => $w->game !== null)
-                ->map(fn (GameWishlist $w) => [...$w->game->toCard(), 'added_at' => $w->created_at?->toIso8601String()])->values()]);
+            $wishes = GameWishlist::query()->with('game')->where('user_id', $user->id)->latest('id')->limit(60)->get()
+                ->filter(fn (GameWishlist $w) => $w->game !== null);
+            // «Подарую я» — лише справжнім друзям. Власнику, зокрема в «Як мене бачать», поля gift немає зовсім.
+            $gifts = $viewer !== null && $this->canGift($request, $user, $relation)
+                ? app(SecretGifts::class)->states($user, $viewer, array_values($wishes->modelKeys())) : null;
+
+            return response()->json(['games' => $wishes
+                ->map(fn (GameWishlist $w) => [...$w->game->toCard(), 'added_at' => $w->created_at?->toIso8601String(), ...($gifts !== null ? ['gift' => $gifts[$w->id]] : [])])->values()]);
         }
 
         // Активність: у що грає, останні ігри з беклогу, бібліотека Steam.
@@ -399,6 +406,28 @@ class ProfileController extends Controller
                 ->map(fn (GameBacklog $b) => [...$b->game->toCard(), 'status' => $b->status, 'at' => $b->updated_at?->toIso8601String()])->values(),
             'steam' => app(SteamPresence::class)->library($user),
         ]);
+    }
+
+    private function canGift(Request $request, User $owner, string $relation): bool
+    {
+        return $relation === FriendshipService::FRIENDS && ! $request->attributes->has('profile_preview') && app(Plugins::class)->on('secret_gift');
+    }
+
+    /** «Подарую я» або «Передумав»: гра зі списку бажаного друга. */
+    public function gift(Request $request, User $user, Game $game, SecretGifts $gifts): JsonResponse
+    {
+        $viewer = $request->user();
+        app(Plugins::class)->ensure('secret_gift');
+        $relation = $this->friendships->status($viewer, $user);
+        abort_unless($relation === FriendshipService::FRIENDS && ! $user->isBanned() && $this->wishlistVisible($user, $viewer, $relation), 404);
+        if ($request->isMethod('delete')) {
+            $gifts->release($user, $viewer, $game);
+
+            return response()->json(['gift' => $gifts->state($user, $viewer, $game)]);
+        }
+        abort_unless($gifts->claim($user, $viewer, $game), 409, 'Цю гру вже хтось дарує.');
+
+        return response()->json(['gift' => 'mine']);
     }
 
     public function card(User $user): Response

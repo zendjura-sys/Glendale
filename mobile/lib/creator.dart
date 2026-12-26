@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'core/safe_state.dart';
 import 'api.dart';
+import 'best_hours.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'state.dart';
@@ -533,6 +534,7 @@ class AuthorStatsScreen extends StatelessWidget {
                 ),
               ],
             ),
+            const BestHours(),
             const SizedBox(height: 12),
             Glass(
               child: Column(

@@ -7,6 +7,7 @@ import {
     ImagePlus,
     MessageCircleOff,
     PenLine,
+    Play,
     Trash2,
     UploadCloud,
 } from 'lucide-react';
@@ -15,6 +16,10 @@ import { toast } from 'sonner';
 import { EmptyState } from '@/components/gc/widget';
 import { AlbumDialog, privacyMeta } from '@/components/photos/album-dialog';
 import { PhotoTile, photoGridClass } from '@/components/photos/photo-grid';
+import { PhotoSignatureButton } from '@/components/photos/photo-signature';
+import type { SignatureSettings } from '@/components/photos/photo-signature';
+import { usePlugin } from '@/lib/plugins';
+import { Slideshow } from '@/components/photos/slideshow';
 import { PhotoViewer } from '@/components/photos/photo-viewer';
 import { formatDate, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -36,6 +41,7 @@ type Props = {
     contributors: { username: string; name: string }[];
     privacyOptions: AlbumPrivacy[];
     limits: { upload: number };
+    signature?: SignatureSettings | null;
 };
 
 function setPhotoParam(id: number | null) {
@@ -53,6 +59,7 @@ export default function PhotoAlbum({
     contributors,
     privacyOptions,
     limits,
+    signature,
 }: Props) {
     const [editing, setEditing] = useState(false);
     const [openId, setOpenId] = useState<number | null>(openPhoto);
@@ -60,6 +67,8 @@ export default function PhotoAlbum({
     useRestored('photo', (id) =>
         setHidden((list) => list.filter((n) => n !== id)),
     );
+    const slideshowOn = usePlugin('photo_slideshow');
+    const [showing, setShowing] = useState(false);
     const [dragging, setDragging] = useState(false);
     const [progress, setProgress] = useState<number | null>(null);
     const [friendName, setFriendName] = useState('');
@@ -202,7 +211,17 @@ export default function PhotoAlbum({
                                 </span>
                             </div>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
+                            {slideshowOn && photos.data.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowing(true)}
+                                    className="gc-solid-2 inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+                                >
+                                    <Play className="size-4" />
+                                    {tr('Показ')}
+                                </button>
+                            )}
                             {can.manage && (
                                 <>
                                     <button
@@ -224,6 +243,15 @@ export default function PhotoAlbum({
                                         <Trash2 className="size-4" />
                                     </button>
                                 </>
+                            )}
+                            {can.upload && signature && (
+                                <PhotoSignatureButton
+                                    value={signature}
+                                    sample={
+                                        album.cover_url &&
+                                        thumb(album.cover_url, 640)
+                                    }
+                                />
                             )}
                             {can.upload && (
                                 <button
@@ -401,6 +429,13 @@ export default function PhotoAlbum({
                     album={album}
                     community={album.owner.community?.slug}
                     privacyOptions={privacyOptions}
+                />
+            )}
+
+            {showing && (
+                <Slideshow
+                    albumId={album.id}
+                    onClose={() => setShowing(false)}
                 />
             )}
 

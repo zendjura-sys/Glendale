@@ -4,9 +4,11 @@ import {
     Crop,
     Droplets,
     PaintBucket,
+    Signature,
     Type,
     Undo2,
 } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import {
     Dialog,
@@ -59,6 +61,7 @@ export function ScreenshotEditor({
         y: number;
         value: string;
     } | null>(null);
+    const me = usePage().props.auth?.user?.username;
     const canvas = useRef<HTMLCanvasElement>(null);
     const start = useRef<{ x: number; y: number } | null>(null);
 
@@ -177,6 +180,32 @@ export function ScreenshotEditor({
         setText(null);
     };
 
+    /** Нік у правому нижньому кутку кадру (з урахуванням обрізки). */
+    const sign = () => {
+        const ctx = canvas.current?.getContext('2d');
+        if (!image || !ctx || !me) return;
+        const r = crop
+            ? normalizeRect(crop)
+            : { x: 0, y: 0, w: image.naturalWidth, h: image.naturalHeight };
+        const nick = `@${me}`;
+        const pad = Math.min(r.w, r.h) * 0.03;
+        let px = size / 34;
+        ctx.font = `700 ${Math.round(px)}px Onest, system-ui, sans-serif`;
+        const wide = ctx.measureText(nick).width;
+        px *= Math.min(1, (r.w * 0.6) / wide);
+        setMarks((m) => [
+            ...m,
+            {
+                type: 'text',
+                x: r.x + r.w - pad - Math.min(wide, r.w * 0.6),
+                y: r.y + r.h - pad - px / 2,
+                text: nick,
+                color: '#ffffff',
+                size: px,
+            },
+        ]);
+    };
+
     const save = () => {
         if (!image) return;
         const full = document.createElement('canvas');
@@ -269,6 +298,15 @@ export function ScreenshotEditor({
                             style={{ background: c }}
                         />
                     ))}
+                    <button
+                        type="button"
+                        onClick={sign}
+                        disabled={!image}
+                        className="gc-solid-2 inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm text-white/75 hover:bg-white/10 disabled:opacity-40"
+                    >
+                        <Signature className="size-4" />
+                        {tr('Мій нік')}
+                    </button>
                     <button
                         type="button"
                         onClick={() =>
