@@ -158,6 +158,123 @@ Future<Map<String, dynamic>?> askProbation(BuildContext context, Map<String, dyn
   };
 }
 
+// ───────────────────────── Відпустка ─────────────────────────
+
+String _dayParam(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
+/// Підпис у складі: «Відпустка до 5 січня · причина» (причину сервер віддає лише керівникам).
+String absenceLabel(Map<String, dynamic> a) => [
+  a['now'] == true ? tr('Відпустка до {date}', {'date': _day(a['to'])}) : tr('Відпустка з {date}', {'date': _day(a['from'])}),
+  ?text(a['reason']),
+].join(' · ');
+
+/// «Мене не буде з … до …» над складом сім’ї чи клану; лідеру — ще й дозволений строк.
+class AbsenceCard extends StatelessWidget {
+  const AbsenceCard({required this.kind, required this.id, required this.data, required this.act, super.key});
+  final String kind;
+  final int id;
+  final Map<String, dynamic> data;
+
+  /// Надіслати дію й перечитати сторінку.
+  final Future<bool> Function(Future<dynamic> Function(Api api) call) act;
+
+  String get _url => Api.site('/absence/$kind/$id');
+
+  Future<void> _plan(BuildContext context) async {
+    final max = intOf(data['max_days'], 30);
+    final today = DateUtils.dateOnly(DateTime.now());
+    var from = today;
+    var to = today.add(Duration(days: (max - 1).clamp(0, 6)));
+    final reason = TextEditingController();
+    final send = await showGcSheet<bool>(
+      context,
+      form: true,
+      title: tr('Мене не буде'),
+      subtitle: tr('Нагадування й норми чекають. Зароблене не змінюється.'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, set) {
+          final last = from.add(Duration(days: max - 1));
+          return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            GhostButton(
+              label: '${tr('Перший день')}: ${_day(_dayParam(from))}',
+              icon: LucideIcons.calendarDays,
+              onPressed: () async {
+                final d = await pickGlassDate(context: context, initialDate: from, firstDate: today, lastDate: today.add(const Duration(days: 60)));
+                if (d == null) return;
+                set(() {
+                  final length = to.difference(from);
+                  from = DateUtils.dateOnly(d);
+                  to = DateUtils.dateOnly(from.add(length + const Duration(hours: 2)));
+                });
+              },
+            ),
+            const SizedBox(height: 8),
+            GhostButton(
+              label: '${tr('Останній день')}: ${_day(_dayParam(to))}',
+              icon: LucideIcons.calendarCheck,
+              onPressed: () async {
+                final d = await pickGlassDate(context: context, initialDate: to, firstDate: from, lastDate: last);
+                if (d != null) set(() => to = DateUtils.dateOnly(d));
+              },
+            ),
+            const SizedBox(height: 8),
+            GcField(controller: reason, label: tr('Причина (за бажанням)')),
+            const SizedBox(height: 6),
+            Text(tr('Її бачать лише керівники. Можна до {n} дн.', {'n': max}), style: body(12.5, color: muted)),
+            const SizedBox(height: 14),
+            PrimaryButton(label: tr('Записати'), icon: LucideIcons.palmtree, onPressed: () => Navigator.pop(sheet, true)),
+          ]);
+        },
+      ),
+    );
+    final note = reason.text.trim();
+    reason.dispose();
+    if (send == true) await act((api) => api.post(_url, {'from': _dayParam(from), 'to': _dayParam(to), if (note.isNotEmpty) 'reason': note}));
+  }
+
+  Future<void> _limit(BuildContext context) async {
+    final value = await askText(context, tr('Скільки днів дозволено (0 — вимкнути)'), initial: '${intOf(data['max_days'])}', hint: tr('Лише цифри'));
+    final days = int.tryParse((value ?? '').trim());
+    if (days != null) await act((api) => api.put('$_url/limit', {'days': days.clamp(0, 90)}));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = data['mine'] is Map ? mapOf(data['mine']) : null;
+    final max = intOf(data['max_days'], 30);
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.palmtree, size: 20, color: soft),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(mine != null ? absenceLabel({...mine, 'reason': null}) : tr('Їдете ненадовго?'), style: body(14.5, weight: FontWeight.w600)),
+              Text(
+                max == 0
+                    ? tr('Відпустки вимкнено.')
+                    : mine != null
+                    ? tr('Нагадування й норми чекають. Зароблене не змінюється.')
+                    : tr('Попередьте — і вас не вважатимуть неактивними.'),
+                style: body(12.5, color: muted),
+              ),
+            ]),
+          ),
+          if (data['can_limit'] == true)
+            IconButton(tooltip: tr('Скільки днів дозволено (0 — вимкнути)'), icon: Icon(LucideIcons.slidersHorizontal, size: 18, color: muted), onPressed: () => _limit(context)),
+        ]),
+        if (mine != null || max > 0) ...[
+          const SizedBox(height: 10),
+          if (mine != null)
+            GhostButton(label: mine['now'] == true ? tr('Я вже тут') : tr('Скасувати'), compact: true, onPressed: () => act((api) => api.delete(_url)))
+          else
+            GhostButton(label: tr('Мене не буде'), icon: LucideIcons.calendarDays, compact: true, onPressed: () => _plan(context)),
+        ],
+      ]),
+    );
+  }
+}
+
 // ───────────────────────── Скріми ─────────────────────────
 
 String scrimStatus(Map<String, dynamic> s) {

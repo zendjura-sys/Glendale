@@ -3,7 +3,9 @@
 namespace App\Services\Families;
 
 use App\Models\Family;
+use App\Models\FamilyMember;
 use App\Models\FamilyReport;
+use App\Services\Leadership\Absences;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -28,7 +30,8 @@ class LeaderWeeklyReport
     {
         $rows = $this->rating->leaderboard($family, 'week');
         $active = array_values(array_filter($rows, fn (array $r) => (int) $r['points'] > 0));
-        $quiet = array_values(array_filter($rows, fn (array $r) => (int) $r['points'] <= 0));
+        $resting = FamilyMember::query()->where('family_id', $family->id)->whereIn('user_id', app(Absences::class)->awayIds($family))->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $quiet = array_values(array_filter($rows, fn (array $r) => (int) $r['points'] <= 0 && ! in_array((int) $r['id'], $resting, true)));
         ['start' => $start] = WeeklyDigest::week();
 
         return [

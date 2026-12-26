@@ -38,6 +38,7 @@ use Illuminate\Support\Str;
  * @property list<string>|null $questions
  * @property string $currency
  * @property int $treasury
+ * @property int|null $absence_days
  * @property int $members_count
  * @property int|null $conversation_id
  * @property string|null $donation_jar

@@ -1089,6 +1089,15 @@ class _MembersTabState extends SafeState<MembersTab> {
         const SizedBox(height: 8),
         Align(alignment: Alignment.centerRight, child: GhostButton(label: tr('Ранги й права'), icon: LucideIcons.keyRound, compact: true, expand: false, onPressed: _ranks)),
         const SizedBox(height: 8),
+        if (ctx.data['absence'] is Map) ...[
+          AbsenceCard(
+            kind: 'family',
+            id: intOf(ctx.family['id']),
+            data: mapOf(ctx.data['absence']),
+            act: (call) => ctx.act(context, () => call(ctx.api), keep: const {'tab': 'members'}),
+          ),
+          const SizedBox(height: 8),
+        ],
         Glass(
           padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
           child: Column(children: [
@@ -1096,6 +1105,7 @@ class _MembersTabState extends SafeState<MembersTab> {
               MemberTile(
                 member: m,
                 subtitle: [
+                  if (m['absence'] is Map) absenceLabel(mapOf(m['absence'])),
                   if (m['probation'] is Map) probationLabel(mapOf(m['probation'])),
                   if (m['newbie'] is Map) tr('Новачок · {xp}/{need} XP', {'xp': mapOf(m['newbie'])['xp'], 'need': mapOf(m['newbie'])['need_xp']}),
                   if (intOf(m['mentees']) > 0) intOf(m['mentees']) > 1 ? tr('Наставник ×{n}', {'n': m['mentees']}) : tr('Наставник'),

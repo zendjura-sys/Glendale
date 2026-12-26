@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'core/safe_state.dart';
 import 'api.dart';
+import 'day_card.dart';
 import 'i18n.dart';
 import 'shell.dart';
 import 'state.dart';
@@ -92,6 +93,7 @@ class _TodayScreenState extends SafeState<TodayScreen> {
                     ),
                 ]),
               ),
+            const DayCardLink(),
           ],
         );
       },

@@ -479,6 +479,8 @@ export default function ClanShow(props: Props) {
             {tab === 'members' && (
                 <MembersTab
                     base={base}
+                    clanId={clan.id}
+                    absence={props.absence}
                     me={me}
                     members={members}
                     applications={applications}

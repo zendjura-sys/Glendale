@@ -22,6 +22,7 @@ use App\Services\Edge\EdgeNode;
 use App\Services\Events\LiveEvents;
 use App\Services\Feed\PostArchive;
 use App\Services\HallOfFame;
+use App\Services\Leadership\Absences;
 use App\Services\Leadership\Leadership;
 use App\Services\ParentalControl;
 use App\Services\Profile\UserRoles;
@@ -60,6 +61,8 @@ Schedule::command('site-events:calendar')->dailyAt('00:20')->timezone('Europe/Ky
 // Доступ через підтримку: минули 72 години — надсилаємо посилання на новий пароль.
 Schedule::call(fn () => app(Lookalikes::class)->backfill())->name('avatars:hash')->everyTenMinutes()->withoutOverlapping(10)->onOneServer();
 Schedule::call(fn () => app(AccessRecoveries::class)->release())->name('access-recoveries')->hourly()->withoutOverlapping(10);
+// Вітання тим, у кого скінчилася відпустка, — зранку, а не опівночі.
+Schedule::call(fn () => app(Absences::class)->sweep())->name('absences-return')->dailyAt('09:05')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 Schedule::command('families:tick')->everyFifteenMinutes()->withoutOverlapping(30);
 Schedule::command('bots:tick')->everyMinute()->withoutOverlapping(5);
 Schedule::command('party:tick')->everyFiveMinutes()->withoutOverlapping(10);

@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Storage;
  * @property array<string, string|null>|null $webhooks
  * @property int|null $conversation_id
  * @property bool $is_recruiting
+ * @property int|null $absence_days
  * @property int $members_count
  * @property Carbon $created_at
  * @property Carbon|null $season_started_at

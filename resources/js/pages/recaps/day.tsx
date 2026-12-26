@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { MoonStar } from 'lucide-react';
+import { Image as ImageIcon, MoonStar } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { EmptyState } from '@/components/gc/widget';
 import {
@@ -9,11 +9,15 @@ import {
     sectionTitle,
 } from '@/components/recaps/day-recap';
 import type { Day } from '@/components/recaps/day-recap';
+import { btnGhost } from '@/components/families/ui';
 import { LOCALE, tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
+import { cn } from '@/lib/utils';
 
 /** «Підсумок дня»: друзі, сім’я й клан, повідомлення, досягнення з серією та плани на завтра. */
 export default function DayRecapPage({ day: initial }: { day: Day }) {
     const [day, setDay] = useState(initial);
+    const card = usePlugin('day_card');
     // Сервер ще не знає поясу цього пристрою: перепитуємо з ним.
     useEffect(() => {
         if (deviceZone() !== initial.tz) {
@@ -70,6 +74,12 @@ export default function DayRecapPage({ day: initial }: { day: Day }) {
                             'Увімкнути його можна в налаштуваннях сповіщень.',
                         )}
                     />
+                )}
+                {card && (
+                    <Link href="/day-card" className={cn(btnGhost, 'w-full')}>
+                        <ImageIcon className="size-4" />
+                        {tr('Картка дня для сторіс')}
+                    </Link>
                 )}
                 <p className="px-1 text-sm">
                     <Link

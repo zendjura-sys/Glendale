@@ -1,3 +1,4 @@
+import type { AbsencePanelData, AbsenceState } from '@/components/gc/absence';
 import type { DonationJar } from '@/components/gc/donation-jar';
 import type { LeadershipState } from '@/components/leader/leadership-card';
 import type { ClanLeagueState } from '@/components/clans/league';
@@ -30,6 +31,7 @@ export type Member = {
     applied_at: string;
     events?: number;
     away?: boolean;
+    absence?: AbsenceState | null;
 };
 
 export type Mvp = {
@@ -40,6 +42,7 @@ export type Mvp = {
 };
 
 export type Props = {
+    absence?: AbsencePanelData | null;
     plus_pack?: Pack | null;
     mvp?: Mvp | null;
     /** Ліга кланів (null — плагін вимкнено або сезону ще немає). */

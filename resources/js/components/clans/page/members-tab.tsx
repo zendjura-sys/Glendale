@@ -1,3 +1,5 @@
+import { AbsenceBadge, AbsencePanel } from '@/components/gc/absence';
+import type { AbsencePanelData } from '@/components/gc/absence';
 import { formatText } from '@/components/gc/inline-format';
 
 import { router } from '@inertiajs/react';
@@ -16,8 +18,12 @@ export function MembersTab({
     members,
     applications,
     rankTitles,
+    clanId,
+    absence,
 }: {
     base: string;
+    clanId: number;
+    absence?: AbsencePanelData | null;
     me: Props['me'];
     members: Member[];
     applications: Member[];
@@ -29,6 +35,14 @@ export function MembersTab({
 
     return (
         <>
+            {absence && (
+                <AbsencePanel
+                    key={absence.max_days}
+                    kind="clan"
+                    id={clanId}
+                    data={absence}
+                />
+            )}
             {manage && applications.length > 0 && (
                 <Card
                     title={tr('Заявки ({length})', {
@@ -104,6 +118,7 @@ export function MembersTab({
                                     {m.rank_title}
                                     {m.away && ` · ${tr('давно не заходив')}`}
                                 </span>
+                                {m.absence && <AbsenceBadge data={m.absence} />}
                             </span>
                             {manage && m.away && me && m.id !== me.id && (
                                 <button

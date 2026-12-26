@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Cake,
+    Image as ImageIcon,
     CalendarClock,
     CalendarDays,
     MessageCircle,
@@ -14,7 +15,10 @@ import type { LucideIcon } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/gc/widget';
+import { btnGhost } from '@/components/families/ui';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
+import { cn } from '@/lib/utils';
 
 type Fact = { icon: string; text: string; href: string | null };
 
@@ -42,6 +46,7 @@ export default function Today({
 }) {
     const reduce = useReducedMotion();
     const [busy, setBusy] = useState(false);
+    const card = usePlugin('day_card');
     const day = new Date(`${date}T12:00:00`).toLocaleDateString('uk-UA', {
         weekday: 'long',
         day: 'numeric',
@@ -159,6 +164,12 @@ export default function Today({
                             );
                         })}
                     </ul>
+                )}
+                {card && (
+                    <Link href="/day-card" className={cn(btnGhost, 'w-full')}>
+                        <ImageIcon className="size-4" />
+                        {tr('Картка дня для сторіс')}
+                    </Link>
                 )}
             </div>
         </>

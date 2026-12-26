@@ -11,6 +11,7 @@ use App\Models\FamilyShift;
 use App\Models\FamilyShiftPartner;
 use App\Notifications\EventReminder;
 use App\Services\Families\ShiftGoals;
+use App\Services\Leadership\Absences;
 use App\Support\UserTime;
 
 /**
@@ -20,7 +21,7 @@ use App\Support\UserTime;
  */
 class ShiftReminders
 {
-    public function __construct(private readonly ShiftGoals $goals) {}
+    public function __construct(private readonly ShiftGoals $goals, private readonly Absences $absences) {}
 
     public function remind(): int
     {
@@ -39,7 +40,10 @@ class ShiftReminders
                     }
                     $team = collect([$s->member])->merge($s->partners->where('status', FamilyShiftPartner::APPROVED)->pluck('member'))->filter();
                     foreach ($team as $member) {
-                        $member->user?->notify(new EventReminder(
+                        if ($member->user === null || $this->absences->isAway($family, $member->user->id)) {
+                            continue;
+                        }
+                        $member->user->notify(new EventReminder(
                             'Зміна «'.$s->title.'» '.$prefix.' '.UserTime::format($s->starts_at, $member->user, 'H:i').' — '.$family->name,
                             '/f/'.$family->slug.'/shifts',
                             $family->id,
@@ -71,7 +75,7 @@ class ShiftReminders
             ->each(function (ClanShift $s) use (&$sent) {
                 $s->forceFill(['reminded_at' => now()])->save();
                 $clan = Clan::query()->find($s->clan_id);
-                if ($clan === null || $s->user === null || ! $clan->hasFeature('shifts') || ! $clan->setting('shifts_remind')) {
+                if ($clan === null || $s->user === null || ! $clan->hasFeature('shifts') || ! $clan->setting('shifts_remind') || $this->absences->isAway($clan, $s->user->id)) {
                     return;
                 }
                 $s->user->notify(new EventReminder(

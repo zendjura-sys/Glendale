@@ -24,6 +24,7 @@ use App\Services\Clans\ClanTeamStats;
 use App\Services\Clans\GuildRaids;
 use App\Services\Donations\MonobankJar;
 use App\Services\Families\FamilyAi;
+use App\Services\Leadership\Absences;
 use App\Services\Leadership\Leadership;
 use App\Services\Partners\Packs;
 use App\Services\Search\SmartSearch;
@@ -139,7 +140,7 @@ class ClanController extends Controller
         return back();
     }
 
-    public function show(Request $request, Clan $clan): Response
+    public function show(Request $request, Clan $clan, Absences $absences): Response
     {
         $user = $this->user($request);
         $clan->load('game', 'owner');
@@ -200,10 +201,12 @@ class ClanController extends Controller
             'application' => $application ? ['applied_at' => $application->created_at->toIso8601String()] : null,
             'features' => Clan::FEATURES,
             'join_modes' => Clan::JOIN_MODES,
+            'absence' => $member ? $absences->panel($clan, $user) : null,
             'members' => $member
                 ? $clan->activeMembers()->with('user')->orderByDesc('rank')->orderBy('joined_at')->get()->map(fn (ClanMember $m) => [
                     ...$m->toCard($clan),
-                    'away' => $clan->setting('nudge') && $m->user !== null && ComeBackNudge::away($m->user, $user),
+                    'away' => $clan->setting('nudge') && $m->user !== null && ! $absences->isAway($clan, $m->user_id) && ComeBackNudge::away($m->user, $user),
+                    'absence' => $absences->state($clan, $m->user_id, $can['members.manage'] || $m->user_id === $user->id),
                 ])->values()
                 : [],
             'applications' => $can['members.manage']
@@ -651,6 +654,7 @@ class ClanController extends Controller
         abort_unless((bool) $clan->setting('nudge'), 404, 'Нагадування вимкнено в налаштуваннях клану.');
         $actor = $this->clans->authorize($this->me($request, $clan), $clan, 'members.manage');
         $target = User::query()->findOrFail($member->user_id);
+        app(Absences::class)->assertHere($clan, $target);
         if (! ComeBackNudge::allowed($target, 'clan.'.$clan->id, $request->user())) {
             throw ValidationException::withMessages(['member' => 'Нагадати можна тому, хто не заходив 2 тижні, і не частіше разу на 3 дні.']);
         }

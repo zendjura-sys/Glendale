@@ -39,6 +39,7 @@ class LeaderDesk
         private readonly FamilyService $families,
         private readonly ClanService $clans,
         private readonly CommunityService $communities,
+        private readonly Absences $absences,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -100,8 +101,9 @@ class LeaderDesk
     {
         $requests = $this->requests($group);
         $queue = $this->queue($group, $user);
+        $resting = $this->absences->awayIds($group);
         $away = $this->groups->people($group)
-            ->filter(fn (array $p) => $p['user']->id !== $user->id && ComeBackNudge::away($p['user'], $user))
+            ->filter(fn (array $p) => $p['user']->id !== $user->id && ! in_array($p['user']->id, $resting, true) && ComeBackNudge::away($p['user'], $user))
             ->sortBy(fn (array $p) => $p['user']->last_seen_at?->getTimestamp() ?? 0)->values();
         $blacklist = app(Plugins::class)->on('family_blacklist') && $group->owner_id === $user->id;
 
@@ -229,6 +231,7 @@ class LeaderDesk
     {
         abort_unless($this->groups->isMember($group, $target), 404);
         abort_if($group instanceof Clan && ! $group->setting('nudge'), 404, 'Нагадування вимкнено в налаштуваннях клану.');
+        $this->absences->assertHere($group, $target);
         if (! ComeBackNudge::allowed($target, Groups::kind($group).'.'.$group->id, $actor)) {
             throw ValidationException::withMessages(['member' => 'Нагадати можна тому, хто не заходив 2 тижні, і не частіше разу на 3 дні.']);
         }

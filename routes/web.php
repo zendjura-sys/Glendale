@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AbsenceController;
 use App\Http\Controllers\AccessRecoveryController;
 use App\Http\Controllers\AccountSwitchController;
 use App\Http\Controllers\Admin;
@@ -47,6 +48,7 @@ use App\Http\Controllers\CommunityStickerController;
 use App\Http\Controllers\CommunityWidgetController;
 use App\Http\Controllers\CosmeticsShopController;
 use App\Http\Controllers\CreatorController;
+use App\Http\Controllers\DayCardController;
 use App\Http\Controllers\DesktopWidgetController;
 use App\Http\Controllers\Developer;
 use App\Http\Controllers\DiscussionController;
@@ -1365,6 +1367,13 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::delete('{kind}/{id}/blocks/{user:id}', [LeaderController::class, 'unblock'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user'])->name('unblock');
     });
 
+    // Відпустка в сім’ї та клані: «Мене не буде з … до …».
+    Route::prefix('absence/{kind}/{id}')->whereIn('kind', ['family', 'clan'])->whereNumber('id')->group(function () {
+        Route::post('/', [AbsenceController::class, 'store'])->middleware('throttle:10,1');
+        Route::delete('/', [AbsenceController::class, 'destroy'])->middleware('throttle:10,1');
+        Route::put('limit', [AbsenceController::class, 'limit'])->middleware('throttle:20,1');
+    });
+
     // Календар подій: сім’ї, клани, сервери, ігри.
     Route::prefix('events')->name('events.')->middleware('module:events')->group(function () {
         Route::get('/', [EventController::class, 'index'])->name('index');
@@ -1753,6 +1762,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::get('settings/notify-smart', [RecapController::class, 'settings'])->name('notify-smart.show');
     Route::patch('settings/notify-smart', [RecapController::class, 'updateSettings'])->middleware('throttle:30,1')->name('notify-smart.update');
     Route::get('my-week', [RecapController::class, 'week'])->name('my-week');
+    Route::get('day-card', [DayCardController::class, 'show'])->middleware('throttle:60,1')->name('day-card');
+    Route::get('day-card/{style}.jpg', [DayCardController::class, 'image'])->whereIn('style', ['poster', 'receipt', 'minimal'])->middleware('throttle:60,1')->name('day-card.image');
     Route::get('day-recap', [RecapController::class, 'day'])->middleware('throttle:60,1')->name('day-recap');
     Route::post('day-recap/hide', [RecapController::class, 'hideDay'])->middleware('throttle:20,1')->name('day-recap.hide');
     Route::get('play-balance', [RecapController::class, 'balance']);

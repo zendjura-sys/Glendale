@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AbsenceController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\AirAlertController;
 use App\Http\Controllers\AiToolsController;
@@ -58,6 +59,7 @@ use App\Http\Controllers\CommunityQuizController;
 use App\Http\Controllers\CommunityStickerController;
 use App\Http\Controllers\CosmeticsShopController;
 use App\Http\Controllers\CreatorController;
+use App\Http\Controllers\DayCardController;
 use App\Http\Controllers\Developer\ConnectedAppsController;
 use App\Http\Controllers\Developer\DeveloperApiController;
 use App\Http\Controllers\Developer\EmbedKitController;
@@ -957,6 +959,8 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/notify-smart', [RecapController::class, 'settings']);
             Route::patch('settings/notify-smart', [RecapController::class, 'updateSettings'])->middleware('throttle:30,1');
             Route::get('my-week', [RecapController::class, 'week']);
+            Route::get('day-card', [DayCardController::class, 'show'])->middleware('throttle:60,1');
+            Route::get('day-card/{style}.jpg', [DayCardController::class, 'image'])->whereIn('style', ['poster', 'receipt', 'minimal'])->middleware('throttle:60,1');
             Route::get('day-recap', [RecapController::class, 'day'])->middleware('throttle:60,1');
             Route::post('day-recap/hide', [RecapController::class, 'hideDay'])->middleware('throttle:20,1');
             Route::get('play-balance', [RecapController::class, 'balance']);
@@ -1393,6 +1397,13 @@ Route::prefix('v1')->group(function () {
                 Route::post('{kind}/{id}/people/{user:id}/nudge', [LeaderController::class, 'nudge'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user'])->middleware('throttle:20,1');
                 Route::post('{kind}/{id}/blocks', [LeaderController::class, 'block'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber('id')->middleware('throttle:20,1');
                 Route::delete('{kind}/{id}/blocks/{user:id}', [LeaderController::class, 'unblock'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user']);
+            });
+
+            // Відпустка в сім’ї та клані: «Мене не буде з … до …».
+            Route::prefix('absence/{kind}/{id}')->whereIn('kind', ['family', 'clan'])->whereNumber('id')->group(function () {
+                Route::post('/', [AbsenceController::class, 'store'])->middleware('throttle:10,1');
+                Route::delete('/', [AbsenceController::class, 'destroy'])->middleware('throttle:10,1');
+                Route::put('limit', [AbsenceController::class, 'limit'])->middleware('throttle:20,1');
             });
 
             // Календар подій.

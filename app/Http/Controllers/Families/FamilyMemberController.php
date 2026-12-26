@@ -11,6 +11,7 @@ use App\Notifications\ComeBackNudge;
 use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyService;
+use App\Services\Leadership\Absences;
 use App\Services\Leadership\Leadership;
 use App\Services\Voice\VoiceRooms;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ use Inertia\Response;
 
 class FamilyMemberController extends FamilyBaseController
 {
-    public function index(Request $request, Family $family, VoiceRooms $voice, FamilyNewbies $newbies): Response
+    public function index(Request $request, Family $family, VoiceRooms $voice, FamilyNewbies $newbies, Absences $absences): Response
     {
         $member = $this->member($request, $family);
         $can = $this->gate->abilities($member, $family);
@@ -31,6 +32,7 @@ class FamilyMemberController extends FamilyBaseController
         $warns = FamilyPunishment::query()->active()->where('family_id', $family->id)->where('type', FamilyPunishment::TYPE_WARN)
             ->selectRaw('member_id, count(*) as total')->groupBy('member_id')->pluck('total', 'member_id');
 
+        $resting = $absences->awayIds($family);
         $graduates = $newbies->graduates($family);
         $approved = FamilyReport::query()->where('family_id', $family->id)->where('status', FamilyReport::STATUS_APPROVED)
             ->selectRaw('beneficiary_id, count(*) as total')->groupBy('beneficiary_id')->pluck('total', 'beneficiary_id');
@@ -49,7 +51,8 @@ class FamilyMemberController extends FamilyBaseController
                 'gender' => $m->user->is_private ? null : $m->user->gender,
                 // «Невидимий» ховає час входу й від керівників сім’ї.
                 'last_seen_at' => $m->user->hiddenFrom($request->user()) ? null : $m->user->last_seen_at?->toIso8601String(),
-                'away' => ComeBackNudge::away($m->user, $request->user()),
+                'away' => ! in_array($m->user_id, $resting, true) && ComeBackNudge::away($m->user, $request->user()),
+                'absence' => $absences->state($family, (int) $m->user_id, $can['members.manage'] || $m->id === $member->id),
                 // Новачки: XP і наставник; досвідченим — скільки новачків довели до рангу.
                 'newbie' => $newbies->isNewbie($family, $m) ? ['xp' => $newbies->xp($m, (int) ($approved[$m->id] ?? 0)), 'need_xp' => (int) $family->setting('newbies.xp', 100)] : null,
                 'probation' => $m->probation_until !== null ? FamilyNewbies::probationState($m) : null,
@@ -61,6 +64,7 @@ class FamilyMemberController extends FamilyBaseController
 
         return $this->page($family, $member, 'families/members', 'members', [
             'tab' => $tab,
+            'absence' => $absences->panel($family, $request->user()),
             'members' => $members,
             'applications' => $can['members.manage']
                 ? FamilyMember::query()->with('user')->where('family_id', $family->id)->where('status', FamilyMember::STATUS_PENDING)->oldest('updated_at')->get()
@@ -249,6 +253,7 @@ class FamilyMemberController extends FamilyBaseController
         abort_unless($member->family_id === $family->id && $member->isActive(), 404);
         $actor = $this->member($request, $family, 'members.manage', write: true);
         $target = User::query()->findOrFail($member->user_id);
+        app(Absences::class)->assertHere($family, $target);
         if (! ComeBackNudge::allowed($target, 'family.'.$family->id, $request->user())) {
             throw ValidationException::withMessages(['member' => 'Нагадати можна тому, хто не заходив 2 тижні, і не частіше разу на 3 дні.']);
         }

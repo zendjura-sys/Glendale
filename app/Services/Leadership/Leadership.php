@@ -241,6 +241,9 @@ class Leadership
         if ($leader !== null && $leader->delete_at === null && $seen !== null && $seen->gt(now()->subDays(self::AWAY_DAYS))) {
             return 'Просити заміну можна, коли лідер не заходив '.self::AWAY_DAYS.' днів.';
         }
+        if ($leader !== null && app(Absences::class)->isAway($group, $leader->id)) {
+            return 'Лідер у відпустці й попередив про це.';
+        }
         if ($this->pending($group)->where('type', LeadershipRequest::CLAIM)->exists()) {
             return 'Заміну вже хтось просить.';
         }

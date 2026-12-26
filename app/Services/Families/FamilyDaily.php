@@ -10,6 +10,7 @@ use App\Models\FamilyShift;
 use App\Models\Message;
 use App\Models\QuestClaim;
 use App\Models\User;
+use App\Services\Leadership\Absences;
 use App\Services\Quests\DailyQuests;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
@@ -143,8 +144,10 @@ class FamilyDaily
         $rows = $load();
         if ($rows->isEmpty()) {
             $now = [];
+            // Хто у відпустці, з того цілі дня не питають.
+            $members = max(1, $family->members_count - count(app(Absences::class)->awayIds($family)));
             foreach ($this->pick($family, $day) as $task) {
-                $now[] = ['family_id' => $family->id, 'day' => $day, 'task' => $task, 'target' => $this->target($task, max(1, $family->members_count))];
+                $now[] = ['family_id' => $family->id, 'day' => $day, 'task' => $task, 'target' => $this->target($task, $members)];
             }
             FamilyDailyTask::query()->insertOrIgnore($now);
             $rows = $load();

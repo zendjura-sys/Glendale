@@ -1,3 +1,5 @@
+import { AbsenceBadge, AbsencePanel } from '@/components/gc/absence';
+import type { AbsencePanelData, AbsenceState } from '@/components/gc/absence';
 import {
     ProbationBadge,
     ProbationManage,
@@ -57,6 +59,7 @@ type Member = MemberCard & {
     newbie: { xp: number; need_xp: number } | null;
     /** Випробувальний термін: до коли й чи час вирішувати. */
     probation: ProbationState | null;
+    absence?: AbsenceState | null;
     mentor_id: number | null;
     /** Скільки новачків довів до рангу — бейдж «Наставник». */
     mentees: number;
@@ -76,6 +79,7 @@ type Props = FamilyShellProps & {
     matrix: Record<string, number[]>;
     voice_rooms: Record<string, string>;
     warn_limit: number;
+    absence?: AbsencePanelData | null;
 };
 
 export default function FamilyMembers(props: Props) {
@@ -90,6 +94,7 @@ export default function FamilyMembers(props: Props) {
         matrix,
         voice_rooms,
         warn_limit,
+        absence,
     } = props;
     const base = `/f/${family.slug}`;
     const mentorName = (id: number) =>
@@ -272,184 +277,207 @@ export default function FamilyMembers(props: Props) {
                     )}
                 </Panel>
             ) : (
-                <Panel padded={false} className="overflow-hidden">
-                    {filtered.length === 0 ? (
-                        <Empty icon={Users} text={tr('Нікого не знайдено')} />
-                    ) : (
-                        <ul className="divide-y divide-white/[0.05]">
-                            {filtered.map((m) => (
-                                <li
-                                    key={m.id}
-                                    className="flex flex-wrap items-center gap-2.5 px-3 py-2.5 sm:flex-nowrap"
-                                >
-                                    <UserAvatar
-                                        user={{
-                                            name: m.nickname,
-                                            avatar_url: m.avatar_url,
-                                            is_online: m.is_online,
-                                        }}
-                                        size="md"
-                                        showOnline
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="font-mono text-sm font-semibold text-white">
-                                                {m.display}
-                                            </span>
-                                            {m.is_owner && (
-                                                <Crown className="size-4 text-amber-400" />
-                                            )}
-                                            <RankBadge
-                                                rank={m.rank}
-                                                title={m.rank_title}
-                                            />
-                                            {m.newbie && (
-                                                <span
-                                                    className="inline-flex items-center gap-1 rounded-chip bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400"
-                                                    title={tr(
-                                                        'Новачок: досвід до авторангу',
-                                                    )}
-                                                >
-                                                    <Sprout
-                                                        className="size-3"
-                                                        aria-hidden
-                                                    />
-                                                    {tr('{xp}/{need} XP', {
-                                                        xp: m.newbie.xp,
-                                                        need: m.newbie.need_xp,
-                                                    })}
+                <>
+                    {absence && (
+                        <AbsencePanel
+                            key={absence.max_days}
+                            kind="family"
+                            id={family.id}
+                            data={absence}
+                        />
+                    )}
+                    <Panel padded={false} className="overflow-hidden">
+                        {filtered.length === 0 ? (
+                            <Empty
+                                icon={Users}
+                                text={tr('Нікого не знайдено')}
+                            />
+                        ) : (
+                            <ul className="divide-y divide-white/[0.05]">
+                                {filtered.map((m) => (
+                                    <li
+                                        key={m.id}
+                                        className="flex flex-wrap items-center gap-2.5 px-3 py-2.5 sm:flex-nowrap"
+                                    >
+                                        <UserAvatar
+                                            user={{
+                                                name: m.nickname,
+                                                avatar_url: m.avatar_url,
+                                                is_online: m.is_online,
+                                            }}
+                                            size="md"
+                                            showOnline
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-mono text-sm font-semibold text-white">
+                                                    {m.display}
                                                 </span>
-                                            )}
-                                            {m.probation && (
-                                                <ProbationBadge
-                                                    data={m.probation}
+                                                {m.is_owner && (
+                                                    <Crown className="size-4 text-amber-400" />
+                                                )}
+                                                <RankBadge
+                                                    rank={m.rank}
+                                                    title={m.rank_title}
                                                 />
-                                            )}
-                                            {m.mentees > 0 && (
-                                                <span
-                                                    className="inline-flex items-center gap-1 rounded-chip bg-[var(--gc-accent)]/15 px-2 py-0.5 text-xs text-[var(--gc-accent)]"
-                                                    title={tr(
-                                                        'Наставник: довів новачків до рангу — {n}',
-                                                        { n: m.mentees },
-                                                    )}
-                                                >
-                                                    <GraduationCap
-                                                        className="size-3"
-                                                        aria-hidden
-                                                    />
-                                                    {tr('Наставник')}
-                                                    {m.mentees > 1 &&
-                                                        ` ×${m.mentees}`}
-                                                </span>
-                                            )}
-                                            {m.warns > 0 && (
-                                                <span
-                                                    className="inline-flex items-center gap-1 rounded-chip bg-red-500/10 px-2 py-0.5 text-xs text-red-400"
-                                                    title={tr('Попередження')}
-                                                >
-                                                    <TriangleAlert
-                                                        className="size-3"
-                                                        aria-hidden
-                                                    />
-                                                    {m.warns}/{warn_limit}
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div className="mt-0.5 truncate text-xs text-white/40">
-                                            {m.duties && (
-                                                <span className="text-[#c4b5fd]">
-                                                    {m.duties} ·{' '}
-                                                </span>
-                                            )}
-                                            {m.discord && (
-                                                <span className="text-(--gc-accent)">
-                                                    <DiscordIcon className="mr-1 inline size-3 align-[-1px]" />
-                                                    {m.discord} ·{' '}
-                                                </span>
-                                            )}
-                                            {m.mentor_id &&
-                                                mentorName(m.mentor_id) && (
-                                                    <span className="text-emerald-400/80">
-                                                        {tr(
-                                                            'наставник {name}',
-                                                            {
-                                                                name: mentorName(
-                                                                    m.mentor_id,
-                                                                ),
-                                                            },
-                                                        )}{' '}
-                                                        ·{' '}
+                                                {m.newbie && (
+                                                    <span
+                                                        className="inline-flex items-center gap-1 rounded-chip bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400"
+                                                        title={tr(
+                                                            'Новачок: досвід до авторангу',
+                                                        )}
+                                                    >
+                                                        <Sprout
+                                                            className="size-3"
+                                                            aria-hidden
+                                                        />
+                                                        {tr('{xp}/{need} XP', {
+                                                            xp: m.newbie.xp,
+                                                            need: m.newbie
+                                                                .need_xp,
+                                                        })}
                                                     </span>
                                                 )}
-                                            {m.is_online
-                                                ? tr('онлайн')
-                                                : lastSeen(
-                                                      m.last_seen_at,
-                                                      m.gender,
-                                                  )}
-                                            {m.joined_at &&
-                                                tr(' · у сім’ї {replace}', {
-                                                    replace: timeAgo(
-                                                        m.joined_at,
-                                                    ).replace(' тому', ''),
-                                                })}
+                                                {m.probation && (
+                                                    <ProbationBadge
+                                                        data={m.probation}
+                                                    />
+                                                )}
+                                                {m.absence && (
+                                                    <AbsenceBadge
+                                                        data={m.absence}
+                                                    />
+                                                )}
+                                                {m.mentees > 0 && (
+                                                    <span
+                                                        className="inline-flex items-center gap-1 rounded-chip bg-[var(--gc-accent)]/15 px-2 py-0.5 text-xs text-[var(--gc-accent)]"
+                                                        title={tr(
+                                                            'Наставник: довів новачків до рангу — {n}',
+                                                            { n: m.mentees },
+                                                        )}
+                                                    >
+                                                        <GraduationCap
+                                                            className="size-3"
+                                                            aria-hidden
+                                                        />
+                                                        {tr('Наставник')}
+                                                        {m.mentees > 1 &&
+                                                            ` ×${m.mentees}`}
+                                                    </span>
+                                                )}
+                                                {m.warns > 0 && (
+                                                    <span
+                                                        className="inline-flex items-center gap-1 rounded-chip bg-red-500/10 px-2 py-0.5 text-xs text-red-400"
+                                                        title={tr(
+                                                            'Попередження',
+                                                        )}
+                                                    >
+                                                        <TriangleAlert
+                                                            className="size-3"
+                                                            aria-hidden
+                                                        />
+                                                        {m.warns}/{warn_limit}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="mt-0.5 truncate text-xs text-white/40">
+                                                {m.duties && (
+                                                    <span className="text-[#c4b5fd]">
+                                                        {m.duties} ·{' '}
+                                                    </span>
+                                                )}
+                                                {m.discord && (
+                                                    <span className="text-(--gc-accent)">
+                                                        <DiscordIcon className="mr-1 inline size-3 align-[-1px]" />
+                                                        {m.discord} ·{' '}
+                                                    </span>
+                                                )}
+                                                {m.mentor_id &&
+                                                    mentorName(m.mentor_id) && (
+                                                        <span className="text-emerald-400/80">
+                                                            {tr(
+                                                                'наставник {name}',
+                                                                {
+                                                                    name: mentorName(
+                                                                        m.mentor_id,
+                                                                    ),
+                                                                },
+                                                            )}{' '}
+                                                            ·{' '}
+                                                        </span>
+                                                    )}
+                                                {m.is_online
+                                                    ? tr('онлайн')
+                                                    : lastSeen(
+                                                          m.last_seen_at,
+                                                          m.gender,
+                                                      )}
+                                                {m.joined_at &&
+                                                    tr(' · у сім’ї {replace}', {
+                                                        replace: timeAgo(
+                                                            m.joined_at,
+                                                        ).replace(' тому', ''),
+                                                    })}
+                                            </div>
                                         </div>
-                                    </div>
-                                    {can['members.manage'] &&
-                                        m.id !== me.id &&
-                                        !m.is_online &&
-                                        m.away && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    router.post(
-                                                        `${base}/members/${m.id}/nudge`,
-                                                        {},
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
-                                                }
-                                                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-amber-300/10 px-3 text-xs font-medium text-amber-400 hover:bg-amber-300/20"
-                                                title={tr(
-                                                    'Давно не заходив — надіслати нагадування',
+                                        {can['members.manage'] &&
+                                            m.id !== me.id &&
+                                            !m.is_online &&
+                                            m.away && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            `${base}/members/${m.id}/nudge`,
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-amber-300/10 px-3 text-xs font-medium text-amber-400 hover:bg-amber-300/20"
+                                                    title={tr(
+                                                        'Давно не заходив — надіслати нагадування',
+                                                    )}
+                                                >
+                                                    <BellRing className="size-3.5" />
+                                                    {tr('Нагадати')}
+                                                </button>
+                                            )}
+                                        {m.balance !== null && (
+                                            <span
+                                                className={cn(
+                                                    'text-sm font-semibold whitespace-nowrap',
+                                                    m.balance < 0
+                                                        ? 'text-red-400'
+                                                        : 'text-emerald-400',
                                                 )}
                                             >
-                                                <BellRing className="size-3.5" />
-                                                {tr('Нагадати')}
+                                                {uah(m.balance)}
+                                            </span>
+                                        )}
+                                        {(m.manageable ||
+                                            (can.owner && m.id !== me.id) ||
+                                            (m.id === me.id &&
+                                                (can['ranks.manage'] ||
+                                                    can[
+                                                        'members.manage'
+                                                    ]))) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditing(m)}
+                                                className="flex size-9 items-center justify-center rounded-xl text-white/50 hover:bg-[var(--gc-l3)] hover:text-white"
+                                                aria-label={tr('Керувати')}
+                                            >
+                                                <Settings2 className="size-4" />
                                             </button>
                                         )}
-                                    {m.balance !== null && (
-                                        <span
-                                            className={cn(
-                                                'text-sm font-semibold whitespace-nowrap',
-                                                m.balance < 0
-                                                    ? 'text-red-400'
-                                                    : 'text-emerald-400',
-                                            )}
-                                        >
-                                            {uah(m.balance)}
-                                        </span>
-                                    )}
-                                    {(m.manageable ||
-                                        (can.owner && m.id !== me.id) ||
-                                        (m.id === me.id &&
-                                            (can['ranks.manage'] ||
-                                                can['members.manage']))) && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditing(m)}
-                                            className="flex size-9 items-center justify-center rounded-xl text-white/50 hover:bg-[var(--gc-l3)] hover:text-white"
-                                            aria-label={tr('Керувати')}
-                                        >
-                                            <Settings2 className="size-4" />
-                                        </button>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </Panel>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
+                </>
             )}
 
             {editing && (

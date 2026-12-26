@@ -5,6 +5,7 @@ namespace App\Services\Families;
 use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Models\FamilyReport;
+use App\Services\Leadership\Absences;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -261,7 +262,8 @@ class FamilyNewbies
             ->whereIn('family_id', Family::query()->whereIn('status', Family::WORKING)->select('id'))
             ->eachById(function (FamilyMember $member) use (&$noticed) {
                 $family = Family::query()->find($member->family_id);
-                if ($family === null || FamilyMember::query()->whereKey($member->id)->whereNull('probation_noticed_at')->update(['probation_noticed_at' => now()]) === 0) {
+                // У відпустці термін на паузі: рішення — після повернення.
+                if ($family === null || app(Absences::class)->isAway($family, (int) $member->user_id) || FamilyMember::query()->whereKey($member->id)->whereNull('probation_noticed_at')->update(['probation_noticed_at' => now()]) === 0) {
                     return;
                 }
                 $url = route('families.members', $family, absolute: false);

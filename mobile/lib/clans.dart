@@ -1040,7 +1040,7 @@ class _ClanScreenState extends SafeState<ClanScreen> {
                 Flexible(child: FitText(text(m['nickname']) ?? text(user['name']) ?? '', style: body(14, weight: FontWeight.w600))),
                 if (m['is_owner'] == true) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(LucideIcons.crown, size: 14, color: gold)),
               ]),
-              FitText(text(m['note']) ?? text(m['rank_title']) ?? '', style: body(12, color: muted), maxLines: 2),
+              FitText([text(m['note']) ?? text(m['rank_title']), if (m['absence'] is Map) absenceLabel(mapOf(m['absence']))].nonNulls.join(' · '), style: body(12, color: muted), maxLines: 2),
             ]),
           ),
           ...trailing,
@@ -1066,6 +1066,19 @@ class _ClanScreenState extends SafeState<ClanScreen> {
                 IconButton(tooltip: tr('Відхилити'), icon: NeonIcon(LucideIcons.x, color: dangerSoft), onPressed: () => act(m, 'decline')),
               ]),
           ]),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (d['absence'] is Map) ...[
+        AbsenceCard(
+          kind: 'clan',
+          id: intOf(clan['id']),
+          data: mapOf(d['absence']),
+          act: (call) async {
+            final ok = await attempt(context, () => call(api));
+            if (ok) await _load();
+            return ok;
+          },
         ),
         const SizedBox(height: 12),
       ],

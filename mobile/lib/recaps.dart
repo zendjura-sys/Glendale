@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'day_card.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -241,6 +242,7 @@ class DayRecapScreen extends StatelessWidget {
       builder: (d, reload) => ScreenScroll(onRefresh: reload, children: [
         PageTitle(tr('Підсумок дня'), trailing: RoundIcon(icon: LucideIcons.settings2, tooltip: tr('Розумні сповіщення'), onTap: () => showSmartNotifySettings(context))),
         DayRecapView(day: d.containsKey('day') ? mapOf(d['day']) : d),
+        const DayCardLink(),
       ]),
     );
   }
