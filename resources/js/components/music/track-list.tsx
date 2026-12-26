@@ -121,7 +121,9 @@ export function TrackList({
             );
         } catch (error) {
             toast.error(
-                error instanceof ApiError ? error.message : tr('Не вдалося.'),
+                error instanceof ApiError
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         }
     };

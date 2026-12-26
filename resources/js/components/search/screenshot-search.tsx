@@ -84,9 +84,9 @@ export function ScreenshotSearch() {
                 type="button"
                 disabled={busy}
                 onClick={() => input.current?.click()}
-                aria-label={tr('Пошук за скріншотом')}
+                aria-label={tr('Пошук за скриншотом')}
                 title={tr(
-                    'Пошук за скріншотом: ШІ впізнає гру, сервер чи фільм. Можна вставити Ctrl+V.',
+                    'Пошук за скриншотом: ШІ впізнає гру, сервер чи фільм. Можна вставити Ctrl+V.',
                 )}
                 className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white disabled:animate-pulse"
             >

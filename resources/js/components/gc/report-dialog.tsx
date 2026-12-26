@@ -98,7 +98,11 @@ export function ReportDialog({
                 setComment('');
             })
             .catch((e: unknown) =>
-                setError(e instanceof Error ? e.message : tr('Не вдалося')),
+                setError(
+                    e instanceof Error
+                        ? e.message
+                        : tr('Не вдалося. Спробуйте ще раз.'),
+                ),
             )
             .finally(() => setBusy(false));
     };

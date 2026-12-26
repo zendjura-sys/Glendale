@@ -194,7 +194,7 @@ class PushNotifier
         $preview = Str::limit((string) ($payload['preview'] ?? 'Повідомлення'), 180);
         // Особиста бесіда з ботом технічно групова, але показуємо її як діалог: заголовок — ім’я бота.
         $group = $conversation->isGroup() && $conversation->bot_app_id === null;
-        $title = $group ? (string) ($conversation->title ?: 'Бесіда') : $author;
+        $title = $group ? (string) ($conversation->title ?: 'Чат') : $author;
         $body = $group ? ($firstName ?? $author).': '.$preview : $preview;
 
         // Режим стримера (вручну чи сам під час ефіру): на екрані не має бути імен і текстів листування.

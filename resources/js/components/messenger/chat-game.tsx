@@ -40,7 +40,11 @@ export function GameCard({
                         : tr('Перемога!'),
                 );
         } catch (e) {
-            toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));
+            toast.error(
+                e instanceof ApiError
+                    ? e.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
+            );
         } finally {
             setBusy(false);
         }

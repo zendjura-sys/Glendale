@@ -257,7 +257,7 @@ function MatchRow({ m, clanId, slug, manage, members = [], faceit = false, reloa
                 <div className="mt-2 flex items-center justify-center gap-2">
                     <Input value={room} maxLength={300} placeholder="faceit.com/…/room/1-…" onChange={(e) => setRoom(e.target.value)} className="!w-72" />
                     <Button small tone="primary" disabled={busy || room.trim() === ''} onClick={() => act('/faceit', 'Матч Faceit додано — результат зарахується сам.', { url: room.trim() })}>
-                        Прив’язати
+                        Підключити
                     </Button>
                     <Button small onClick={() => setRoom(null)}>
                         Скасувати
@@ -516,7 +516,7 @@ export function ClanTeamStatsTab({ slug }: { slug: string }) {
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium">{p.user.name}</span>
                             <span className="block truncate text-[11px] text-white/65">
-                                {!p.steam ? 'Steam не прив’язано' : p.nickname === null ? 'немає даних' : cs ? `${p.nickname} · рівень ${p.level ?? 0} · ${p.elo ?? 0} ELO` : [p.nickname, p.rank].filter(Boolean).join(' · ')}
+                                {!p.steam ? 'Steam не підключено' : p.nickname === null ? 'немає даних' : cs ? `${p.nickname} · рівень ${p.level ?? 0} · ${p.elo ?? 0} ELO` : [p.nickname, p.rank].filter(Boolean).join(' · ')}
                             </span>
                         </span>
                         {d.can_manage || d.me === p.member_id ? (

@@ -61,7 +61,7 @@ class SteamPresence
             throw ValidationException::withMessages(['steam' => 'Не вдалося знайти профіль Steam. Вставте посилання на свій профіль.']);
         }
         if (User::query()->where('steam_id', $id)->whereKeyNot($user->id)->exists()) {
-            throw ValidationException::withMessages(['steam' => 'Цей профіль Steam уже прив’язаний до іншого акаунта.']);
+            throw ValidationException::withMessages(['steam' => 'Цей профіль Steam уже підключений до іншого акаунта.']);
         }
         $user->forceFill(['steam_id' => $id])->save();
 

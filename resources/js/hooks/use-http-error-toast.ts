@@ -28,7 +28,7 @@ export function useHttpErrorToast(): void {
                     ? tr('Сайт оновлюється')
                     : busy
                       ? tr('Сервер не відповів вчасно')
-                      : tr('Щось пішло не так'),
+                      : tr('Щось пішло не так. Спробуйте ще раз.'),
                 {
                     id: 'http-exception',
                     description:

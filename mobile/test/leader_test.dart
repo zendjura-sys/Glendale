@@ -39,7 +39,7 @@ void main() {
 
   testWidgets('гостю пояснено, як вступити; закрита група — лише за запрошенням', (tester) async {
     await tester.pumpWidget(_app(const JoinGuide(kind: 'family', mode: 'request')));
-    expect(find.text('Подайте заявку: RP-нікнейм і Static ID з гри'), findsOneWidget);
+    expect(find.text('Подайте заявку: RP-нік і Static ID з гри'), findsOneWidget);
     await tester.pumpWidget(_app(const JoinGuide(kind: 'clan', mode: 'closed')));
     expect(find.textContaining('Набір зараз закрито'), findsOneWidget);
   });

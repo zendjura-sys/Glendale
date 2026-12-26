@@ -68,7 +68,7 @@ footer{margin-top:24px;color:var(--soft);font-size:12px}
                 <td><b>{{ $p['user']['name'] }}</b>@if ($p['nickname']) <span class="muted">· {{ $p['nickname'] }}</span>@endif</td>
                 <td>{{ $p['role_label'] ?? '—' }}</td>
                 <td>
-                    @if (! $p['steam'])<span class="muted">Steam не прив’язано</span>
+                    @if (! $p['steam'])<span class="muted">Steam не підключено</span>
                     @elseif ($p['nickname'] === null)<span class="muted">немає даних</span>
                     @elseif ($cs)рівень {{ $p['level'] }} · {{ $p['elo'] }} ELO
                     @else{{ $p['rank'] ?? '—' }}@endif
@@ -116,7 +116,7 @@ footer{margin-top:24px;color:var(--soft);font-size:12px}
         </table>
     @endif
 
-    <footer>Дані: {{ $cs ? 'Faceit Data API' : 'OpenDota' }} за прив’язаними Steam-акаунтами учасників. Звіт сформовано на GameCon.</footer>
+    <footer>Дані: {{ $cs ? 'Faceit Data API' : 'OpenDota' }} за підключеними Steam-акаунтами учасників. Звіт сформовано на GameCon.</footer>
 </div>
 </body>
 </html>

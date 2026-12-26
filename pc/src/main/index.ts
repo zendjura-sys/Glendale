@@ -272,7 +272,7 @@ async function captureScreen(): Promise<Buffer | null> {
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size }).catch(() => []);
     const source = sources.find((s) => s.display_id === String(display.id)) ?? sources[0];
     if (!source || source.thumbnail.isEmpty()) {
-        new Notification({ title: 'GameCon', body: 'Не вдалося зробити знімок екрана.' }).show();
+        new Notification({ title: 'GameCon', body: 'Не вдалося зробити скриншот.' }).show();
         return null;
     }
     return source.thumbnail.toJPEG(92);
@@ -590,7 +590,7 @@ async function setFocus(on: boolean, game: string | null): Promise<void> {
     const sum = res.ok ? (res.data as { summary?: Summary | null }).summary : null;
     if (!sum || (sum.notifications === 0 && sum.messages === 0)) return;
     const parts = [
-        sum.messages ? `${sum.messages} повідомл. у ${sum.chats} бесідах${sum.people.length ? ` (${sum.people.join(', ')})` : ''}` : null,
+        sum.messages ? `${sum.messages} повідомл. у ${sum.chats} чатах${sum.people.length ? ` (${sum.people.join(', ')})` : ''}` : null,
         sum.notifications ? `${sum.notifications} сповіщ.` : null,
     ].filter(Boolean);
     const note = new Notification({ title: `Поки ви грали ${sum.minutes} хв`, body: parts.join(' · ') });

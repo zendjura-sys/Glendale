@@ -146,7 +146,7 @@ export function ConversationList({
                         )}
                         <span className="min-w-0 flex-1 truncate">
                             {showRequests
-                                ? tr('До всіх бесід')
+                                ? tr('До всіх чатів')
                                 : tr('Запити на листування')}
                         </span>
                         {!showRequests && (
@@ -172,7 +172,7 @@ export function ConversationList({
                         <p className="text-sm text-white/50">
                             {needle
                                 ? tr('Нічого не знайдено')
-                                : tr('Тут з’являться ваші бесіди')}
+                                : tr('Тут з’являться ваші чати')}
                         </p>
                         {!needle && (
                             <button

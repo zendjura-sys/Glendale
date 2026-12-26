@@ -46,10 +46,10 @@ class GameWallpaperController extends Controller
         try {
             $response = Http::timeout(20)->connectTimeout(5)->get($url);
         } catch (ConnectionException|RequestException) {
-            abort(502, 'Не вдалося завантажити зображення.');
+            abort(502, 'Не вдалося завантажити картинку.');
         }
         $type = (string) $response->header('Content-Type');
-        abort_unless($response->successful() && str_starts_with($type, 'image/') && strlen($response->body()) <= self::MAX_BYTES, 502, 'Не вдалося завантажити зображення.');
+        abort_unless($response->successful() && str_starts_with($type, 'image/') && strlen($response->body()) <= self::MAX_BYTES, 502, 'Не вдалося завантажити картинку.');
         $extension = str_contains($type, 'png') ? 'png' : 'jpg';
 
         return response($response->body(), 200, [

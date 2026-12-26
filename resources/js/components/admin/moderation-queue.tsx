@@ -40,7 +40,7 @@ function kindLabel(kind: QueueItem['kind']): string {
         report: tr('Скарга на повідомлення'),
         person: tr('Скарга на людину'),
         appeal: tr('Оскарження'),
-        image: tr('Зображення'),
+        image: tr('Картинка'),
     }[kind];
 }
 

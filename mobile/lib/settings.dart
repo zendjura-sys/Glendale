@@ -229,9 +229,9 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
   }
 
   Future<void> _unlink(Map<String, dynamic> connection) async {
-    if (!await confirm(context, tr('Від’єднати {v}?', {'v': connection['label']}), text: tr('Входити через нього більше не вийде. Переконайтеся, що пам’ятаєте пароль.'), action: tr('Від’єднати'), danger: true)) return;
+    if (!await confirm(context, tr('Відключити {v}?', {'v': connection['label']}), text: tr('Входити через нього більше не вийде. Переконайтеся, що пам’ятаєте пароль.'), action: tr('Відключити'), danger: true)) return;
     if (!mounted) return;
-    if (await attempt(context, () => session.api.delete('/api/v1/me/connections/${connection['provider']}'), success: tr('{v} від’єднано.', {'v': connection['label']}))) {
+    if (await attempt(context, () => session.api.delete('/api/v1/me/connections/${connection['provider']}'), success: tr('{v} відключено.', {'v': connection['label']}))) {
       _connections();
       session.refreshMe();
     }
@@ -276,7 +276,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         (tr('Блокування: PIN і відбиток'), tr('код захист'), '/settings/app-lock'),
         (tr('Двофакторний захист'), tr('2fa автентифікатор код вхід'), 'security'),
         ('GC ID Protect', tr('безпека входи пристрої сесії довірені'), '/settings/security-check'),
-        (tr('Під’єднані акаунти'), 'google discord steam', 'account'),
+        (tr('Підключені акаунти'), 'google discord steam', 'account'),
         (tr('Підключені застосунки'), tr('боти доступ'), '/settings/connected-apps'),
         (tr('Мої дані'), tr('архів завантажити експорт'), '/settings/connections'),
         (tr('Видалити акаунт'), tr('стерти заморозити'), 'account'),
@@ -529,7 +529,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
       const SizedBox(height: 12),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CardTitle(tr('Під’єднані акаунти'), icon: LucideIcons.link),
+          CardTitle(tr('Підключені акаунти'), icon: LucideIcons.link),
           const SizedBox(height: 6),
           if (connections.isEmpty) Text(tr('Завантаження…'), style: body(13, color: muted)),
           for (final c in connections.where((c) => c['available'] == true || c['connected'] == true))
@@ -537,16 +537,16 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
               contentPadding: EdgeInsets.zero,
               leading: ProviderMark('${c['provider']}', size: 27),
               title: Text('${c['label']}', style: body(14.5, weight: FontWeight.w600)),
-              subtitle: Text(c['connected'] == true ? (text(c['account']) ?? tr('Під’єднано')) : tr('Не під’єднано'), style: body(12.5, color: muted)),
+              subtitle: Text(c['connected'] == true ? (text(c['account']) ?? tr('Підключено')) : tr('Не підключено'), style: body(12.5, color: muted)),
               trailing: c['connected'] == true
-                  ? TextButton(onPressed: () => _unlink(c), child: Text(tr('Від’єднати'), style: body(13, color: dangerSoft)))
+                  ? TextButton(onPressed: () => _unlink(c), child: Text(tr('Відключити'), style: body(13, color: dangerSoft)))
                   : TextButton(
                       onPressed: () => launchUrl(Uri.parse('${Api.root}/settings/security'), mode: LaunchMode.externalApplication),
                       child: Text(tr('На сайті'), style: body(13, color: primary)),
                     ),
             ),
           const SizedBox(height: 4),
-          Text(tr('Під’єднати новий акаунт можна на сайті — вхід через Google і Discord потім працюватиме й тут.'), style: body(12, color: faint)),
+          Text(tr('Підключити новий акаунт можна на сайті — вхід через Google і Discord потім працюватиме й тут.'), style: body(12, color: faint)),
         ]),
       ),
       const SizedBox(height: 12),
@@ -627,7 +627,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Вхід на сайт через застосунок'), icon: LucideIcons.monitorSmartphone),
           const SizedBox(height: 8),
-          Text(tr('На сайті виберіть «Увійти через застосунок GameCon», відскануйте QR-код і підтвердіть вхід — без пароля.'), style: body(13.5, color: soft)),
+          Text(tr('На сайті оберіть «Увійти через застосунок GameCon», відскануйте QR-код і підтвердіть вхід — без пароля.'), style: body(13.5, color: soft)),
           const SizedBox(height: 10),
           GhostButton(label: tr('Сканувати QR для входу'), icon: LucideIcons.scanLine, onPressed: () => context.push('/scan-login')),
         ]),
@@ -1092,7 +1092,7 @@ class _ShakeReportSwitchState extends SafeState<_ShakeReportSwitch> {
         value: on,
         contentPadding: EdgeInsets.zero,
         title: Text(tr('Струснути, щоб повідомити про помилку'), style: body(14.5, weight: FontWeight.w600)),
-        subtitle: Text(tr('Знімок екрана й коротка форма для підтримки. Діє після перезапуску застосунку.'), style: body(12.5, color: muted)),
+        subtitle: Text(tr('Скриншот і коротка форма для підтримки. Діє після перезапуску застосунку.'), style: body(12.5, color: muted)),
         onChanged: (v) async {
           setState(() => on = v);
           final prefs = await SharedPreferences.getInstance();
@@ -1376,7 +1376,7 @@ class QuickReactionPicker extends StatelessWidget {
       builder: (context, _) => Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('Реакція подвійним дотиком'), style: body(15, weight: FontWeight.w600)),
-          Text(tr('По повідомленню чи допису; ще раз — знімає.'), style: body(12.5, color: muted)),
+          Text(tr('По повідомленню чи запису; ще раз — знімає.'), style: body(12.5, color: muted)),
           const SizedBox(height: 8),
           Wrap(spacing: 2, runSpacing: 2, children: [
             for (final emoji in [...messageReactions, ''])

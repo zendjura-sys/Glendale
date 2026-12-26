@@ -130,7 +130,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(LucideIcons.messagesSquare, size: 42, color: muted),
                   const SizedBox(height: 10),
-                  Text(tr('Оберіть бесіду ліворуч'), style: body(15, color: muted)),
+                  Text(tr('Оберіть чат ліворуч'), style: body(15, color: muted)),
                 ]),
               )
             : ChatScreen(key: ValueKey('split-$selected'), id: selected!, message: widget.message),
@@ -207,7 +207,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
                   boxed: false,
                   icon: LucideIcons.messageCircle,
                   title: tr('Повідомлень поки немає'),
-                  text: tr('Напишіть другу або створіть бесіду для своєї компанії.'),
+                  text: tr('Напишіть другу або створіть чат для своєї компанії.'),
                   action: tr('Нове повідомлення'),
                   actionIcon: LucideIcons.pencil,
                   onAction: () => showNewConversation(context),
@@ -294,7 +294,7 @@ class _ConversationRowState extends SafeState<_ConversationRow> {
     final peer = conversation['peer'] is Map ? mapOf(conversation['peer']) : null;
     final group = conversation['type'] == 'group';
     final unread = intOf(conversation['unread']);
-    final title = text(conversation['title']) ?? tr('Бесіда');
+    final title = text(conversation['title']) ?? tr('Чат');
     final prefix = last == null ? '' : (last['is_own'] == true ? tr('Ви: ') : (group && text(last['author']) != null ? '${last['author']}: ' : ''));
     final preview = draft.trim().isNotEmpty
         ? TextSpan(children: [
@@ -454,13 +454,13 @@ class _NewConversationState extends SafeState<_NewConversation> {
       child: Column(
         children: [
           Segmented(
-            options: [SegmentOption('direct', tr('Повідомлення'), icon: LucideIcons.messageCircle), SegmentOption('group', tr('Нова бесіда'), icon: LucideIcons.usersRound)],
+            options: [SegmentOption('direct', tr('Повідомлення'), icon: LucideIcons.messageCircle), SegmentOption('group', tr('Новий чат'), icon: LucideIcons.usersRound)],
             selected: mode,
             onSelect: (value) => setState(() => mode = value),
           ),
           const SizedBox(height: 12),
           if (mode == 'group') ...[
-            GcField(controller: title, label: tr('Назва бесіди'), dense: true, onChanged: (_) => setState(() {})),
+            GcField(controller: title, label: tr('Назва чату'), dense: true, onChanged: (_) => setState(() {})),
             if (picked.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -509,7 +509,7 @@ class _NewConversationState extends SafeState<_NewConversation> {
                       ),
           ), const SizedBox(height: 10),
           if (mode == 'group')
-            PrimaryButton(label: tr('Створити бесіду'), busy: busy, onPressed: title.text.trim().isNotEmpty && picked.isNotEmpty ? _group : null),
+            PrimaryButton(label: tr('Створити чат'), busy: busy, onPressed: title.text.trim().isNotEmpty && picked.isNotEmpty ? _group : null),
         ],
       ),
     );

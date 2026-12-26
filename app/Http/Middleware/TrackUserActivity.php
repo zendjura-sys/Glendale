@@ -25,7 +25,7 @@ class TrackUserActivity
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => 'Обліковий запис заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'),
+                'email' => 'Акаунт заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'),
             ]);
         }
 

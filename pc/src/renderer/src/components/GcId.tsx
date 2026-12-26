@@ -35,7 +35,7 @@ export function GcIdCard() {
                         window.setTimeout(() => setCopied(false), 1800);
                     }}
                     className="flex items-center gap-1.5 rounded-lg px-2 py-1 font-mono text-xs text-white/70 hover:bg-white/10"
-                    aria-label="Скопіювати номер GC ID"
+                    aria-label="Копіювати номер GC ID"
                 >
                     {copied ? <Check size={13} /> : <Copy size={13} />} {gcid.id}
                 </button>

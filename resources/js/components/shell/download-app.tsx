@@ -32,7 +32,7 @@ function AppleShape() {
 export function DownloadApp() {
     const device = useAppDevice();
     if (!device) return null;
-    const label = tr('Завантажити додаток');
+    const label = tr('Завантажити застосунок');
 
     return (
         <Link

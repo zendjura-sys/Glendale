@@ -346,7 +346,7 @@ class IntegrationController extends Controller
                     'Скопіюйте Client ID і Client Secret сюди.',
                     'Для статусу «Граю в…»: у тому ж застосунку → Bot → Reset Token, скопіюйте токен; увімкніть Presence Intent і Server Members Intent.',
                     'OAuth2 → URL Generator → scope «bot» → відкрийте посилання й додайте бота на Discord-сервер GameCon. ID сервера: ПКМ по серверу → «Копіювати ID» (потрібен режим розробника).',
-                    'Гравці мають прив’язати Discord у GameCon, бути на цьому Discord-сервері й увімкнути показ активності.',
+                    'Гравці мають підключити Discord у GameCon, бути на цьому Discord-сервері й увімкнути показ активності.',
                 ],
                 'configured' => $this->discord->configured(),
                 'stat' => User::query()->whereNotNull('discord_id')->count().' профілів із Discord',
@@ -750,12 +750,12 @@ class IntegrationController extends Controller
             'steam' => [
                 'label' => 'Steam',
                 'group' => 'games',
-                'description' => 'Автоматичний статус «Граю в…» для ПК-ігор: хто прив’язав профіль Steam, у того статус ставиться сам.',
+                'description' => 'Автоматичний статус «Граю в…» для ПК-ігор: хто підключив профіль Steam, у того статус ставиться сам.',
                 'docs' => 'https://steamcommunity.com/dev/apikey',
                 'steps' => [
                     'Відкрийте steamcommunity.com/dev/apikey (потрібен акаунт Steam), домен — gamecon.online.',
                     'Скопіюйте ключ сюди й натисніть «Перевірити».',
-                    'Гравці прив’язують профіль у Налаштування → «Граю в…»; профіль і «Деталі гри» в Steam мають бути відкриті.',
+                    'Гравці підключають профіль у Налаштування → «Граю в…»; профіль і «Деталі гри» в Steam мають бути відкриті.',
                 ],
                 'configured' => $this->steam->configured(),
                 'stat' => User::query()->whereNotNull('steam_id')->count().' профілів зі Steam',
@@ -773,7 +773,7 @@ class IntegrationController extends Controller
                 'steps' => [
                     'Увійдіть на developers.faceit.com → App Studio → створіть застосунок GameCon.',
                     'У застосунку → API Keys → «Create» → тип Server side. Скопіюйте ключ сюди й натисніть «Перевірити». Безкоштовно.',
-                    'Гравці прив’язують Steam у Налаштування → «Граю в…» — статистика підтягнеться сама.',
+                    'Гравці підключають Steam у Налаштування → «Граю в…» — статистика підтягнеться сама.',
                 ],
                 'configured' => app(MatchStats::class)->faceitConfigured(),
                 'test' => fn () => app(MatchStats::class)->testFaceit(),
@@ -910,7 +910,7 @@ class IntegrationController extends Controller
                 'docs' => 'https://platform.claude.com/docs/en/get-started',
                 'steps' => [
                     'Claude: увійдіть на platform.claude.com → API Keys → Create Key, скопіюйте ключ сюди. Модель за замовчуванням — claude-opus-5-5 (можна вказати claude-sonnet-5-5 чи claude-haiku-5-5).',
-                    'OpenAI-сумісний (OpenAI, OpenRouter, Groq, локальна модель): виберіть провайдера «OpenAI-сумісний», вкажіть адресу API (напр. https://openrouter.ai/api/v1), ключ і назву моделі.',
+                    'OpenAI-сумісний (OpenAI, OpenRouter, Groq, локальна модель): оберіть провайдера «OpenAI-сумісний», вкажіть адресу API (напр. https://openrouter.ai/api/v1), ключ і назву моделі.',
                     'Натисніть «Перевірити». Ключ зберігається зашифрованим і на сторінку не повертається.',
                 ],
                 'configured' => app(AiClient::class)->configured(),
@@ -1040,7 +1040,7 @@ class IntegrationController extends Controller
                 'group' => 'metadata',
                 'description' => 'Рейтинг IMDb, IMDb ID і постери. IMDb не має публічного API, тому дані йдуть через OMDb.',
                 'docs' => 'https://www.omdbapi.com/apikey.aspx',
-                'steps' => ['Отримайте безкоштовний ключ на omdbapi.com (1000 запитів на добу).', 'Підтвердьте email і вставте ключ.'],
+                'steps' => ['Отримайте безкоштовний ключ на omdbapi.com (1000 запитів на добу).', 'Підтвердьте пошту і вставте ключ.'],
                 'configured' => $this->omdb->configured(),
                 'test' => fn () => $this->safe(fn () => $this->omdb->test()),
                 'fields' => [
@@ -1169,7 +1169,7 @@ class IntegrationController extends Controller
     private static function modelInfo(string $task): array
     {
         $text = [
-            'main' => 'Основна модель: нею працює все, для чого не вказано окрему модель нижче. Вибирайте розумну універсальну модель з хорошою українською.',
+            'main' => 'Основна модель: нею працює все, для чого не вказано окрему модель нижче. Обирайте розумну універсальну модель з хорошою українською.',
             'voice' => 'Розшифровка голосових у чатах (кнопка «Текст»). Тут потрібна модель розпізнавання мовлення (Whisper), звичайна текстова модель не підійде.',
             'writer' => 'ШІ-редактор у полі повідомлення (покращити, виправити, скоротити, перекласти) й «Написати з ШІ» для опису спільноти. Важлива якість мови.',
             'summary' => 'Підсумок чату: переказ останніх ~80 повідомлень групи. Потрібне довге вікно контексту; швидкість важливіша за «розумність».',

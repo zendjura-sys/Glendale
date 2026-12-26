@@ -47,7 +47,7 @@ export function VirtualCamera({ canvas }: { canvas: HTMLCanvasElement }) {
     const active = state === 'active';
     return (
         <button type="button" disabled={state === 'starting'} aria-pressed={active}
-            title={active ? 'Виберіть GameCon LiveCast у дзвінку. Натисніть, щоб зупинити передачу відео.' : 'Передавати програму без звуку в GameCon, Discord або Zoom (Windows x64)'}
+            title={active ? 'Оберіть GameCon LiveCast у дзвінку. Натисніть, щоб зупинити передачу відео.' : 'Передавати програму без звуку в GameCon, Discord або Zoom (Windows x64)'}
             className={'flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold ' +
                 (active ? 'bg-gc-accent/15 text-gc-accent' : state === 'error' ? 'bg-rose-500/10 text-rose-300' : 'bg-white/5 hover:bg-white/10')}
             onClick={() => { if (active) { stop(); setState('idle'); } else void start(); }}>

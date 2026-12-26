@@ -128,7 +128,7 @@ export function BulkBar({
     const run = (action: Action, label: string) => {
         if (
             !window.confirm(
-                tr('{action}: вибрано {count}. Продовжити?', {
+                tr('{action}: обрано {count}. Продовжити?', {
                     action: label,
                     count,
                 }),
@@ -182,8 +182,8 @@ export function BulkBar({
                     </span>
                     <span role="status">
                         {count > 0
-                            ? tr('Вибрано: {count}', { count })
-                            : tr('Вибрати всі ({count})', {
+                            ? tr('Обрано: {count}', { count })
+                            : tr('Обрати всі ({count})', {
                                   count: selection.total,
                               })}
                     </span>
@@ -248,7 +248,7 @@ export function BulkBar({
                     {selection.urgent > 0 && (
                         <p className="mt-2 text-xs text-white/65">
                             {tr(
-                                'Серед вибраних є скарги про безпеку дітей: {count}. Гуртом їх не відхилити, розгляньте кожну окремо.',
+                                'Серед обраних є скарги про безпеку дітей: {count}. Гуртом їх не відхилити, розгляньте кожну окремо.',
                                 { count: selection.urgent },
                             )}
                         </p>

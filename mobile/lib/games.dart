@@ -463,7 +463,7 @@ class GameScreen extends StatelessWidget {
                       for (final shot in shots)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: TapLabel(tr('Знімок гри'), child: GestureDetector(onTap: () => _showImage(context, shot), child: NetImage(shot, width: 200, height: 120, radius: 14))),
+                          child: TapLabel(tr('Скриншот гри'), child: GestureDetector(onTap: () => _showImage(context, shot), child: NetImage(shot, width: 200, height: 120, radius: 14))),
                         ),
                     ],
                   ),

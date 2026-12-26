@@ -37,7 +37,9 @@ type Meetup = {
 };
 
 function errorText(e: unknown): string {
-    return e instanceof Error ? e.message : tr('Щось пішло не так.');
+    return e instanceof Error
+        ? e.message
+        : tr('Щось пішло не так. Спробуйте ще раз.');
 }
 
 /** QR квитка: темні модулі одним шляхом на білому полі — читає будь-яка камера. */

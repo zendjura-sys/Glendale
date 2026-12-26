@@ -354,7 +354,7 @@ export default function CinemaShow({
                     className="gap-3 rounded-xl px-3 py-2.5"
                 >
                     <Copy className="size-5" />
-                    {tr('Скопіювати посилання')}
+                    {tr('Копіювати посилання')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     onSelect={() =>
@@ -374,7 +374,10 @@ export default function CinemaShow({
                                 movie_id: movie.id,
                             }).then(
                                 () => toast.success(tr('У статусі: «Дивлюся»')),
-                                () => toast.error(tr('Не вдалося')),
+                                () =>
+                                    toast.error(
+                                        tr('Не вдалося. Спробуйте ще раз.'),
+                                    ),
                             )
                         }
                         className="gap-3 rounded-xl px-3 py-2.5"

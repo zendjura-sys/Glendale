@@ -29,7 +29,7 @@ class ChatRestrictions
         [$actorRow, $targetRow] = $this->rows($conversation, $actor, $target);
         abort_if($conversation->isFamily(), 422, 'Учасниками чату сім’ї керує сама сім’я.');
         if ($kind === self::KICK && $conversation->community_channel_id === null && $targetRow->left_at !== null) {
-            throw ValidationException::withMessages(['kind' => 'Людина вже не в бесіді.']);
+            throw ValidationException::withMessages(['kind' => 'Людина вже не в чаті.']);
         }
         $until = now()->addMinutes($minutes);
         $when = $until->copy()->timezone('Europe/Kyiv')->format('d.m H:i');

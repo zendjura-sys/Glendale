@@ -79,7 +79,7 @@ export function AlbumDialog({
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-sm text-white/50">
                     {tr(
-                        'Скріншоти, турніри, косплей чи меми — збирайте моменти разом.',
+                        'Скриншоти, турніри, косплей чи меми — збирайте моменти разом.',
                     )}
                 </DialogDescription>
 

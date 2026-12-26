@@ -119,7 +119,7 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
               child: SheetActions(children: [
                 SheetAction(icon: LucideIcons.clipboardPaste, label: tr('Вставити картинку'), onTap: () => Navigator.pop(sheet, 'paste')),
-                SheetAction(icon: LucideIcons.image, label: tr('Вибрати фото'), onTap: () => Navigator.pop(sheet, 'gallery')),
+                SheetAction(icon: LucideIcons.image, label: tr('Обрати фото'), onTap: () => Navigator.pop(sheet, 'gallery')),
               ]),
             ),
           ) ??

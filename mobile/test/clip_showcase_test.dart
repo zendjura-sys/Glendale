@@ -16,7 +16,7 @@ void main() {
     expect(find.text('Улюблені кліпи'), findsNothing);
     await tester.pumpWidget(_wrap(ClipShowcasePanel(clips: const [], isSelf: true, onSaved: () async {})));
     expect(find.text('Улюблені кліпи'), findsOneWidget);
-    expect(find.text('Вибрати'), findsOneWidget);
+    expect(find.text('Обрати'), findsOneWidget);
   });
 
   testWidgets('кліп відкривається лише після натискання', (tester) async {

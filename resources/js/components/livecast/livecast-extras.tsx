@@ -82,7 +82,9 @@ export type ExtrasState = {
 };
 
 const fail = (e: unknown) =>
-    toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));
+    toast.error(
+        e instanceof ApiError ? e.message : tr('Не вдалося. Спробуйте ще раз.'),
+    );
 
 /** Цілі ефіру: смужки прогресу. */
 export function GoalBars({ goals }: { goals: StreamGoal[] }) {

@@ -43,7 +43,7 @@ class SocialLogin
         $byEmail = $profile->email ? User::query()->where('email', $profile->email)->first() : null;
         if ($byEmail) {
             if (! $profile->emailVerified) {
-                throw new SocialAuthException("Акаунт із поштою {$profile->email} уже існує. Увійдіть паролем і під’єднайте {$profile->label()} у налаштуваннях профілю.");
+                throw new SocialAuthException("Акаунт із поштою {$profile->email} уже існує. Увійдіть паролем і підключіть {$profile->label()} у налаштуваннях профілю.");
             }
             $this->link($byEmail, $profile);
 
@@ -68,7 +68,7 @@ class SocialLogin
 
         $taken = User::query()->where($idColumn, $profile->id)->whereKeyNot($user->id)->exists();
         if ($taken) {
-            throw new SocialAuthException("Цей акаунт {$profile->label()} уже під’єднано до іншого профілю GameCon.");
+            throw new SocialAuthException("Цей акаунт {$profile->label()} уже підключено до іншого профілю GameCon.");
         }
 
         $user->forceFill([

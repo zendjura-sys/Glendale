@@ -311,7 +311,7 @@ export function SpotifyPanel({
                             <p className="flex items-center gap-1.5 text-[13px] font-medium text-spotify">
                                 <SpotifyLogo className="size-3.5 shrink-0" />
                                 <span className="truncate">
-                                    {tr('Spotify під’єднано')}
+                                    {tr('Spotify підключено')}
                                 </span>
                             </p>
                             <a
@@ -381,7 +381,7 @@ export function SpotifyPanel({
                         <button
                             type="button"
                             onClick={() =>
-                                window.confirm(tr('Від’єднати Spotify?')) &&
+                                window.confirm(tr('Відключити Spotify?')) &&
                                 router.delete('/music/spotify', {
                                     preserveScroll: true,
                                 })
@@ -389,7 +389,7 @@ export function SpotifyPanel({
                             className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] text-red-400 transition hover:bg-red-500/10"
                         >
                             <Link2Off className="size-5 shrink-0" />
-                            {tr('Від’єднати')}
+                            {tr('Відключити')}
                         </button>
                     </div>
                 </section>
@@ -400,7 +400,7 @@ export function SpotifyPanel({
                         <SpotifyLogo className="size-16 drop-shadow-[0_0_24px_rgb(30_215_96/0.6)]" />
                         <div className="min-w-0 flex-1">
                             <h3 className="font-display text-2xl font-bold text-white">
-                                {tr('Під’єднайте свій Spotify')}
+                                {tr('Підключіть свій Spotify')}
                             </h3>
                             <ul className="mt-2 grid grid-cols-1 gap-1 text-sm text-white/70 sm:grid-cols-2">
                                 <li className="flex items-center gap-2">

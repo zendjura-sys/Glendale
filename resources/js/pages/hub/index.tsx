@@ -410,8 +410,8 @@ export default function Hub({
                                         onChange={(e) =>
                                             setQuery(e.target.value)
                                         }
-                                        placeholder={tr('Пошук бесід')}
-                                        aria-label={tr('Пошук бесід')}
+                                        placeholder={tr('Пошук чатів')}
+                                        aria-label={tr('Пошук чатів')}
                                         className="input-glass h-9 w-full rounded-xl pr-3 pl-9 text-sm"
                                     />
                                 </label>
@@ -539,7 +539,7 @@ export default function Hub({
                                         {query
                                             ? tr('Нічого не знайшли')
                                             : tr(
-                                                  'Тут будуть особисті й групові бесіди без сім’ї чи спільноти.',
+                                                  'Тут будуть особисті й групові чати без сім’ї чи спільноти.',
                                               )}
                                     </li>
                                 )}

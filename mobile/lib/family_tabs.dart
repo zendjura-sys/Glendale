@@ -209,7 +209,7 @@ class _QueueTabState extends SafeState<QueueTab> {
             GcField(controller: comment, label: tr('Коментар (необов’язково)')),
             const SizedBox(height: 10),
             GhostButton(
-              label: proof == null ? tr('Скріншот видачі (необов’язково)') : tr('Скріншот додано'),
+              label: proof == null ? tr('Скриншот видачі (необов’язково)') : tr('Скриншот додано'),
               icon: LucideIcons.image,
               onPressed: () async {
                 final picked = await MediaPick.image(imageQuality: 90);
@@ -257,7 +257,7 @@ class _QueueTabState extends SafeState<QueueTab> {
               child: Row(children: [
                 TextButton(
                   onPressed: () => setState(() => selected.length == bulkable.length ? selected.clear() : selected.addAll(bulkable)),
-                  child: Text(selected.length == bulkable.length ? tr('Зняти вибір') : tr('Вибрати всі'), style: body(13, color: primary)),
+                  child: Text(selected.length == bulkable.length ? tr('Зняти вибір') : tr('Обрати всі'), style: body(13, color: primary)),
                 ),
                 const Spacer(),
                 PrimaryButton(
@@ -300,7 +300,7 @@ class _QueueTabState extends SafeState<QueueTab> {
                   else
                     Row(children: [
                       if (bulkable.contains(intOf(r['id'])))
-                        ControlLabel(tr('Вибрати звіт'), child: Checkbox(
+                        ControlLabel(tr('Обрати звіт'), child: Checkbox(
                           value: selected.contains(intOf(r['id'])),
                           onChanged: (v) => setState(() => v == true ? selected.add(intOf(r['id'])) : selected.remove(intOf(r['id']))),
                         )),
@@ -453,7 +453,7 @@ class _BankTabState extends SafeState<BankTab> {
                       icon: NeonIcon(LucideIcons.x, size: 18, color: muted),
                     ),
                   if (c['has_proof'] == true)
-                    IconButton(tooltip: tr('Відкрити скріншот'), 
+                    IconButton(tooltip: tr('Відкрити скриншот'), 
                       visualDensity: VisualDensity.compact,
                       onPressed: () => openAuthImages(context, [ctx.path('bank/cashouts/${c['id']}/proof')], 0),
                       icon: Icon(LucideIcons.image, size: 18, color: muted),
@@ -680,7 +680,7 @@ class WarehouseTab extends StatelessWidget {
             GcField(controller: comment, label: tr('Коментар (необов’язково)')),
             const SizedBox(height: 8),
             GhostButton(
-              label: proof == null ? tr('Скріншот (необов’язково)') : tr('Скріншот додано'),
+              label: proof == null ? tr('Скриншот (необов’язково)') : tr('Скриншот додано'),
               icon: LucideIcons.image,
               onPressed: () async {
                 final picked = await MediaPick.image(imageQuality: 90);
@@ -895,7 +895,7 @@ class WarehouseTab extends StatelessWidget {
                   ]),
                 ),
                 if (text(l['proof_url']) != null)
-                  IconButton(tooltip: tr('Відкрити скріншот'), visualDensity: VisualDensity.compact, onPressed: () => openAuthImages(context, [sitePathOf(text(l['proof_url'])!)], 0), icon: Icon(LucideIcons.image, size: 18, color: muted)),
+                  IconButton(tooltip: tr('Відкрити скриншот'), visualDensity: VisualDensity.compact, onPressed: () => openAuthImages(context, [sitePathOf(text(l['proof_url'])!)], 0), icon: Icon(LucideIcons.image, size: 18, color: muted)),
               ]),
             ),
         ],
@@ -970,7 +970,7 @@ class _MembersTabState extends SafeState<MembersTab> {
         final duties = await askText(context, tr('Обов’язки'), initial: text(member['duties']) ?? '', hint: tr('Напр. «Склад і контракти»'));
         if (duties != null && mounted) await ctx.act(context, () => ctx.api.patch(path, {'duties': duties}), keep: const {'tab': 'members'});
       case 'identity':
-        final nick = await askText(context, tr('RP-нікнейм'), initial: text(member['nickname']) ?? '', hint: tr('Ім’я_Прізвище'));
+        final nick = await askText(context, tr('RP-нік'), initial: text(member['nickname']) ?? '', hint: tr('Ім’я_Прізвище'));
         if (nick == null || !mounted) return;
         final id = await askText(context, 'Static ID', initial: text(member['static_id']) ?? '', hint: tr('Лише цифри'));
         if (id == null || !mounted) return;
@@ -1124,11 +1124,11 @@ class _MembersTabState extends SafeState<MembersTab> {
         const SizedBox(height: 12),
         if (!ctx.allowed('owner'))
           GhostButton(
-            label: tr('Покинути сім’ю'),
+            label: tr('Вийти з сім’ї'),
             icon: LucideIcons.logOut,
             color: dangerSoft,
             onPressed: () async {
-              if (await confirm(context, tr('Покинути сім’ю?'), text: tr('Баланс залишиться в сім’ї. Повернутися можна лише через нову заявку.'), action: tr('Покинути'), danger: true) && context.mounted) {
+              if (await confirm(context, tr('Вийти з сім’ї?'), text: tr('Баланс залишиться в сім’ї. Повернутися можна лише через нову заявку.'), action: tr('Покинути'), danger: true) && context.mounted) {
                 if (await attempt(context, () => ctx.api.post(ctx.path('leave'))) && context.mounted) context.go('/families');
               }
             },
@@ -1819,8 +1819,8 @@ class _SettingsTabState extends SafeState<SettingsTab> {
           _group(tr('Звіти'), [
             _number('reports.deadline_hours', tr('Дедлайн подання, год')),
             _number('reports.contract_daily_limit', tr('Ліміт контрактів на день (кожного рівня)')),
-            _toggle('reports.require_proof', tr('Скріншот обов’язковий')),
-            _number('reports.max_proofs', tr('Максимум скріншотів')),
+            _toggle('reports.require_proof', tr('Скриншот обов’язковий')),
+            _number('reports.max_proofs', tr('Максимум скриншотів')),
           ]),
           _group(tr('Депозити'), [
             _toggle('deposits.enabled', tr('Депозити увімкнено')),

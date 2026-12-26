@@ -386,7 +386,7 @@ function Builds({ items }: { items: Build[] }) {
                     'Завантажте файл із GitHub (потрібен вхід у ваш акаунт) і викладіть його на сайт — кнопка зникне сама.',
                 )}{' '}
                 <Link href="/admin/design" className="underline">
-                    {tr('Викласти файл')}
+                    {tr('Завантажити файл')}
                 </Link>
             </p>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">

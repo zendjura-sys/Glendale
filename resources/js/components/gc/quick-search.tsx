@@ -41,7 +41,7 @@ export function QuickSearch({ className }: { className?: string }) {
     const scope = [
         tr('людей'),
         modules.includes('communities') && tr('спільнот'),
-        tr('дописів'),
+        tr('записів'),
     ].filter(Boolean);
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<Result[]>([]);

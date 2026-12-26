@@ -57,7 +57,7 @@ export type BotInfo = {
 const PROBLEMS: Record<string, string> = {
     endpoint: tr('Бот не відповідає на команди'),
     webhook: tr('Вебхук не приймає події'),
-    gateway: tr('Бот від’єднався від шлюзу'),
+    gateway: tr('Бот відключився від шлюзу'),
 };
 
 const copy = (value: string) => {

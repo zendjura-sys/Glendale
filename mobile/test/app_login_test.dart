@@ -36,7 +36,7 @@ void main() {
       expect(find.text('Хтось намагається увійти у ваш акаунт'), findsOneWidget);
       expect(find.text('Chrome · Windows'), findsOneWidget);
       expect(find.textContaining('Київ, Україна'), findsOneWidget);
-      expect(find.text('Виберіть число, яке показано на сайті'), findsOneWidget);
+      expect(find.text('Оберіть число, яке показано на сайті'), findsOneWidget);
       for (final n in ['17', '42', '85']) {
         expect(find.text(n), findsOneWidget);
       }

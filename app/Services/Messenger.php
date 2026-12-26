@@ -137,7 +137,7 @@ class Messenger
                 ]);
             }
 
-            $this->system($conversation, $owner, $owner->genderForm('створив', 'створила', 'створює')." бесіду «{$title}»");
+            $this->system($conversation, $owner, $owner->genderForm('створив', 'створила', 'створює')." чат «{$title}»");
 
             return $conversation;
         });
@@ -155,12 +155,12 @@ class Messenger
         // Виключених на час не можна повернути, доки строк не мине.
         $banned = $conversation->participants()->whereIn('user_id', $ids)->where('banned_until', '>', now())->pluck('user_id')->all();
         if ($banned !== [] && count($banned) === count($ids)) {
-            throw ValidationException::withMessages(['user_ids' => 'Цю людину виключено з бесіди на час — додати її можна буде пізніше.']);
+            throw ValidationException::withMessages(['user_ids' => 'Цю людину виключено з чату на час — додати її можна буде пізніше.']);
         }
         $ids = array_values(array_diff($ids, $banned));
 
         if (count($alreadyIn) + count($ids) > Conversation::MAX_MEMBERS) {
-            throw ValidationException::withMessages(['user_ids' => 'У бесіді може бути не більше '.Conversation::MAX_MEMBERS.' учасників.']);
+            throw ValidationException::withMessages(['user_ids' => 'У чаті може бути не більше '.Conversation::MAX_MEMBERS.' учасників.']);
         }
 
         if ($ids === []) {
@@ -213,7 +213,7 @@ class Messenger
                 $conversation,
                 $actor,
                 $leaving
-                    ? $actor->genderForm('вийшов', 'вийшла', 'виходить').' з бесіди'
+                    ? $actor->genderForm('вийшов', 'вийшла', 'виходить').' з чату'
                     : $actor->genderForm('виключив', 'виключила', 'виключає')." {$target->name}",
             );
         });
@@ -245,7 +245,7 @@ class Messenger
                 ->whereIn('conversation_id', Conversation::query()->whereNotNull('direct_key')->select('id'))
                 ->distinct()->count('conversation_id');
             if ($started >= TrustLevel::NEWCOMER_DAILY_DMS) {
-                throw ValidationException::withMessages(['body' => 'Новачки можуть почати до '.TrustLevel::NEWCOMER_DAILY_DMS.' нових розмов з незнайомими на добу. Спробуйте завтра або додайте людину в друзі.']);
+                throw ValidationException::withMessages(['body' => 'Новачки можуть почати до '.TrustLevel::NEWCOMER_DAILY_DMS.' нових чатів з незнайомими на добу. Спробуйте завтра або додайте людину в друзі.']);
             }
         }
     }
@@ -1050,7 +1050,7 @@ class Messenger
 
     private function ensureGroup(Conversation $conversation): void
     {
-        abort_unless($conversation->isGroup(), 422, 'Дія доступна лише в груповій бесіді.');
+        abort_unless($conversation->isGroup(), 422, 'Дія доступна лише в груповому чаті.');
         abort_if($conversation->isFamily(), 422, 'Учасниками чату сім’ї керує сама сім’я.');
     }
 

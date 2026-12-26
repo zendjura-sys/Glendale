@@ -159,7 +159,7 @@ export default function AdminChatStats({
                     delay={50}
                 />
                 <StatCard
-                    label={tr('Активних бесід')}
+                    label={tr('Активних чатів')}
                     value={totals.active_chats}
                     icon={UsersRound}
                     delay={100}

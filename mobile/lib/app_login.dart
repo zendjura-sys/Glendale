@@ -213,7 +213,7 @@ class _AppLoginScreenState extends SafeState<AppLoginScreen> {
           ),
         _Stage.denied => _Outcome(icon: LucideIcons.x, color: dangerSoft, title: tr('Вхід скасовано'), text: tr('Сайт не отримав доступу до акаунта.'), animate: !reduce, onDone: _close),
         _Stage.expired => _Outcome(icon: LucideIcons.clock, color: muted, title: tr('Запит застарів'), text: tr('Почніть вхід на сайті ще раз.'), animate: !reduce, onDone: _close),
-        _Stage.failed => _Outcome(icon: LucideIcons.triangleAlert, color: dangerSoft, title: tr('Не вдалося відкрити запит'), text: error ?? tr('Щось пішло не так.'), animate: !reduce, onDone: _close),
+        _Stage.failed => _Outcome(icon: LucideIcons.triangleAlert, color: dangerSoft, title: tr('Не вдалося відкрити запит'), text: error ?? tr('Щось пішло не так. Спробуйте ще раз.'), animate: !reduce, onDone: _close),
       };
 
   Widget _request() {
@@ -242,7 +242,7 @@ class _AppLoginScreenState extends SafeState<AppLoginScreen> {
       if (text(request['ip']) case final ip?) _Detail(icon: LucideIcons.globe, label: ip),
       if (at != null) _Detail(icon: LucideIcons.clock, label: _when(at)),
       const SizedBox(height: 18),
-      Text(tr('Виберіть число, яке показано на сайті'), textAlign: TextAlign.center, style: body(14.5, color: soft, weight: FontWeight.w600)),
+      Text(tr('Оберіть число, яке показано на сайті'), textAlign: TextAlign.center, style: body(14.5, color: soft, weight: FontWeight.w600)),
       const SizedBox(height: 12),
       Row(children: [
         for (final (i, c) in choices.indexed) ...[
@@ -375,7 +375,7 @@ class AppLoginScanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => QrScanScreen(
         title: tr('Сканувати QR для входу'),
-        hint: tr('На сайті виберіть «Увійти через застосунок GameCon» і наведіть камеру на QR-код.'),
+        hint: tr('На сайті оберіть «Увійти через застосунок GameCon» і наведіть камеру на QR-код.'),
         wrong: tr('Це не QR-код входу GameCon.'),
         read: (raw) => appLoginIdFrom(Uri.tryParse(raw)),
         onFound: (id) => context.pushReplacement('/app-login/$id'),

@@ -181,7 +181,7 @@ export default function StartMode({
                                               (s) => s.key === section,
                                           )?.name ?? '',
                                       )
-                                    : tr('поки не вибрано')
+                                    : tr('поки не обрано')
                                 : chosenName}
                         </span>
                     </span>

@@ -39,6 +39,6 @@ class FriendAchievementsTest extends TestCase
 
         $items = $this->actingAs($viewer)->getJson('/me/now')->assertOk()->json('achievements');
         $this->assertSame([[$newbie->id, 'first_post']], array_map(fn (array $i) => [$i['user']['id'], $i['key']], $items));
-        $this->assertSame('Перший пост', $items[0]['title']);
+        $this->assertSame('Перший запис', $items[0]['title']);
     }
 }

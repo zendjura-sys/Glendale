@@ -98,8 +98,8 @@ export function GroupInfoDialog({
     const remove = (user: { id: number; first_name: string }) => {
         const leaving = user.id === auth.user.id;
         const question = leaving
-            ? tr('Вийти з бесіди? Ви більше не отримуватимете повідомлення.')
-            : tr('Виключити {first_name} з бесіди?', {
+            ? tr('Вийти з чату? Ви більше не отримуватимете повідомлення.')
+            : tr('Виключити {first_name} з чату?', {
                   first_name: user.first_name,
               });
 
@@ -407,7 +407,7 @@ export function GroupInfoDialog({
                                 className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10"
                             >
                                 <LogOut className="size-4" />
-                                {tr('Вийти з бесіди')}
+                                {tr('Вийти з чату')}
                             </button>
                         </>
                     )}

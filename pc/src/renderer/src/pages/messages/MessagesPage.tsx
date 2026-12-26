@@ -124,7 +124,7 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
                     <div className="flex gap-2 p-3">
                         <div className="relative flex-1">
                             <Search size={15} className="absolute top-3 left-3 text-white/65" />
-                            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Пошук бесід" className="pl-9" />
+                            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Пошук чатів" className="pl-9" />
                         </div>
                         <button type="button" onClick={() => setCreating(true)} aria-label="Новий чат" title="Новий чат" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 ring-white/10 hover:bg-white/10">
                             <MessageSquarePlus size={18} />
@@ -133,7 +133,7 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
                     {requests.length > 0 && (
                         <button type="button" aria-pressed={showRequests} onClick={() => setAsked(!showRequests)} className="mx-2 mb-1 flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-left text-sm font-medium hover:bg-white/[0.05]">
                             {showRequests ? <ArrowLeft size={17} className="text-white/70" /> : <MailQuestion size={17} className="text-white/70" />}
-                            <span className="min-w-0 flex-1 truncate">{showRequests ? 'До всіх бесід' : 'Запити на листування'}</span>
+                            <span className="min-w-0 flex-1 truncate">{showRequests ? 'До всіх чатів' : 'Запити на листування'}</span>
                             {!showRequests && <span className="text-white/65 tabular-nums">{requests.length}</span>}
                         </button>
                     )}
@@ -163,7 +163,7 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
                     </ul>
                 </aside>
                 <section className="relative min-h-0 rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.07]">
-                    {open ? <Chat key={open} id={open} onGone={() => (setOpen(null), void load())} onChanged={load} onDetach={() => setOpen(null)} answer={open === initial ? answer : undefined} move={move} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть бесіду ліворуч</div>}
+                    {open ? <Chat key={open} id={open} onGone={() => (setOpen(null), void load())} onChanged={load} onDetach={() => setOpen(null)} answer={open === initial ? answer : undefined} move={move} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть чат ліворуч</div>}
                 </section>
             </div>
             {creating && (
@@ -573,7 +573,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                             }
                             className={`group relative ${picked ? 'cursor-pointer pl-9 select-none' : ''} ${picked?.includes(m.id) ? 'rounded-xl bg-[#2f5df0]/15' : ''} flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${head ? 'pt-2' : ''}`}>
                             {picked && canPick(m) && (
-                                <button type="button" role="checkbox" aria-checked={picked.includes(m.id)} aria-label={`Вибрати: ${m.body?.slice(0, 60) || 'повідомлення'}`} className="absolute inset-y-0 left-0 flex w-9 items-center justify-center">
+                                <button type="button" role="checkbox" aria-checked={picked.includes(m.id)} aria-label={`Обрати: ${m.body?.slice(0, 60) || 'повідомлення'}`} className="absolute inset-y-0 left-0 flex w-9 items-center justify-center">
                                     {picked.includes(m.id) ? <CircleCheck size={20} className="text-gc-accent" /> : <span className="h-[18px] w-[18px] rounded-full border-2 border-white/40" />}
                                 </button>
                             )}
@@ -654,7 +654,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                                         <Pencil size={14} />
                                     </MsgAction>
                                 )}
-                                <MsgAction label="Вибрати" onClick={() => choose(m)}>
+                                <MsgAction label="Обрати" onClick={() => choose(m)}>
                                     <CircleCheck size={15} />
                                 </MsgAction>
                                 {c.can_pin && (
@@ -735,7 +735,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                                         <X size={13} />
                                     </button>
                                     {canEdit && f.type.startsWith('image/') && (
-                                        <button type="button" aria-label="Редагувати скріншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setShotEdit(i)} className="absolute right-1 bottom-1 text-white/65 hover:text-white">
+                                        <button type="button" aria-label="Редагувати скриншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setShotEdit(i)} className="absolute right-1 bottom-1 text-white/65 hover:text-white">
                                             <PenLine size={13} />
                                         </button>
                                     )}
@@ -836,7 +836,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                     </div>
                 </div>
             ) : (
-                <p className="border-t border-white/5 p-4 text-center text-sm text-white/65">У цій бесіді писати не можна.</p>
+                <p className="border-t border-white/5 p-4 text-center text-sm text-white/65">У цьому чаті писати не можна.</p>
             )}
             {planning && <CallPlanDialog conversationId={id} message={planning.message} onClose={() => setPlanning(null)} onSaved={() => void load()} />}
             {searching && <ChatSearch conversationId={id} onClose={() => setSearching(false)} />}

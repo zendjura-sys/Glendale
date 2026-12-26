@@ -48,7 +48,9 @@ export function GameMentors({
             })
             .catch((e: unknown) =>
                 toast.error(
-                    e instanceof ApiError ? e.message : tr('Не вдалося.'),
+                    e instanceof ApiError
+                        ? e.message
+                        : tr('Не вдалося. Спробуйте ще раз.'),
                 ),
             )
             .finally(() => setBusy(false));

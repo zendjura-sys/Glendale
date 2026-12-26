@@ -297,7 +297,7 @@ class _UserMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final role = session.isAdmin ? tr('Адміністратор') : me['role'] == 'moderator' ? tr('Модератор') : tr('Учасник');
     return Tooltip(
-      message: tr('Меню облікового запису'),
+      message: tr('Меню акаунта'),
       child: Semantics(
       button: true,
       child: InkWell(

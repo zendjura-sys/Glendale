@@ -370,7 +370,7 @@ const SHORTCUT_GROUPS = (): ShortcutGroup[] => [
         items: [
             { keys: ['J'], label: tr('Наступний запис у стрічці') },
             { keys: ['K'], label: tr('Попередній запис') },
-            { keys: ['L'], label: tr('Вподобати вибраний запис') },
+            { keys: ['L'], label: tr('Вподобати обраний запис') },
         ],
     },
     {

@@ -135,7 +135,7 @@ class _ServerCommunityPanelState extends SafeState<ServerCommunityPanel> {
           GcField(controller: coords, label: tr('Координати чи місце (X, Y, Z)')),
           const SizedBox(height: 8),
           GhostButton(
-            label: shot == null ? tr('Додати скрін') : tr('Скрін додано'),
+            label: shot == null ? tr('Додати скриншот') : tr('Скриншот додано'),
             icon: shot == null ? LucideIcons.imagePlus : LucideIcons.check,
             onPressed: () async {
               final picked = await MediaPick.image(imageQuality: 85, maxWidth: 1920);

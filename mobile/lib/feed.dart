@@ -254,7 +254,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
         else if (!ready)
           const FeedSkeleton(id: 'feed')
         else if (error != null)
-          EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати знову'), onAction: _reload)
+          EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще раз'), onAction: _reload)
         else if (pager.posts.isEmpty)
           EmptyState(
             icon: tab == 'discover' ? LucideIcons.compass : LucideIcons.newspaper,

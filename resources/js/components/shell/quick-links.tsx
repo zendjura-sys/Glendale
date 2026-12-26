@@ -110,8 +110,8 @@ export function QuickLinks() {
             })}
             <DropdownMenu>
                 <DropdownMenuTrigger
-                    aria-label={tr('Вибрати кнопки шапки')}
-                    title={tr('Вибрати кнопки шапки')}
+                    aria-label={tr('Обрати кнопки шапки')}
+                    title={tr('Обрати кнопки шапки')}
                     data-test="quick-edit"
                     className="gc-quick__edit"
                 >
@@ -127,7 +127,7 @@ export function QuickLinks() {
                             {tr('Кнопки шапки')}
                         </span>
                         <span className="block text-xs font-normal text-muted-foreground">
-                            {tr('Вибрано {n} з {max}', {
+                            {tr('Обрано {n} з {max}', {
                                 n: keys.length,
                                 max: MAX_QUICK,
                             })}

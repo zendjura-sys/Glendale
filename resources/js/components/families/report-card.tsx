@@ -177,7 +177,7 @@ export function ReportRow({
                 {similar && (
                     <span className="inline-flex items-center gap-1 rounded-chip bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-400">
                         <AlertTriangle className="size-3" />{' '}
-                        {tr('схожий скрін')}
+                        {tr('схожий скриншот')}
                     </span>
                 )}
                 <div className="text-right sm:hidden">{money}</div>

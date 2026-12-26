@@ -192,7 +192,7 @@ class AppLogin
     public function approve(AppLoginRequest $entry, User $user, string $code): void
     {
         abort_unless($this->open($entry), 410, 'Запит на вхід застарів.');
-        abort_if($user->isBanned(), 403, 'Обліковий запис заблоковано.');
+        abort_if($user->isBanned(), 403, 'Акаунт заблоковано.');
         if ($entry->login_hint !== null && $this->findByLogin($entry->login_hint)?->is($user) !== true) {
             abort(403, 'Цей запит на вхід створено для іншого акаунта.');
         }

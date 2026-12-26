@@ -70,7 +70,9 @@ export function RolePickDialog({
             .catch(
                 (e) =>
                     void toast.error(
-                        e instanceof Error ? e.message : tr('Не вдалося'),
+                        e instanceof Error
+                            ? e.message
+                            : tr('Не вдалося. Спробуйте ще раз.'),
                     ),
             )
             .finally(() => setBusy(false));

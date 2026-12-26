@@ -291,7 +291,7 @@ export default function PartyShow({
                             className="btn-glow inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
                         >
                             <Headphones className="size-4" />
-                            {tr('Зайти в голосову')}
+                            {tr('Приєднатися до голосу')}
                         </button>
                     </section>
                 )}

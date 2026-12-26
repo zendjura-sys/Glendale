@@ -741,7 +741,7 @@ class _OverlayRootState extends SafeState<_OverlayRoot> with WidgetsBindingObser
         else
           TextButton(
             onPressed: here ? () => call.leave() : () => _joinRoom(r, owner),
-            child: Text(here ? tr('Вийти') : tr('Зайти'), style: TextStyle(color: here ? const Color(0xFFFF7A7F) : const Color(0xFF34D399), fontWeight: FontWeight.w700)),
+            child: Text(here ? tr('Вийти') : tr('Приєднатися'), style: TextStyle(color: here ? const Color(0xFFFF7A7F) : const Color(0xFF34D399), fontWeight: FontWeight.w700)),
           ),
       ]),
     );

@@ -113,9 +113,7 @@ export function UserMenu({ rail = false }: { rail?: boolean } = {}) {
                     <span className={rail ? 'gc-rail__label' : 'sr-only'}>
                         {user.first_name}
                     </span>
-                    <span className="sr-only">
-                        {tr('меню облікового запису')}
-                    </span>
+                    <span className="sr-only">{tr('меню акаунта')}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                     side={rail ? 'right' : 'bottom'}

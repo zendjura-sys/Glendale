@@ -163,7 +163,7 @@ export function MomentsPage() {
                 <aside className="space-y-4">
                     <div className="grid grid-cols-2 gap-2">
                         <StatTile label="На сторінці" value={d?.moments.length ?? '—'} accent />
-                        <StatTile label="Лайків" value={d ? d.moments.reduce((s, m) => s + m.likes, 0) : '—'} />
+                        <StatTile label="Вподобань" value={d ? d.moments.reduce((s, m) => s + m.likes, 0) : '—'} />
                     </div>
                     <Card
                         title={
@@ -172,7 +172,7 @@ export function MomentsPage() {
                             </span>
                         }
                     >
-                        {!cow?.winner && !cow?.leader && <p className="text-sm text-white/65">Ставте лайки кліпам — найпопулярніший за тиждень стане «Кліпом тижня» і потрапить в архів.</p>}
+                        {!cow?.winner && !cow?.leader && <p className="text-sm text-white/65">Ставте вподобання кліпам — найпопулярніший за тиждень стане «Кліпом тижня» і потрапить в архів.</p>}
                         {cow?.winner && (
                             <div className="mb-3">
                                 <p className="mb-1.5 flex items-center gap-1 text-xs text-amber-300">

@@ -337,7 +337,7 @@ export default function AdminSystem({
                     {errors.length > 1 && (
                         <CopyReport
                             text={errors.map((e) => e.report)}
-                            label={tr('Скопіювати всі ({n})', {
+                            label={tr('Копіювати всі ({n})', {
                                 n: errors.length,
                             })}
                         />
@@ -438,7 +438,7 @@ export default function AdminSystem({
                             </dl>
                             <CopyReport
                                 text={e.report}
-                                label={tr('Скопіювати для розробника')}
+                                label={tr('Копіювати для розробника')}
                                 className="mr-2"
                             />
                             {!e.resolved && (

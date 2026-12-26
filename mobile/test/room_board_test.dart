@@ -31,7 +31,7 @@ void main() {
   testWidgets('ведучий', (tester) => http.runWithClient(() async {
         await open(tester);
         expect(find.byTooltip('Очистити'), findsOneWidget);
-        expect(find.text('Скріншот на тло'), findsOneWidget);
+        expect(find.text('Скриншот на тло'), findsOneWidget);
         expect(find.text('Надіслати в чат'), findsOneWidget);
         expect(find.text('Стрілка'), findsOneWidget);
         expect(find.text('Поскаржитися'), findsNothing);
@@ -40,7 +40,7 @@ void main() {
   testWidgets('гість', (tester) => http.runWithClient(() async {
         await open(tester);
         expect(find.byTooltip('Очистити'), findsNothing);
-        expect(find.text('Скріншот на тло'), findsNothing);
+        expect(find.text('Скриншот на тло'), findsNothing);
         expect(find.text('Поскаржитися'), findsOneWidget);
       }, () => client(false)));
 }

@@ -173,7 +173,7 @@ export default function AdminGeoRestrictions({
             <PageHeader
                 title={tr('Обмеження за країнами')}
                 description={tr(
-                    'Відвідувачі з вибраної країни не бачать закритих розділів і функцій — ні на сайті, ні в застосунку. Адміністрацію не обмежуємо. Країну не визначено — обмежень немає.',
+                    'Відвідувачі з обраної країни не бачать закритих розділів і функцій — ні на сайті, ні в застосунку. Адміністрацію не обмежуємо. Країну не визначено — обмежень немає.',
                 )}
             />
             <Link
@@ -273,7 +273,7 @@ export default function AdminGeoRestrictions({
                     <section className="gc-solid flex flex-col items-center justify-center gap-2 rounded-3xl p-10 text-center">
                         <MapPinOff className="size-8 text-white/30" />
                         <p className="text-sm text-white/55">
-                            {tr('Виберіть країну, щоб налаштувати обмеження.')}
+                            {tr('Оберіть країну, щоб налаштувати обмеження.')}
                         </p>
                     </section>
                 ) : (

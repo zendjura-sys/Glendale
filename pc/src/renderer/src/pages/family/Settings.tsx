@@ -18,7 +18,7 @@ type SettingsPage = { profile: { name: string; tag: string; description: string 
 const LABELS: Record<string, string> = {
     bizwar_win: 'Перемога в бізварі, $', bizwar_loss: 'Поразка в бізварі, $', contract_light: 'Легкий контракт, $', contract_medium: 'Середній контракт, $', contract_heavy: 'Важкий контракт, $', investment_cashback: 'Кешбек інвестицій, %',
     daily_rate: 'Ставка за день, %', weekly_rate: 'Ставка за тиждень, %', min_amount: 'Мінімальна сума', max_days: 'Макс. днів', max_weeks: 'Макс. тижнів',
-    deadline_hours: 'Звіт подати за, год', contract_daily_limit: 'Контрактів на день', require_proof: 'Докази обовʼязкові', max_proofs: 'Скріншотів до',
+    deadline_hours: 'Звіт подати за, год', contract_daily_limit: 'Контрактів на день', require_proof: 'Докази обовʼязкові', max_proofs: 'Скриншотів до',
     bizwar: 'Рахувати бізвари', contracts: 'Рахувати контракти', investments: 'Рахувати інвестиції', events: 'Рахувати події',
     points_bizwar_win: 'Бали: перемога', points_bizwar_loss: 'Бали: поразка', points_contract_light: 'Бали: легкий', points_contract_medium: 'Бали: середній', points_contract_heavy: 'Бали: важкий', points_per_1000: 'Бали за 1000 $ інвестицій', points_event: 'Бали за подію',
     warn_days: 'Варн згорає через, дн.', warn_limit: 'Ліміт варнів', enabled: 'Увімкнено', chat: 'У чат сім’ї', warehouse: 'Склад', rating: 'Рейтинг', self_claim: 'Брати зміни самостійно', week_limit: 'Змін на тиждень (0 — без ліміту)', remind: 'Нагадувати',

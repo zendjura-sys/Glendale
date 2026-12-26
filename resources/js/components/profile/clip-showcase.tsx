@@ -367,7 +367,7 @@ export function ClipShowcase({
                         onClick={open}
                     >
                         <Pencil className="size-4" />
-                        {clips.length > 0 ? tr('Змінити') : tr('Вибрати')}
+                        {clips.length > 0 ? tr('Змінити') : tr('Обрати')}
                     </button>
                 )}
             </div>

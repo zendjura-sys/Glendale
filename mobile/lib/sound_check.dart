@@ -255,7 +255,7 @@ class _SoundCheckSheetState extends SafeState<SoundCheckSheet> {
               const SizedBox(height: 6),
               GcSelect<String>(
                 expand: true,
-                hint: tr('Телефон вибирає сам'),
+                hint: tr('Телефон обирає сам'),
                 value: _out,
                 items: [for (final d in _outs) (d.deviceId, _outName(d))],
                 onChanged: (id) {

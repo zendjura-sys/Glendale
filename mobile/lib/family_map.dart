@@ -230,7 +230,7 @@ class _MapTabState extends SafeState<MapTab> {
           GcField(controller: name, label: tr('Назва')),
           const SizedBox(height: 10),
           GhostButton(
-            label: picked != null ? tr('Картинку вибрано') : (map == null ? tr('Вибрати картинку') : tr('Нова картинка (мітки лишаться)')),
+            label: picked != null ? tr('Картинку обрано') : (map == null ? tr('Обрати картинку') : tr('Нова картинка (мітки лишаться)')),
             icon: picked != null ? LucideIcons.check : LucideIcons.image,
             onPressed: () async {
               final file = await MediaPick.image(maxWidth: 3000, maxHeight: 3000);

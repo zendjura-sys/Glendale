@@ -62,7 +62,9 @@ export default function SubscriptionsSettings({
             toast.success(tr('Рівні збережено.'));
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setBusy(false);

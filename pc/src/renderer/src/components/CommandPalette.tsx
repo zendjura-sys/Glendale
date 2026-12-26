@@ -97,7 +97,7 @@ export function CommandPalette() {
     };
     /** Пошук за скріншотом: ШІ впізнає гру, сервер чи фільм. Можна вставити Ctrl+V прямо в поле. */
     const byScreenshot = async (file: File): Promise<void> => {
-        setShot('Впізнаємо скріншот…');
+        setShot('Впізнаємо скриншот…');
         try {
             const r = await api<{ found: boolean; message: string; href?: string | null; name?: string }>('POST', '/api/v1/site/search/screenshot', {
                 __form: true,
@@ -160,7 +160,7 @@ export function CommandPalette() {
                         className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-white/55"
                     />
                     {shotOn && (
-                        <label title="Пошук за скріншотом: ШІ впізнає гру, сервер чи фільм (або вставте Ctrl+V)" className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-white/65 hover:bg-white/10 hover:text-white">
+                        <label title="Пошук за скриншотом: ШІ впізнає гру, сервер чи фільм (або вставте Ctrl+V)" className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-white/65 hover:bg-white/10 hover:text-white">
                             <ImageUp size={16} />
                             <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && void byScreenshot(e.target.files[0])} />
                         </label>

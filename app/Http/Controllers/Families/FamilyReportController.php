@@ -163,8 +163,8 @@ class FamilyReportController extends FamilyBaseController
             'beneficiary_id.required_if' => 'Оберіть друга, за якого подаєте звіт.',
             'tier.required_if' => 'Оберіть рівень контракту.',
             'amount.required_if' => 'Вкажіть суму інвестиції.',
-            'proofs.*.image' => 'Доказом має бути зображення (скріншот).',
-            'proofs.*.max' => 'Скріншот завеликий — до 10 МБ.',
+            'proofs.*.image' => 'Доказом має бути картинка (скриншот).',
+            'proofs.*.max' => 'Скриншот завеликий — до 10 МБ.',
         ]);
 
         $proofs = array_values($request->file('proofs', []));
@@ -179,7 +179,7 @@ class FamilyReportController extends FamilyBaseController
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Звіт #'.$report->id.' надіслано на перевірку'.($report->reward > 0 ? ' · очікувана винагорода '.Money::format($report->reward) : '').($flag ? '. Скріншот схожий на попередні — офіцер перевірить уважніше.' : '.'),
+            'message' => 'Звіт #'.$report->id.' надіслано на перевірку'.($report->reward > 0 ? ' · очікувана винагорода '.Money::format($report->reward) : '').($flag ? '. Скриншот схожий на попередні — офіцер перевірить уважніше.' : '.'),
         ]);
 
         return back();

@@ -353,7 +353,7 @@ class _StreamScheduleScreenState extends SafeState<StreamScheduleScreen> {
           icon: LucideIcons.calendarClock,
           title: tr('Розклад не відкрився'),
           text: '$error',
-          action: tr('Спробувати знову'),
+          action: tr('Спробувати ще раз'),
           onAction: _load,
         ),
       );
@@ -824,7 +824,7 @@ class _AuthorTiersScreenState extends SafeState<AuthorTiersScreen> {
           icon: LucideIcons.heartHandshake,
           title: tr('Підписки недоступні'),
           text: '$error',
-          action: tr('Спробувати знову'),
+          action: tr('Спробувати ще раз'),
           onAction: _load,
         ),
       );

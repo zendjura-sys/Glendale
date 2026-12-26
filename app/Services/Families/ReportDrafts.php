@@ -40,7 +40,7 @@ class ReportDrafts
         }
         $max = (int) $family->setting('reports.max_proofs', 6);
         if (($draft?->shots()->count() ?? 0) + count($shots) > $max) {
-            throw ValidationException::withMessages(['proofs' => "Не більше {$max} скріншотів в одному звіті."]);
+            throw ValidationException::withMessages(['proofs' => "Не більше {$max} скриншотів в одному звіті."]);
         }
 
         return DB::transaction(function () use ($family, $member, $data, $shots, $draft, $source) {

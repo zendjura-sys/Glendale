@@ -333,7 +333,7 @@ export function ChannelDialog({
                     </div>
                     <p className="text-xs text-white/45">
                         {tr(
-                            'Бачать лише вибрані учасники й адміністратори спільноти.',
+                            'Бачать лише обрані учасники й адміністратори спільноти.',
                         )}
                     </p>
                     {isPrivate && (

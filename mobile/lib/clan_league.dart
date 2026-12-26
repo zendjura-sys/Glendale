@@ -298,7 +298,7 @@ class LeagueMatchCard extends StatelessWidget {
           expand: false,
           compact: true,
           onPressed: () async {
-            final url = await askText(context, tr('Матч на Faceit'), hint: tr('Посилання на кімнату Faceit'), action: tr('Прив’язати'));
+            final url = await askText(context, tr('Матч на Faceit'), hint: tr('Посилання на кімнату Faceit'), action: tr('Підключити'));
             if (url != null && url.trim().isNotEmpty) act('/faceit', {'url': url.trim()});
           },
         ),
@@ -791,7 +791,7 @@ class _ClanTeamStatsPanelState extends SafeState<ClanTeamStatsPanel> {
                   Text(text(mapOf(p['user'])['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
                   Text(
                     p['steam'] != true
-                        ? tr('Steam не прив’язано')
+                        ? tr('Steam не підключено')
                         : p['nickname'] == null
                             ? tr('немає даних')
                             : cs

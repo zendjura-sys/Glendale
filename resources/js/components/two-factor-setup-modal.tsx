@@ -121,7 +121,7 @@ function TwoFactorSetupStep({
                                     <button
                                         onClick={() => copy(manualSetupKey)}
                                         type="button"
-                                        aria-label={tr('Скопіювати ключ')}
+                                        aria-label={tr('Копіювати ключ')}
                                         className="border-l border-border px-3 hover:bg-muted"
                                     >
                                         <IconComponent className="w-4" />

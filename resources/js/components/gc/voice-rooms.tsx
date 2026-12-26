@@ -330,7 +330,7 @@ export function VoiceRooms({
                                             ? tr('Закрито для вашого рангу')
                                             : here
                                               ? tr('Ви тут')
-                                              : tr('Зайти')
+                                              : tr('Приєднатися')
                                     }
                                 >
                                     {room.locked ? (

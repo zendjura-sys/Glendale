@@ -413,7 +413,7 @@ export default function AdminBroadcasts({
                             </Select>
                         </div>
                         <p className="text-xs text-(--gc-text-2)">
-                            {tr('Усі вибрані умови діють одночасно.')}
+                            {tr('Усі обрані умови діють одночасно.')}
                         </p>
                         {Object.entries(form.errors).map(
                             ([key, message]) =>

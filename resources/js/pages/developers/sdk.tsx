@@ -361,7 +361,7 @@ window.postMessage({ target: 'gamecon-sdk', cmd: 'setBusy', args: [true] }, '*')
                         <button
                             type="button"
                             onClick={copy}
-                            aria-label={tr('Скопіювати')}
+                            aria-label={tr('Копіювати')}
                             className="absolute top-2 right-2 grid size-8 place-items-center rounded-lg bg-white/10 text-white/80 hover:bg-white/20"
                         >
                             {copied ? (

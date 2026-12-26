@@ -50,7 +50,9 @@ export function SupportAuthorButton({
             window.location.reload();
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setBusy(null);

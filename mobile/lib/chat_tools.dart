@@ -33,7 +33,7 @@ Future<bool> showConversationActions(BuildContext context, Map<String, dynamic> 
     context,
     card: card,
     peek: chat['last_message'] is Map ? _ChatPeek(intOf(chat['id'])) : null,
-    title: text(chat['title']) ?? tr('Бесіда'),
+    title: text(chat['title']) ?? tr('Чат'),
     builder: (sheet) {
       Widget action(IconData icon, String label, String key) => SheetAction(icon: icon, label: label, onTap: () => Navigator.pop(sheet, key));
       return Padding(
@@ -127,7 +127,7 @@ Future<bool> pickChatFolder(BuildContext context, int conversation, {required St
   final api = AppScope.read(context).session.api;
   var choice = await showGcSheet<String>(
     context,
-    title: tr('Папка для бесіди'),
+    title: tr('Папка для чату'),
     subtitle: tr('Папки бачите лише ви.'),
     builder: (sheet) => Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
@@ -161,7 +161,7 @@ Future<bool> forwardMessages(BuildContext context, {required int conversation, r
   return attempt(
     context,
     () => api.post(Api.site('/messages/$conversation/forward'), {'conversation_id': target['id'], 'ids': ids}),
-    success: tr('Переслано: {name}', {'name': text(target['title']) ?? tr('Бесіда')}),
+    success: tr('Переслано: {name}', {'name': text(target['title']) ?? tr('Чат')}),
   );
 }
 
@@ -188,7 +188,7 @@ class _ForwardPickerState extends SafeState<_ForwardPicker> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Column(children: [
-        GcField(controller: query, label: tr('Пошук бесіди'), icon: LucideIcons.search, dense: true, onChanged: (_) => setState(() {})),
+        GcField(controller: query, label: tr('Пошук чату'), icon: LucideIcons.search, dense: true, onChanged: (_) => setState(() {})),
         const SizedBox(height: 8),
         Expanded(
           child: Remote(id: 'chat.forward', like: SkeletonLike.conversations,
@@ -204,7 +204,7 @@ class _ForwardPickerState extends SafeState<_ForwardPicker> {
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       leading: Avatar(url: text(chat['avatar_url']), name: text(chat['title']) ?? '?', square: chat['type'] == 'group', size: 42),
-                      title: Text(text(chat['title']) ?? tr('Бесіда'), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w600)),
+                      title: Text(text(chat['title']) ?? tr('Чат'), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w600)),
                       onTap: () => widget.onPick(chat),
                     ),
                   ),

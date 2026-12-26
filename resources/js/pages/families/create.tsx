@@ -187,7 +187,7 @@ export default function CreateFamily({ servers, server, templates }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => fileRef.current?.click()}
-                                        aria-label={tr('Вибрати логотип')}
+                                        aria-label={tr('Обрати логотип')}
                                         className="group relative"
                                     >
                                         <FamilyLogo
@@ -290,7 +290,7 @@ export default function CreateFamily({ servers, server, templates }: Props) {
                                 <div>
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_160px]">
                                         <Field
-                                            label={tr('RP-нікнейм')}
+                                            label={tr('RP-нік')}
                                             hint={tr('Ім’я_Прізвище латиницею')}
                                             error={errors.rp_nickname}
                                         >

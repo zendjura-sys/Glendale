@@ -22,7 +22,7 @@
     <string name="music_widget_description">Що грає в GameCon: пауза, наступний і попередній трек</string>
     <string name="music_wide_widget_description">Що грає в GameCon: назва, кнопки плеєра й «Улюблене»</string>
     <string name="music_widget_empty">Музика GameCon</string>
-    <string name="music_widget_hint">Натисніть, щоб вибрати пісню</string>
+    <string name="music_widget_hint">Натисніть, щоб обрати пісню</string>
     <string name="music_widget_resume">Продовжити</string>
     <string name="music_widget_play">Грати</string>
     <string name="music_widget_pause">Пауза</string>

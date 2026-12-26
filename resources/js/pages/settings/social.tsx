@@ -281,7 +281,7 @@ function VoiceStatusRow({
                     toast.error(
                         error instanceof Error
                             ? error.message
-                            : tr('Не вдалося'),
+                            : tr('Не вдалося. Спробуйте ще раз.'),
                     );
                 }
             };
@@ -370,7 +370,9 @@ function ShowcaseCard({ initial }: { initial: Props['showcase'] }) {
             toast.success(tr('Вітрину збережено'));
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setSaving(false);
@@ -495,7 +497,9 @@ function GameAvatarCard({
             );
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setBusy(false);

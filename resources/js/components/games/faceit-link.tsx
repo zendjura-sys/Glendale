@@ -73,7 +73,7 @@ export function FaceitLink({
                         type="button"
                         disabled={busy}
                         onClick={() => send(null)}
-                        aria-label={tr('Відв’язати Faceit')}
+                        aria-label={tr('Відключити Faceit')}
                         className="grid size-9 place-items-center rounded-control text-white/55 hover:bg-white/10 hover:text-white disabled:opacity-50"
                     >
                         <Unlink className="size-4" />

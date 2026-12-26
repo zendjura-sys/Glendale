@@ -30,7 +30,9 @@ export function KeywordAlerts({
             setValue('');
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setBusy(false);

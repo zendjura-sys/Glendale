@@ -128,7 +128,7 @@ export function ChatSharedDialog({
                         </DialogTitle>
                         <DialogDescription className="mt-1 text-sm text-white/50">
                             {tr(
-                                'Усе, чим ділилися в бесіді. Натисніть, щоб перейти до повідомлення.',
+                                'Усе, чим ділилися в чаті. Натисніть, щоб перейти до повідомлення.',
                             )}
                         </DialogDescription>
                     </div>

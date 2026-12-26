@@ -30,7 +30,7 @@ final class StickerFiles
                 }
                 $size = @getimagesize($file->getRealPath());
                 if ($size === false) {
-                    $fail('Файл не схожий на зображення.');
+                    $fail('Файл не схожий на картинку.');
                 } elseif ($size[0] > $maxPx || $size[1] > $maxPx) {
                     $fail("Стікер має бути не більше {$maxPx}×{$maxPx} px.");
                 }

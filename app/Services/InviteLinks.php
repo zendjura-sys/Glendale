@@ -71,7 +71,7 @@ class InviteLinks
             "[{$family->tag}] {$family->name} набирає склад".($server ? " на сервері {$server}" : '').'!',
             $about !== '' ? $about : null,
             '',
-            "Вступ за посиланням — нікнейм і static ID, без анкет і очікування: {$url}",
+            "Вступ за посиланням — нік і static ID, без анкет і очікування: {$url}",
         ], fn (?string $line) => $line !== null));
     }
 
@@ -274,7 +274,7 @@ class InviteLinks
         $nickname = trim((string) ($data['rp_nickname'] ?? ''));
         $static = trim((string) ($data['static_id'] ?? ''));
         if ($nickname === '' || $static === '') {
-            throw ValidationException::withMessages(['rp_nickname' => 'Вкажіть нікнейм і static ID.']);
+            throw ValidationException::withMessages(['rp_nickname' => 'Вкажіть нік і static ID.']);
         }
         $member = $this->families->apply($family, $user, [
             'rp_nickname' => $nickname,

@@ -45,7 +45,11 @@ export function JoinSoundDialog({
                     : next.sounds.find((s) => s.id === next.choice)?.url;
             if (play && url) playJoinSound(url);
         } catch (e) {
-            toast.error(e instanceof Error ? e.message : tr('Не вдалося'));
+            toast.error(
+                e instanceof Error
+                    ? e.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
+            );
         } finally {
             setBusy(false);
         }

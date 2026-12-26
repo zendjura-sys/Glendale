@@ -270,7 +270,7 @@ void main() {
           await tester.fling(find.text('Пограємо?'), const Offset(-320, 0), 900);
           await tester.pumpAndSettle();
           expect(find.text('Перейти'), findsOneWidget);
-          await tester.tap(find.byTooltip('Меню облікового запису'));
+          await tester.tap(find.byTooltip('Меню акаунта'));
           await tester.pumpAndSettle();
           expect(find.textContaining('Відкрити профіль'), findsOneWidget);
           expect(find.text('Чернетки'), findsNothing);
@@ -345,7 +345,7 @@ void main() {
             await tester.drag(find.text('Головна').last, const Offset(0, -180));
             await tester.pumpAndSettle();
             expect(find.text('Ще розділи'), findsNothing);
-            await tester.tap(find.byTooltip('Меню облікового запису'));
+            await tester.tap(find.byTooltip('Меню акаунта'));
             await tester.pumpAndSettle();
             await tester.tap(find.text('Мій центр'));
             await tester.pumpAndSettle();

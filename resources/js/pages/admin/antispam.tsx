@@ -351,14 +351,14 @@ export default function AdminAntispam({
                 </h2>
                 <p className="mb-4 text-sm text-white/50">
                     {tr(
-                        'Нік чи email — адреси акаунта й скільки інших акаунтів з них входило. IP чи підмережа — хто з неї входив.',
+                        'Нік чи пошта — адреси акаунта й скільки інших акаунтів з них входило. IP чи підмережа — хто з неї входив.',
                     )}
                 </p>
                 <form onSubmit={search} className="flex gap-2">
                     <input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder={tr('@нік, email або 1.2.3.4')}
+                        placeholder={tr('@нік, пошта або 1.2.3.4')}
                         className={cn(field, 'h-10')}
                     />
                     <button

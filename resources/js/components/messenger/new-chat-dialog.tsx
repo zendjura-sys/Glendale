@@ -62,14 +62,17 @@ export function NewChatDialog({
                 onFinish: () => setProcessing(false),
                 onSuccess: () => close(false),
                 onError: (errors) =>
-                    setError(Object.values(errors)[0] ?? tr('Помилка')),
+                    setError(
+                        Object.values(errors)[0] ??
+                            tr('Не вдалося створити чат. Спробуйте ще раз.'),
+                    ),
             },
         );
     };
 
     const tabs: { value: Mode; label: string; icon: typeof UsersRound }[] = [
         { value: 'direct', label: tr('Повідомлення'), icon: MessageCircle },
-        { value: 'group', label: tr('Нова бесіда'), icon: UsersRound },
+        { value: 'group', label: tr('Новий чат'), icon: UsersRound },
     ];
 
     return (
@@ -78,7 +81,7 @@ export function NewChatDialog({
                 <DialogTitle className="font-display text-lg">
                     {mode === 'direct'
                         ? tr('Нове повідомлення')
-                        : tr('Нова бесіда')}
+                        : tr('Новий чат')}
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-sm text-white/45">
                     {mode === 'direct'
@@ -113,7 +116,7 @@ export function NewChatDialog({
                             value={title}
                             onChange={(event) => setTitle(event.target.value)}
                             maxLength={80}
-                            placeholder={tr('Назва бесіди')}
+                            placeholder={tr('Назва чату')}
                             className="input-glass h-11 w-full rounded-xl px-3.5 text-sm text-white placeholder:text-white/35 focus:outline-none"
                         />
                         {members.length > 0 && (
@@ -160,7 +163,7 @@ export function NewChatDialog({
                             }
                             className="btn-glow rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
                         >
-                            {tr('Створити бесіду')}
+                            {tr('Створити чат')}
                         </button>
                     </div>
                 )}

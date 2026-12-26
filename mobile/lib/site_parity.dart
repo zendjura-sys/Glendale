@@ -359,11 +359,11 @@ class _SteamImportCardState extends SafeState<SteamImportCard> {
           const SizedBox(height: 10),
           PrimaryButton(label: tr('Знайти друзів'), busy: busy, onPressed: () => _run(() => api.get(Api.site('/friends/import/steam')))),
         ] else if (r['status'] == 'no_steam')
-          Text(tr('Спершу прив’яжіть Steam у «Граю в…» — тоді знайдемо друзів.'), style: body(13, color: muted))
+          Text(tr('Спершу підключіть Steam у «Граю в…» — тоді знайдемо друзів.'), style: body(13, color: muted))
         else if (r['status'] == 'private')
           Text(tr('Список друзів у Steam закритий. Steam → Профіль → Приватність → «Список друзів: публічний».'), style: body(13, color: muted))
         else if (people.isEmpty)
-          Text(tr('Поки ніхто з ваших друзів Steam не прив’язав Steam до GameCon.'), style: body(13, color: muted))
+          Text(tr('Поки ніхто з ваших друзів Steam не підключив Steam до GameCon.'), style: body(13, color: muted))
         else ...[
           if (addable.length > 1)
             ...[PrimaryButton(

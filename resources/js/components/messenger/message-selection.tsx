@@ -147,7 +147,7 @@ export function SelectionBar({
     return (
         <div
             role="toolbar"
-            aria-label={tr('Вибрані повідомлення')}
+            aria-label={tr('Позначені повідомлення')}
             className="mx-3 mb-3 flex flex-wrap items-center gap-1 rounded-2xl bg-[var(--gc-l2)] p-2 sm:mx-4"
         >
             <button
@@ -159,7 +159,7 @@ export function SelectionBar({
                 <X className="size-4" />
             </button>
             <p aria-live="polite" className="mr-auto text-sm text-white/70">
-                {tr('Вибрано: {count}', { count })}
+                {tr('Обрано: {count}', { count })}
             </p>
             {forwardOn && (
                 <button

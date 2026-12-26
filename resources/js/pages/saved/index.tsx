@@ -51,7 +51,7 @@ export default function Saved({ items }: { items: Item[] }) {
                         icon={Bookmark}
                         title={tr('Тут з’являться {what}', {
                             what: listWords([
-                                tr('пости'),
+                                tr('записи'),
                                 modules.includes('cinema') && tr('фільми'),
                                 modules.includes('games') && tr('ігри'),
                                 modules.includes('servers') && tr('сервери'),

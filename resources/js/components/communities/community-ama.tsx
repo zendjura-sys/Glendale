@@ -47,7 +47,9 @@ const STATUS: Record<Ama['status'], string> = {
 };
 
 function errorText(e: unknown): string {
-    return e instanceof Error ? e.message : tr('Щось пішло не так.');
+    return e instanceof Error
+        ? e.message
+        : tr('Щось пішло не так. Спробуйте ще раз.');
 }
 
 /**

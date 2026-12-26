@@ -635,7 +635,7 @@ class _Achievements extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (d['linked'] != true) return Text(tr('Під’єднайте Steam у налаштуваннях профілю на сайті, щоб бачити свої досягнення.'), style: body(13, color: muted));
+    if (d['linked'] != true) return Text(tr('Підключіть Steam у налаштуваннях профілю на сайті, щоб бачити свої досягнення.'), style: body(13, color: muted));
     final a = mapOf(d['data']);
     if (a.isEmpty) return Text(tr('У цій грі досягнень ще немає.'), style: body(13, color: muted));
     final unlocked = intOf(a['unlocked']), total = intOf(a['total']);

@@ -71,7 +71,7 @@ class TrustLevel
             'level' => $level,
             'label' => self::LABELS[$level],
             'limits' => $level === self::NEWCOMER
-                ? ['Посилання незнайомим у особистих — після кількох днів активності.', 'До '.self::NEWCOMER_DAILY_DMS.' нових діалогів з незнайомими на добу.']
+                ? ['Посилання незнайомим у особистих — після кількох днів активності.', 'До '.self::NEWCOMER_DAILY_DMS.' нових чатів з незнайомими на добу.']
                 : [],
             'next' => match ($level) {
                 self::NEWCOMER => 'Учасник: 3 дні на GameCon і 5 записів чи повідомлень.',

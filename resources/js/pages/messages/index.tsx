@@ -163,7 +163,7 @@ export default function Messages({
                             </div>
                         </div>
                         <h2 className="font-display text-xl font-semibold text-white">
-                            {tr('Оберіть бесіду')}
+                            {tr('Оберіть чат')}
                         </h2>
                         <p className="mt-2 max-w-sm text-sm text-white/45">
                             {tr(

@@ -35,7 +35,7 @@ const _tones = [
 
 Map<String, (String, String)> _personas() => {
       'melomaniac': (tr('Меломан'), tr('Музика звучала в тебе частіше, ніж будь-що інше.')),
-      'author': (tr('Автор'), tr('Твої пости читала вся стрічка.')),
+      'author': (tr('Автор'), tr('Твої записи читала вся стрічка.')),
       'soul': (tr('Душа компанії'), tr('Друзі, чати й дзвінки — ти завжди на зв’язку.')),
       'gamer': (tr('Геймер'), tr('Ігри й сервери знали тебе в обличчя.')),
       'newcomer': (tr('Новачок'), tr('Усе тільки починається — наступний рік буде твоїм.')),
@@ -68,7 +68,7 @@ List<(int, String)> _shareStats(Map<String, dynamic> w) {
   final games = mapOf(w['games']);
   final all = <(int, String)>[
     stat(intOf(w['active_days']), tr('день з GameCon'), tr('дні з GameCon'), tr('днів з GameCon')),
-    stat(intOf(posts['count']), tr('пост'), tr('пости'), tr('постів')),
+    stat(intOf(posts['count']), tr('запис'), tr('записи'), tr('записів')),
     stat(intOf(social['new_friends']), tr('новий друг'), tr('нові друзі'), tr('нових друзів')),
     stat(intOf(music['plays']), tr('прослуховування'), tr('прослуховування'), tr('прослуховувань')),
     stat(intOf(games['play_days']), tr('ігровий день'), tr('ігрові дні'), tr('ігрових днів')),
@@ -214,7 +214,7 @@ class _Teaser extends StatelessWidget {
               Text(tr('Підсумки року ще готуються'), textAlign: TextAlign.center, style: display(28, color: Colors.white)),
               const SizedBox(height: 12),
               Text(
-                tr('Твої картки з’являться {date}: пости, друзі, музика й ігри за весь рік.', {'date': date == null ? tr('1 грудня') : '${date.day}.${date.month.toString().padLeft(2, '0')}'}),
+                tr('Твої картки з’являться {date}: записи, друзі, музика й ігри за весь рік.', {'date': date == null ? tr('1 грудня') : '${date.day}.${date.month.toString().padLeft(2, '0')}'}),
                 textAlign: TextAlign.center,
                 style: body(15.5, color: Colors.white70),
               ),
@@ -435,7 +435,7 @@ class _StoryState extends SafeState<_Story> with SingleTickerProviderStateMixin 
         build: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _Kicker(LucideIcons.sparkles, tr('Стрічка')),
           const SizedBox(height: 24),
-          _Big(value: postCount, label: _n(postCount, tr('пост за рік'), tr('пости за рік'), tr('постів за рік'))),
+          _Big(value: postCount, label: _n(postCount, tr('запис за рік'), tr('записи за рік'), tr('записів за рік'))),
           const SizedBox(height: 22),
           _Stats([(intOf(posts['reactions']), tr('реакцій на них')), (intOf(posts['comments']), tr('коментарів написано'))]),
           if (top != null) ...[
@@ -445,7 +445,7 @@ class _StoryState extends SafeState<_Story> with SingleTickerProviderStateMixin 
                 if (text(top['image']) != null)
                   ClipRRect(borderRadius: BorderRadius.circular(16), child: AspectRatio(aspectRatio: 16 / 9, child: NetImage(text(top['image'])!, fit: BoxFit.cover))),
                 const SizedBox(height: 10),
-                Text(tr('Найпопулярніший пост'), style: body(13, color: Colors.white60)),
+                Text(tr('Найпопулярніший запис'), style: body(13, color: Colors.white60)),
                 if ((text(top['body']) ?? '').isNotEmpty) FitText(text(top['body'])!, style: body(15, color: Colors.white), maxLines: 3),
                 const SizedBox(height: 6),
                 Row(children: [
@@ -605,7 +605,7 @@ class _StoryState extends SafeState<_Story> with SingleTickerProviderStateMixin 
             const SizedBox(height: 16),
             _Stats([
               if (activeDays > 0) (activeDays, _n(activeDays, tr('день з GameCon'), tr('дні з GameCon'), tr('днів з GameCon'))),
-              if (postCount > 0) (postCount, _n(postCount, tr('пост'), tr('пости'), tr('постів'))),
+              if (postCount > 0) (postCount, _n(postCount, tr('запис'), tr('записи'), tr('записів'))),
               if (plays > 0) (plays, _n(plays, tr('прослуховування'), tr('прослуховування'), tr('прослуховувань'))),
               if (playDays > 0) (playDays, _n(playDays, tr('ігровий день'), tr('ігрові дні'), tr('ігрових днів'))),
             ], plain: true),

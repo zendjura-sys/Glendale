@@ -87,7 +87,7 @@ export function MediaPostBlock({ post }: { post: PostItem }) {
             <Link
                 href={`/posts/${post.id}`}
                 className="absolute inset-0"
-                aria-label={tr('Відкрити допис')}
+                aria-label={tr('Відкрити запис')}
             />
             <Link
                 href={author.href}

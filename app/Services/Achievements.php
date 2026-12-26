@@ -60,8 +60,8 @@ class Achievements
      * @var list<array{key: string, stat: string, target: int, title: string, text: string, icon: string, module?: string, secret?: bool}>
      */
     private const BADGES = [
-        ['key' => 'first_post', 'stat' => 'posts', 'target' => 1, 'title' => 'Перший пост', 'text' => 'Опублікувати перший запис.', 'icon' => 'pen-line'],
-        ['key' => 'posts_100', 'stat' => 'posts', 'target' => 100, 'title' => '100 постів', 'text' => 'Опублікувати 100 записів.', 'icon' => 'newspaper'],
+        ['key' => 'first_post', 'stat' => 'posts', 'target' => 1, 'title' => 'Перший запис', 'text' => 'Опублікувати перший запис.', 'icon' => 'pen-line'],
+        ['key' => 'posts_100', 'stat' => 'posts', 'target' => 100, 'title' => '100 записів', 'text' => 'Опублікувати 100 записів.', 'icon' => 'newspaper'],
         ['key' => 'friends_10', 'stat' => 'friends', 'target' => 10, 'title' => 'Компанія', 'text' => 'Мати 10 друзів.', 'icon' => 'users-round'],
         ['key' => 'friends_100', 'stat' => 'friends', 'target' => 100, 'title' => 'Душа компанії', 'text' => 'Мати 100 друзів.', 'icon' => 'party-popper'],
         ['key' => 'likes_100', 'stat' => 'likes', 'target' => 100, 'title' => 'Подобається людям', 'text' => 'Зібрати 100 вподобань на записах.', 'icon' => 'heart'],

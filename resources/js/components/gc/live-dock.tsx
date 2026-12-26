@@ -163,7 +163,7 @@ export function ComposeSheet() {
                     <m.div
                         role="dialog"
                         aria-modal="true"
-                        aria-label={tr('Новий допис')}
+                        aria-label={tr('Новий запис')}
                         initial={reduce ? false : { y: 16, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         exit={reduce ? { opacity: 0 } : { y: 16, opacity: 0 }}
@@ -185,8 +185,8 @@ export function CreateButton({
     return (
         <button
             type="button"
-            aria-label={tr('Новий допис')}
-            title={tr('Новий допис')}
+            aria-label={tr('Новий запис')}
+            title={tr('Новий запис')}
             onClick={openComposer}
             data-tour="create"
             className={className}

@@ -231,7 +231,7 @@ export function ScreenshotEditor({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-w-4xl gap-3 p-4">
-                <DialogTitle>{tr('Редактор скріншота')}</DialogTitle>
+                <DialogTitle>{tr('Редактор скриншота')}</DialogTitle>
                 <DialogDescription>
                     {tr(
                         'Розмийте ніки й особисте, додайте стрілки чи підпис, обріжте зайве.',
@@ -311,7 +311,7 @@ export function ScreenshotEditor({
                                     setText({ ...text, value: e.target.value })
                                 }
                                 maxLength={80}
-                                placeholder={tr('Підпис на скріншоті')}
+                                placeholder={tr('Підпис на скриншоті')}
                                 className="h-10 flex-1 rounded-xl bg-black/70 px-3 text-sm text-white ring-1 ring-white/20 outline-none"
                             />
                             <button

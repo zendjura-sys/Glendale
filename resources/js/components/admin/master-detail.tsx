@@ -112,7 +112,7 @@ export function MasterDetail<T>({
                     </div>
                 ) : (
                     <p className="text-sm text-white/45">
-                        {tr('Виберіть запис ліворуч.')}
+                        {tr('Оберіть запис ліворуч.')}
                     </p>
                 )}
             </div>

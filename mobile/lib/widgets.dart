@@ -419,7 +419,7 @@ String? iconName(IconData icon) => switch (icon) {
       LucideIcons.skipBack => tr('Попереднє'),
       LucideIcons.skipForward => tr('Наступне'),
       LucideIcons.bookmarkPlus => tr('Поставити позначку'),
-      LucideIcons.imageUp || LucideIcons.loader => tr('Вибрати зображення'),
+      LucideIcons.imageUp || LucideIcons.loader => tr('Обрати картинку'),
       LucideIcons.ellipsis || LucideIcons.ellipsisVertical => tr('Меню'),
       _ => null,
     };
@@ -1558,7 +1558,7 @@ class _RemoteState extends SafeState<Remote> {
                 icon: LucideIcons.wifiOff,
                 title: tr('Не вдалося завантажити'),
                 text: '${snapshot.error}',
-                action: tr('Спробувати знову'),
+                action: tr('Спробувати ще раз'),
                 onAction: _reload,
               ),
             ),

@@ -573,7 +573,7 @@ class _CreateFamilyScreenState extends SafeState<CreateFamilyScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             CardTitle(tr('Посилання-запрошення'), icon: LucideIcons.link2),
             const SizedBox(height: 6),
-            Text(tr('Сім’я готова. Надішліть посилання гравцям — вони вступлять за нікнеймом і static ID, без анкет.'), style: body(12.5, color: muted)),
+            Text(tr('Сім’я готова. Надішліть посилання гравцям — вони вступлять за ніком і static ID, без анкет.'), style: body(12.5, color: muted)),
             const SizedBox(height: 10),
             SelectableText(w.invite, style: body(13.5)),
             const SizedBox(height: 10),
@@ -620,7 +620,7 @@ class _CreateFamilyScreenState extends SafeState<CreateFamilyScreen> {
             ),
             const SizedBox(height: 10),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              TapLabel(tr('Вибрати логотип'), child: GestureDetector(
+              TapLabel(tr('Обрати логотип'), child: GestureDetector(
                 onTap: () async {
                   final picked = await MediaPick.image(maxWidth: 1000, imageQuality: 90);
                   if (picked != null) setState(() => logo = picked);
@@ -656,7 +656,7 @@ class _CreateFamilyScreenState extends SafeState<CreateFamilyScreen> {
             SizedBox(height: 6),
             Text(tr('Так вас бачитимуть у сім’ї, звітах і чаті.'), style: body(12.5, color: muted)),
             SizedBox(height: 12),
-            GcField(controller: nickname, label: tr('Нікнейм: Ім’я_Прізвище'), dense: true, onChanged: (_) => setState(() {})),
+            GcField(controller: nickname, label: tr('Нік: Ім’я_Прізвище'), dense: true, onChanged: (_) => setState(() {})),
             SizedBox(height: 8),
             GcField(controller: staticId, label: 'Static ID', dense: true, keyboard: TextInputType.number, onChanged: (_) => setState(() {})),
           ]),
@@ -896,7 +896,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
       }
       return error == null
           ? const ScreenSkeleton(id: 'family', like: SkeletonLike.group)
-          : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.crown, title: tr('Сім’я недоступна'), text: '$error', action: tr('Спробувати знову'), onAction: load)));
+          : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.crown, title: tr('Сім’я недоступна'), text: '$error', action: tr('Спробувати ще раз'), onAction: load)));
     }
     if (page['me'] == null) return FamilyPublic(slug: widget.slug, data: page, onChanged: load);
 
@@ -1140,7 +1140,7 @@ class FamilyPublic extends StatelessWidget {
     final sent = await showGcSheet<bool>(
       context,
       title: tr('Заявка на вступ'),
-      subtitle: tr('Офіцери сім’ї побачать ваш RP-нікнейм і Static ID.'),
+      subtitle: tr('Офіцери сім’ї побачать ваш RP-нік і Static ID.'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
@@ -1162,7 +1162,7 @@ class FamilyPublic extends StatelessWidget {
             ],
             const SizedBox(height: 10),
           ],
-          GcField(controller: nickname, label: tr('Нікнейм: Ім’я_Прізвище')),
+          GcField(controller: nickname, label: tr('Нік: Ім’я_Прізвище')),
           const SizedBox(height: 10),
           GcField(controller: staticId, label: 'Static ID', keyboard: TextInputType.number),
           const SizedBox(height: 10),
@@ -1629,7 +1629,7 @@ class ReportCard extends StatelessWidget {
           if (intOf(report['reward']) > 0) Text(hryvnia(report['reward']), style: body(12.5, color: green, weight: FontWeight.w700)),
           if (intOf(report['points']) > 0) Text(tr('{v} балів', {'v': report['points']}), style: body(12, color: accent)),
         ]),
-        if (flags['similar_reports'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(label: tr('Скріншот схожий на попередні'), icon: LucideIcons.triangleAlert, color: gold)),
+        if (flags['similar_reports'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(label: tr('Скриншот схожий на попередні'), icon: LucideIcons.triangleAlert, color: gold)),
         if (paths.isNotEmpty) ...[
           const SizedBox(height: 8),
           SizedBox(
@@ -1638,7 +1638,7 @@ class ReportCard extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               itemCount: paths.length,
               separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (_, i) => TapLabel(tr('Відкрити скріншот'), child: GestureDetector(onTap: () => openAuthImages(context, paths, i), child: SizedBox(width: 64, height: 64, child: AuthImage(path: paths[i])))),
+              itemBuilder: (_, i) => TapLabel(tr('Відкрити скриншот'), child: GestureDetector(onTap: () => openAuthImages(context, paths, i), child: SizedBox(width: 64, height: 64, child: AuthImage(path: paths[i])))),
             ),
           ),
         ],
@@ -1786,7 +1786,7 @@ class _ReportFormState extends SafeState<_ReportForm> {
   /// Колаж додається до доказів, а вихідні скріншоти лишаються: за ними сервер шукає повтори.
   Future<void> _addCollage(int maxProofs) async {
     if (saved.length + proofs.length >= maxProofs) {
-      toast(context, tr('Немає місця для колажу: приберіть один скріншот.'), kind: ToastKind.warning);
+      toast(context, tr('Немає місця для колажу: приберіть один скриншот.'), kind: ToastKind.warning);
       return;
     }
     final made = await makeCollage(context, proofs.take(maxCollagePhotos).toList());
@@ -1831,7 +1831,7 @@ class _ReportFormState extends SafeState<_ReportForm> {
   Future<void> _submit() async {
     final config = mapOf(page?['config']);
     if (config['require_proof'] == true && proofs.isEmpty && saved.isEmpty) {
-      toast(context, tr('Додайте хоча б один скріншот.'));
+      toast(context, tr('Додайте хоча б один скриншот.'));
       return;
     }
     final api = AppScope.read(context).session.api;
@@ -1979,7 +1979,7 @@ class _ReportFormState extends SafeState<_ReportForm> {
         GcField(controller: description, label: type == 'other' ? tr('Що сталося (обов’язково)') : tr('Коментар (необов’язково)'), maxLines: 4, minLines: 2),
         const SizedBox(height: 12),
         Row(children: [
-          Text(tr('Скріншоти {v}', {'v': config['require_proof'] == true ? tr('(обов’язково)') : ''}), style: body(13, color: muted)),
+          Text(tr('Скриншоти {v}', {'v': config['require_proof'] == true ? tr('(обов’язково)') : ''}), style: body(13, color: muted)),
           const Spacer(),
           Text('${saved.length + proofs.length}/$maxProofs', style: body(12, color: faint)),
         ]),
@@ -2021,7 +2021,7 @@ class _ReportFormState extends SafeState<_ReportForm> {
                 ]),
               ),
             if (saved.length + proofs.length < maxProofs)
-              TapLabel(tr('Додати скріншот'), child: GestureDetector(
+              TapLabel(tr('Додати скриншот'), child: GestureDetector(
                 onTap: () async {
                   final picked = await MediaPick.images(imageQuality: 90);
                   if (picked.isNotEmpty) setState(() => proofs.addAll(picked.take(maxProofs - saved.length - proofs.length)));

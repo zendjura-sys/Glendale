@@ -85,7 +85,7 @@ export function IncomingCall({ userId }: { userId: number }) {
     if (!ringing) return null;
 
     const title = ringing.group
-        ? (ringing.title ?? tr('Бесіда'))
+        ? (ringing.title ?? tr('Чат'))
         : (ringing.caller?.name ?? tr('Дзвінок'));
 
     return (

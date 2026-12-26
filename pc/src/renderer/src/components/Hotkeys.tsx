@@ -38,7 +38,7 @@ export function HotkeyEditor() {
             if (busy) return setNote(`${hotkeyText(next)} вже зайняте: «${busy}». Натисніть інше поєднання.`);
             void window.gamecon.hotkeys.set(waiting, next).then((s) => {
                 setState(s);
-                setNote(s.taken.includes(waiting) ? `${hotkeyText(next)} зайняла інша програма. Виберіть інше поєднання.` : null);
+                setNote(s.taken.includes(waiting) ? `${hotkeyText(next)} зайняла інша програма. Оберіть інше поєднання.` : null);
             });
             setWaiting(null);
         };

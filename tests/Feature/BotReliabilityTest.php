@@ -159,6 +159,6 @@ class BotReliabilityTest extends TestCase
         $this->assertSame([], $this->notices($owner));
         $this->travel(11)->minutes();
         $health->checkGateway($gateway);
-        $this->assertSame(['Бот «Gone» від’єднався від шлюзу'], $this->notices($owner));
+        $this->assertSame(['Бот «Gone» відключився від шлюзу'], $this->notices($owner));
     }
 }

@@ -308,7 +308,11 @@ export default function WatchParty({
             position: kodik ? localTime : 0,
             player_key: player?.key ?? null,
         }).catch((e) =>
-            toast.error(e instanceof ApiError ? e.message : tr('Не вдалося')),
+            toast.error(
+                e instanceof ApiError
+                    ? e.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
+            ),
         );
     };
 

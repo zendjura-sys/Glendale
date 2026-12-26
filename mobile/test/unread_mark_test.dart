@@ -104,7 +104,7 @@ void main() {
       await tester.tap(find.text('${63 - reads.single}'));
       await settle();
       expect(reads.last, 63);
-      expect(find.byTooltip('Меню бесіди'), findsOneWidget);
+      expect(find.byTooltip('Меню чату'), findsOneWidget);
     });
   });
 
@@ -133,25 +133,25 @@ void main() {
       Future<void> start() async {
         await tester.longPress(row(59));
         await settle();
-        await tester.tap(find.text('Вибрати'));
+        await tester.tap(find.text('Обрати'));
         await settle();
       }
 
       await start();
       await tester.tap(row(57), warnIfMissed: false);
       await settle(3);
-      expect(find.text('Вибрано: 2'), findsOneWidget);
+      expect(find.text('Обрано: 2'), findsOneWidget);
       await shot('select');
       await tester.tap(find.byTooltip('Копіювати'));
       await settle(3);
       expect(copied, 'Марта: Рядок 57\nМарта: Рядок 59');
-      expect(find.textContaining('Вибрано'), findsNothing);
+      expect(find.textContaining('Обрано'), findsNothing);
 
       await tester.pump(const Duration(seconds: 6));
       await start();
       await tester.binding.handlePopRoute();
       await settle(3);
-      expect(find.textContaining('Вибрано'), findsNothing);
+      expect(find.textContaining('Обрано'), findsNothing);
       expect(row(59), findsOneWidget);
       // Чужі повідомлення не видалити: кнопка неактивна, запитів не було.
       expect(posts.where((p) => p.$1.endsWith('/delete')), isEmpty);

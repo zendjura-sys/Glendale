@@ -303,7 +303,7 @@ class _BackgroundPickerState extends SafeState<BackgroundPicker> {
                   errorBuilder: (_, _, _) => const Icon(LucideIcons.imageOff))),
               const SizedBox(width: 10),
             ],
-            Expanded(child: GhostButton(label: local == null ? tr('Вибрати фото') : tr('Замінити фото'),
+            Expanded(child: GhostButton(label: local == null ? tr('Обрати фото') : tr('Замінити фото'),
               icon: LucideIcons.image, onPressed: busy == null ? () => _photo(session) : null)),
             if (local != null)
               IconButton(tooltip: tr('Прибрати фото'), icon: const Icon(LucideIcons.x),

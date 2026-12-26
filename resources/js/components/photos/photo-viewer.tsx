@@ -453,7 +453,7 @@ export function PhotoViewer({
                                                 }
                                                 maxLength={200}
                                                 placeholder={tr(
-                                                    'Підпис для тих, хто не бачить зображення',
+                                                    'Підпис для тих, хто не бачить картинки',
                                                 )}
                                                 className="input-glass mt-2 w-full rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none"
                                             />

@@ -39,7 +39,9 @@ export type CoStreamState = {
 type RestreamItem = { key: string; name: string };
 
 const fail = (e: unknown) =>
-    toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));
+    toast.error(
+        e instanceof ApiError ? e.message : tr('Не вдалося. Спробуйте ще раз.'),
+    );
 
 function Mount({ tile }: { tile: VoiceVideoTile }) {
     const host = useRef<HTMLDivElement>(null);

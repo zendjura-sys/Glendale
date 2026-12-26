@@ -79,7 +79,7 @@ class SearchController extends Controller
         abort_unless($file instanceof UploadedFile, 422);
         $found = $ai->recognizeScreenshot((string) $file->getMimeType(), base64_encode((string) $file->get()));
         if ($found === null) {
-            return response()->json(['found' => false, 'message' => 'Не вдалося впізнати, що на скріншоті. Спробуйте інший кадр або пошук за назвою.', 'hits' => []]);
+            return response()->json(['found' => false, 'message' => 'Не вдалося впізнати, що на скриншоті. Спробуйте інший кадр або пошук за назвою.', 'hits' => []]);
         }
         $hits = $search->hits($found['name'], $request->user(), 5, $found['kind']);
         $label = ['game' => 'гру', 'server' => 'сервер', 'movie' => 'фільм'][$found['kind']];

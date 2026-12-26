@@ -731,7 +731,7 @@ export function useNowBlocks({
                         </span>
                         <span className="gc-now-tile__cta">
                             <Headphones className="size-4" />
-                            {tr('Зайти')}
+                            {tr('Приєднатися')}
                         </span>
                     </span>
                 </Link>
@@ -1357,7 +1357,7 @@ export function useNowBlocks({
                     <span className="gc-now-tile__cta mt-auto">
                         <Zap className="size-4" />
                         {p.party
-                            ? tr('Зайти в голосову')
+                            ? tr('Приєднатися до голосу')
                             : tr('У черзі: {n}', { n: p.waiting })}
                     </span>
                 </Link>

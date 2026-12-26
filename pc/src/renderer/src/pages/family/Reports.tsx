@@ -294,7 +294,7 @@ function NewReport({ slug, config, roster, draft, onClose, onDone }: { slug: str
                 <Field label="Опис">
                     <TextArea value={description} maxLength={2000} onChange={(e) => setDescription(e.target.value)} placeholder="Що було, з ким, деталі для перевіряючого" />
                 </Field>
-                <Field label={`Скріншоти-докази${config.require_proof ? ' (обовʼязково)' : ''}`} hint="Можна вставити з буфера: Ctrl+V">
+                <Field label={`Скриншоти-докази${config.require_proof ? ' (обовʼязково)' : ''}`} hint="Можна вставити з буфера: Ctrl+V">
                     <div className="flex flex-wrap gap-2">
                         {saved.map((x) => (
                             <PrivateImage key={x.id} src={x.url} className="h-16 w-24 rounded-lg object-cover" />
@@ -327,7 +327,7 @@ function NewReport({ slug, config, roster, draft, onClose, onDone }: { slug: str
                                             key={s.name}
                                             type="button"
                                             onClick={() => addShot(s)}
-                                            aria-label="Додати скрін з гри"
+                                            aria-label="Додати скриншот з гри"
                                             className="overflow-hidden rounded-lg ring-1 ring-white/10 hover:ring-white/40"
                                         >
                                             <img src={URL.createObjectURL(s)} alt="" className="h-14 w-24 object-cover" />
@@ -373,7 +373,7 @@ export function FamilyQueue({ slug, shell, reloadShell }: FamilyTabProps) {
                     actions={
                         selected.length > 0 && (
                             <Button small tone="ok" disabled={busy} onClick={() => void run('POST', `/f/${slug}/reports/bulk`, { ids: selected }, `Схвалено звітів: ${selected.length}`, done)}>
-                                <Check size={13} /> Схвалити вибрані ({selected.length})
+                                <Check size={13} /> Схвалити обрані ({selected.length})
                             </Button>
                         )
                     }
@@ -457,7 +457,7 @@ export function CashoutRow({ slug, cashout: c, onDone }: { slug: string; cashout
             const files = f ? [{ field: 'proof', name: f.name, type: f.type, data: await f.arrayBuffer() }] : [];
             await run('POST', `/f/${slug}/bank/cashouts/${c.id}/pay`, { __form: true, fields: { comment }, files }, 'Виплату підтверджено.', onDone);
         };
-        if (window.confirm('Додати скріншот переказу? «Скасувати» — підтвердити без скріншота.')) input.click();
+        if (window.confirm('Додати скриншот переказу? «Скасувати» — підтвердити без скриншота.')) input.click();
         else void run('POST', `/f/${slug}/bank/cashouts/${c.id}/pay`, { comment }, 'Виплату підтверджено.', onDone);
     };
     return (

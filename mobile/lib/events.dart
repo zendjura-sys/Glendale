@@ -238,7 +238,7 @@ class EventTile extends StatelessWidget {
                       Icon(LucideIcons.externalLink, size: 13, color: primary),
                       const SizedBox(width: 4),
                       Text(
-                        link.contains('discord.com') ? tr('Відкрити в Discord') : (RegExp(r'twitch\.tv|youtube\.com|youtu\.be').hasMatch(link) ? tr('Дивитися трансляцію') : tr('Детальніше')),
+                        link.contains('discord.com') ? tr('Відкрити в Discord') : (RegExp(r'twitch\.tv|youtube\.com|youtu\.be').hasMatch(link) ? tr('Дивитися трансляцію') : tr('Докладніше')),
                         style: body(12, color: primary, weight: FontWeight.w600),
                       ),
                     ]),

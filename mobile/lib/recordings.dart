@@ -258,7 +258,7 @@ class _RecordingScreenState extends SafeState<RecordingScreen> {
           GlassTextField(child: TextField(controller: title, maxLength: 140, decoration: InputDecoration(hintText: tr('Назва моменту'), counterText: ''))),
           const SizedBox(height: 12),
           PrimaryButton(
-            label: video ? tr('Вирізати') : tr('Скопіювати посилання'),
+            label: video ? tr('Вирізати') : tr('Копіювати посилання'),
             icon: LucideIcons.scissors,
             onPressed: () async {
               if (title.text.trim().length < 2) {

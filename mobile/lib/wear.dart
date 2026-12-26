@@ -339,7 +339,7 @@ class _WearHomeState extends SafeState<WearHome> {
         for (final chat in chats)
           WearTile(
             icon: LucideIcons.messageCircle,
-            label: text(chat['title']) ?? tr('Бесіда'),
+            label: text(chat['title']) ?? tr('Чат'),
             detail: text(mapOf(chat['last_message'])['preview']),
             value: '${intOf(chat['unread'])}',
             onTap: () async {
@@ -673,7 +673,7 @@ class _WearChatState extends SafeState<WearChat> {
         builder: (context, _) {
           final time = '${recorder.elapsed.inMinutes}:${(recorder.elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
           return WearList(
-            title: text(widget.chat['title']) ?? tr('Бесіда'),
+            title: text(widget.chat['title']) ?? tr('Чат'),
             edge: WearEdgeButton(
               label: recorder.active ? time : tr('Голосом'),
               icon: recorder.active ? LucideIcons.send : LucideIcons.mic,

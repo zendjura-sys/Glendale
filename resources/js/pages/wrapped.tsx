@@ -115,7 +115,7 @@ const PERSONAS: Record<Persona, { title: string; text: string }> = {
     },
     author: {
         title: tr('Автор'),
-        text: tr('Твої пости читала вся стрічка.'),
+        text: tr('Твої записи читала вся стрічка.'),
     },
     soul: {
         title: tr('Душа компанії'),
@@ -304,9 +304,9 @@ function buildSlides(w: Wrapped): Slide[] {
                         <Big
                             value={w.posts.count}
                             label={n(w.posts.count, [
-                                tr('пост за рік'),
-                                tr('пости за рік'),
-                                tr('постів за рік'),
+                                tr('запис за рік'),
+                                tr('записи за рік'),
+                                tr('записів за рік'),
                             ])}
                         />
                     </Rise>
@@ -334,7 +334,7 @@ function buildSlides(w: Wrapped): Slide[] {
                                 )}
                                 <div className="p-4">
                                     <p className="text-sm text-white/60">
-                                        {tr('Найпопулярніший пост')}
+                                        {tr('Найпопулярніший запис')}
                                     </p>
                                     {w.posts.top.body && (
                                         <p className="mt-1 line-clamp-3 text-white">
@@ -778,7 +778,7 @@ function summaryStats(w: Wrapped): { value: number; label: string }[] {
             tr('дні з GameCon'),
             tr('днів з GameCon'),
         ]),
-        stat(w.posts.count, [tr('пост'), tr('пости'), tr('постів')]),
+        stat(w.posts.count, [tr('запис'), tr('записи'), tr('записів')]),
         stat(w.social.new_friends, [
             tr('новий друг'),
             tr('нові друзі'),
@@ -991,7 +991,7 @@ function Teaser({ opensAt }: { opensAt: string }) {
                 </h1>
                 <p className="mt-3 text-white/75">
                     {tr(
-                        'Твої картки з’являться {date}: пости, друзі, музика, кіно й ігри за весь рік.',
+                        'Твої картки з’являться {date}: записи, друзі, музика, кіно й ігри за весь рік.',
                         { date },
                     )}
                 </p>

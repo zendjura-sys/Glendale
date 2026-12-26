@@ -140,7 +140,7 @@ export function ChatSearchDialog({
                             setError(
                                 e instanceof ApiError
                                     ? e.message
-                                    : tr('Не вдалося'),
+                                    : tr('Не вдалося. Спробуйте ще раз.'),
                             );
                     });
             },
@@ -158,7 +158,7 @@ export function ChatSearchDialog({
                 <DialogTitle>{tr('Пошук у чаті')}</DialogTitle>
                 <DialogDescription>
                     {tr(
-                        'Введіть від двох символів або виберіть фото чи файли без запиту.',
+                        'Введіть від двох символів або оберіть фото чи файли без запиту.',
                     )}
                 </DialogDescription>
                 <label className="flex items-center gap-2 rounded-xl bg-(--gc-surface-slot) px-3 focus-within:ring-2">
@@ -289,7 +289,11 @@ export async function startChatGame(
 
         return res.message;
     } catch (e) {
-        toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));
+        toast.error(
+            e instanceof ApiError
+                ? e.message
+                : tr('Не вдалося. Спробуйте ще раз.'),
+        );
 
         return null;
     }

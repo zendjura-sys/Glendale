@@ -255,7 +255,7 @@ export default function Moments({
                                   'Посилання на кліп YouTube (і Shorts), Twitch або Medal.',
                               )
                             : tr(
-                                  'Свій запис гри: оберіть файл, обріжте початок і кінець, виберіть кадр на обкладинку.',
+                                  'Свій запис гри: оберіть файл, обріжте початок і кінець, оберіть кадр на обкладинку.',
                               )}
                     </DialogDescription>
                     <div className="gc-solid-2 flex gap-1 rounded-xl p-1">

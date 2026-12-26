@@ -59,7 +59,7 @@ function Direct({ title, conversations }: { title: string; conversations: Conver
     return (
         <section className="mb-5">
             <h2 className="mb-2 text-[13px] font-bold text-white/65">{title}</h2>
-            {conversations.length === 0 && <p className="text-sm text-white/65">Ще немає бесід.</p>}
+            {conversations.length === 0 && <p className="text-sm text-white/65">Ще немає чатів.</p>}
             <ul className="space-y-0.5">
                 {conversations.map((c) => (
                     <li key={c.id}>

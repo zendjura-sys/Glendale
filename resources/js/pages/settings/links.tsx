@@ -68,7 +68,7 @@ export default function LinksSettings({
                                 void navigator.clipboard?.writeText(url);
                                 toast.success(tr('Скопійовано'));
                             }}
-                            aria-label={tr('Скопіювати')}
+                            aria-label={tr('Копіювати')}
                             className="flex size-8 items-center justify-center rounded-lg text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
                         >
                             <Copy className="size-4" />

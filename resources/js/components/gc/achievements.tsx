@@ -168,7 +168,9 @@ export function AchievementsCard({
             {shown.length === 0 ? (
                 <p className="mt-2 text-sm text-white/45">
                     {isSelf
-                        ? tr('Перші бейджі — за пост, друзів і вступ до сім’ї.')
+                        ? tr(
+                              'Перші бейджі — за запис, друзів і вступ до сім’ї.',
+                          )
                         : tr('Бейджів поки немає.')}
                 </p>
             ) : (

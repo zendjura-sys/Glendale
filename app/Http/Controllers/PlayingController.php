@@ -170,7 +170,7 @@ class PlayingController extends Controller
         $data = $request->validate(['profile' => ['required', 'string', 'max:200']]);
         $steam->link($this->user($request), (string) $data['profile']);
 
-        return $this->done('Steam прив’язано. Статус з’явиться, щойно ви запустите гру.');
+        return $this->done('Steam підключено. Статус з’явиться, щойно ви запустите гру.');
     }
 
     /** Ігрові ID (Xbox, PlayStation, Epic, Riot…) — зберігаються лише надіслані поля. */
@@ -185,7 +185,7 @@ class PlayingController extends Controller
     {
         $steam->unlink($this->user($request));
 
-        return $this->done('Steam відв’язано.');
+        return $this->done('Steam відключено.');
     }
 
     /**

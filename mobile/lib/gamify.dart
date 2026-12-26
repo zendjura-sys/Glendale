@@ -59,7 +59,7 @@ abstract class _SiteScreenState<T extends StatefulWidget> extends SafeState<T> {
     if (d == null) {
       if (error != null) {
         return ScreenScroll(onRefresh: load, children: [
-          EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще'), onAction: load),
+          EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще раз'), onAction: load),
         ]);
       }
       return ScreenSkeleton(id: '${widget.runtimeType}', like: SkeletonLike.stats);
@@ -76,9 +76,9 @@ Widget _progress(double value, {Color? color}) => ClipRRect(
 // ───────────────────────── Рівень профілю ─────────────────────────
 
 String _sourceLabel(String? key) => switch (key) {
-      'posts' => tr('Пости'),
+      'posts' => tr('Записи'),
       'comments' => tr('Коментарі'),
-      'likes' => tr('Отримані вподобайки'),
+      'likes' => tr('Отримані вподобання'),
       'friends' => tr('Друзі'),
       'quests' => tr('Виконані завдання'),
       'days' => tr('Дні на сайті'),
@@ -573,11 +573,11 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
 // ───────────────────────── Подія сезону ─────────────────────────
 
 String _metricLabel(String? metric) => switch (metric) {
-      'posts' => tr('Пости'),
+      'posts' => tr('Записи'),
       'comments' => tr('Коментарі'),
       'plays' => tr('Прослухані треки'),
       'moments' => tr('Моменти'),
-      'likes' => tr('Вподобайки'),
+      'likes' => tr('Вподобання'),
       'quests' => tr('Завдання'),
       _ => metric ?? '',
     };
@@ -843,7 +843,7 @@ class _SteamImportScreenState extends _SiteScreenState<SteamImportScreen> {
         EmptyState(
           icon: LucideIcons.gamepad2,
           title: tr('Підключіть Steam'),
-          text: tr('Прив’яжіть Steam у налаштуваннях підключень, і ми знайдемо ваші ігри в каталозі.'),
+          text: tr('Підключіть Steam у налаштуваннях підключень, і ми знайдемо ваші ігри в каталозі.'),
           action: tr('Підключення'),
           onAction: () => context.push('/settings/connections'),
         ),

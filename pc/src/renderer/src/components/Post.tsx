@@ -273,7 +273,7 @@ export function Composer({ wall, community, asCommunity, onPosted, placeholder =
                                 <X size={11} />
                             </button>
                             {canEdit && f.type.startsWith('image/') && (
-                                <button type="button" aria-label="Редагувати скріншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setEditing(i)} className="absolute bottom-1 left-1 grid h-6 w-6 place-items-center rounded-md bg-black/70 text-white hover:bg-black">
+                                <button type="button" aria-label="Редагувати скриншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setEditing(i)} className="absolute bottom-1 left-1 grid h-6 w-6 place-items-center rounded-md bg-black/70 text-white hover:bg-black">
                                     <PenLine size={12} />
                                 </button>
                             )}

@@ -60,7 +60,7 @@ mixin _SitePage<T extends StatefulWidget> on State<T> {
   Widget loading() {
     if (error != null) {
       return ScreenScroll(onRefresh: load, children: [
-        EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще'), onAction: load),
+        EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще раз'), onAction: load),
       ]);
     }
     return ScreenSkeleton(id: '${widget.runtimeType}', like: SkeletonLike.listing);
@@ -610,7 +610,7 @@ class _SavedScreenState extends SafeState<SavedScreen> with _SitePage {
       onRefresh: load,
       children: [
         PageTitle(tr('Збережене')),
-        if (items.isEmpty) EmptyState(icon: LucideIcons.bookmark, title: tr('Тут з’являться пости, ігри й сервери')),
+        if (items.isEmpty) EmptyState(icon: LucideIcons.bookmark, title: tr('Тут з’являться записи, ігри й сервери')),
         for (final item in items)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -1261,7 +1261,7 @@ class _InviteScreenState extends SafeState<InviteScreen> with _SitePage {
           Glass(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               CardTitle(tr('Ви запросили'), icon: LucideIcons.users),
-              Text(tr('Смужки — перші кроки друга: пошта, аватар, перший допис і «Граю в…».'), style: body(12, color: muted)),
+              Text(tr('Смужки — перші кроки друга: пошта, аватар, перший запис і «Граю в…».'), style: body(12, color: muted)),
               const SizedBox(height: 6),
               for (final p in people)
                 Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

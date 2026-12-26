@@ -105,7 +105,7 @@ export function TrustedFriendsCard() {
                 toast.success(tr('Довірених друзів збережено.'));
             })
             .catch((e: { message?: string }) =>
-                toast.error(e.message ?? tr('Не вдалося.')),
+                toast.error(e.message ?? tr('Не вдалося. Спробуйте ще раз.')),
             )
             .finally(() => setBusy(false));
     };

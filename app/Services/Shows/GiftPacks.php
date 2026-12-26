@@ -189,9 +189,9 @@ class GiftPacks
      */
     public function toggleLike(LiveShow $show, User $from, User $to): array
     {
-        abort_unless($show->status === LiveShow::LIVE, 422, 'Лайкати можна лише під час ефіру.');
-        abort_if($from->id === $to->id, 422, 'Собі лайк не ставиться.');
-        abort_unless($this->isGiftableTarget($show, $to), 422, 'Лайк лише ведучим і гостям на сцені.');
+        abort_unless($show->status === LiveShow::LIVE, 422, 'Вподобати можна лише під час ефіру.');
+        abort_if($from->id === $to->id, 422, 'Себе вподобати не можна.');
+        abort_unless($this->isGiftableTarget($show, $to), 422, 'Вподобання — лише ведучим і гостям на сцені.');
 
         $existing = LiveShowLike::query()
             ->where('live_show_id', $show->id)

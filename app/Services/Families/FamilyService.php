@@ -351,7 +351,7 @@ class FamilyService
         if ($clash) {
             throw ValidationException::withMessages($clash->static_id === $staticId
                 ? ['static_id' => 'Цей Static ID уже є в сім’ї.']
-                : ['rp_nickname' => 'Цей нікнейм уже є в сім’ї.']);
+                : ['rp_nickname' => 'Цей нік уже є в сім’ї.']);
         }
     }
 }

@@ -45,7 +45,7 @@ const ENDPOINTS: Endpoint[] = [
         id: 'public-posts',
         path: '/api/developer/v1/public/users/{username}/posts',
         auth: 'key',
-        hint: tr('Публічні дописи профілю (per_page 1–50).'),
+        hint: tr('Публічні записи профілю (per_page 1–50).'),
         params: [
             { name: 'username', placeholder: 'mark' },
             { name: 'per_page', placeholder: '5', query: true },

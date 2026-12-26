@@ -74,7 +74,9 @@ type Insights = {
 };
 
 const fail = (e: unknown) => {
-    toast.error(e instanceof Error ? e.message : tr('Не вдалося'));
+    toast.error(
+        e instanceof Error ? e.message : tr('Не вдалося. Спробуйте ще раз.'),
+    );
 };
 
 function RoleChip({

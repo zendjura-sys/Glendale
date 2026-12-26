@@ -161,7 +161,7 @@ class _BubbleChat extends StatelessWidget {
               child: EmptyState(
                 icon: LucideIcons.logIn,
                 title: tr('Відкрийте GameCon'),
-                text: tr('Щоб читати бесіду тут, спершу зайдіть у застосунок.'),
+                text: tr('Щоб читати чат тут, спершу зайдіть у застосунок.'),
                 action: tr('Відкрити GameCon'),
                 onAction: () => unawaited(GcChatBubbles.openApp('/messages/$conversation')),
               ),
@@ -239,7 +239,7 @@ class _ChatBubblesCardState extends SafeState<ChatBubblesCard> {
         ? tr('Недоступно, поки ввімкнено блокування застосунку: бульбашка показала б листування без PIN.')
         : switch (support) {
             BubbleSupport.off when on => tr('Телефон не дозволяє бульбашки для GameCon.'),
-            BubbleSupport.selected when on => tr('Телефон показує бульбашки лише для вибраних бесід. Дозвольте всі або натисніть значок бульбашки на сповіщенні.'),
+            BubbleSupport.selected when on => tr('Телефон показує бульбашки лише для обраних чатів. Дозвольте всі або натисніть значок бульбашки на сповіщенні.'),
             _ => tr('Нове особисте повідомлення з’явиться кружечком поверх гри — відповісте, не виходячи.'),
           };
     return Padding(

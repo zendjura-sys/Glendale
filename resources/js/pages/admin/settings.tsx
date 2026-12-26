@@ -91,7 +91,7 @@ const LEGAL_FIELDS = (): {
         key: 'legal_phone',
         label: tr('Телефон'),
         hint: tr(
-            'Зберігається лише для вас і платіжних сервісів — на сайті не показується (для зв’язку — e-mail).',
+            'Зберігається лише для вас і платіжних сервісів — на сайті не показується (для зв’язку — пошта).',
         ),
     },
     {
@@ -103,7 +103,7 @@ const LEGAL_FIELDS = (): {
     },
     {
         key: 'legal_email',
-        label: tr('E-mail для звернень'),
+        label: tr('Пошта для звернень'),
         hint: tr(
             'Сюди пишуть покупці й платіжні сервіси; скринька має приймати листи.',
         ),
@@ -551,7 +551,7 @@ export default function AdminSettings({
                     <SwitchRow
                         title={tr('Підтвердження пошти')}
                         text={tr(
-                            'Вимагати підтвердження email перед доступом до сайту.',
+                            'Вимагати підтвердження пошти перед доступом до сайту.',
                         )}
                         checked={data.email_verification}
                         onChange={(v) => setData('email_verification', v)}

@@ -224,7 +224,11 @@ function CallButton({ person }: { person: Person }) {
             toast.success(r.message);
             setState(r.url);
         } catch (e) {
-            toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));
+            toast.error(
+                e instanceof ApiError
+                    ? e.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
+            );
             setState('idle');
         }
     };

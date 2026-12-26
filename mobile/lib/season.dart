@@ -84,7 +84,7 @@ class _SeasonScreenState extends SafeState<SeasonScreen> {
     if (d == null) {
       if (error != null) {
         return ScreenScroll(onRefresh: load, children: [
-          EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще'), onAction: load),
+          EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще раз'), onAction: load),
         ]);
       }
       return const ScreenSkeleton(id: 'season', like: SkeletonLike.season);

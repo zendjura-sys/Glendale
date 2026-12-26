@@ -596,7 +596,7 @@ class _LibrarySectionScreenState extends SafeState<LibrarySectionScreen> {
     if (data == null) {
       return error == null
           ? ScreenSkeleton(id: 'music_library.${widget.section}', like: SkeletonLike.album)
-          : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: icon, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати знову'), onAction: () => _load(reset: true))));
+          : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: icon, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще раз'), onAction: () => _load(reset: true))));
     }
     final items = maps(data['items']);
     Future<void> reload() => _load(reset: true);

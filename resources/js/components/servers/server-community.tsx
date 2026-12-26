@@ -525,7 +525,7 @@ function Bugs({ hub, send }: { hub: Hub; send: Send }) {
                             className={cn(input, 'h-9 flex-1 py-0')}
                         />
                         <label className="gc-solid-2 inline-flex h-9 cursor-pointer items-center rounded-xl px-3 text-xs text-white/70">
-                            {tr('Скрін')}
+                            {tr('Скриншот')}
                             <input
                                 type="file"
                                 name="image"
@@ -575,7 +575,7 @@ function Bugs({ hub, send }: { hub: Hub; send: Send }) {
                         <a href={b.image_url} target="_blank" rel="noopener">
                             <img
                                 src={b.image_url}
-                                alt={tr('Скрін бага')}
+                                alt={tr('Скриншот бага')}
                                 className="mt-2 max-h-56 rounded-lg object-contain"
                             />
                         </a>

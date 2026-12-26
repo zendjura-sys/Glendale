@@ -154,7 +154,9 @@ export function FpsReports({ slug }: { slug: string }) {
                                     toast.error(
                                         err instanceof ApiError
                                             ? err.message
-                                            : tr('Не вдалося.'),
+                                            : tr(
+                                                  'Не вдалося. Спробуйте ще раз.',
+                                              ),
                                     ),
                                 );
                         }}

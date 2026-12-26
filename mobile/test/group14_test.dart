@@ -111,7 +111,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(session.handoff, isNull);
     expect(find.text('Готовий грати'), findsOneWidget);
-    expect(find.text('Фото в пост'), findsOneWidget);
+    expect(find.text('Фото в запис'), findsOneWidget);
     expect(find.text('Турнір'), findsOneWidget);
     await shot(tester, 'wear-party');
   });

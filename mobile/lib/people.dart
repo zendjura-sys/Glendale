@@ -776,7 +776,7 @@ class _PeopleScreenState extends SafeState<PeopleScreen> {
           after: tr('людей'),
           text: loading && users.isEmpty ? tr('Шукаємо…') : tr('{total} {v} за вашим запитом', {'total': total, 'v': plural(total, 'людина', 'людини', 'людей')}),
           children: [
-            GcField(controller: query, label: tr('Ім’я, прізвище або нікнейм'), icon: LucideIcons.search, dense: true, onChanged: (_) => _later()),
+            GcField(controller: query, label: tr('Ім’я, прізвище або нік'), icon: LucideIcons.search, dense: true, onChanged: (_) => _later()),
             SizedBox(height: 10),
             GcField(controller: city, label: tr('Місто'), icon: LucideIcons.mapPin, dense: true, onChanged: (_) => _later()),
             SizedBox(height: 10),
@@ -1045,7 +1045,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: EmptyState(icon: LucideIcons.userRoundX, title: tr('Профіль недоступний'), text: '$error', action: tr('Спробувати знову'), onAction: _load),
+          child: EmptyState(icon: LucideIcons.userRoundX, title: tr('Профіль недоступний'), text: '$error', action: tr('Спробувати ще раз'), onAction: _load),
         ),
       );
     }

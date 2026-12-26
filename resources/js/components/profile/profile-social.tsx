@@ -323,7 +323,9 @@ export function ProfileSocialBlocks({
             toast.success(tr('Питання надіслано анонімно.'));
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setSending(false);
@@ -556,7 +558,9 @@ function PlayerCardsAlbum({
             setAlbum(await api<Album>('GET', '/player-cards'));
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setBusy(false);
@@ -699,7 +703,9 @@ function QuestionsInbox({
             toast.success(tr('Відповідь у стрічці'));
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         }
     };

@@ -26,7 +26,7 @@ export type WebhookInfo = {
 const EVENTS: [string, string][] = [
     ['app.authorized', 'Людина підключила застосунок'],
     ['app.revoked', tr('Людина відключила застосунок')],
-    ['post.created', tr('Новий публічний пост людини (потрібен posts:read)')],
+    ['post.created', tr('Новий публічний запис людини (потрібен posts:read)')],
     ['GUILD_CREATE', 'Бота встановили в групу чи ЛС'],
     ['GUILD_DELETE', tr('Бота прибрали')],
     ['MESSAGE_CREATE', tr('Нове повідомлення в каналі бота')],

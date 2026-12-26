@@ -64,7 +64,7 @@ export function MessengerModule({ header }: { header?: ReactNode }) {
             ) : !list.data && !list.error ? (
                 <Skeleton id="widget.messenger" like="rows" />
             ) : conversations.length === 0 ? (
-                <Empty>{list.error ?? 'Ще немає бесід.'}</Empty>
+                <Empty>{list.error ?? 'Ще немає чатів.'}</Empty>
             ) : (
                 <ul className="space-y-1">
                     {conversations.map((c) => (
@@ -193,7 +193,7 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
     return (
         <div className="flex h-full min-h-60 flex-col">
             <div className="mb-2 flex items-center gap-2">
-                <IconButton label="До бесід" onClick={onBack}>
+                <IconButton label="До чатів" onClick={onBack}>
                     <ArrowLeft size={16} strokeWidth={1.6} />
                 </IconButton>
                 <span className="truncate text-sm font-semibold">{conversation.title}</span>

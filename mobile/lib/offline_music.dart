@@ -283,7 +283,7 @@ class _TaskRow extends StatelessWidget {
             FitText(status, style: body(12, color: failed ? dangerSoft : muted), maxLines: 2),
           ]),
         ),
-        if (failed) IconButton(tooltip: tr('Спробувати знову'), onPressed: () => downloads.retry(task.id), icon: Icon(LucideIcons.rotateCw, size: 18, color: muted)),
+        if (failed) IconButton(tooltip: tr('Спробувати ще раз'), onPressed: () => downloads.retry(task.id), icon: Icon(LucideIcons.rotateCw, size: 18, color: muted)),
         IconButton(tooltip: tr('Скасувати'), onPressed: () => downloads.cancel(task.id), icon: NeonIcon(LucideIcons.x, size: 18, color: muted)),
       ]),
     );

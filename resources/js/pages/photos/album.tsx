@@ -350,7 +350,7 @@ export default function PhotoAlbum({
                                 {tr('Перетягніть фото сюди')}
                             </span>
                             <span className="mt-1 text-sm text-white/50">
-                                {tr('або натисніть, щоб вибрати — до')}{' '}
+                                {tr('або натисніть, щоб обрати — до')}{' '}
                                 {limits.upload} {tr('файлів за раз')}
                             </span>
                         </button>

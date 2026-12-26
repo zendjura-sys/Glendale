@@ -303,7 +303,7 @@ function PlayingDialog({
                             </label>
                             <p className="text-xs text-white/50">
                                 {tr(
-                                    'Discord: гра й сервер GTA з вашого статусу в Discord (потрібні прив’язаний Discord і участь у Discord-сервері GameCon). Steam: ігри на ПК. Телефон: ігри на Android — у застосунку GameCon (Налаштування → «Граю в…»).',
+                                    'Discord: гра й сервер GTA з вашого статусу в Discord (потрібні підключений Discord і участь у Discord-сервері GameCon). Steam: ігри на ПК. Телефон: ігри на Android — у застосунку GameCon (Налаштування → «Граю в…»).',
                                 )}
                             </p>
                             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -317,15 +317,15 @@ function PlayingDialog({
                                 >
                                     Discord:{' '}
                                     {settings.discord.linked
-                                        ? tr('прив’язано')
-                                        : tr('не прив’язано')}
+                                        ? tr('підключено')
+                                        : tr('не підключено')}
                                 </span>
                                 {!settings.discord.linked && (
                                     <a
                                         href="/auth/discord"
                                         className="text-xs text-sky-400 hover:text-white"
                                     >
-                                        {tr('Прив’язати Discord →')}
+                                        {tr('Підключити Discord →')}
                                     </a>
                                 )}
                             </div>
@@ -333,7 +333,7 @@ function PlayingDialog({
                                 (settings.steam.linked ? (
                                     <div className="flex items-center gap-2 text-xs">
                                         <span className="rounded-lg bg-emerald-500/15 px-2 py-1 text-emerald-200">
-                                            {tr('Steam: прив’язано')}
+                                            {tr('Steam: підключено')}
                                         </span>
                                         <button
                                             type="button"
@@ -346,7 +346,7 @@ function PlayingDialog({
                                             className="inline-flex items-center gap-1 text-white/45 hover:text-red-400"
                                         >
                                             <Unplug className="size-3.5" />{' '}
-                                            {tr('Відв’язати')}
+                                            {tr('Відключити')}
                                         </button>
                                     </div>
                                 ) : (
@@ -373,7 +373,7 @@ function PlayingDialog({
                                             type="submit"
                                             className="gc-solid h-9 rounded-lg px-3 text-sm text-white/80 hover:text-white"
                                         >
-                                            {tr('Прив’язати')}
+                                            {tr('Підключити')}
                                         </button>
                                     </form>
                                 ))}

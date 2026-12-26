@@ -169,7 +169,7 @@ void main() {
     'level': null,
     'badges': [
       {'key': 'a', 'title': 'Легенда стрічки', 'icon': 'crown', 'rarity': 2.4},
-      {'key': 'b', 'title': 'Перший допис', 'icon': 'pen-line', 'rarity': 80},
+      {'key': 'b', 'title': 'Перший запис', 'icon': 'pen-line', 'rarity': 80},
     ],
   };
   Widget moment(Map<String, dynamic> data) => Center(child: Builder(builder: (c) => TextButton(onPressed: () => showAchievements(c, data, username: 'mark'), child: const Text('го'))));
@@ -183,7 +183,7 @@ void main() {
       await shot(tester, 'medal-spin-$light', readable: false);
       await tester.pump(const Duration(seconds: 2));
       expect(find.text('Легенда стрічки'), findsOneWidget);
-      expect(find.textContaining('Перший допис'), findsOneWidget);
+      expect(find.textContaining('Перший запис'), findsOneWidget);
       await shot(tester, 'medal-$light');
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(seconds: 1));
@@ -202,10 +202,10 @@ void main() {
     await tester.pump();
     expect(find.text('Рівень 12'), findsNothing);
 
-    await open(tester, moment({'level': null, 'badges': [for (final t in ['Перший допис', 'Друг', 'Меломан']) {'key': t, 'title': t, 'icon': 'heart', 'rarity': 60}]}));
+    await open(tester, moment({'level': null, 'badges': [for (final t in ['Перший запис', 'Друг', 'Меломан']) {'key': t, 'title': t, 'icon': 'heart', 'rarity': 60}]}));
     await tester.tap(find.text('го'));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Нові досягнення: Перший допис, Друг +1'), findsOneWidget);
+    expect(find.text('Нові досягнення: Перший запис, Друг +1'), findsOneWidget);
     expect(find.byType(AchievementMoment), findsNothing);
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();

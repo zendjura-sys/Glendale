@@ -1232,7 +1232,7 @@ class _SharedCollectionsCardState extends SafeState<SharedCollectionsCard> {
             ],
           ),
           if (l.isEmpty)
-            Text(tr('Збирайте разом гайди, відео, посилання й пости — за темами.'), style: body(12.5, color: muted))
+            Text(tr('Збирайте разом гайди, відео, посилання й записи — за темами.'), style: body(12.5, color: muted))
           else ...[
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,

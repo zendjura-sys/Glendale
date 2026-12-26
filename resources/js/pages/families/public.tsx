@@ -265,7 +265,7 @@ export default function FamilyPublic({
                                     </p>
                                 )}
                                 <Field
-                                    label={tr('RP-нікнейм')}
+                                    label={tr('RP-нік')}
                                     error={form.errors.rp_nickname}
                                 >
                                     <input

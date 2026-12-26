@@ -57,11 +57,11 @@ class ImageStorage
             $info = getimagesize($file->getRealPath()) ?: [0, 0];
             $path = $file->storeAs($directory, Str::random(32).'.gif', 'public');
             if ($path === false) {
-                throw new RuntimeException('Не вдалося зберегти зображення.');
+                throw new RuntimeException('Не вдалося зберегти картинку.');
             }
             $size = $file->getSize();
             if ($size === false) {
-                throw new RuntimeException('Не вдалося визначити розмір зображення.');
+                throw new RuntimeException('Не вдалося визначити розмір картинки.');
             }
 
             return ['path' => $path, 'mime' => 'image/gif', 'width' => $info[0], 'height' => $info[1], 'size' => $size, 'tint' => null];

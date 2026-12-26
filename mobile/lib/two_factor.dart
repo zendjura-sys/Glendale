@@ -133,7 +133,7 @@ class _TwoFactorCardState extends SafeState<TwoFactorCard> {
               await Clipboard.setData(ClipboardData(text: codes.join('\n')));
               if (mounted) toast(context, tr('Коди скопійовано'));
             },
-            child: Text(tr('Скопіювати'), style: body(14, color: primary, weight: FontWeight.w700)),
+            child: Text(tr('Копіювати'), style: body(14, color: primary, weight: FontWeight.w700)),
           ),
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tr('Готово'), style: body(14, color: muted))),
         ],
@@ -258,7 +258,7 @@ class _TotpSetupDialogState extends SafeState<_TotpSetupDialog> {
               child: Row(children: [
                 Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(12, 10, 4, 10), child: SelectableText(widget.secret, style: body(14, weight: FontWeight.w700)))),
                 IconButton(
-                  tooltip: tr('Скопіювати'),
+                  tooltip: tr('Копіювати'),
                   onPressed: () {
                     final messenger = context;
                     unawaited(Clipboard.setData(ClipboardData(text: widget.secret)).then((_) {

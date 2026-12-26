@@ -422,7 +422,7 @@ class PartyScreen extends StatelessWidget {
             if (party['time_poll'] is Map) ...[_TimePoll(partyId: intOf(party['id']), poll: mapOf(party['time_poll']), canPick: mine, open: open, onChanged: reload), const SizedBox(height: 10)],
             if (joined && open && party['voice_room'] is Map) ...[
               PrimaryButton(
-                label: tr('Зайти в голосову'),
+                label: tr('Приєднатися до голосу'),
                 icon: LucideIcons.mic,
                 onPressed: () async {
                   final room = mapOf(party['voice_room']);

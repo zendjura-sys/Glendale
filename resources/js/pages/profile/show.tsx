@@ -1154,7 +1154,7 @@ export default function ProfileShow({
                                 )}
                             </span>
                             <span className="inline-flex shrink-0 items-center gap-1 text-white/50">
-                                {tr('Детальніше')}
+                                {tr('Докладніше')}
                                 <ChevronDown
                                     className={cn(
                                         'size-3.5 transition-transform',

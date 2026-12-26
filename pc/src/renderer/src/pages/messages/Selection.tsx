@@ -69,11 +69,11 @@ export function SelectionBar({ conversationId, picked, me, manager, forwardOn, o
         }
     };
     return (
-        <div role="toolbar" aria-label="Вибрані повідомлення" className="flex items-center gap-1 border-t border-white/5 p-3">
+        <div role="toolbar" aria-label="Позначені повідомлення" className="flex items-center gap-1 border-t border-white/5 p-3">
             <BarButton label="Скасувати вибір" onClick={onClose}>
                 <X size={16} />
             </BarButton>
-            <p className="mr-auto px-2 text-sm text-white/75">Вибрано: {picked.length}</p>
+            <p className="mr-auto px-2 text-sm text-white/75">Обрано: {picked.length}</p>
             {forwardOn && (
                 <BarButton label="Переслати" text disabled={!sendable.length} onClick={() => setForwarding(true)}>
                     <Forward size={16} />
@@ -125,7 +125,7 @@ function ForwardTo({ conversationId, ids, onClose, onDone }: { conversationId: n
     };
     return (
         <Modal title={ids.length > 1 ? `Переслати · ${ids.length}` : 'Переслати'} onClose={onClose}>
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Пошук бесіди" autoFocus />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Пошук чату" autoFocus />
             <ul className="mt-3 max-h-96 overflow-y-auto">
                 {!shown && <Loading id="messages.Forward" like="rows" />}
                 {shown?.length === 0 && <li className="py-3 text-sm text-white/65">Немає інших чатів.</li>}

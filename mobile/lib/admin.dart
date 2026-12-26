@@ -88,7 +88,7 @@ mixin AdminPaged<T extends StatefulWidget> on State<T> {
     if (loading && rows.isEmpty)
       const ListSkeleton(like: SkeletonLike.rows)
     else if (error != null && rows.isEmpty)
-      EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати знову'), onAction: load)
+      EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще раз'), onAction: load)
     else if (rows.isEmpty)
       EmptyState(icon: icon, title: empty)
     else if (page < last) ...[

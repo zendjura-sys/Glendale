@@ -454,7 +454,7 @@ function MoveModal({ item, action, busy, onClose, onSubmit }: { item: Item; acti
                 <Field label="Коментар">
                     <Input value={comment} maxLength={300} onChange={(e) => setComment(e.target.value)} />
                 </Field>
-                <Field label="Скріншот (необовʼязково)">
+                <Field label="Скриншот (необовʼязково)">
                     <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-sm" />
                 </Field>
                 <div className="flex justify-end gap-2">

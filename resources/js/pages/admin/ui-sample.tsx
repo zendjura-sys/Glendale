@@ -234,7 +234,7 @@ export default function UiSample() {
                         tabs={[
                             {
                                 key: 'posts',
-                                label: tr('Дописи'),
+                                label: tr('Записи'),
                                 href: '#posts',
                             },
                             {

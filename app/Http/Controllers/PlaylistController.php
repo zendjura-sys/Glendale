@@ -169,7 +169,7 @@ class PlaylistController extends Controller
         $this->authorizeManage($request, $playlist);
         $data = $request->validate(['playlist' => ['required', 'string', 'regex:/^[A-Za-z0-9]{10,40}$/']]);
         $account = $request->user()->spotifyAccount;
-        abort_if($account === null, 409, 'Спершу під’єднайте акаунт Spotify.');
+        abort_if($account === null, 409, 'Спершу підключіть акаунт Spotify.');
         $added = 0;
         foreach ($spotify->playlistTracks($account, $data['playlist']) as $row) {
             $title = trim((string) ($row['title'] ?? ''));

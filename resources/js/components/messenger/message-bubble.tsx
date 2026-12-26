@@ -985,7 +985,7 @@ export function MessageBubble({
                             type="button"
                             className={toolButton}
                             onClick={() => actions.onSelect?.(message)}
-                            title={tr('Вибрати')}
+                            title={tr('Обрати')}
                         >
                             <CircleCheck className="size-3.5" />
                         </button>

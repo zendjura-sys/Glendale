@@ -521,7 +521,7 @@ class _UploadTrackState extends SafeState<_UploadTrack> {
         if (searching) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [Icon(LucideIcons.search, size: 14, color: muted), const SizedBox(width: 8), Text(tr('Читаю теги й шукаю альбом…'), style: body(12.5, color: muted))])),
         const SizedBox(height: 12),
         Row(children: [
-          TapLabel(tr('Вибрати обкладинку'), child: GestureDetector(
+          TapLabel(tr('Обрати обкладинку'), child: GestureDetector(
             onTap: () async {
               final picked = await MediaPick.image(maxWidth: 1200, imageQuality: 90);
               if (picked != null) setState(() => cover = picked);
@@ -1214,9 +1214,9 @@ class _SpotifyPanelState extends SafeState<SpotifyPanel> {
     if (account == null) {
       return EmptyState(
         icon: LucideIcons.audioLines,
-        title: tr('Під’єднайте Spotify'),
+        title: tr('Підключіть Spotify'),
         text: tr('Ваші топ-треки, плейлисти й нещодавнє — прямо в GameCon. Пошук Spotify для записів на стіні.'),
-        action: tr('Під’єднати Spotify'),
+        action: tr('Підключити Spotify'),
         onAction: _connect,
       );
     }
@@ -1257,12 +1257,12 @@ class _SpotifyPanelState extends SafeState<SpotifyPanel> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: () async {
-                if (!await confirm(context, tr('Від’єднати Spotify?'), action: tr('Від’єднати'), danger: true)) return;
+                if (!await confirm(context, tr('Відключити Spotify?'), action: tr('Відключити'), danger: true)) return;
                 if (!context.mounted) return;
-                if (await attempt(context, () => api.delete('/api/v1/music/spotify'), success: tr('Spotify від’єднано.'))) widget.onChanged();
+                if (await attempt(context, () => api.delete('/api/v1/music/spotify'), success: tr('Spotify відключено.'))) widget.onChanged();
               },
               icon: const Icon(LucideIcons.unlink, size: 18, color: dangerSoft),
-              label: Text(tr('Від’єднати'), style: body(13, color: dangerSoft)),
+              label: Text(tr('Відключити'), style: body(13, color: dangerSoft)),
             ),
           ),
         ]),

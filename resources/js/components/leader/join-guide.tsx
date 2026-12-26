@@ -39,7 +39,7 @@ const steps = (kind: Kind, mode: JoinMode, guest: boolean): string[] => {
     return [
         ...list,
         kind === 'family'
-            ? tr('Подайте заявку: RP-нікнейм і Static ID з гри')
+            ? tr('Подайте заявку: RP-нік і Static ID з гри')
             : tr('Подайте заявку й скажіть кілька слів про себе'),
         tr('Керівництво розгляне її — відповідь прийде у сповіщення'),
     ];

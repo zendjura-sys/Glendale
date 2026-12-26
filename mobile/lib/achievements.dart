@@ -115,7 +115,7 @@ class _AchievementsPanelState extends SafeState<AchievementsPanel> {
         ]),
         const SizedBox(height: 10),
         if (shown.isEmpty)
-          Text(widget.isSelf ? tr('Перші бейджі — за пост, друзів і вступ до сім’ї.') : tr('Бейджів поки немає.'), style: body(13, color: muted))
+          Text(widget.isSelf ? tr('Перші бейджі — за запис, друзів і вступ до сім’ї.') : tr('Бейджів поки немає.'), style: body(13, color: muted))
         else
           GridView.count(
             crossAxisCount: 4,

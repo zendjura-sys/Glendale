@@ -193,7 +193,7 @@ class _BugReportFormState extends SafeState<_BugReportForm> {
               onChanged: (v) => setState(() => attach = v ?? true),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: Text(tr('Додати знімок екрана'), style: body(14)),
+              title: Text(tr('Додати скриншот'), style: body(14)),
               subtitle: Text(tr('Перевірте, чи на ньому немає особистого.'), style: body(12, color: muted)),
             ),
           ),

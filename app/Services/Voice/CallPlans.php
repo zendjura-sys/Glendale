@@ -248,7 +248,7 @@ class CallPlans
     {
         $time = UserTime::parse($at)->startOfMinute();
         if ($time->lessThan(now()->addMinute()) || $time->greaterThan(now()->addDays(self::DAYS))) {
-            throw ValidationException::withMessages(['at' => 'Виберіть час від хвилини до '.self::DAYS.' днів наперед.']);
+            throw ValidationException::withMessages(['at' => 'Оберіть час від хвилини до '.self::DAYS.' днів наперед.']);
         }
 
         return $time;

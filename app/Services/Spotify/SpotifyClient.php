@@ -419,7 +419,7 @@ class SpotifyClient
         }
 
         $message = match ($response->status()) {
-            401 => 'Сесія Spotify завершилася. Під’єднайте акаунт повторно.',
+            401 => 'Сесія Spotify завершилася. Підключіть акаунт повторно.',
             403 => $response->json('error.reason') === 'PREMIUM_REQUIRED'
                 ? 'Для відтворення на сайті потрібен Spotify Premium.'
                 : 'Spotify відхилив запит (перевірте, чи додано вас до користувачів застосунку).',

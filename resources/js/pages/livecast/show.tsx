@@ -161,7 +161,9 @@ export default function LiveCastShow(initial: State) {
             );
         } catch (err) {
             toast.error(
-                err instanceof ApiError ? err.message : tr('Не вдалося'),
+                err instanceof ApiError
+                    ? err.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
             setText(body);
         }
@@ -195,7 +197,9 @@ export default function LiveCastShow(initial: State) {
             );
         } catch (err) {
             toast.error(
-                err instanceof ApiError ? err.message : tr('Не вдалося'),
+                err instanceof ApiError
+                    ? err.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setGiftBusy(null);
@@ -374,7 +378,7 @@ export default function LiveCastShow(initial: State) {
                                         aria-pressed={!!state.me.liked}
                                         aria-label={
                                             state.me.liked
-                                                ? tr('Прибрати лайк')
+                                                ? tr('Прибрати вподобання')
                                                 : tr('Подобається')
                                         }
                                         className={cn(

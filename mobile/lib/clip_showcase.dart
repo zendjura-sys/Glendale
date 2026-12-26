@@ -53,7 +53,7 @@ class ClipShowcasePanel extends StatelessWidget {
       child: Glass(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CardTitle(tr('Улюблені кліпи'), icon: LucideIcons.clapperboard, trailing: isSelf ? (clips.isEmpty ? tr('Вибрати') : tr('Змінити')) : null, onTrailing: isSelf ? () => _edit(context) : null),
+          CardTitle(tr('Улюблені кліпи'), icon: LucideIcons.clapperboard, trailing: isSelf ? (clips.isEmpty ? tr('Обрати') : tr('Змінити')) : null, onTrailing: isSelf ? () => _edit(context) : null),
           const SizedBox(height: 10),
           if (clips.isEmpty)
             Text(tr('Закріпіть до 6 своїх кліпів, щоб їх бачили першими. Порожню вітрину видно лише вам.'), style: body(13, color: muted))

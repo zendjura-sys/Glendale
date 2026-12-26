@@ -45,7 +45,7 @@ const STEPS = () =>
     [
         ['verified', tr('Пошта')],
         ['avatar', tr('Аватар')],
-        ['post', tr('Перший допис')],
+        ['post', tr('Перший запис')],
         ['played', tr('Граю в…')],
     ] as const;
 
@@ -331,7 +331,7 @@ export default function Invite({
                         </h2>
                         <p className="mt-0.5 text-xs text-white/45">
                             {tr(
-                                'Смужки — перші кроки друга: пошта, аватар, перший допис і «Граю в…».',
+                                'Смужки — перші кроки друга: пошта, аватар, перший запис і «Граю в…».',
                             )}
                         </p>
                         <ul className="mt-3 grid gap-1 sm:grid-cols-2">

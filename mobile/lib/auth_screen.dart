@@ -419,7 +419,7 @@ class _AuthScreenState extends SafeState<AuthScreen> {
               error = null;
             }), child: Text(backup ? tr('Код підтвердження') : tr('Резервний код'))),
           ] else if (regToken != null) ...[
-            _PillField(controller: username, hint: tr('Нікнейм'), icon: LucideIcons.atSign),
+            _PillField(controller: username, hint: tr('Нік'), icon: LucideIcons.atSign),
             gap,
             _PillField(controller: first, hint: tr('Ім’я'), icon: LucideIcons.userRound),
             gap,
@@ -432,7 +432,7 @@ class _AuthScreenState extends SafeState<AuthScreen> {
               gap,
               _PillField(controller: last, hint: tr('Прізвище (необов’язково)'), icon: LucideIcons.userRound),
               gap,
-              _PillField(controller: username, hint: tr('Нікнейм (можна пізніше)'), icon: LucideIcons.atSign),
+              _PillField(controller: username, hint: tr('Нік (можна пізніше)'), icon: LucideIcons.atSign),
               gap,
             ],
             _PillField(controller: email, hint: tr('Пошта'), icon: LucideIcons.mail, keyboard: TextInputType.emailAddress),

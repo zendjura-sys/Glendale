@@ -550,7 +550,7 @@ class TournamentView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(children: [
                   if (text(s['proof_url']) != null)
-                    TapLabel(tr('Відкрити скріншот'), child: GestureDetector(
+                    TapLabel(tr('Відкрити скриншот'), child: GestureDetector(
                       onTap: () => _proof(context, text(s['proof_url'])!),
                       child: ClipRRect(borderRadius: BorderRadius.circular(8), child: NetImage(text(s['proof_url']), width: 64, height: 44)),
                     ))
@@ -647,7 +647,7 @@ class TournamentView extends StatelessWidget {
       return;
     }
     if (winner == -3) {
-      final url = await askText(context, tr('Матч на Faceit'), hint: tr('Посилання на кімнату Faceit'), action: tr('Прив’язати'));
+      final url = await askText(context, tr('Матч на Faceit'), hint: tr('Посилання на кімнату Faceit'), action: tr('Підключити'));
       if (url == null || url.trim().isEmpty || !context.mounted) return;
       await _act(context, () => api.post(Api.site('/tournaments/$id/matches/${match['id']}/faceit'), {'url': url.trim()}));
       return;

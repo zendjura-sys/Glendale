@@ -1029,7 +1029,7 @@ function Finder({ platforms }: { platforms: Platform[] }) {
             <textarea
                 data-plain
                 className={`${field} h-20 py-2`}
-                placeholder={tr('Нікнейми друзів — кожен з нового рядка')}
+                placeholder={tr('Ніки друзів — кожен з нового рядка')}
                 value={handles}
                 onChange={(e) => setHandles(e.target.value)}
             />
@@ -1041,7 +1041,7 @@ function Finder({ platforms }: { platforms: Platform[] }) {
                 <div className="space-y-2">
                     {result.status === 'no_steam' && (
                         <p className="text-sm text-white/55">
-                            {tr('Прив’яжіть Steam у налаштуваннях профілю.')}
+                            {tr('Підключіть Steam у налаштуваннях профілю.')}
                         </p>
                     )}
                     {result.status === 'private' && (

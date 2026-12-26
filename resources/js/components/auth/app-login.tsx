@@ -221,7 +221,7 @@ export function AppLoginButton() {
                     </DialogTitle>
                     <DialogDescription className="mt-1 text-sm text-white/55">
                         {tr(
-                            'Відскануйте код телефоном або відкрийте запит у застосунку GameCon і виберіть там це число.',
+                            'Відскануйте код телефоном або відкрийте запит у застосунку GameCon і оберіть там це число.',
                         )}
                     </DialogDescription>
 
@@ -304,7 +304,7 @@ export function AppLoginButton() {
                                     }}
                                 >
                                     <RotateCcw />
-                                    {tr('Спробувати знову')}
+                                    {tr('Спробувати ще раз')}
                                 </Button>
                             </>
                         )}

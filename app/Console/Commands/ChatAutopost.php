@@ -10,7 +10,7 @@ class ChatAutopost extends Command
 {
     protected $signature = 'chat:autopost';
 
-    protected $description = 'Надіслати автопости ботів бесід, час яких настав';
+    protected $description = 'Надіслати автопости ботів у чатах, час яких настав';
 
     public function handle(ChatBots $bots): int
     {

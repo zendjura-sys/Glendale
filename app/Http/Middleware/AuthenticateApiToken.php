@@ -34,7 +34,7 @@ class AuthenticateApiToken
             $record->delete();
 
             return response()->json([
-                'message' => 'Обліковий запис заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'),
+                'message' => 'Акаунт заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'),
             ], 403);
         }
 

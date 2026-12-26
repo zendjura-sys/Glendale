@@ -882,7 +882,7 @@ export default function GameShow({
                                 key={s}
                                 type="button"
                                 onClick={() => setShot(s)}
-                                aria-label={tr('Відкрити знімок гри')}
+                                aria-label={tr('Відкрити скриншот гри')}
                                 className="h-32 w-56 shrink-0 overflow-hidden rounded-2xl bg-black"
                             >
                                 <img
@@ -1402,7 +1402,7 @@ export default function GameShow({
                 <div
                     role="dialog"
                     aria-modal="true"
-                    aria-label={video ? tr('Трейлер') : tr('Знімок гри')}
+                    aria-label={video ? tr('Трейлер') : tr('Скриншот гри')}
                     data-modal-dismiss
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
                     onClick={() => {

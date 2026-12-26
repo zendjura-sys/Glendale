@@ -351,7 +351,7 @@ class _AuthenticatorScreenState extends SafeState<AuthenticatorScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           GcField(controller: issuer, label: tr('Сервіс (напр. GameCon)')),
           const SizedBox(height: 8),
-          GcField(controller: label, label: tr('Акаунт (нік чи email)')),
+          GcField(controller: label, label: tr('Акаунт (нік чи пошта)')),
           const SizedBox(height: 8),
           GcField(controller: secret, label: tr('Секретний ключ')),
         ]),

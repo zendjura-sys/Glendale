@@ -11,6 +11,7 @@ Android‑приложение (Flutter, папка `mobile/`) на **одном
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — устройство, структура и карта связей;
 - [docs/SECRETS.md](docs/SECRETS.md) — где секреты и как ими пользоваться;
 - [docs/web-vs-app-checklist.md](docs/web-vs-app-checklist.md) — сверка функций сайта и приложения.
+- [docs/ui-glossary.md](docs/ui-glossary.md) — словник кнопок і підказок: одна річ — одне слово, як міняти готовий текст;
 
 Дизайн (лендинги / бренд / «в этом стиле»):
 

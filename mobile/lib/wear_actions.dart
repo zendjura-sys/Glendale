@@ -30,7 +30,7 @@ Map<String, String> wearTileLines({
   }
 
   return {
-    if (modules.contains('party') && ready != null) 'party': ready['mine'] is Map ? tr('Готовий грати') : tr('Вибрати статус'),
+    if (modules.contains('party') && ready != null) 'party': ready['mine'] is Map ? tr('Готовий грати') : tr('Обрати статус'),
     if (modules.contains('families')) 'shift': when(shift) ?? tr('Немає змін'),
     if (modules.contains('events')) 'event': when(event) ?? tr('Немає подій'),
   };
@@ -106,7 +106,7 @@ class _WearPhotoReviewState extends SafeState<WearPhotoReview> {
     return PopScope(
       canPop: !busy,
       child: WearList(
-        title: tr('Фото в пост'),
+        title: tr('Фото в запис'),
         edge: WearEdgeButton(label: tr('Опублікувати'), icon: LucideIcons.send, busy: busy, onPressed: busy ? null : _publish),
         children: [
           ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.file(File(widget.path), height: 84, cacheWidth: 320, fit: BoxFit.contain)),
@@ -124,5 +124,5 @@ class WearCameraButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      WearPill(label: tr('Фото в пост'), icon: LucideIcons.camera, onPressed: () => wearCameraPost(context, session));
+      WearPill(label: tr('Фото в запис'), icon: LucideIcons.camera, onPressed: () => wearCameraPost(context, session));
 }

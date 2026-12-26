@@ -37,7 +37,7 @@ final _messages = AndroidNotificationChannel(
 final _activity = AndroidNotificationChannel(
   'activity',
   tr('Сповіщення'),
-  description: tr('Лайки, коментарі, заявки в друзі, події сімей і спільнот'),
+  description: tr('Вподобання, коментарі, заявки в друзі, події сімей і спільнот'),
   importance: Importance.high,
 );
 

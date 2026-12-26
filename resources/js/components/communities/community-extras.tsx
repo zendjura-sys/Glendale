@@ -310,7 +310,7 @@ export function RulesForm({
                             />
                             <span>
                                 <span className="block font-medium text-white">
-                                    {tr('Черга постів на перевірку')}
+                                    {tr('Черга записів на перевірку')}
                                 </span>
                                 <span className="block text-xs text-white/45">
                                     {tr(

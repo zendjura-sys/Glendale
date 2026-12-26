@@ -157,7 +157,9 @@ export function UploadTracksDialog({
                 update(item.id, {
                     status: 'error',
                     error:
-                        error instanceof Error ? error.message : tr('Помилка.'),
+                        error instanceof Error
+                            ? error.message
+                            : tr('Не вдалося завантажити. Спробуйте ще раз.'),
                 });
             }
         }

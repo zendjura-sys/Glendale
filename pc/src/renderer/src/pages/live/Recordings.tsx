@@ -262,7 +262,7 @@ export function RecordingView({ id, at }: { id: number; at?: number }) {
                                     onChange={(e) => setCut({ ...cut, title: e.target.value })}
                                 />
                                 <Button tone="primary" disabled={cut.title.trim().length < 2} onClick={() => void submitCut()}>
-                                    <Scissors size={15} /> {page.can_cut ? 'Вирізати' : 'Скопіювати посилання'}
+                                    <Scissors size={15} /> {page.can_cut ? 'Вирізати' : 'Копіювати посилання'}
                                 </Button>
                             </div>
                         </Card>

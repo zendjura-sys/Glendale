@@ -189,7 +189,7 @@ export default function AdminSupport({
                     <input
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder={tr('Номер, тема, логін або email')}
+                        placeholder={tr('Номер, тема, логін або пошта')}
                         className="input-glass h-10 w-full rounded-xl pr-3 pl-10 text-sm text-white placeholder:text-white/30 focus:outline-none"
                     />
                 </form>

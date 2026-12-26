@@ -158,7 +158,7 @@ export function PartyStart({
                                 href={`${found.href}?voice=${found.voice_room.id}`}
                                 className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
                             >
-                                {tr('Зайти в голосову')}
+                                {tr('Приєднатися до голосу')}
                             </Link>
                         </li>
                     )}

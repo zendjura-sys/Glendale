@@ -158,7 +158,7 @@ class _Direct extends StatelessWidget {
       onRefresh: onRefresh,
       child: ListView(padding: EdgeInsets.fromLTRB(12, siteHeaderInset(context), 12, ShellChrome.bottomOf(context) + 16), children: [
         _Heading(tr('Особисті повідомлення')),
-        if (conversations.isEmpty) QuietEmpty(icon: LucideIcons.messageCircle, text: tr('Ще немає бесід.')),
+        if (conversations.isEmpty) QuietEmpty(icon: LucideIcons.messageCircle, text: tr('Ще немає чатів.')),
         for (final c in conversations) _chat(context, c),
         if (requests.isNotEmpty) ...[
           const SizedBox(height: 12),

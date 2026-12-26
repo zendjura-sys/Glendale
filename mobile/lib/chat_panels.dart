@@ -129,7 +129,7 @@ class _ContactPickerState extends SafeState<_ContactPicker> {
         const SizedBox(height: 8),
         Expanded(
           child: users.isEmpty
-              ? QuietEmpty(icon: LucideIcons.userRoundSearch, text: tr('Введіть ім’я або нікнейм'))
+              ? QuietEmpty(icon: LucideIcons.userRoundSearch, text: tr('Введіть ім’я або нік'))
               : ListView(children: [for (final user in users) UserTile(user: user, onTap: () => widget.onPick(user))]),
         ),
       ]),
@@ -243,7 +243,7 @@ class _GroupInfoState extends SafeState<_GroupInfo> {
   Api get api => AppScope.read(context).session.api;
 
   Future<void> _rename() async {
-    final next = await askText(context, tr('Назва бесіди'), initial: title);
+    final next = await askText(context, tr('Назва чату'), initial: title);
     if (next == null || next.isEmpty || !mounted) return;
     if (await attempt(context, () => api.post(Api.site('/messages/$id/settings'), {'title': next}))) {
       setState(() => title = next);
@@ -256,7 +256,7 @@ class _GroupInfoState extends SafeState<_GroupInfo> {
     if (picked == null || !mounted) return;
     final file = await http.MultipartFile.fromPath('avatar', picked.path, filename: picked.name);
     if (!mounted) return;
-    if (await attempt(context, () => api.upload(Api.site('/messages/$id/settings'), {}, [file]), success: tr('Фото бесіди оновлено.'))) await widget.onChanged();
+    if (await attempt(context, () => api.upload(Api.site('/messages/$id/settings'), {}, [file]), success: tr('Фото чату оновлено.'))) await widget.onChanged();
   }
 
   Future<void> _add() async {
@@ -275,7 +275,7 @@ class _GroupInfoState extends SafeState<_GroupInfo> {
           child: Column(children: [
             Expanded(
               child: candidates.isEmpty
-                  ? QuietEmpty(icon: LucideIcons.usersRound, text: tr('Усі ваші друзі вже в бесіді'))
+                  ? QuietEmpty(icon: LucideIcons.usersRound, text: tr('Усі ваші друзі вже в чаті'))
                   : ListView(children: [
                       for (final user in candidates)
                         UserTile(
@@ -300,7 +300,7 @@ class _GroupInfoState extends SafeState<_GroupInfo> {
 
   Future<void> _remove(Map<String, dynamic> member) async {
     final self = intOf(member['id']) == widget.myId;
-    if (!await confirm(context, self ? tr('Вийти з бесіди?') : tr('Видалити {v} з бесіди?', {'v': member['name']}), action: self ? tr('Вийти') : tr('Видалити'), danger: true)) return;
+    if (!await confirm(context, self ? tr('Вийти з чату?') : tr('Видалити {v} з чату?', {'v': member['name']}), action: self ? tr('Вийти') : tr('Видалити'), danger: true)) return;
     if (!mounted) return;
     if (await attempt(context, () => api.delete(Api.site('/messages/$id/members/${member['username']}')))) {
       if (self) return widget.onLeft();
@@ -417,7 +417,7 @@ class _GroupInfoState extends SafeState<_GroupInfo> {
         if (session.pluginOn('chat_backgrounds'))
           _tool(LucideIcons.wallpaper, tr('Фон чату'), manager ? tr('Для мене або для всіх') : tr('Особистий фон бачите лише ви.'), _background),
         if (manager && chatBotsOn(session))
-          _tool(LucideIcons.bot, tr('Боти бесіди'), tr('Привітання, автопости й ШІ-бот'), () => showChatBots(context, id)),
+          _tool(LucideIcons.bot, tr('Боти чату'), tr('Привітання, автопости й ШІ-бот'), () => showChatBots(context, id)),
         if (manager && (session.pluginOn('slow_mode') || session.pluginOn('group_automod')))
           _tool(LucideIcons.shieldCheck, tr('Порядок у групі'), tr('Повільний режим і автомодерація'), () => showGcSheet<void>(
             context,
@@ -444,7 +444,7 @@ class _GroupInfoState extends SafeState<_GroupInfo> {
             trailing: _memberTools(member),
           ),
         const SizedBox(height: 12),
-        if (me != null) DangerButton(label: tr('Вийти з бесіди'), icon: LucideIcons.logOut, expand: true, onPressed: () => _remove(me)),
+        if (me != null) DangerButton(label: tr('Вийти з чату'), icon: LucideIcons.logOut, expand: true, onPressed: () => _remove(me)),
       ],
     );
   }

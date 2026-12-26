@@ -443,7 +443,7 @@ function CutForm({
                     className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-40"
                 >
                     <Scissors className="size-4" />
-                    {video ? tr('Вирізати') : tr('Скопіювати посилання')}
+                    {video ? tr('Вирізати') : tr('Копіювати посилання')}
                 </button>
             </div>
         </form>

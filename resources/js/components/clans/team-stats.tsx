@@ -155,7 +155,7 @@ export function ClanTeamStatsPanel({ slug }: { slug: string }) {
                 {data.team.linked < data.team.players && (
                     <p className="mt-2 text-xs text-white/45">
                         {tr(
-                            'Без даних — гравці, які не прив’язали Steam у налаштуваннях профілю.',
+                            'Без даних — гравці, які не підключили Steam у налаштуваннях профілю.',
                         )}
                     </p>
                 )}
@@ -191,7 +191,7 @@ export function ClanTeamStatsPanel({ slug }: { slug: string }) {
                                     </span>
                                     <span className="block truncate text-[11px] text-white/45">
                                         {!p.steam
-                                            ? tr('Steam не прив’язано')
+                                            ? tr('Steam не підключено')
                                             : p.nickname === null
                                               ? tr('немає даних')
                                               : cs

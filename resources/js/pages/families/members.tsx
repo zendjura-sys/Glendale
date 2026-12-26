@@ -636,10 +636,7 @@ function MemberDialog({
 
             {can['members.manage'] && (manage || isSelf) && (
                 <div className="gc-solid-2 grid grid-cols-1 gap-3 rounded-2xl p-3 sm:grid-cols-[1fr_140px_auto]">
-                    <Field
-                        label={tr('RP-нікнейм')}
-                        error={form.errors.rp_nickname}
-                    >
+                    <Field label={tr('RP-нік')} error={form.errors.rp_nickname}>
                         <input
                             value={form.data.rp_nickname}
                             onChange={(e) =>

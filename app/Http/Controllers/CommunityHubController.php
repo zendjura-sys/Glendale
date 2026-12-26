@@ -182,7 +182,7 @@ class CommunityHubController extends Controller
                 if ($out === false) {
                     return;
                 }
-                fputcsv($out, ['Ім’я', 'Нікнейм', 'Відповідь', 'Коли']);
+                fputcsv($out, ['Ім’я', 'Нік', 'Відповідь', 'Коли']);
                 foreach ($list as $row) {
                     fputcsv($out, [$row['user']['name'] ?? '', $row['user']['username'] ?? '', $row['status'] === 'going' ? 'Буду' : 'Можливо', $row['at']]);
                 }

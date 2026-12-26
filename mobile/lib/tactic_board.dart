@@ -234,7 +234,7 @@ class _TacticBoardScreenState extends SafeState<TacticBoardScreen> {
           ),
           if (b['can_image'] == true) ...[
             const SizedBox(height: 8),
-            GhostButton(label: b['image'] == null ? tr('Скріншот на тло') : tr('Інший скріншот'), icon: LucideIcons.imagePlus, onPressed: _background),
+            GhostButton(label: b['image'] == null ? tr('Скриншот на тло') : tr('Інший скриншот'), icon: LucideIcons.imagePlus, onPressed: _background),
             if (b['image'] != null) ...[
               const SizedBox(height: 8),
               GhostButton(label: tr('Прибрати тло'), icon: LucideIcons.imageOff, onPressed: () => _send(() => api.post(Api.site('/party/boards/${widget.id}/image')))),

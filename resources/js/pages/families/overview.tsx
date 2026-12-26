@@ -583,13 +583,13 @@ export default function FamilyOverview(props: Props) {
                         onClick={() =>
                             confirm(
                                 tr(
-                                    'Покинути сім’ю? Баланс залишиться в історії, але вивести його вже не вийде.',
+                                    'Вийти з сім’ї? Баланс залишиться в історії, але вивести його вже не вийде.',
                                 ),
                             ) && router.post(`${base}/leave`)
                         }
                         className="ml-auto text-xs text-[var(--gc-text-2)] transition hover:text-red-400"
                     >
-                        {tr('Покинути сім’ю')}
+                        {tr('Вийти з сім’ї')}
                     </button>
                 )}
             </div>

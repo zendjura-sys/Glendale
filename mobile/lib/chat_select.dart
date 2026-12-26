@@ -78,7 +78,7 @@ mixin _Selection on SafeState<ChatScreen> {
       padding: EdgeInsets.fromLTRB(8, 6, 8, 8 + ShellChrome.bottomOf(context)),
       child: Row(children: [
         action(LucideIcons.x, tr('Скасувати вибір'), stopPicking),
-        Expanded(child: Text(tr('Вибрано: {count}', {'count': list.length}), style: body(14, weight: FontWeight.w600))),
+        Expanded(child: Text(tr('Обрано: {count}', {'count': list.length}), style: body(14, weight: FontWeight.w600))),
         if (session.pluginOn('forward_message'))
           action(LucideIcons.forward, tr('Переслати'), send.isEmpty
               ? null

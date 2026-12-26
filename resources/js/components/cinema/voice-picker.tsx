@@ -86,7 +86,7 @@ export function VoicePicker({
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="max-h-[85dvh] max-w-lg overflow-y-auto rounded-[28px] p-5">
                     <DialogTitle className="text-xl font-semibold text-white">
-                        {tr('Виберіть варіант')}
+                        {tr('Оберіть варіант')}
                     </DialogTitle>
                     {hasSubs && (
                         <div className="flex gap-2">

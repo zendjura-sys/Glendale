@@ -29,7 +29,7 @@ export function CameraPicker({ room }: { room: Room | null }) {
 
     return (
         <div className="relative">
-            <button type="button" title="Вибрати камеру" aria-expanded={!!devices} disabled={busy || !room}
+            <button type="button" title="Обрати камеру" aria-expanded={!!devices} disabled={busy || !room}
                 className="rounded-full p-1 text-white/70 hover:bg-white/10" onClick={() => void choose()}>
                 <ChevronUp size={16} />
             </button>

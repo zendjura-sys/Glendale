@@ -87,7 +87,7 @@ export default function People({ filters, saved, total, users }: Props) {
                                 onChange={(event) =>
                                     setForm({ ...form, q: event.target.value })
                                 }
-                                placeholder={tr('Ім’я, прізвище або нікнейм')}
+                                placeholder={tr('Ім’я, прізвище або нік')}
                                 className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/35 focus:outline-none"
                             />
                         </label>

@@ -655,8 +655,8 @@ class GroupsApiController extends ApiController
             'beneficiary_id.required_if' => 'Оберіть друга, за якого подаєте звіт.',
             'tier.required_if' => 'Оберіть рівень контракту.',
             'amount.required_if' => 'Вкажіть суму інвестиції.',
-            'proofs.*.image' => 'Доказом має бути зображення (скріншот).',
-            'proofs.*.max' => 'Скріншот завеликий — до 10 МБ.',
+            'proofs.*.image' => 'Доказом має бути картинка (скриншот).',
+            'proofs.*.max' => 'Скриншот завеликий — до 10 МБ.',
         ]);
 
         $report = $reports->submit($family, $member, $data, array_values($request->file('proofs', [])));

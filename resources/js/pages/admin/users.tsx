@@ -106,7 +106,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
         if (
             action === 'ban' &&
             !window.confirm(
-                tr('Заблокувати вибраних ({n})?', { n: picked.length }),
+                tr('Заблокувати обраних ({n})?', { n: picked.length }),
             )
         ) {
             return;
@@ -205,7 +205,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                     <Input
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder={tr('Ім’я, логін, email або ID')}
+                        placeholder={tr('Ім’я, логін, пошта або ID')}
                         className="h-10 pl-10"
                     />
                 </form>
@@ -250,7 +250,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
             {picked.length > 0 && (
                 <div className="gc-solid sticky top-20 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-2xl p-2.5">
                     <span className="px-2 text-sm text-white/70">
-                        {tr('Вибрано: {n}', { n: picked.length })}
+                        {tr('Обрано: {n}', { n: picked.length })}
                     </span>
                     <button
                         type="button"
@@ -309,7 +309,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                                             )
                                         }
                                         aria-label={tr(
-                                            'Вибрати всіх на сторінці',
+                                            'Обрати всіх на сторінці',
                                         )}
                                         className="size-5 accent-gc-indigo"
                                     />
@@ -367,7 +367,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                                                                   ],
                                                         )
                                                     }
-                                                    aria-label={tr('Вибрати')}
+                                                    aria-label={tr('Обрати')}
                                                     className="size-5 accent-gc-indigo"
                                                 />
                                             )}

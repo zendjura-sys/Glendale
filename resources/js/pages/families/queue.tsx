@@ -286,7 +286,7 @@ export default function FamilyQueue(props: Props) {
                                             <input
                                                 type="checkbox"
                                                 aria-label={tr(
-                                                    'Вибрати звіт: {name}',
+                                                    'Обрати звіт: {name}',
                                                     {
                                                         name: r.beneficiary
                                                             .display,
@@ -571,7 +571,7 @@ function ReportDetail({
             {report.flags?.similar_reports && (
                 <div className="mt-3 flex items-start gap-2 rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-400">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                    {tr('Скріншот дуже схожий на звіти #')}
+                    {tr('Скриншот дуже схожий на звіти #')}
                     {report.flags.similar_reports.join(', #')}
                     {tr('. Перевірте, чи це не повторне подання.')}
                 </div>
@@ -604,7 +604,7 @@ function ReportDetail({
                         key={p.id}
                         type="button"
                         onClick={() => setZoom(p.url)}
-                        aria-label={tr('Відкрити скріншот')}
+                        aria-label={tr('Відкрити скриншот')}
                         className="aspect-video overflow-hidden rounded-xl bg-black/30"
                     >
                         <img
@@ -617,7 +617,7 @@ function ReportDetail({
                 ))}
                 {report.proofs.length === 0 && (
                     <p className="col-span-full text-xs text-white/40">
-                        {tr('Скріншотів немає')}
+                        {tr('Скриншотів немає')}
                     </p>
                 )}
             </div>
@@ -626,7 +626,7 @@ function ReportDetail({
                 <div
                     role="dialog"
                     aria-modal="true"
-                    aria-label={tr('Скріншот звіту')}
+                    aria-label={tr('Скриншот звіту')}
                     data-modal-dismiss
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
                     onClick={() => setZoom(null)}
@@ -679,9 +679,9 @@ function RejectDialog({
 }) {
     const [comment, setComment] = useState('');
     const presets = [
-        tr('Немає доказів на скріншоті'),
-        tr('Скріншот уже подавали'),
-        tr('Дані не збігаються зі скріншотом'),
+        tr('Немає доказів на скриншоті'),
+        tr('Скриншот уже подавали'),
+        tr('Дані не збігаються зі скриншотом'),
         tr('Минув термін подання'),
     ];
 
@@ -810,7 +810,7 @@ function PayDialog({
                 <ImagePlus className="size-4" />
                 {form.data.proof
                     ? form.data.proof.name
-                    : tr('Скріншот передачі')}
+                    : tr('Скриншот передачі')}
             </button>
             <input
                 ref={fileRef}

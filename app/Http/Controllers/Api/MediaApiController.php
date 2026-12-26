@@ -105,7 +105,7 @@ class MediaApiController extends ApiController
         $album = PhotoAlbum::query()->whereMorphedTo('owner', $user)->where('title', self::GAME_SHOTS_ALBUM)->first()
             ?? $this->photos->createAlbum($user, [
                 'title' => self::GAME_SHOTS_ALBUM,
-                'description' => 'Знімки, зроблені в грі гарячою клавішею ПК-програми GameCon.',
+                'description' => 'Скриншоти, зроблені в грі гарячою клавішею ПК-програми GameCon.',
                 'privacy' => PhotoAlbum::PRIVACY_PRIVATE,
                 'comments_enabled' => true,
             ]);

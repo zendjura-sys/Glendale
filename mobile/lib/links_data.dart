@@ -82,7 +82,7 @@ class _ConnectionsScreenState extends SafeState<ConnectionsScreen> {
                 CardTitle(tr('Мої дані'), icon: LucideIcons.download),
                 Text(tr('Профіль, записи, друзі й повідомлення одним файлом JSON — збережіть або надішліть собі.'), style: body(12.5, color: muted)),
                 const SizedBox(height: 10),
-                GhostButton(label: exporting ? tr('Готуємо файл…') : tr('Вивантажити мої дані'), icon: LucideIcons.download, onPressed: exporting ? null : _export),
+                GhostButton(label: exporting ? tr('Готуємо файл…') : tr('Завантажити мої дані'), icon: LucideIcons.download, onPressed: exporting ? null : _export),
               ]),
             ),
           ],

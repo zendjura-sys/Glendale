@@ -406,7 +406,7 @@ function CashoutPanel({
                                     rel="noreferrer"
                                     className="text-xs text-[var(--gc-accent)] hover:underline"
                                 >
-                                    {tr('скрін')}
+                                    {tr('скриншот')}
                                 </a>
                             )}
                             <span

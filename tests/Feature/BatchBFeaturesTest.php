@@ -71,7 +71,7 @@ class BatchBFeaturesTest extends TestCase
         [$author, $reader] = User::factory()->count(2)->create();
         $game = Game::query()->create(['slug' => 'apex', 'name' => 'Apex', 'letter' => 'A', 'category' => 'pc', 'is_published' => true]);
         $guide = GameGuide::query()->create(['game_id' => $game->id, 'user_id' => $author->id, 'title' => 'Як стріляти', 'body' => 'Цільтесь у голову.']);
-        $post = Post::query()->create(['author_id' => $author->id, 'wall_type' => 'user', 'wall_id' => $author->id, 'body' => 'Пост', 'visibility' => 'public']);
+        $post = Post::query()->create(['author_id' => $author->id, 'wall_type' => 'user', 'wall_id' => $author->id, 'body' => 'Запис', 'visibility' => 'public']);
         $comment = Comment::query()->create(['post_id' => $post->id, 'user_id' => $author->id, 'body' => 'Порада']);
 
         $this->actingAs($reader)->postJson('/thanks', ['kind' => 'guide', 'id' => $guide->id])->assertOk()->assertJsonPath('thanked', true)->assertJsonPath('count', 1);
@@ -89,7 +89,7 @@ class BatchBFeaturesTest extends TestCase
     {
         [$author, $reader] = User::factory()->count(2)->create();
         $game = Game::query()->create(['slug' => 'apex', 'name' => 'Apex', 'letter' => 'A', 'category' => 'pc', 'is_published' => true]);
-        $post = Post::query()->create(['author_id' => $author->id, 'wall_type' => 'user', 'wall_id' => $author->id, 'body' => 'Пост', 'visibility' => 'public']);
+        $post = Post::query()->create(['author_id' => $author->id, 'wall_type' => 'user', 'wall_id' => $author->id, 'body' => 'Запис', 'visibility' => 'public']);
         $comment = Comment::query()->create(['post_id' => $post->id, 'user_id' => $author->id, 'body' => 'Порада']);
         $authorToken = app(ApiTokens::class)->issue($author, 'android');
         $readerToken = app(ApiTokens::class)->issue($reader, 'android');

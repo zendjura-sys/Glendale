@@ -216,7 +216,7 @@ class _PostCardState extends SafeState<PostCard> {
       final seconds = await showGcSheet<int>(
         context,
         title: tr('Повільний режим'),
-        subtitle: tr('Один коментар від людини раз на вибраний інтервал; діє годину.'),
+        subtitle: tr('Один коментар від людини раз на обраний інтервал; діє годину.'),
         builder: (sheet) => SheetActions(children: [
           for (final (v, label) in [(0, tr('Вимкнути')), (15, tr('15 секунд')), (30, tr('30 секунд')), (60, tr('1 хвилина')), (120, tr('2 хвилини')), (300, tr('5 хвилин'))])
             SheetAction(icon: v == 0 ? LucideIcons.timerOff : LucideIcons.timer, label: label, onTap: () => Navigator.pop(sheet, v)),
@@ -374,7 +374,7 @@ class _PostCardState extends SafeState<PostCard> {
         padding: EdgeInsets.fromLTRB(16, 16, 16, 14),
         radius: 20,
         headerGap: 0,
-        badge: NotchBadge(tr('Допис')),
+        badge: NotchBadge(tr('Запис')),
         title: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -451,7 +451,7 @@ class _PostCardState extends SafeState<PostCard> {
                   ),
                 ),
                 Builder(builder: (button) => IconButton(
-                  tooltip: tr('Дії з дописом'),
+                  tooltip: tr('Дії з записом'),
                   onPressed: () => _menu(button),
                   icon: Icon(LucideIcons.ellipsis, color: muted),
                   visualDensity: VisualDensity.compact,

@@ -40,7 +40,11 @@ export type PartyExtrasData = {
 };
 
 function failed(e: unknown) {
-    toast.error(e instanceof Error && e.message ? e.message : tr('Не вдалося'));
+    toast.error(
+        e instanceof Error && e.message
+            ? e.message
+            : tr('Не вдалося. Спробуйте ще раз.'),
+    );
 }
 
 const chip =

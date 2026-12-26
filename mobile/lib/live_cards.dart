@@ -164,7 +164,7 @@ class LiveCards {
           timeoutAfter: ends * 1000 - now.millisecondsSinceEpoch,
           styleInformation: BigTextStyleInformation(body, summaryText: started ? tr('Уже почалося') : tr('Скоро початок')),
           actions: [
-            if (text(data['voice_id']) != null) AndroidNotificationAction(voiceAction, tr('Увійти в голос'), showsUserInterface: true, cancelNotification: false),
+            if (text(data['voice_id']) != null) AndroidNotificationAction(voiceAction, tr('Приєднатися до голосу'), showsUserInterface: true, cancelNotification: false),
           ],
         ),
       ),

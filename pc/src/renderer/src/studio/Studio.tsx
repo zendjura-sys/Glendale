@@ -1370,7 +1370,7 @@ function RecordingRow({ engine, onChange }: { engine: StudioEngine; onChange: ()
                     <FolderCog size={14} />
                 </IconButton>
             </div>
-            <label className="flex items-center gap-2 text-xs whitespace-nowrap text-white/70" title={`Для монтажу: мікс + ${TRACKS.map((t) => t.label.toLowerCase()).concat('вибрані програми').join(', ')} — кожне окремою доріжкою`}>
+            <label className="flex items-center gap-2 text-xs whitespace-nowrap text-white/70" title={`Для монтажу: мікс + ${TRACKS.map((t) => t.label.toLowerCase()).concat('обрані програми').join(', ')} — кожне окремою доріжкою`}>
                 <input type="checkbox" checked={rec.tracks} disabled={busy} onChange={(e) => set({ tracks: e.target.checked })} className="accent-gc-accent" />
                 Окремі доріжки звуку
             </label>
@@ -1403,7 +1403,7 @@ function EncoderRow({ engine, onChange }: { engine: StudioEngine; onChange: () =
     const speedTest = async (): Promise<void> => {
         setTest('Міряємо…');
         const r = await window.gamecon.studio.speedTest();
-        if (!r.ok || !r.kbps) return setTest(r.message ?? 'Не вдалося.');
+        if (!r.ok || !r.kbps) return setTest(r.message ?? 'Не вдалося. Спробуйте ще раз.');
         const out = engine.config.output;
         const kbps = recommendBitrate(r.kbps, out.height, out.fps);
         if (!busy && !engine.live) {

@@ -309,7 +309,7 @@ function AutoImportPanel({
                         <p className="mb-2 text-xs font-medium text-white/50">
                             {tr('Типи Плеєра 1')}{' '}
                             <span className="text-white/30">
-                                {tr('(нічого не вибрано — усі)')}
+                                {tr('(нічого не обрано — усі)')}
                             </span>
                         </p>
                         <div className="flex flex-wrap gap-1.5">

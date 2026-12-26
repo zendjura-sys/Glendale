@@ -92,7 +92,7 @@ void main() {
       var card = mapOfSpecifics(shade['live-party-7']!);
       expect(shade['live-party-7']!['body'], 'CS2 · йдуть Олена, Макс +3 · у голосі 2');
       expect([card['usesChronometer'], card['chronometerCountDown'], card['ongoing'], card['when']], [true, true, false, at * 1000]);
-      expect((card['actions'] as List).single['title'], 'Увійти в голос');
+      expect((card['actions'] as List).single['title'], 'Приєднатися до голосу');
 
       await prefs.setInt(LiveCards.sdkKey, 36);
       await LiveCards.event(local, prefs, data({'state': 'started', 'score': '7:5'}));

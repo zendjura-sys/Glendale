@@ -64,10 +64,10 @@ class ReportService
 
         $maxProofs = (int) $family->setting('reports.max_proofs', 6);
         if ((bool) $family->setting('reports.require_proof', true) && $proofs === []) {
-            throw ValidationException::withMessages(['proofs' => 'Додайте хоча б один скріншот-доказ.']);
+            throw ValidationException::withMessages(['proofs' => 'Додайте хоча б один скриншот-доказ.']);
         }
         if (count($proofs) > $maxProofs) {
-            throw ValidationException::withMessages(['proofs' => "Не більше {$maxProofs} скріншотів."]);
+            throw ValidationException::withMessages(['proofs' => "Не більше {$maxProofs} скриншотів."]);
         }
 
         [$hashes, $similar] = $this->checkProofs($family, $proofs);
@@ -305,7 +305,7 @@ class ReportService
 
             foreach ($hashes as $j => $previous) {
                 if ($previous['sha256'] === $hash['sha256'] || ($hash['phash'] && $previous['phash'] && $this->hasher->informative($hash['phash']) && $this->hasher->distance($hash['phash'], $previous['phash']) <= ProofHasher::DUPLICATE_DISTANCE)) {
-                    throw ValidationException::withMessages(["proofs.{$i}" => 'Скріншоти №'.($j + 1).' і №'.($i + 1).' однакові.']);
+                    throw ValidationException::withMessages(["proofs.{$i}" => 'Скриншоти №'.($j + 1).' і №'.($i + 1).' однакові.']);
                 }
             }
 
@@ -313,7 +313,7 @@ class ReportService
             if ($match['duplicate']) {
                 $used = $match['duplicate']->report;
                 throw ValidationException::withMessages([
-                    "proofs.{$i}" => 'Скріншот №'.($i + 1).' уже використано у звіті #'.$used->id.' від '.$used->created_at->setTimezone(self::TIMEZONE)->format('d.m.Y').'. Повторне використання доказів заборонено.',
+                    "proofs.{$i}" => 'Скриншот №'.($i + 1).' уже використано у звіті #'.$used->id.' від '.$used->created_at->setTimezone(self::TIMEZONE)->format('d.m.Y').'. Повторне використання доказів заборонено.',
                 ]);
             }
 

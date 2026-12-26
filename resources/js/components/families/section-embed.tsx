@@ -205,7 +205,7 @@ export function EmbeddedSection({ href }: { href: string }) {
                     onClick={() => void load()}
                     className="font-semibold text-[var(--gc-accent)]"
                 >
-                    {tr('Спробувати знову')}
+                    {tr('Спробувати ще раз')}
                 </button>
             </p>
         );

@@ -874,7 +874,7 @@ function RulesForm({ rules }: { rules: Rules }) {
                 </p>
                 <p className="text-xs text-(--gc-text-2)">
                     {tr(
-                        'Виберіть способи оплати, які підтримує ваш договір еквайрингу.',
+                        'Оберіть способи оплати, які підтримує ваш договір еквайрингу.',
                     )}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">

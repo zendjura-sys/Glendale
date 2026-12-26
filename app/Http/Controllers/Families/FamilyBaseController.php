@@ -171,7 +171,7 @@ abstract class FamilyBaseController extends Controller
     public static function nicknameMessages(): array
     {
         return [
-            'rp_nickname.regex' => 'Нікнейм — у форматі Ім’я_Прізвище латиницею, наприклад Marco_Scaletta.',
+            'rp_nickname.regex' => 'Нік — у форматі Ім’я_Прізвище латиницею, наприклад Marco_Scaletta.',
             'static_id.regex' => 'Static ID — лише цифри (до 10).',
         ];
     }

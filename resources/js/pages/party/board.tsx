@@ -249,7 +249,11 @@ export default function TacticBoardPage({
         void api<Board>('POST', `/party/boards/${board.id}/strokes`, stroke)
             .then(setBoard)
             .catch((e) =>
-                toast.error(e instanceof Error ? e.message : tr('Не вдалося')),
+                toast.error(
+                    e instanceof Error
+                        ? e.message
+                        : tr('Не вдалося. Спробуйте ще раз.'),
+                ),
             )
             .finally(() => {
                 pending.current = null;
@@ -260,7 +264,11 @@ export default function TacticBoardPage({
         void api<Board>(method, `/party/boards/${board.id}/${path}`).then(
             setBoard,
             (e) =>
-                toast.error(e instanceof Error ? e.message : tr('Не вдалося')),
+                toast.error(
+                    e instanceof Error
+                        ? e.message
+                        : tr('Не вдалося. Спробуйте ще раз.'),
+                ),
         );
     const background = (file: File | null) => {
         const form = new FormData();
@@ -268,7 +276,11 @@ export default function TacticBoardPage({
         void api<Board>('POST', `/party/boards/${board.id}/image`, form)
             .then(setBoard)
             .catch((e) =>
-                toast.error(e instanceof Error ? e.message : tr('Не вдалося')),
+                toast.error(
+                    e instanceof Error
+                        ? e.message
+                        : tr('Не вдалося. Спробуйте ще раз.'),
+                ),
             );
     };
     const send = () => {
@@ -285,7 +297,9 @@ export default function TacticBoardPage({
                 .then(() => toast.success(tr('Надіслано в чат')))
                 .catch((e) =>
                     toast.error(
-                        e instanceof Error ? e.message : tr('Не вдалося'),
+                        e instanceof Error
+                            ? e.message
+                            : tr('Не вдалося. Спробуйте ще раз.'),
                     ),
                 )
                 .finally(() => setSending(false));
@@ -399,8 +413,8 @@ export default function TacticBoardPage({
                         <label className={cn(btnGhost, 'cursor-pointer')}>
                             <ImagePlus className="size-4" />
                             {board.image
-                                ? tr('Інший скріншот')
-                                : tr('Скріншот на тло')}
+                                ? tr('Інший скриншот')
+                                : tr('Скриншот на тло')}
                             <input
                                 type="file"
                                 accept="image/png,image/jpeg,image/webp"

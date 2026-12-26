@@ -88,9 +88,9 @@ class FamilyReportDraftController extends FamilyBaseController
             'proofs' => ['nullable', 'array', 'max:10'],
             'proofs.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ], [
-            'proofs.*.image' => 'Доказом має бути зображення (скріншот).',
-            'proofs.*.mimes' => 'Скріншот має бути JPG, PNG або WebP.',
-            'proofs.*.max' => 'Скріншот завеликий, можна до 10 МБ.',
+            'proofs.*.image' => 'Доказом має бути картинка (скриншот).',
+            'proofs.*.mimes' => 'Скриншот має бути JPG, PNG або WebP.',
+            'proofs.*.max' => 'Скриншот завеликий, можна до 10 МБ.',
         ]);
         $drafts->save($family, $member, $data, array_values($request->file('proofs', [])), $draft, $request->header('X-GameCon-Device') === 'pc' ? 'pc' : 'site');
         Inertia::flash('toast', ['type' => 'success', 'message' => $draft ? 'Чернетку оновлено.' : 'Чернетку збережено. Звіт ще не надіслано.']);

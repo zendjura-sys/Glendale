@@ -232,7 +232,7 @@ class ModerationController extends Controller
                 'kind' => 'image',
                 'id' => (int) $i['id'],
                 'title' => (string) ($i['user']['name'] ?? ''),
-                'reason' => 'Зображення',
+                'reason' => 'Картинка',
                 'score' => (int) round(((float) $i['score']) * 40) + $age($i['created_at']),
                 'created_at' => (string) $i['created_at'],
             ];

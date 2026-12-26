@@ -34,7 +34,7 @@ class ChatBots
     public function authorize(Conversation $conversation, User $user): void
     {
         abort_unless($conversation->isGroup(), 422, 'Боти працюють у групах і каналах.');
-        abort_unless($conversation->participantFor($user)?->canManage() || $user->isStaff(), 403, 'Ботами керують адміністратори бесіди.');
+        abort_unless($conversation->participantFor($user)?->canManage() || $user->isStaff(), 403, 'Ботами керують адміністратори чату.');
     }
 
     /**
@@ -116,7 +116,7 @@ class ChatBots
     public function addPost(Conversation $conversation, User $user, array $data): ChatAutomation
     {
         if (ChatAutomation::query()->where('conversation_id', $conversation->id)->where('kind', ChatAutomation::POST)->count() >= self::MAX_POSTS) {
-            throw ValidationException::withMessages(['body' => 'У бесіді може бути до '.self::MAX_POSTS.' автопостів.']);
+            throw ValidationException::withMessages(['body' => 'У чаті може бути до '.self::MAX_POSTS.' автопостів.']);
         }
         $automation = new ChatAutomation([
             'conversation_id' => $conversation->id,
@@ -132,7 +132,7 @@ class ChatBots
         if ($automation->repeat === ChatAutomation::ONCE) {
             $at = CarbonImmutable::parse((string) ($data['at'] ?? ''), self::TIMEZONE);
             if ($at->isPast()) {
-                throw ValidationException::withMessages(['at' => 'Виберіть час у майбутньому.']);
+                throw ValidationException::withMessages(['at' => 'Оберіть час у майбутньому.']);
             }
             $automation->next_run_at = $at->utc();
         } else {
@@ -140,7 +140,7 @@ class ChatBots
                 throw ValidationException::withMessages(['time' => 'Вкажіть час у форматі ГГ:ХХ.']);
             }
             if ($automation->repeat === ChatAutomation::WEEKLY && $automation->weekdays === []) {
-                throw ValidationException::withMessages(['weekdays' => 'Виберіть хоча б один день тижня.']);
+                throw ValidationException::withMessages(['weekdays' => 'Оберіть хоча б один день тижня.']);
             }
             $automation->next_run_at = $this->nextRun($automation, CarbonImmutable::now());
         }

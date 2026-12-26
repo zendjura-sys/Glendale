@@ -22,7 +22,7 @@ export function FamilyWelcomeCard({ data }: { data: FamilyWelcome }) {
         <div className="space-y-3 p-4">
             <p className="text-sm text-[var(--gc-text-2)]">
                 {tr(
-                    'Сім’я готова. Надішліть посилання гравцям — вони вступлять за нікнеймом і static ID, без анкет.',
+                    'Сім’я готова. Надішліть посилання гравцям — вони вступлять за ніком і static ID, без анкет.',
                 )}
             </p>
             <div className="flex flex-wrap items-center gap-2">

@@ -179,7 +179,7 @@ class _ShareInScreenState extends SafeState<ShareInScreen> {
     }
     if (post) {
       return ScreenScroll(children: [
-        PageTitle(tr('Новий пост'), back: true),
+        PageTitle(tr('Новий запис'), back: true),
         Composer(initialText: share.text, initialImages: [for (final f in share.files) XFile(f.path, name: f.name)], onPosted: () => context.go('/feed')),
       ]);
     }
@@ -194,14 +194,14 @@ class _ShareInScreenState extends SafeState<ShareInScreen> {
         ),
       const SizedBox(height: 12),
       Row(children: [
-        Expanded(child: PrimaryButton(label: tr('Допис'), icon: LucideIcons.squarePen, onPressed: () => setState(() => post = true))),
+        Expanded(child: PrimaryButton(label: tr('Запис'), icon: LucideIcons.squarePen, onPressed: () => setState(() => post = true))),
         if (share.canStory) ...[
           const SizedBox(width: 10),
           Expanded(child: PrimaryButton(label: tr('Історія'), icon: LucideIcons.circlePlus, onPressed: () => _story(share))),
         ],
       ]),
       const SizedBox(height: 12),
-      GcField(controller: query, label: tr('Пошук бесіди'), icon: LucideIcons.search, dense: true, onChanged: (_) => setState(() {})),
+      GcField(controller: query, label: tr('Пошук чату'), icon: LucideIcons.search, dense: true, onChanged: (_) => setState(() {})),
       const SizedBox(height: 12),
       Remote(id: 'share.chats', like: SkeletonLike.conversations,
         load: () => api.get('/api/v1/messages'),
@@ -217,7 +217,7 @@ class _ShareInScreenState extends SafeState<ShareInScreen> {
                 for (final chat in shown)
                   ListTile(
                     leading: Avatar(url: text(chat['avatar_url']), name: text(chat['title']) ?? '?', square: chat['type'] == 'group', size: 42),
-                    title: Text(text(chat['title']) ?? tr('Бесіда'), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w600)),
+                    title: Text(text(chat['title']) ?? tr('Чат'), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w600)),
                     onTap: () => _chat(share, intOf(chat['id'])),
                   ),
               ]),

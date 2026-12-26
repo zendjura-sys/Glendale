@@ -358,7 +358,7 @@ Future<void> showChatShared(BuildContext context, {required int conversationId, 
   return showGcSheet<void>(
     context,
     title: tr('Матеріали чату'),
-    subtitle: tr('Усе, чим ділилися в бесіді. Утримуйте, щоб перейти до повідомлення.'),
+    subtitle: tr('Усе, чим ділилися в чаті. Утримуйте, щоб перейти до повідомлення.'),
     height: MediaQuery.sizeOf(context).height * 0.82,
     builder: (sheet) => ChatSharedPanel(
       conversationId: conversationId,
@@ -1098,7 +1098,7 @@ class _ChatBackgroundBodyState extends SafeState<_ChatBackgroundBody> {
 Future<void> showChatBots(BuildContext context, int conversationId) {
   return showGcSheet<void>(
     context,
-    title: tr('Боти бесіди'),
+    title: tr('Боти чату'),
     subtitle: tr('Пишуть від імені бота з позначкою «бот». Час — за Києвом.'),
     height: MediaQuery.sizeOf(context).height * 0.86,
     builder: (sheet) => _ChatBotsBody(conversationId: conversationId),
@@ -1288,7 +1288,7 @@ class _ChatBotsBodyState extends SafeState<_ChatBotsBody> {
       const SizedBox(height: 8),
       GcField(controller: welcomeBody, label: tr('Текст привітання'), maxLines: 4, minLines: 3, onChanged: (_) => setState(() {})),
       const SizedBox(height: 6),
-      Text(tr('{name} — ім’я новенького, {chat} — назва бесіди.'), style: body(12, color: muted)),
+      Text(tr('{name} — ім’я новенького, {chat} — назва чату.'), style: body(12, color: muted)),
       const SizedBox(height: 12),
       PrimaryButton(
         label: tr('Зберегти'),
@@ -1312,7 +1312,7 @@ class _ChatBotsBodyState extends SafeState<_ChatBotsBody> {
       const SizedBox(height: 8),
       GcField(controller: aiBody, label: tr('Характер і правила'), maxLines: 4, minLines: 3),
       const SizedBox(height: 6),
-      Text(tr('Згадайте @{name} або почніть повідомлення з /ші. Бот бачить останні повідомлення бесіди.', {'name': name}), style: body(12, color: muted)),
+      Text(tr('Згадайте @{name} або почніть повідомлення з /ші. Бот бачить останні повідомлення чату.', {'name': name}), style: body(12, color: muted)),
       const SizedBox(height: 12),
       PrimaryButton(
         label: tr('Зберегти'),

@@ -190,7 +190,7 @@ export default function AppErrors({
                     {groups.length > 1 && (
                         <CopyReport
                             text={groups.map((g) => g.report)}
-                            label={tr('Скопіювати всі ({n})', {
+                            label={tr('Копіювати всі ({n})', {
                                 n: groups.length,
                             })}
                             className="self-start"
@@ -257,7 +257,7 @@ export default function AppErrors({
                                 <div className="flex flex-wrap gap-2">
                                     <CopyReport
                                         text={g.report}
-                                        label={tr('Скопіювати для розробника')}
+                                        label={tr('Копіювати для розробника')}
                                     />
                                     {g.stack && (
                                         <button

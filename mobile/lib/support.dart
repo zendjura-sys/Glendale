@@ -493,7 +493,7 @@ class _NewTicketState extends SafeState<_NewTicket> {
         for (final f in files) Pill(label: f.name, icon: LucideIcons.image),
         if (files.length < 3)
           GhostButton(
-            label: tr('Знімок екрана'),
+            label: tr('Скриншот'),
             icon: LucideIcons.imagePlus,
             expand: false,
             compact: true,
@@ -590,7 +590,7 @@ class _SupportTicketScreenState extends SafeState<SupportTicketScreen> {
                   for (final f in files) Pill(label: f.name, icon: LucideIcons.image),
                   if (files.length < 3)
                     GhostButton(
-                      label: tr('Знімок екрана'),
+                      label: tr('Скриншот'),
                       icon: LucideIcons.imagePlus,
                       expand: false,
                       compact: true,
@@ -663,7 +663,7 @@ class SupportBubble extends StatelessWidget {
                   headers: {if (token != null) 'Authorization': 'Bearer $token', 'Accept': 'image/*'},
                   height: 200,
                   fit: BoxFit.contain,
-                  semanticLabel: tr('Знімок екрана'),
+                  semanticLabel: tr('Скриншот'),
                   errorBuilder: (_, _, _) => Text(tr('Знімок не відкрився'), style: body(13, color: muted)),
                 ),
               ),

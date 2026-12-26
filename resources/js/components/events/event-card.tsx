@@ -80,7 +80,7 @@ const linkLabel = (url: string) =>
         ? tr('Відкрити в Discord')
         : /twitch\.tv|youtube\.com|youtu\.be/.test(url)
           ? tr('Дивитися трансляцію')
-          : tr('Детальніше');
+          : tr('Докладніше');
 
 /** Подія з календаря: де, коли, хто йде, «піду / не піду». Дії йдуть у розділи сім’ї, клану, спільноти чи сервера. */
 function EventCard({ event }: { event: CalendarEvent }) {

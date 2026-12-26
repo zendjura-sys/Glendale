@@ -185,7 +185,7 @@ export function ChatMenu({
         onBots && (
             <DropdownMenuItem key="bots" onSelect={onBots}>
                 <Bot className="size-4" />
-                {tr('Боти бесіди')}
+                {tr('Боти чату')}
             </DropdownMenuItem>
         ),
     ];

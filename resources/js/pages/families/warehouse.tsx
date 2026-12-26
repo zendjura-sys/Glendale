@@ -361,7 +361,7 @@ function LogList({ logs, compact }: { logs: Log[]; compact?: boolean }) {
                             rel="noreferrer"
                             className="text-xs text-[var(--gc-accent)] hover:underline"
                         >
-                            {tr('скрін')}
+                            {tr('скриншот')}
                         </a>
                     )}
                     <div className="text-right">
@@ -488,7 +488,7 @@ function MoveDialog({
                 <ImagePlus className="size-4" />
                 {form.data.proof
                     ? form.data.proof.name
-                    : tr('Скріншот (необов’язково)')}
+                    : tr('Скриншот (необов’язково)')}
             </button>
             <input
                 ref={fileRef}

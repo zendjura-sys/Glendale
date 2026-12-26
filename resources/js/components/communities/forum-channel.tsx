@@ -54,7 +54,9 @@ type Paged<T> = { data: T[]; page: number; last: number; total: number };
 type TopicPage = { topic: Topic; replies: Paged<Reply>; can_reply: boolean };
 
 const fail = (e: unknown) =>
-    void toast.error(e instanceof Error ? e.message : tr('Не вдалося'));
+    void toast.error(
+        e instanceof Error ? e.message : tr('Не вдалося. Спробуйте ще раз.'),
+    );
 const field =
     'input-glass h-10 w-full rounded-xl px-3 text-sm text-white placeholder:text-white/35 focus:outline-none';
 const iconButton =

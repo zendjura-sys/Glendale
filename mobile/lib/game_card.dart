@@ -84,7 +84,7 @@ class _GameCardViewState extends SafeState<GameCardView> {
       _DiscordButton(label: tr('Поділитися'), icon: LucideIcons.share2, color: discordBlurple, busy: busy, onPressed: _share),
       const SizedBox(height: 8),
       _DiscordButton(
-        label: tr('Скопіювати посилання'),
+        label: tr('Копіювати посилання'),
         icon: LucideIcons.link2,
         color: discordGrey,
         onPressed: () async {

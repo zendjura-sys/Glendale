@@ -612,7 +612,7 @@ class _ComposerState extends SafeState<Composer> {
                   ),
                 ),
               const SizedBox(width: 6),
-              PrimaryButton(label: publishAt != null ? tr('Запланувати') : tr('Пост'), icon: LucideIcons.sparkles, onPressed: ready ? _publish : null, busy: busy, expand: false, compact: true),
+              PrimaryButton(label: publishAt != null ? tr('Запланувати') : tr('Опублікувати'), icon: LucideIcons.sparkles, onPressed: ready ? _publish : null, busy: busy, expand: false, compact: true),
             ],
           ),
         ],
@@ -1101,7 +1101,7 @@ class _CameraPostScreenState extends SafeState<CameraPostScreen> {
   Widget build(BuildContext context) {
     final shot = photo;
     return ScreenScroll(children: [
-      PageTitle(tr('Новий пост')),
+      PageTitle(tr('Новий запис')),
       if (shot == null) ...[
         if (!asked) const PostSkeleton(),
       ] else

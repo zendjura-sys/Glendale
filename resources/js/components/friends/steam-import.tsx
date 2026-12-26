@@ -98,7 +98,7 @@ export function SteamImport() {
                 >
                     <p className="w-full text-sm text-white/60">
                         {tr(
-                            'Спершу прив’яжіть Steam: вставте посилання на свій профіль.',
+                            'Спершу підключіть Steam: вставте посилання на свій профіль.',
                         )}
                     </p>
                     <input
@@ -113,7 +113,7 @@ export function SteamImport() {
                         disabled={profile.trim() === ''}
                         className="gc-pill-primary shrink-0"
                     >
-                        {tr('Прив’язати')}
+                        {tr('Підключити')}
                     </button>
                 </form>
             ) : result.status === 'private' ? (
@@ -126,7 +126,7 @@ export function SteamImport() {
             ) : result.people.length === 0 ? (
                 <p className="px-1 text-sm text-white/60">
                     {tr(
-                        'Поки ніхто з ваших друзів Steam не прив’язав Steam до GameCon. Покличте їх посиланням-запрошенням.',
+                        'Поки ніхто з ваших друзів Steam не підключив Steam до GameCon. Покличте їх посиланням-запрошенням.',
                     )}
                 </p>
             ) : (

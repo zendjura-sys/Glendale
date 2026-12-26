@@ -79,7 +79,7 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                     }
                 />
                 <StatCard
-                    label={tr('Під’єднали Spotify')}
+                    label={tr('Підключили Spotify')}
                     value={String(spotify.accounts)}
                     icon={UsersRound}
                     delay={60}

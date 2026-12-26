@@ -26,7 +26,7 @@ const KIND = {
     guide: { icon: BookOpen, label: 'Гайд' },
     video: { icon: Video, label: 'Відео' },
     link: { icon: Link2, label: 'Посилання' },
-    post: { icon: Newspaper, label: 'Пост' },
+    post: { icon: Newspaper, label: 'Запис' },
 } as const;
 
 /** Спільні добірки паті, клану чи сім’ї: дошка закладок за темами. Бачать лише учасники. */
@@ -100,7 +100,9 @@ export function SharedCollectionsPanel({
             setForm((f) => ({ ...f, title: '', url: '' }));
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         }
     };
@@ -150,7 +152,7 @@ export function SharedCollectionsPanel({
             {list.length === 0 ? (
                 <p className="text-xs text-white/50">
                     {tr(
-                        'Збирайте разом гайди, відео, посилання й пости — за темами.',
+                        'Збирайте разом гайди, відео, посилання й записи — за темами.',
                     )}
                 </p>
             ) : (

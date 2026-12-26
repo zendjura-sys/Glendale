@@ -40,7 +40,9 @@ export function CommunityPromoteCard({
             toast.success(tr('Спільнота просувається в каталозі.'));
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : tr('Не вдалося'),
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setBusy(false);

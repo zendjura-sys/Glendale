@@ -1355,8 +1355,8 @@ export function ChatView({
                             type="button"
                             onClick={onOpenInfo}
                             className="hidden h-11 w-10 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white sm:flex"
-                            aria-label={tr('Інформація про бесіду')}
-                            title={tr('Інформація про бесіду')}
+                            aria-label={tr('Інформація про чат')}
+                            title={tr('Інформація про чат')}
                         >
                             <Info className="size-[18px]" />
                         </button>
@@ -1597,7 +1597,7 @@ export function ChatView({
                                         selection.pickable(message) && (
                                             <SelectionMark
                                                 checked={selection.has(message)}
-                                                label={tr('Вибрати: {text}', {
+                                                label={tr('Обрати: {text}', {
                                                     text:
                                                         message.body?.slice(
                                                             0,

@@ -96,7 +96,7 @@ class _ScreenshotEditorScreenState extends SafeState<ScreenshotEditorScreen> {
     final value = await showDialog<String>(
       context: context,
       builder: (dialog) => GlassAlert(
-        title: Text(tr('Підпис на скріншоті')),
+        title: Text(tr('Підпис на скриншоті')),
         content: GlassTextField(child: TextField(controller: controller, autofocus: true, maxLength: 80, onSubmitted: (v) => Navigator.pop(dialog, v))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tr('Скасувати'))),
@@ -145,7 +145,7 @@ class _ScreenshotEditorScreenState extends SafeState<ScreenshotEditorScreen> {
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
-        title: Text(tr('Редактор скріншота')),
+        title: Text(tr('Редактор скриншота')),
         actions: [
           IconButton(
             tooltip: tr('Скасувати'),

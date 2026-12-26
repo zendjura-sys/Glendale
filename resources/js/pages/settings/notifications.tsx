@@ -36,7 +36,7 @@ type NotifyPrefs = {
 };
 
 const NOTIFY_TYPES: { key: keyof NotifyPrefs; label: string }[] = [
-    { key: 'likes', label: tr('Лайки') },
+    { key: 'likes', label: tr('Вподобання') },
     { key: 'comments', label: 'Коментарі' },
     { key: 'mentions', label: 'Згадки' },
     { key: 'events', label: 'Події' },

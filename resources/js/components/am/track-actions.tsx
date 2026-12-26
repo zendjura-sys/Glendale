@@ -241,7 +241,9 @@ function MoodSub({ track }: { track: LocalTrack }) {
             setMine(res.moods);
         } catch (error) {
             toast.error(
-                error instanceof ApiError ? error.message : tr('Не вдалося.'),
+                error instanceof ApiError
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         }
     };
@@ -309,7 +311,9 @@ function PlaylistSub({ track }: { track: LocalTrack }) {
             );
         } catch (error) {
             toast.error(
-                error instanceof ApiError ? error.message : tr('Не вдалося.'),
+                error instanceof ApiError
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         }
     };

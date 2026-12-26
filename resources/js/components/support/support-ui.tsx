@@ -239,7 +239,7 @@ export function ScreenshotPicker({
                     className="gc-solid-2 inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm text-white/70 hover:text-white"
                 >
                     <ImagePlus className="size-4" />
-                    {tr('Знімок екрана')}
+                    {tr('Скриншот')}
                 </button>
             )}
             <input

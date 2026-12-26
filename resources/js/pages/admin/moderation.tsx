@@ -213,7 +213,7 @@ export default function AdminModeration({
                                   <SelectBox
                                       selection={selection}
                                       id={r.id}
-                                      label={tr('Вибрати скаргу: {name}', {
+                                      label={tr('Обрати скаргу: {name}', {
                                           name:
                                               r.message?.author?.name ??
                                               tr('Видалений користувач'),

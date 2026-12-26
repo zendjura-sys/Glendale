@@ -92,7 +92,7 @@ class SocialAuthController extends Controller
     public function unlink(Request $request, string $provider): RedirectResponse
     {
         $this->social->unlink($request->user(), $provider);
-        Inertia::flash('toast', ['type' => 'success', 'message' => SocialLogin::PROVIDERS[$provider].' від’єднано.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => SocialLogin::PROVIDERS[$provider].' відключено.']);
 
         return back();
     }
@@ -101,7 +101,7 @@ class SocialAuthController extends Controller
     {
         if ($current = $request->user()) {
             $this->social->link($current, $profile);
-            Inertia::flash('toast', ['type' => 'success', 'message' => $profile->label().' під’єднано — тепер можна входити в один клік.']);
+            Inertia::flash('toast', ['type' => 'success', 'message' => $profile->label().' підключено — тепер можна входити в один клік.']);
 
             return to_route('account.edit');
         }
@@ -147,7 +147,7 @@ class SocialAuthController extends Controller
     private function login(Request $request, User $user): RedirectResponse
     {
         if ($user->isBanned()) {
-            throw new SocialAuthException('Обліковий запис заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'));
+            throw new SocialAuthException('Акаунт заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'));
         }
 
         if ($request->attributes->get('gamecon_app') === true) {

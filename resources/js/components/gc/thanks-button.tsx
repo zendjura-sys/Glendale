@@ -40,7 +40,9 @@ export function ThanksButton({
                     setCount(res.count);
                 } catch (e) {
                     toast.error(
-                        e instanceof Error ? e.message : tr('Не вдалося'),
+                        e instanceof Error
+                            ? e.message
+                            : tr('Не вдалося. Спробуйте ще раз.'),
                     );
                 } finally {
                     setBusy(false);

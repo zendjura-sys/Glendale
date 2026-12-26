@@ -840,7 +840,7 @@ class _CommunityScreenState extends SafeState<CommunityScreen> {
     if (data == null) {
       return error == null
           ? const ScreenSkeleton(id: 'community', like: SkeletonLike.community)
-          : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.usersRound, title: tr('Спільнота недоступна'), text: '$error', action: tr('Спробувати знову'), onAction: _load)));
+          : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.usersRound, title: tr('Спільнота недоступна'), text: '$error', action: tr('Спробувати ще раз'), onAction: _load)));
     }
     final c = mapOf(data['community']);
     final can = mapOf(data['can']);

@@ -144,7 +144,7 @@ export default function MemeCreate() {
                 </h1>
                 <p className="mb-3.5 text-sm text-white/55">
                     {tr(
-                        'Скріншот із гри чи будь-яке фото — текст згори й знизу, і мем готовий.',
+                        'Скриншот із гри чи будь-яке фото — текст згори й знизу, і мем готовий.',
                     )}
                 </p>
                 <div className="grid gap-3.5 lg:grid-cols-[1fr_22rem]">

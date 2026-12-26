@@ -431,7 +431,7 @@ class _GameCastShowScreenState extends SafeState<GameCastShowScreen> {
               onPressed: busy
                   ? null
                   : () async {
-                      final nick = (await askText(context, tr('Додати спікера'), hint: tr('Нікнейм'), action: tr('Додати')))?.trim().replaceFirst('@', '');
+                      final nick = (await askText(context, tr('Додати спікера'), hint: tr('Нік'), action: tr('Додати')))?.trim().replaceFirst('@', '');
                       if (nick != null && nick.isNotEmpty) await _act(() => api.post(Api.site('/shows/${widget.id}/speakers'), {'username': nick}));
                     },
             ),

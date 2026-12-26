@@ -71,7 +71,7 @@ Widget _gallery() {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Олена Коваленко', style: body(14, weight: FontWeight.w700)), Text('20 листопада о 12:15', style: body(12, color: muted))])),
       ]),
       actions: [Icon(LucideIcons.ellipsis, size: 18, color: muted)],
-      badge: const NotchBadge('Допис'),
+      badge: const NotchBadge('Запис'),
       child: Text('Якщо ще не бачили «Sintel» — це must watch на вечір. Тільки готуйте серветки 🐉', style: body(14)),
     ),
     const SizedBox(height: 12),

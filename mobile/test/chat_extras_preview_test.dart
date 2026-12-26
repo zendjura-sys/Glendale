@@ -465,12 +465,12 @@ void main() {
       expect(find.textContaining('Адміністратори заборонили вам писати тут до'), findsOneWidget);
       expect(find.text('Напишіть повідомлення…'), findsNothing);
 
-      await tester.tap(find.byTooltip('Меню бесіди'));
+      await tester.tap(find.byTooltip('Меню чату'));
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(find.text('Фон чату'), findsOneWidget);
-      expect(find.text('Боти бесіди'), findsOneWidget);
+      expect(find.text('Боти чату'), findsOneWidget);
       await tester.tap(find.text('Фон чату'));
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 50));
@@ -488,11 +488,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
 
-      await tester.tap(find.byTooltip('Меню бесіди'));
+      await tester.tap(find.byTooltip('Меню чату'));
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
-      await tester.tap(find.text('Боти бесіди'));
+      await tester.tap(find.text('Боти чату'));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -528,7 +528,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(find.text('Зняти'), findsOneWidget);
-      expect(find.text('Боти бесіди'), findsWidgets);
+      expect(find.text('Боти чату'), findsWidgets);
       await tester.tap(find.text('Зняти'));
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 50));

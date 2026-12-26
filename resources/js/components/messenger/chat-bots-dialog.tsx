@@ -163,7 +163,7 @@ export function ChatBotsDialog({
                 <div>
                     <DialogTitle className="flex items-center gap-2 font-display text-lg font-semibold text-white">
                         <Bot className="size-5 text-sky-400" />
-                        {tr('Боти бесіди')}
+                        {tr('Боти чату')}
                     </DialogTitle>
                     <DialogDescription className="mt-1 text-sm text-white/50">
                         {tr(
@@ -257,7 +257,7 @@ export function ChatBotsDialog({
                                 />
                                 <p className="text-xs text-white/45">
                                     {tr(
-                                        '{name} — ім’я новенького, {chat} — назва бесіди.',
+                                        '{name} — ім’я новенького, {chat} — назва чату.',
                                     )}
                                 </p>
                                 <div className="flex justify-end">
@@ -322,7 +322,7 @@ export function ChatBotsDialog({
                                 />
                                 <p className="text-xs text-white/45">
                                     {tr(
-                                        'Згадайте @{name} або почніть повідомлення з /ші. Бот бачить останні повідомлення бесіди.',
+                                        'Згадайте @{name} або почніть повідомлення з /ші. Бот бачить останні повідомлення чату.',
                                         { name: ai.bot_name || 'ШІ' },
                                     )}
                                 </p>

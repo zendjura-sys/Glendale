@@ -140,10 +140,9 @@ export function PeopleReports({
                                         <SelectBox
                                             selection={selection}
                                             id={row.user_id}
-                                            label={tr(
-                                                'Вибрати скаргу: {name}',
-                                                { name: row.user.name },
-                                            )}
+                                            label={tr('Обрати скаргу: {name}', {
+                                                name: row.user.name,
+                                            })}
                                         />
                                     </span>
                                 )}

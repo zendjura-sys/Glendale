@@ -317,15 +317,15 @@ class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with 
                 if (discord['linked'] != true)
                   TextButton(
                     onPressed: () => launchUrl(Uri.parse('${Api.root}/auth/discord'), mode: LaunchMode.externalApplication),
-                    child: Text(tr('Прив’язати'), style: body(13, color: primary, weight: FontWeight.w700)),
+                    child: Text(tr('Підключити'), style: body(13, color: primary, weight: FontWeight.w700)),
                   ),
               ],
               label: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Discord', style: body(14, weight: FontWeight.w600)),
                   Text(
                     discord['linked'] == true
-                        ? tr('Прив’язано. Будьте на Discord-сервері GameCon і ввімкніть показ активності.')
-                        : tr('Прив’яжіть Discord — гра й сервер GTA підтягнуться з вашого статусу в Discord.'),
+                        ? tr('Підключено. Будьте на Discord-сервері GameCon і ввімкніть показ активності.')
+                        : tr('Підключіть Discord — гра й сервер GTA підтягнуться з вашого статусу в Discord.'),
                     style: body(12, color: faint),
                   ),
               ]),
@@ -339,7 +339,7 @@ class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with 
                 if (steamInfo['linked'] == true)
                   TextButton(
                     onPressed: () => _act(() => api.delete(Api.site('/me/playing/steam'))),
-                    child: Text(tr('Відв’язати'), style: body(13, color: dangerSoft)),
+                    child: Text(tr('Відключити'), style: body(13, color: dangerSoft)),
                   ),
               ]),
               if (steamInfo['linked'] != true) ...[
@@ -348,14 +348,14 @@ class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with 
                   Expanded(child: GcField(controller: steam, label: tr('Посилання на профіль Steam'), keyboard: TextInputType.url, dense: true)),
                   const SizedBox(width: 8),
                   PrimaryButton(
-                    label: tr('Прив’язати'),
+                    label: tr('Підключити'),
                     expand: false,
                     compact: true,
                     onPressed: () => _act(() => api.post(Api.site('/me/playing/steam'), {'profile': steam.text.trim()})),
                   ),
                 ]),
               ] else
-                Text(tr('Прив’язано'), style: body(12, color: green)),
+                Text(tr('Підключено'), style: body(12, color: green)),
             ],
           ]),
         ),

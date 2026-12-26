@@ -42,9 +42,7 @@ export function ContactShareDialog({
                     {tr('Надіслати контакт')}
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-sm text-white/45">
-                    {tr(
-                        'Знайдіть будь-кого на GameCon за ім’ям або нікнеймом.',
-                    )}
+                    {tr('Знайдіть будь-кого на GameCon за ім’ям або ніком.')}
                 </DialogDescription>
 
                 <label className="input-glass mt-4 mb-2 flex h-11 items-center gap-2 rounded-xl px-3">
@@ -52,7 +50,7 @@ export function ContactShareDialog({
                     <input
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder={tr('Ім’я або @нікнейм')}
+                        placeholder={tr('Ім’я або @нік')}
                         className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/35 focus:outline-none"
                         autoFocus
                     />

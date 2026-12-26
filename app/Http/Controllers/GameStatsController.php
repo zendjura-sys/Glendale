@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Статистика матчів (CS2 через Faceit, Dota 2 через OpenDota) і вітрина інвентарю CS2 на сторінці людини.
- * Дані беремо за прив’язаним Steam; закриті й заморожені сторінки нічого не показують.
+ * Дані беремо за підключеним Steam; закриті й заморожені сторінки нічого не показують.
  */
 class GameStatsController extends Controller
 {
@@ -33,7 +33,7 @@ class GameStatsController extends Controller
         $this->guardPage($user);
         $me = $request->user();
         abort_if($me->is($user), 422, 'Порівнювати можна з іншою людиною.');
-        abort_if($me->steam_id === null, 422, 'Спершу прив’яжіть Steam у налаштуваннях.');
+        abort_if($me->steam_id === null, 422, 'Спершу підключіть Steam у налаштуваннях.');
 
         return response()->json(['me' => $stats->forUser($me), 'them' => $stats->forUser($user)]);
     }
@@ -48,7 +48,7 @@ class GameStatsController extends Controller
             'body' => ['nullable', 'string', 'max:500'],
         ]);
         $user = $request->user();
-        abort_if($user->steam_id === null, 422, 'Спершу прив’яжіть Steam у налаштуваннях.');
+        abort_if($user->steam_id === null, 422, 'Спершу підключіть Steam у налаштуваннях.');
         $match = $stats->match($user, $data['game'], $data['match_id']);
         abort_if($match === null, 404, 'Матч не знайдено серед останніх.');
         $player = $stats->forUser($user)[$data['game']] ?? [];

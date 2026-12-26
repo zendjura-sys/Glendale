@@ -466,7 +466,7 @@ export function OverlayEditor({
             <Group title={tr('Профілі за контекстом гри')}>
                 <p className="text-xs text-white/45">
                     {tr(
-                        "Гра викликає setContext('menu' | 'lobby' | 'match') — і показується лише вибране.",
+                        "Гра викликає setContext('menu' | 'lobby' | 'match') — і показується лише обране.",
                     )}
                 </p>
                 {(

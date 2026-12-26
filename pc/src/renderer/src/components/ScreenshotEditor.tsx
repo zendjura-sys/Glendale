@@ -214,7 +214,7 @@ export function ScreenshotEditor({
     ];
 
     return (
-        <Modal title="Редактор скріншота" onClose={onClose} wide>
+        <Modal title="Редактор скриншота" onClose={onClose} wide>
             <div className="space-y-3">
                 <p className="text-sm text-white/70">Розмийте чи замалюйте ніки й особисте, додайте стрілки чи підпис, обріжте зайве.</p>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -282,7 +282,7 @@ export function ScreenshotEditor({
                                     setText({ ...text, value: e.target.value })
                                 }
                                 maxLength={80}
-                                placeholder={'Підпис на скріншоті'}
+                                placeholder={'Підпис на скриншоті'}
                                 className="h-10 flex-1 rounded-xl bg-black/70 px-3 text-sm text-white ring-1 ring-white/20 outline-none"
                             />
                             <button

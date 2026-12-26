@@ -382,7 +382,7 @@ function groups(): { title: string; description: string; items: Item[] }[] {
         {
             title: tr('Сайт і функції'),
             description: tr(
-                'Вибирайте модулі, плагіни й картки Android. Налаштовуйте режими, вигляд та мови.',
+                'Обирайте модулі, плагіни й картки Android. Налаштовуйте режими, вигляд та мови.',
             ),
             items: [
                 {

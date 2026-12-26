@@ -27,7 +27,9 @@ export function RoomBoardButton({ className }: { className: string }) {
             .then((board) => router.visit(`/party/boards/${board.id}`))
             .catch((e) =>
                 toast.error(
-                    e instanceof ApiError ? e.message : tr('Не вдалося'),
+                    e instanceof ApiError
+                        ? e.message
+                        : tr('Не вдалося. Спробуйте ще раз.'),
                 ),
             );
 

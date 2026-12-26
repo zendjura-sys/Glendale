@@ -110,7 +110,7 @@ class _GroupStickersState extends SafeState<_GroupStickers> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (stickers.isEmpty)
-          QuietEmpty(icon: LucideIcons.sticker, text: widget.own ? tr('Виберіть фото — застосунок сам виріже людину чи предмет.') : manage ? tr('Завантажте перші стікери — і їх зможуть надсилати всі учасники.') : tr('Керівники ще не додали стікерів.'))
+          QuietEmpty(icon: LucideIcons.sticker, text: widget.own ? tr('Оберіть фото — застосунок сам виріже людину чи предмет.') : manage ? tr('Завантажте перші стікери — і їх зможуть надсилати всі учасники.') : tr('Керівники ще не додали стікерів.'))
         else
           GridView.count(
             crossAxisCount: 4,

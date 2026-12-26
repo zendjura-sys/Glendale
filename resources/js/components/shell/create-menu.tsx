@@ -76,7 +76,7 @@ export function CreateMenu() {
                 <DropdownMenuItem className={row} onSelect={openComposer}>
                     <Text
                         icon={PencilLine}
-                        title={tr('Допис')}
+                        title={tr('Запис')}
                         hint={tr('Текст, фото, відео чи опитування')}
                     />
                 </DropdownMenuItem>

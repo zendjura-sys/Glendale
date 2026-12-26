@@ -479,7 +479,7 @@ export default function AdminPhones({
                                     }}
                                     className="ml-auto min-h-9 px-2 text-xs text-white/45 hover:text-red-400"
                                 >
-                                    {tr('Вилучити')}
+                                    {tr('Видалити')}
                                 </button>
                             </li>
                         ))}

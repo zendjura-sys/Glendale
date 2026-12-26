@@ -223,7 +223,9 @@ export function EditTrackDialog({
             toast.success(tr('Трек оновлено.'));
         } catch (error) {
             toast.error(
-                error instanceof ApiError ? error.message : tr('Не вдалося.'),
+                error instanceof ApiError
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
             );
         } finally {
             setSaving(false);

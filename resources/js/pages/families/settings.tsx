@@ -129,8 +129,8 @@ const labels: Record<string, Record<string, string>> = {
     reports: {
         deadline_hours: tr('Дедлайн подання, год'),
         contract_daily_limit: tr('Ліміт контрактів на день (кожного рівня)'),
-        require_proof: tr('Скріншот обов’язковий'),
-        max_proofs: tr('Максимум скріншотів'),
+        require_proof: tr('Скриншот обов’язковий'),
+        max_proofs: tr('Максимум скриншотів'),
     },
     rating: {
         bizwar: tr('Враховувати бізвари'),

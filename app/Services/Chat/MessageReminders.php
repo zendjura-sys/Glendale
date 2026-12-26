@@ -27,7 +27,7 @@ class MessageReminders
     {
         $time = $preset !== null ? $this->preset($user, $preset) : UserTime::parse((string) $at);
         if ($time->lessThan(now()->addSeconds(30)) || $time->greaterThan(now()->addYear())) {
-            throw ValidationException::withMessages(['at' => 'Виберіть час від хвилини до року наперед.']);
+            throw ValidationException::withMessages(['at' => 'Оберіть час від хвилини до року наперед.']);
         }
         $reminder = MessageReminder::query()->firstOrNew(['user_id' => $user->id, 'message_id' => $message->id]);
         if (! $reminder->exists && MessageReminder::query()->where('user_id', $user->id)->count() >= self::LIMIT) {

@@ -347,7 +347,7 @@ function NewTopic({
         })
             .then((r) => onDone(r.discussion.id))
             .catch((err: { message?: string }) =>
-                toast.error(err.message ?? tr('Не вдалося.')),
+                toast.error(err.message ?? tr('Не вдалося. Спробуйте ще раз.')),
             )
             .finally(() => setBusy(false));
     };
@@ -440,7 +440,7 @@ function ThreadView({ id, onBack }: { id: number; onBack: () => void }) {
                 load();
             })
             .catch((err: { message?: string }) =>
-                toast.error(err.message ?? tr('Не вдалося.')),
+                toast.error(err.message ?? tr('Не вдалося. Спробуйте ще раз.')),
             );
     const send = (e: FormEvent) => {
         e.preventDefault();

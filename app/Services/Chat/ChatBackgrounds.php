@@ -60,7 +60,7 @@ class ChatBackgrounds
         $me = $conversation->participantFor($user);
         abort_if($me === null, 404);
         if ($forAll) {
-            abort_unless($conversation->isGroup() && $me->canManage(), 403, 'Спільний фон ставлять адміністратори бесіди.');
+            abort_unless($conversation->isGroup() && $me->canManage(), 403, 'Спільний фон ставлять адміністратори чату.');
             $this->forget($conversation->background);
             $conversation->update(['background' => $value]);
             $this->messenger->noticeBy($conversation, $user, $user->genderForm('змінив', 'змінила', 'змінює').' фон чату');

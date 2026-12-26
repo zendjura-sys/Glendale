@@ -886,7 +886,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
           if (threads) SheetAction(icon: LucideIcons.messagesSquare, label: tr('Відповісти в гілці'), onTap: () => Navigator.pop(sheet, 'thread')),
           if (canPin) SheetAction(icon: LucideIcons.pin, label: pinned ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
           if (canForward) SheetAction(icon: LucideIcons.forward, label: tr('Переслати'), onTap: () => Navigator.pop(sheet, 'forward')),
-          if (pickable(message)) SheetAction(icon: LucideIcons.circleCheckBig, label: tr('Вибрати'), onTap: () => Navigator.pop(sheet, 'select')),
+          if (pickable(message)) SheetAction(icon: LucideIcons.circleCheckBig, label: tr('Обрати'), onTap: () => Navigator.pop(sheet, 'select')),
           if (canStar) SheetAction(icon: LucideIcons.star, label: message['starred'] == true ? tr('Прибрати з обраних') : tr('В обрані'), onTap: () => Navigator.pop(sheet, 'star')),
           if (!system && session.pluginOn('message_reminders')) SheetAction(icon: LucideIcons.alarmClock, label: tr('Нагадати'), onTap: () => Navigator.pop(sheet, 'remind')),
           if (hasText) SheetAction(icon: LucideIcons.copy, label: tr('Копіювати текст'), onTap: () => Navigator.pop(sheet, 'copy')),
@@ -1091,7 +1091,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
     final chat = conversation;
     if (chat == null) {
       return error != null
-          ? Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.messageCircle, title: tr('Бесіда недоступна'), text: '$error', action: tr('Назад'), onAction: () => context.go('/messages'))))
+          ? Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.messageCircle, title: tr('Чат недоступний'), text: '$error', action: tr('Назад'), onAction: () => context.go('/messages'))))
           : const ScreenSkeleton(id: 'chat', like: SkeletonLike.chat);
     }
     final channel = intOf(chat['community_channel_id']) > 0;
@@ -1176,7 +1176,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           // Один рядок і «…»: назва не ламається по літерах, коли праворуч кілька кнопок.
-                          Text(text(chat['title']) ?? tr('Бесіда'), maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: body(15, weight: FontWeight.w700)),
+                          Text(text(chat['title']) ?? tr('Чат'), maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: body(15, weight: FontWeight.w700)),
                           if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: body(12, color: peer?['is_online'] == true ? green : muted)),
                         ]),
                       ),
@@ -1186,7 +1186,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
                 if (!group && session.pluginOn('chat_streaks')) StreakFlame(conversationId: widget.id),
                 if (chat['is_muted'] == true) Icon(LucideIcons.bellOff, size: 16, color: muted, semanticLabel: tr('Сповіщення вимкнено.')),
                 _CallButton(chat: chat, conversation: widget.id),
-                Builder(builder: (button) => IconButton(tooltip: tr('Меню бесіди'), onPressed: () => _chatMenu(button), icon: Icon(LucideIcons.ellipsisVertical, color: muted))),
+                Builder(builder: (button) => IconButton(tooltip: tr('Меню чату'), onPressed: () => _chatMenu(button), icon: Icon(LucideIcons.ellipsisVertical, color: muted))),
               ]),
             ),
             Divider(height: 1, color: line),
@@ -1599,7 +1599,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
           if (backgrounds) SheetAction(icon: LucideIcons.wallpaper, label: tr('Фон чату'), onTap: () => Navigator.pop(sheet, 'background')),
           if (session.pluginOn('chat_notes')) SheetAction(icon: LucideIcons.stickyNote, label: tr('Нотатка до чату'), onTap: () => Navigator.pop(sheet, 'note')),
           if (session.pluginOn('read_receipts')) SheetAction(icon: LucideIcons.checkCheck, label: chat['share_receipts'] == false ? tr('Показувати, що я прочитав') : tr('Не показувати, що я прочитав'), onTap: () => Navigator.pop(sheet, 'receipts')),
-          if (bots) SheetAction(icon: LucideIcons.bot, label: tr('Боти бесіди'), onTap: () => Navigator.pop(sheet, 'bots')),
+          if (bots) SheetAction(icon: LucideIcons.bot, label: tr('Боти чату'), onTap: () => Navigator.pop(sheet, 'bots')),
           if (summary) SheetAction(icon: LucideIcons.sparkles, label: tr('Підсумок від ШІ'), color: cyan, onTap: () => Navigator.pop(sheet, 'summary')),
           if (group) SheetAction(icon: LucideIcons.info, label: tr('Учасники й налаштування'), onTap: () => Navigator.pop(sheet, 'members')),
         ]),
@@ -1649,7 +1649,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
     if (chat == null || chat['type'] != 'group') return;
     await showGcSheet<void>(
       context,
-      title: text(chat['title']) ?? tr('Бесіда'),
+      title: text(chat['title']) ?? tr('Чат'),
       subtitle: '${chat['members_count']} ${plural(intOf(chat['members_count']), 'учасник', 'учасники', 'учасників')}',
       height: MediaQuery.sizeOf(context).height * 0.8,
       builder: (sheet) => _GroupInfo(

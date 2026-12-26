@@ -873,7 +873,7 @@ export default function ListenTogether({ party: initial, friends }: Props) {
                                 className="gc-solid flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm text-white/80 hover:text-white"
                             >
                                 <Copy className="size-4" />{' '}
-                                {tr('Скопіювати посилання')}
+                                {tr('Копіювати посилання')}
                             </button>
                             <button
                                 type="button"

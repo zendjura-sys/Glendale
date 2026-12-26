@@ -57,7 +57,7 @@ class BotHealth
             $name = $app->botName();
             $this->tell($app, match ($source) {
                 self::WEBHOOK => "«{$name}»: вебхук не приймає події",
-                self::GATEWAY => "Бот «{$name}» від’єднався від шлюзу",
+                self::GATEWAY => "Бот «{$name}» відключився від шлюзу",
                 default => "Бот «{$name}» не відповідає на команди",
             }, $reason);
         }

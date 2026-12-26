@@ -1343,12 +1343,11 @@ export function PostComposer({
                         ) : (
                             <Sparkles className="size-4" />
                         )}
-                        <span className="sr-only sm:not-sr-only">
+                        <span>
                             {scheduling && publishAt
                                 ? tr('Запланувати')
                                 : tr('Опублікувати')}
                         </span>
-                        <span className="sm:hidden">{tr('Пост')}</span>
                     </button>
                 </div>
             </div>

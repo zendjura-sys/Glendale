@@ -53,7 +53,7 @@ export function GcIdCard({ gcid }: { gcid: GcIdSummary }) {
                         window.setTimeout(() => setCopied(false), 1600);
                     }}
                     className="ml-auto flex items-center gap-1.5 rounded-full bg-foreground/[0.06] px-3 py-1.5 font-mono text-xs tracking-wider text-muted-foreground hover:text-foreground"
-                    aria-label={tr('Скопіювати номер GC ID')}
+                    aria-label={tr('Копіювати номер GC ID')}
                 >
                     {gcid.id}
                     {copied ? (
@@ -91,8 +91,8 @@ export function GcIdCard({ gcid }: { gcid: GcIdSummary }) {
                                 </span>
                                 <span className="block truncate text-[11px] text-muted-foreground">
                                     {m.connected
-                                        ? (m.account ?? tr('Під’єднано'))
-                                        : tr('Не під’єднано')}
+                                        ? (m.account ?? tr('Підключено'))
+                                        : tr('Не підключено')}
                                 </span>
                             </span>
                             {m.connected &&

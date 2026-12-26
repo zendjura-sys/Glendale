@@ -114,7 +114,11 @@ export default function ShowPage(initial: State) {
                 await api<State>(method, `/shows/${show.id}${path}`, body),
             );
         } catch (e) {
-            toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));
+            toast.error(
+                e instanceof ApiError
+                    ? e.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
+            );
         }
     };
 
@@ -437,7 +441,11 @@ function StageFanActions({
             await api('POST', `/shows/${showId}/like/${person.id}`);
             await onDone();
         } catch (e) {
-            toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));
+            toast.error(
+                e instanceof ApiError
+                    ? e.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
+            );
         }
     };
 
@@ -450,7 +458,11 @@ function StageFanActions({
             toast.success(tr('Подарунок надіслано'));
             await onDone();
         } catch (e) {
-            toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));
+            toast.error(
+                e instanceof ApiError
+                    ? e.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
+            );
         }
     };
 

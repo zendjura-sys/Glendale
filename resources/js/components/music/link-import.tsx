@@ -45,7 +45,7 @@ function statusLabel(item: TrackImportCard): string {
         case 'done':
             return tr('Готово');
         case 'failed':
-            return tr('Не вдалося');
+            return tr('Не вдалося. Спробуйте ще раз.');
         default:
             return tr('У черзі');
     }

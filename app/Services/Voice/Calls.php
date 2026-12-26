@@ -419,7 +419,7 @@ class Calls
 
     private function ring(Call $call, Conversation $conversation, User $caller): void
     {
-        $title = $conversation->isGroup() ? (string) ($conversation->title ?: 'Бесіда') : $caller->name;
+        $title = $conversation->isGroup() ? (string) ($conversation->title ?: 'Чат') : $caller->name;
         $body = $conversation->isGroup() ? "{$caller->first_name} розпочинає груповий дзвінок" : 'Вхідний дзвінок';
         $invited = $call->participants()->where('state', CallParticipant::STATE_INVITED)->pluck('user_id');
         foreach ($invited as $userId) {

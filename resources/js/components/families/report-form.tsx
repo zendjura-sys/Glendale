@@ -593,7 +593,7 @@ export function ReportForm({
             <div>
                 <div className="mb-1.5 flex items-center justify-between text-xs">
                     <span className="font-medium text-white/60">
-                        {tr('Скріншоти-докази')}
+                        {tr('Скриншоти-докази')}
                         {config.require_proof && (
                             <span className="text-red-400"> *</span>
                         )}
@@ -628,7 +628,7 @@ export function ReportForm({
                         </span>
                         <span className="min-w-0">
                             <span className="block text-sm font-semibold text-white">
-                                {tr('Додати скріншоти')}
+                                {tr('Додати скриншоти')}
                             </span>
                             <span className="hidden text-xs text-white/60 [@media(hover:hover)]:block">
                                 {tr('Перетягніть сюди або вставте: Ctrl+V')}

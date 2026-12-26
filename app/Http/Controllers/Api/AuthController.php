@@ -293,7 +293,7 @@ class AuthController extends ApiController
     {
         if ($user->isBanned()) {
             throw ValidationException::withMessages([
-                'email' => 'Обліковий запис заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'),
+                'email' => 'Акаунт заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'),
             ]);
         }
 

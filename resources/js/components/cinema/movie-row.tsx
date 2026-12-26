@@ -175,7 +175,7 @@ export function MovieRow({
                             )
                         }
                     >
-                        {tr('Скопіювати посилання')}
+                        {tr('Копіювати посилання')}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

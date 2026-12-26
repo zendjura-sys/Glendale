@@ -36,7 +36,9 @@ export function GameGoals({ slug }: { slug: string }) {
             .then((d) => setGoals(d.goals))
             .catch((e: unknown) =>
                 toast.error(
-                    e instanceof ApiError ? e.message : tr('Не вдалося.'),
+                    e instanceof ApiError
+                        ? e.message
+                        : tr('Не вдалося. Спробуйте ще раз.'),
                 ),
             );
 

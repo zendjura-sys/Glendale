@@ -421,7 +421,7 @@ export default function ProfileCard({
                             className={`${button} bg-[#5865F2] hover:bg-[#4752C4]`}
                         >
                             <Link2 className="size-4" />
-                            {tr('Скопіювати посилання')}
+                            {tr('Копіювати посилання')}
                         </button>
                     )}
                     <button

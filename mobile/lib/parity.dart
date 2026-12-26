@@ -484,7 +484,7 @@ class _ArticleEditScreenState extends SafeState<ArticleEditScreen> {
           GhostButton(label: tr('Картинка в текст'), icon: LucideIcons.imagePlus, compact: true, onPressed: _insertImage),
           const SizedBox(height: 8),
           GhostButton(
-            label: cover == null ? tr('Обкладинка') : tr('Обкладинку вибрано'),
+            label: cover == null ? tr('Обкладинка') : tr('Обкладинку обрано'),
             icon: LucideIcons.image,
             compact: true,
             onPressed: () async {
@@ -1625,7 +1625,7 @@ class _MemeScreenState extends SafeState<MemeScreen> {
           ),
           const SizedBox(height: 10),
           GhostButton(
-            label: image == null ? tr('Вибрати картинку') : tr('Інша картинка'),
+            label: image == null ? tr('Обрати картинку') : tr('Інша картинка'),
             icon: LucideIcons.image,
             compact: true,
             onPressed: () async {

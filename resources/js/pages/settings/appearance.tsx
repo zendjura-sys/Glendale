@@ -458,7 +458,7 @@ export default function Appearance({
                 <SettingsCard
                     title={tr('Фон')}
                     description={tr(
-                        'Фон сайту налаштовується окремо від Android. Виберіть фото або сцену.',
+                        'Фон сайту налаштовується окремо від Android. Оберіть фото або сцену.',
                     )}
                 >
                     <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -470,7 +470,7 @@ export default function Appearance({
                             />
                         )}
                         <label className="relative cursor-pointer rounded-xl bg-foreground/10 px-4 py-2 text-sm font-medium focus-within:ring-2">
-                            {photo ? tr('Замінити фото') : tr('Вибрати фото')}
+                            {photo ? tr('Замінити фото') : tr('Обрати фото')}
                             <input
                                 className="absolute inset-0 w-full cursor-pointer opacity-0"
                                 type="file"

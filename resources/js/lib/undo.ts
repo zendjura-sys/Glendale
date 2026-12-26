@@ -26,7 +26,7 @@ export function toastUndo(
                         toast.error(
                             error instanceof ApiError
                                 ? error.message
-                                : tr('Не вдалося.'),
+                                : tr('Не вдалося. Спробуйте ще раз.'),
                         );
                     }
                 })();

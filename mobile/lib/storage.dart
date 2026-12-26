@@ -245,7 +245,7 @@ class _StorageScreenState extends SafeState<StorageScreen> {
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text(tr('Чернетки, ненадіслані повідомлення й ваш фон не стираються. Файли за останню добу теж лишаються: вони можуть бути в незакінченому дописі.'), style: body(12.5, color: muted)),
+            child: Text(tr('Чернетки, ненадіслані повідомлення й ваш фон не стираються. Файли за останню добу теж лишаються: вони можуть бути в незакінченому записі.'), style: body(12.5, color: muted)),
           ),
         ]);
       },
