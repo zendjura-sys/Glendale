@@ -39,6 +39,7 @@ import 'theme.dart';
 import 'video_note.dart';
 import 'voice_note.dart';
 import 'voice_room.dart';
+import 'ui/thumb_bar.dart';
 import 'widgets.dart';
 import 'window_mode.dart';
 import 'lookalike.dart';

@@ -100,6 +100,11 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Вкладка доку живе весь час: перемикач у налаштуваннях має подіяти й без нового відкриття.
+    return ListenableBuilder(listenable: AppScope.of(context).session, builder: (context, _) => _layout());
+  }
+
+  Widget _layout() {
     return LayoutBuilder(builder: (context, box) {
       final split = box.maxWidth >= MessagesScreen.splitWidth;
       if (!split) {
@@ -146,27 +151,43 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
       return (text(c['title']) ?? '').toLowerCase().contains(q) ||
           (username != null && '@$username'.toLowerCase().contains(q));
     }).toList();
-    return ScreenScroll(
+    final thumb = !split && ThumbBar.shows(context);
+    final hub = AppScope.of(context).session.pluginOn('hub');
+    final search = GcField(controller: query, label: thumb ? tr('Пошук у чатах') : tr('Пошук за назвою або @ніком'), icon: LucideIcons.search, dense: true, pill: true, onChanged: (_) => setState(() {}));
+    final filters = ChipRow(
+      compact: true,
+      bleed: thumb ? 14 : 0,
+      options: [('all', tr('Усі')), ('unread', tr('Непрочитані')), ('group', tr('Групи')), ('direct', tr('Особисті')), for (final name in folders) ('/$name', name)],
+      selected: filter,
+      onSelect: (value) => setState(() => this.filter = value),
+    );
+    final list = ScreenScroll(
       onRefresh: _load,
       children: [
-        Row(children: [
-          Expanded(child: Text(tr('Чати'), style: display(24))),
-          if (AppScope.of(context).session.pluginOn('hub'))
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: RoundIcon(icon: LucideIcons.layoutPanelLeft, tooltip: tr('Хаб'), color: soft, onTap: () => context.push('/hub')),
-            ),
-          Builder(builder: (button) => RoundIcon(icon: LucideIcons.squarePen, tooltip: tr('Нове повідомлення'), onTap: () => showNewConversation(context, from: button))),
-        ]),
-        const SizedBox(height: 12),
-        GcField(controller: query, label: tr('Пошук за назвою або @ніком'), icon: LucideIcons.search, dense: true, pill: true, onChanged: (_) => setState(() {})),
-        const SizedBox(height: 12),
-        ChipRow(
-          compact: true,
-          options: [('all', tr('Усі')), ('unread', tr('Непрочитані')), ('group', tr('Групи')), ('direct', tr('Особисті')), for (final name in folders) ('/$name', name)],
-          selected: filter,
-          onSelect: (value) => setState(() => this.filter = value),
-        ),
+        // Пошук і дії внизу — вгорі лишається один компактний рядок: назва й фільтри.
+        if (thumb)
+          Row(children: [
+            Text(tr('Чати'), style: display(24)),
+            const SizedBox(width: 12),
+            Container(width: 2, height: 22, decoration: BoxDecoration(color: ink.withValues(alpha: .28), borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 10),
+            Expanded(child: filters),
+          ])
+        else ...[
+          Row(children: [
+            Expanded(child: Text(tr('Чати'), style: display(24))),
+            if (hub)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: RoundIcon(icon: LucideIcons.layoutPanelLeft, tooltip: tr('Хаб'), color: soft, onTap: () => context.push('/hub')),
+              ),
+            Builder(builder: (button) => RoundIcon(icon: LucideIcons.squarePen, tooltip: tr('Нове повідомлення'), onTap: () => showNewConversation(context, from: button))),
+          ]),
+          const SizedBox(height: 12),
+          search,
+          const SizedBox(height: 12),
+          filters,
+        ],
         const SizedBox(height: 12),
         Glass(
           padding: const EdgeInsets.all(8),
@@ -203,6 +224,13 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
           ),
         ),
       ],
+    );
+    if (split) return list;
+    return ThumbBar(
+      search: search,
+      second: hub ? ThumbAction(LucideIcons.layoutPanelLeft, tr('Хаб'), (_) => context.push('/hub')) : null,
+      action: ThumbAction(LucideIcons.squarePen, tr('Нове повідомлення'), (button) => showNewConversation(context, from: button)),
+      body: list,
     );
   }
 }

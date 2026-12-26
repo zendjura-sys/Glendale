@@ -17,6 +17,9 @@ import 'theme_controller.dart';
 import 'i18n.dart';
 import 'web_links.dart';
 
+/// Під яким пальцем лежить головна дія; [off] — пошук і дія вгорі, як раніше.
+enum ThumbSide { off, right, left }
+
 class Session extends ChangeNotifier {
   Session(this.prefs, {this.embedded = false}) : api = Api(() => _token) {
     _token = prefs.getString('token');
@@ -139,6 +142,13 @@ class Session extends ChangeNotifier {
   bool get glassMotionTrial => isAdmin && prefs.getBool('glass.motion') == true;
   void setGlassMotionTrial(bool on) {
     unawaited(prefs.setBool('glass.motion', on));
+    notifyListeners();
+  }
+
+  /// «Усе під великим пальцем»: з якого боку капсули головна дія. Діє на цьому телефоні, типово вимкнено.
+  ThumbSide get thumbSide => ThumbSide.values.asNameMap()[prefs.getString('thumb.side')] ?? ThumbSide.off;
+  void setThumbSide(ThumbSide side) {
+    unawaited(prefs.setString('thumb.side', side.name));
     notifyListeners();
   }
 

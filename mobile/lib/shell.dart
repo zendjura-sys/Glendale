@@ -33,6 +33,7 @@ import 'voice_live.dart';
 import 'voice_room.dart';
 import 'rail.dart';
 import 'wear.dart';
+import 'ui/thumb_bar.dart';
 import 'widgets.dart';
 import 'window_mode.dart';
 import 'i18n.dart';
@@ -341,7 +342,8 @@ class _AppShellState extends SafeState<AppShell> {
           listenable: Listenable.merge([widget.player, widget.session, VoiceCall.instance, ?GameConnect.instance]),
           builder: (context, _) {
             final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-            final hideChrome = chatOpen && keyboard;
+            final thumb = ThumbBar.paths.contains(path) && ThumbBar.onPhone(context) && widget.session.thumbSide != ThumbSide.off;
+            final hideChrome = (chatOpen || thumb) && keyboard;
             // GameCon Connect: музика грає на іншому пристрої — міні-плеєр керує ним.
             final connect = GameConnect.instance;
             final remote = connect?.remote;

@@ -910,16 +910,20 @@ class Swap extends StatelessWidget {
 
 /// Рядок пілюль-фільтрів («Усі тематики», «Ігри», «Кіберспорт»).
 class ChipRow extends StatelessWidget {
-  const ChipRow({required this.options, required this.selected, required this.onSelect, this.compact = false, super.key});
+  const ChipRow({required this.options, required this.selected, required this.onSelect, this.compact = false, this.bleed = 0, super.key});
   final bool compact;
+
+  /// На скільки ряд виходить праворуч за свої межі — до краю екрана, щоб капсули гортались, а не обрізались на полях.
+  final double bleed;
   final List<(String, String)> options;
   final String selected;
   final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    final row = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      clipBehavior: bleed > 0 ? Clip.none : Clip.hardEdge,
       child: Row(
         children: [
           for (final option in options)
@@ -930,7 +934,19 @@ class ChipRow extends StatelessWidget {
         ],
       ),
     );
+    return bleed > 0 ? ClipRect(clipper: _BleedClip(bleed), child: row) : row;
   }
+}
+
+class _BleedClip extends CustomClipper<Rect> {
+  const _BleedClip(this.right);
+  final double right;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, -8, size.width + right, size.height + 8);
+
+  @override
+  bool shouldReclip(_BleedClip old) => old.right != right;
 }
 
 class SelectPill extends StatelessWidget {

@@ -347,7 +347,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                 AccountSettings(),
                 ..._linked(),
               ],
-            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const GlassLookPicker(), const _GlassMotionTrial(), const AppIconPicker(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker()],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const GlassLookPicker(), const _GlassMotionTrial(), const AppIconPicker(), const SizedBox(height: 12), const ThumbCard(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker()],
             'menu' => [SettingsGroupLabel(tr('Розміщення розділів'), first: true), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
             'app' => [
                 SettingsGroupLabel(tr('Віджети'), first: true),
@@ -1430,6 +1430,32 @@ class EasyReadingCard extends StatelessWidget {
           ),
         ]),
       );
+}
+
+/// «Усе під великим пальцем»: пошук і головна дія внизу; бік — під руку людини.
+class ThumbCard extends StatelessWidget {
+  const ThumbCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final session = AppScope.of(context).session;
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) => Glass(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('Пошук під великим пальцем'), style: body(15, weight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(tr('У чатах пошук, «Хаб» і «Нове повідомлення» переїжджають униз, над меню. Оберіть, з якого боку «Нове повідомлення».'), style: body(12.5, color: muted)),
+          const SizedBox(height: 10),
+          Segmented(
+            options: [SegmentOption('off', tr('Угорі')), SegmentOption('left', tr('Ліва рука')), SegmentOption('right', tr('Права рука'))],
+            selected: session.thumbSide.name,
+            onSelect: (id) => session.setThumbSide(ThumbSide.values.byName(id)),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 class _GlassMotionTrial extends StatelessWidget {
