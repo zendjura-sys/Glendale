@@ -3,10 +3,13 @@ part of 'posts.dart';
 /// «Що нового, Tonny?» — як PostComposer сайту: текст, фото, музика, видимість, стіна друга або спільноти.
 class Composer extends StatefulWidget {
   final bool compact;
-  const Composer({this.compact = false, this.wall, this.wallName, this.community, this.communityName, this.canPostAsCommunity = false, this.communityAvatar, this.initialImages = const [], required this.onPosted, super.key});
+  const Composer({this.compact = false, this.wall, this.wallName, this.community, this.communityName, this.canPostAsCommunity = false, this.communityAvatar, this.initialImages = const [], this.initialText = '', required this.onPosted, super.key});
 
   /// Фото, з якими композер відкривається (ярлик «Камера в пост»).
   final List<XFile> initialImages;
+
+  /// Текст чи посилання із системного «Поділитися».
+  final String initialText;
 
   /// Стіна друга (username) — пишемо йому на стіну.
   final String? wall;
@@ -24,7 +27,7 @@ class Composer extends StatefulWidget {
 }
 
 class _ComposerState extends SafeState<Composer> {
-  final input = TextEditingController();
+  late final input = TextEditingController(text: widget.initialText);
   XFile? carouselPoster;
   late final images = <XFile>[...widget.initialImages];
   Map<String, dynamic>? track;

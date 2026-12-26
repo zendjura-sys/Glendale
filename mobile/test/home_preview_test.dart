@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/api.dart';
+import 'package:gamecon/app_update.dart';
 import 'package:gamecon/core/theme/glass_theme.dart';
 import 'package:gamecon/feed.dart';
 import 'package:gamecon/seasonal.dart';
@@ -93,12 +94,17 @@ void main() {
       palette = light ? arcticPalette : neonPalette;
       addTearDown(() => palette = neonPalette);
       SharedPreferences.setMockInitialValues({'token': 'token'});
-      tester.view.physicalSize = Size(width * 2, 3800);
+      tester.view.physicalSize = Size(width * 2, 4800);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
       final prefs = await SharedPreferences.getInstance();
       final session = _HomeSession(prefs, _HomeApi(night: night))
         ..me = {'id': 1, 'name': 'Марк Шевченко', 'first_name': 'Марк', 'username': 'mark', 'streak': {'days': 9}, 'modules': null};
+      // Нова версія: із сайту — з переліком змін, із Google Play — без файлу.
+      if (light || scale > 1) {
+        AppUpdate.found.value = const AppUpdate(version: '1.2612.11.10', url: 'https://gamecon.online/x.apk', size: 96 << 20, changes: ['GameCon у меню «Поділитися» телефона', 'Віджет музики на головному екрані', 'Сповіщення складаються в групи']);
+        addTearDown(() => AppUpdate.found.value = null);
+      }
       final key = GlobalKey();
       final router = GoRouter(routes: [GoRoute(path: '/', builder: (_, _) => const Scaffold(backgroundColor: Colors.transparent, body: FeedScreen()))]);
       await tester.pumpWidget(RepaintBoundary(

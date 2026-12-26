@@ -1,3 +1,4 @@
+import 'core/back_swipe.dart';
 import 'dart:math' as math;
 import 'color_vision.dart';
 import 'ui/flat_glass.dart';
@@ -342,16 +343,23 @@ class _FadeThrough extends PageTransitionsBuilder {
     // Opacity замість FadeTransition: у спокої (повна видимість) сторінка без шару прозорості,
     // тож скло на ній розмиває спільне тло й сезонні прикраси під нею.
     return AnimatedBuilder(
-      animation: Listenable.merge([enter, leave]),
-      child: child,
-      // Нова сторінка: прозорість 0 → 1, масштаб 0.985 → 1 і підйом на 6 px.
-      builder: (context, child) => Opacity(
-        opacity: (enter.value * (1 - leave.value)).clamp(0, 1),
-        child: Transform.translate(
-          offset: Offset(0, 6 * (1 - enter.value)),
-          child: Transform.scale(scale: 0.985 + 0.015 * enter.value, child: child),
-        ),
-      ),
+      animation: Listenable.merge([enter, leave, BackSwipe.instance]),
+      child: BackSwipeDetector(route: route, child: child),
+      // Нова сторінка: прозорість 0 → 1, масштаб 0.985 → 1 і підйом на 6 px; під жестом «назад» — їде за пальцем.
+      builder: (context, child) {
+        final swipe = BackSwipe.instance.offsetOf(route);
+        final still = swipe != null;
+        return FractionalTranslation(
+          translation: Offset(swipe ?? 0, 0),
+          child: Opacity(
+            opacity: still ? 1 : (enter.value * (1 - leave.value)).clamp(0, 1),
+            child: Transform.translate(
+              offset: Offset(0, still ? 0 : 6 * (1 - enter.value)),
+              child: Transform.scale(scale: still ? 1 : 0.985 + 0.015 * enter.value, child: child),
+            ),
+          ),
+        );
+      },
     );
   }
 }

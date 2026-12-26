@@ -17,6 +17,7 @@ import 'alert_widget.dart';
 import 'live_cards.dart';
 import 'api.dart';
 import 'offline.dart';
+import 'shade_groups.dart';
 import 'shell.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -73,12 +74,15 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
   final type = message.data['type'];
   final alert = '${message.data['kind'] ?? ''}'.startsWith('air_alert');
-  final actions = type == 'notification' && message.data['actions'] != null;
+  final notice = type == 'notification' && !alert;
+  final live = type == 'event_live';
   if (message.notification == null && type == 'read') return clearShade(FlutterLocalNotificationsPlugin(), text(message.data['tag']));
-  if (message.notification != null || (!['message', 'call', 'call_ended'].contains(type) && !alert && !actions)) return;
+  if (message.notification != null || (!['message', 'call', 'call_ended'].contains(type) && !alert && !notice && !live)) return;
   final local = FlutterLocalNotificationsPlugin();
   await local.initialize(settings: _initSettings, onDidReceiveBackgroundNotificationResponse: notificationActionInBackground);
-  if (actions) {
+  if (live) {
+    await LiveCards.event(local, await SharedPreferences.getInstance(), message.data);
+  } else if (notice) {
     await ActionNotifications(local).incoming(message.data);
   } else if (alert) {
     await AlertNotifications(local).incoming(message.data);
@@ -98,7 +102,10 @@ Future<void> clearShade(FlutterLocalNotificationsPlugin local, String? tag) asyn
   for (final shown in await local.getActiveNotifications()) {
     final id = shown.id, mark = shown.tag;
     if (id == null || mark == null) continue;
-    if (tag != null ? mark == tag : mark.startsWith('n-')) await local.cancel(id: id, tag: mark);
+    if (tag != null ? mark == tag : mark.startsWith('n-')) {
+      await local.cancel(id: id, tag: mark);
+      if (shown.groupKey case final group? when ShadeGroups.all.contains(group)) await ShadeGroups.sum(local, group, gone: mark);
+    }
   }
 }
 
@@ -352,6 +359,9 @@ class ChatNotifications {
           icon: 'ic_notification',
           color: primary,
           tag: 'chat-$conversation',
+          groupKey: ShadeGroups.chats,
+          groupAlertBehavior: GroupAlertBehavior.children,
+          visibility: NotificationVisibility.private,
           category: AndroidNotificationCategory.message,
           onlyAlertOnce: !alert,
           silent: !alert,
@@ -382,11 +392,13 @@ class ChatNotifications {
         ),
       ),
     );
+    await ShadeGroups.sum(local, ShadeGroups.chats, shown: 'chat-$conversation');
   }
 
   Future<void> clear(String conversation) async {
     await prefs.remove(_key(conversation));
     await local.cancel(id: idFor(conversation), tag: 'chat-$conversation');
+    await ShadeGroups.sum(local, ShadeGroups.chats, gone: 'chat-$conversation');
   }
 
   /// Обробляє кнопки сповіщення. Повертає true, якщо це була дія без відкриття застосунку.
@@ -439,7 +451,7 @@ class ChatNotifications {
 ///
 /// - Сервер шле через FCM HTTP v1 (`PushNotifier`), токен пристрою реєструється в `/api/v1/push/devices`
 ///   після входу; вихід видаляє API-токен, а разом із ним і пристрій.
-/// - Сповіщення сайту показує система; чати — сам застосунок (з відповіддю з шторки).
+/// - Сповіщення малює сам застосунок і складає їх у групи (ShadeGroups); на старому сервері — система.
 /// - Натискання відкриває той екран, звідки сповіщення (бесіда, допис, сім’я…).
 class Push {
   Push(this.session, this.router);
@@ -473,6 +485,7 @@ class Push {
       onDidReceiveNotificationResponse: (response) async {
         if (await _callNotes.act(response)) return;
         if (await LiveCards.instance.act(response)) return;
+        if (_joinVoice(response)) return;
         if (await AlertNotifications(_local).act(response)) return;
         if (await ActionNotifications(_local).act(response)) return;
         if (_answer(response)) return;
@@ -501,6 +514,9 @@ class Push {
     final response = launch?.didNotificationLaunchApp == true ? launch?.notificationResponse : null;
     if (response != null && response.actionId == 'call_accept') {
       WidgetsBinding.instance.addPostFrameCallback((_) => _answer(response));
+    }
+    if (response != null && response.actionId == LiveCards.voiceAction) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _joinVoice(response));
     }
     final url = (initial == null ? null : pushTarget(initial.data)) ?? (response != null && response.actionId == null ? response.payload : null);
     if (url != null) WidgetsBinding.instance.addPostFrameCallback((_) => _open(url));
@@ -544,7 +560,7 @@ class Push {
 
   Future<void> _register(String token) async {
     if (session.token == null) return;
-    await session.api.post('/api/v1/push/devices', {'token': token, 'platform': Platform.isIOS ? 'ios' : 'android', 'local_render': Platform.isAndroid, 'alert_render': Platform.isAndroid, 'action_render': Platform.isAndroid});
+    await session.api.post('/api/v1/push/devices', {'token': token, 'platform': Platform.isIOS ? 'ios' : 'android', 'local_render': Platform.isAndroid, 'alert_render': Platform.isAndroid, 'action_render': Platform.isAndroid, 'group_render': Platform.isAndroid});
   }
 
   String get _location => router.routerDelegate.currentConfiguration.uri.path;
@@ -584,8 +600,13 @@ class Push {
       unawaited(AlertWidget.refresh(session.api).catchError((_) {}));
       return;
     }
-    // Сповіщення з кнопками дій («Відповісти», «Піду», «Підмінити») — свій звук категорії й без системного.
-    if (note == null && data['actions'] != null) {
+    // Відлік до події — тиха картка, що оновлюється на місці.
+    if (note == null && data['type'] == 'event_live') {
+      await LiveCards.event(_local, session.prefs, data);
+      return;
+    }
+    // Сповіщення дзвіночка (зокрема з кнопками «Відповісти», «Піду», «Підмінити») — свій звук категорії й без системного.
+    if (note == null && data['type'] == 'notification') {
       unawaited(NotifySounds.play(mapOf(session.me?['prefs']), text(data['sound'])));
       await ActionNotifications(_local).incoming(data, silent: true);
       return;
@@ -642,9 +663,30 @@ class Push {
     return true;
   }
 
+  /// «Увійти в голос» на картці події: відкриваємо її місце й одразу заходимо в першу кімнату.
+  bool _joinVoice(NotificationResponse response) {
+    if (response.actionId != LiveCards.voiceAction) return false;
+    _open(response.payload);
+    unawaited(_enterRoom(response.payload));
+    return true;
+  }
+
+  Future<void> _enterRoom(String? payload) async {
+    try {
+      final data = Map<String, dynamic>.from(jsonDecode(payload ?? '') as Map);
+      final room = maps((await session.api.get('/api/v1/voice/${data['voice_type']}/${data['voice_id']}'))['rooms']).firstOrNull;
+      if (room == null) return;
+      await VoiceCall.instance.join(session.api, room, label: text(data['name']) ?? 'GameCon', route: appPathFor(text(data['url'])));
+    } catch (e) {
+      debugPrint('Голос події: $e');
+    }
+  }
+
   void _open(String? payload) {
     final url = _urlOf(payload);
     if (url == null || url.isEmpty || session.token == null) return;
+    // Торкнулися останнього сповіщення групи — підсумок не лишається сам.
+    unawaited(ShadeGroups.sumAll(_local));
     unawaited(session.refreshCounters());
     final target = appPathFor(url);
     final chat = RegExp(r'^/messages/(\d+)').firstMatch(target);

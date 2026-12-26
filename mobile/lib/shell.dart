@@ -23,6 +23,7 @@ import 'offline.dart';
 import 'pulse_widget.dart';
 import 'seasonal.dart';
 import 'player_view.dart';
+import 'share_in.dart';
 import 'state.dart';
 import 'backgrounds.dart';
 import 'skeletons.dart';
@@ -209,8 +210,10 @@ class _AppShellState extends SafeState<AppShell> {
   void initState() {
     super.initState();
     widget.session.addListener(_onSession);
+    ShareIn.instance.addListener(_onShare);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onSession();
+      _onShare();
       // Новачок — спершу перші кроки (режим, ігри), як на сайті.
       if (mounted && text(widget.session.me?['onboarding']) != null) {
         context.go('/start');
@@ -223,7 +226,24 @@ class _AppShellState extends SafeState<AppShell> {
   @override
   void dispose() {
     widget.session.removeListener(_onSession);
+    ShareIn.instance.removeListener(_onShare);
     super.dispose();
+  }
+
+  /// Надіслали з іншого застосунку: бесіду вже вибрано в системному меню — одразу туди, інакше — екран вибору.
+  void _onShare() {
+    final share = ShareIn.instance.pending;
+    if (!mounted || share == null || widget.session.token == null || widget.session.embedded) return;
+    if (share.chat case final chat?) {
+      ShareIn.instance
+        ..done()
+        ..toChat(chat, share);
+      // Бесіда може бути вже відкрита: новий екран забере надіслане.
+      context.go('/feed');
+      context.push('/messages/$chat');
+    } else {
+      context.push('/share-in');
+    }
   }
 
   void _onSession() {
@@ -257,6 +277,12 @@ class _AppShellState extends SafeState<AppShell> {
       widget.session.consumeLink();
       final slug = FamilyWidget.chosenFamily(widget.session.prefs);
       context.push(slug == null || slug.isEmpty ? '/families' : '/families/$slug?tab=reports');
+      return;
+    }
+    // Ярлик бесіди на іконці застосунку.
+    if (uri.host == 'widget' && uri.path == '/chat') {
+      widget.session.consumeLink();
+      if (int.tryParse(uri.queryParameters['id'] ?? '') case final id?) context.push('/messages/$id');
       return;
     }
     if (uri.host == 'widget' && uri.path == '/camera-post') {

@@ -174,8 +174,9 @@ class _Tile extends StatelessWidget {
 }
 
 /// Нова історія: фото чи відео з галереї, підпис і «Друзям» / «Усім».
-Future<bool?> showStoryComposer(BuildContext context, Api api) async {
-  final kind = await showGcSheet<String>(
+/// [shared] — готове фото чи відео із системного «Поділитися» ([sharedVideo]): вибір пропускаємо.
+Future<bool?> showStoryComposer(BuildContext context, Api api, {XFile? shared, bool sharedVideo = false}) async {
+  final kind = shared != null ? (sharedVideo ? 'video' : 'image') : await showGcSheet<String>(
     context,
     title: tr('Нова історія'),
     builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, children: [
@@ -185,7 +186,7 @@ Future<bool?> showStoryComposer(BuildContext context, Api api) async {
     ]),
   );
   if (kind == null) return false;
-  final file = switch (kind) {
+  final file = shared ?? switch (kind) {
     'video' => await MediaPick.video(source: ImageSource.gallery, maxDuration: const Duration(seconds: 60)),
     'camera' => await MediaPick.image(source: ImageSource.camera, maxWidth: 1920, imageQuality: 90),
     _ => await MediaPick.image(source: ImageSource.gallery, maxWidth: 1920, imageQuality: 90),

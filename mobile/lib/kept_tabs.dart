@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/back_swipe.dart';
 import 'core/safe_state.dart';
 import 'core/theme/motion_tokens.dart';
 
@@ -44,6 +45,18 @@ class _KeptTabsState extends SafeState<KeptTabs> {
     return l.query.isEmpty && _held.contains(l.path) ? l.path : null;
   }
 
+  /// Жест «назад» веде з іншого екрана просто на вкладку, яку тримаємо: показуємо її поруч.
+  bool _under(BuildContext context) {
+    final swipe = BackSwipe.instance;
+    if (!swipe.active || _last == null) return false;
+    var matches = GoRouter.maybeOf(context)?.routerDelegate.currentConfiguration.matches ?? const <RouteMatchBase>[];
+    while (matches.lastOrNull is ShellRouteMatch) {
+      matches = (matches.last as ShellRouteMatch).matches;
+    }
+    // Жест уже спрацював — вкладка й є поточною адресою.
+    return matches.isNotEmpty && (matches.last.matchedLocation == _last || (matches.length > 1 && matches[matches.length - 2].matchedLocation == _last));
+  }
+
   @override
   Widget build(BuildContext context) {
     final held = _held;
@@ -67,10 +80,20 @@ class _KeptTabsState extends SafeState<KeptTabs> {
             // і вкладка не повинна просвічувати крізь інший екран. Лише прозорість, без руху blur.
             IgnorePointer(
               ignoring: !onTab,
-              child: AnimatedOpacity(
-                opacity: onTab ? 1 : 0,
-                duration: context.motion(onTab ? MotionDurations.crossfade : MotionDurations.micro),
-                curve: MotionCurves.easeOutCubic,
+              child: ListenableBuilder(
+                listenable: BackSwipe.instance,
+                builder: (context, child) {
+                  final under = _under(context);
+                  return FractionalTranslation(
+                    translation: Offset(under ? BackSwipe.instance.offsetBelow : 0, 0),
+                    child: AnimatedOpacity(
+                      opacity: onTab || under ? 1 : 0,
+                      duration: under ? Duration.zero : context.motion(onTab ? MotionDurations.crossfade : MotionDurations.micro),
+                      curve: MotionCurves.easeOutCubic,
+                      child: child,
+                    ),
+                  );
+                },
                 child: IndexedStack(
                   index: index < 0 ? 0 : index,
                   sizing: StackFit.expand,

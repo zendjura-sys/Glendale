@@ -17,6 +17,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'live_cards.dart';
 import 'media_pick.dart';
+import 'shade_groups.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -49,11 +50,12 @@ class ActionNotifications {
   Future<void> incoming(Map<String, dynamic> data, {bool silent = false}) async {
     final actions = actionsOf(data);
     final channel = notifyChannels[text(data['sound'])];
+    final group = ShadeGroups.of(data);
     await local.show(
       id: idFor(data),
       title: text(data['title']) ?? 'GameCon',
       body: text(data['body']),
-      payload: jsonEncode({'url': text(data['url']), 'id': text(data['id']), 'tag': text(data['tag']), 'actions': actions}),
+      payload: jsonEncode({'url': text(data['url']), 'id': text(data['id']), 'tag': text(data['tag']), 'shade': text(data['shade']), 'actions': actions}),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           channel?.id ?? 'activity',
@@ -65,6 +67,9 @@ class ActionNotifications {
           color: primary,
           silent: silent,
           tag: text(data['tag']),
+          groupKey: group,
+          groupAlertBehavior: GroupAlertBehavior.children,
+          visibility: NotificationVisibility.private,
           styleInformation: BigTextStyleInformation(text(data['body']) ?? ''),
           actions: [
             for (final a in actions)
@@ -77,6 +82,7 @@ class ActionNotifications {
         ),
       ),
     );
+    await ShadeGroups.sum(local, group, shown: text(data['tag']) ?? '${idFor(data)}');
   }
 
   /// Натиснули кнопку в шторці чи на годиннику. Повертає true, якщо це була наша дія.
@@ -124,6 +130,7 @@ class ActionNotifications {
         android: AndroidNotificationDetails('activity', 'GameCon', tag: text(payload['tag']), importance: Importance.low, priority: Priority.low, icon: 'ic_notification', timeoutAfter: 6000, silent: true),
       ),
     );
+    await ShadeGroups.sum(local, ShadeGroups.of(payload), gone: text(payload['tag']) ?? '${idFor(payload)}');
     return true;
   }
 }

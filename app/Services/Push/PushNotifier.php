@@ -102,6 +102,7 @@ class PushNotifier
                 'expires_at' => $alert ? (string) (now()->getTimestamp() + self::ALERT_TTL) : null,
                 'actions' => $actions !== [] ? (string) json_encode($actions, JSON_UNESCAPED_UNICODE) : null,
                 'sound' => $sound,
+                'shade' => $alert ? null : NotifyGroups::shade((string) ($data['kind'] ?? '')),
                 'tag' => $alert ? null : NotifyGroups::tag($data, (string) $notification->id),
             ], fn ($v) => $v !== null),
             $alert ? self::CHANNEL_ALERTS : ($sound !== null ? NotifySounds::CHANNELS[$sound] : self::CHANNEL_ACTIVITY),

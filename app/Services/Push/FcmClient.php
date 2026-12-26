@@ -110,7 +110,7 @@ class FcmClient
                 'color' => '#6D7DFF',
             ]),
             // FCM тримає не більше чотирьох ключів на пристрій — лише для чатів, тривоги й входу.
-            'collapse_key' => $tag !== null && ! str_starts_with($tag, 'n-') ? $tag : null,
+            'collapse_key' => $tag !== null && ! str_starts_with($tag, 'n-') && ! str_starts_with($tag, 'live-') ? $tag : null,
         ]);
         if ($dataOnly) {
             unset($android['notification']);

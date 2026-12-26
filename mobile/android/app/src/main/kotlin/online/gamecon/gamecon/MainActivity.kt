@@ -15,6 +15,7 @@ class MainActivity : AudioServiceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         routeTile(intent)
+        shareIn.accept(this, intent)
         super.onCreate(savedInstanceState)
     }
 
@@ -28,11 +29,14 @@ class MainActivity : AudioServiceActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         routeTile(intent)
         super.onNewIntent(intent)
+        shareIn.accept(this, intent)
     }
 
     private val passkeys = AppPasskeys()
     private val integrity = AppIntegrity()
     private val cutout = PhotoCutout()
+    private val updates = AppUpdates()
+    private val shareIn by lazy { ShareIn(applicationContext) }
     private var voiceNear: VoiceNear? = null
 
     override fun onDestroy() {
@@ -43,6 +47,7 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        shareIn.attach(MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/share"))
         // SHA-1 підпису встановленого застосунку — для діагностики входу через Google (DEVELOPER_ERROR).
         val voiceEvents = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/voice")
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/app").setMethodCallHandler { call, result ->
@@ -54,6 +59,9 @@ class MainActivity : AudioServiceActivity() {
                     WearTiles.update(this, call.arguments<Map<String, String>>() ?: emptyMap())
                     result.success(null)
                 }
+                // Нова версія в Google Play: чи є і відкрити екран оновлення (лише збірка з магазину).
+                "playUpdate" -> updates.available(this, result)
+                "playUpdateStart" -> updates.start(this, result)
                 // Стікер із фото: вирізає людину чи предмет на телефоні, повертає шлях до PNG.
                 "photoCutout" -> cutout.cut(this, call.arguments as? String, result)
                 // Картинка з буфера обміну: чи є (без читання вмісту) і копія в кеші.

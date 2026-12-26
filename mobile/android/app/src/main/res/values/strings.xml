@@ -17,4 +17,19 @@
     <string name="alert_widget_description">Чи є зараз тривога у вашому місці, її тип і скільки триває</string>
     <string name="pulse_widget_label">Пульс GameCon</string>
     <string name="pulse_widget_description">Непрочитані чати й сповіщення, друзі онлайн і в що грають, завдання дня й рівень сезону</string>
+    <string name="music_widget_label">Музика: обкладинка</string>
+    <string name="music_wide_widget_label">Музика: широкий</string>
+    <string name="music_widget_description">Що грає в GameCon: пауза, наступний і попередній трек</string>
+    <string name="music_wide_widget_description">Що грає в GameCon: назва, кнопки плеєра й «Улюблене»</string>
+    <string name="music_widget_empty">Музика GameCon</string>
+    <string name="music_widget_hint">Натисніть, щоб вибрати пісню</string>
+    <string name="music_widget_resume">Продовжити</string>
+    <string name="music_widget_play">Грати</string>
+    <string name="music_widget_pause">Пауза</string>
+    <string name="music_widget_prev">Попередній трек</string>
+    <string name="music_widget_next">Наступний трек</string>
+    <string name="music_widget_like">Улюблене</string>
+    <string name="music_widget_open">Відкрити плеєр</string>
+    <string name="music_widget_starting">Вмикаємо музику…</string>
+    <string name="music_channel">Музика</string>
 </resources>

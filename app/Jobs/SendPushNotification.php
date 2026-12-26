@@ -6,6 +6,7 @@ use App\Models\ConversationParticipant;
 use App\Models\PushDevice;
 use App\Models\User;
 use App\Models\WebPushSubscription;
+use App\Services\Events\LiveEvents;
 use App\Services\Notify\NotifySounds;
 use App\Services\Push\FcmClient;
 use App\Services\Push\PushNotifier;
@@ -90,10 +91,16 @@ class SendPushNotification implements ShouldQueue
                 $actions = isset($this->data['actions']);
                 $local = $this->dataOnly && $device->local_render && $device->platform === 'android'
                     && (! $alert || $device->alert_render) && (! $actions || $device->action_render);
+                // Живий відлік до події вміє лише новий застосунок; він же сам складає звичайні сповіщення в групи.
+                $groups = $device->group_render && $device->platform === 'android';
+                if ($this->kind() === LiveEvents::TYPE && ! $groups) {
+                    return;
+                }
+                $local = $local || ($groups && ! $alert && ($this->data['type'] ?? null) === 'notification');
                 // Канали звуків за категоріями є лише в новому застосунку; старому — загальний канал.
                 $channel = in_array($this->channel, NotifySounds::CHANNELS, true) && ! $device->action_render ? PushNotifier::CHANNEL_ACTIVITY : $this->channel;
                 $result = $fcm->send($device->token, $title, $body, $this->data, $channel, $this->tag, $local, $this->ttl);
-                if ($result === FcmClient::SENT && $this->tag !== null) {
+                if ($result === FcmClient::SENT && $this->tag !== null && $this->kind() !== LiveEvents::TYPE) {
                     Cache::put(PushNotifier::shownKey($this->userId, $this->tag), true, now()->addDays(2));
                 }
                 match ($result) {
@@ -101,7 +108,7 @@ class SendPushNotification implements ShouldQueue
                     FcmClient::SENT => $device->forceFill(['last_used_at' => now()])->saveQuietly(),
                     default => null,
                 };
-                if ($this->kind() === 'read') {
+                if (in_array($this->kind(), ['read', LiveEvents::TYPE], true)) {
                     return;
                 }
                 PushStats::hit('app', match ($result) {

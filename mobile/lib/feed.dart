@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'nav_items.dart';
 import 'api.dart';
+import 'app_update.dart';
 import 'data_saver.dart';
 import 'home_carousels.dart';
 import 'people.dart';
@@ -161,6 +162,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
       onRefresh: _reload,
       children: [
         const IncidentBanner(),
+        const AppUpdateCard(),
         if (night) ...[NightFeedCard(onDisabled: _reload), const SizedBox(height: 12)],
         LobbyBlocks(
           highlights: mapOf(pager.first['android_highlights']),

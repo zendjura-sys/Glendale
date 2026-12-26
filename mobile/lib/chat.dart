@@ -44,6 +44,7 @@ import 'window_mode.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
+import 'share_in.dart';
 
 part 'chat_list.dart';
 part 'chat_bubbles.dart';
@@ -102,6 +103,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
     recorder.onLimit = () => _stopVoice(send: true);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _armDrafts();
+      _takeShared();
       final app = AppScope.read(context);
       VoicePlayer.instance
         ..prefs = app.session.prefs
@@ -202,6 +204,25 @@ class _ChatScreenState extends SafeState<ChatScreen> {
     }
     input.addListener(_scheduleDraft);
     _draftListening = true;
+  }
+
+  /// Надіслане сюди із системного «Поділитися»: лягає в поле, а відправляє людина сама.
+  void _takeShared() {
+    final share = ShareIn.instance.takeFor(widget.id);
+    if (share == null || !mounted) return;
+    setState(() {
+      for (final file in share.files.take(10)) {
+        if (file.video) {
+          files.add((path: file.path, name: file.name));
+        } else {
+          images.add(XFile(file.path, name: file.name));
+        }
+      }
+      if (share.text.isNotEmpty) {
+        final next = [if (input.text.trim().isNotEmpty) input.text.trim(), share.text].join('\n');
+        input.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: next.length));
+      }
+    });
   }
 
   void _scheduleDraft() {

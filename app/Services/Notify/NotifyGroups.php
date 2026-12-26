@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\ReactionDigest;
 use App\Support\Plural;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Str;
 
 /**
  * Менше однакових сповіщень: схожі зливаються в одне («3 людини поділилися вашим записом»), нове про те саме
@@ -46,6 +47,18 @@ class NotifyGroups
         };
 
         return 'n-'.($field === null ? $id : substr(hash('sha256', $kind.':'.($field === '' ? '' : (string) json_encode($data[$field] ?? null))), 0, 20));
+    }
+
+    /** Група в шторці телефону: спільноти (разом із сім’ями й кланами), ігри або решта. Чати й тривога — окремо. */
+    public static function shade(string $kind): string
+    {
+        $starts = fn (array $prefixes) => Str::startsWith($kind, $prefixes);
+
+        return match (true) {
+            $starts(['community_', 'family_', 'clan_', 'guild_', 'group_', 'discussion_']) => 'communities',
+            $starts(['party_', 'game_', 'server_', 'price_', 'friend_playing', 'join_game', 'tournament', 'giveaway', 'stream_live', 'card_']) => 'games',
+            default => 'system',
+        };
     }
 
     /**

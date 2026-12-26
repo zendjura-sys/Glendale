@@ -9,6 +9,7 @@ import 'core/safe_state.dart';
 import 'api.dart';
 import 'alert_widget.dart';
 import 'live_cards.dart';
+import 'music_widget.dart';
 import 'pulse_widget.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -169,9 +170,11 @@ Future<void> familyWidgetBackground(Uri? uri) async {
   final token = prefs.getString('token');
   final api = token == null ? null : Api(() => token);
   try {
-    // Один фоновий обробник на всі віджети: pulse-refresh — «Пульс», alert-refresh — «Тривога», shelter-set — плитка «Я в укритті», інше — «Моя сім’я».
+    // Один фоновий обробник на всі віджети: pulse-refresh — «Пульс», alert-refresh — «Тривога», music-like — зірочка віджета музики, shelter-set — плитка «Я в укритті», інше — «Моя сім’я».
     if (uri?.path == '/pulse-refresh') {
       await PulseWidget.refresh(api);
+    } else if (uri?.path == '/music-like') {
+      await MusicWidget.likeInBackground(api, prefs);
     } else if (uri?.path == '/alert-refresh') {
       await AlertWidget.refresh(api);
     } else if (uri?.path == '/shelter-set') {

@@ -72,6 +72,7 @@ class PulseWidget {
       'friends' => '/friends?tab=online',
       'quests' => '/quests',
       'feed' => '/feed',
+      'music' => '/music',
       'alerts' => '/alerts',
       'events' => '/events',
       _ => null,

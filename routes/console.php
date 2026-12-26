@@ -17,6 +17,7 @@ use App\Services\Cinema\PlayerHealth;
 use App\Services\Cinema\Waiting;
 use App\Services\Communities\EventTickets;
 use App\Services\Edge\EdgeNode;
+use App\Services\Events\LiveEvents;
 use App\Services\Feed\PostArchive;
 use App\Services\HallOfFame;
 use App\Services\Leadership\Leadership;
@@ -110,6 +111,8 @@ Schedule::call(fn () => app(ActivityMailer::class)->run())->name('mail:activity'
 Schedule::call(fn () => app(Subscriptions::class)->remind())->name('billing:remind')->dailyAt('11:20')->timezone('Europe/Kyiv')->withoutOverlapping(60);
 Schedule::command('posts:publish')->everyMinute()->withoutOverlapping(5);
 Schedule::command('messages:tick')->everyMinute()->withoutOverlapping(5);
+// Живе сповіщення в застосунку: відлік до події, на яку людина йде (на телефон — лише коли щось змінилося).
+Schedule::call(fn () => app(LiveEvents::class)->tick())->name('events:live')->everyMinute()->withoutOverlapping(5);
 Schedule::command('events:remind')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('plus:deliver-gifts')->everyFifteenMinutes()->withoutOverlapping(10);
 // Події й виходи ігор з IGDB — щогодини.

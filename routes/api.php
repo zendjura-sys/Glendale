@@ -7,6 +7,7 @@ use App\Http\Controllers\AnimeImportController;
 use App\Http\Controllers\Api\AccountApiController;
 use App\Http\Controllers\Api\AppErrorController;
 use App\Http\Controllers\Api\AppLoginApiController;
+use App\Http\Controllers\Api\AppUpdateController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChatApiController;
 use App\Http\Controllers\Api\FeedApiController;
@@ -347,6 +348,8 @@ Route::prefix('v1')->group(function () {
     Route::get('pc/update', PcUpdateController::class)->middleware('throttle:60,1');
     // Тест швидкості інтернету для ПК-студії (порада бітрейту трансляції).
     Route::post('pc/speedtest', PcSpeedTestController::class)->middleware('throttle:6,1');
+    // «Є нова версія» для застосунку, встановленого файлом із сайту.
+    Route::get('app/update', AppUpdateController::class)->middleware('throttle:60,1');
     // Звіти про помилки й падіння застосунку (і до входу в акаунт): Адмінка → Помилки застосунку.
     Route::post('app/errors', [AppErrorController::class, 'store'])->middleware('throttle:20,1');
     // Мова застосунку: словник його рядків (мова — з X-Locale або Accept-Language).

@@ -57,6 +57,7 @@ import 'engagement.dart';
 import 'fun.dart';
 import 'awards.dart';
 import 'gamecast.dart';
+import 'live_cards.dart';
 import 'livecast.dart';
 import 'recordings.dart';
 import 'game_extras.dart' show MyGameNewsScreen;
@@ -76,6 +77,7 @@ import 'listen_rooms.dart';
 import 'music.dart';
 import 'music_home.dart';
 import 'music_pages.dart';
+import 'music_widget.dart';
 import 'offline_music.dart';
 import 'party.dart';
 import 'party_hub.dart';
@@ -111,6 +113,7 @@ import 'server_owner.dart';
 import 'servers.dart';
 import 'settings.dart';
 import 'recaps.dart';
+import 'share_in.dart';
 import 'shell.dart';
 import 'skeletons.dart';
 import 'state.dart';
@@ -191,6 +194,7 @@ Future<void> main() async {
   if (isAndroid) {
     unawaited(const MethodChannel('gamecon/app').invokeMapMethod<String, dynamic>('crashInfo', {'since': prefs.getInt(ErrorReporter.exitsKey) ?? 0}).then((info) {
       if (info == null) return;
+      if (info['sdk'] is int) unawaited(prefs.setInt(LiveCards.sdkKey, info['sdk'] as int));
       if (info['zone'] is String) Api.zone = info['zone'] as String;
       ErrorReporter.instance?.recordExits(info);
       // Слабкий телефон: менше розпакованих картинок у пам’яті.
@@ -210,6 +214,7 @@ Future<void> main() async {
   TrackPlayer.localFile = downloads.fileFor;
   session.logoutHooks.add(downloads.clearAll);
   session.logoutHooks.add(() => updateWearTiles({}));
+  session.logoutHooks.add(ShareIn.clearChats);
   // Без мережі (група 14D): повідомлення й звіти чекають у черзі й ідуть, щойно з’явиться зв’язок.
   OfflineCache.setOwner(session.token);
   unawaited(Outbox.instance.attach(session.api, prefs));
@@ -235,6 +240,8 @@ Future<void> main() async {
     player.engine.playerStateStream.listen((s) => debugPrint('GC_AUDIO_TEST state=${s.processingState.name} playing=${s.playing}'));
     unawaited(player.play(audioTestUrl, 'GameCon CI', 'Background audio'));
   }
+  // Віджети «Музика»: кнопки працюють і тоді, коли застосунок піднято лише заради них.
+  MusicWidget.attach(player, session);
   unawaited(downloads.syncFavorites());
   // GameCon Connect: що грає на сайті й інших пристроях, керування й передача музики.
   GameConnect.instance = GameConnect(session, player)..start();
@@ -256,6 +263,8 @@ Future<void> main() async {
     unawaited(GameOverlay.saveModules(session.modules));
     session.addListener(() => unawaited(GameOverlay.saveModules(session.modules)));
   }
+  // «Поділитися» з інших застосунків.
+  unawaited(ShareIn.instance.start());
   final links = AppLinks();
   links.uriLinkStream.listen(session.takeLink);
   final initial = await links.getInitialLink();
@@ -338,6 +347,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
         routes: [
           GoRoute(path: '/home', builder: (_, _) => const FeedScreen()),
           GoRoute(path: '/feed', builder: (_, state) => TabSlot.route(state, '/feed', keptTabScreens['/feed']!)),
+          GoRoute(path: '/share-in', builder: (_, _) => const ShareInScreen()),
           GoRoute(path: '/post/camera', builder: (_, _) => const CameraPostScreen()),
           GoRoute(path: '/photos/map', builder: (_, _) => const MemoryMapScreen()),
           GoRoute(

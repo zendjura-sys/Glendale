@@ -88,6 +88,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
         conversations = maps(data['conversations']);
         loading = false;
       });
+      unawaited(ShareIn.showChats(session, conversations));
       final unread = intOf(data['unread']);
       if (unread != session.unreadChats) unawaited(session.refreshCounters());
     } catch (e) {

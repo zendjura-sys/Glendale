@@ -21,6 +21,7 @@ object CrashInfo {
         }
         return mapOf(
             "device" to "${Build.MANUFACTURER} ${Build.MODEL}".take(80),
+            "sdk" to Build.VERSION.SDK_INT,
             "low_ram" to manager.isLowRamDevice,
             "now" to System.currentTimeMillis(),
             // Назва часового поясу («Europe/Warsaw»): сам Dart знає лише зсув.

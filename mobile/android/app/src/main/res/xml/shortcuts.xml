@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Статичні ярлики іконки. Відкривають застосунок тим самим шляхом, що й віджети (gamecon://widget/...). -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Direct Share: близькі чати вгорі системного меню «Поділитися» (ShareIn.kt). -->
+    <share-target android:targetClass="online.gamecon.gamecon.MainActivity">
+        <data android:mimeType="text/plain" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="video/*" />
+        <category android:name="online.gamecon.gamecon.category.SHARE" />
+    </share-target>
     <shortcut
         android:enabled="true"
         android:icon="@drawable/shortcut_shelter"

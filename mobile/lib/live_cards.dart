@@ -3,6 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'api.dart';
 import 'i18n.dart';
 import 'theme.dart';
 import 'voice_room.dart' show VoiceCall;
@@ -80,6 +83,96 @@ class LiveCards {
       ),
     );
   }
+
+  static const voiceAction = 'live_voice';
+
+  static int eventId(String key) => 'live-$key'.hashCode & 0x7fffffff;
+
+  /// Рядок картки події: де, хто йде, скільки вже в голосі.
+  static String eventBody(Map<String, dynamic> data) {
+    final others = int.tryParse('${data['others']}') ?? 0, voice = int.tryParse('${data['in_voice']}') ?? 0;
+    final names = text(data['names']);
+    final rest = others - (names == null ? 0 : names.split(', ').length);
+    return [
+      ?text(data['where']),
+      if (names != null) tr('йдуть {names}', {'names': rest > 0 ? '$names +$rest' : names}) else if (others > 0) tr('йдуть ще {n}', {'n': others}),
+      if (voice > 0) tr('у голосі {n}', {'n': voice}),
+    ].join(' · ');
+  }
+
+  /// Подія, на яку людина йде (`LiveEvents` на сервері). Відлік рахує система, тож застосунок не прокидається щосекунди.
+  /// Працює і у фоні, без інтерфейсу. Змахнули картку — для цієї події її більше немає.
+  static Future<void> event(FlutterLocalNotificationsPlugin local, SharedPreferences prefs, Map<String, dynamic> data) async {
+    final key = text(data['key']);
+    if (key == null) return;
+    await prefs.reload();
+    final id = eventId(key), tag = 'live-$key', memory = 'live.event.$key';
+    final now = DateTime.now();
+    final starts = int.tryParse('${data['starts_at']}'), ends = int.tryParse('${data['ends_at']}');
+    if (data['state'] == 'ended' || starts == null || ends == null || ends * 1000 <= now.millisecondsSinceEpoch) {
+      await local.cancel(id: id, tag: tag);
+      return;
+    }
+    final seen = prefs.getString(memory);
+    if (seen == 'gone') return;
+    if (seen != null && !(await local.getActiveNotifications()).any((n) => n.tag == tag)) {
+      await prefs.setString(memory, 'gone');
+      return;
+    }
+    if (seen == null) {
+      // Картки минулих подій пам’ятати вже не треба.
+      for (final old in prefs.getKeys().where((k) => k.startsWith('live.event.')).toList()) {
+        final at = int.tryParse(prefs.getString('live.until.${old.substring(11)}') ?? '') ?? 0;
+        if (at < now.millisecondsSinceEpoch) {
+          await prefs.remove(old);
+          await prefs.remove('live.until.${old.substring(11)}');
+        }
+      }
+      await prefs.setString('live.until.$key', '${(ends + 86400) * 1000}');
+      await prefs.setString(memory, 'shown');
+    }
+    final started = data['state'] == 'started';
+    final name = text(data['name']) ?? 'GameCon', score = text(data['score']);
+    final body = eventBody(data);
+    await local.show(
+      id: id,
+      title: score == null ? name : '$name · $score',
+      body: body,
+      payload: jsonEncode({'url': text(data['url']) ?? '/events', 'name': name, 'voice_type': text(data['voice_type']), 'voice_id': text(data['voice_id'])}),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          channel.id,
+          tr('Зараз триває'),
+          importance: Importance.low,
+          priority: Priority.low,
+          tag: tag,
+          // Рядок стану Android 16 бере лише постійні картки; змахнути їх там можна, а на старих — ні, тож там картка звичайна.
+          ongoing: (prefs.getInt(sdkKey) ?? 0) >= 36,
+          requestPromotedOngoing: true,
+          shortCriticalText: score,
+          autoCancel: false,
+          onlyAlertOnce: true,
+          silent: true,
+          icon: 'ic_notification',
+          color: primary,
+          category: AndroidNotificationCategory.event,
+          visibility: NotificationVisibility.private,
+          showWhen: true,
+          when: starts * 1000,
+          usesChronometer: true,
+          chronometerCountDown: !started,
+          timeoutAfter: ends * 1000 - now.millisecondsSinceEpoch,
+          styleInformation: BigTextStyleInformation(body, summaryText: started ? tr('Уже почалося') : tr('Скоро початок')),
+          actions: [
+            if (text(data['voice_id']) != null) AndroidNotificationAction(voiceAction, tr('Увійти в голос'), showsUserInterface: true, cancelNotification: false),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Версія Android (число SDK), яку записує запуск застосунку: у фоні її спитати ні в кого.
+  static const sdkKey = 'android.sdk';
 
   Future<void> cancelShift() async => _local?.cancel(id: shiftId);
 
