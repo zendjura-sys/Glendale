@@ -62,6 +62,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('settings/sections/add', [SectionsController::class, 'add'])->middleware('throttle:30,1')->name('sections.add');
     Route::put('settings/sections/rules', [SectionsController::class, 'rules'])->middleware('throttle:30,1')->name('sections.rules');
     Route::put('settings/sections/devices', [SectionsController::class, 'devices'])->middleware('throttle:30,1')->name('sections.devices');
+    Route::put('settings/sections/simple', [SectionsController::class, 'simple'])->middleware('throttle:30,1')->name('sections.simple');
+    Route::delete('settings/sections/simple', [SectionsController::class, 'showAll'])->middleware('throttle:30,1')->name('sections.all');
     Route::post('settings/sections/switch', [SectionsController::class, 'switch'])->middleware('throttle:60,1')->name('sections.switch');
     Route::delete('settings/sections/switch', [SectionsController::class, 'resume'])->middleware('throttle:60,1')->name('sections.resume');
     Route::put('settings/sections/look', [SectionsController::class, 'look'])->middleware('throttle:30,1')->name('sections.look');

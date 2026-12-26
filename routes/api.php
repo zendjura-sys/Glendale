@@ -1126,6 +1126,8 @@ Route::prefix('v1')->group(function () {
             Route::post('settings/sections/add', [SectionsController::class, 'add'])->middleware('throttle:30,1');
             Route::put('settings/sections/rules', [SectionsController::class, 'rules'])->middleware('throttle:30,1');
             Route::put('settings/sections/devices', [SectionsController::class, 'devices'])->middleware('throttle:30,1');
+            Route::put('settings/sections/simple', [SectionsController::class, 'simple'])->middleware('throttle:30,1');
+            Route::delete('settings/sections/simple', [SectionsController::class, 'showAll'])->middleware('throttle:30,1');
             Route::post('settings/sections/switch', [SectionsController::class, 'switch'])->middleware('throttle:60,1');
             Route::delete('settings/sections/switch', [SectionsController::class, 'resume'])->middleware('throttle:60,1');
             Route::put('settings/sections/look', [SectionsController::class, 'look'])->middleware('throttle:30,1');

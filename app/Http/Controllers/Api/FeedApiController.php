@@ -117,6 +117,7 @@ class FeedApiController extends ApiController
             'tomorrow' => $firstPage ? app(FeedController::class)->tomorrowFor($user) : [],
             // «Тиждень новачка» — той самий блок, що на сайті (перша сторінка).
             'newcomer' => $firstPage ? app(NewcomerWeek::class)->forUser($user) : null,
+            'simple_start' => $firstPage ? app(NetworkModes::class)->simpleCard($user) : null,
             'has_sources' => $hasSources,
             'posts' => $this->page($posts, $items),
             'suggestions' => collect($this->friendships->suggestions($user, 5))

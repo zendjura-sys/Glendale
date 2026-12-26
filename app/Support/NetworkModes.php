@@ -7,6 +7,7 @@ use App\Services\Growth\Experiments;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -53,6 +54,14 @@ class NetworkModes
 
     /** Модулі, додані після появи режимів: у збережених раніше режимах їх ще не було. */
     private const ADDED_LATER = ['phone'];
+
+    /** T6. «Простий старт»: стільки днів новачок бачить лише головне й один вибраний розділ. */
+    public const SIMPLE_DAYS = 7;
+
+    private const SIMPLE_BASE = ['people', 'messages', 'games'];
+
+    /** Розділи, з яких новачок вибирає один, — у порядку показу. */
+    private const SIMPLE_SECTIONS = ['music', 'families', 'communities', 'party', 'servers', 'photos', 'clans', 'events', 'cinema', 'moments'];
 
     /** @var array{0: mixed, 1: array{default: string, modes: list<Mode>}}|null */
     private ?array $parsed = null;
@@ -195,7 +204,94 @@ class NetworkModes
         }
         $picked ??= $config['modes'][0];
 
-        return $user === null ? $picked : $this->withExtras($picked, $user);
+        return $user === null ? $picked : $this->withExtras($this->simplify($picked, $user), $user);
+    }
+
+    /**
+     * Простий старт: з режиму лишається головне, вибраний розділ і гра. Додане людиною — поверх.
+     *
+     * @param  Mode  $mode
+     * @return Mode
+     */
+    private function simplify(array $mode, User $user): array
+    {
+        $simple = $this->simple($user);
+        if ($simple === null) {
+            return $mode;
+        }
+        $mode['modules'] = array_values(array_unique([...self::SIMPLE_BASE, ...array_filter([$simple['section']])]));
+        $mode['features'] = [...$mode['features'], 'stories' => false, 'live' => false];
+
+        return $mode;
+    }
+
+    /**
+     * Чи діє простий старт і доки. Є лише в тих, хто вибрав його після реєстрації, — інших не торкається.
+     *
+     * @return array{section: string|null, until: string}|null
+     */
+    public function simple(User $user): ?array
+    {
+        $raw = $user->pref('simple_start');
+        if (! is_array($raw) || ! is_string($raw['until'] ?? null) || CarbonImmutable::parse($raw['until'])->isPast()) {
+            return null;
+        }
+
+        return ['section' => is_string($raw['section'] ?? null) ? $raw['section'] : null, 'until' => $raw['until']];
+    }
+
+    /** Простий старт пропонуємо лише новим акаунтам. */
+    public function simpleOffered(User $user): bool
+    {
+        return $user->pref('onboarded') === false || $user->created_at?->gt(now()->subDays(self::SIMPLE_DAYS)) === true;
+    }
+
+    public function startSimple(User $user, ?string $section): void
+    {
+        $mode = $this->for($user)['id'];
+        $user->mergePref(['network_mode' => $mode, 'simple_start' => ['section' => $section, 'until' => now()->addDays(self::SIMPLE_DAYS)->toIso8601String()]]);
+        $this->modules->flush();
+    }
+
+    /** «Показати все»: решта розділів режиму — одразу. */
+    public function showAll(User $user): void
+    {
+        $user->mergePref(['simple_start' => null]);
+        $this->modules->flush();
+    }
+
+    /**
+     * Розділи, з яких новачок вибирає один.
+     *
+     * @return list<array{key: string, name: string, description: string, icon: string}>
+     */
+    public function simpleSections(): array
+    {
+        $all = $this->modules->all();
+        $out = [];
+        foreach (self::SIMPLE_SECTIONS as $key) {
+            if (isset($all[$key]) && $this->modules->enabledForSite($key)) {
+                $out[] = ['key' => $key, 'name' => $all[$key]['name'], 'description' => $all[$key]['description'], 'icon' => $all[$key]['icon']];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Картка «Спробуйте ще»: до якого дня простий старт і що ще можна додати.
+     *
+     * @return array{until: string, more: list<array{key: string, name: string, description: string, icon: string}>}|null
+     */
+    public function simpleCard(User $user): ?array
+    {
+        $simple = $this->simple($user);
+        if ($simple === null) {
+            return null;
+        }
+        $mine = $this->modulesFor($user);
+
+        return ['until' => $simple['until'], 'more' => array_values(array_filter($this->simpleSections(), fn (array $s) => ! in_array($s['key'], $mine, true)))];
     }
 
     /**
@@ -331,9 +427,10 @@ class NetworkModes
      * @param  list<string>|null  $goals
      * @param  list<string>|null  $extra
      */
-    public function choose(User $user, string $mode, ?array $goals = null, ?array $extra = null): void
+    public function choose(User $user, string $mode, ?array $goals = null, ?array $extra = null, bool $keepSimple = false): void
     {
-        $patch = ['network_mode' => $mode];
+        // Свій вибір режиму завершує простий старт; доданий розділ — ні.
+        $patch = ['network_mode' => $mode, ...($keepSimple ? [] : ['simple_start' => null])];
         if ($goals !== null) {
             $patch['network_goals'] = array_values(array_intersect(array_column($this->goals(), 'id'), $goals));
         }
@@ -611,7 +708,7 @@ class NetworkModes
         if ($this->rules->automatic($user)) {
             $user->mergePref(['mode_override' => ['mode' => $mode, 'until' => now()->addHours(ModeRules::OVERRIDE_HOURS)->toIso8601String()]]);
         } else {
-            $user->mergePref(['network_mode' => $mode, 'mode_override' => null]);
+            $user->mergePref(['network_mode' => $mode, 'mode_override' => null, 'simple_start' => null]);
         }
         $this->modules->flush();
     }

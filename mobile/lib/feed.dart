@@ -22,6 +22,7 @@ import 'state.dart';
 import 'feed_pulse.dart';
 import 'newcomer_week.dart';
 import 'night_feed.dart';
+import 'sections.dart' show SimpleStartCard;
 import 'status.dart';
 import 'stories.dart';
 import 'theme.dart';
@@ -181,6 +182,10 @@ class _FeedScreenState extends SafeState<FeedScreen> {
               if (mounted) setState(() => pager.first.remove('newcomer'));
             },
           ),
+          const SizedBox(height: 12),
+        ],
+        if (pager.first['simple_start'] is Map) ...[
+          SimpleStartCard(data: mapOf(pager.first['simple_start']), onAll: () => setState(() => pager.first.remove('simple_start'))),
           const SizedBox(height: 12),
         ],
         if (AppScope.of(context).session.wrappedYear case final year?) ...[WrappedBanner(year: year), const SizedBox(height: 12)],

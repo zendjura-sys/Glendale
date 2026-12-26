@@ -165,9 +165,27 @@ class SectionsController extends Controller
         $user = $request->user();
         $extra = $this->modes->cleanExtra([...(array) $user->pref('network_extra', []), $data['key']]);
         abort_unless(in_array($data['key'], $extra, true), 422, 'Такого розділу немає.');
-        $this->modes->choose($user, $this->modes->for($user)['id'], null, $extra);
+        $this->modes->choose($user, $this->modes->for($user)['id'], null, $extra, keepSimple: true);
 
         return $request->expectsJson() ? response()->json($this->state($request)) : back();
+    }
+
+    /** Простий старт новачка: головне й один вибраний розділ на перший тиждень. */
+    public function simple(Request $request): JsonResponse|RedirectResponse
+    {
+        abort_unless($this->modes->simpleOffered($request->user()), 403, 'Простий старт — лише для нових акаунтів.');
+        $data = $request->validate(['section' => ['nullable', 'string', Rule::in(array_column($this->modes->simpleSections(), 'key'))]]);
+        $this->modes->startSimple($request->user(), $data['section'] ?? null);
+
+        return $this->reply($request);
+    }
+
+    /** «Показати все». */
+    public function showAll(Request $request): JsonResponse|RedirectResponse
+    {
+        $this->modes->showAll($request->user());
+
+        return $this->reply($request);
     }
 
     /**
@@ -224,6 +242,8 @@ class SectionsController extends Controller
             'presets' => array_map(fn (array $mode) => ['id' => $mode['id'], 'name' => $mode['name'], 'description' => $mode['description'], 'icon' => $mode['icon'], 'modules' => $mode['modules']], $this->modes->available()),
             'goals' => $this->modes->goals(),
             'choice' => $this->modes->choice($user),
+            'simple' => $this->modes->simpleCard($user),
+            'simple_sections' => $this->modes->simpleSections(),
             'modules' => $this->modes->modulesFor($user),
             'depends' => NetworkModes::DEPENDS,
             'module_names' => $this->modes->moduleNames(),

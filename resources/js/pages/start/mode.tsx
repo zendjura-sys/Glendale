@@ -1,15 +1,18 @@
 import { Head, router } from '@inertiajs/react';
-import { ArrowRight, Settings2 } from 'lucide-react';
+import { ArrowRight, Check, Settings2 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { SiteBackground } from '@/components/backgrounds/site-background';
 import { Logo } from '@/components/gc/logo';
+import { ModuleIcon } from '@/components/gc/module-icon';
 import { PaletteSync } from '@/components/gc/palette-sync';
 import { SectionsPicker } from '@/components/modes/sections-picker';
 import type {
     NetworkGoal,
     SectionsChoice,
 } from '@/components/modes/sections-picker';
+import type { SimpleSection } from '@/components/onboarding/simple-start';
+import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
 import type { NetworkMode } from '@/lib/modes';
 import { EASE_OUT, motionOr, RISE } from '@/lib/motion';
@@ -24,12 +27,15 @@ export default function StartMode({
     moduleNames,
     goals,
     choice,
+    simpleSections = [],
 }: {
     modes: NetworkMode[];
     current: string;
     moduleNames: Record<string, string>;
     goals: NetworkGoal[];
     choice: SectionsChoice;
+    /** Розділи для простого старту; порожньо — акаунт уже не новий. */
+    simpleSections?: SimpleSection[];
 }) {
     const reduce = useReducedMotion();
     const [value, setValue] = useState<SectionsChoice>({
@@ -37,7 +43,10 @@ export default function StartMode({
         mode: choice.mode || current,
     });
     const [sending, setSending] = useState(false);
-    const custom = value.mode === 'custom';
+    // Простий старт: головне й один розділ; «Показати все» — звичайний вибір режиму.
+    const [simple, setSimple] = useState(simpleSections.length > 0);
+    const [section, setSection] = useState<string | null>(null);
+    const custom = !simple && value.mode === 'custom';
     const chosenName = custom
         ? tr('Мій GameCon')
         : tr((modes.find((mode) => mode.id === value.mode) ?? modes[0]).name);
@@ -59,11 +68,13 @@ export default function StartMode({
         setSending(true);
         router.post(
             '/start/mode',
-            {
-                mode: value.mode,
-                goals: value.goals,
-                extra: value.extra,
-            },
+            simple
+                ? { simple: true, section }
+                : {
+                      mode: value.mode,
+                      goals: value.goals,
+                      extra: value.extra,
+                  },
             { onFinish: () => setSending(false) },
         );
     };
@@ -94,27 +105,53 @@ export default function StartMode({
                         {...rise(2)}
                         className="mt-3 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[1.05] font-bold tracking-tight text-balance text-white"
                     >
-                        {tr('Яким буде ваш GameCon?')}
+                        {simple
+                            ? tr('Почнімо з головного')
+                            : tr('Яким буде ваш GameCon?')}
                     </m.h1>
                     <m.p
                         {...rise(3)}
                         className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-pretty text-white/65 sm:text-base"
                     >
-                        {tr(
-                            'Оберіть готовий режим або зберіть свій — і ми покажемо лише те, що вам цікаво. Нічого не видаляється, і змінити можна будь-коли.',
-                        )}
+                        {simple
+                            ? tr(
+                                  'Перший тиждень у меню будуть чати, друзі, ваші ігри й один розділ на вибір. Решта з’явиться сама або коли захочете.',
+                              )
+                            : tr(
+                                  'Оберіть готовий режим або зберіть свій — і ми покажемо лише те, що вам цікаво. Нічого не видаляється, і змінити можна будь-коли.',
+                              )}
                     </m.p>
                 </header>
 
-                <m.div {...rise(4)} className="mt-10">
-                    <SectionsPicker
-                        modes={modes}
-                        goals={goals}
-                        value={value}
-                        onChange={setValue}
-                        moduleNames={moduleNames}
-                        layoutId="start-mode"
-                    />
+                {simpleSections.length > 0 && (
+                    <div className="mt-5 text-center">
+                        <button
+                            type="button"
+                            onClick={() => setSimple(!simple)}
+                            className="gc-solid min-h-11 rounded-control px-4 text-sm font-semibold transition hover:bg-[var(--gc-l3)]"
+                        >
+                            {simple ? tr('Показати все') : tr('Простий старт')}
+                        </button>
+                    </div>
+                )}
+
+                <m.div {...rise(4)} className="mt-8">
+                    {simple ? (
+                        <SimplePicker
+                            sections={simpleSections}
+                            value={section}
+                            onChange={setSection}
+                        />
+                    ) : (
+                        <SectionsPicker
+                            modes={modes}
+                            goals={goals}
+                            value={value}
+                            onChange={setValue}
+                            moduleNames={moduleNames}
+                            layoutId="start-mode"
+                        />
+                    )}
                 </m.div>
 
                 <m.p
@@ -135,9 +172,17 @@ export default function StartMode({
             >
                 <div className="liquid-glass liquid-glass--dense pointer-events-auto flex w-full max-w-[560px] items-center gap-3 rounded-2xl py-2.5 pr-2.5 pl-5">
                     <span className="min-w-0 flex-1 text-sm text-white/60">
-                        {tr('Режим')}:{' '}
+                        {simple ? tr('Розділ') : tr('Режим')}:{' '}
                         <span className="font-semibold text-white">
-                            {chosenName}
+                            {simple
+                                ? section
+                                    ? tr(
+                                          simpleSections.find(
+                                              (s) => s.key === section,
+                                          )?.name ?? '',
+                                      )
+                                    : tr('поки не вибрано')
+                                : chosenName}
                         </span>
                     </span>
                     <button
@@ -152,5 +197,56 @@ export default function StartMode({
                 </div>
             </m.div>
         </>
+    );
+}
+
+/** Один розділ на перший тиждень. Повторне натискання знімає вибір. */
+function SimplePicker({
+    sections,
+    value,
+    onChange,
+}: {
+    sections: SimpleSection[];
+    value: string | null;
+    onChange: (key: string | null) => void;
+}) {
+    return (
+        <div
+            role="radiogroup"
+            aria-label={tr('Який розділ додати?')}
+            className="mx-auto grid max-w-3xl gap-2.5 sm:grid-cols-2"
+        >
+            {sections.map((section) => {
+                const on = section.key === value;
+
+                return (
+                    <button
+                        key={section.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => onChange(on ? null : section.key)}
+                        className={cn(
+                            'flex min-h-16 items-center gap-3.5 rounded-2xl px-4 py-3 text-left transition',
+                            on ? 'gc-on' : 'gc-solid hover:bg-[var(--gc-l3)]',
+                        )}
+                    >
+                        <ModuleIcon
+                            name={section.icon}
+                            className="size-6 shrink-0"
+                        />
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] font-semibold">
+                                {tr(section.name)}
+                            </span>
+                            <span className="block text-sm opacity-70">
+                                {tr(section.description)}
+                            </span>
+                        </span>
+                        {on && <Check className="size-5 shrink-0" />}
+                    </button>
+                );
+            })}
+        </div>
     );
 }

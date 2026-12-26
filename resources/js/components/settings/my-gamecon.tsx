@@ -5,6 +5,8 @@ import type {
     NetworkGoal,
     SectionsChoice,
 } from '@/components/modes/sections-picker';
+import { SimpleStart } from '@/components/onboarding/simple-start';
+import type { SimpleStartData } from '@/components/onboarding/simple-start';
 import { ModeContextSettings } from '@/components/settings/mode-context';
 import { SettingsCard } from '@/layouts/settings/layout';
 import { tr } from '@/lib/i18n';
@@ -16,6 +18,7 @@ export type ModeProps = {
     moduleNames: Record<string, string>;
     goals?: NetworkGoal[];
     sectionsChoice?: SectionsChoice;
+    simpleStart?: SimpleStartData | null;
 };
 
 /** «Мій GameCon» і «Розумний режим»: які розділи взагалі є в людини. */
@@ -25,6 +28,7 @@ export function MyGameCon({
     moduleNames,
     goals = [],
     sectionsChoice,
+    simpleStart,
 }: ModeProps) {
     return (
         <>
@@ -34,6 +38,9 @@ export function MyGameCon({
                     'Готовий режим або свій набір розділів, плюс додаткові функції поверх. Нічого не видаляється — змініть будь-коли.',
                 )}
             >
+                {simpleStart && (
+                    <SimpleStart data={simpleStart} className="mb-5" />
+                )}
                 <SectionsSettings
                     modes={modes}
                     goals={goals}

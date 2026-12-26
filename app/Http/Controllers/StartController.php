@@ -59,11 +59,19 @@ class StartController extends Controller
             'moduleNames' => $modes->moduleNames(),
             'goals' => $modes->goals(),
             'choice' => $modes->choice($request->user()),
+            'simpleSections' => $modes->simpleOffered($request->user()) ? $modes->simpleSections() : [],
         ]);
     }
 
     public function chooseMode(Request $request, NetworkModes $modes): RedirectResponse
     {
+        // Простий старт (T6): головне й один розділ, решта — за тиждень або кнопкою «Показати все».
+        if ($request->boolean('simple') && $modes->simpleOffered($request->user())) {
+            $data = $request->validate(['section' => ['nullable', 'string', 'in:'.implode(',', array_column($modes->simpleSections(), 'key'))]]);
+            $modes->startSimple($request->user(), $data['section'] ?? null);
+
+            return $this->afterMode($request->user(), $modes);
+        }
         $data = $request->validate([
             'mode' => ['required', 'string', 'in:'.implode(',', [...array_column($modes->available(), 'id'), NetworkModes::CUSTOM])],
             'goals' => ['nullable', 'array', 'max:20', 'required_if:mode,'.NetworkModes::CUSTOM],

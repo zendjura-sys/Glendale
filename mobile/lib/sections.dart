@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
+import 'nav_items.dart' show navCatalog;
 import 'state.dart';
 import 'skeletons.dart';
 import 'theme.dart';
@@ -233,6 +234,166 @@ class _SectionsPickerState extends SafeState<SectionsPicker> {
       ]),
     );
   }
+}
+
+/// Простий старт (T6): перший тиждень — чати, друзі, свої ігри й один розділ на вибір.
+/// «Показати все» відкриває звичайний вибір режиму. Те саме, що /start/mode на сайті.
+class SimpleStartStep extends StatefulWidget {
+  const SimpleStartStep({super.key});
+
+  @override
+  State<SimpleStartStep> createState() => _SimpleStartStepState();
+}
+
+class _SimpleStartStepState extends SafeState<SimpleStartStep> {
+  bool simple = true;
+  bool busy = false;
+  String? section;
+
+  Future<void> _start() async {
+    final session = AppScope.read(context).session;
+    setState(() => busy = true);
+    if (await attempt(context, () => session.api.put(Api.site('/settings/sections/simple'), {'section': section}))) await session.refreshMe();
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final api = AppScope.read(context).session.api;
+    final toggle = Center(
+      child: TextButton(
+        onPressed: busy ? null : () => setState(() => simple = !simple),
+        child: Text(simple ? tr('Показати все') : tr('Простий старт'), style: body(14, weight: FontWeight.w600, color: primary)),
+      ),
+    );
+    if (!simple) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const SectionsPicker(onboarding: true), toggle]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(tr('Перший тиждень у меню будуть чати, друзі, ваші ігри й один розділ на вибір. Решта з’явиться сама або коли захочете.'), style: body(13.5, color: soft)),
+      const SizedBox(height: 12),
+      Remote(id: 'my_gamecon', like: SkeletonLike.board,
+        load: () => api.get(Api.site('/settings/sections')),
+        builder: (d, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final item in simpleSections(d['simple_sections']))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SimpleSectionTile(
+                item: item,
+                selected: section == item['key'],
+                onTap: busy ? null : () => setState(() => section = section == item['key'] ? null : '${item['key']}'),
+              ),
+            ),
+          const SizedBox(height: 4),
+          PrimaryButton(label: tr('Далі'), icon: LucideIcons.arrowRight, busy: busy, onPressed: busy ? null : _start),
+        ]),
+      ),
+      toggle,
+    ]);
+  }
+}
+
+/// Розділи простого старту; кіно в застосунку немає.
+List<Map<String, dynamic>> simpleSections(dynamic raw) => maps(raw).where((e) => e['key'] != 'cinema').toList();
+
+IconData _sectionIcon(String key) => navCatalog.where((n) => n.path == '/$key').firstOrNull?.icon ?? LucideIcons.layers;
+
+/// Розділ із назвою й описом: вибір (галочка) або «додати» (плюс).
+class SimpleSectionTile extends StatelessWidget {
+  const SimpleSectionTile({required this.item, required this.onTap, this.selected = false, this.add = false, super.key});
+  final Map<String, dynamic> item;
+  final VoidCallback? onTap;
+  final bool selected;
+  final bool add;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      color: selected ? primary.withValues(alpha: palette.isLight ? 0.10 : 0.16) : fg.withValues(alpha: 0.05),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(children: [
+            Icon(_sectionIcon('${item['key']}'), size: 22, color: selected ? primary : ink),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr(text(item['name']) ?? ''), style: body(14.5, weight: FontWeight.w600)),
+                if (text(item['description']) case final about?) Text(tr(about), maxLines: add ? 1 : 2, overflow: TextOverflow.ellipsis, style: body(12.5, color: muted)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Icon(add ? LucideIcons.plus : (selected ? LucideIcons.circleCheck : LucideIcons.circle), size: 20, color: selected ? primary : muted),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// «Спробуйте ще» на головній: новачок додає розділи по одному або «Показати все».
+class SimpleStartCard extends StatefulWidget {
+  const SimpleStartCard({required this.data, required this.onAll, super.key});
+  final Map<String, dynamic> data;
+  final VoidCallback onAll;
+
+  @override
+  State<SimpleStartCard> createState() => _SimpleStartCardState();
+}
+
+class _SimpleStartCardState extends SafeState<SimpleStartCard> {
+  late List<Map<String, dynamic>> more = simpleSections(widget.data['more']);
+  bool busy = false;
+
+  @override
+  void didUpdateWidget(SimpleStartCard old) {
+    super.didUpdateWidget(old);
+    if (old.data != widget.data) more = simpleSections(widget.data['more']);
+  }
+
+  Future<void> _run(Future<dynamic> Function(Api api) send, VoidCallback done) async {
+    final session = AppScope.read(context).session;
+    setState(() => busy = true);
+    if (await attempt(context, () => send(session.api))) {
+      await session.refreshMe();
+      if (mounted) done();
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  String get _until {
+    final d = DateTime.tryParse('${widget.data['until']}')?.toLocal();
+    return d == null ? '' : '${d.day} ${monthsGenitive[d.month - 1]}';
+  }
+
+  @override
+  Widget build(BuildContext context) => Glass(
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(tr('Спробуйте ще'), style: body(16, weight: FontWeight.w700)),
+      const SizedBox(height: 2),
+      Text(tr('Зараз у меню лише головне. Решта з’явиться сама {date}.', {'date': _until}), style: body(13, color: muted)),
+      const SizedBox(height: 10),
+      for (final item in more.take(4))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: SimpleSectionTile(
+            item: item,
+            add: true,
+            onTap: busy ? null : () => _run((api) => api.post(Api.site('/settings/sections/add'), {'key': item['key']}), () => setState(() => more.remove(item))),
+          ),
+        ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: busy ? null : () => _run((api) => api.delete(Api.site('/settings/sections/simple')), widget.onAll),
+          child: Text(tr('Показати все'), style: body(14, weight: FontWeight.w600, color: primary)),
+        ),
+      ),
+    ]),
+  );
 }
 
 /// «Ще в GameCon» у меню: розділи, сховані режимом, — «Додати» вмикає розділ поверх режиму.

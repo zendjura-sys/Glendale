@@ -52,9 +52,7 @@ class _StartScreenState extends SafeState<StartScreen> {
           const SizedBox(height: 12),
           switch (step) {
             'mode' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(tr('Що вам цікаво? Режим показує потрібні розділи — змінити можна будь-коли в налаштуваннях.'), style: body(13.5, color: soft)),
-                const SizedBox(height: 10),
-                const SectionsPicker(onboarding: true),
+                const SimpleStartStep(),
               ]),
             _ => _Interests(busy: busy, onDone: (games, servers) => _run(() => api.post(Api.site('/start'), {'games': games, 'servers': servers}))),
           },
@@ -84,7 +82,7 @@ class _Steps extends StatelessWidget {
               decoration: BoxDecoration(color: i <= at ? primary : fg.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(2)),
             ),
             const SizedBox(height: 6),
-            Text(labels[i], style: body(12, color: i == at ? ink : faint, weight: i == at ? FontWeight.w700 : FontWeight.w500)),
+            Text(labels[i], style: body(12, color: i == at ? ink : soft, weight: i == at ? FontWeight.w700 : FontWeight.w500)),
           ]),
         ),
         if (i < order.length - 1) const SizedBox(width: 8),

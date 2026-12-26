@@ -94,6 +94,7 @@ class AppearanceController extends Controller
             'moduleNames' => $modes->moduleNames(),
             'goals' => $modes->goals(),
             'sectionsChoice' => $modes->choice($user),
+            'simpleStart' => $modes->simpleCard($user),
         ];
     }
 
@@ -275,6 +276,7 @@ class AppearanceController extends Controller
         }
         if (array_key_exists('network_mode', $data)) {
             $patch['network_mode'] = $data['network_mode'];
+            $patch['simple_start'] = null;
         }
         if (array_key_exists('background', $data)) {
             $patch['background'] = $data['background'];

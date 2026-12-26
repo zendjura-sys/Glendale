@@ -89,7 +89,7 @@ class ModuleManager
         }
         // Розділи режиму — один раз на запит (країна відвідувача теж впливає) для людини й її режиму.
         $memo = spl_object_id(request()).'|'.$user->id.'|'.(string) (app(ModeRules::class)->resolve($user)['id'] ?? $user->pref('network_mode'))
-            .'|'.md5((string) json_encode([$user->pref('network_goals'), $user->pref('network_extra')]));
+            .'|'.md5((string) json_encode([$user->pref('network_goals'), $user->pref('network_extra'), $user->pref('simple_start')]));
         $this->modeModules[$memo] ??= app(NetworkModes::class)->modulesFor($user);
 
         return in_array($key, $this->modeModules[$memo], true);

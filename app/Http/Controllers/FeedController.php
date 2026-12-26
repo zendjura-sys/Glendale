@@ -119,6 +119,8 @@ class FeedController extends Controller
         return Inertia::render('feed/index', [
             'whileAway' => $away,
             'newcomer' => app(NewcomerWeek::class)->forUser($user),
+            // Простий старт (T6): «Спробуйте ще» — розділи, яких новачок поки не бачить.
+            'simpleStart' => app(NetworkModes::class)->simpleCard($user),
             'tab' => $tab,
             'topics' => app(Plugins::class)->on('topic_follows') ? app(Topics::class)->of($user) : null,
             'onlyFriends' => $onlyFriends,

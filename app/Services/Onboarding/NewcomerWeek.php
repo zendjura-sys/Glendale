@@ -11,6 +11,7 @@ use App\Models\TeammateProfile;
 use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\Growth\Experiments;
+use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Facades\DB;
 
@@ -45,6 +46,10 @@ class NewcomerWeek
             ['key' => 'party', 'done' => PartyPost::query()->where('user_id', $user->id)->exists()
                 || PartyMember::query()->where('user_id', $user->id)->exists(), 'href' => '/party'],
         ];
+        // Кроки лише в розділи, які людина бачить (режим або простий старт).
+        $modules = app(ModuleManager::class);
+        $needs = ['games' => 'games', 'friend' => 'people', 'community' => 'communities', 'party' => 'party'];
+        $steps = array_values(array_filter($steps, fn (array $s) => ! isset($needs[$s['key']]) || $modules->enabled($needs[$s['key']])));
         // A/B-тест онбордингу: коротка картка — лише три головні кроки.
         $experiments = app(Experiments::class);
         if ($experiments->variant('newcomer_steps', $user) === 'short') {

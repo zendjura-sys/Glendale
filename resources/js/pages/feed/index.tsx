@@ -71,6 +71,8 @@ import {
     useSideWidgets,
 } from '@/components/feed/side-widgets';
 import { NightFeedBanner } from '@/components/feed/night-feed';
+import { SimpleStart } from '@/components/onboarding/simple-start';
+import type { SimpleStartData } from '@/components/onboarding/simple-start';
 import { WhileAway } from '@/components/feed/while-away';
 import type { WhileAwayData } from '@/components/feed/while-away';
 import { EmptyState, Widget, WidgetSkeleton } from '@/components/gc/widget';
@@ -90,6 +92,7 @@ import {
 
 type Props = {
     whileAway?: WhileAwayData | null;
+    simpleStart?: SimpleStartData | null;
     newcomer?: NewcomerData | null;
     tab: 'friends' | 'activity' | 'discover' | 'country' | 'topics';
     topics?: string[] | null;
@@ -122,6 +125,7 @@ const NEARBY_BLOCKS = ['playing', 'contacts', 'online'];
 
 export default function Feed({
     whileAway = null,
+    simpleStart = null,
     newcomer = null,
     night = false,
     tab,
@@ -756,6 +760,14 @@ export default function Feed({
             {newcomer && (
                 <LiveBlock wide badge={tr('Перші кроки')} category="friends">
                     <NewcomerWeek data={newcomer} />
+                </LiveBlock>
+            )}
+            {simpleStart && (
+                <LiveBlock wide badge={tr('Ваш GameCon')} category="feed">
+                    <SimpleStart
+                        data={simpleStart}
+                        className="px-5 pt-1 pb-4"
+                    />
                 </LiveBlock>
             )}
             {night && (
