@@ -90,6 +90,21 @@ export class OwnGames {
         return { ok: true };
     }
 
+    /** Файл, який справді запуститься (ярлик — його ціль); не можна запускати — null. */
+    target(path: string): string | null {
+        const target = resolve(path);
+        return 'error' in target ? null : target.file;
+    }
+    icon = icon;
+    /** Гра зі знайдених: людина її позначила. false — уже є, місця немає або файл зник. */
+    add(path: string, title: string): boolean {
+        const games = this.all();
+        const target = resolve(path);
+        if ('error' in target || games.length >= MAX || games.some((g) => g.file.toLowerCase() === target.file.toLowerCase())) return false;
+        this.store.set('games.own', [...games, { id: randomUUID(), title, ...target }]);
+        return true;
+    }
+
     /** Прибрати зі списку; файли гри не чіпаємо. */
     async remove(id: unknown): Promise<void> {
         const game = this.all().find((g) => g.id === id);

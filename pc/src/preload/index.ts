@@ -33,6 +33,10 @@ export type Settings = {
 export type ChatOverlayPush = { lines: ChatOverlayLine[]; settings: ChatOverlaySettings; streaming: boolean };
 export type DraftShot = { id: number; game: string | null; at: number; data: Uint8Array };
 export type LibraryItem = { launcher: string; key: string; title: string; minutes?: number; cover?: string | null; file?: string | null; missing?: boolean };
+/** Гра, знайдена без клієнта: шлях лишається в Main, вікно називає лише номер. */
+export type FoundGameItem = { id: string; title: string; file: string; folder: string; icon: string | null; likely: boolean };
+/** null — людина скасувала. hidden — скільки знайдено з тих, від яких вона відмовилася. */
+export type FindResult = { items: FoundGameItem[]; capped: boolean; hidden: number } | { error: string } | null;
 export type OwnGameDraft = { token: string; title: string; file: string; icon: string | null };
 export type Metrics = { fps: number | null; low: number | null; ping: number | null; cpu: number; gpu: number | null; gpuTemp: number | null; ram: number; at: number };
 export type ChatPlatform = 'twitch' | 'youtube' | 'kick' | 'facebook' | 'custom';
@@ -96,6 +100,15 @@ const api = {
         drop: (file: File) => ipcRenderer.invoke('games:take', webUtils.getPathForFile(file)) as Promise<OwnGameDraft | { error: string }>,
         save: (input: { id?: string; token?: string; title: string; cover?: string | null }) => ipcRenderer.invoke('games:save', input) as Promise<{ ok: true } | { ok: false; message: string }>,
         remove: (id: string) => ipcRenderer.invoke('games:remove', id) as Promise<void>,
+        /** Пошук ігор без клієнта: `installed` — ярлики й установлені програми, `folder` — тека, яку вибере людина. */
+        find: (kind: 'installed' | 'folder') => ipcRenderer.invoke('games:find', kind) as Promise<FindResult>,
+        findStop: () => ipcRenderer.invoke('games:find-stop') as Promise<void>,
+        findAdd: (ids: string[]) => ipcRenderer.invoke('games:find-add', ids) as Promise<{ added: number; skipped: number }>,
+        findReset: () => ipcRenderer.invoke('games:find-reset') as Promise<void>,
+        onFindProgress: (cb: (p: { seen: number; found: number }) => void) => on('games:find-progress', cb),
+        /** «Схоже, ви граєте в X»: гра, про яку ще не відповіли. */
+        question: () => ipcRenderer.invoke('games:question') as Promise<OwnGameDraft | null>,
+        answer: (isGame: boolean) => ipcRenderer.invoke('games:answer', isGame) as Promise<void>,
         state: () => ipcRenderer.invoke('game:state') as Promise<{ game: string | null; focus: boolean; hud: boolean; replay: boolean }>,
         onFocus: (cb: (on: boolean) => void) => on('focus', cb),
     },

@@ -1,5 +1,5 @@
 import { useHotkeyLabel } from '@/components/Hotkeys';
-import { BellOff, Camera, Clapperboard, ExternalLink, Gamepad2, Gauge, Pencil, Play, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { BellOff, Camera, Clapperboard, ExternalLink, FolderSearch, Gamepad2, Gauge, Pencil, Play, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { type DragEvent, useEffect, useMemo, useState } from 'react';
 import { Button, Card, Cover, Input, Loading, Modal, PageHeader, Select, useAction, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
@@ -8,6 +8,7 @@ import { useSettings } from '@/lib/layout';
 import { useNav } from '@/lib/nav';
 import { ChatOverlayCard } from './ChatOverlayCard';
 import type { GameProfile, HudMetric, LibraryItem, OwnGameDraft } from '../../../../preload';
+import { FindGamesDialog } from './FindGamesDialog';
 import { OwnGameDialog, type OwnGameEdit } from './OwnGameDialog';
 
 type ServerGame = {
@@ -92,6 +93,8 @@ export function PcPage() {
     const [edit, setEdit] = useState<OwnGameEdit | null>(null);
     const [noClient, setNoClient] = useState<string | null>(null);
     const [dragging, setDragging] = useState(false);
+    const [finding, setFinding] = useState(false);
+    const [question, setQuestion] = useState<OwnGameDraft | null>(null);
 
     const scan = async (): Promise<void> => {
         setLocal(await window.gamecon.games.scan());
@@ -115,6 +118,10 @@ export function PcPage() {
         if (res.reason === 'client') setNoClient(g.launcher);
         else toast(res.reason === 'missing' ? 'Файлу гри немає на місці. Її видалили або перенесли.' : 'Не вдалося запустити гру. Спробуйте відкрити її так, як зазвичай.', 'error');
     };
+    const answer = (isGame: boolean): void => {
+        setQuestion(null);
+        void window.gamecon.games.answer(isGame);
+    };
     const removeOwn = async (key: string, title: string): Promise<void> => {
         if (!window.confirm(`Прибрати «${title}» зі списку? Сама гра лишиться на комп’ютері.`)) return;
         await window.gamecon.games.remove(key);
@@ -122,6 +129,7 @@ export function PcPage() {
     };
     useEffect(() => {
         void window.gamecon.games.scan().then(setLocal);
+        void window.gamecon.games.question().then(setQuestion);
     }, []);
 
     // Локальний список (з диска) + дані сервера (каталог, друзі) за лаунчером і ключем.
@@ -159,7 +167,17 @@ export function PcPage() {
                     edit={edit}
                     onClose={() => setEdit(null)}
                     onSaved={() => {
+                        if (question && edit.draft?.token === question.token) answer(true);
                         setEdit(null);
+                        void scan();
+                    }}
+                />
+            )}
+            {finding && (
+                <FindGamesDialog
+                    onClose={() => setFinding(false)}
+                    onAdded={() => {
+                        setFinding(false);
                         void scan();
                     }}
                 />
@@ -194,12 +212,29 @@ export function PcPage() {
                         <Button small tone="primary" onClick={() => void window.gamecon.games.pick().then(add)}>
                             <Plus size={14} /> Додати гру
                         </Button>
+                        <Button small onClick={() => setFinding(true)}>
+                            <FolderSearch size={14} /> Знайти ігри
+                        </Button>
                         <Button small onClick={() => void scan()}>
                             <RefreshCw size={14} /> Оновити список
                         </Button>
                     </div>
                 }
             />
+            {question && (
+                <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-ink/[0.06] p-4">
+                    <Cover src={question.icon} className="size-11 shrink-0 rounded-xl" fallback={<Gamepad2 size={18} className="text-ink/65" />} />
+                    <p className="min-w-0 flex-1 text-sm">
+                        Схоже, ви граєте в <b className="font-semibold">{question.title}</b>. Додати до ваших ігор?
+                    </p>
+                    <Button small tone="primary" onClick={() => setEdit({ draft: question, title: question.title, file: question.file, cover: null })}>
+                        <Plus size={14} /> Додати
+                    </Button>
+                    <Button small onClick={() => answer(false)}>
+                        Не додавати
+                    </Button>
+                </section>
+            )}
             <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
                 <Card
                     title={`Ігри${games.length ? ` · ${games.length}` : ''}`}
@@ -223,7 +258,7 @@ export function PcPage() {
                     {local === null && !page.data.library?.games.length ? (
                         <Loading id="pc.PcPage.actions" like="actions" />
                     ) : games.length === 0 ? (
-                        <p className="py-8 text-center text-sm text-ink/65">Ігор не знайшли. Встановіть гру в будь-якому лаунчері й натисніть «Оновити список» або перетягніть сюди файл своєї гри.</p>
+                        <p className="py-8 text-center text-sm text-ink/65">Ігор не знайшли. Встановіть гру в будь-якому лаунчері й натисніть «Оновити список» знайдіть ігри в теці або перетягніть сюди файл своєї гри.</p>
                     ) : (
                         <ul className="divide-y divide-ink/5">
                             {games.map((g) => (

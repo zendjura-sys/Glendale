@@ -4,6 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseReg, type RegKey } from './launcher-files';
 
+/** Список установлених програм Windows: для всіх (64 і 32 біти) і для цієї людини. */
+export async function uninstallList(): Promise<RegKey[]> {
+    const key = 'Microsoft\\Windows\\CurrentVersion\\Uninstall';
+    return (await Promise.all([`HKLM\\SOFTWARE\\WOW6432Node\\${key}`, `HKLM\\SOFTWARE\\${key}`, `HKCU\\Software\\${key}`].map(readReg))).flat();
+}
+
 /**
  * Гілка реєстру Windows. Саме `reg export`: він пише UTF-16, а `reg query` ламає кирилицю в шляхах.
  * Немає ключа чи прав — порожньо.

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { app, shell } from 'electron';
 import { cleanEnv, dropCopies, eaFolders, eaGame, type FoundGame, gamingRoot, gogGames, rockstarGames, type Run, ubisoftGames, xboxGame } from './launcher-files';
 import { battlenetGames, epicManifest, launchUri, type LauncherId, type LibraryItem, riotGames, steamFolders, steamLibraries, steamManifest } from './pure';
-import { readReg } from './registry';
+import { readReg, uninstallList } from './registry';
 import { linuxGames, macGames } from './unix-games';
 
 /**
@@ -90,8 +90,7 @@ async function xbox(): Promise<FoundGame[]> {
 
 async function windowsStores(): Promise<Promise<FoundGame[]>[]> {
     const software = 'HKLM\\SOFTWARE\\WOW6432Node';
-    const uninstallKey = 'Microsoft\\Windows\\CurrentVersion\\Uninstall';
-    const uninstall = (await Promise.all([`${software}\\${uninstallKey}`, `HKLM\\SOFTWARE\\${uninstallKey}`, `HKCU\\Software\\${uninstallKey}`].map(readReg))).flat();
+    const uninstall = await uninstallList();
     return [
         steam(),
         epic(),

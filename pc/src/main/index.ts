@@ -13,6 +13,7 @@ import { RemoteLaunch } from './remote-launch';
 import { type FoundGame, gameId, PlayClock, type PlayTimes, runningGame } from './launcher-files';
 import { launchGame, openClientSite, scanGames } from './launchers';
 import { OwnGames } from './own-games';
+import { GameFinder } from './game-finder';
 import { MetricsSampler } from './metrics';
 import { pingServer } from './ping';
 import { ChatOverlay } from './chat-overlay';
@@ -65,6 +66,7 @@ type MyGame = FoundGame & { cover?: string | null; file?: string };
 let library: MyGame[] | null = null;
 let remoteLaunch: RemoteLaunch | null = null;
 let ownGames: OwnGames;
+let finder: GameFinder;
 let playClock: PlayClock;
 /** Кадри для чернетки звіту сім’ї: лежать лише в пам’яті, доки людина сама не збереже чернетку. */
 const DRAFT_SHOTS_MAX = 10;
@@ -244,6 +246,13 @@ function registerIpc(): void {
     ipcMain.handle('games:take', (_e, path: unknown) => ownGames.take(path));
     ipcMain.handle('games:save', (_e, input: Parameters<OwnGames['save']>[0]) => ownGames.save(input));
     ipcMain.handle('games:remove', (_e, id: unknown) => ownGames.remove(id));
+    // Пошук ігор без клієнта: у список — лише те, що людина позначила.
+    ipcMain.handle('games:find', (e, kind: unknown) => finder.find(kind, BrowserWindow.fromWebContents(e.sender)));
+    ipcMain.handle('games:find-stop', () => finder.stop());
+    ipcMain.handle('games:find-add', (_e, ids: unknown) => finder.add(ids));
+    ipcMain.handle('games:find-reset', () => finder.forgetRejected());
+    ipcMain.handle('games:question', () => finder.question());
+    ipcMain.handle('games:answer', (_e, isGame: unknown) => finder.answer(isGame));
     // Показники в куті гри й повтор 30 с.
     ipcMain.handle('hud:toggle', () => toggleHud());
     ipcMain.handle('replay:save', () => saveReplay());
@@ -328,6 +337,7 @@ function watchGames(): void {
             if (ended && library) void syncLibrary(library);
         }
         playClock.tick(mine && gameId(mine), Date.now());
+        if (!windows.replying) void finder.watch(game !== null && !mine && library ? core.foregroundExe() : null, game ?? '').catch(() => undefined);
         currentGame = game;
         if (game !== current) applyGameState(game);
         if (session.signedIn && (game !== current || (game !== null && ticks % 5 === 0))) {
@@ -955,6 +965,20 @@ app.whenReady().then(() => {
     });
     store = new core.Store(join(app.getPath('userData'), 'core'));
     ownGames = new OwnGames(store);
+    finder = new GameFinder({
+        store,
+        own: ownGames,
+        library: async () => library ?? refreshLibrary(),
+        progress: (seen, found) => windows.broadcast('games:find-progress', { seen, found }),
+        ask: (title) => {
+            const note = new Notification({ title: `Схоже, ви граєте в ${title}`, body: 'Додати до ваших ігор? Натисніть, щоб відповісти.', silent: true });
+            note.on('click', () => {
+                windows.setMode('unified');
+                windows.main?.webContents.send('nav:go', '/pc');
+            });
+            note.show();
+        },
+    });
     playClock = new PlayClock((store.get('games.time') as PlayTimes | null) ?? {}, (times) => store.set('games.time', times));
     session = new Session(store);
     windows = new WindowManager(core, store, () => settings().modules, join(__dirname, '../preload/index.js'), process.env.ELECTRON_RENDERER_URL, join(__dirname, '../renderer/index.html'));
