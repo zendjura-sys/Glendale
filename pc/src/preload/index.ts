@@ -136,6 +136,16 @@ const api = {
         open: (path: string) => ipcRenderer.invoke('nav:open', path),
         onGo: (cb: (path: string) => void) => on('nav:go', cb),
     },
+    /** Три кроки першого запуску. */
+    intro: {
+        needed: () => ipcRenderer.invoke('intro:needed') as Promise<boolean>,
+        done: () => ipcRenderer.invoke('intro:done') as Promise<void>,
+    },
+    /** Чат в окремому вікні: open → false, якщо вікон уже чотири; pin без значення — дізнатися стан. */
+    conversation: {
+        open: (id: number) => ipcRenderer.invoke('conversation:open', id) as Promise<boolean>,
+        pin: (on?: boolean) => ipcRenderer.invoke('conversation:pin', on) as Promise<boolean>,
+    },
     /** Голосові кімнати (сім’ї, клани, спільноти, сервери, паті). */
     call: {
         join: (room: CallRoom) => ipcRenderer.invoke('call:join', room),

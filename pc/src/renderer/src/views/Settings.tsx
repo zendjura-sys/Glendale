@@ -10,7 +10,7 @@ import { ModeContext, MoreInGameCon, MyGameCon } from '@/components/MyGameCon';
 import { availableModules, orderModules } from '@/modules/registry';
 import { api } from '@/lib/api';
 import { useState } from 'react';
-import { useSettings } from '@/lib/layout';
+import { canAutostart, useSettings } from '@/lib/layout';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
 import { SocialSettings } from '@/components/ProfileSocial';
@@ -118,11 +118,14 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                             ))}
                         </div>
                     </Row>
-                    <label className="flex cursor-pointer items-center gap-2.5 px-3 text-sm">
+                    <label className={`${canAutostart ? 'flex' : 'hidden'} cursor-pointer items-center gap-2.5 px-3 text-sm`}>
                         <input type="checkbox" checked={settings.launchAtLogin} onChange={(e) => update({ launchAtLogin: e.target.checked })} className="accent-gc-accent" />
                         Запускати разом із комп’ютером (у трей)
                     </label>
                 </Group>
+                <button type="button" onClick={() => (onClose(), window.dispatchEvent(new Event('gc-intro')))} className="mt-3 min-h-10 rounded-xl px-3 py-2 text-sm hover:bg-white/5">
+                    Пройти перші кроки ще раз
+                </button>
                 <Group title="Клавіші">
                     <HotkeyEditor />
                 </Group>

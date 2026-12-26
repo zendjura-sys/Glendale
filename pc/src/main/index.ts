@@ -101,6 +101,10 @@ function registerIpc(): void {
         else win?.close();
     });
 
+    // Перший запуск: три кроки один раз, лише тим, хто щойно поставив програму.
+    ipcMain.handle('intro:needed', () => store.get('intro') !== 'done');
+    ipcMain.handle('intro:done', () => store.set('intro', 'done'));
+
     // Режими й віджети.
     ipcMain.handle('layout:state', () => windows.snapshot());
     ipcMain.handle('layout:mode', (_e, mode: Mode) => windows.setMode(mode === 'widgets' ? 'widgets' : 'unified'));
@@ -109,6 +113,10 @@ function registerIpc(): void {
     ipcMain.handle('layout:hide', (_e, id: unknown) => isModule(id) && windows.hideWidget(id));
     ipcMain.handle('layout:pin', (_e, id: unknown, on: boolean) => isModule(id) && windows.pin(id, !!on));
     ipcMain.handle('layout:reset', () => windows.resetLayout());
+
+    // Чат в окремому вікні.
+    ipcMain.handle('conversation:open', (_e, id: unknown) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0 && windows.openConversation(id));
+    ipcMain.handle('conversation:pin', (e, on?: unknown) => windows.pinConversation(e.sender, typeof on === 'boolean' ? on : undefined));
 
     // Сесія й API (токен лише в Main).
     ipcMain.handle('session:signed-in', () => session.signedIn);
@@ -122,6 +130,7 @@ function registerIpc(): void {
         // Кадри й повідомлення попередньої людини не дістаються наступній.
         draftShots = [];
         chatOverlay.apply(false);
+        windows.closeConversations();
         windows.broadcast('session', false);
     });
     ipcMain.handle('api', (_e, method: string, path: string, body?: unknown) => {
@@ -374,6 +383,7 @@ function watchUnread(): void {
             ? new Notification({ title: 'GameCon', body: 'Нове повідомлення', silent: false })
             : new Notification({ title: c.title, body: c.last_message?.preview ?? c.last_message?.body ?? 'Нове повідомлення', silent: false });
         note.on('click', () => {
+            if (windows.raiseConversation(c.id)) return;
             windows.setMode('unified');
             windows.main?.webContents.send('nav:go', `/messages/${c.id}`);
         });
@@ -794,6 +804,8 @@ app.whenReady().then(() => {
         streaming: () => streamerActive,
         hudCorner: () => (windows.hud ? profileFor(settings().profiles, currentGame).corner : null),
     });
+    // Уже користувалися програмою до цього запуску — знайомити не треба.
+    if (session.signedIn || store.get('settings') != null || store.get('hotkeys') != null) store.set('intro', 'done');
     registerIpc();
     registerStudio(() => windows.openStudio());
     registerBrowserSources();

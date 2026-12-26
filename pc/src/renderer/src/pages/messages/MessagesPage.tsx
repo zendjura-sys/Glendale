@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, Ban, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
@@ -107,7 +107,7 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
     }, []);
     useEffect(() => {
         void load();
-        const t = window.setInterval(() => void load(), 8000);
+        const t = window.setInterval(() => !document.hidden && void load(), 8000);
         const off = window.gamecon.sync.on((e) => e.topic === 'messages' && void load());
         return () => {
             window.clearInterval(t);
@@ -163,7 +163,7 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
                     </ul>
                 </aside>
                 <section className="relative min-h-0 rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.07]">
-                    {open ? <Chat key={open} id={open} onGone={() => (setOpen(null), void load())} onChanged={load} answer={open === initial ? answer : undefined} move={move} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть бесіду ліворуч</div>}
+                    {open ? <Chat key={open} id={open} onGone={() => (setOpen(null), void load())} onChanged={load} onDetach={() => setOpen(null)} answer={open === initial ? answer : undefined} move={move} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть бесіду ліворуч</div>}
                 </section>
             </div>
             {creating && (
@@ -180,7 +180,8 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
     );
 }
 
-function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () => void; onChanged: () => Promise<void>; answer?: number; move?: boolean }) {
+/** onDetach — чат винесли в окреме вікно; без нього чат уже в окремому вікні й кнопки не показує. */
+export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: number; onGone: () => void; onChanged: () => Promise<void>; onDetach?: () => void; answer?: number; move?: boolean }) {
     const { me, plugins, sections } = useMe();
     const cardKinds = CARD_KINDS.filter((k) => !sections || sections.includes(k.module));
     const canEdit = plugins?.screenshot_editor !== false;
@@ -255,8 +256,13 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
     }, [id, toast]);
     useEffect(() => {
         void load();
-        const t = window.setInterval(() => void load(), 4000);
-        return () => window.clearInterval(t);
+        const t = window.setInterval(() => !document.hidden && void load(), 4000);
+        // Той самий чат відкрито й в іншому вікні програми — надіслане там з’являється одразу.
+        const off = window.gamecon.sync.on((e) => e.topic === 'messages' && !document.hidden && void load());
+        return () => {
+            window.clearInterval(t);
+            off();
+        };
     }, [load]);
     const placed = useRef(false);
     const trail = useEffectEvent(() => {
@@ -275,6 +281,8 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
         }
         seen.current = Math.max(seen.current, reached);
         setBelow(messages.filter((m) => m.id > seen.current && m.user?.id !== me?.id).length);
+        // Згорнуте чи сховане вікно нічого не «прочитує»: надішлемо, коли його відкриють.
+        if (document.hidden) return;
         if (seen.current <= sent.current || (mark && seen.current <= mark.after)) return;
         sent.current = seen.current;
         void api('POST', `/api/v1/messages/${id}/read`, { message_id: seen.current }).then(() => onChanged(), () => undefined);
@@ -296,6 +304,19 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
         } else if (stick.current) el.scrollTo({ top: el.scrollHeight });
         trail();
     }, [messages.length, messages[0]?.id, live.length]);
+    useEffect(() => {
+        const back = (): void => {
+            if (document.hidden) return;
+            trail();
+            void load();
+        };
+        document.addEventListener('visibilitychange', back);
+        return () => document.removeEventListener('visibilitychange', back);
+    }, [load]);
+    const detach = async (): Promise<void> => {
+        if (await window.gamecon.conversation.open(id)) onDetach?.();
+        else toast('Окремих вікон уже чотири. Закрийте одне з них і спробуйте ще раз.', 'error');
+    };
     const settle = useRef(0);
     useEffect(() => () => window.clearTimeout(settle.current), []);
 
@@ -441,8 +462,11 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
     const grouped = useMemo(() => messages, [messages]);
     if (!detail) return <Loading id="messages.Chat" like="bubbles" />;
     const c = detail.conversation;
+    const muteLabel = c.is_muted ? 'Увімкнути сповіщення' : 'Без звуку';
+    // Підписи кнопок — лише де їм є місце; вузьке окреме вікно показує самі значки.
+    const wide = 'hidden @[620px]:inline';
     return (
-        <div className="relative flex h-full flex-col" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
+        <div className="@container relative flex h-full flex-col" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
             <header className="flex items-center gap-3 border-b border-white/5 px-4 py-3">
                 <Avatar user={{ name: c.title, avatar_url: c.avatar_url ?? c.peer?.avatar_url }} size={40} dot={c.peer?.is_online ? 'online' : null} />
                 <div className="min-w-0 flex-1">
@@ -451,30 +475,35 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                 </div>
                 {call && !inCall && !call.invited?.includes(me?.id ?? -1) ? (
                     <Button small tone="primary" onClick={() => setInCall({ mode: 'join', callId: call.id })}>
-                        <Phone size={14} /> Приєднатися до дзвінка
+                        <Phone size={14} /> Приєднатися<span className={wide}> до дзвінка</span>
                     </Button>
                 ) : (
                     <>
-                        <Button small onClick={() => setInCall({ mode: 'start' })}>
-                            <Phone size={14} /> Дзвінок
+                        <Button small title="Дзвінок" onClick={() => setInCall({ mode: 'start' })}>
+                            <Phone size={14} /> <span className={wide}>Дзвінок</span>
                         </Button>
-                        <Button small onClick={() => setInCall({ mode: 'start', video: true })}>
+                        <Button small title="Відеодзвінок" onClick={() => setInCall({ mode: 'start', video: true })}>
                             <Video size={14} />
                         </Button>
                     </>
                 )}
                 {c.type === 'direct' && plugins?.chat_streaks !== false && <StreakFlame conversationId={id} />}
-                <Button small onClick={() => setSearching(true)}>
+                <Button small title="Пошук у чаті" onClick={() => setSearching(true)}>
                     <Search size={14} />
                 </Button>
                 {plugins?.chat_games !== false && c.can_write && (
-                    <Button small onClick={() => setPicking(true)}>
-                        <Gamepad2 size={14} /> Гра
+                    <Button small title="Гра" onClick={() => setPicking(true)}>
+                        <Gamepad2 size={14} /> <span className={wide}>Гра</span>
                     </Button>
                 )}
-                <Button small onClick={() => void mute()}>
-                    <BellOff size={14} /> {c.is_muted ? 'Увімкнути сповіщення' : 'Без звуку'}
+                <Button small title={muteLabel} onClick={() => void mute()}>
+                    {c.is_muted ? <Bell size={14} /> : <BellOff size={14} />} <span className={wide}>{muteLabel}</span>
                 </Button>
+                {onDetach && !inCall && (
+                    <Button small title="Відкрити в окремому вікні" onClick={() => void detach()}>
+                        <ExternalLink size={14} />
+                    </Button>
+                )}
             </header>
             {call && !inCall && call.invited?.includes(me?.id ?? -1) && (
                 <IncomingCall
@@ -798,7 +827,7 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                                 if (pasted.length) setFiles((f) => [...f, ...pasted].slice(0, 10));
                             }}
                             rows={Math.min(6, Math.max(1, text.split('\n').length))}
-                            placeholder="Повідомлення… (Enter — надіслати, Shift+Enter — новий рядок)"
+                            placeholder="Повідомлення…"
                             className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl bg-white/[0.06] px-4 py-2.5 text-[14px] outline-none ring-1 ring-white/10 placeholder:text-white/55 focus:ring-gc-accent/50"
                         />
                         <button type="button" disabled={sending} onClick={() => void send()} aria-label="Надіслати" title="Надіслати" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gc-action text-white disabled:opacity-40">

@@ -3,7 +3,7 @@ import { registerAppAudio } from './app-audio';
 import { join } from 'node:path';
 import { BrowserWindow, screen, shell } from 'electron';
 import type { Core, CoreStore, Rect, WindowState } from './native';
-import { chatBounds, type Corner } from './pure';
+import { CHAT_WINDOWS, chatBounds, type Corner, visibleBounds } from './pure';
 
 /** Модуль = розділ GameCon (feed, messenger, families, …); які показувати — обирає людина. */
 export type ModuleId = string;
@@ -297,6 +297,53 @@ export class WindowManager {
             return true;
         }
         return false;
+    }
+
+    /** Чати, винесені в окремі вікна: номер розмови → вікно. Після перезапуску самі не відкриваються. */
+    private chats = new Map<number, BrowserWindow>();
+
+    /** Окреме вікно чату. Той самий чат удруге — піднімаємо наявне; false — вікон уже досить. */
+    openConversation(id: number): boolean {
+        if (this.raiseConversation(id)) return true;
+        if (this.chats.size >= CHAT_WINDOWS) return false;
+        const key = `chat-${id}`;
+        const saved = this.store.window(key);
+        const areas = [screen.getPrimaryDisplay(), ...screen.getAllDisplays()].map((d) => d.workArea);
+        const step = this.chats.size * 32;
+        const want = saved ?? { x: areas[0].x + areas[0].width - 520 - step, y: areas[0].y + 60 + step, width: 480, height: 680 };
+        const pinned = saved?.alwaysOnTop ?? false;
+        const win = this.create({ ...visibleBounds(want, areas), minWidth: 380, minHeight: 420, alwaysOnTop: pinned }, `/conversation/${id}`);
+        win.once('ready-to-show', () => win.show());
+        this.track(win, key);
+        win.on('closed', () => this.chats.delete(id));
+        this.chats.set(id, win);
+        return true;
+    }
+
+    /** Показати вікно цього чату, якщо воно вже є. */
+    raiseConversation(id: number): boolean {
+        const win = this.chats.get(id);
+        if (!win || win.isDestroyed()) return false;
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+        return true;
+    }
+
+    /** «Поверх усіх вікон» для вікна чату, з якого прийшов запит; без значення — лише дізнатися. */
+    pinConversation(sender: Electron.WebContents, on?: boolean): boolean {
+        const entry = [...this.chats].find(([, win]) => !win.isDestroyed() && win.webContents === sender);
+        if (!entry) return false;
+        const [id, win] = entry;
+        if (on === undefined) return win.isAlwaysOnTop();
+        win.setAlwaysOnTop(on);
+        this.store.saveWindow(`chat-${id}`, { ...win.getBounds(), alwaysOnTop: on, visible: true });
+        return on;
+    }
+
+    closeConversations(): void {
+        for (const win of this.chats.values()) if (!win.isDestroyed()) win.destroy();
+        this.chats.clear();
     }
 
     call: BrowserWindow | null = null;

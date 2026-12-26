@@ -373,6 +373,22 @@ export function chatLine(line: ChatOverlayLine, s: ChatOverlaySettings, streamin
 }
 
 /** Вікно повідомлень у куті; якщо там уже показники гри, стає під ними (чи над ними). */
+/** Стільки чатів водночас живе в окремих вікнах: кожне — окремий процес із пам’яттю. */
+export const CHAT_WINDOWS = 4;
+
+/**
+ * Місце вікна, яке людина справді побачить: монітор могли від’єднати, а роздільність змінити.
+ * Смужка заголовка не на жодному екрані — вікно стає посередині першого.
+ */
+export function visibleBounds(want: { x: number; y: number; width: number; height: number }, areas: { x: number; y: number; width: number; height: number }[]): { x: number; y: number; width: number; height: number } {
+    const seen = areas.find((a) => want.x + want.width >= a.x + 80 && want.x <= a.x + a.width - 80 && want.y >= a.y - 8 && want.y <= a.y + a.height - 40);
+    const area = seen ?? areas[0];
+    const width = Math.min(want.width, area.width);
+    const height = Math.min(want.height, area.height);
+    if (seen) return { x: want.x, y: want.y, width, height };
+    return { x: area.x + Math.round((area.width - width) / 2), y: area.y + Math.round((area.height - height) / 2), width, height };
+}
+
 export function chatBounds(area: { x: number; y: number; width: number; height: number }, corner: Corner, hud: Corner | null): { x: number; y: number; width: number; height: number } {
     const width = Math.min(360, area.width - 24);
     const height = Math.min(320, area.height - 24);

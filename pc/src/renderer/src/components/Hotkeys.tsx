@@ -4,7 +4,7 @@ import { defaultHotkeys, HOTKEYS, type HotkeyAction, hotkeyConflict, hotkeyFromP
 import { hotkeyLabel } from '../../../main/studio-hotkeys';
 
 const mac = navigator.platform.startsWith('Mac');
-const pretty = (accelerator: string): string => hotkeyLabel(accelerator, mac).replace(/num(\d)$/, 'Num $1');
+export const hotkeyText = (accelerator: string): string => hotkeyLabel(accelerator, mac).replace(/num(\d)$/, 'Num $1');
 
 /** Підпис чинного поєднання для підказок; null — клавішу вимкнено. */
 export function useHotkeyLabel(action: HotkeyAction): string | null {
@@ -13,7 +13,7 @@ export function useHotkeyLabel(action: HotkeyAction): string | null {
         void window.gamecon.hotkeys?.get().then((s) => setKeys(s.keys));
         return window.gamecon.hotkeys?.onChange((s) => setKeys(s.keys));
     }, []);
-    return keys[action] && pretty(keys[action]);
+    return keys[action] && hotkeyText(keys[action]);
 }
 
 /** «Клавіші»: змінити, вимкнути, повернути типові. Поки чекаємо натискання, глобальні клавіші вимкнено. */
@@ -35,10 +35,10 @@ export function HotkeyEditor() {
             const next = hotkeyFromPress(e);
             if (!next) return setNote('Додайте Ctrl або Alt. Окремо працюють лише клавіші F1–F24.');
             const busy = hotkeyConflict(state.keys, waiting, next);
-            if (busy) return setNote(`${pretty(next)} вже зайняте: «${busy}». Натисніть інше поєднання.`);
+            if (busy) return setNote(`${hotkeyText(next)} вже зайняте: «${busy}». Натисніть інше поєднання.`);
             void window.gamecon.hotkeys.set(waiting, next).then((s) => {
                 setState(s);
-                setNote(s.taken.includes(waiting) ? `${pretty(next)} зайняла інша програма. Виберіть інше поєднання.` : null);
+                setNote(s.taken.includes(waiting) ? `${hotkeyText(next)} зайняла інша програма. Виберіть інше поєднання.` : null);
             });
             setWaiting(null);
         };
@@ -65,14 +65,14 @@ export function HotkeyEditor() {
                         </span>
                         <button
                             type="button"
-                            aria-label={`${label}: ${key ? pretty(key) : 'вимкнено'}. Змінити`}
+                            aria-label={`${label}: ${key ? hotkeyText(key) : 'вимкнено'}. Змінити`}
                             onClick={() => {
                                 setNote(null);
                                 setWaiting(waiting === id ? null : id);
                             }}
                             className={`h-9 min-w-32 rounded-xl px-3 text-[13px] ${waiting === id ? 'bg-gc-accent font-medium text-black' : 'bg-white/[0.07] hover:bg-white/10'}`}
                         >
-                            {waiting === id ? 'Натисніть клавіші' : key ? pretty(key) : 'Вимкнено'}
+                            {waiting === id ? 'Натисніть клавіші' : key ? hotkeyText(key) : 'Вимкнено'}
                         </button>
                         <input
                             type="checkbox"
@@ -83,7 +83,7 @@ export function HotkeyEditor() {
                                 setNote(null);
                                 const usual = HOTKEYS.find((h) => h.id === id)!.accelerator;
                                 const busy = key ? null : hotkeyConflict(state.keys, id, usual);
-                                if (busy) return setNote(`${pretty(usual)} вже зайняте: «${busy}». Натисніть «Вимкнено» й задайте інше.`);
+                                if (busy) return setNote(`${hotkeyText(usual)} вже зайняте: «${busy}». Натисніть «Вимкнено» й задайте інше.`);
                                 void window.gamecon.hotkeys.set(id, key ? null : usual).then(setState);
                             }}
                             className="accent-gc-accent"

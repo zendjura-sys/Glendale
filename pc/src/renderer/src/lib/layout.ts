@@ -19,3 +19,6 @@ export function useSettings(): [Settings | null, (patch: Partial<Settings>) => v
     }, []);
     return [settings, (patch) => void window.gamecon.settings.set(patch).then(setSettings)];
 }
+
+/** Запуск разом із системою Electron уміє лише на Windows і Mac. */
+export const canAutostart = /^(Win|Mac)/.test(navigator.platform);

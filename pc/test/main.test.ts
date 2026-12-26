@@ -3,6 +3,7 @@ import {
     type ChatOverlayLine,
     FpsSession,
     chatBounds,
+    visibleBounds,
     chatLine,
     chatPollPath,
     chatSettings,
@@ -214,5 +215,21 @@ describe('чати поверх гри', () => {
     it('кому відповісти: останній чат перший, без повторів', () => {
         const list = [line({ id: 1, conversation_id: 7 }), line({ id: 2, conversation_id: 8 }), line({ id: 3, conversation_id: 7 })];
         expect(replyTargets(list).map((l) => l.conversation_id)).toEqual([7, 8]);
+    });
+});
+
+describe('visibleBounds — вікно чату після від’єднаного монітора', () => {
+    const left = { x: 0, y: 0, width: 1920, height: 1040 };
+    const right = { x: 1920, y: 0, width: 2560, height: 1400 };
+    const chat = { x: 3000, y: 200, width: 480, height: 680 };
+    it('лишає вікно там, де його залишили', () => {
+        expect(visibleBounds(chat, [left, right])).toEqual(chat);
+    });
+    it('монітор зник — вікно посередині головного екрана', () => {
+        expect(visibleBounds(chat, [left])).toEqual({ x: 720, y: 180, width: 480, height: 680 });
+    });
+    it('заголовок поза екраном або вікно більше за екран — вміщує', () => {
+        expect(visibleBounds({ ...chat, x: 100, y: -300 }, [left]).y).toBe(180);
+        expect(visibleBounds({ x: 0, y: 0, width: 900, height: 2000 }, [left]).height).toBe(1040);
     });
 });

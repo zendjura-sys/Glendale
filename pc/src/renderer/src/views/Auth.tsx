@@ -1,6 +1,7 @@
 import { ArrowLeft, Eye, EyeOff, KeyRound, Loader2, RefreshCw } from 'lucide-react';
 import QRCode from 'qrcode';
-import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { Heading, MetroLines } from '@/components/AuthFrame';
 import { GcIdLogo } from '@/components/GcId';
 import { Field, Input } from '@/components/kit';
 import { codeBody, nextStep, type SignInReply, timeLeft } from '@/lib/sign-in';
@@ -90,15 +91,6 @@ function usePhoneSignIn() {
     }, [status, begin]);
 
     return { start, qr, status, error, begin };
-}
-
-function Heading({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <header>
-            <h1 className="text-[34px] leading-[1.12] font-bold tracking-[-0.02em] text-balance">{title}</h1>
-            <p className="mt-2.5 max-w-[27rem] text-[15px] leading-relaxed text-white/70">{children}</p>
-        </header>
-    );
 }
 
 /** Кроки — станції однієї лінії: порядок тут справжній. */
@@ -257,20 +249,5 @@ function QrPanel({ start, qr, status, error, begin }: ReturnType<typeof usePhone
                 {status === 'pending' && left && <span aria-hidden className="text-white/65 tabular-nums">{left}</span>}
             </p>
         </section>
-    );
-}
-
-/** Шість ліній GameCon: згори заходять у картку з кодом, під нею разом повертають праворуч. */
-function MetroLines() {
-    const lines = ['#7ea2ff', '#3cc6d6', '#4fce8c', '#f3c04b', '#ff8f66', '#f58ac4'];
-    const gap = 17;
-    return (
-        <svg aria-hidden className="pc-auth__lines" width="1400" height="2400" viewBox="0 0 1400 2400" fill="none" strokeWidth="7">
-            {lines.map((color, i) => {
-                const x = 10 + i * gap;
-                const r = 30 + (lines.length - 1 - i) * gap;
-                return <path key={color} d={`M${x} 0 V1200 a${r} ${r} 0 0 0 ${r} ${r} H1400`} stroke={color} />;
-            })}
-        </svg>
     );
 }
