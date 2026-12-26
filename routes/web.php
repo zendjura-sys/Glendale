@@ -2190,6 +2190,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::put('experiments/{experiment}/status', [Admin\ExperimentController::class, 'status'])->whereNumber('experiment')->name('experiments.status');
         Route::delete('experiments/{experiment}', [Admin\ExperimentController::class, 'destroy'])->whereNumber('experiment')->name('experiments.destroy');
         Route::get('health', [Admin\HealthController::class, 'index'])->name('health.index');
+        Route::post('health/snooze', [Admin\HealthController::class, 'snooze'])->name('health.snooze');
         Route::put('health/threshold', [Admin\HealthController::class, 'threshold'])->name('health.threshold');
         Route::get('alerts', [Admin\AlertsController::class, 'index'])->name('alerts.index');
         Route::get('developer-apps', [Admin\DeveloperAppsController::class, 'index'])->name('developer-apps.index');

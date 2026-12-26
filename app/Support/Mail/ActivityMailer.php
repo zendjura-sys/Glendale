@@ -34,7 +34,7 @@ class ActivityMailer
     /** Застаріває за годину або вже має свій лист. */
     private const SKIP = [
         'friend_playing', 'stream_live', 'server_up', 'server_slot', 'listen_room', 'level_up', 'card_earned', 'chat_streak', 'morning_digest', 'daily_digest',
-        'new_login', 'broadcast', 'party_quick', 'join_game',
+        'new_login', 'broadcast', 'party_quick', 'join_game', 'site_watch',
     ];
 
     /** Про гроші й строк підписки пишемо, навіть якщо людина заходила, але не побачила. */

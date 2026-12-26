@@ -1,7 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AdminSearch } from '@/components/admin/admin-search';
 import { NavigationSkeleton } from '@/components/gc/navigation-skeleton';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     ClipboardList,
     FlaskConical,
@@ -874,8 +874,45 @@ function AdminContent({ children }: PropsWithChildren) {
     );
 }
 
+/** Термінова проблема сервера: видно на кожній сторінці адмінки, поки її не вирішено. */
+function ServerAlert({
+    problem,
+}: {
+    problem: { title: string; text: string };
+}) {
+    return (
+        <section
+            role="alert"
+            className="mx-auto mb-5 flex max-w-[1280px] flex-wrap items-start gap-x-4 gap-y-3 rounded-2xl bg-[#b3261e] p-4 text-[#fff]"
+        >
+            <ShieldAlert className="mt-0.5 size-5 shrink-0" />
+            <div className="min-w-0 flex-1 basis-64">
+                <h2 className="text-[15px] font-semibold">
+                    {tr(problem.title)}
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed wrap-anywhere whitespace-pre-line">
+                    {problem.text}
+                </p>
+            </div>
+            <button
+                type="button"
+                onClick={() =>
+                    router.post(
+                        '/admin/health/snooze',
+                        {},
+                        { preserveScroll: true, preserveState: true },
+                    )
+                }
+                className="h-10 rounded-xl bg-[#7d1711] px-4 text-sm font-medium hover:bg-[#65110c]"
+            >
+                {tr('Нагадати завтра')}
+            </button>
+        </section>
+    );
+}
+
 export default function AdminLayout({ children }: PropsWithChildren) {
-    const { modules, auth, staffSections } = usePage().props;
+    const { modules, auth, staffSections, siteWatch } = usePage().props;
     const current = usePlayerShown();
     const { currentUrl } = useCurrentUrl();
     const reduce = useReducedMotion();
@@ -1065,6 +1102,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                             'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-28',
                     )}
                 >
+                    {siteWatch && <ServerAlert problem={siteWatch} />}
                     <NavigationSkeleton>
                         <PageTransition className="gc-vt-main mx-auto max-w-[1280px]">
                             <AdminContent>{children}</AdminContent>

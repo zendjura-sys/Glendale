@@ -27,6 +27,7 @@ use App\Services\Notify\NotifySounds;
 use App\Services\Phones\PhoneNumbers;
 use App\Services\Spotify\SpotifyClient;
 use App\Services\System\SiteUpdate;
+use App\Services\System\SiteWatch;
 use App\Services\Wrapped\YearInReview;
 use App\Support\AuthImages;
 use App\Support\Backgrounds;
@@ -236,6 +237,8 @@ class HandleInertiaRequests extends Middleware
             // Мапа тривог: розділ і інформер — лише для людей з України.
             'airAlerts' => $user ? fn () => app(AirAlertService::class)->isAvailableFor($request) : false,
             'staffSections' => $user?->isStaff() ? fn () => StaffRoles::sections($user) : null,
+            // Термінова проблема сервера — червона смуга вгорі адмінки.
+            'siteWatch' => $user?->isAdmin() && $request->is('admin', 'admin/*') ? fn () => app(SiteWatch::class)->banner($user) : null,
             // Активний збій зі сторінки статусу — тонкий банер угорі (null, коли все працює).
             // Заплановане оновлення (секунди Unix): оголошення з’являється й зникає саме, за годинником людини.
             'updateAt' => fn () => app(SiteUpdate::class)->plannedAt(),

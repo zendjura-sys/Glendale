@@ -131,6 +131,8 @@ declare module '@inertiajs/core' {
             viewAs?: { name: string; username: string } | null;
             /** Розділи адмінки, доручені модератору. */
             staffSections?: string[] | null;
+            /** Термінова проблема сервера (лише адміністратор, лише адмінка). */
+            siteWatch?: { title: string; text: string } | null;
             airAlerts?: boolean;
             /** Активний збій зі сторінки статусу (null — усе працює). */
             /** Коли заплановано оновлення сайту, секунди Unix. */

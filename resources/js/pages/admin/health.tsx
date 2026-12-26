@@ -247,7 +247,7 @@ export default function Health({
                                 <p className="text-sm font-semibold text-white">
                                     {tr(p.title)}
                                 </p>
-                                <p className="mt-1 text-sm wrap-anywhere text-white/70">
+                                <p className="mt-1 text-sm wrap-anywhere whitespace-pre-line text-white/70">
                                     {p.text}
                                 </p>
                             </li>

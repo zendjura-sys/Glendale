@@ -20,6 +20,14 @@ class HealthController extends Controller
         return Inertia::render('admin/health', ['report' => $health->report(), 'problems' => $watch->current()]);
     }
 
+    /** «Нагадати завтра» на червоній смузі адмінки. */
+    public function snooze(Request $request, SiteWatch $watch): RedirectResponse
+    {
+        $watch->snooze($request->user());
+
+        return back();
+    }
+
     /** Поріг сплеску збоїв 500 за 10 хвилин для алерту в Telegram (у журналі). */
     public function threshold(Request $request, SiteSettings $settings, SiteHealth $health): RedirectResponse
     {
