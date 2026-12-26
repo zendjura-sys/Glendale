@@ -13,6 +13,7 @@ import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/big_text.dart';
 
 
 
@@ -47,6 +48,7 @@ class TodayRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final big = bigText(context);
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 44),
       child: Padding(
@@ -60,6 +62,7 @@ class TodayRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
+                if (big && value.isNotEmpty) Text(value, style: body(13.5, weight: FontWeight.w700)),
                 if (progress case final progress?) ...[
                   const SizedBox(height: 6),
                   ExcludeSemantics(child: LinearProgressIndicator(value: progress.clamp(0.0, 1.0), minHeight: 3, color: ink, backgroundColor: raised, borderRadius: BorderRadius.circular(3))),
@@ -72,7 +75,7 @@ class TodayRow extends StatelessWidget {
             DecoratedBox(decoration: BoxDecoration(color: dot, shape: BoxShape.circle), child: const SizedBox.square(dimension: 7)),
             const SizedBox(width: 6),
           ],
-          if (value.isNotEmpty)
+          if (!big && value.isNotEmpty)
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .36),
               child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13.5, weight: FontWeight.w700)),

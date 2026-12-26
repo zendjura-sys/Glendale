@@ -13,6 +13,7 @@ import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/big_text.dart';
 
 /// «Обговорення»: загальний розділ із категоріями або теми про предмет (фільм, гру, сервер, сім’ю,
 /// клан, спільноту, статтю) — subject. Розділ теми обирається під час створення.
@@ -122,7 +123,7 @@ class _DiscussionsScreenState extends SafeState<DiscussionsScreen> {
           ]),
         ] else if (!subject)
           SizedBox(
-            height: 38,
+            height: grow(context, 38),
             child: ListView(scrollDirection: Axis.horizontal, children: [
               for (final e in [MapEntry('', tr('Усе')), ...categories.entries])
                 Padding(

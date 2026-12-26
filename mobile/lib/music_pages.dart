@@ -22,6 +22,7 @@ import 'theme.dart';
 import 'ui/shared_art.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
+import 'ui/big_text.dart';
 
 // Сторінки розділу «Музика», як на сайті (pages/music/*): виконавець, альбом, мікс, жанр, чарти,
 // Replay, розділи медіатеки й пошук. Дані — з мосту /api/v1/site/music/*.
@@ -632,7 +633,7 @@ class _LibrarySectionScreenState extends SafeState<LibrarySectionScreen> {
             ),
           ),
           SizedBox(
-            height: 46,
+            height: grow(context, 46),
             child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, 0), children: [
               for (final (value, name) in [('added', tr('Нещодавно додані')), ('title', tr('Назва')), ('artist', tr('Виконавець')), ('plays', tr('Найпопулярніші'))])
                 Padding(
@@ -803,7 +804,7 @@ class _MusicSearchScreenState extends SafeState<MusicSearchScreen> {
     final present = ['all', for (final k in _kinds) if (maps(results[k]).isNotEmpty) k];
     if (present.length <= 2) return const SizedBox(height: 4);
     return SizedBox(
-      height: 46,
+      height: grow(context, 46),
       child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, 0), children: [
         for (final k in present) Padding(padding: const EdgeInsets.only(right: 8), child: SelectPill(label: labels[k]!, selected: filter == k, onTap: () => setState(() => filter = k))),
       ]),

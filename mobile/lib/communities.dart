@@ -30,6 +30,7 @@ import 'skeletons.dart';
 import 'media_pick.dart';
 import 'ui/glass_controls.dart';
 import 'reports.dart';
+import 'ui/big_text.dart';
 
 final communityRoles = {'owner': tr('Власник'), 'admin': tr('Адміністратор'), 'editor': tr('Редактор'), 'member': tr('Учасник')};
 
@@ -178,7 +179,7 @@ class _CommunitiesScreenState extends SafeState<CommunitiesScreen> {
             ),
             const SizedBox(height: 10),
             SizedBox(
-              height: 36,
+              height: grow(context, 36),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
@@ -894,10 +895,10 @@ class _CommunityScreenState extends SafeState<CommunityScreen> {
                     ]),
                     const SizedBox(height: 14),
                     Row(children: [
-                      Expanded(child: StatColumn(compact(count), membersLabel(c, count), onTap: can['view'] != false ? () => context.push('/communities/${widget.slug}/members') : null)),
-                      Expanded(child: StatColumn(compact(stats['posts']), plural(intOf(stats['posts']), 'запис', 'записи', 'записів'))),
-                      if (intOf(stats['online']) > 0) Expanded(child: StatColumn(compact(stats['online']), tr('онлайн'))),
-                      if (friends > 0) Expanded(child: StatColumn('$friends', plural(friends, 'ваш друг', 'ваші друзі', 'ваших друзів'))),
+                      StatColumn(compact(count), membersLabel(c, count), onTap: can['view'] != false ? () => context.push('/communities/${widget.slug}/members') : null),
+                      StatColumn(compact(stats['posts']), plural(intOf(stats['posts']), 'запис', 'записи', 'записів')),
+                      if (intOf(stats['online']) > 0) StatColumn(compact(stats['online']), tr('онлайн')),
+                      if (friends > 0) StatColumn('$friends', plural(friends, 'ваш друг', 'ваші друзі', 'ваших друзів')),
                     ]),
                     const SizedBox(height: 14),
                     Wrap(spacing: 10, runSpacing: 10, children: [

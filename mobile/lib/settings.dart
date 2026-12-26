@@ -41,6 +41,7 @@ import 'game_overlay.dart';
 import 'sections.dart';
 import 'ui/glass_controls.dart';
 import 'core/theme/glass_theme.dart';
+import 'ui/big_text.dart';
 
 // ───────────────────────── Сповіщення ─────────────────────────
 
@@ -56,7 +57,7 @@ class NotificationsScreen extends StatelessWidget {
         child: Row(children: [
           RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/feed')),
           const SizedBox(width: 8),
-          Expanded(child: Text(tr('Сповіщення'), style: display(19))),
+          Expanded(child: WholeWords(tr('Сповіщення'), style: display(19))),
           RoundIcon(icon: LucideIcons.calendarHeart, tooltip: tr('Мій тиждень'), onTap: () => context.push('/my-week')),
           const SizedBox(width: 6),
           RoundIcon(icon: LucideIcons.hourglass, tooltip: tr('Капсула часу'), onTap: () => context.push('/capsules')),

@@ -13,6 +13,7 @@ import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/big_text.dart';
 
 // Нові розділи сайту в застосунку (міст /api/v1/site, ті самі контролери):
 // рівень профілю, нагороди за вхід, колекційні картки, подія сезону, «В ефірі», звіт прозорості,
@@ -109,9 +110,8 @@ class _LevelScreenState extends _SiteScreenState<LevelScreen> {
       Glass(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 10, children: [
             Text(tr('Рівень {n}', {'n': intOf(d['level'])}), style: display(28)),
-            const SizedBox(width: 10),
             Padding(padding: const EdgeInsets.only(bottom: 4), child: Pill(label: text(d['title']) ?? '', color: primary)),
           ]),
           const SizedBox(height: 14),
@@ -182,26 +182,24 @@ class _LoginRewardsScreenState extends _SiteScreenState<LoginRewardsScreen> {
       PageTitle(tr('Нагороди за вхід'), subtitle: tr('Заходьте щодня — нагорода за кожен день місяця')),
       Glass(
         padding: const EdgeInsets.all(16),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr('Отримано днів: {n}', {'n': intOf(d['claimed'])}), style: body(15, weight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text(tr('До кінця місяця: {n} дн.', {'n': intOf(d['days_left'])}), style: body(12, color: muted)),
-            ]),
-          ),
-          PrimaryButton(
+        child: ActionRow(
+          label: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Отримано днів: {n}', {'n': intOf(d['claimed'])}), style: body(15, weight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(tr('До кінця місяця: {n} дн.', {'n': intOf(d['days_left'])}), style: body(12, color: muted)),
+          ]),
+          action: [PrimaryButton(
             label: d['today_claimed'] == true ? tr('Сьогодні вже отримано') : tr('Забрати'),
             icon: LucideIcons.gift,
             expand: false,
             busy: busy == 'claim',
             onPressed: d['can_claim'] == true ? () => run('claim', () => api.post(Api.site('/rewards/claim'))) : null,
-          ),
-        ]),
+          )],
+        ),
       ),
       const SizedBox(height: 12),
       GridView.count(
-        crossAxisCount: 4,
+        crossAxisCount: bigText(context) ? 3 : 4,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 8,
@@ -221,7 +219,7 @@ class _LoginRewardsScreenState extends _SiteScreenState<LoginRewardsScreen> {
                   const Spacer(),
                   if (c['claimed'] == true) Icon(LucideIcons.check, size: 14, color: primary),
                 ]),
-                Text(_kind(c), style: body(11.5, weight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
+                WholeWords(_kind(c), style: body(11.5, weight: FontWeight.w600), maxLines: 2),
               ]),
             ),
         ],
@@ -525,7 +523,7 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
         const SizedBox(height: 14),
         SectionLabel(tr('Колекції')),
         SizedBox(
-          height: 36,
+          height: grow(context, 36),
           child: ListView(scrollDirection: Axis.horizontal, children: [
             SelectPill(label: tr('Усі'), selected: collection == null, onTap: () => _filter(() => collection = null)),
             for (final c in collections) ...[
@@ -568,7 +566,7 @@ class _CardsScreenState extends _SiteScreenState<CardsScreen> {
 
   Widget _stat(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(value, style: display(20)),
-        Text(label, style: body(12, color: muted)),
+        WholeWords(label, style: body(12, color: muted)),
       ]);
 }
 
@@ -767,7 +765,7 @@ class _TransparencyScreenState extends _SiteScreenState<TransparencyScreen> {
     return ScreenScroll(onRefresh: load, children: [
       PageTitle(tr('Звіт прозорості'), subtitle: tr('Як ми модеруємо: скарги, рішення, апеляції')),
       SizedBox(
-        height: 36,
+        height: grow(context, 36),
         child: ListView(scrollDirection: Axis.horizontal, children: [
           for (final q in maps(d['quarters'])) ...[
             SelectPill(

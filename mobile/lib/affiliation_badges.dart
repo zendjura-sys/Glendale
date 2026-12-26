@@ -10,6 +10,7 @@ import 'shell.dart' show appPathFor;
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/big_text.dart';
 
 /// Значки біля ніка: логотипи сім'ї, клану (гільдії), сервера й гри з відповідних розділів.
 /// Дотик — картка з назвою, роллю й відомостями та кнопкою переходу в розділ.
@@ -57,7 +58,7 @@ class AffiliationBadges extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.all(pad),
               child: Container(
-                height: size,
+                height: grow(context, size, size * 0.6),
                 constraints: BoxConstraints(minWidth: size),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 alignment: Alignment.center,

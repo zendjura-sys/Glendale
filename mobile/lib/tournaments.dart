@@ -16,6 +16,7 @@ import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'media_pick.dart';
+import 'ui/big_text.dart';
 
 // Турніри й челенджі серверів — як на сайті (/tournaments, App\Services\Servers\Tournaments):
 // сітка на вибування й челендж із таблицею результатів. Створює турнір власник сервера на сайті;
@@ -68,7 +69,7 @@ class TournamentTile extends StatelessWidget {
       onTap: () => context.push('/tournaments/${tournament['id']}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
-        child: Row(children: [
+        child: ActionRow(leading: [
           if (showServer)
             Avatar(url: text(server['icon']), name: text(server['name']) ?? '?', size: 40, square: true)
           else
@@ -79,14 +80,12 @@ class TournamentTile extends StatelessWidget {
               child: Icon(bracket ? LucideIcons.trophy : LucideIcons.gauge, size: 19, color: soft),
             ),
           const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ], label: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               FitText(text(tournament['title']) ?? '', style: body(14.5, weight: FontWeight.w600)),
               const SizedBox(height: 2),
               FitText([if (showServer) text(server['name']), bracket ? tournamentFormatLabel(text(tournament['format']) ?? 'single') : tr('Челендж'), _when(tournament['starts_at'])].whereType<String>().join(' · '), style: body(12, color: muted)),
-            ]),
-          ),
-          const SizedBox(width: 8),
+            ]), action: [
+          if (!bigText(context)) const SizedBox(width: 8),
           Icon(LucideIcons.usersRound, size: 13, color: muted),
           const SizedBox(width: 3),
           Text(count, style: body(12, color: muted)),

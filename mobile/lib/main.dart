@@ -1004,8 +1004,8 @@ class GameConApp extends StatelessWidget {
             // Вигляд режиму (група 1): «Мінімал» без анімацій.
             final still = (session.me?['mode_look'] as Map?)?['motion'] == false;
             return MediaQuery(
-              // Захист від гігантського системного шрифту Android + щільніша типографіка.
-              data: mq.copyWith(textScaler: TextScaler.linear(simple ? 1.0 : 0.88), disableAnimations: simple || still || mq.disableAnimations),
+              // Розмір — той, що людина вибрала в телефоні, лише щільніший за типовий Android.
+              data: mq.copyWith(textScaler: DenseTextScaler(mq.textScaler, simple ? 1.0 : 0.88), disableAnimations: simple || still || mq.disableAnimations),
               child: overlay ? app : CallPipFrame(child: app),
             );
           },

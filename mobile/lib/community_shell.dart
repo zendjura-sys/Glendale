@@ -13,6 +13,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'ui/glass_controls.dart';
+import 'ui/big_text.dart';
 
 /// «Лобі v2» — спільні елементи сторінок сім’ї, клану й гільдії (docs/plans/lobby-v2-redesign.md):
 /// компактна шапка-ідентичність, особиста панель із капсулою в куті, 4 швидкі дії, сегментовані
@@ -193,7 +194,7 @@ class SubSectionChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 38,
+      height: grow(context, 38),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.zero,

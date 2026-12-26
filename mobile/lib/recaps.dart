@@ -16,6 +16,7 @@ import 'theme.dart';
 import 'web_links.dart';
 import 'widgets.dart';
 import 'ui/glass_controls.dart';
+import 'ui/big_text.dart';
 
 /// Розумні сповіщення: зведення раз на день, «Що пропустили», «Цього дня», «Мій тиждень», «Підсумок дня» — як на сайті.
 class SmartNotifySettings extends StatefulWidget {
@@ -412,7 +413,7 @@ class _BalanceCardState extends SafeState<_BalanceCard> {
         ],
         const SizedBox(height: 12),
         SizedBox(
-          height: 84,
+          height: grow(context, 84),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (final d in days)
               Expanded(

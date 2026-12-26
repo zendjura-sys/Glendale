@@ -501,12 +501,10 @@ class _CallBanner extends StatelessWidget {
         return Container(
           color: green.withValues(alpha: 0.08),
           padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
-          child: Row(children: [
+          child: ActionRow(leading: [
             Icon(LucideIcons.phone, size: 16, color: green),
             const SizedBox(width: 10),
-            Expanded(
-              child: FitText('${chat['type'] == 'group' ? 'Іде груповий дзвінок' : 'Іде дзвінок'} · ${joined.map((p) => text(p['name']) ?? '').join(', ')}', style: body(13, color: soft)),
-            ),
+          ], label: FitText('${chat['type'] == 'group' ? 'Іде груповий дзвінок' : 'Іде дзвінок'} · ${joined.map((p) => text(p['name']) ?? '').join(', ')}', style: body(13, color: soft)), action: [
             if (canCall)
               TextButton(
                 // Розмова живе в головному вікні: у бульбашки свій рушій, який зникає разом із нею.

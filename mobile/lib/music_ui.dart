@@ -357,12 +357,25 @@ class MixArt extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (icon != null) Icon(icon, size: 20, color: Colors.white.withValues(alpha: 0.9)),
-              const Spacer(),
-              if (icon == LucideIcons.radio)
-                Text(label, style: display(16, color: Colors.white).copyWith(height: 1.15), maxLines: 2, overflow: TextOverflow.ellipsis)
-              else
-                FitText(label, style: display(16, color: Colors.white).copyWith(height: 1.1), maxLines: 3, wrap: false),
-              if (footnote != null) Padding(padding: const EdgeInsets.only(top: 4), child: FitText(footnote!, style: body(12, color: Colors.white), maxLines: 2, wrap: false)),
+              // Плитка квадратна: скільки б не важив текст, він лишається всередині.
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.bottomLeft,
+                    child: SizedBox(
+                      width: box.maxWidth,
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        if (icon == LucideIcons.radio)
+                          Text(label, style: display(16, color: Colors.white).copyWith(height: 1.15), maxLines: 2, overflow: TextOverflow.ellipsis)
+                        else
+                          FitText(label, style: display(16, color: Colors.white).copyWith(height: 1.1), maxLines: 3, wrap: false),
+                        if (footnote != null) Padding(padding: const EdgeInsets.only(top: 4), child: FitText(footnote!, style: body(12, color: Colors.white), maxLines: 2, wrap: false)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
             ]),
           ),
         ]),

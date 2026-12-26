@@ -10,6 +10,7 @@ import 'state.dart';
 import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/big_text.dart';
 
 // Розділи сайту, яких бракувало застосунку (той самий міст `/api/v1/site/*`):
 //  дошка ідей (/ideas)  — пропозиції й голоси, статус від команди;
@@ -412,7 +413,7 @@ class _TierListsScreenState extends SafeState<TierListsScreen> {
                         Expanded(
                           flex: 1 + intOf(tier['count']),
                           child: Container(
-                            height: 22,
+                            height: grow(context, 22),
                             margin: const EdgeInsets.only(right: 4),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: tierColor(text(tier['color'])).withValues(alpha: 0.85), borderRadius: BorderRadius.circular(6)),

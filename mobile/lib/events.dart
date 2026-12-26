@@ -14,6 +14,7 @@ import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
+import 'ui/big_text.dart';
 
 final _kindIcons = {'family': LucideIcons.crown, 'clan': LucideIcons.swords, 'community': LucideIcons.users, 'server': LucideIcons.server, 'game': LucideIcons.gamepad2, 'party': LucideIcons.headset, 'cinema': LucideIcons.clapperboard};
 
@@ -144,12 +145,12 @@ class _DayStrip extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(children: [
-        for (var i = 0; i < 14; i++) _cell(DateTime(now.year, now.month, now.day + i), Theme.of(context).colorScheme.onPrimary),
+        for (var i = 0; i < 14; i++) _cell(context, DateTime(now.year, now.month, now.day + i), Theme.of(context).colorScheme.onPrimary),
       ]),
     );
   }
 
-  Widget _cell(DateTime date, Color onAccent) {
+  Widget _cell(BuildContext context, DateTime date, Color onAccent) {
     final on = date == day;
     final count = counts[date] ?? 0;
     final color = on ? onAccent : (count > 0 ? ink : muted);
@@ -166,7 +167,7 @@ class _DayStrip extends StatelessWidget {
           onTap: () => onPick(on ? null : date),
           child: Container(
             width: 48,
-            height: 64,
+            height: grow(context, 64, 36),
             decoration: BoxDecoration(color: on ? primary : raised, borderRadius: BorderRadius.circular(14)),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(_weekdays[date.weekday - 1].substring(0, 2), style: body(12, color: color)),

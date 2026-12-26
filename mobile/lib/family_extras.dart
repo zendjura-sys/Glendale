@@ -7,6 +7,7 @@ import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'ui/glass_controls.dart';
+import 'ui/big_text.dart';
 
 /// Вкладки сім’ї, як на сайті: «Статут», «Вікі», «Союзи й війни», «Історія».
 /// Дані — ті самі props, що віддає сайт через міст (/api/v1/site/f/{slug}/…).
@@ -104,7 +105,7 @@ class WikiTab extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (pages.isNotEmpty)
         SizedBox(
-          height: 40,
+          height: grow(context, 40),
           child: ListView(scrollDirection: Axis.horizontal, children: [
             for (final p in pages)
               Padding(

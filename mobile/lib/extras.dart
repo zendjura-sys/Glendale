@@ -23,6 +23,7 @@ import 'widgets.dart';
 import 'chat_reminders.dart';
 import 'skeletons.dart';
 import 'reports.dart';
+import 'ui/big_text.dart';
 
 // Розділи сайту, яких бракувало в застосунку: моменти, завдання й сезон, збережене, чернетки, обрані
 // повідомлення, релізи, «Мої десять» і порівняння серверів. Дані й дії — ті самі контролери через /api/v1/site.
@@ -477,12 +478,11 @@ class _QuestsScreenState extends SafeState<QuestsScreen> with _SitePage {
         // Челенджі тижня (№274): однакові для всіх, досвід — у сезон.
         if (maps(d['weekly']).isNotEmpty) ...[
           const SizedBox(height: 10),
-          Row(children: [
-            const Icon(LucideIcons.flame, size: 18, color: Color(0xFFFDBA74)),
-            const SizedBox(width: 8),
-            Expanded(child: Text(tr('Челенджі тижня'), style: body(16, weight: FontWeight.w700))),
-            Text(tr('однакові для всіх'), style: body(12, color: muted)),
-          ]),
+          ActionRow(
+            leading: const [Icon(LucideIcons.flame, size: 18, color: Color(0xFFFDBA74)), SizedBox(width: 8)],
+            label: Text(tr('Челенджі тижня'), style: body(16, weight: FontWeight.w700)),
+            action: [Text(tr('однакові для всіх'), style: body(12, color: muted))],
+          ),
           const SizedBox(height: 8),
           for (final q in maps(d['weekly'])) ...[
             _QuestTile(
@@ -502,12 +502,11 @@ class _QuestsScreenState extends SafeState<QuestsScreen> with _SitePage {
           padding: const EdgeInsets.all(14),
           radius: 12,
           onTap: () => context.push('/season'),
-          child: Row(children: [
-            Icon(LucideIcons.ticket, color: primary, size: 20),
-            const SizedBox(width: 12),
-            Expanded(child: Text(tr('Сезонний пропуск'), style: body(14, weight: FontWeight.w600))),
-            Text(tr('Нагороди за очки сезону'), style: body(12, color: muted)),
-          ]),
+          child: ActionRow(
+            leading: [Icon(LucideIcons.ticket, color: primary, size: 20), const SizedBox(width: 12)],
+            label: Text(tr('Сезонний пропуск'), style: body(14, weight: FontWeight.w600)),
+            action: [Text(tr('Нагороди за очки сезону'), style: body(12, color: muted))],
+          ),
         ),
         const SizedBox(height: 10),
         Glass(
@@ -554,7 +553,7 @@ class _QuestTile extends StatelessWidget {
     return Glass(
       padding: const EdgeInsets.all(12),
       radius: 18,
-      child: Row(children: [
+      child: ActionRow(leading: [
         Container(
           width: 42,
           height: 42,
@@ -562,8 +561,15 @@ class _QuestTile extends StatelessWidget {
           child: Icon(claimed ? LucideIcons.check : icon, color: claimed ? green : primary, size: 20),
         ),
         const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      ], action: [
+        if (!bigText(context)) const SizedBox(width: 10),
+        if (claimed)
+          Text(tr('Отримано'), style: body(12.5, color: green, weight: FontWeight.w600))
+        else if (done)
+          PrimaryButton(label: tr('Забрати'), compact: true, expand: false, onPressed: onClaim)
+        else if (onGo != null)
+          GhostButton(label: tr('Виконати'), compact: true, expand: false, onPressed: onGo),
+      ], label: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Flexible(child: Text(title, style: body(14, weight: FontWeight.w600))),
               if (quest['bonus'] == true) ...[const SizedBox(width: 6), const Icon(LucideIcons.sparkles, size: 14, color: gold)],
@@ -576,15 +582,7 @@ class _QuestTile extends StatelessWidget {
             const SizedBox(height: 4),
             Text('$progress / $target · +${quest['xp']} XP', style: body(12, color: muted)),
           ]),
-        ),
-        const SizedBox(width: 10),
-        if (claimed)
-          Text(tr('Отримано'), style: body(12.5, color: green, weight: FontWeight.w600))
-        else if (done)
-          PrimaryButton(label: tr('Забрати'), compact: true, expand: false, onPressed: onClaim)
-        else if (onGo != null)
-          GhostButton(label: tr('Виконати'), compact: true, expand: false, onPressed: onGo),
-      ]),
+      ),
     );
   }
 }

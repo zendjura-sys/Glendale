@@ -15,6 +15,7 @@ import 'subscription.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
+import 'ui/big_text.dart';
 
 // Сезонний пропуск — як на сайті (/season, App\Services\Quests\SeasonPass): очки сезону з щоденних
 // завдань заповнюють 30 рівнів, за рівні — нагороди безкоштовної доріжки й доріжки GameCon+.
@@ -139,12 +140,13 @@ class SeasonPassView extends StatelessWidget {
             Text(text(season['title']) ?? '', style: display(26, color: Colors.white)),
             if (ends != null) ...[const SizedBox(height: 6), _Countdown(until: ends)],
             const SizedBox(height: 16),
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(tr('Рівень {n}', {'n': level}), style: display(30, color: Colors.white)),
-              Text(' / $maxLevel', style: body(15, color: Colors.white60)),
-              const Spacer(),
+            SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.end, spacing: 12, children: [
+              Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(tr('Рівень {n}', {'n': level}), style: display(30, color: Colors.white)),
+                Text(' / $maxLevel', style: body(15, color: Colors.white60)),
+              ]),
               Text(tr('{n} очок сезону', {'n': compact(data['points'])}), style: body(13, color: Colors.white70)),
-            ]),
+            ])),
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
@@ -159,7 +161,7 @@ class SeasonPassView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           radius: 12,
           child: SizedBox(
-            height: 254,
+            height: grow(context, 254, 82),
             child: ListView.separated(
               key: const ValueKey('season-track'),
               scrollDirection: Axis.horizontal,
@@ -176,7 +178,7 @@ class SeasonPassView extends StatelessWidget {
                     _RewardCell(reward: row['free'], claimed: row['free_claimed'] == true, reached: reached, allowed: true, busy: busy == '$n:free', onClaim: () => onClaim(n, 'free')),
                     const SizedBox(height: 8),
                     Container(
-                      height: 26,
+                      height: grow(context, 26),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: reached ? primary : (n == level + 1 ? primary.withValues(alpha: 0.15) : fg.withValues(alpha: 0.05)),
@@ -285,7 +287,7 @@ class _CountdownState extends SafeState<_Countdown> {
     return Row(children: [
       const Icon(LucideIcons.clock, size: 14, color: Colors.white70),
       const SizedBox(width: 5),
-      Text(tr('До кінця сезону: {d} дн. {h} год {m} хв', {'d': left.inDays, 'h': left.inHours % 24, 'm': left.inMinutes % 60}), style: body(12.5, color: Colors.white70)),
+      Expanded(child: Text(tr('До кінця сезону: {d} дн. {h} год {m} хв', {'d': left.inDays, 'h': left.inHours % 24, 'm': left.inMinutes % 60}), style: body(12.5, color: Colors.white70))),
     ]);
   }
 }
@@ -339,14 +341,14 @@ class _RewardCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (reward is! Map) {
-      return Container(height: 102, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: fg.withValues(alpha: 0.03)));
+      return Container(height: grow(context, 102, 32), decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: fg.withValues(alpha: 0.03)));
     }
     final item = mapOf(reward);
     final claimable = reached && allowed && !claimed;
     return Opacity(
       opacity: reached ? 1 : 0.6,
       child: Container(
-        height: 102,
+        height: grow(context, 102, 32),
         padding: const EdgeInsets.all(7),
         decoration: BoxDecoration(
           color: claimable ? activeGlass : raised,
@@ -363,7 +365,7 @@ class _RewardCell extends StatelessWidget {
             ])
           else if (claimable)
             SizedBox(
-              height: 24,
+              height: grow(context, 24),
               width: double.infinity,
               child: FilledButton(
                 onPressed: busy ? null : onClaim,

@@ -135,7 +135,7 @@ class _ChatBubbleAppState extends SafeState<ChatBubbleApp> {
           builder: (context, child) {
             final media = MediaQuery.of(context);
             return MediaQuery(
-              data: media.copyWith(textScaler: const TextScaler.linear(0.88)),
+              data: media.copyWith(textScaler: DenseTextScaler(media.textScaler, .88)),
               child: AppLockGate(child: child ?? const SizedBox.shrink()),
             );
           },

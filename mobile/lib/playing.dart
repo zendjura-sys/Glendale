@@ -17,6 +17,7 @@ import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
+import 'ui/big_text.dart';
 
 const _channel = MethodChannel('gamecon/app');
 
@@ -307,11 +308,19 @@ class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with 
               ]),
               Divider(height: 24, color: line),
             ],
-            Row(children: [
-              Icon(LucideIcons.messageCircle, size: 18, color: primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ActionRow(
+              leading: [
+                Icon(LucideIcons.messageCircle, size: 18, color: primary),
+                const SizedBox(width: 10),
+              ],
+              action: [
+                if (discord['linked'] != true)
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse('${Api.root}/auth/discord'), mode: LaunchMode.externalApplication),
+                    child: Text(tr('Прив’язати'), style: body(13, color: primary, weight: FontWeight.w700)),
+                  ),
+              ],
+              label: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Discord', style: body(14, weight: FontWeight.w600)),
                   Text(
                     discord['linked'] == true
@@ -319,14 +328,8 @@ class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with 
                         : tr('Прив’яжіть Discord — гра й сервер GTA підтягнуться з вашого статусу в Discord.'),
                     style: body(12, color: faint),
                   ),
-                ]),
-              ),
-              if (discord['linked'] != true)
-                TextButton(
-                  onPressed: () => launchUrl(Uri.parse('${Api.root}/auth/discord'), mode: LaunchMode.externalApplication),
-                  child: Text(tr('Прив’язати'), style: body(13, color: primary, weight: FontWeight.w700)),
-                ),
-            ]),
+              ]),
+            ),
             if (steamInfo['available'] == true) ...[
               Divider(height: 24, color: line),
               Row(children: [

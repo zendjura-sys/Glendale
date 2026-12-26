@@ -52,6 +52,7 @@ import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
 import 'share_in.dart';
+import 'ui/big_text.dart';
 
 part 'chat_list.dart';
 part 'chat_bubbles.dart';
@@ -1554,6 +1555,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
       style: body(15),
       decoration: InputDecoration(
         hintText: tr('Повідомлення...'),
+        hintMaxLines: 1,
         hintStyle: body(15, color: faint),
         filled: false,
         isDense: true,

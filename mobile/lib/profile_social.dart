@@ -17,6 +17,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'voice_note.dart';
 import 'widgets.dart';
+import 'ui/big_text.dart';
 
 /// Група 10 «Профіль і соціальне»: рядок статусу, голосовий статус, анонімні питання, хронологія,
 /// картки гравців, аватар у стилі гри, значок для Discord/Steam, вітрина й спільні добірки.
@@ -845,19 +846,16 @@ class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (session.pluginOn('voice_status')) ...[
-                Row(
-                  children: [
-                    Icon(LucideIcons.mic, color: accent, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(tr('Голосовий статус'), style: body(14.5, weight: FontWeight.w600)),
-                          Text(voice == null ? tr('До 10 секунд голосом замість тексту.') : '${intOf(voice['seconds'])} ${tr('с')} · ${tr('замість тексту у профілі')}', style: body(12, color: faint)),
-                        ],
-                      ),
-                    ),
+                ActionRow(
+                  leading: [Icon(LucideIcons.mic, color: accent, size: 20), const SizedBox(width: 10)],
+                  label: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr('Голосовий статус'), style: body(14.5, weight: FontWeight.w600)),
+                      Text(voice == null ? tr('До 10 секунд голосом замість тексту.') : '${intOf(voice['seconds'])} ${tr('с')} · ${tr('замість тексту у профілі')}', style: body(12, color: faint)),
+                    ],
+                  ),
+                  action: [
                     if (voice != null && !_recorder.active)
                       IconButton(
                         tooltip: tr('Видалити'),
@@ -901,21 +899,21 @@ class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> {
                 for (final key in available)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Row(children: [
                         ControlLabel(tr(_blockLabels[key] ?? key), child: Checkbox(
                           value: blocks.contains(key),
                           onChanged: !blocks.contains(key) && blocks.length >= max ? null : (v) => setState(() => v == true ? blocks.add(key) : blocks.remove(key)),
                         )),
                         Expanded(child: Text(tr(_blockLabels[key] ?? key), style: body(14))),
-                        if (blocks.contains(key))
-                          Segmented(
-                            options: [for (final who in _privacyLabels.keys) SegmentOption(who, tr(_privacyLabels[who]!))],
-                            selected: privacy[key] ?? 'everyone',
-                            onSelect: (who) => setState(() => privacy[key] = who),
-                          ),
-                      ],
-                    ),
+                      ]),
+                      if (blocks.contains(key))
+                        Segmented(
+                          options: [for (final who in _privacyLabels.keys) SegmentOption(who, tr(_privacyLabels[who]!))],
+                          selected: privacy[key] ?? 'everyone',
+                          onSelect: (who) => setState(() => privacy[key] = who),
+                        ),
+                    ]),
                   ),
                 const SizedBox(height: 8),
                 Row(

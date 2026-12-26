@@ -22,6 +22,7 @@ import 'widgets.dart';
 import 'sound_fx.dart';
 import 'sections.dart';
 import 'offline.dart';
+import 'ui/big_text.dart';
 
 // Хром застосунку — той самий, що на сайті (layouts/social-layout.tsx):
 //  - шапка на всю ширину з матового скла: логотип, пошук і кнопки;
@@ -130,8 +131,9 @@ class TopBar extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('GameCon', maxLines: 1, style: display(19).copyWith(height: 1.1)),
-                            Text(tr('Соцмережа, де свої поруч'), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11.5, color: muted).copyWith(height: 1.25)),
+                            FittedBox(fit: BoxFit.scaleDown, child: Text('GameCon', maxLines: 1, style: display(19).copyWith(height: 1.1))),
+                            // Шапка заввишки 56: із великим шрифтом лишається сама назва.
+                            if (!bigText(context)) Text(tr('Соцмережа, де свої поруч'), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11.5, color: muted).copyWith(height: 1.25)),
                           ],
                         ),
                       ),

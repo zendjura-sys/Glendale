@@ -146,7 +146,7 @@ class _MyCenterScreenState extends SafeState<MyCenterScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               FitText(text(me['name']) ?? '', style: display(18)),
-              if (username != null) Text('@$username', style: body(13, color: muted)),
+              if (username != null) FitText('@$username', style: body(13, color: muted), wrap: false),
             ]),
           ),
           if (streak > 0) ...[

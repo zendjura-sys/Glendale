@@ -10,6 +10,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'ui/glass_controls.dart';
+import 'ui/big_text.dart';
 
 /// Хто бачить кліп: ключ сервера → підпис.
 String clipVisibilityLabel(String key) => switch (key) {
@@ -58,7 +59,7 @@ class ClipShowcasePanel extends StatelessWidget {
             Text(tr('Закріпіть до 6 своїх кліпів, щоб їх бачили першими. Порожню вітрину видно лише вам.'), style: body(13, color: muted))
           else
             SizedBox(
-              height: 172,
+              height: grow(context, 172, 36),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: clips.length,

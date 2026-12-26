@@ -211,7 +211,7 @@ class ArticleScreen extends StatelessWidget {
             if (d['can_edit'] == true)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Row(children: [
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
                   GhostButton(
                     label: tr('Редагувати'),
                     icon: LucideIcons.pencil,
@@ -222,7 +222,6 @@ class ArticleScreen extends StatelessWidget {
                       if (done == true) await reload();
                     },
                   ),
-                  const SizedBox(width: 8),
                   if (d['can_delete'] == true)
                     GhostButton(
                       label: tr('Видалити'),

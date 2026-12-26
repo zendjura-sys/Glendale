@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'theme.dart';
+import 'ui/big_text.dart';
 
 Color roleColor(dynamic hex) {
   final raw = text(hex)?.replaceFirst('#', '');
@@ -43,7 +44,7 @@ class RoleMentionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 48,
+        height: grow(context, 48),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: roles.length,

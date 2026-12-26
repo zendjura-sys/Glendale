@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../ui/big_text.dart';
 
 // ───────────────────────── Текст без обрізань ─────────────────────────
 
@@ -30,7 +31,8 @@ class FitText extends StatelessWidget {
           ..layout(maxWidth: constraints.maxWidth);
         final ok = !painter.didExceedMaxLines && (maxLines > 1 || painter.width <= constraints.maxWidth + 0.5);
         painter.dispose();
-        return ok;
+        // Кілька рядків — але не ціною розірваного слова.
+        return ok && (maxLines == 1 || widestWord(text, s, scaler, direction) <= constraints.maxWidth + 0.5);
       }
 
       if (fits(base)) return plain(base, lines: maxLines);
@@ -41,13 +43,15 @@ class FitText extends StatelessWidget {
       }
       // Зовсім не вміщується — показуємо повністю в кілька рядків (або ще дрібніше в тісному місці).
       if (!wrap) {
+        final whole = wholeWords(text, base, constraints.maxWidth, scaler, direction);
+        if (maxLines > 1 && fits(whole)) return plain(whole, lines: maxLines);
         return FittedBox(
           fit: BoxFit.scaleDown,
           alignment: textAlign == TextAlign.center ? Alignment.center : (textAlign == TextAlign.right || textAlign == TextAlign.end ? Alignment.centerRight : Alignment.centerLeft),
           child: Text(text, style: base, maxLines: maxLines, softWrap: maxLines > 1),
         );
       }
-      return Text(text, style: base, textAlign: textAlign);
+      return Text(text, style: wholeWords(text, base, constraints.maxWidth, scaler, direction), textAlign: textAlign);
     });
   }
 }

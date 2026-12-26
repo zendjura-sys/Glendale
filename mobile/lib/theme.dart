@@ -398,3 +398,25 @@ class TapThroughScrollPhysics extends ScrollPhysics {
     return Tolerance(velocity: math.max(base.velocity, settleVelocity), distance: math.max(base.distance, 0.5));
   }
 }
+
+/// Системний розмір шрифту, помножений на [density]: щільна типографіка GameCon за звичайного розміру
+/// й справді більший текст, коли людина збільшила його в налаштуваннях телефона.
+class DenseTextScaler extends TextScaler {
+  const DenseTextScaler(this.system, this.density);
+  final TextScaler system;
+  final double density;
+
+  // Android 14+ збільшує дрібний текст сильніше за великий, тож рахуємо для кожного розміру окремо.
+  @override
+  double scale(double fontSize) => system.scale(fontSize) * density;
+
+  @override
+  // ignore: deprecated_member_use
+  double get textScaleFactor => system.textScaleFactor * density;
+
+  @override
+  bool operator ==(Object other) => other is DenseTextScaler && other.system == system && other.density == density;
+
+  @override
+  int get hashCode => Object.hash(system, density);
+}

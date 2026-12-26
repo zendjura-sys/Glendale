@@ -376,7 +376,7 @@ class _ComposerState extends SafeState<Composer> {
             child: !tools
                 ? const SizedBox(width: double.infinity)
                 : SizedBox(
-                    height: 50,
+                    height: grow(context, 50),
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.only(top: 8),

@@ -12,6 +12,7 @@ import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'ui/big_text.dart';
 
 /// Група 9 у чатах застосунку: міні-ігри, вогник серії, швидкі відповіді ШІ, пошук з голосовими.
 
@@ -249,7 +250,7 @@ class _SmartReplyChipsState extends SafeState<SmartReplyChips> {
   Widget build(BuildContext context) {
     if (replies.isEmpty) return const SizedBox.shrink();
     return SizedBox(
-      height: 40,
+      height: grow(context, 40),
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

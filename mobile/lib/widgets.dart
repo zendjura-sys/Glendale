@@ -26,6 +26,7 @@ import 'thumb.dart';
 import 'tint.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
+import 'ui/big_text.dart';
 
 // ───────────────────────── Тло й логотип ─────────────────────────
 
@@ -193,12 +194,16 @@ class PageTitle extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: display(back ? 26 : 24)),
+                // Великий шрифт: дія стає поруч, лише коли їй лишилося місце, інакше — під заголовком.
+                if (trailing != null && bigText(context))
+                  Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [WholeWords(title, style: display(back ? 26 : 24)), trailing!])
+                else
+                  WholeWords(title, style: display(back ? 26 : 24)),
                 if (subtitle != null) Padding(padding: EdgeInsets.only(top: back ? 3 : 6), child: Text(subtitle!, style: body(13.5, color: muted).copyWith(height: 1.35))),
               ],
             ),
           ),
-          ?trailing,
+          if (!bigText(context)) ?trailing,
         ],
       ),
     );
@@ -1271,9 +1276,9 @@ class StatColumn extends StatelessWidget {
           child: Column(
             children: [
               if (icon != null) ...[Icon(icon, size: 18, color: accent), const SizedBox(height: 5)],
-              Text(value, style: display(icon == null ? 20 : 17)),
+              FitText(value, style: display(icon == null ? 20 : 17), textAlign: TextAlign.center),
               SizedBox(height: 4),
-              Text(label, style: body(12, color: muted)),
+              FitText(label, style: body(12, color: muted), textAlign: TextAlign.center),
             ],
           ),
         ),
@@ -1306,7 +1311,7 @@ class MetricTile extends StatelessWidget {
           if (caps)
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
-                child: Text(label, style: body(13, color: muted, weight: FontWeight.w500).copyWith(height: 1.3)),
+                child: WholeWords(label, style: body(13, color: muted, weight: FontWeight.w500).copyWith(height: 1.3)),
               ),
               if (icon != null) Icon(icon, size: 16, color: tone ?? faint),
             ]),
@@ -1316,7 +1321,7 @@ class MetricTile extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: gradient == null ? Text(value, maxLines: 1, softWrap: false, style: display(26, color: color)) : GradientText(value, style: display(26), gradient: gradient!),
           ),
-          if (!caps) ...[const SizedBox(height: 4), Text(label, style: body(12.5, color: muted).copyWith(height: 1.25))],
+          if (!caps) ...[const SizedBox(height: 4), WholeWords(label, style: body(12.5, color: muted).copyWith(height: 1.25))],
         ],
       ),
     );

@@ -20,6 +20,7 @@ import 'widgets.dart';
 import 'i18n.dart';
 import 'extras.dart';
 import 'skeletons.dart';
+import 'ui/big_text.dart';
 
 final _categories = [('', tr('Усі')), ('pc', tr('ПК')), ('mobile', tr('Мобільні')), ('console', tr('Консолі'))];
 
@@ -180,7 +181,7 @@ class _GamesScreenState extends SafeState<GamesScreen> {
         if (modes.isNotEmpty) ...[
           const SizedBox(height: 12),
           SizedBox(
-            height: 38,
+            height: grow(context, 38),
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -233,7 +234,7 @@ class _GamesScreenState extends SafeState<GamesScreen> {
         const SizedBox(height: 12),
         if (letters.isNotEmpty)
           SizedBox(
-            height: 38,
+            height: grow(context, 38),
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -572,7 +573,7 @@ class GameScreen extends StatelessWidget {
             if (similar.isNotEmpty) ...[
               SectionLabel(tr('Схожі ігри')),
               SizedBox(
-                height: 150,
+                height: grow(context, 150, 36),
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [

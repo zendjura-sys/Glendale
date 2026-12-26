@@ -39,6 +39,7 @@ import 'window_mode.dart';
 import 'i18n.dart';
 import 'web_links.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'ui/big_text.dart';
 
 /// Переводить посилання сайту (`/f/black`, `/c/clan`, `/tonny.morales`) у маршрути застосунку.
 String appPathFor(String? sitePath) {
@@ -557,7 +558,7 @@ class _NotificationsListState extends SafeState<NotificationsList> {
           children: [
             if (filters.isNotEmpty)
               SizedBox(
-                height: 40,
+                height: grow(context, 44),
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

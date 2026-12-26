@@ -48,6 +48,7 @@ import 'skeletons.dart';
 import 'recordings.dart';
 import 'media_pick.dart';
 import 'reports.dart';
+import 'ui/big_text.dart';
 
 // ───────────────────────── Дружба ─────────────────────────
 
@@ -1436,7 +1437,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
                 CardTitle(tr('Хто заходив'), icon: LucideIcons.eye, trailing: '${maps(data['visitors']).length}'),
                 const SizedBox(height: 10),
                 SizedBox(
-                  height: 92,
+                  height: grow(context, 92, 36),
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: maps(data['visitors']).length,
