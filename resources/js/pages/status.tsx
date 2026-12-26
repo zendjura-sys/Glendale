@@ -1,3 +1,4 @@
+import { ConnectionCheckButton } from '@/components/gc/connection-check-button';
 import { formatText } from '@/components/gc/inline-format';
 import { Head } from '@inertiajs/react';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
@@ -77,6 +78,7 @@ export default function StatusPage({
                                 time: clockTime(checked_at),
                             })}
                         </p>
+                        <ConnectionCheckButton className="mt-3" />
                     </div>
                 </m.section>
 

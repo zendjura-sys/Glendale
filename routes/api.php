@@ -58,6 +58,7 @@ use App\Http\Controllers\CommunityMeetupController;
 use App\Http\Controllers\CommunityMemberController;
 use App\Http\Controllers\CommunityQuizController;
 use App\Http\Controllers\CommunityStickerController;
+use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\CosmeticsShopController;
 use App\Http\Controllers\CreatorController;
 use App\Http\Controllers\DayCardController;
@@ -230,6 +231,9 @@ use Illuminate\Support\Facades\Route;
 
 // Вебхук сервера голосу LiveKit (підпис перевіряє контролер).
 Route::post('livekit/webhook', [VoiceController::class, 'webhook'])->middleware('throttle:600,1');
+
+// «Перевірка зв’язку»: чи живі ми самі. Без входу: перевіряють і тоді, коли увійти не виходить.
+Route::get('v1/connection', ConnectionController::class)->middleware('throttle:60,1');
 
 // Вебхук UkraineAlarm v3 (миттєві тривоги й відбої): лише сигнал перевірити API.
 // Публічний API для сторонніх застосунків (OAuth-токен людини або ключ застосунку).

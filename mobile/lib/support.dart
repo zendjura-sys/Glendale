@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'ai_helpers.dart';
 import 'api.dart';
+import 'connection_check.dart';
 import 'i18n.dart';
 import 'posts.dart';
 import 'shell.dart';
@@ -63,6 +66,8 @@ class HelpScreen extends StatelessWidget {
         children: [
           PageTitle(tr('Довідка'), subtitle: tr('Відповіді на питання про GameCon')),
           const SiteAssistantCard(),
+          const SizedBox(height: 14),
+          GhostButton(label: tr('Перевірити зв’язок'), icon: LucideIcons.activity, onPressed: () => unawaited(showConnectionCheck(context))),
           const SizedBox(height: 14),
           if (maps(d['popular']).isNotEmpty) ...[
             SectionLabel(tr('Популярне')),
@@ -406,6 +411,8 @@ class _SupportScreenState extends SafeState<SupportScreen> {
               icon: LucideIcons.messageSquarePlus,
               onPressed: () => _create(categories),
             ),
+            const SizedBox(height: 8),
+            GhostButton(label: tr('Перевірити зв’язок'), icon: LucideIcons.activity, onPressed: () => unawaited(showConnectionCheck(context))),
             const SizedBox(height: 14),
             if (tickets.isEmpty)
               EmptyState(icon: LucideIcons.lifeBuoy, title: tr('Звернень поки немає'), text: tr('Часті питання є в довідці.'), action: tr('Довідка'), onAction: () => context.push('/help'))

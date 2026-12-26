@@ -6,6 +6,7 @@ import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'connection_check.dart';
 import 'chat_bubble.dart';
 import 'engagement.dart';
 import 'i18n.dart';
@@ -210,6 +211,17 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
           subtitle: Text(tr('Чи чути вас у дзвінках і голосових кімнатах.'), style: body(12.5, color: muted)),
           trailing: Icon(LucideIcons.chevronRight, color: faint),
           onTap: () => unawaited(showSoundCheck(context)),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Glass(
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(LucideIcons.activity, color: muted),
+          title: Text(tr('Перевірити зв’язок'), style: body(14.5, weight: FontWeight.w600)),
+          subtitle: Text(tr('Де гальмує: у вас, у нас чи в дзвінках.'), style: body(12.5, color: muted)),
+          trailing: Icon(LucideIcons.chevronRight, color: faint),
+          onTap: () => unawaited(showConnectionCheck(context)),
         ),
       ),
       const SizedBox(height: 12),

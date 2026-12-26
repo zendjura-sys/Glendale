@@ -1,3 +1,4 @@
+import { ConnectionCheckButton } from '@/components/ConnectionCheck';
 import { SoundCheckButton } from '@/components/SoundCheck';
 import { HotkeyEditor } from '@/components/Hotkeys';
 import { PartnerCard } from '@/components/CommunityTabs';
@@ -111,9 +112,12 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 <Group title="Підписки й сервіси">
                     <PartnerCard />
                 </Group>
-                <Group title="Звук">
+                <Group title="Звук і зв’язок">
                     <Row title="Мікрофон і динамік" hint="Чи чути вас у дзвінках і голосових кімнатах, через який мікрофон і навушники.">
                         <SoundCheckButton />
+                    </Row>
+                    <Row title="Зв’язок" hint="Де гальмує: у вас, у нас чи в дзвінках.">
+                        <ConnectionCheckButton />
                     </Row>
                 </Group>
                 <Group title="Програма">

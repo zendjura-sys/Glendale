@@ -29,6 +29,9 @@
       "@/lib/call-plan": [
         "../resources/js/lib/call-plan.ts"
       ],
+      "@/lib/connection-check": [
+        "../resources/js/lib/connection-check.ts"
+      ],
       "@/lib/sound-check": [
         "../resources/js/lib/sound-check.ts"
       ],
@@ -64,6 +67,7 @@
     "../resources/js/components/icons/animated/*.tsx",
     "../resources/js/lib/call-plan.ts",
     "../resources/js/lib/rally.ts",
+    "../resources/js/lib/connection-check.ts",
     "../resources/js/lib/sound-check.ts",
     "../resources/js/components/gc/module-icon.tsx",
     "../resources/js/components/gc/subscription-mark.tsx"

@@ -3,11 +3,11 @@ import { Monitor, Smartphone, Watch } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import qrcode from 'qrcode-generator';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { hasGuide, InstallSteps } from '@/components/app-promo/install-guides';
 import {
-    hasGuide,
-    InstallSteps,
-    Steps,
-} from '@/components/app-promo/install-guides';
+    InstallHere,
+    IphonePicture,
+} from '@/components/app-promo/install-site';
 import type { DownloadFile } from '@/components/app-promo/install-guides';
 import {
     DESKTOP_STORES,
@@ -240,20 +240,6 @@ function FileFacts({ file }: { file?: DownloadFile }) {
     );
 }
 
-/** Застосунку для iPhone немає, але сайт із головного екрана працює так само: своє вікно й сповіщення. */
-function IphoneSteps() {
-    return (
-        <Steps
-            steps={[
-                tr('Відкрийте цю сторінку в Safari.'),
-                tr('Натисніть «Поділитися» — квадрат зі стрілкою вгору.'),
-                tr('Оберіть «На початковий екран» і натисніть «Додати».'),
-                tr('Відкрийте GameCon з іконки й увійдіть у свій акаунт.'),
-            ]}
-        />
-    );
-}
-
 /** Одна адреса для всіх: сторінка сама пропонує застосунок для пристрою, з якого її відкрили. */
 export default function AppDownload({
     links,
@@ -328,7 +314,7 @@ export default function AppDownload({
                                         'Застосунку для iPhone ще немає. Додайте сайт на головний екран: він відкриється окремим вікном і надсилатиме сповіщення.',
                                     )}
                                 </p>
-                                <IphoneSteps />
+                                <IphonePicture />
                             </div>
                         )}
                         {!main && device !== 'ios' && (
@@ -367,6 +353,8 @@ export default function AppDownload({
                         <InstallSteps store={main} file={files[main]} />
                     </section>
                 )}
+
+                <InstallHere />
 
                 {(!phone && phoneApp) || (phone && pcApp) ? (
                     <section className="gc-solid mt-4 flex flex-wrap items-center gap-5 rounded-2xl p-5 sm:p-7">

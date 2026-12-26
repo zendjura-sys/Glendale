@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { LifeBuoy, MessageSquarePlus } from 'lucide-react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
+import { ConnectionCheckButton } from '@/components/gc/connection-check-button';
 import { ScreenshotPicker, StatusPill } from '@/components/support/support-ui';
 import type { TicketCard } from '@/components/support/support-ui';
 import { EmptyState } from '@/components/gc/widget';
@@ -68,6 +69,7 @@ export default function Support({
                             </Link>
                             .
                         </p>
+                        <ConnectionCheckButton className="mt-3" />
                     </div>
                     {!creating && (
                         <button

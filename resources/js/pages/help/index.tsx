@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Compass, Search, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
+import { ConnectionCheckButton } from '@/components/gc/connection-check-button';
 import { SiteAssistant } from '@/components/ai/site-assistant';
 import { openFeedback, ReleaseLine } from '@/components/gc/site-extras';
 import {
@@ -73,15 +74,18 @@ export default function HelpIndex({
                         'Як користуватися GameCon: від першого входу до музики, кіно й кланів.',
                     )}
                 </p>
-                {signedIn && (
-                    <Link
-                        href="/feed?tour=1"
-                        className="gc-ghost-btn mt-4 inline-flex"
-                    >
-                        <Compass className="size-4" />
-                        {tr('Пройти тур по розділах')}
-                    </Link>
-                )}
+                <div className="mt-4 flex flex-wrap gap-2">
+                    {signedIn && (
+                        <Link
+                            href="/feed?tour=1"
+                            className="gc-ghost-btn inline-flex"
+                        >
+                            <Compass className="size-4" />
+                            {tr('Пройти тур по розділах')}
+                        </Link>
+                    )}
+                    <ConnectionCheckButton />
+                </div>
             </header>
 
             <div className="relative mb-8">

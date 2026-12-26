@@ -1,3 +1,4 @@
+import { InstallOffer } from '@/components/app-promo/install-site';
 import { MobileSections } from '@/components/gc/section-placement';
 import { FamilyForumLink } from '@/components/discussions/family-forum';
 import {
@@ -831,6 +832,7 @@ export default function Feed({
         <>
             <Head title={tr('Лобі')} />
             <div className="gc-lobby-wide space-y-4">
+                <InstallOffer />
                 {postsOn && <FreshPosts fresh={fresh} floating />}
                 {postsOn && tab !== 'activity' && posts.data.length > 0 ? (
                     <InfiniteScroll

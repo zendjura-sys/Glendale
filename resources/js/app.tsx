@@ -7,6 +7,7 @@ import { shapesOf, variant } from '@/lib/skeleton-memory';
 import { tr } from '@/lib/i18n';
 import { installVitals } from '@/lib/vitals';
 import { registerOffline } from '@/lib/offline';
+import { watchInstall } from '@/lib/site-install';
 import { SkipLink } from '@/components/gc/skip-link';
 import { HandoffCard } from '@/components/cinema/handoff-card';
 import { CookieConsent } from '@/components/gc/cookie-consent';
@@ -198,6 +199,7 @@ function shouldViewTransition(options: VisitOptions): boolean {
 }
 
 registerOffline();
+watchInstall();
 
 // Перехід не вдався через мережу (офлайн, сервер недоступний) — кажемо людині, а не мовчки лишаємо стару сторінку.
 if (typeof window !== 'undefined') {

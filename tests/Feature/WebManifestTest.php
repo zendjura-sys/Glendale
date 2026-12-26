@@ -16,6 +16,8 @@ class WebManifestTest extends TestCase
         $sizes = array_column($manifest['icons'], 'sizes');
         $this->assertContains('192x192', $sizes);
         $this->assertContains('512x512', $sizes);
+        // Без окремого значка Android малює наш у білому кружку.
+        $this->assertContains('maskable', array_column($manifest['icons'], 'purpose'));
         foreach ($manifest['icons'] as $icon) {
             $this->assertFileExists(public_path(ltrim($icon['src'], '/')));
         }
