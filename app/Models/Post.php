@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Developer\DeveloperWebhooks;
+use App\Services\Feed\Topics;
 use App\Services\Games\GameTags;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -74,6 +75,7 @@ class Post extends Model
         static::saved(function (Post $post) {
             if ($post->wasChanged('body') || $post->wasRecentlyCreated) {
                 app(GameTags::class)->sync($post);
+                app(Topics::class)->sync($post);
             }
         });
         // Вебхук post.created підключеним застосункам: лише опубліковані публічні дописи на своїй стіні.

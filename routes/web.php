@@ -697,6 +697,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::post('posts/{post}/mute', [PostController::class, 'mute'])->name('posts.mute');
     Route::post('posts/{post}/share', [PostController::class, 'share'])->middleware('throttle:30,1')->name('posts.share');
     Route::post('posts/{post}/quote', [PostController::class, 'quote'])->middleware('throttle:30,1')->name('posts.quote');
+    Route::get('posts/{post}/reactions', [PostController::class, 'reactors'])->whereNumber('post')->middleware('throttle:60,1')->name('posts.reactors');
     Route::post('posts/{post}/like', [PostController::class, 'like'])->middleware('throttle:120,1')->name('posts.like');
     Route::post('posts/{post}/poll', [PostController::class, 'vote'])->middleware('throttle:60,1')->name('posts.poll');
     Route::get('saved', [SavedController::class, 'index'])->name('saved.index');
@@ -891,6 +892,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::post('{conversation}/delete', [MessageBatchController::class, 'destroy'])->middleware('throttle:15,1')->name('messages.batch.destroy');
             Route::post('{conversation}/messages/{message}/forward', [MessageController::class, 'forward'])->middleware('throttle:30,1')->name('messages.forward');
             Route::post('{conversation}/messages/{message}/favorite', [MessageController::class, 'favorite'])->name('messages.favorite');
+            Route::get('{conversation}/messages/{message}/reactions', [MessageController::class, 'reactors'])->middleware('throttle:60,1')->name('messages.reactors');
             Route::post('{conversation}/messages/{message}/react', [MessageController::class, 'react'])->middleware('throttle:60,1')->name('messages.react');
             Route::get('{conversation}/call-plans/events', [CallPlanController::class, 'events'])->middleware('throttle:60,1')->name('call-plans.events');
             Route::post('{conversation}/call-plans', [CallPlanController::class, 'store'])->middleware('throttle:10,1')->name('call-plans.store');

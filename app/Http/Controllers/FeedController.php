@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -76,7 +77,16 @@ class FeedController extends Controller
         $posts = $tab === 'discover'
             ? app(DiscoverRank::class)->page($query, $user, $request->integer('page', 1), self::PER_PAGE, (string) $lang)->withQueryString()
             : $query->orderByDesc('id')->cursorPaginate(self::PER_PAGE)->withQueryString();
-        $items = $this->presenter->many(new Collection($posts->items()), $user);
+        $shown = array_values($posts->items());
+        $mixed = null;
+        if ($tab === 'friends' && ! $night && ! $onlyFriends) {
+            $before = Cursor::fromEncoded($request->string('cursor')->toString())?->parameter('id');
+            [$shown, $mixed] = $feed->mixTopics($request, $user, $shown, $friendIds, $communityIds, $before === null ? null : (int) $before);
+        }
+        $items = $this->presenter->many(new Collection($shown), $user);
+        if ($mixed !== [] && $tab !== 'country') {
+            $items = app(Topics::class)->label($items, $user, $mixed);
+        }
 
         // «Поки вас не було»: лише на першій сторінці й повному відкритті (не на догрузці).
         $away = $request->query('cursor') === null && $request->integer('page', 1) === 1 && ! $request->header('X-Inertia-Partial-Data')

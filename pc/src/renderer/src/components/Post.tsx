@@ -1,11 +1,13 @@
-import { Bookmark, Heart, ImagePlus, MessageCircle, PenLine, Send, Trash2, Volume2, X } from 'lucide-react';
+import { Bookmark, Hash, Heart, ImagePlus, MessageCircle, PenLine, Send, Trash2, Volume2, X } from 'lucide-react';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { useState } from 'react';
 import { Button, Select, SmartImage, TextArea, useToast, when } from '@/components/kit';
+import { Reactors } from '@/components/Reactors';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
+import { withTopics } from '@/lib/topics';
 import { useEscape } from '@/lib/escape';
 
 /** Озвучення поста голосом системи; повторне натискання зупиняє. */
@@ -27,6 +29,8 @@ export type Post = {
     likes_count: number;
     comments_count: number;
     views_count?: number;
+    /** Хештег, за яким людина стежить: запис прийшов через нього. */
+    followed_topic?: string;
     liked?: boolean;
     saved?: boolean;
     is_pinned?: boolean;
@@ -98,6 +102,11 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
     const videos = p.attachments.filter((a) => a.type === 'video');
     return (
         <article className="break-inside-avoid rounded-2xl bg-ink/[0.035] p-4 ring-1 ring-ink/[0.07]">
+            {p.followed_topic && (
+                <button type="button" onClick={() => nav.go(`/t/${encodeURIComponent(p.followed_topic ?? '')}`)} className="mb-2.5 flex items-center gap-1.5 text-xs text-ink/65 hover:text-ink">
+                    <Hash size={13} /> Ви стежите за #{p.followed_topic}
+                </button>
+            )}
             <header className="mb-2.5 flex items-center gap-3">
                 <button type="button" onClick={() => p.author.username && nav.go(`/u/${p.author.username}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                     <Avatar user={p.author} size={40} dot={p.author.is_online ? 'online' : null} />
@@ -117,7 +126,7 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                 )}
             </header>
             <div className={spoiler ? 'cursor-pointer blur-md select-none' : ''} onClick={() => setSpoiler(false)}>
-                {p.body && <p className="text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-ink/90">{p.body}</p>}
+                {p.body && <p className="text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-ink/90">{withTopics(p.body, nav.go)}</p>}
                 {images.length > 0 && (
                     <div className={`mt-3 grid gap-1.5 overflow-hidden rounded-xl ${images.length === 1 ? '' : 'grid-cols-2'}`}>
                         {images.slice(0, 4).map((a) => (
@@ -158,9 +167,11 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                 )}
             </div>
             <footer className="mt-3 flex items-center gap-1 text-sm">
-                <button type="button" onClick={() => void like()} className={`flex h-9 items-center gap-1.5 rounded-xl px-3 transition hover:bg-ink/[0.07] ${p.liked ? 'text-rose-300' : 'text-ink/70'}`}>
-                    <Heart size={17} fill={p.liked ? 'currentColor' : 'none'} /> {p.likes_count}
-                </button>
+                <Reactors path={`/posts/${p.id}/reactions`} disabled={p.likes_count === 0}>
+                    <button type="button" onClick={() => void like()} className={`flex h-9 items-center gap-1.5 rounded-xl px-3 transition hover:bg-ink/[0.07] ${p.liked ? 'text-rose-300' : 'text-ink/70'}`}>
+                        <Heart size={17} fill={p.liked ? 'currentColor' : 'none'} /> {p.likes_count}
+                    </button>
+                </Reactors>
                 {p.comments_enabled !== false && (
                     <button type="button" onClick={() => void loadComments()} className="flex h-9 items-center gap-1.5 rounded-xl px-3 text-ink/70 transition hover:bg-ink/[0.07]">
                         <MessageCircle size={17} /> {p.comments_count}

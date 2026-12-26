@@ -5,6 +5,7 @@ namespace App\Services\Feed;
 use App\Models\Follow;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -22,6 +23,8 @@ class DiscoverRank
     private const FRESH = 400;
 
     private const LOVED = 200;
+
+    private const FOLLOWED = 100;
 
     /**
      * @param  Builder<Post>  $query  Видимі глядачеві записи (з усіма його фільтрами), без сортування.
@@ -51,9 +54,17 @@ class DiscoverRank
     private function order(Builder $query, User $viewer): array
     {
         $query->where('created_at', '>=', now()->subDays(self::DAYS));
-        $columns = ['id', 'author_id', 'body', 'lang', 'likes_count', 'comments_count', 'views_count', 'created_at'];
+        $columns = ['id', 'author_id', 'lang', 'likes_count', 'comments_count', 'views_count', 'created_at'];
         $posts = (clone $query)->orderByDesc('id')->limit(self::FRESH)->get($columns)
             ->merge((clone $query)->orderByDesc('likes_count')->limit(self::LOVED)->get($columns));
+        // Записи з хештегами, за якими людина стежить, — навіть якщо вони вже не серед найсвіжіших.
+        $topics = app(Topics::class);
+        $tags = app(Plugins::class)->on('topic_follows') ? $topics->of($viewer) : [];
+        if ($tags !== []) {
+            $extra = (clone $query);
+            $topics->apply($extra, $tags);
+            $posts = $posts->merge($extra->orderByDesc('id')->limit(self::FOLLOWED)->get($columns));
+        }
         if ($posts->isEmpty()) {
             return [];
         }
@@ -62,20 +73,14 @@ class DiscoverRank
         $games = Follow::query()->where('user_id', $viewer->id)->where('kind', Follow::GAME)->pluck('subject_id')->all();
         $mine = $games === [] ? [] : DB::table('post_game')->whereIn('post_id', $ids)->whereIn('game_id', $games)->pluck('post_id')->flip()->all();
         $liked = $this->liked($viewer, $ids);
-        $topics = app(Topics::class)->of($viewer);
+        $followed = $topics->followed($viewer, $ids);
 
         $scores = [];
         $authors = [];
         foreach ($posts as $post) {
-            $body = mb_strtolower((string) $post->body);
             $warmth = 0.6 + log(1 + $post->likes_count + 2 * $post->comments_count + 0.02 * $post->views_count);
             $warmth += isset($mine[$post->id]) ? 1.2 : 0;
-            foreach ($topics as $topic) {
-                if (str_contains($body, '#'.$topic)) {
-                    $warmth += 1;
-                    break;
-                }
-            }
+            $warmth += isset($followed[$post->id]) ? 1 : 0;
             $hours = max(0, (float) $post->created_at?->diffInHours(now()));
             $score = $warmth / (1 + $hours / 24) ** 0.8;
             if (isset($liked[$post->id]) || $post->author_id === $viewer->id) {
@@ -94,7 +99,35 @@ class DiscoverRank
         }
         uksort($scores, fn (int $a, int $b) => $scores[$b] <=> $scores[$a] ?: $b <=> $a);
 
-        return array_keys($scores);
+        return self::spread(array_keys($scores), array_filter($followed, fn (int $id) => $authors[$id] !== $viewer->id, ARRAY_FILTER_USE_KEY));
+    }
+
+    /**
+     * Хештегів — не більше чверті стрічки: після такого запису йдуть щонайменше три інші. Зайві чекають далі.
+     *
+     * @param  list<int>  $ids
+     * @param  array<int, string>  $followed
+     * @return list<int>
+     */
+    public static function spread(array $ids, array $followed): array
+    {
+        $out = [];
+        $held = [];
+        $since = 3;
+        foreach ($ids as $id) {
+            if (isset($followed[$id])) {
+                $held[] = $id;
+            } else {
+                $out[] = $id;
+                $since++;
+            }
+            if ($since >= 3 && $held !== []) {
+                $out[] = array_shift($held);
+                $since = 0;
+            }
+        }
+
+        return [...$out, ...$held];
     }
 
     /**

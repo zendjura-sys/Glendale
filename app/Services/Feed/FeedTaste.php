@@ -82,8 +82,8 @@ class FeedTaste
                 $q->orWhere('wall_type', '!=', 'community');
             }
             $q->orWhere(function (Builder $w) use ($topics, $games) {
-                foreach ($topics as $tag) {
-                    $w->where(fn (Builder $b) => $b->whereNull('body')->orWhere('body', 'not like', '%#'.str_replace('_', '\_', $tag).'%'));
+                if ($topics !== []) {
+                    $w->whereNotIn('id', fn ($sub) => $sub->select('post_id')->from('post_topics')->whereIn('tag', $topics));
                 }
                 if ($games !== []) {
                     $w->whereNotIn('id', fn ($sub) => $sub->select('post_id')->from('post_game')->whereIn('game_id', $games));

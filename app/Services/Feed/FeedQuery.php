@@ -10,6 +10,7 @@ use App\Services\FriendshipService;
 use App\Services\NightFeed;
 use App\Support\I18n\LanguageGuess;
 use App\Support\MutedWords;
+use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +84,36 @@ class FeedQuery
         MutedWords::hidePosts($query, $user);
 
         return $query;
+    }
+
+    /**
+     * Домішати до сторінки стрічки друзів записи з хештегами, за якими людина стежить: за часом, на своїх місцях,
+     * не більше чверті сторінки. Повертає сторінку й id домішаних.
+     *
+     * @param  list<Post>  $posts  сторінка, новіші вгорі
+     * @param  list<int>  $friendIds
+     * @param  list<int>  $communityIds
+     * @param  int|null  $before  id, старіші за який показує ця сторінка (null — перша)
+     * @return array{list<Post>, list<int>}
+     */
+    public function mixTopics(Request $request, User $user, array $posts, array $friendIds, array $communityIds, ?int $before): array
+    {
+        $room = intdiv(count($posts), 3);
+        $tags = $room > 0 && app(Plugins::class)->on('topic_follows') ? app(Topics::class)->of($user) : [];
+        if ($tags === []) {
+            return [$posts, []];
+        }
+        $query = $this->build($request, $user, 'discover', $friendIds, $communityIds);
+        app(Topics::class)->apply($query, $tags);
+        $found = $query->whereNotIn('author_id', [...$friendIds, $user->id])
+            ->whereNot(fn (Builder $q) => $q->where('wall_type', 'community')->whereIn('wall_id', $communityIds ?: [0]))
+            ->where('id', '>', $posts[count($posts) - 1]->id)
+            ->when($before !== null, fn (Builder $q) => $q->where('id', '<', $before))
+            ->orderByDesc('id')->limit($room)->get()->all();
+        $all = [...$posts, ...$found];
+        usort($all, fn (Post $a, Post $b) => $b->id <=> $a->id);
+
+        return [$all, array_map(fn (Post $p) => $p->id, array_values($found))];
     }
 
     /** Скільки чужих записів з’явилось після найновішого показаного; понад MAX — MAX + 1. */

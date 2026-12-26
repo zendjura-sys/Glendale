@@ -1081,6 +1081,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('feed/widgets', [FeedController::class, 'widgets'])->middleware('throttle:60,1');
                 Route::get('promo/slot/{placement}', [PromoController::class, 'show'])->where('placement', '[a-z]+')->middleware('throttle:60,1');
                 Route::post('promo/dismiss/{banner}', [PromoController::class, 'dismiss'])->whereNumber('banner')->middleware('throttle:30,1');
+                Route::get('posts/{post}/reactions', [PostController::class, 'reactors'])->whereNumber('post')->middleware('throttle:60,1');
                 Route::post('posts/{post}/pin', [PostController::class, 'pin'])->whereNumber('post');
                 Route::get('posts/drafts', [PostController::class, 'drafts']);
                 Route::post('posts/{post}/publish', [PostController::class, 'release'])->whereNumber('post');
@@ -1358,6 +1359,7 @@ Route::prefix('v1')->group(function () {
                 Route::delete('{conversation}/messages/{message}', [MessageController::class, 'destroy']);
                 Route::post('{conversation}/messages/{message}/report', [MessageController::class, 'report'])->middleware('throttle:20,1');
                 // Реакція на повідомлення — той самий контролер і набір емодзі, що й на сайті.
+                Route::get('{conversation}/messages/{message}/reactions', [MessageController::class, 'reactors'])->middleware('throttle:60,1');
                 Route::post('{conversation}/messages/{message}/react', [MessageController::class, 'react'])->middleware('throttle:60,1');
                 Route::get('{conversation}/call-plans/events', [CallPlanController::class, 'events'])->middleware('throttle:60,1');
                 Route::post('{conversation}/call-plans', [CallPlanController::class, 'store'])->middleware('throttle:10,1');

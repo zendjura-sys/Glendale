@@ -41,6 +41,7 @@ import {
     RotateCw,
     Trash2,
     ShieldAlert,
+    Users,
 } from 'lucide-react';
 import { RankBadge } from '@/components/families/ui';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -62,6 +63,7 @@ import { PartyInvite, parsePartyInvite } from './party-invite';
 import { tr } from '@/lib/i18n';
 import { useProfanityMask } from '@/lib/profanity';
 import { usePlugin } from '@/lib/plugins';
+import { ReactionChip, ReactorsDialog } from '@/components/gc/reactors';
 import { REACTIONS, useQuickReaction } from '@/lib/quick-reaction';
 
 export type BubbleActions = {
@@ -244,11 +246,17 @@ export function MessageBubble({
     const reactionsOn = usePlugin('message_reactions');
     const me = usePage().props.auth.user?.id;
     const [reactOpen, setReactOpen] = useState(false);
+    const [whoOpen, setWhoOpen] = useState(false);
     const quick = useQuickReaction();
     const reactions = message.reactions ?? [];
     const mine =
         reactions.find((r) => me !== undefined && r.user_ids.includes(me))
             ?.emoji ?? null;
+    // Хто поставив реакцію. В анонімному опитуванні не показуємо нікого.
+    const whoUrl =
+        reactionsOn && reactions.length > 0 && !message.poll?.anonymous
+            ? `/messages/${message.conversation_id}/messages/${message.id}/reactions`
+            : null;
     const videoNote = message.attachments.find((a) => a.type === 'video_note');
     const favoriteOn = usePlugin('favorite_messages');
     const transcriptsOn = usePlugin('voice_transcripts');
@@ -815,6 +823,12 @@ export function MessageBubble({
                     </div>
                 )}
 
+                {whoOpen && whoUrl !== null && (
+                    <ReactorsDialog
+                        url={whoUrl}
+                        onClose={() => setWhoOpen(false)}
+                    />
+                )}
                 {reactions.length > 0 && (
                     <div
                         className={cn(
@@ -823,28 +837,19 @@ export function MessageBubble({
                         )}
                     >
                         {reactions.map((r) => (
-                            <button
+                            <ReactionChip
                                 key={r.emoji}
-                                type="button"
-                                disabled={!actions.onReact}
-                                onClick={() =>
-                                    actions.onReact?.(message, r.emoji)
+                                url={whoUrl}
+                                emoji={r.emoji}
+                                count={r.count}
+                                mine={r.emoji === mine}
+                                alignRight={own}
+                                onToggle={
+                                    actions.onReact &&
+                                    (() => actions.onReact?.(message, r.emoji))
                                 }
-                                aria-pressed={r.emoji === mine}
-                                className={cn(
-                                    'inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-sm transition',
-                                    r.emoji === mine
-                                        ? 'bg-(--gc-own) font-semibold text-(--gc-accent)'
-                                        : 'bg-(--gc-l2) hover:bg-(--gc-l3)',
-                                )}
-                            >
-                                <span>{r.emoji}</span>
-                                {r.count > 1 && (
-                                    <span className="text-xs text-white/75 tabular-nums">
-                                        {r.count}
-                                    </span>
-                                )}
-                            </button>
+                                onWho={() => setWhoOpen(true)}
+                            />
                         ))}
                     </div>
                 )}
@@ -935,6 +940,16 @@ export function MessageBubble({
                                 )}
                             </span>
                         )}
+                    {whoUrl !== null && (
+                        <button
+                            type="button"
+                            className={toolButton}
+                            onClick={() => setWhoOpen(true)}
+                            title={tr('Хто поставив реакцію')}
+                        >
+                            <Users className="size-3.5" />
+                        </button>
+                    )}
                     {message.body && (
                         <button
                             type="button"

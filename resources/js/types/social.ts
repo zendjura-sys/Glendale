@@ -216,6 +216,8 @@ export type PostItem = {
     } | null;
     saved?: boolean;
     subscribers_only?: boolean;
+    /** Хештег, за яким людина стежить: запис прийшов через нього. */
+    followed_topic?: string;
     locked?: boolean;
     poll?: {
         id: number;

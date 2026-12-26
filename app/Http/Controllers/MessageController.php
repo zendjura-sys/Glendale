@@ -21,6 +21,7 @@ use App\Services\Moderation\MessageReports;
 use App\Services\Plus\Plus;
 use App\Services\PostCards;
 use App\Services\Quests\SeasonPass;
+use App\Services\Reactors;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
 use Carbon\CarbonInterface;
@@ -405,6 +406,19 @@ class MessageController extends Controller
         $this->messenger->react($message, $user, $data['emoji'] ?? null);
 
         return response()->json(['message' => $this->presenter->message($this->presenter->load($message))]);
+    }
+
+    /** Хто поставив реакцію — окремим запитом, по 50 людей. */
+    public function reactors(Request $request, Conversation $conversation, Message $message, Reactors $reactors): JsonResponse
+    {
+        app(Plugins::class)->ensure('message_reactions');
+        $user = $request->user();
+        abort_if($conversation->participantFor($user) === null, 404);
+        abort_unless($message->conversation_id === $conversation->id && ! $message->trashed(), 404);
+        abort_if($message->type === Message::TYPE_POLL && ($message->meta['poll']['anonymous'] ?? false), 403, 'Опитування анонімне — список людей не показуємо.');
+        $data = $request->validate(['reaction' => ['nullable', 'string', 'max:16'], 'page' => ['nullable', 'integer', 'min:1', 'max:1000']]);
+
+        return response()->json($reactors->list(MessageReaction::query()->where('message_id', $message->id), 'emoji', $user, $data['reaction'] ?? null, (int) ($data['page'] ?? 1)));
     }
 
     /** Нове опитування — лише в групових бесідах. */

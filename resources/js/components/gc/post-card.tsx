@@ -199,6 +199,15 @@ export function PostCard({
             ref={articleRef}
             className="gc-post animate-rise p-4 data-[hotkey-focus]:rounded-2xl data-[hotkey-focus]:ring-1 data-[hotkey-focus]:ring-primary/40 sm:p-5"
         >
+            {post.followed_topic && (
+                <Link
+                    href={`/t/${encodeURIComponent(post.followed_topic)}`}
+                    className="mb-4 flex w-fit items-center gap-1.5 text-xs text-[var(--gc-text-2)] hover:text-[var(--gc-text)]"
+                >
+                    <Hash className="size-3.5" />
+                    {tr('Ви стежите за #{tag}', { tag: post.followed_topic })}
+                </Link>
+            )}
             <header className="flex items-start gap-3">
                 <Link href={publisherHref} className="shrink-0">
                     {post.publisher ? (
@@ -961,6 +970,7 @@ export function PostCard({
 
             <footer className="mt-4 flex flex-wrap items-center gap-2">
                 <ReactionBar
+                    url={`/posts/${post.id}/reactions`}
                     reaction={reaction}
                     count={likes}
                     onPick={pickReaction}

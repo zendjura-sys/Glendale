@@ -7,6 +7,7 @@ use App\Models\MessageReaction;
 use App\Models\User;
 use App\Services\Feed\FeedTaste;
 use App\Services\Feed\KeywordAlerts;
+use App\Services\Feed\Topics;
 use App\Services\FriendshipService;
 use App\Support\Backgrounds;
 use App\Support\GameTheme;
@@ -148,6 +149,7 @@ class AppearanceController extends Controller
     private function feedProps(User $user): array
     {
         return [
+            'topics' => app(Plugins::class)->on('topic_follows') ? app(Topics::class)->of($user) : null,
             'feedLess' => app(FeedTaste::class)->all($user),
             'muteWords' => MutedWords::phrases($user),
             'hideSpoilers' => (bool) $user->pref('hide_spoilers'),

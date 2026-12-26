@@ -1,9 +1,10 @@
 import { usePage } from '@inertiajs/react';
-import { Heart } from 'lucide-react';
+import { Heart, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { compactNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
+import { ReactorHint, ReactorsDialog, useReactorHint } from './reactors';
 
 const reactions = [
     { id: 'like', glyph: '❤️', label: 'Подобається' },
@@ -24,22 +25,30 @@ const plusReactions = [
 
 const allReactions = [...reactions, ...plusReactions];
 
+const reactionGlyph = (key: string) =>
+    allReactions.find((item) => item.id === key)?.glyph ?? '❤️';
+
 const HOLD_MS = 420;
 
 /**
  * Одна кнопка реакції: дотик ставить «подобається» (або знімає свою реакцію),
- * довге натискання відкриває смужку з емоціями. Після вибору смужка згортається.
+ * довге натискання відкриває смужку з емоціями й «Хто поставив реакцію». Після вибору смужка згортається.
  */
 export function ReactionBar({
+    url,
     reaction,
     count,
     onPick,
 }: {
+    /** Звідки взяти список людей. */
+    url: string;
     reaction: string | null;
     count: number;
     onPick: (reaction: string) => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [who, setWho] = useState(false);
+    const { hint, hover } = useReactorHint(url, null);
     const timer = useRef<number | null>(null);
     const held = useRef(false);
     const box = useRef<HTMLDivElement>(null);
@@ -88,7 +97,19 @@ export function ReactionBar({
     };
 
     return (
-        <div ref={box} className="relative inline-flex">
+        <div
+            ref={box}
+            className="relative inline-flex"
+            {...(count > 0 ? hover : {})}
+        >
+            {!open && <ReactorHint text={hint} />}
+            {who && (
+                <ReactorsDialog
+                    url={url}
+                    glyph={reactionGlyph}
+                    onClose={() => setWho(false)}
+                />
+            )}
             {open && (
                 <div
                     role="menu"
@@ -112,6 +133,21 @@ export function ReactionBar({
                             {item.glyph}
                         </button>
                     ))}
+                    {count > 0 && (
+                        <button
+                            type="button"
+                            role="menuitem"
+                            title={tr('Хто поставив реакцію')}
+                            aria-label={tr('Хто поставив реакцію')}
+                            onClick={() => {
+                                setOpen(false);
+                                setWho(true);
+                            }}
+                            className="flex size-10 shrink-0 items-center justify-center rounded-full text-[var(--gc-text)] transition hover:bg-white/10"
+                        >
+                            <Users className="size-5" />
+                        </button>
+                    )}
                 </div>
             )}
             <button

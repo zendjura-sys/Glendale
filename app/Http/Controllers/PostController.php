@@ -29,6 +29,7 @@ use App\Services\Plus\Plus;
 use App\Services\PostCards;
 use App\Services\PostPresenter;
 use App\Services\ReactionDigest;
+use App\Services\Reactors;
 use App\Services\ScheduledPosts;
 use App\Services\Spotify\SpotifyClient;
 use App\Services\Undo;
@@ -673,6 +674,18 @@ class PostController extends Controller
     {
         return $post->wall_type === 'community'
             && in_array($post->wall_id, $this->communities->managedIds($user));
+    }
+
+    /** Хто поставив реакцію — окремим запитом, по 50 людей. */
+    public function reactors(Request $request, Post $post, Reactors $reactors): JsonResponse
+    {
+        app(Plugins::class)->ensure('reactions');
+        $user = $request->user();
+        $this->authorizeView($user, $post);
+        $data = $request->validate(['reaction' => ['nullable', 'string', 'max:16'], 'page' => ['nullable', 'integer', 'min:1', 'max:1000']]);
+        $likes = Like::query()->where('likeable_type', $post->getMorphClass())->where('likeable_id', $post->id);
+
+        return response()->json($reactors->list($likes, 'reaction', $user, $data['reaction'] ?? null, (int) ($data['page'] ?? 1)));
     }
 
     private function authorizeView(?User $viewer, Post $post): void

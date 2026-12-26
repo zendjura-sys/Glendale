@@ -394,6 +394,7 @@ class _Bubble extends StatelessWidget {
     this.mine,
     this.onToggle,
     this.onAdd,
+    this.onWho,
     this.onBotResult,
     this.veilPhotos = false,
     this.held = false,
@@ -417,6 +418,8 @@ class _Bubble extends StatelessWidget {
   final String? mine;
   final ValueChanged<String>? onToggle;
   final VoidCallback? onAdd;
+  /// Довге натискання на реакцію — хто її поставив.
+  final VoidCallback? onWho;
   final ValueChanged<Map<String, dynamic>>? onBotResult;
 
   Widget _hold(BuildContext context, Widget child) => !held || own
@@ -667,7 +670,7 @@ class _Bubble extends StatelessWidget {
                   child: bubble,
                 ),
                 if (maps(message['role_pick']) case final picks when picks.isNotEmpty) RolePickButtons(items: picks, mine: mine, onPick: canReact ? onToggle : null),
-                _ReactionRow(reactions: maps(message['reactions']), own: own && !channel, mine: mine, canReact: canReact, onToggle: onToggle, onAdd: onAdd),
+                _ReactionRow(reactions: maps(message['reactions']), own: own && !channel, mine: mine, canReact: canReact, onToggle: onToggle, onAdd: onAdd, onWho: onWho),
               ],
             ),
           ),
@@ -719,13 +722,14 @@ class _ReactionPicker extends StatelessWidget {
 
 /// Чіпи під повідомленням: емодзі й кількість. Своя реакція підсвічена; тап перемикає її.
 class _ReactionRow extends StatelessWidget {
-  const _ReactionRow({required this.reactions, required this.own, required this.mine, required this.canReact, this.onToggle, this.onAdd});
+  const _ReactionRow({required this.reactions, required this.own, required this.mine, required this.canReact, this.onToggle, this.onAdd, this.onWho});
   final List<Map<String, dynamic>> reactions;
   final bool own;
   final String? mine;
   final bool canReact;
   final ValueChanged<String>? onToggle;
   final VoidCallback? onAdd;
+  final VoidCallback? onWho;
 
   @override
   Widget build(BuildContext context) {
@@ -744,6 +748,7 @@ class _ReactionRow extends StatelessWidget {
               count: intOf(reaction['count']),
               selected: text(reaction['emoji']) == mine,
               onTap: canReact && onToggle != null ? () => onToggle!(text(reaction['emoji'])!) : null,
+              onLongPress: onWho,
             ),
           if (canReact && onAdd != null)
             Tooltip(
@@ -766,11 +771,12 @@ class _ReactionRow extends StatelessWidget {
 }
 
 class _ReactionChip extends StatelessWidget {
-  const _ReactionChip({required this.emoji, required this.count, required this.selected, this.onTap});
+  const _ReactionChip({required this.emoji, required this.count, required this.selected, this.onTap, this.onLongPress});
   final String emoji;
   final int count;
   final bool selected;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -788,9 +794,10 @@ class _ReactionChip extends StatelessWidget {
         ],
       ]),
     );
-    if (onTap == null) return chip;
+    if (onTap == null && onLongPress == null) return chip;
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Semantics(button: true, selected: selected, label: tr('Реакція {emoji}', {'emoji': emoji}), child: chip),
     );
   }

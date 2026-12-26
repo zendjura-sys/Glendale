@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { NightFeedSwitch } from '@/components/settings/data-saver-switch';
 import { FeedLess, type FeedLessItem } from '@/components/settings/feed-less';
+import { FollowedTopics } from '@/components/settings/followed-topics';
 import { SettingsCard, SettingsSwitch } from '@/layouts/settings/layout';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -15,11 +16,13 @@ export default function FeedSettings({
     hideSpoilers,
     hideProfanity,
     feedLess,
+    topics,
 }: {
     muteWords: string[];
     hideSpoilers: boolean;
     hideProfanity: boolean;
     feedLess: FeedLessItem[];
+    topics: string[] | null;
 }) {
     const mutedOn = usePlugin('muted_words');
     const spoilersOn = usePlugin('spoiler_switch');
@@ -124,6 +127,7 @@ export default function FeedSettings({
                 </SettingsCard>
             )}
 
+            {topics && <FollowedTopics initial={topics} />}
             <FeedLess initial={feedLess} />
         </>
     );

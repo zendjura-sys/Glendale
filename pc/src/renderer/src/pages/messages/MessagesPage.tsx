@@ -6,6 +6,7 @@ import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, us
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { CARD_KINDS, type CardKind, type ChatCard, ChatCardBlock, ChatCardPicker } from '@/components/ChatCards';
 import { IncomingCall, useConversationCall } from '@/components/ConversationCall';
+import { Reactors } from '@/components/Reactors';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
@@ -703,9 +704,11 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                                 {m.reactions.length > 0 && (
                                     <div className="mt-1 flex gap-1">
                                         {m.reactions.map((r) => (
-                                            <button key={r.emoji} type="button" onClick={() => void react(m, r.emoji)} className={`rounded-full px-2 py-0.5 text-xs ring-1 ${r.user_ids.includes(me?.id ?? -1) ? 'bg-gc-accent/15 ring-gc-accent/50' : 'bg-ink/[0.05] ring-ink/10'}`}>
-                                                {r.emoji} {r.count}
-                                            </button>
+                                            <Reactors key={r.emoji} path={`/messages/${id}/messages/${m.id}/reactions`} reaction={r.emoji}>
+                                                <button type="button" onClick={() => void react(m, r.emoji)} className={`rounded-full px-2 py-0.5 text-xs ring-1 ${r.user_ids.includes(me?.id ?? -1) ? 'bg-gc-accent/15 ring-gc-accent/50' : 'bg-ink/[0.05] ring-ink/10'}`}>
+                                                    {r.emoji} {r.count}
+                                                </button>
+                                            </Reactors>
                                         ))}
                                     </div>
                                 )}

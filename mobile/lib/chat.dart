@@ -38,6 +38,7 @@ import 'screenshot_editor.dart';
 import 'posts.dart';
 import 'push.dart';
 import 'role_mentions.dart';
+import 'reactors.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'video_note.dart';
@@ -878,6 +879,9 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
     if (sticker != null) await _send(extra: {'sticker_id': '${sticker['id']}'});
   }
 
+  /// Є кого показати; в анонімному опитуванні не показуємо нікого.
+  bool _reactorsShown(Map<String, dynamic> message) => maps(message['reactions']).isNotEmpty && mapOf(message['poll'])['anonymous'] != true;
+
   Future<void> _messageMenu(Map<String, dynamic> message) async {
     final own = intOf(mapOf(message['user'])['id']) == myId;
     final hasText = (text(message['body']) ?? '').isNotEmpty;
@@ -900,6 +904,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
         padding: EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: SheetActions(children: [
           if (reactionsOn) _ReactionPicker(mine: _myReaction(message), onPick: (emoji) => Navigator.pop(sheet, emoji)),
+          if (reactionsOn && _reactorsShown(message)) SheetAction(icon: LucideIcons.users, label: tr('Хто поставив реакцію'), onTap: () => Navigator.pop(sheet, 'who')),
           SheetAction(icon: LucideIcons.reply, label: tr('Відповісти'), onTap: () => Navigator.pop(sheet, 'reply')),
           if (threads) SheetAction(icon: LucideIcons.messagesSquare, label: tr('Відповісти в гілці'), onTap: () => Navigator.pop(sheet, 'thread')),
           if (canPin) SheetAction(icon: LucideIcons.pin, label: pinned ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
@@ -925,6 +930,8 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
       return;
     }
     switch (choice) {
+      case 'who':
+        await showReactors(context, '/messages/${widget.id}/messages/${message['id']}/reactions');
       case 'thread':
         await _openThread(message);
       case 'select':
@@ -1153,6 +1160,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
         mine: _myReaction(message),
         onToggle: reactionsOn ? (emoji) => _react(message, emoji) : null,
         onAdd: reactionsOn ? () => _openReactions(message) : null,
+        onWho: reactionsOn && _reactorsShown(message) ? () => showReactors(context, '/messages/${widget.id}/messages/${message['id']}/reactions') : null,
       );
       return Column(key: bubbleKeys.putIfAbsent(id, GlobalKey.new), children: [
         if (id == unreadAt) _UnreadLine(count: intOf(mark?['count'])),

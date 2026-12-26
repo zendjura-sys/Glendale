@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\CommunityService;
 use App\Services\Feed\DiscoverRank;
 use App\Services\Feed\FeedQuery;
+use App\Services\Feed\Topics;
 use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
 use App\Services\Onboarding\NewcomerWeek;
@@ -54,7 +55,17 @@ class FeedApiController extends ApiController
         $posts = $tab === 'discover'
             ? app(DiscoverRank::class)->page($query, $user, $request->integer('page', 1), 10, (string) $lang)
             : $query->orderByDesc('id')->paginate(10);
-        $items = $this->presenter->many(new Collection($posts->items()), $user);
+        $shown = array_values($posts->items());
+        $mixed = null;
+        if ($tab === 'friends' && ! $night) {
+            // Нижня межа попередньої сторінки: домішаний запис не з’явиться двічі.
+            $before = $posts->currentPage() > 1 ? (clone $query)->reorder('id', 'desc')->offset(($posts->currentPage() - 1) * 10 - 1)->limit(1)->value('id') : null;
+            [$shown, $mixed] = $feed->mixTopics($request, $user, $shown, $friendIds, $communityIds, $before === null ? null : (int) $before);
+        }
+        $items = $this->presenter->many(new Collection($shown), $user);
+        if ($mixed !== [] && $tab !== 'country') {
+            $items = app(Topics::class)->label($items, $user, $mixed);
+        }
 
         $firstPage = $request->integer('page', 1) <= 1;
 

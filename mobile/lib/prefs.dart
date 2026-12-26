@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'core/safe_state.dart';
 import 'skeletons.dart';
@@ -36,6 +37,9 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
   String quietFrom = '23:00', quietTo = '08:00';
   Set<int> close = {};
   List<String> words = [];
+  /// Хештеги, за якими людина стежить; null — функцію вимкнено.
+  List<String>? topics;
+  final topic = TextEditingController();
   bool hideSpoilers = false, seasonal = true, showVisitors = false;
   Timer? _timer;
   late final Session _session = AppScope.read(context).session;
@@ -57,6 +61,7 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
       _timer!.cancel();
       unawaited(_send().then<void>((_) => _session.refreshMe(), onError: (_) {}));
     }
+    topic.dispose();
     super.dispose();
   }
 
@@ -73,10 +78,22 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
         quietTo = text(q['to']) ?? '08:00';
         close = {for (final id in (d['closeFriends'] as List? ?? const [])) intOf(id)};
         words = [for (final w in (d['muteWords'] as List? ?? const [])) '$w'];
+        topics = d['topics'] is List ? [for (final t in d['topics'] as List) '$t'] : null;
         hideSpoilers = d['hideSpoilers'] == true;
         seasonal = d['seasonal'] != false;
         showVisitors = d['show_visitors'] == true;
       });
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+  }
+
+  Future<void> _toggleTopic(String tag) async {
+    try {
+      final r = await api.post(Api.site('/t/${Uri.encodeComponent(tag)}/follow'));
+      if (!mounted) return;
+      setState(() => topics = [for (final t in (r['topics'] as List? ?? const [])) '$t']);
+      topic.clear();
     } catch (e) {
       if (mounted) toast(context, e);
     }
@@ -238,6 +255,26 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
             ),
           ]),
           Wrap(spacing: 6, runSpacing: 6, children: [for (final w in words) InputChip(label: Text(w, style: body(13)), onDeleted: () => _set(() => words.remove(w)))]),
+          if (topics != null) ...[
+            const SizedBox(height: 14),
+            Text(tr('Хештеги, за якими ви стежите'), style: body(13, color: muted)),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(child: GcField(controller: topic, label: tr('Хештег'), dense: true)),
+              IconButton(
+                tooltip: tr('Стежити'),
+                icon: Icon(LucideIcons.plus, color: accent),
+                onPressed: () {
+                  final tag = topic.text.trim().replaceFirst('#', '').toLowerCase();
+                  if (tag.length >= 2 && !topics!.contains(tag)) unawaited(_toggleTopic(tag));
+                },
+              ),
+            ]),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final t in topics!)
+                InputChip(label: Text('#$t', style: body(13)), onPressed: () => context.push('/t/${Uri.encodeComponent(t)}'), deleteButtonTooltipMessage: tr('Не стежити за #{tag}', {'tag': t}), onDeleted: () => unawaited(_toggleTopic(t))),
+            ]),
+          ],
         ]),
       ),
       const SizedBox(height: 12),

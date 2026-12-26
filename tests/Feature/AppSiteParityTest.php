@@ -191,7 +191,7 @@ class AppSiteParityTest extends TestCase
     {
         $routes = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->methods()[0].' '.$r->uri());
         foreach (['GET api/v1/site/bots', 'GET api/v1/site/bots/installed', 'GET api/v1/site/bots/{client}/install', 'POST api/v1/site/bots/{client}/install', 'DELETE api/v1/site/bot-installs/{install}',
-            'GET api/v1/site/messages/{conversation}/commands', 'POST api/v1/site/messages/{conversation}/commands/{command}', 'POST api/v1/site/messages/components/{message}', 'PUT api/v1/site/messages/{conversation}/bot'] as $route) {
+            'GET api/v1/site/messages/{conversation}/commands', 'GET api/v1/site/messages/{conversation}/messages/{message}/reactions', 'GET api/v1/site/posts/{post}/reactions', 'POST api/v1/site/messages/{conversation}/commands/{command}', 'POST api/v1/site/messages/components/{message}', 'PUT api/v1/site/messages/{conversation}/bot'] as $route) {
             $this->assertTrue($routes->contains($route), $route);
         }
         $user = User::factory()->create();

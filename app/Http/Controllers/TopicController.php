@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use App\Services\Feed\Topics;
+use App\Services\FeedSignals;
 use App\Services\FriendshipService;
 use App\Services\PostPresenter;
+use App\Support\MutedWords;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,6 +30,8 @@ class TopicController extends Controller
             ->where('visibility', Post::VISIBILITY_PUBLIC)
             ->whereHas('author', fn (Builder $q) => $q->whereNull('banned_at')->whereNull('frozen_at'));
         $topics->apply($query, [$tag]);
+        app(FeedSignals::class)->apply($query, $user, everywhere: true);
+        MutedWords::hidePosts($query, $user);
         $posts = $query->orderByDesc('id')->cursorPaginate(15)->withQueryString();
 
         return Inertia::render('topics/show', [

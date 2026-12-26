@@ -45,6 +45,7 @@ const ProfilePage = lazyPage(() => import('./social/ProfilePage'), 'ProfilePage'
 const PcPage = lazyPage(() => import('./pc/PcPage'), 'PcPage');
 const ChangelogPage = lazyPage(() => import('./pc/Changelog'), 'ChangelogPage');
 const DraftReportPage = lazyPage(() => import('./pc/DraftReport'), 'DraftReportPage');
+const TopicPage = lazyPage(() => import('./social/TopicPage'), 'TopicPage');
 const PostPage = lazyPage(() => import('./social/PostPage'), 'PostPage');
 const SavedPage = lazyPage(() => import('./social/SavedPage'), 'SavedPage');
 const QuestsPage = lazyPage(() => import('./quests/QuestsPage'), 'QuestsPage');
@@ -62,6 +63,7 @@ export function resolvePage(path: string): ReactNode | null {
     let m: RegExpMatchArray | null;
     if (p === '/families') return <FamiliesList />;
     if (p === '/feed') return <FeedPage />;
+    if ((m = p.match(/^\/t\/([^/]+)$/))) return <TopicPage key={m[1]} tag={decodeURIComponent(m[1])} />;
     if (p === '/discussions') return <DiscussionsPage />;
     if ((m = p.match(/^\/discussions\/(\d+)$/))) return <DiscussionsPage key={path} open={Number(m[1])} />;
     if (p === '/music' || p === '/music/playlists') return <MusicPage />;

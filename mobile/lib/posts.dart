@@ -26,6 +26,7 @@ import 'player_view.dart';
 import 'plus.dart';
 import 'shell.dart';
 import 'screenshot_editor.dart';
+import 'reactors.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'track_edit.dart';
@@ -165,6 +166,7 @@ class _PostCardState extends SafeState<PostCard> {
       builder: (sheet) => Padding(
         padding: EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: SheetActions(children: [
+            if (likes > 0 && AppScope.read(context).session.pluginOn('reactions')) SheetAction(icon: LucideIcons.users, label: tr('Хто поставив реакцію'), onTap: () => Navigator.pop(sheet, 'who')),
             SheetAction(icon: LucideIcons.link, label: tr('Копіювати посилання'), onTap: () => Navigator.pop(sheet, 'link')),
             if (AppScope.read(context).session.pluginOn('listen_posts') && (text(post['body']) ?? '').isNotEmpty)
               SheetAction(icon: LucideIcons.volume2, label: tr('Слухати'), onTap: () => Navigator.pop(sheet, 'listen')),
@@ -187,6 +189,7 @@ class _PostCardState extends SafeState<PostCard> {
     );
     if (!mounted || choice == null) return;
     if (choice == 'link') return _copyLink();
+    if (choice == 'who') return showReactors(context, '/posts/${post['id']}/reactions');
     if (choice == 'listen') {
       final started = await Speaker.toggle(text(post['body']) ?? '');
       if (mounted) toast(context, started ? tr('Читаємо вголос. Ще раз «Слухати» — зупинити.') : tr('Озвучення зупинено.'));
@@ -461,6 +464,19 @@ class _PostCardState extends SafeState<PostCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (text(post['followed_topic']) case final topic?)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => context.push('/t/${Uri.encodeComponent(topic)}'),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(LucideIcons.hash, size: 13, color: muted),
+                    const SizedBox(width: 4),
+                    Flexible(child: Text(tr('Ви стежите за #{tag}', {'tag': topic}), style: body(12, color: muted), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  ]),
+                ),
+              ),
             // Подвійний дотик по вмісту — улюблена реакція; посилання й фото спрацьовують як і раніше.
             DoubleTapReact(
               emoji: quick,
@@ -570,7 +586,7 @@ class _PostCardState extends SafeState<PostCard> {
             SizedBox(height: 14),
             Row(
               children: [
-                ReactionButton(reaction: reaction, count: likes, onPick: _react),
+                ReactionButton(reaction: reaction, count: likes, onPick: _react, onWho: () => showReactors(context, '/posts/${post['id']}/reactions')),
                 SizedBox(width: 8),
                 _ActionPill(icon: LucideIcons.messageCircle, label: comments > 0 ? compact(comments) : null, onTap: commentsEnabled ? () => setState(() => showComments = true) : null),
                 SizedBox(width: 8),
@@ -653,16 +669,21 @@ const reactionGlyphs = [('like', '❤️', 'Подобається'), ('fire', '
 
 /// Одна кнопка реакції: дотик — «подобається» (або зняти свою), довге натискання — смужка емоцій.
 class ReactionButton extends StatelessWidget {
-  const ReactionButton({super.key, required this.reaction, required this.count, required this.onPick});
+  const ReactionButton({super.key, required this.reaction, required this.count, required this.onPick, this.onWho});
   final String? reaction;
   final int count;
   final ValueChanged<String> onPick;
+  /// Остання кнопка смужки — хто поставив реакцію.
+  final VoidCallback? onWho;
 
   Future<void> _openPicker(BuildContext context) async {
     final box = context.findRenderObject() as RenderBox?;
     if (box == null) return;
     final anchor = box.localToGlobal(Offset.zero);
     HapticFeedback.selectionClick();
+    final who = onWho != null && count > 0;
+    final stripWidth = (who ? 6 : 5) * 48.0 + 12;
+    void done(String? picked) => picked == 'who' ? onWho?.call() : (picked == null ? null : onPick(picked));
     Widget strip(BuildContext menu) => Padding(
                   padding: const EdgeInsets.all(6),
                   child: Row(
@@ -683,12 +704,21 @@ class ReactionButton extends StatelessWidget {
                             ),
                           ),
                         ),
+                      if (who)
+                        Tooltip(
+                          message: tr('Хто поставив реакцію'),
+                          child: InkResponse(
+                            onTap: () => Navigator.of(menu).pop('who'),
+                            radius: 24,
+                            child: SizedBox(width: 48, height: 44, child: Icon(LucideIcons.users, size: 20, color: ink)),
+                          ),
+                        ),
                     ],
                   ),
                 );
     if (canMorph(context, context)) {
-      final picked = await showMorph<String>(context, from: context, width: 5 * 48.0 + 12, radius: 30, label: tr('Реакція'), builder: strip);
-      if (picked != null) onPick(picked);
+      final picked = await showMorph<String>(context, from: context, width: stripWidth, radius: 30, label: tr('Реакція'), builder: strip);
+      done(picked);
       return;
     }
     final picked = await showGeneralDialog<String>(
@@ -699,7 +729,6 @@ class ReactionButton extends StatelessWidget {
       transitionDuration: const Duration(milliseconds: 160),
       pageBuilder: (ctx, _, _) {
         final width = MediaQuery.sizeOf(ctx).width;
-        const stripWidth = 5 * 48.0 + 12;
         final left = anchor.dx.clamp(8.0, width - stripWidth - 8);
         return Stack(
           children: [
@@ -723,7 +752,7 @@ class ReactionButton extends StatelessWidget {
         ),
       ),
     );
-    if (picked != null) onPick(picked);
+    done(picked);
   }
 
   @override
