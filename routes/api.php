@@ -119,6 +119,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\LoginRewardController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MessageReminderController;
+use App\Http\Controllers\MessageRequestController;
 use App\Http\Controllers\MessengerController;
 use App\Http\Controllers\MomentController;
 use App\Http\Controllers\MovieNightController;
@@ -1299,6 +1300,9 @@ Route::prefix('v1')->group(function () {
                 Route::post('{conversation}/commands/{command}', [BotController::class, 'run'])->middleware('throttle:30,1');
                 Route::post('components/{message}', [BotController::class, 'component'])->middleware('throttle:60,1');
                 Route::post('{conversation}/settings', [MessengerController::class, 'update']);
+                Route::post('{conversation}/request', [MessageRequestController::class, 'accept']);
+                Route::delete('{conversation}/request', [MessageRequestController::class, 'destroy']);
+                Route::post('{conversation}/request/block', [MessageRequestController::class, 'block']);
                 Route::post('{conversation}/pin', [MessengerController::class, 'pin']);
                 Route::post('{conversation}/unread', [MessengerController::class, 'markUnread']);
                 Route::post('{conversation}/slow', [MessengerController::class, 'slow']);

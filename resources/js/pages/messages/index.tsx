@@ -18,6 +18,7 @@ import { SpaceRail, type RailItem } from '@/components/messenger/space-rail';
 type Props = {
     rail?: RailItem[] | null;
     conversations: ConversationSummary[];
+    requests?: ConversationSummary[];
     active: ConversationDetails | null;
     history: ChatHistory | null;
     draft?: string | null;
@@ -26,6 +27,7 @@ type Props = {
 export default function Messages({
     rail,
     conversations,
+    requests = [],
     active,
     history,
     draft = null,
@@ -130,6 +132,7 @@ export default function Messages({
                 )}
                 <ConversationList
                     conversations={list}
+                    requests={requests}
                     activeId={activeId}
                     typing={
                         activeId && typingName ? { [activeId]: typingName } : {}

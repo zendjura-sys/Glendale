@@ -111,6 +111,7 @@ use App\Http\Controllers\LoginRewardController;
 use App\Http\Controllers\Mail\UnsubscribeController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MessageReminderController;
+use App\Http\Controllers\MessageRequestController;
 use App\Http\Controllers\MessengerController;
 use App\Http\Controllers\MomentController;
 use App\Http\Controllers\MonobankWebhookController;
@@ -842,6 +843,9 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::whereNumber(['conversation', 'message'])->group(function () {
             Route::get('{conversation}', [MessengerController::class, 'show'])->name('show');
             Route::get('{conversation}/history', [MessengerController::class, 'history'])->name('history');
+            Route::post('{conversation}/request', [MessageRequestController::class, 'accept'])->name('request.accept');
+            Route::delete('{conversation}/request', [MessageRequestController::class, 'destroy'])->name('request.destroy');
+            Route::post('{conversation}/request/block', [MessageRequestController::class, 'block'])->name('request.block');
             Route::get('{conversation}/around/{message}', [MessengerController::class, 'around'])->withoutScopedBindings()->middleware('throttle:60,1')->name('around');
             Route::post('{conversation}/messages/{message}/remind', [MessageReminderController::class, 'store'])->middleware('throttle:30,1')->name('remind');
             Route::get('{conversation}/catch-up', [MessengerController::class, 'catchUp'])->middleware('throttle:60,1')->name('catch-up');

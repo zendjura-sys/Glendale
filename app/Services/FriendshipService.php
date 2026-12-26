@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserBlock;
 use App\Notifications\FriendRequestAccepted;
 use App\Notifications\FriendRequestReceived;
+use App\Services\Chat\MessageRequests;
 use App\Services\Friends\FriendMatches;
 use App\Support\TeenMode;
 use Illuminate\Database\Eloquent\Builder;
@@ -120,6 +121,7 @@ class FriendshipService
             ->firstOrFail();
 
         $friendship->update(['status' => Friendship::ACCEPTED, 'accepted_at' => now()]);
+        app(MessageRequests::class)->becameFriends($user, $requester);
         $this->forget($user, $requester);
 
         $requester->notify(new FriendRequestAccepted($user));

@@ -12,6 +12,7 @@ import {
     LogOut,
     Megaphone,
     MessageCircle,
+    MailQuestion,
     MessagesSquare,
     PenSquare,
     Search,
@@ -60,6 +61,7 @@ type Props = {
     rail: RailItem[];
     space: Space | null;
     conversations: ConversationSummary[];
+    requests?: ConversationSummary[];
     friends: Friend[];
     active: ConversationDetails | null;
     history: ChatHistory | null;
@@ -93,6 +95,7 @@ export default function Hub({
     rail,
     space,
     conversations,
+    requests = [],
     friends,
     active,
     history,
@@ -469,6 +472,20 @@ export default function Hub({
                                         </div>
                                     </div>
                                 )}
+                            {requests.length > 0 && (
+                                <Link
+                                    href={`/messages/${requests[0].id}`}
+                                    className="mx-2 mb-1 flex min-h-10 items-center gap-2.5 rounded-xl px-2 text-sm font-medium text-[var(--gc-text)] hover:bg-[var(--gc-hover)]"
+                                >
+                                    <MailQuestion className="size-[18px] shrink-0 text-[var(--gc-text-2)]" />
+                                    <span className="min-w-0 flex-1 truncate">
+                                        {tr('Запити на листування')}
+                                    </span>
+                                    <span className="text-[var(--gc-text-2)] tabular-nums">
+                                        {requests.length}
+                                    </span>
+                                </Link>
+                            )}
                             <p className="px-4 pt-1 pb-1 text-[11px] font-semibold tracking-wide text-[var(--gc-text-2)] uppercase">
                                 {typing
                                     ? typing + '…'

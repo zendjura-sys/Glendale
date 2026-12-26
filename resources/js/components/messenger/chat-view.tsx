@@ -32,6 +32,7 @@ import {
     useState,
 } from 'react';
 import { toast } from 'sonner';
+import { holdLinks, MessageRequestBar } from './message-request';
 import { LookalikeNotice } from '@/components/gc/lookalike-notice';
 import { CatchUpCard } from './catch-up';
 import { DirectBotBar } from './direct-bot-bar';
@@ -608,6 +609,8 @@ export function ChatView({
                         ? withoutLocal
                         : [...withoutLocal, message];
                 });
+                // Відповідь приймає запит: бесіда переходить до звичайних.
+                if (active.request) router.reload();
             })
             .catch((error: unknown) => {
                 // Обрив чи збій сервера — пробуємо ще самі: client_key не дасть створити дубль.
@@ -1022,6 +1025,8 @@ export function ChatView({
     }, [target, active.id]);
 
     const onTyping = () => {
+        // Запит ще не прийнято — незнайомець не має бачити, що ви друкуєте.
+        if (active.request) return;
         const now = Date.now();
         if (now - lastWhisper.current < 2500) return;
         lastWhisper.current = now;
@@ -1291,6 +1296,10 @@ export function ChatView({
                     <div
                         ref={scrollRef}
                         onScroll={onScroll}
+                        onClickCapture={active.request ? holdLinks : undefined}
+                        onAuxClickCapture={
+                            active.request ? holdLinks : undefined
+                        }
                         className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain py-3"
                     >
                         {loadingOlder && (
@@ -1575,7 +1584,13 @@ export function ChatView({
                 {active.bot && (
                     <DirectBotBar conversationId={active.id} bot={active.bot} />
                 )}
-                {smartOn && active.can_write && (
+                {active.request && (
+                    <MessageRequestBar
+                        conversationId={active.id}
+                        name={active.title}
+                    />
+                )}
+                {smartOn && active.can_write && !active.request && (
                     <SmartReplies
                         conversationId={active.id}
                         last={replyTarget}

@@ -36,6 +36,7 @@ class MessengerController extends Controller
                 ? app(HubSpaces::class)->rail($request->user())
                 : null,
             'conversations' => $this->presenter->inbox($request->user(), $this->messenger),
+            'requests' => $this->presenter->requests($request->user(), $this->messenger),
             'active' => null,
             'history' => null,
             'draft' => null,
@@ -54,6 +55,7 @@ class MessengerController extends Controller
                 ? app(HubSpaces::class)->rail($request->user())
                 : null,
             'conversations' => $this->presenter->inbox($user, $this->messenger, $conversation->id),
+            'requests' => $this->presenter->requests($user, $this->messenger),
             'active' => [
                 ...$this->presenter->details($conversation, $user, $me, $this->messenger),
                 ...$calls->forViewer($conversation, $user),

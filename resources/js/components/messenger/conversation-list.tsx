@@ -1,7 +1,9 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import {
+    ArrowLeft,
     BellOff,
+    MailQuestion,
     MessagesSquare,
     PenSquare,
     Pin,
@@ -68,19 +70,28 @@ export function ConversationList({
     typing,
     onCompose,
     className,
+    requests = [],
 }: {
     conversations: ConversationSummary[];
     activeId: number | null;
     typing: Record<number, string>;
     onCompose: () => void;
     className?: string;
+    /** Запити на листування від незнайомих. */
+    requests?: ConversationSummary[];
 }) {
     const [query, setQuery] = useState('');
     const playing = usePlayer().current !== null;
     const needle = query.trim().toLowerCase();
+    // Відкрили запит за посиланням — одразу показуємо цей список.
+    const [asked, setAsked] = useState(() =>
+        requests.some((c) => c.id === activeId),
+    );
+    const showRequests = asked && requests.length > 0;
+    const source = showRequests ? requests : conversations;
     const visible = needle
-        ? conversations.filter((c) => c.title.toLowerCase().includes(needle))
-        : conversations;
+        ? source.filter((c) => c.title.toLowerCase().includes(needle))
+        : source;
 
     return (
         <aside className={cn('flex min-h-0 flex-col', className)}>
@@ -119,6 +130,33 @@ export function ConversationList({
                     />
                 </label>
             </div>
+
+            {requests.length > 0 && (
+                <div className="px-2 pb-1">
+                    <button
+                        type="button"
+                        aria-pressed={showRequests}
+                        onClick={() => setAsked(!showRequests)}
+                        className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium text-white hover:bg-[var(--gc-l3)]"
+                    >
+                        {showRequests ? (
+                            <ArrowLeft className="size-[18px] text-white/70" />
+                        ) : (
+                            <MailQuestion className="size-[18px] text-white/70" />
+                        )}
+                        <span className="min-w-0 flex-1 truncate">
+                            {showRequests
+                                ? tr('До всіх бесід')
+                                : tr('Запити на листування')}
+                        </span>
+                        {!showRequests && (
+                            <span className="text-white/60 tabular-nums">
+                                {requests.length}
+                            </span>
+                        )}
+                    </button>
+                </div>
+            )}
 
             <div
                 className={cn(

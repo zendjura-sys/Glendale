@@ -28,6 +28,7 @@ use App\Services\Chat\ChatBots;
 use App\Services\Chat\ChatStreaks;
 use App\Services\Chat\GroupStickers;
 use App\Services\Chat\LinkCards;
+use App\Services\Chat\MessageRequests;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\RaidGuard;
 use App\Services\Communities\ReactionRoles;
@@ -66,6 +67,12 @@ class Messenger
         }
 
         return true;
+    }
+
+    /** Чи варто кликати людину особистим повідомленням: запрошення не мають упиратися в ліміт запиту на листування. */
+    public function canInvite(User $from, User $to): bool
+    {
+        return $this->canMessage($from, $to) && ! app(MessageRequests::class)->exhausted($from, $to);
     }
 
     /**
@@ -365,7 +372,7 @@ class Messenger
         if ($people->isEmpty()) {
             return;
         }
-        $inside = $conversation->participants()->whereNull('left_at')->whereIn('user_id', $people->pluck('id')->all())->pluck('user_id')->all();
+        $inside = $conversation->participants()->whereNull('left_at')->whereNull('request')->whereIn('user_id', $people->pluck('id')->all())->pluck('user_id')->all();
         if ($inside === []) {
             return;
         }
@@ -590,6 +597,10 @@ class Messenger
      */
     public function react(Message $message, User $user, ?string $emoji): Message
     {
+        // Реакцію видно відправнику — отже, запит прийнято.
+        if (! $message->conversation->isGroup()) {
+            app(MessageRequests::class)->accept($message->conversation, $user);
+        }
         $current = MessageReaction::query()->where('message_id', $message->id)->where('user_id', $user->id)->value('emoji');
         MessageReaction::query()->where('message_id', $message->id)->where('user_id', $user->id)->delete();
         if ($emoji !== null && $emoji !== $current) {
@@ -698,6 +709,8 @@ class Messenger
         if ($replyToId !== null && ! $conversation->messages()->whereKey($replyToId)->exists()) {
             $replyToId = null;
         }
+
+        app(MessageRequests::class)->beforeSend($conversation, $sender);
 
         $publishAt = $attributes['publish_at'] ?? null;
         $scheduled = $publishAt instanceof CarbonInterface && $publishAt->isFuture();
@@ -870,7 +883,8 @@ class Messenger
             ->update(['last_read_message_id' => $messageId]);
 
         if ($updated) {
-            if ($me?->share_receipts !== false) {
+            // Запит на листування: відправник не має дізнатися, що його прочитали.
+            if ($me?->share_receipts !== false && $me?->request === null) {
                 $this->broadcast(new ConversationRead($conversation->id, $user->id, $messageId));
             }
             $this->broadcast(new InboxUpdated($user->id, $conversation->id, null));
@@ -965,6 +979,7 @@ class Messenger
             ->where('user_id', $user->id)
             ->whereNull('left_at')
             ->where('is_muted', false)
+            ->whereNull('request')
             ->whereIn('conversation_id', Conversation::query()->whereNull('community_channel_id')->select('id'))
             ->where(fn ($query) => $query
                 ->where('marked_unread', true)
@@ -1087,7 +1102,7 @@ class Messenger
         $payload = $this->presenter->message($this->presenter->load($message));
         $this->broadcast(new MessageSent($conversation->id, $payload));
 
-        $conversation->activeParticipants()->pluck('user_id')->each(
+        $conversation->activeParticipants()->whereNull('request')->pluck('user_id')->each(
             fn (int $userId) => $this->broadcast(new InboxUpdated($userId, $conversation->id, $payload)),
         );
 

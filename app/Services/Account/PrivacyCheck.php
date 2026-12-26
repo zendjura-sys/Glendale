@@ -38,7 +38,7 @@ class PrivacyCheck
     /** Застосунок не користувався доступом стільки днів — радимо відключити. */
     private const UNUSED_DAYS = 90;
 
-    private const WHO = ['everyone' => 'Усі', 'friends' => 'Лише друзі', 'nobody' => 'Ніхто'];
+    private const WHO = ['everyone' => 'Усі', 'request' => 'Через запит', 'friends' => 'Лише друзі', 'nobody' => 'Ніхто'];
 
     public function __construct(
         private readonly ModuleManager $modules,
@@ -185,7 +185,11 @@ class PrivacyCheck
             $calls = (string) $user->pref('call_privacy', 'everyone');
             $groups = (string) $user->pref('group_add', 'friends');
             $cards[] = $this->card('messages', 'Хто може писати вам',
-                $teen ? 'У безпечному режимі писати можуть лише друзі.' : ($messages === User::MESSAGES_FRIENDS ? 'Писати можуть лише друзі.' : 'Писати може кожен, кого ви не заблокували.'),
+                $teen ? 'У безпечному режимі писати можуть лише друзі.' : match ($messages) {
+                    User::MESSAGES_FRIENDS => 'Писати можуть лише друзі.',
+                    User::MESSAGES_REQUEST => 'Друзі, сім’я і клан пишуть одразу. Повідомлення інших чекають у «Запитах» без сповіщень.',
+                    default => 'Писати може кожен, кого ви не заблокували.',
+                },
                 null, $teen ? [] : [$this->choice('messages', 'Хто може писати вам', $messages, User::MESSAGE_PRIVACY)]);
             $cards[] = $this->card('calls', 'Хто може дзвонити вам',
                 ['friends' => 'Дзвонити можуть лише друзі.', 'nobody' => 'Особисті дзвінки вимкнено.'][$calls] ?? 'Дзвонити можуть усі, хто може вам писати.',

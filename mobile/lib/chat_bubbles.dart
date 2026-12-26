@@ -386,7 +386,11 @@ class _Bubble extends StatelessWidget {
     this.onAdd,
     this.onBotResult,
     this.veilPhotos = false,
+    this.held = false,
   });
+
+  /// Запит на листування: картки й файли незнайомця не відкриваються, поки запит не прийнято.
+  final bool held;
   /// Підлітку: фото від незнайомого дорослого — спершу закрите.
   final bool veilPhotos;
   final Map<String, dynamic> message;
@@ -404,6 +408,14 @@ class _Bubble extends StatelessWidget {
   final ValueChanged<String>? onToggle;
   final VoidCallback? onAdd;
   final ValueChanged<Map<String, dynamic>>? onBotResult;
+
+  Widget _hold(BuildContext context, Widget child) => !held || own
+      ? child
+      : GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => toast(context, tr('Прийміть запит, щоб відкривати посилання й файли.')),
+          child: AbsorbPointer(child: child),
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -500,7 +512,7 @@ class _Bubble extends StatelessWidget {
         else if (photos.isNotEmpty)
           Padding(padding: const EdgeInsets.only(bottom: 4), child: SizedBox(width: 240, child: _StrangerPhotoGate(veiled: veilPhotos && !own, child: MediaGrid(items: photos)))),
         if (type != 'poll') for (final a in once) ViewOnceChip(attachment: a, own: own),
-        for (final doc in docs) _FileChip(file: doc, own: own),
+        for (final doc in docs) _hold(context, _FileChip(file: doc, own: own)),
         for (final clip in voice) _VoiceClip(clip: clip, own: own, conversationId: conversationId, messageId: intOf(message['id'])),
         if (!bareNote)
           for (final note in notes)
@@ -518,7 +530,7 @@ class _Bubble extends StatelessWidget {
             ]),
           ),
         if (message['card'] is Map && mapOf(message['card'])['kind'] != 'gif')
-          ChatLinkCard(card: mapOf(message['card']), own: own),
+          _hold(context, ChatLinkCard(card: mapOf(message['card']), own: own)),
         if (type == 'game' && message['game'] is Map)
           ChatGameCard(key: ValueKey('game-${message['id']}'), message: message, conversationId: conversationId, own: own)
         else if (invite != null)

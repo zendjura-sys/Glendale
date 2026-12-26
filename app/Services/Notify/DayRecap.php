@@ -209,7 +209,7 @@ class DayRecap
         $rows = [];
         // Ті самі бесіди, що й у лічильнику непрочитаного: без вимкнених і без каналів спільнот. Лише кількість.
         $received = Message::query()
-            ->whereIn('conversation_id', ConversationParticipant::query()->where('user_id', $user->id)->whereNull('left_at')->where('is_muted', false)
+            ->whereIn('conversation_id', ConversationParticipant::query()->where('user_id', $user->id)->whereNull('left_at')->whereNull('request')->where('is_muted', false)
                 ->whereIn('conversation_id', Conversation::query()->whereNull('community_channel_id')->select('id'))->select('conversation_id'))
             ->whereNotNull('user_id')->where('user_id', '!=', $user->id)
             ->where('created_at', '>=', $from)->where('created_at', '<', $to)

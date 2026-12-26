@@ -186,7 +186,7 @@ class ListenParties
     {
         $sent = 0;
         foreach (User::query()->whereIn('id', $userIds)->whereKeyNot($user->id)->limit(20)->get() as $friend) {
-            if (! $this->messenger->canMessage($user, $friend)) {
+            if (! $this->messenger->canInvite($user, $friend)) {
                 continue;
             }
             $this->messenger->send($this->messenger->direct($user, $friend), $user, $this->inviteText($party));

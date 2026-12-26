@@ -18,6 +18,7 @@ use App\Services\Antispam\Lookalikes;
 use App\Services\Chat\ChatBackgrounds;
 use App\Services\Chat\ChatGames;
 use App\Services\Chat\LinkCards;
+use App\Services\Chat\MessageRequests;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\RoleMentions;
 use App\Services\Media\ImageTint;
@@ -372,6 +373,22 @@ class MessengerPresenter
      */
     public function inbox(User $viewer, Messenger $messenger, ?int $includeId = null): array
     {
+        return $this->conversations($viewer, $messenger, null, $includeId);
+    }
+
+    /**
+     * Запити на листування: перші повідомлення незнайомих, які ще чекають рішення.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function requests(User $viewer, Messenger $messenger): array
+    {
+        return $this->conversations($viewer, $messenger, MessageRequests::PENDING);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function conversations(User $viewer, Messenger $messenger, ?string $request, ?int $includeId = null): array
+    {
         $conversations = Conversation::query()
             ->join('conversation_participants as me', function ($join) use ($viewer) {
                 $join->on('me.conversation_id', '=', 'conversations.id')
@@ -383,6 +400,7 @@ class MessengerPresenter
             ->withCount('activeParticipants as members_count')
             ->with(['lastMessage' => fn ($q) => $q->with(['user', 'attachments'])])
             ->where(fn ($q) => $q->whereNotNull('conversations.last_message_id')->when($includeId, fn ($q, int $id) => $q->orWhere('conversations.id', $id)))
+            ->where('me.request', $request)
             // Канали спільнот живуть на сторінці спільноти, не в «Повідомленнях».
             ->whereNull('conversations.community_channel_id')
             ->orderByRaw('case when me.pinned_at is null then 1 else 0 end')
@@ -462,7 +480,13 @@ class MessengerPresenter
             'lookalike' => $peer !== null ? app(Lookalikes::class)->inChat($conversation->id, $viewer, $peer) : null,
             'can_write' => $conversation->isGroup() || ($peer !== null && $messenger->canMessage($viewer, $peer)),
             // Підлітку фото від незнайомих дорослих у групах приходять закритими; null — показувати всі.
-            'photos_from' => $conversation->isGroup() && TeenMode::on($viewer) ? $this->trustedPhotoAuthors($viewer, $participants) : null,
+            'photos_from' => match (true) {
+                $me->request !== null => [$viewer->id],
+                $conversation->isGroup() && TeenMode::on($viewer) => $this->trustedPhotoAuthors($viewer, $participants),
+                default => null,
+            },
+            // Запит на листування: замість поля вводу — «Прийняти», «Видалити», «Заблокувати»; посилання неактивні.
+            'request' => $me->request !== null,
             'is_muted' => $me->is_muted,
             'slow_seconds' => (int) $conversation->slow_seconds,
             'automod' => is_array($conversation->automod) ? $conversation->automod : null,
@@ -484,7 +508,7 @@ class MessengerPresenter
             'background' => app(ChatBackgrounds::class)->resolve($me->background ?? $conversation->background),
             'my_background' => $me->background,
             'shared_background' => $conversation->background,
-            'read_up_to' => (int) $others->filter(fn (ConversationParticipant $participant) => $participant->share_receipts)->max('last_read_message_id'),
+            'read_up_to' => (int) $others->filter(fn (ConversationParticipant $participant) => $participant->share_receipts && $participant->request === null)->max('last_read_message_id'),
             'members' => $conversation->isGroup()
                 ? $participants
                     ->sortBy(fn (ConversationParticipant $p) => [$p->role === ConversationParticipant::ROLE_OWNER ? 0 : ($p->role === ConversationParticipant::ROLE_ADMIN ? 1 : 2), $p->user->name])

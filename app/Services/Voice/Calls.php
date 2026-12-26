@@ -8,6 +8,7 @@ use App\Models\Call;
 use App\Models\CallParticipant;
 use App\Models\Conversation;
 use App\Models\User;
+use App\Services\Chat\MessageRequests;
 use App\Services\Cinema\Handoff;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
@@ -96,7 +97,7 @@ class Calls
         }
         $peer = $conversation->activeParticipants()->where('user_id', '!=', $user->id)->with('user')->first()?->user;
 
-        if (! $peer instanceof User || ! $this->messenger->canMessage($user, $peer)) {
+        if (! $peer instanceof User || ! $this->messenger->canMessage($user, $peer) || app(MessageRequests::class)->applies($user, $peer, $conversation)) {
             return false;
         }
 

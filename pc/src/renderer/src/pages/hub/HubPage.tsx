@@ -13,7 +13,7 @@ const ROOM_ICONS = { text: Hash, announcement: Megaphone, voice: Volume2 } as co
 
 /** Хаб: рейка сімей, кланів, гільдій і спільнот; праворуч — кімнати простору або особисті чати. */
 export function HubPage({ initial }: { initial?: string | null }) {
-    const data = useSite<{ rail: RailItem[]; conversations: Conversation[] }>('/hub/data');
+    const data = useSite<{ rail: RailItem[]; conversations: Conversation[]; requests?: Conversation[] }>('/hub/data');
     const [space, setSpace] = useState<string | null>(initial ?? null);
     const nav = useNav();
     if (!data.data) return <Loading id="hub.HubPage" like="hub" error={data.error} />;
@@ -36,7 +36,7 @@ export function HubPage({ initial }: { initial?: string | null }) {
                         <Compass size={20} className="text-gc-accent" />
                     </RailButton>
                 </nav>
-                <div className="min-w-0 flex-1 p-4">{space === null ? <Direct conversations={data.data.conversations} /> : <SpaceRooms key={space} space={space} />}</div>
+                <div className="min-w-0 flex-1 p-4">{space === null ? <><Direct title="Особисті повідомлення" conversations={data.data.conversations} />{!!data.data.requests?.length && <Direct title="Запити на листування" conversations={data.data.requests} />}</> : <SpaceRooms key={space} space={space} />}</div>
             </div>
         </div>
     );
@@ -54,11 +54,11 @@ function RailButton({ label, active, unread = 0, onClick, children }: { label: s
     );
 }
 
-function Direct({ conversations }: { conversations: Conversation[] }) {
+function Direct({ title, conversations }: { title: string; conversations: Conversation[] }) {
     const nav = useNav();
     return (
-        <section>
-            <h2 className="mb-2 text-[13px] font-bold text-white/65">Особисті повідомлення</h2>
+        <section className="mb-5">
+            <h2 className="mb-2 text-[13px] font-bold text-white/65">{title}</h2>
             {conversations.length === 0 && <p className="text-sm text-white/65">Ще немає бесід.</p>}
             <ul className="space-y-0.5">
                 {conversations.map((c) => (

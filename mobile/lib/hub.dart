@@ -37,7 +37,7 @@ class _HubScreenState extends SafeState<HubScreen> {
             _Rail(rail: rail, active: space, onPick: (key) => setState(() => space = key)),
             Expanded(
               child: space == null
-                  ? _Direct(conversations: maps(data['conversations']), onRefresh: reload)
+                  ? _Direct(conversations: maps(data['conversations']), requests: maps(data['requests']), onRefresh: reload)
                   : _Space(key: ValueKey(space), space: space!),
             ),
         ]);
@@ -145,9 +145,10 @@ class _RailButton extends StatelessWidget {
 }
 
 class _Direct extends StatelessWidget {
-  const _Direct({required this.conversations, required this.onRefresh});
+  const _Direct({required this.conversations, required this.requests, required this.onRefresh});
 
   final List<Map<String, dynamic>> conversations;
+  final List<Map<String, dynamic>> requests;
   final Future<void> Function() onRefresh;
 
   @override
@@ -158,17 +159,23 @@ class _Direct extends StatelessWidget {
       child: ListView(padding: EdgeInsets.fromLTRB(12, siteHeaderInset(context), 12, ShellChrome.bottomOf(context) + 16), children: [
         _Heading(tr('Особисті повідомлення')),
         if (conversations.isEmpty) QuietEmpty(icon: LucideIcons.messageCircle, text: tr('Ще немає бесід.')),
-        for (final c in conversations)
-          _Row(
-            leading: Avatar(name: text(c['title']) ?? '?', url: text(c['avatar_url']), size: 38),
-            title: text(c['title']) ?? '',
-            subtitle: text(mapOf(c['last_message'])['body']) ?? text(mapOf(c['last_message'])['preview']),
-            unread: intOf(c['unread']),
-            onTap: () => context.push('/messages/${intOf(c['id'])}'),
-          ),
+        for (final c in conversations) _chat(context, c),
+        if (requests.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _Heading(tr('Запити на листування')),
+          for (final c in requests) _chat(context, c),
+        ],
       ]),
     );
   }
+
+  Widget _chat(BuildContext context, Map<String, dynamic> c) => _Row(
+        leading: Avatar(name: text(c['title']) ?? '?', url: text(c['avatar_url']), size: 38),
+        title: text(c['title']) ?? '',
+        subtitle: text(mapOf(c['last_message'])['body']) ?? text(mapOf(c['last_message'])['preview']),
+        unread: intOf(c['unread']),
+        onTap: () => context.push('/messages/${intOf(c['id'])}'),
+      );
 }
 
 class _Space extends StatelessWidget {

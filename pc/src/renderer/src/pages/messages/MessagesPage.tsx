@@ -1,4 +1,4 @@
-import { BellOff, Check, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Ban, BellOff, Check, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
@@ -44,7 +44,38 @@ function StrangerPhotoGate({ veiled, children }: { veiled: boolean; children: Re
     );
 }
 
-type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; is_muted: boolean; members_count: number; can_pin: boolean; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
+/** Запит на листування: рішення над полем вводу. Відповісти — те саме, що прийняти. */
+function RequestBar({ id, name, onAccepted, onGone }: { id: number; name: string; onAccepted: () => Promise<void>; onGone: () => void }) {
+    const toast = useToast();
+    const act = (method: 'POST' | 'DELETE', path: string, done: string): void => {
+        void api(method, `/api/v1/site/messages/${id}/request${path}`).then(
+            () => {
+                toast(done);
+                if (method === 'POST' && !path) void onAccepted();
+                else onGone();
+            },
+            (e: Error) => toast(e.message, 'error'),
+        );
+    };
+    return (
+        <section aria-label="Запит на листування" className="mx-3 mb-2 rounded-2xl bg-white/[0.06] p-3">
+            <p className="text-sm text-white/80">{name} хоче написати вам. Поки ви не відповісте й не приймете, людина не дізнається, що ви це бачили.</p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+                <Button tone="primary" onClick={() => act('POST', '', 'Запит прийнято')}>
+                    <Check size={16} /> Прийняти
+                </Button>
+                <Button onClick={() => act('DELETE', '', 'Запит видалено')}>
+                    <Trash2 size={16} /> Видалити
+                </Button>
+                <Button onClick={() => act('POST', '/block', 'Людину заблоковано')}>
+                    <Ban size={16} /> Заблокувати
+                </Button>
+            </div>
+        </section>
+    );
+}
+
+type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; is_muted: boolean; members_count: number; can_pin: boolean; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
 type Packs = { packs: { id: number; name: string; stickers: { id: number; url: string; emoji: string }[]; locked: boolean }[] };
 
 const EMOJI = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
@@ -54,12 +85,15 @@ const size = (n: number | null): string => (!n ? '' : n > 1048576 ? `${(n / 1048
 export function MessagesPage({ initial, answer, move }: { initial?: number; answer?: number; move?: boolean }) {
     const [list, setList] = useState<Conversation[] | null>(null);
     const [open, setOpen] = useState<number | null>(initial ?? null);
+    const [requests, setRequests] = useState<Conversation[]>([]);
+    const [asked, setAsked] = useState(false);
     const [q, setQ] = useState('');
     const [creating, setCreating] = useState(false);
     const load = useCallback(async () => {
         try {
-            const r = await api<{ conversations: Conversation[] }>('GET', '/api/v1/messages');
+            const r = await api<{ conversations: Conversation[]; requests?: Conversation[] }>('GET', '/api/v1/messages');
             setList(r.conversations);
+            setRequests(r.requests ?? []);
         } catch {
             // мережа — спробуємо за кілька секунд
         }
@@ -73,7 +107,8 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
             off();
         };
     }, [load]);
-    const shown = (list ?? []).filter((c) => !q || c.title.toLowerCase().includes(q.toLowerCase()));
+    const showRequests = asked && requests.length > 0;
+    const shown = (showRequests ? requests : (list ?? [])).filter((c) => !q || c.title.toLowerCase().includes(q.toLowerCase()));
     return (
         <div className="flex h-full flex-col">
             <PageHeader title="Повідомлення" subtitle="Особисті й групові чати" />
@@ -88,6 +123,13 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
                             <MessageSquarePlus size={18} />
                         </button>
                     </div>
+                    {requests.length > 0 && (
+                        <button type="button" aria-pressed={showRequests} onClick={() => setAsked(!showRequests)} className="mx-2 mb-1 flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-left text-sm font-medium hover:bg-white/[0.05]">
+                            {showRequests ? <ArrowLeft size={17} className="text-white/70" /> : <MailQuestion size={17} className="text-white/70" />}
+                            <span className="min-w-0 flex-1 truncate">{showRequests ? 'До всіх бесід' : 'Запити на листування'}</span>
+                            {!showRequests && <span className="text-white/65 tabular-nums">{requests.length}</span>}
+                        </button>
+                    )}
                     <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
                         {list === null && <Loading id="messages.MessagesPage" like="chats" />}
                         {shown.map((c) => (
@@ -114,7 +156,7 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
                     </ul>
                 </aside>
                 <section className="relative min-h-0 rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.07]">
-                    {open ? <Chat key={open} id={open} onChanged={load} answer={open === initial ? answer : undefined} move={move} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть бесіду ліворуч</div>}
+                    {open ? <Chat key={open} id={open} onGone={() => (setOpen(null), void load())} onChanged={load} answer={open === initial ? answer : undefined} move={move} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть бесіду ліворуч</div>}
                 </section>
             </div>
             {creating && (
@@ -131,7 +173,7 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
     );
 }
 
-function Chat({ id, onChanged, answer, move }: { id: number; onChanged: () => Promise<void>; answer?: number; move?: boolean }) {
+function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () => void; onChanged: () => Promise<void>; answer?: number; move?: boolean }) {
     const { me, plugins, sections } = useMe();
     const cardKinds = CARD_KINDS.filter((k) => !sections || sections.includes(k.module));
     const canEdit = plugins?.screenshot_editor !== false;
@@ -339,6 +381,12 @@ function Chat({ id, onChanged, answer, move }: { id: number; onChanged: () => Pr
                     const el = e.currentTarget;
                     stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
                 }}
+                onClickCapture={(e) => {
+                    if (!c.request || !(e.target as Element).closest('a, [data-link]')) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toast('Прийміть запит, щоб відкривати посилання й файли.');
+                }}
                 className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-3"
             >
                 {hasMore && (
@@ -374,7 +422,7 @@ function Chat({ id, onChanged, answer, move }: { id: number; onChanged: () => Pr
                                         ) : a.type === 'voice' && a.url ? (
                                             <SmartAudio key={a.id} src={a.url} />
                                         ) : a.url ? (
-                                            <button key={a.id} type="button" onClick={() => void downloadFile(a.url!, a.name ?? 'файл')} className="my-1 flex items-center gap-2 rounded-xl bg-black/20 px-3 py-2 text-left">
+                                            <button key={a.id} type="button" data-link onClick={() => void downloadFile(a.url!, a.name ?? 'файл')} className="my-1 flex items-center gap-2 rounded-xl bg-black/20 px-3 py-2 text-left">
                                                 <FileText size={18} />
                                                 <span className="min-w-0">
                                                     <span className="block truncate text-sm">{a.name}</span>
@@ -384,7 +432,7 @@ function Chat({ id, onChanged, answer, move }: { id: number; onChanged: () => Pr
                                             </button>
                                         ) : null,
                                     )}
-                                    {m.card && <ChatCardBlock card={m.card} />}
+                                    {m.card && <div data-link><ChatCardBlock card={m.card} /></div>}
                                     {m.body && m.type !== 'game' && (
                                         <ScamGate warning={mine ? null : (m.scam ?? null)}>
                                             <p className="break-words whitespace-pre-wrap">
@@ -434,6 +482,7 @@ function Chat({ id, onChanged, answer, move }: { id: number; onChanged: () => Pr
                     );
                 })}
             </div>
+            {c.request && <RequestBar id={id} name={c.title} onAccepted={load} onGone={onGone} />}
             {/* Поле вводу. */}
             {c.can_write ? (
                 <div className="border-t border-white/5 p-3">

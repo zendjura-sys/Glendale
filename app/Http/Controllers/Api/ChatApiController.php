@@ -30,6 +30,7 @@ class ChatApiController extends ApiController
 
         return response()->json([
             'conversations' => $this->presenter->inbox($user, $this->messenger),
+            'requests' => $this->presenter->requests($user, $this->messenger),
             'unread' => $this->messenger->unreadConversations($user),
         ]);
     }

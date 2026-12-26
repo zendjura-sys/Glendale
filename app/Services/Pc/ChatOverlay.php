@@ -126,7 +126,7 @@ class ChatOverlay
             default => $kind === 'direct',
         }));
         $ids = $kinds === [] ? [] : ConversationParticipant::query()
-            ->where('user_id', $user->id)->whereNull('left_at')->where('is_muted', false)
+            ->where('user_id', $user->id)->whereNull('left_at')->whereNull('request')->where('is_muted', false)
             ->pluck('conversation_id')->all();
         if ($ids === []) {
             return [];

@@ -61,6 +61,9 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
   late int? selected = widget.selected;
   String filter = 'all';
   List<Map<String, dynamic>> conversations = [];
+
+  /// Запити на листування від незнайомих — окремо від бесід.
+  List<Map<String, dynamic>> requests = [];
   bool loading = true;
   Timer? poll;
 
@@ -86,6 +89,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
       if (!mounted) return;
       setState(() {
         conversations = maps(data['conversations']);
+        requests = maps(data['requests']);
         loading = false;
       });
       unawaited(ShareIn.showChats(session, conversations));
@@ -138,8 +142,9 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
     final q = query.text.trim().toLowerCase();
     final folders = AppScope.of(context).session.pluginOn('chat_folders') ? chatFolders(conversations) : const <String>[];
     // Папку щойно спорожнили — показуємо всі бесіди.
-    final filter = this.filter.startsWith('/') && !folders.contains(this.filter.substring(1)) ? 'all' : this.filter;
-    final shown = conversations.where((c) {
+    final gone = (this.filter.startsWith('/') && !folders.contains(this.filter.substring(1))) || (this.filter == 'requests' && requests.isEmpty);
+    final filter = gone ? 'all' : this.filter;
+    final shown = (filter == 'requests' ? requests : conversations).where((c) {
       final matches = switch (filter) {
         'unread' => intOf(c['unread']) > 0,
         'direct' => c['type'] == 'direct',
@@ -157,7 +162,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
     final filters = ChipRow(
       compact: true,
       bleed: thumb ? 14 : 0,
-      options: [('all', tr('Усі')), ('unread', tr('Непрочитані')), ('group', tr('Групи')), ('direct', tr('Особисті')), for (final name in folders) ('/$name', name)],
+      options: [('all', tr('Усі')), if (requests.isNotEmpty) ('requests', tr('Запити · {n}', {'n': '${requests.length}'})), ('unread', tr('Непрочитані')), ('group', tr('Групи')), ('direct', tr('Особисті')), for (final name in folders) ('/$name', name)],
       selected: filter,
       onSelect: (value) => setState(() => this.filter = value),
     );
@@ -197,7 +202,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
             children: [
               if (loading)
                 const ListSkeleton(id: 'messages', like: SkeletonLike.conversations)
-              else if (conversations.isEmpty)
+              else if (conversations.isEmpty && filter != 'requests')
                 EmptyState(
                   boxed: false,
                   icon: LucideIcons.messageCircle,

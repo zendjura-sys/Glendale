@@ -79,6 +79,7 @@ class ChatHubController extends Controller
             'rail' => $this->spaces->rail($user),
             'space' => $tree,
             'conversations' => $tree === null ? $this->direct($user, $roomId) : [],
+            'requests' => $tree === null ? $this->presenter->requests($user, $this->messenger) : [],
             'friends' => $tree === null ? $this->friends($user) : [],
             'active' => $active,
             'history' => $history,
@@ -94,6 +95,7 @@ class ChatHubController extends Controller
         return response()->json([
             'rail' => $this->spaces->rail($user),
             'conversations' => $this->direct($user),
+            'requests' => $this->presenter->requests($user, $this->messenger),
             'friends' => $this->friends($user),
         ]);
     }

@@ -133,6 +133,7 @@ class PushNotifier
 
         $recipients = $conversation->activeParticipants()
             ->where('user_id', '!=', $message->user_id)
+            ->whereNull('request')
             ->where('is_muted', false)
             ->pluck('user_id')
             ->all();

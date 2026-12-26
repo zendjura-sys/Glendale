@@ -43,6 +43,7 @@ import 'ui/thumb_bar.dart';
 import 'widgets.dart';
 import 'window_mode.dart';
 import 'lookalike.dart';
+import 'message_request.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
@@ -379,6 +380,8 @@ class _ChatScreenState extends SafeState<ChatScreen> {
       if (!mounted) return;
       setState(() {
         _append(data['message']);
+        // Відповідь приймає запит на листування.
+        conversation?['request'] = false;
         if (extra == null) {
           input.clear();
           images.clear();
@@ -1171,6 +1174,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
                                 onQuote: _jumpTo,
                                 onBotResult: _botResult,
                                 veilPhotos: chat['photos_from'] is List && !(chat['photos_from'] as List).contains(intOf(mapOf(message['user'])['id'])),
+                                held: chat['request'] == true,
                                 conversationId: widget.id,
                                 onThread: () => _openThread(message),
                                 canReact: reactionsOn,
@@ -1220,7 +1224,9 @@ class _ChatScreenState extends SafeState<ChatScreen> {
                 child: Text(text(chat['locked_text']) ?? (group ? tr('Тут пишуть лише адміністратори.') : tr('Ви не можете написати цьому користувачу.')), textAlign: TextAlign.center, style: body(13, color: muted)),
               )
             else ...[
-              if (session.pluginOn('smart_replies'))
+              if (chat['request'] == true)
+                MessageRequestBar(conversationId: widget.id, name: text(chat['title']) ?? '', onAccepted: () => unawaited(_refresh()))
+              else if (session.pluginOn('smart_replies'))
                 SmartReplyChips(
                   conversationId: widget.id,
                   lastId: intOf(messages.lastWhere((m) => m['user_id'] != session.myId && mapOf(m['user'])['id'] != session.myId && m['type'] != 'system', orElse: () => const <String, dynamic>{})['id']),

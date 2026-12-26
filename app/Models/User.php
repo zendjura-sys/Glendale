@@ -154,7 +154,10 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     public const MESSAGES_FRIENDS = 'friends';
 
-    public const MESSAGE_PRIVACY = [self::MESSAGES_EVERYONE, self::MESSAGES_FRIENDS];
+    /** Перші повідомлення незнайомих — у «Запити» (Chat\MessageRequests). */
+    public const MESSAGES_REQUEST = 'request';
+
+    public const MESSAGE_PRIVACY = [self::MESSAGES_EVERYONE, self::MESSAGES_REQUEST, self::MESSAGES_FRIENDS];
 
     protected $appends = ['avatar_url', 'cover_url', 'is_online'];
 

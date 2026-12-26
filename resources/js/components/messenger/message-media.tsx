@@ -383,6 +383,7 @@ export function FileAttachment({
             {card}
             <button
                 type="button"
+                data-file
                 onClick={(event) => {
                     event.stopPropagation();
                     onPreview(attachment);
