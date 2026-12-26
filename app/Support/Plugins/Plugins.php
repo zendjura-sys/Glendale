@@ -4,6 +4,7 @@ namespace App\Support\Plugins;
 
 use App\Models\User;
 use App\Services\Ai\AiClient;
+use App\Services\Analytics\FeatureUses;
 use App\Services\Geo\CountryRestrictions;
 use App\Support\Modules\ModuleManager;
 use App\Support\NetworkModes;
@@ -104,6 +105,7 @@ class Plugins
             abort(403, CountryRestrictions::MESSAGE);
         }
         abort_unless($this->on($key), 404);
+        app(FeatureUses::class)->touch(FeatureUses::PLUGIN, $key);
     }
 
     /** Увімкнено для всього сайту (без урахування країни). */

@@ -319,7 +319,7 @@ Future<void> main() async {
 /// Усі маршрути застосунку. Ті самі для звичайного вікна й ігрового оверлею ([overlay] —
 /// як відкрити розділ у самому GameCon, коли оверлею бракує вікна застосунку).
 GoRouter buildRouter({required Session session, required TrackPlayer player, required String initialLocation, void Function(String path)? overlay}) {
-  return GoRouter(
+  final router = GoRouter(
     refreshListenable: session,
     initialLocation: initialLocation,
     redirect: (context, state) {
@@ -921,6 +921,8 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
       ),
     ],
   );
+  router.routerDelegate.addListener(() => Api.screen = router.routerDelegate.currentConfiguration.uri.pathSegments.firstOrNull ?? '');
+  return router;
 }
 
 class _Lost extends StatelessWidget {

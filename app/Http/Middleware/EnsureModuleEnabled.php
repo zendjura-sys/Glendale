@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Analytics\FeatureUses;
 use App\Services\Geo\CountryRestrictions;
 use App\Support\Maintenance;
 use App\Support\ModeRules;
@@ -36,6 +37,7 @@ class EnsureModuleEnabled
         if ($notice !== null && ! $request->user()?->isStaff()) {
             abort(503, $notice);
         }
+        app(FeatureUses::class)->touch(FeatureUses::MODULE, $module);
 
         return $next($request);
     }

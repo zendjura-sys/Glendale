@@ -2144,6 +2144,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::put('banners/{banner}/winner/{variant}', [Admin\PromoBannerController::class, 'winner'])->whereNumber(['banner', 'variant'])->name('banners.winner');
         Route::delete('banners/{banner}', [Admin\PromoBannerController::class, 'destroy'])->whereNumber('banner')->name('banners.destroy');
         Route::get('vitals', [Admin\VitalsController::class, 'index'])->name('vitals.index');
+        Route::get('usage', Admin\FeatureUsesController::class)->name('usage');
         Route::get('app-errors', [Admin\AppErrorsController::class, 'index'])->name('app-errors.index');
         Route::put('app-errors/{fingerprint}', [Admin\AppErrorsController::class, 'resolve'])->name('app-errors.resolve');
         // Відгуки Google Play: перегляд і відповідь від імені GameCon.

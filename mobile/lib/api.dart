@@ -143,6 +143,9 @@ class Api {
   /// Пристрій для «свого режиму» (група 1): phone чи watch — сервер обирає режим цього пристрою.
   static String device = 'phone';
 
+  /// Розділ на екрані (перша частина адреси) — для анонімного рахунку «що відкривають» (без номерів і назв).
+  static String screen = '';
+
   /// Часовий пояс телефона («Europe/Warsaw») — нагадування й сповіщення називають час за ним.
   static String? zone;
 
@@ -283,6 +286,7 @@ class Api {
       'User-Agent': 'GameCon/1.0 (Flutter)',
       'X-Locale': I18n.requested,
       'X-GameCon-Device': device,
+      if (screen.isNotEmpty) 'X-Screen': screen,
       'X-Timezone': ?zone,
       if (directApk && path.startsWith('/api/v1/direct/billing/')) 'X-GameCon-Distribution': 'direct-apk',
       if (body != null) 'Content-Type': 'application/json',
