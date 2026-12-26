@@ -1,4 +1,4 @@
-import { ArrowUpRight, Clapperboard, Gamepad2, Music2, Search } from 'lucide-react';
+import { ArrowUpRight, Clapperboard, Gamepad2, MessageSquareText, Music2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Cover } from '@/components/kit';
 import { api } from '@/lib/api';
@@ -10,10 +10,10 @@ export type CardKind = 'movie' | 'track' | 'game';
 const ICONS = { movie: Clapperboard, track: Music2, game: Gamepad2 } as const;
 
 /** Блок у чаті: постер, назва, жанри й кнопка на джерело — замість посилання текстом. */
-export function ChatCardBlock({ card }: { card: ChatCard }) {
+export function ChatCardBlock({ card, conversationId, onJump }: { card: ChatCard; conversationId?: number; onJump?: (id: number) => void }) {
     const nav = useNav();
     const tall = card.kind === 'movie' || card.kind === 'game';
-    const Icon = ICONS[card.kind as CardKind] ?? Search;
+    const Icon = card.kind === 'message' ? MessageSquareText : (ICONS[card.kind as CardKind] ?? Search);
     return (
         <div className="mb-1 flex gap-2.5 rounded-xl bg-black/20 p-2 ring-1 ring-white/10">
             <Cover
@@ -35,7 +35,7 @@ export function ChatCardBlock({ card }: { card: ChatCard }) {
                 )}
                 <button
                     type="button"
-                    onClick={() => nav.go(card.href)}
+                    onClick={() => (onJump && card.href === `/messages/${conversationId}?m=${card.id}` ? onJump(card.id) : nav.go(card.href))}
                     className="no-drag mt-1.5 inline-flex items-center gap-1 rounded-full bg-gc-accent/80 px-2.5 py-0.5 text-[11px] font-semibold"
                 >
                     Відкрити <ArrowUpRight size={12} strokeWidth={1.8} />

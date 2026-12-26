@@ -27,6 +27,7 @@ import {
     Gavel,
     Forward,
     Languages,
+    Link as LinkIcon,
     Star,
     AlarmClock,
     AlertCircle,
@@ -71,6 +72,7 @@ export type BubbleActions = {
     onReport?: (message: ChatMessage) => void;
     onRetry: (message: ChatMessage) => void;
     onCopy: (message: ChatMessage) => void;
+    onCopyLink?: (message: ChatMessage) => void;
     onForward: (message: ChatMessage) => void;
     canForward?: (message: ChatMessage) => boolean;
     /** Вибрати кілька повідомлень, починаючи з цього. */
@@ -652,7 +654,12 @@ export function MessageBubble({
                         />
                     )}
                     {message.card && message.card.kind !== 'gif' && (
-                        <LinkCard card={message.card} own={own} />
+                        <LinkCard
+                            card={message.card}
+                            own={own}
+                            conversationId={message.conversation_id}
+                            onJump={actions.onJump}
+                        />
                     )}
 
                     {!onlyImages && !(voice && !message.body) && (
@@ -868,7 +875,8 @@ export function MessageBubble({
                         own && 'flex-row-reverse',
                         toolsOpen && 'pointer-events-auto opacity-100',
                         // На телефоні панель не займає місця в рядку, а з’являється над повідомленням по тапу.
-                        'max-sm:absolute max-sm:bottom-full max-sm:z-20',
+                        // Кнопок більше, ніж вміщає вузький екран, — другий рядок, а не край за межею.
+                        'max-sm:absolute max-sm:bottom-full max-sm:z-20 max-sm:w-max max-sm:max-w-[min(17.25rem,calc(100vw-4.5rem))] max-sm:flex-wrap',
                         own ? 'max-sm:right-3' : 'max-sm:left-12',
                         !toolsOpen && 'max-sm:hidden',
                     )}
@@ -935,6 +943,16 @@ export function MessageBubble({
                             title={tr('Копіювати')}
                         >
                             <Copy className="size-3.5" />
+                        </button>
+                    )}
+                    {actions.onCopyLink && message.type !== 'system' && (
+                        <button
+                            type="button"
+                            className={toolButton}
+                            onClick={() => actions.onCopyLink?.(message)}
+                            title={tr('Копіювати посилання')}
+                        >
+                            <LinkIcon className="size-3.5" />
                         </button>
                     )}
                     {canEdit && (

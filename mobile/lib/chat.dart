@@ -657,7 +657,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
     await Scrollable.ensureVisible(target, alignment: 0.4, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
     if (!mounted) return;
     setState(() => flashId = id);
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted && flashId == id) setState(() => flashId = null);
   }
 
@@ -888,6 +888,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
     final reactionsOn = session.pluginOn('message_reactions') && message['type'] != 'system';
     final system = message['type'] == 'system';
     final canForward = _Selection.forwardable(message) && session.pluginOn('forward_message');
+    final linkable = !system && session.pluginOn('message_links');
     final canStar = !system && session.pluginOn('favorite_messages');
     final canBan = canOfferGuestBan(chat, message, ipBansOn: session.pluginOn('ip_bans'), isAdmin: session.isAdmin, myRole: text(chat['my_role']));
     final canRestrict = !own && canOfferChatRestrict(chat, message, restrictionsOn: session.pluginOn('chat_restrictions'));
@@ -905,6 +906,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
           if (canStar) SheetAction(icon: LucideIcons.star, label: message['starred'] == true ? tr('Прибрати з обраних') : tr('В обрані'), onTap: () => Navigator.pop(sheet, 'star')),
           if (!system && session.pluginOn('message_reminders')) SheetAction(icon: LucideIcons.alarmClock, label: tr('Нагадати'), onTap: () => Navigator.pop(sheet, 'remind')),
           if (hasText) SheetAction(icon: LucideIcons.copy, label: tr('Копіювати текст'), onTap: () => Navigator.pop(sheet, 'copy')),
+          if (linkable) SheetAction(icon: LucideIcons.link, label: tr('Копіювати посилання'), onTap: () => Navigator.pop(sheet, 'link')),
           if (own && hasText && message['type'] == 'text') SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати'), onTap: () => Navigator.pop(sheet, 'edit')),
           if (own) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
           if (!own && hasText && I18n.translate) SheetAction(icon: LucideIcons.languages, label: tr('Перекласти'), onTap: () => Navigator.pop(sheet, 'translate')),
@@ -950,6 +952,9 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
       case 'copy':
         await Clipboard.setData(ClipboardData(text: text(message['body']) ?? ''));
         if (mounted) toast(context, tr('Скопійовано.'));
+      case 'link':
+        await Clipboard.setData(ClipboardData(text: '${Api.root}/messages/${widget.id}?m=${message['id']}'));
+        if (mounted) toast(context, tr('Посилання скопійовано.'));
       case 'edit':
         _flushDraft();
         setState(() {

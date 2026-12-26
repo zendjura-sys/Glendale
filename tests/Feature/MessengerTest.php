@@ -126,7 +126,7 @@ class MessengerTest extends TestCase
 
         $this->send($anna, $conversation, ['body' => '   '])->assertUnprocessable();
         $this->send($eve, $conversation)->assertNotFound();
-        $this->actingAs($eve)->get(route('messages.show', $conversation))->assertNotFound();
+        $this->actingAs($eve)->get(route('messages.show', $conversation))->assertForbidden();
         $this->actingAs($eve)->getJson(route('messages.history', $conversation))->assertNotFound();
     }
 

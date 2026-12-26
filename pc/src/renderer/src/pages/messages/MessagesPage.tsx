@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, MessageSquarePlus, PenLine, Link2, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
@@ -91,7 +91,7 @@ const EMOJI = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎']
 const size = (n: number | null): string => (!n ? '' : n > 1048576 ? `${(n / 1048576).toFixed(1)} МБ` : `${Math.ceil(n / 1024)} КБ`);
 
 /** «Повідомлення» в програмі: бесіди з пошуком, чат з фото, файлами, стікерами, голосовими, відповідями, реакціями, правками й закріпленими. */
-export function MessagesPage({ initial, answer, move }: { initial?: number; answer?: number; move?: boolean }) {
+export function MessagesPage({ initial, answer, move, message }: { initial?: number; answer?: number; move?: boolean; message?: number }) {
     const [list, setList] = useState<Conversation[] | null>(null);
     const [open, setOpen] = useState<number | null>(initial ?? null);
     const [requests, setRequests] = useState<Conversation[]>([]);
@@ -165,7 +165,7 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
                     </ul>
                 </aside>
                 <section className="relative min-h-0 rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.07]">
-                    {open ? <Chat key={open} id={open} onGone={() => (setOpen(null), void load())} onChanged={load} onDetach={() => setOpen(null)} answer={open === initial ? answer : undefined} move={move} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть чат ліворуч</div>}
+                    {open ? <Chat key={open} id={open} onGone={() => (setOpen(null), void load())} onChanged={load} onDetach={() => setOpen(null)} answer={open === initial ? answer : undefined} move={move} message={open === initial ? message : undefined} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть чат ліворуч</div>}
                 </section>
             </div>
             {creating && (
@@ -183,7 +183,7 @@ export function MessagesPage({ initial, answer, move }: { initial?: number; answ
 }
 
 /** onDetach — чат винесли в окреме вікно; без нього чат уже в окремому вікні й кнопки не показує. */
-export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: number; onGone: () => void; onChanged: () => Promise<void>; onDetach?: () => void; answer?: number; move?: boolean }) {
+export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }: { id: number; onGone: () => void; onChanged: () => Promise<void>; onDetach?: () => void; answer?: number; move?: boolean; message?: number }) {
     const { me, plugins, sections } = useMe();
     const cardKinds = CARD_KINDS.filter((k) => !sections || sections.includes(k.module));
     const canEdit = plugins?.screenshot_editor !== false;
@@ -344,6 +344,40 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
             toast((e as Error).message, 'error');
         }
     };
+    // Повідомлення, до якого перейшли: з посилання чи з цитати.
+    const [flash, setFlash] = useState<number | null>(null);
+    const flashTimer = useRef(0);
+    useEffect(() => () => window.clearTimeout(flashTimer.current), []);
+    const jump = async (target: number): Promise<void> => {
+        const light = (): void => {
+            setFlash(target);
+            window.clearTimeout(flashTimer.current);
+            flashTimer.current = window.setTimeout(() => setFlash(null), 2000);
+        };
+        const row = scroller.current?.querySelector<HTMLElement>(`[data-row="${target}"]`);
+        if (row) {
+            stick.current = false;
+            row.scrollIntoView({ block: 'center' });
+            return light();
+        }
+        try {
+            const near = await api<{ messages: Message[] }>('GET', `/api/v1/site/messages/${id}/around/${target}`);
+            stick.current = false;
+            focusDay.current = target;
+            setPast({ items: near.messages, more: true });
+            light();
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        }
+    };
+    const arrive = useEffectEvent(() => void (message && jump(message)));
+    useEffect(() => {
+        if (detail) arrive();
+    }, [detail !== null]);
+    const copyLink = async (m: Message): Promise<void> => {
+        await navigator.clipboard.writeText(`https://gamecon.online/messages/${id}?m=${m.id}`);
+        toast('Посилання скопійовано.', 'ok');
+    };
     /** Вікно дійшло до кінця чату — далі це звичайна жива стрічка. */
     const settleLive = (items: Message[], more: boolean): void => {
         setPast(null);
@@ -479,7 +513,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                 </div>
                 {call && !inCall && !call.invited?.includes(me?.id ?? -1) ? (
                     <Button small tone="primary" onClick={() => setInCall({ mode: 'join', callId: call.id })}>
-                        <Phone size={14} /> Приєднатися<span className={wide}>до дзвінка</span>
+                        <Phone size={14} /> <span>Приєднатися<span className={wide}> до дзвінка</span></span>
                     </Button>
                 ) : (
                     <>
@@ -575,7 +609,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                                       }
                                     : undefined
                             }
-                            className={`group relative ${picked ? 'cursor-pointer pl-9 select-none' : ''} ${picked?.includes(m.id) ? 'rounded-xl bg-[#2f5df0]/15' : ''} flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${head ? 'pt-2' : ''}`}>
+                            className={`group relative ${picked ? 'cursor-pointer pl-9 select-none' : ''} ${picked?.includes(m.id) || flash === m.id ? 'rounded-xl bg-[#2f5df0]/15' : ''} flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${head ? 'pt-2' : ''}`}>
                             {picked && canPick(m) && (
                                 <button type="button" role="checkbox" aria-checked={picked.includes(m.id)} aria-label={`Обрати: ${m.body?.slice(0, 60) || 'повідомлення'}`} className="absolute inset-y-0 left-0 flex w-9 items-center justify-center">
                                     {picked.includes(m.id) ? <CircleCheck size={20} className="text-gc-accent" /> : <span className="h-[18px] w-[18px] rounded-full border-2 border-white/40" />}
@@ -586,9 +620,9 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                                 {!mine && head && c.type !== 'direct' && <span className="mb-0.5 px-1 text-xs text-gc-accent">{m.user?.name}</span>}
                                 <div className={`rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${m.sticker ? 'bg-transparent p-0' : mine ? 'bg-white/[0.07]' : 'bg-white/[0.08]'}`}>
                                     {m.reply_to && (
-                                        <div className="mb-1.5 border-l-2 border-white/40 pl-2 text-xs text-white/70">
+                                        <button type="button" disabled={m.reply_to.deleted} onClick={() => m.reply_to && void jump(m.reply_to.id)} className="mb-1.5 block w-full border-l-2 border-white/40 pl-2 text-left text-xs text-white/70 enabled:hover:text-white">
                                             <b>{m.reply_to.author}</b> {m.reply_to.deleted ? 'видалене повідомлення' : (m.reply_to.body ?? m.reply_to.preview)}
-                                        </div>
+                                        </button>
                                     )}
                                     {m.sticker && <img src={m.sticker.url} alt={m.sticker.emoji ?? ''} className="h-32 w-32 object-contain" />}
                                     {m.sticker?.group && <span className="block text-[11px] text-gc-accent">{m.sticker.group.name}</span>}
@@ -623,7 +657,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                                             </button>
                                         ) : null,
                                     )}
-                                    {m.card && <div data-link><ChatCardBlock card={m.card} /></div>}
+                                    {m.card && <div data-link><ChatCardBlock card={m.card} conversationId={id} onJump={(to) => void jump(to)} /></div>}
                                     {m.body && m.type !== 'game' && !m.call_plan && (
                                         <ScamGate warning={mine ? null : (m.scam ?? null)}>
                                             <p className="break-words whitespace-pre-wrap">
@@ -657,6 +691,11 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                                 {mine && m.type === 'text' && (
                                     <MsgAction label="Редагувати" onClick={() => (setEditing(m), setText(m.body ?? ''), setReply(null))}>
                                         <Pencil size={14} />
+                                    </MsgAction>
+                                )}
+                                {plugins?.message_links !== false && (
+                                    <MsgAction label="Копіювати посилання" onClick={() => void copyLink(m)}>
+                                        <Link2 size={15} />
                                     </MsgAction>
                                 )}
                                 <MsgAction label="Обрати" onClick={() => choose(m)}>

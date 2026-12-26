@@ -105,7 +105,7 @@ class ChatToolsTest extends TestCase
         $this->actingAs($owner)->post("/messages/{$chat->id}/members/{$member->username}/restrict", ['kind' => 'kick', 'minutes' => 1440])->assertRedirect();
 
         $this->assertNull($chat->participantFor($member));
-        $this->actingAs($member)->get("/messages/{$chat->id}")->assertNotFound();
+        $this->actingAs($member)->get("/messages/{$chat->id}")->assertForbidden();
         $this->actingAs($owner)->post("/messages/{$chat->id}/members", ['user_ids' => [$member->id]])->assertSessionHasErrors('user_ids');
 
         $this->travel(2)->days();

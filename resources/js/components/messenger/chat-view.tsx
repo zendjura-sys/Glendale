@@ -187,6 +187,7 @@ export function ChatView({
     const [highlight, setHighlight] = useState<number | null>(null);
     const [around, setAround] = useState<number | null>(null);
     const [reminding, setReminding] = useState<ChatMessage | null>(null);
+    const messageLinksOn = usePlugin('message_links');
     const remindersOn = usePlugin('message_reminders');
     const callPlansOn = usePlugin('call_plans');
     // Межа «Нові повідомлення» — така, якою була на мить відкриття; зникає з виходом із чату.
@@ -1075,6 +1076,15 @@ export function ChatView({
                 ?.writeText(message.body ?? '')
                 .then(() => toast.success(tr('Скопійовано.')));
         },
+        onCopyLink: messageLinksOn
+            ? (message) => {
+                  void navigator.clipboard
+                      ?.writeText(
+                          `${window.location.origin}/messages/${active.id}?m=${message.id}`,
+                      )
+                      .then(() => toast.success(tr('Посилання скопійовано.')));
+              }
+            : undefined,
         onForward: (message) => setForwarding([message]),
         canForward,
         onSelect: selection.toggle,
@@ -1119,9 +1129,20 @@ export function ChatView({
 
                 return;
             }
-            node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Гортаємо саму стрічку, а не сторінку: інакше на телефоні шапка чату ховається під верхню панель.
+            const list = scrollRef.current;
+            const box = node.getBoundingClientRect();
+            if (list)
+                list.scrollTo({
+                    top:
+                        list.scrollTop +
+                        box.top -
+                        list.getBoundingClientRect().top -
+                        Math.max(48, (list.clientHeight - box.height) / 2),
+                    behavior: 'smooth',
+                });
             setHighlight(id);
-            window.setTimeout(() => setHighlight(null), 1600);
+            window.setTimeout(() => setHighlight(null), 2000);
         },
         onRemind: remindersOn ? setReminding : undefined,
         onOpenImage: (items: ChatAttachment[], index) =>

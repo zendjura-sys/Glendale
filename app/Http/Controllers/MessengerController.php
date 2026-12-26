@@ -25,6 +25,9 @@ use Inertia\Response;
 
 class MessengerController extends Controller
 {
+    /** Чужий чат і чат, якого немає, — та сама сторінка: посилання не видає, чи існує розмова. */
+    public const CLOSED = 'Цей чат відкривають лише його учасники.';
+
     public function __construct(
         private readonly Messenger $messenger,
         private readonly MessengerPresenter $presenter,
@@ -48,7 +51,8 @@ class MessengerController extends Controller
     public function show(Request $request, Conversation $conversation, Calls $calls): Response
     {
         $user = $request->user();
-        $me = $this->participant($conversation, $user);
+        $me = $conversation->participantFor($user);
+        abort_if($me === null, 403, self::CLOSED);
 
         $draft = trim((string) $request->query('text', ''));
 
@@ -336,7 +340,7 @@ class MessengerController extends Controller
     private function participant(Conversation $conversation, User $user): ConversationParticipant
     {
         $row = $conversation->participantFor($user);
-        abort_if($row === null, 404);
+        abort_if($row === null, 404, self::CLOSED);
 
         return $row;
     }

@@ -552,7 +552,7 @@ class _Bubble extends StatelessWidget {
             ]),
           ),
         if (message['card'] is Map && mapOf(message['card'])['kind'] != 'gif')
-          _hold(context, ChatLinkCard(card: mapOf(message['card']), own: own)),
+          _hold(context, ChatLinkCard(card: mapOf(message['card']), own: own, conversationId: conversationId, onJump: onQuote)),
         if (type == 'game' && message['game'] is Map)
           ChatGameCard(key: ValueKey('game-${message['id']}'), message: message, conversationId: conversationId, own: own)
         else if (invite != null)

@@ -92,6 +92,11 @@ class LinkCards
         $on = fn (string $module) => $this->modules->enabled($module);
 
         $card = match (true) {
+            // Посилання на повідомлення: картка однакова для всіх, бо її бачать і ті, хто не в тому чаті.
+            $first === 'messages' && count($segments) === 2 && ctype_digit((string) $slug) && is_string($query['m'] ?? null) && ctype_digit($query['m']) && $on('messages') => [
+                'kind' => 'message', 'id' => (int) $query['m'], 'title' => 'Повідомлення з чату', 'hint' => 'Лише для учасників',
+                'href' => '/messages/'.(int) $slug.'?m='.(int) $query['m'], 'image' => null,
+            ],
             $first === 'cinema' && $slug !== null && $on('cinema') => ($movie = Movie::query()->published()->where('slug', $slug)->first()) ? [
                 'kind' => 'movie', 'id' => $movie->id, 'title' => $movie->title,
                 'hint' => trim('Кіно'.($movie->year ? ' · '.$movie->year : '')),

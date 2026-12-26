@@ -844,13 +844,13 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::post('groups', [MessengerController::class, 'storeGroup'])->middleware('throttle:10,1')->name('groups.store');
 
         Route::whereNumber(['conversation', 'message'])->group(function () {
-            Route::get('{conversation}', [MessengerController::class, 'show'])->name('show');
+            Route::get('{conversation}', [MessengerController::class, 'show'])->missing(fn () => abort(403, MessengerController::CLOSED))->name('show');
             Route::get('{conversation}/history', [MessengerController::class, 'history'])->name('history');
             Route::post('{conversation}/request', [MessageRequestController::class, 'accept'])->name('request.accept');
             Route::delete('{conversation}/request', [MessageRequestController::class, 'destroy'])->name('request.destroy');
             Route::post('{conversation}/request/block', [MessageRequestController::class, 'block'])->name('request.block');
             Route::get('{conversation}/day', [MessengerController::class, 'day'])->middleware('throttle:60,1')->name('day');
-            Route::get('{conversation}/around/{message}', [MessengerController::class, 'around'])->withoutScopedBindings()->middleware('throttle:60,1')->name('around');
+            Route::get('{conversation}/around/{message}', [MessengerController::class, 'around'])->withoutScopedBindings()->middleware('throttle:60,1')->missing(fn () => abort(404, MessengerController::CLOSED))->name('around');
             Route::post('{conversation}/messages/{message}/remind', [MessageReminderController::class, 'store'])->middleware('throttle:30,1')->name('remind');
             Route::get('{conversation}/catch-up', [MessengerController::class, 'catchUp'])->middleware('throttle:60,1')->name('catch-up');
             Route::post('{conversation}', [MessageController::class, 'store'])->middleware(['throttle:60,1', 'once'])->name('store');

@@ -540,7 +540,7 @@ Route::prefix('v1')->group(function () {
             Route::post('groups', [ChatApiController::class, 'group'])->middleware('throttle:10,1');
             Route::post('with/{user}', [ChatApiController::class, 'direct']);
             Route::get('attachments/{attachment}', [ChatApiController::class, 'download'])->whereNumber('attachment');
-            Route::get('{conversation}', [ChatApiController::class, 'show'])->whereNumber('conversation');
+            Route::get('{conversation}', [ChatApiController::class, 'show'])->whereNumber('conversation')->missing(fn () => abort(404, MessengerController::CLOSED));
             Route::get('{conversation}/history', [ChatApiController::class, 'history'])->whereNumber('conversation');
             Route::post('{conversation}', [ChatApiController::class, 'send'])->whereNumber('conversation')->middleware(['throttle:60,1', 'once']);
             Route::post('{conversation}/read', [ChatApiController::class, 'read'])->whereNumber('conversation');
@@ -1323,7 +1323,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('{conversation}/messages/{message}/remind', [MessageReminderController::class, 'store'])->middleware('throttle:30,1');
                 Route::get('{conversation}/history', [MessengerController::class, 'history'])->whereNumber('conversation')->middleware('throttle:60,1');
                 Route::get('{conversation}/day', [MessengerController::class, 'day'])->whereNumber('conversation')->middleware('throttle:60,1');
-                Route::get('{conversation}/around/{message}', [MessengerController::class, 'around'])->whereNumber(['conversation', 'message'])->middleware('throttle:60,1');
+                Route::get('{conversation}/around/{message}', [MessengerController::class, 'around'])->whereNumber(['conversation', 'message'])->middleware('throttle:60,1')->missing(fn () => abort(404, MessengerController::CLOSED));
                 Route::get('{conversation}/shared', [ChatToolsController::class, 'shared'])->middleware('throttle:120,1');
                 Route::post('{conversation}/members/{user}/restrict', [ChatToolsController::class, 'restrict']);
                 Route::delete('{conversation}/members/{user}/restrict', [ChatToolsController::class, 'lift']);

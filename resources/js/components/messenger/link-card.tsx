@@ -4,6 +4,7 @@ import {
     Clapperboard,
     Compass,
     Gamepad2,
+    MessageSquareText,
     Music2,
     Server,
     Shield,
@@ -26,10 +27,21 @@ const ICONS: Record<string, LucideIcon> = {
     family: Users,
     clan: Shield,
     profile: User,
+    message: MessageSquareText,
 };
 
 /** Внутрішнє посилання в чаті: постер, назва, підпис (жанри) і кнопка на джерело. */
-export function LinkCard({ card, own }: { card: Card; own: boolean }) {
+export function LinkCard({
+    card,
+    own,
+    conversationId,
+    onJump,
+}: {
+    card: Card;
+    own: boolean;
+    conversationId: number;
+    onJump: (id: number) => void;
+}) {
     const Icon = ICONS[card.kind] ?? Compass;
     // Тайтл і гра — вертикальний постер, трек — квадратна обкладинка, решта — значок.
     const poster = card.kind === 'movie' || card.kind === 'game';
@@ -70,7 +82,7 @@ export function LinkCard({ card, own }: { card: Card; own: boolean }) {
                     {tr(card.hint)}
                 </span>
                 <span className="line-clamp-2 text-[14px] leading-snug font-semibold">
-                    {card.title}
+                    {card.kind === 'message' ? tr(card.title) : card.title}
                 </span>
                 {card.tags && card.tags.length > 0 && (
                     <span className="mt-1 flex flex-wrap gap-1">
@@ -86,6 +98,16 @@ export function LinkCard({ card, own }: { card: Card; own: boolean }) {
                 )}
                 <Link
                     href={card.href}
+                    onClick={(event) => {
+                        // Повідомлення з цього ж чату — гортаємо до нього, а не відкриваємо чат наново.
+                        if (
+                            card.href ===
+                            `/messages/${conversationId}?m=${card.id}`
+                        ) {
+                            event.preventDefault();
+                            onJump(card.id);
+                        }
+                    }}
                     className="mt-auto inline-flex w-fit items-center gap-1 self-start rounded-full bg-primary px-3 py-1 text-[12px] font-semibold text-primary-foreground transition hover:brightness-110"
                 >
                     {tr('Відкрити')}

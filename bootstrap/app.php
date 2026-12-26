@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\MessengerController;
 use App\Http\Middleware\AnnounceSiteUpdate;
 use App\Http\Middleware\AttachUploads;
 use App\Http\Middleware\AuthenticateApiToken;
@@ -144,8 +145,8 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->isMethod('GET') && ! $request->expectsJson() && ! $request->is('api/*')
                 && in_array($status, [403, 404, 410, 429, 500, 503], true) && (! config('app.debug') || $status !== 500)) {
                 try {
-                    // Розділ закритий для країни відвідувача — нейтральне пояснення замість загального тексту 403.
-                    $message = $e instanceof HttpExceptionInterface && $e->getMessage() === CountryRestrictions::MESSAGE ? $e->getMessage() : null;
+                    // Розділ закритий для країни відвідувача чи чужий чат — пояснення замість загального тексту 403.
+                    $message = $e instanceof HttpExceptionInterface && in_array($e->getMessage(), [CountryRestrictions::MESSAGE, MessengerController::CLOSED], true) ? $e->getMessage() : null;
                     // Розділ на техроботах — показуємо пояснення адміністрації.
                     if ($status === 503 && $e instanceof HttpExceptionInterface && $e->getMessage() !== '') {
                         $message = $e->getMessage();

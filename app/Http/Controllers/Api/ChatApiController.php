@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MessengerController;
 use App\Models\Conversation;
 use App\Models\MessageAttachment;
 use App\Models\User;
@@ -39,7 +40,7 @@ class ChatApiController extends ApiController
     {
         $user = $this->user($request);
         $me = $conversation->participantFor($user);
-        abort_if($me === null, 404);
+        abort_if($me === null, 404, MessengerController::CLOSED);
 
         $details = $this->presenter->details($conversation, $user, $me, $this->messenger);
         // Застосунки перечитують бесіду кожні кілька секунд — довшу історію просять лише на відкритті.

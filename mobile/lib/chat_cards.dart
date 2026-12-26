@@ -14,10 +14,14 @@ import 'widgets.dart';
 
 /// Внутрішнє посилання в чаті: постер, назва, підпис (жанри) і кнопка «Відкрити».
 class ChatLinkCard extends StatelessWidget {
-  const ChatLinkCard({super.key, required this.card, required this.own});
+  const ChatLinkCard({super.key, required this.card, required this.own, this.conversationId, this.onJump});
 
   final Map<String, dynamic> card;
   final bool own;
+
+  /// Посилання на повідомлення цього ж чату гортає до нього, а не відкриває чат удруге.
+  final int? conversationId;
+  final ValueChanged<int>? onJump;
 
   static const _icons = {
     'movie': LucideIcons.clapperboard,
@@ -28,6 +32,7 @@ class ChatLinkCard extends StatelessWidget {
     'family': LucideIcons.users,
     'clan': LucideIcons.shield,
     'profile': LucideIcons.user,
+    'message': LucideIcons.messageSquareText,
   };
 
   @override
@@ -63,7 +68,7 @@ class ChatLinkCard extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tr(text(card['hint']) ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11, color: fg.withValues(alpha: 0.6))),
-            Text(text(card['title']) ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: body(14, color: fg, weight: FontWeight.w700)),
+            Text(kind == 'message' ? tr(text(card['title']) ?? '') : text(card['title']) ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: body(14, color: fg, weight: FontWeight.w700)),
             if (tags.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -78,7 +83,7 @@ class ChatLinkCard extends StatelessWidget {
               ),
             const SizedBox(height: 8),
             if (href != null) InkWell(
-              onTap: () => context.push(appPathFor(href)),
+              onTap: () => onJump != null && kind == 'message' && href.startsWith('/messages/$conversationId?') ? onJump!(intOf(card['id'])) : context.push(appPathFor(href)),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(20)),
