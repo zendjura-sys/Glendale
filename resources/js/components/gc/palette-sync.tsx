@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { applyTheme, followSystemTheme, readGuestTheme } from '@/lib/theme';
+import type { User } from '@/types';
 
 /** Застосувати свій акцент (або повернути колір стилю, якщо null). */
 export function applyAccent(color: string | null) {
@@ -14,6 +15,15 @@ export function applyAccent(color: string | null) {
     }
 }
 
+/** Тема — частина режиму (група 1): «Кіноман» темний, якщо людина не вимкнула це. */
+export function accountTheme(user: User): string {
+    const look = user.mode_look ?? null;
+
+    return look && look.theme !== 'auto'
+        ? look.theme
+        : (user.theme ?? 'system');
+}
+
 /**
  * Палітра акаунта на <html data-palette>. Рендериться в макетах, а не в withApp:
  * usePage() працює лише всередині сторінки Inertia.
@@ -22,13 +32,8 @@ export function PaletteSync() {
     const user = usePage().props.auth.user;
     const palette = user?.palette ?? 'aurora';
     const skin = user?.skin ?? 'gamecon';
-    // Тема — частина режиму (група 1): «Кіноман» темний, якщо людина не вимкнула це.
     const look = user?.mode_look ?? null;
-    const theme = user
-        ? look && look.theme !== 'auto'
-            ? look.theme
-            : (user.theme ?? 'system')
-        : readGuestTheme();
+    const theme = user ? accountTheme(user) : readGuestTheme();
     const calm = look?.motion === false;
     useEffect(() => {
         document.documentElement.classList.toggle('gc-calm', calm);

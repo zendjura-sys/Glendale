@@ -204,6 +204,14 @@ class Session extends ChangeNotifier {
     );
   }
 
+  /// Своє розташування розділів на цьому телефоні; null — типове.
+  List<String>? get homeLayout => prefs.getStringList(_layoutKey);
+
+  Future<void> setHomeLayout(List<String>? layout) async {
+    await (layout == null ? prefs.remove(_layoutKey) : prefs.setStringList(_layoutKey, layout));
+    notifyListeners();
+  }
+
   bool _savingNavigation = false;
   bool get savingNavigation => _savingNavigation;
   Future<void> placeSection(String path, NavZone destination, {int? index}) async {

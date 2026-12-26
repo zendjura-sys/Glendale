@@ -2111,7 +2111,7 @@ class GlassAlert extends StatelessWidget {
         DefaultTextStyle(style: display(18), child: title),
         if (content != null) ...[const SizedBox(height: 14), content!],
         const SizedBox(height: 12),
-        Wrap(alignment: WrapAlignment.end, children: actions),
+        Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: actions),
       ],
     ))),
   );

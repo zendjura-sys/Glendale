@@ -2,6 +2,14 @@
 
 Робоча гілка — `ccr-bdc730e6-usrla4`. Завдання та їхні позначки зберігаються в [backlog.md](backlog.md). Тут наведено рішення, перевірки та обмеження для наступного розробника. Перед продовженням звірте журнал із поточним кодом і `git log`.
 
+## 2026-12-26 — T86: повернути типові налаштування
+
+- `SettingsDefaults`: розділи `appearance`, `navigation`, `notifications`, `feed`, `pc`; маршрути `GET/POST settings/defaults/{section}` і `POST …/undo` (сайт і міст).
+- Сайт — `components/settings/reset-section.tsx` у макеті налаштувань; застосунок — `mobile/lib/reset_defaults.dart`; ПК — `components/ResetDefaults.tsx`.
+- Локальне (розмір тексту, легке читання, скло, розташування розділів, тема ПК) скидає й повертає сам пристрій.
+- Своє фото фону стирається лише після того, як «Повернути» вже не діє (`DropOldWallpaper`).
+- Перевірено: `SettingsDefaultsTest`, `reset_defaults_test.dart`, `reset-defaults.test.ts`, жива перевірка сайту (ПК і телефон) та програми ПК.
+
 ## 2026-12-26 — T85: Ctrl+Tab між чатами на ПК
 
 - `ChatSwitcher` у головному вікні; порядок — за відкриттям, далі за свіжістю (`lib/recent-chats.ts`). Чат до відкриття не завантажується, тож прочитаним не стає.

@@ -4,6 +4,7 @@ import { PartnerCard } from '@/components/CommunityTabs';
 import { ArrowDown, ArrowUp, ExternalLink, LogOut, RotateCcw, Sparkles, X } from 'lucide-react';
 import { GcIdCard } from '@/components/GcId';
 import { ColorVisionPicker } from '@/components/ColorVision';
+import { ResetDefaults } from '@/components/ResetDefaults';
 import { ThemePicker } from '@/components/ThemePicker';
 import { ProfileSkinPicker } from '@/components/ProfileSkins';
 import { PresencePicker } from '@/components/Presence';
@@ -34,6 +35,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     const [settings, update] = useSettings();
     const nav = useNav();
     const { sections, plugins } = useMe();
+    /** Після скидання вибір у групі «Під вас» перечитується з акаунта. */
+    const [version, setVersion] = useState(0);
     if (!settings) return null;
     const modules = availableModules(sections, plugins);
     const social = ['voice_status', 'profile_showcase', 'status_badge', 'profile_questions', 'watching_status'].some((k) => plugins?.[k]);
@@ -66,7 +69,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                         </Row>
                     )}
                 </Group>
-                <Group title="Під вас">
+                <Group key={version} title="Під вас">
                     <Row title="Тема" hint="Студія ефіру, дзвінок і вікна поверх гри завжди темні.">
                         <ThemePicker />
                     </Row>
@@ -133,6 +136,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 <Group title="Клавіші">
                     <HotkeyEditor />
                 </Group>
+                <ResetDefaults settings={settings} update={update} onDone={() => setVersion((v) => v + 1)} />
                 <button
                     type="button"
                     onClick={() => {

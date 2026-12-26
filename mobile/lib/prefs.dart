@@ -9,6 +9,7 @@ import 'chat_bubble.dart';
 import 'engagement.dart';
 import 'i18n.dart';
 import 'notify_actions.dart';
+import 'reset_defaults.dart';
 import 'settings.dart' show DigestSwitch;
 import 'site_parity.dart' show NewsEmailSwitch, askParentPin;
 import 'sound_check.dart';
@@ -313,6 +314,7 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
           if (d.containsKey('show_visitors')) toggle(tr('Показувати гостей профілю'), showVisitors, (v) => _set(() => showVisitors = v)),
         ]),
       ),
+      ResetDefaults(sections: const ['notifications', 'feed'], onDone: _load),
     ]);
   }
 }

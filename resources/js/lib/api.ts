@@ -30,7 +30,15 @@ export function api<T>(
         // Після зміни даних наступний GET має прочитати вже нове.
         waiting.clear();
 
-        return send<T>(method, url, body);
+        const sent = send<T>(method, url, body);
+        // «Повернути типові» в налаштуваннях дивиться, чи щось змінилося.
+        if (url.startsWith('/settings/'))
+            void sent.then(
+                () => window.dispatchEvent(new Event('gc:saved')),
+                () => undefined,
+            );
+
+        return sent;
     }
     const same = waiting.get(url);
     if (same) return same as Promise<T>;

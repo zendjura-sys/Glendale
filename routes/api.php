@@ -174,6 +174,7 @@ use App\Http\Controllers\Settings\AccountController as SettingsAccountController
 use App\Http\Controllers\Settings\AccountTypeController;
 use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\BadgeOrderController;
+use App\Http\Controllers\Settings\DefaultsController;
 use App\Http\Controllers\Settings\DigestController;
 use App\Http\Controllers\Settings\GameThemeController;
 use App\Http\Controllers\Settings\ListeningController;
@@ -224,6 +225,7 @@ use App\Services\Chat\GroupStickers;
 use App\Services\System\SiteUpdate;
 use App\Services\Voice\RoomLive;
 use App\Support\AuthImages;
+use App\Support\SettingsDefaults;
 use Illuminate\Support\Facades\Route;
 
 // Вебхук сервера голосу LiveKit (підпис перевіряє контролер).
@@ -952,6 +954,9 @@ Route::prefix('v1')->group(function () {
             });
             // Сповіщення, тихі години, близькі, заглушені слова, спойлери, прикраси — ті самі, що на сайті.
             Route::get('settings/appearance', [AppearanceController::class, 'edit']);
+            Route::get('settings/defaults/{section}', [DefaultsController::class, 'show'])->whereIn('section', SettingsDefaults::SECTIONS)->middleware('throttle:120,1');
+            Route::post('settings/defaults/{section}', [DefaultsController::class, 'reset'])->whereIn('section', SettingsDefaults::SECTIONS)->middleware('throttle:10,1');
+            Route::post('settings/defaults/{section}/undo', [DefaultsController::class, 'restore'])->whereIn('section', SettingsDefaults::SECTIONS)->middleware('throttle:10,1');
             Route::put('settings/appearance', [AppearanceController::class, 'update']);
             Route::put('settings/appearance/background', [AppearanceController::class, 'background'])->middleware('throttle:30,1');
             Route::patch('settings/notify-sound', [GameThemeController::class, 'sound'])->middleware('throttle:30,1');

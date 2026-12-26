@@ -5,6 +5,7 @@ use App\Http\Controllers\BioLinksController;
 use App\Http\Controllers\Settings\AccountController;
 use App\Http\Controllers\Settings\AccountTypeController;
 use App\Http\Controllers\Settings\AppearanceController;
+use App\Http\Controllers\Settings\DefaultsController;
 use App\Http\Controllers\Settings\DigestController;
 use App\Http\Controllers\Settings\GameThemeController;
 use App\Http\Controllers\Settings\ListeningController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Settings\SectionsController;
 use App\Http\Controllers\Settings\SecurityCenterController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\StreamController;
+use App\Support\SettingsDefaults;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +34,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/notifications', [AppearanceController::class, 'notifications'])->name('notifications.settings');
     Route::get('settings/feed', [AppearanceController::class, 'feed'])->name('feed.settings');
     Route::put('settings/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
+    // «Повернути типові» внизу розділу: що зміниться, скидання й «Повернути».
+    Route::get('settings/defaults/{section}', [DefaultsController::class, 'show'])->whereIn('section', SettingsDefaults::SECTIONS)->middleware('throttle:120,1')->name('settings.defaults');
+    Route::post('settings/defaults/{section}', [DefaultsController::class, 'reset'])->whereIn('section', SettingsDefaults::SECTIONS)->middleware('throttle:10,1')->name('settings.defaults.reset');
+    Route::post('settings/defaults/{section}/undo', [DefaultsController::class, 'restore'])->whereIn('section', SettingsDefaults::SECTIONS)->middleware('throttle:10,1')->name('settings.defaults.undo');
     Route::put('settings/theme', [AppearanceController::class, 'theme'])->name('appearance.theme');
     Route::put('settings/snow', [AppearanceController::class, 'snow'])->middleware('throttle:30,1')->name('appearance.snow');
     Route::put('settings/reaction', [AppearanceController::class, 'reaction'])->middleware('throttle:30,1')->name('appearance.reaction');

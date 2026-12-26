@@ -877,6 +877,10 @@ class AppSiteParityTest extends TestCase
         $this->assertSame('light', $user->fresh()->pref('theme'));
         $this->withToken($token)->getJson('/api/v1/me')->assertJsonPath('user.theme', 'light');
         $this->withToken($token)->putJson('/api/v1/site/settings/theme', ['theme' => 'neon'])->assertStatus(422);
+        // «Повернути типові» (T86): список змін, скидання й «Повернути» — через міст.
+        $this->withToken($token)->getJson('/api/v1/site/settings/defaults/appearance')->assertOk()->assertJsonPath('changes.0.label', 'Тема');
+        $this->withToken($token)->postJson('/api/v1/site/settings/defaults/appearance')->assertOk();
+        $this->withToken($token)->postJson('/api/v1/site/settings/defaults/appearance/undo')->assertOk();
     }
 
     public function test_app_player_reads_lyrics_like_the_site(): void

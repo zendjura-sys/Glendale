@@ -13,7 +13,7 @@ import { launchGame, scanGames } from './launchers';
 import { MetricsSampler } from './metrics';
 import { pingServer } from './ping';
 import { ChatOverlay } from './chat-overlay';
-import { chatSettings, type ChatOverlaySettings, deepLink, dotPixels, FpsSession, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor } from './pure';
+import { BASIC_SETTINGS, chatSettings, type ChatOverlaySettings, deepLink, dotPixels, FpsSession, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor } from './pure';
 import { joinSegments, type RawSegment, ReplayBuffer } from './replay';
 import { API_ROOT } from './session';
 import { Session } from './session';
@@ -81,7 +81,7 @@ type Settings = {
     /** Чати поверх гри: які, де й коли мовчати. */
     chat: ChatOverlaySettings;
 };
-const defaults: Settings = { overlay: 'auto', launchAtLogin: false, modules: ['feed', 'messenger', 'friends', 'activity'], replay: 'off', lite: false, profiles: {}, chat: chatSettings(null) };
+const defaults: Settings = { ...BASIC_SETTINGS, replay: 'off', lite: false, profiles: {}, chat: chatSettings(null) };
 const settings = (): Settings => {
     const saved = (store.get('settings') as Partial<Settings> | null) ?? {};
     return { ...defaults, ...saved, chat: chatSettings(saved.chat) };

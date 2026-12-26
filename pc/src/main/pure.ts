@@ -409,3 +409,6 @@ export function replyTargets(history: ChatOverlayLine[]): ChatOverlayLine[] {
         .filter((l) => !seen.has(l.conversation_id) && seen.add(l.conversation_id))
         .slice(0, 5);
 }
+
+/** Типові налаштування програми, які скидає «Повернути типові» (T86). */
+export const BASIC_SETTINGS = { overlay: 'auto' as const, launchAtLogin: false, modules: ['feed', 'messenger', 'friends', 'activity'] as ('feed' | 'messenger' | 'friends' | 'activity')[] };

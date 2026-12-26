@@ -24,6 +24,7 @@ import 'playing.dart';
 import 'shell.dart';
 import 'start_speed.dart';
 import 'state.dart';
+import 'reset_defaults.dart';
 import 'theme_controller.dart';
 import 'account.dart';
 import 'gcid.dart';
@@ -181,6 +182,10 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
   void _pickTheme(String value) {
     setState(() => theme = value);
     unawaited(session.setTheme(value));
+  }
+
+  Future<void> _afterReset() async {
+    if (mounted) setState(() => theme = ThemeController.instance.pref);
   }
 
   Future<void> _connections() async {
@@ -349,8 +354,8 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                 AccountSettings(),
                 ..._linked(),
               ],
-            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const GlassLookPicker(), const _GlassMotionTrial(), const AppIconPicker(), const SizedBox(height: 12), const ThumbCard(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker()],
-            'menu' => [SettingsGroupLabel(tr('Розміщення розділів'), first: true), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const GlassLookPicker(), const _GlassMotionTrial(), const AppIconPicker(), const SizedBox(height: 12), const ThumbCard(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker(), ResetDefaults(sections: const ['appearance'], onDone: _afterReset)],
+            'menu' => [SettingsGroupLabel(tr('Розміщення розділів'), first: true), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), const ResetDefaults(sections: ['navigation'])],
             'app' => [
                 SettingsGroupLabel(tr('Віджети'), first: true),
                 const FamilyWidgetSettings(),

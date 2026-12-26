@@ -1,10 +1,14 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronLeft, LifeBuoy } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { PageTransition } from '@/components/gc/page-transition';
 import { PageMap, useSettingsBlock } from '@/components/settings/page-map';
+import {
+    ResetSection,
+    useSectionVersion,
+} from '@/components/settings/reset-section';
 import { SaveState } from '@/components/settings/save-state';
 import { SUBPAGES, useSettingsGroups } from '@/components/settings/sections';
 import { SettingsSearch } from '@/components/settings/settings-search';
@@ -19,6 +23,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const groups = useSettingsGroups();
     const region = useRef<HTMLDivElement>(null);
     useFound(region, url);
+    const [version, rebuild] = useSectionVersion();
 
     const pages = groups.flatMap((group) => group.items);
     const path = url.split(/[?#]/)[0];
@@ -144,9 +149,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 </div>
                 <PageMap key={path} page={title}>
                     <PageTransition nested className="space-y-7">
-                        {children}
+                        <Fragment key={version}>{children}</Fragment>
                     </PageTransition>
                 </PageMap>
+                <ResetSection path={path} onDone={rebuild} />
             </div>
         </div>
     );
