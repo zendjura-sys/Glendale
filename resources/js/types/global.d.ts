@@ -133,6 +133,8 @@ declare module '@inertiajs/core' {
             staffSections?: string[] | null;
             airAlerts?: boolean;
             /** Активний збій зі сторінки статусу (null — усе працює). */
+            /** Коли заплановано оновлення сайту, секунди Unix. */
+            updateAt?: number | null;
             incident?: {
                 id: number;
                 title: string;

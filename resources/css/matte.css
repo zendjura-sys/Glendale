@@ -130,3 +130,10 @@ html:root:root:root[data-skin='gamecon'][data-theme]
 html:root:root:root[data-skin='gamecon'][data-theme] {
     background-image: none;
 }
+
+/* Темне вікно саме світліше за картку (рівень 2), тож поля й плашки в ньому — на рівень вище, інакше зливаються. */
+:root[data-theme='dark']
+    :is([data-slot='dialog-content'], [data-slot='popover-content']) {
+    --gc-l2: #282c36;
+    --gc-l3: #343946;
+}

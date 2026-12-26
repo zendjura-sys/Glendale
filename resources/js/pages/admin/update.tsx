@@ -1,5 +1,6 @@
 import { Deferred, Head, Link, router, useForm } from '@inertiajs/react';
 import {
+    CalendarClock,
     CircleCheck,
     CloudDownload,
     ExternalLink,
@@ -23,7 +24,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { timeAgo } from '@/lib/format';
+import { dayTime, timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -44,6 +45,7 @@ type Status = {
     history: Run[];
     log: string;
     step: number;
+    planned_at: number | null;
 };
 type Build = {
     platform: 'apk' | 'windows' | 'macos' | 'linux';
@@ -225,6 +227,41 @@ export default function AdminUpdate(props: Props) {
                         <Steps step={status.step} />
                     )}
                 </section>
+
+                {!!status.planned_at && !busy && (
+                    <section className="gc-solid flex flex-wrap items-center gap-3 rounded-2xl p-4 sm:p-5">
+                        <CalendarClock className="size-5 shrink-0 text-[var(--gc-accent)]" />
+                        <p className="min-w-0 flex-1 basis-56 text-sm">
+                            <span className="block font-semibold">
+                                {tr('Оновлення заплановано: {time}', {
+                                    time: dayTime(
+                                        new Date(
+                                            status.planned_at * 1000,
+                                        ).toISOString(),
+                                    ),
+                                })}
+                            </span>
+                            <span className="text-(--gc-text-2)">
+                                {tr(
+                                    'За 15 хвилин до нього люди побачать оголошення, за хвилину до нього воно зникне.',
+                                )}
+                            </span>
+                        </p>
+                        {owner && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.delete('/admin/update/plan', {
+                                        preserveScroll: true,
+                                    })
+                                }
+                                className="gc-solid-2 h-11 rounded-xl px-4 text-sm font-medium"
+                            >
+                                {tr('Скасувати')}
+                            </button>
+                        )}
+                    </section>
+                )}
 
                 {builds && builds.length > 0 && <Builds items={builds} />}
 
@@ -442,7 +479,8 @@ function Confirm({
     action: Run['action'] | null;
     onClose: () => void;
 }) {
-    const form = useForm({ code: '' });
+    const form = useForm({ code: '', when: 'now' });
+    const planned = action === 'update' && form.data.when !== 'now';
     const close = () => {
         form.reset();
         form.clearErrors();
@@ -479,6 +517,46 @@ function Confirm({
                     }}
                     className="space-y-3"
                 >
+                    {action === 'update' && (
+                        <fieldset>
+                            <legend className="mb-1.5 text-sm">
+                                {tr('Коли')}
+                            </legend>
+                            <div className="gc-solid-2 grid grid-cols-3 gap-1 rounded-xl p-1">
+                                {(
+                                    [
+                                        ['now', tr('Зараз')],
+                                        ['soon', tr('За 17 хв')],
+                                        ['night', tr('О 4:00')],
+                                    ] as const
+                                ).map(([key, label]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        aria-pressed={form.data.when === key}
+                                        onClick={() =>
+                                            form.setData('when', key)
+                                        }
+                                        className={cn(
+                                            'h-10 rounded-lg text-sm font-medium',
+                                            form.data.when === key
+                                                ? 'gc-on'
+                                                : 'text-(--gc-text-2) hover:text-(--gc-text)',
+                                        )}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                            {planned && (
+                                <p className="mt-2 text-sm text-(--gc-text-2)">
+                                    {tr(
+                                        'За 15 хвилин до оновлення на сайті й у застосунку з’явиться оголошення. За хвилину до оновлення воно зникне саме.',
+                                    )}
+                                </p>
+                            )}
+                        </fieldset>
+                    )}
                     <label className="block text-sm">
                         <span className="mb-1.5 block">
                             {tr('Код двоетапного входу')}
@@ -508,7 +586,9 @@ function Confirm({
                     >
                         {action === 'rollback'
                             ? tr('Повернути попередню')
-                            : tr('Оновити сайт')}
+                            : planned
+                              ? tr('Запланувати')
+                              : tr('Оновити сайт')}
                     </button>
                 </form>
             </DialogContent>

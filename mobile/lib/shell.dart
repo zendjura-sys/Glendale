@@ -422,7 +422,7 @@ class _AppShellState extends SafeState<AppShell> {
                       ),
                     ),
                     // Без мережі: «показуємо збережене», скільки чекає в черзі.
-                    Positioned(top: topInset + siteBarHeight + 6, left: 0, right: 0, child: const Center(child: OfflinePill())),
+                    Positioned(top: topInset + siteBarHeight + 6, left: 0, right: 0, child: const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [OfflinePill(), UpdateNoticePill()]))),
                     if (rail)
                       Positioned(
                         top: topInset + siteBarHeight + 10,

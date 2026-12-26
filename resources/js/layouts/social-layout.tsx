@@ -14,6 +14,7 @@ import { AlertBanner } from '@/components/alerts/alert-banner';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Bookmark,
+    CloudDownload,
     Keyboard,
     LayoutDashboard,
     LifeBuoy,
@@ -59,7 +60,9 @@ import { cn } from '@/lib/utils';
 import { NavigationSkeleton } from '@/components/gc/navigation-skeleton';
 import { PageTransition } from '@/components/gc/page-transition';
 import { LanguageMenu } from '@/components/gc/language-switcher';
+import { clockTime } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { updateNotice } from '@/lib/update-notice';
 import { lineOfUrl } from '@/lib/lines';
 import { CommandPalette } from '@/components/gc/command-palette';
 import { isPanelView, SplitPanel } from '@/components/gc/split-panel';
@@ -337,6 +340,58 @@ function ViewAsBanner() {
     );
 }
 
+/** «Сайт оновиться о 4:00»: за 15 хвилин до оновлення, а за хвилину до нього зникає саме. */
+function UpdateBanner() {
+    const page = usePage().props.updateAt;
+    const [updateAt, setUpdateAt] = useState(page);
+    const [, tick] = useState(0);
+    useEffect(() => setUpdateAt(page), [page]);
+    // Вкладка могла бути відкрита ще до того, як оновлення запланували чи скасували.
+    useEffect(() => {
+        const timer = window.setInterval(async () => {
+            if (document.hidden) return;
+            const answer = await fetch('/api/v1/site-update').catch(() => null);
+            if (answer?.ok) setUpdateAt((await answer.json()).at);
+        }, 120_000);
+        return () => window.clearInterval(timer);
+    }, []);
+    const { on, next } = updateNotice(updateAt, Date.now());
+
+    useEffect(() => {
+        if (next === null) return;
+        // Довші таймери браузер спрацьовує одразу, тож перевіряємо щонайрідше раз на годину.
+        const timer = window.setTimeout(
+            () => tick((n) => n + 1),
+            Math.min(next, 3_600_000) + 200,
+        );
+        return () => window.clearTimeout(timer);
+    });
+
+    if (!on || !updateAt) return null;
+
+    return (
+        <div
+            role="status"
+            className="gc-solid mb-4 flex items-center gap-3 rounded-2xl px-4 py-3 text-sm"
+        >
+            <CloudDownload
+                aria-hidden
+                className="size-4 shrink-0 text-[var(--gc-accent)]"
+            />
+            <p>
+                <span className="font-semibold">
+                    {tr('О {time} сайт оновиться.', {
+                        time: clockTime(
+                            new Date(updateAt * 1000).toISOString(),
+                        ),
+                    })}
+                </span>{' '}
+                {tr('Перерва — кілька секунд. Збережіть, що пишете.')}
+            </p>
+        </div>
+    );
+}
+
 function IncidentBanner() {
     const { incident } = usePage().props;
 
@@ -476,6 +531,7 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                         className="gc-vt-main min-w-0 outline-none"
                     >
                         <ViewAsBanner />
+                        <UpdateBanner />
                         <IncidentBanner />
                         <AlertBanner />
                         <Announcement />

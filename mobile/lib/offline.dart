@@ -468,3 +468,75 @@ class QueuedMessages extends StatelessWidget {
     );
   }
 }
+
+/// «О 4:00 сайт оновиться»: з'являється за 15 хвилин до оновлення, зникає за хвилину до нього.
+class UpdateNoticePill extends StatefulWidget {
+  const UpdateNoticePill({super.key});
+
+  static const _show = Duration(minutes: 15), _hide = Duration(minutes: 1);
+
+  /// Чи показувати зараз і коли перевірити знову (null — більше не треба).
+  static ({bool on, Duration? next}) at(int? seconds, DateTime now) {
+    if (seconds == null) return (on: false, next: null);
+    final left = DateTime.fromMillisecondsSinceEpoch(seconds * 1000).difference(now);
+    if (left <= _hide) return (on: false, next: null);
+    return left <= _show ? (on: true, next: left - _hide) : (on: false, next: left - _show);
+  }
+
+  @override
+  State<UpdateNoticePill> createState() => _UpdateNoticePillState();
+}
+
+class _UpdateNoticePillState extends SafeState<UpdateNoticePill> {
+  Timer? _timer;
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Api.updateAt.addListener(_check);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    Api.updateAt.removeListener(_check);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _check() {
+    _timer?.cancel();
+    final (:on, :next) = UpdateNoticePill.at(Api.updateAt.value, DateTime.now());
+    if (next != null) _timer = Timer(next + const Duration(milliseconds: 200), _check);
+    if (on != _on) setState(() => _on = on);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final at = Api.updateAt.value;
+    if (!_on || at == null) return const SizedBox.shrink();
+    final time = DateTime.fromMillisecondsSinceEpoch(at * 1000);
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+        child: GlassSurface(
+          floating: true,
+          radius: 18,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.autorenew_rounded, size: 17, color: fg),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                tr('О {time} сайт оновиться: перерва кілька секунд. Збережіть, що пишете.', {'time': '${time.hour}:${'${time.minute}'.padLeft(2, '0')}'}),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}

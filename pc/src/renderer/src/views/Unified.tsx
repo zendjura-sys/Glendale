@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Avatar, IconButton } from '@/components/ui';
 import { ToastHost } from '@/components/kit';
 import { IncomingCalls } from '@/components/IncomingCalls';
+import { UpdateNotice } from '@/components/UpdateNotice';
 import { PlayerBar } from '@/components/PlayerBar';
 import { HomeCarousels } from '@/components/HomeCarousels';
 import { useSettings } from '@/lib/layout';
@@ -162,6 +163,7 @@ export function UnifiedView() {
                 <PlayerBar hidden={!!nav.path?.startsWith('/music')} />
             </div>
             <IncomingCalls />
+            <UpdateNotice />
             {panel && <SettingsPanel onClose={() => setPanel(false)} />}
             <CommandPalette />
             <ColorVisionSync />

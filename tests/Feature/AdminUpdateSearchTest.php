@@ -37,7 +37,7 @@ class AdminUpdateSearchTest extends TestCase
     protected function tearDown(): void
     {
         File::deleteDirectory($this->dir);
-        File::delete(storage_path('app/deploy/request'));
+        File::delete([storage_path('app/deploy/request'), storage_path('app/deploy/planned.json')]);
         parent::tearDown();
     }
 
@@ -126,6 +126,61 @@ class AdminUpdateSearchTest extends TestCase
         $this->assertSame('update', file_get_contents($request));
         $this->actingAs($owner)->post('/admin/update', ['action' => 'rollback', 'code' => '123456'])->assertSessionHasErrors('code');
         $this->assertSame('update', file_get_contents($request));
+    }
+
+    public function test_an_update_can_be_planned_for_the_night_announced_and_cancelled(): void
+    {
+        [$owner, $other] = [$this->admin(), $this->admin()];
+        $this->install($owner);
+        $this->mock(TwoFactorCode::class)->shouldReceive('valid')->andReturnUsing(fn (User $u, string $code) => $code === '123456');
+        $request = storage_path('app/deploy/request');
+        $update = app(SiteUpdate::class);
+        $plan = fn (string $when, string $code = '123456') => $this->actingAs($owner)->post('/admin/update', ['action' => 'update', 'code' => $code, 'when' => $when]);
+        $this->travelTo(now('Europe/Kyiv')->setTime(23, 30));
+        $night = now('Europe/Kyiv')->addDay()->setTime(4, 0)->getTimestamp();
+
+        // Код питаємо одразу; чужий адміністратор не планує й не скасовує.
+        $plan('night', '000000')->assertSessionHasErrors('code');
+        $this->actingAs($other)->post('/admin/update', ['action' => 'update', 'code' => '123456', 'when' => 'night'])->assertForbidden();
+        $this->assertNull($update->plannedAt());
+        $plan('night')->assertSessionHasNoErrors();
+        $this->assertSame($night, $update->plannedAt());
+        $this->assertFileDoesNotExist($request);
+        $this->actingAs($other)->delete('/admin/update/plan')->assertForbidden();
+
+        // Час бачать і сайт, і застосунок.
+        $this->actingAs($other)->get('/admin/update')->assertInertia(fn (Assert $p) => $p->where('updateAt', $night)->where('status.planned_at', $night));
+        $this->getJson('/api/v1/app/update?platform=android')->assertHeader('X-Site-Update-At', (string) $night);
+
+        $this->getJson('/api/v1/site-update')->assertExactJson(['at' => $night]);
+
+        // Скасували — не оновлюється.
+        $this->actingAs($owner)->delete('/admin/update/plan')->assertSessionHasNoErrors();
+        $this->travelTo(now('Europe/Kyiv')->addDay()->setTime(4, 0));
+        $this->assertFalse($update->runPlanned());
+        $this->assertFileDoesNotExist($request);
+        $this->getJson('/api/v1/app/update?platform=android')->assertHeaderMissing('X-Site-Update-At');
+
+        // Настав час — рівно один запит.
+        $plan('soon');
+        $this->assertFalse($update->runPlanned());
+        $this->travel(17)->minutes();
+        $this->assertTrue($update->runPlanned());
+        $this->assertSame('update', file_get_contents($request));
+        File::delete($request);
+        $this->assertFalse($update->runPlanned());
+        $this->assertFileDoesNotExist($request);
+
+        // Ручне повернення версії скасовує заплановане; сервер пролежав пів дня — удень не оновлюємо.
+        $plan('night');
+        $this->actingAs($owner)->post('/admin/update', ['action' => 'rollback', 'code' => '123456']);
+        $this->assertNull($update->plannedAt());
+        File::delete($request);
+        $plan('night');
+        $this->travel(2)->days();
+        $this->assertFalse($update->runPlanned());
+        $this->assertNull($update->plannedAt());
+        $this->assertFileDoesNotExist($request);
     }
 
     public function test_the_owner_keeps_the_button_after_changing_the_nickname(): void

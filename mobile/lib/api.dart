@@ -117,6 +117,9 @@ class Api {
   /// Зв’язок є, але сайт саме оновлюється (кілька секунд): поводимося як без мережі, лише пояснюємо інакше.
   static bool updating = false;
 
+  /// Коли сайт оновиться за розкладом (секунди Unix): сервер каже це в кожній відповіді, null — не заплановано.
+  static final updateAt = ValueNotifier<int?>(null);
+
   /// 503 від `artisan down`. Інші 503 (дзвінки чи ШІ не налаштовані) мають свій текст і режиму не вмикають.
   static bool _maintenance(http.Response r) {
     if (r.statusCode != 503) return false;
@@ -197,6 +200,7 @@ class Api {
     }
     updating = false;
     online.value = true;
+    updateAt.value = int.tryParse(response.headers['x-site-update-at'] ?? '');
     if (response.statusCode >= 400) throw ApiException(_explain(response.body), response.statusCode);
     if (response.body.isEmpty) return {};
     final decoded = jsonDecode(response.body);
@@ -320,6 +324,7 @@ class Api {
     }
     updating = false;
     online.value = true;
+    updateAt.value = int.tryParse(response.headers['x-site-update-at'] ?? '');
     if (response.statusCode >= 400) {
       throw ApiException(_explain(response.body), response.statusCode, _hiddenSection(response.body));
     }

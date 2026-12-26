@@ -213,6 +213,7 @@ use App\Http\Middleware\MeasureDeveloperApi;
 use App\Models\PlaylistShare;
 use App\Models\VoiceRoom;
 use App\Services\Chat\GroupStickers;
+use App\Services\System\SiteUpdate;
 use App\Services\Voice\RoomLive;
 use App\Support\AuthImages;
 use Illuminate\Support\Facades\Route;
@@ -349,6 +350,8 @@ Route::prefix('v1')->group(function () {
     Route::get('pc/update', PcUpdateController::class)->middleware('throttle:60,1');
     // Тест швидкості інтернету для ПК-студії (порада бітрейту трансляції).
     Route::post('pc/speedtest', PcSpeedTestController::class)->middleware('throttle:6,1');
+    // Коли сайт оновиться за розкладом: відкриті вкладки й ПК-програма питають раз на кілька хвилин.
+    Route::get('site-update', fn (SiteUpdate $update) => ['at' => $update->plannedAt()])->middleware('throttle:60,1');
     // «Є нова версія» для застосунку, встановленого файлом із сайту.
     Route::get('app/update', AppUpdateController::class)->middleware('throttle:60,1');
     // Звіти про помилки й падіння застосунку (і до входу в акаунт): Адмінка → Помилки застосунку.

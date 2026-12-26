@@ -26,6 +26,7 @@ use App\Services\Moderation\ContentFilter;
 use App\Services\Notify\NotifySounds;
 use App\Services\Phones\PhoneNumbers;
 use App\Services\Spotify\SpotifyClient;
+use App\Services\System\SiteUpdate;
 use App\Services\Wrapped\YearInReview;
 use App\Support\AuthImages;
 use App\Support\Backgrounds;
@@ -236,6 +237,8 @@ class HandleInertiaRequests extends Middleware
             'airAlerts' => $user ? fn () => app(AirAlertService::class)->isAvailableFor($request) : false,
             'staffSections' => $user?->isStaff() ? fn () => StaffRoles::sections($user) : null,
             // Активний збій зі сторінки статусу — тонкий банер угорі (null, коли все працює).
+            // Заплановане оновлення (секунди Unix): оголошення з’являється й зникає саме, за годинником людини.
+            'updateAt' => fn () => app(SiteUpdate::class)->plannedAt(),
             'incident' => fn () => StatusPageController::banner(),
             // Серія днів поспіль, спогади «цього дня» й рамка свята (для бічної панелі, стрічки й налаштувань).
             'engagement' => $user ? fn () => [

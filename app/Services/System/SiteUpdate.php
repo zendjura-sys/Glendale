@@ -4,9 +4,11 @@ namespace App\Services\System;
 
 use App\Models\User;
 use App\Notifications\AccountNotice;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -16,6 +18,12 @@ use Throwable;
 class SiteUpdate
 {
     public const ACTIONS = ['update', 'rollback'];
+
+    /** Коли оновити: зараз, невдовзі (люди встигнуть побачити оголошення) чи вночі. */
+    public const TIMES = ['now', 'soon', 'night'];
+
+    /** Запізнилися більше, ніж на стільки (сервер лежав) — серед дня вже не оновлюємо. */
+    private const LATE_SECONDS = 1800;
 
     private function dir(): string
     {
@@ -67,7 +75,7 @@ class SiteUpdate
     }
 
     /**
-     * @return array{pending: bool, running: bool, last: array<string, mixed>|null, history: list<array<string, mixed>>, log: string, step: int}
+     * @return array{pending: bool, running: bool, planned_at: int|null, last: array<string, mixed>|null, history: list<array<string, mixed>>, log: string, step: int}
      */
     public function status(): array
     {
@@ -78,6 +86,7 @@ class SiteUpdate
         return [
             'pending' => is_file($this->requestPath()),
             'running' => ($last['state'] ?? null) === 'running',
+            'planned_at' => $this->plannedAt(),
             'last' => $last === [] ? null : $last,
             'history' => array_values($history),
             'log' => $log = $this->log(),
@@ -154,7 +163,61 @@ class SiteUpdate
     {
         abort_unless(in_array($action, self::ACTIONS, true), 422);
         File::ensureDirectoryExists(dirname($this->requestPath()));
+        // Ручний запуск скасовує запланований: інакше вночі сайт оновився б удруге або повернув зламану версію.
+        $this->cancelPlan();
         File::put($this->requestPath(), $action);
+    }
+
+    /** Запланувати оновлення. Лежить файлом: кеш під час оновлення очищується. */
+    public function plan(string $when, User $by): CarbonInterface
+    {
+        $at = $when === 'night' ? now('Europe/Kyiv')->setTime(4, 0) : now('Europe/Kyiv')->addMinutes(17)->startOfMinute();
+        if ($at->isPast()) {
+            $at = $at->addDay();
+        }
+        File::ensureDirectoryExists(dirname($this->planPath()));
+        File::put($this->planPath(), (string) json_encode(['at' => $at->getTimestamp(), 'by' => $by->id]), true);
+
+        return $at;
+    }
+
+    /** Час запланованого оновлення (секунди Unix) або null. */
+    public function plannedAt(): ?int
+    {
+        $plan = is_file($this->planPath()) ? json_decode((string) @file_get_contents($this->planPath()), true) : null;
+        $at = is_array($plan) ? (int) ($plan['at'] ?? 0) : 0;
+
+        return $at > 0 ? $at : null;
+    }
+
+    public function cancelPlan(): bool
+    {
+        return is_file($this->planPath()) && File::delete($this->planPath());
+    }
+
+    /** Щохвилини: настав час — кладе запит службі. Хто перший прибрав файл, той і запускає, тож двічі не вийде. */
+    public function runPlanned(): bool
+    {
+        $at = $this->plannedAt();
+        $now = now()->getTimestamp();
+        if ($at === null || $at > $now || ! $this->cancelPlan()) {
+            return false;
+        }
+        $late = $now - $at > self::LATE_SECONDS;
+        if ($late || ! $this->ready() || $this->busy()) {
+            Log::warning('site update: planned run skipped', ['late' => $late, 'busy' => $this->busy()]);
+
+            return false;
+        }
+        $this->request('update');
+        Log::info('site update: planned run requested', ['from' => $this->current()]);
+
+        return true;
+    }
+
+    private function planPath(): string
+    {
+        return storage_path('app/deploy/planned.json');
     }
 
     private function requestPath(): string

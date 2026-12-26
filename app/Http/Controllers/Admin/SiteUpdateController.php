@@ -58,7 +58,7 @@ class SiteUpdateController extends Controller
         /** @var User $user */
         $user = $request->user();
         abort_unless($update->isOwner($user), 403, 'Оновлювати сайт може лише власник.');
-        $data = $request->validate(['action' => ['required', Rule::in(SiteUpdate::ACTIONS)], 'code' => ['required', 'string', 'max:20']]);
+        $data = $request->validate(['action' => ['required', Rule::in(SiteUpdate::ACTIONS)], 'code' => ['required', 'string', 'max:20'], 'when' => ['nullable', Rule::in(SiteUpdate::TIMES)]]);
         if (! $codes->valid($user, trim($data['code']))) {
             Log::warning('admin: site update refused, wrong code', ['action' => $data['action'], 'by' => $user->id]);
             throw ValidationException::withMessages(['code' => 'Код не підійшов. Візьміть новий у застосунку двоетапного входу.']);
@@ -66,9 +66,31 @@ class SiteUpdateController extends Controller
         if ($update->busy()) {
             throw ValidationException::withMessages(['code' => 'Оновлення вже йде.']);
         }
+        $when = $data['action'] === 'update' ? ($data['when'] ?? 'now') : 'now';
+        if ($when !== 'now') {
+            $at = $update->plan($when, $user);
+            Log::info('admin: site update planned', ['at' => $at->toIso8601String(), 'by' => $user->id, 'from' => $update->current()]);
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Заплановано на '.$at->format('d.m, H:i').'. За 15 хвилин люди побачать оголошення.']);
+
+            return back();
+        }
         $update->request($data['action']);
         Log::info('admin: site update requested', ['action' => $data['action'], 'by' => $user->id, 'from' => $update->current()]);
         Inertia::flash('toast', ['type' => 'success', 'message' => $data['action'] === 'update' ? 'Оновлення почнеться за кілька секунд.' : 'Повертаю попередню версію.']);
+
+        return back();
+    }
+
+    /** Скасувати заплановане: коду не питаємо, бо це безпечна дія. */
+    public function cancel(Request $request, SiteUpdate $update): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($update->isOwner($user), 403, 'Оновлювати сайт може лише власник.');
+        if ($update->cancelPlan()) {
+            Log::info('admin: planned site update cancelled', ['by' => $user->id]);
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Заплановане оновлення скасовано.']);
+        }
 
         return back();
     }
