@@ -277,6 +277,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         (tr('Граю в…'), tr('статус гри steam'), 'privacy'),
         (tr('Батьківський контроль'), tr('діти підліток ніч'), '/settings/parental'),
         (tr('Мої скарги'), tr('поскаржитися'), '/settings/reports'),
+        if (session.pluginOn('trash')) (tr('Кошик'), tr('видалені записи фото повернути відновити'), '/settings/trash'),
         (tr('Пароль'), tr('змінити вхід'), 'security'),
         (tr('Блокування: PIN і відбиток'), tr('код захист'), '/settings/app-lock'),
         (tr('Двофакторний захист'), tr('2fa автентифікатор код вхід'), 'security'),
@@ -477,6 +478,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         tabLink(LucideIcons.monitorSmartphone, 'account', tr('GC ID, пристрої, входи, свої дані')),
         _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental', hint: tr('Нічна пауза й заявки в друзі для підлітка')),
         _link(LucideIcons.flag, tr('Мої скарги'), '/settings/reports', hint: tr('На що скаржилися й що вирішили')),
+        if (session.pluginOn('trash')) _link(LucideIcons.trash2, tr('Кошик'), '/settings/trash', hint: tr('Видалені записи й фото, 30 днів')),
       ]),
       (tr('Підписки й сервіси'), [
         if (session.pluginOn('author_subscriptions')) _link(LucideIcons.heartHandshake, tr('Підписки'), '/settings/subscriptions', hint: tr('Платні рівні й ваші підписки')),

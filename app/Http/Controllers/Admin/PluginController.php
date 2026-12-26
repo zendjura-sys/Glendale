@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\AdminChanges;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class PluginController extends Controller
     public function update(Request $request, string $plugin): RedirectResponse
     {
         $data = $request->validate(['enabled' => ['required', 'boolean']]);
-        $this->plugins->set($plugin, $data['enabled']);
+        app(AdminChanges::class)->track($request->user(), AdminChanges::PLUGIN, [$plugin], fn () => $this->plugins->set($plugin, $data['enabled']));
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -40,7 +41,7 @@ class PluginController extends Controller
     {
         $data = $request->validate(['percent' => ['required', 'integer', Rule::in(Plugins::ROLLOUT_STEPS)]]);
         $before = $this->plugins->rollout($plugin);
-        $this->plugins->setRollout($plugin, (int) $data['percent']);
+        app(AdminChanges::class)->track($request->user(), AdminChanges::ROLLOUT, [$plugin], fn () => $this->plugins->setRollout($plugin, (int) $data['percent']));
         Log::info('admin.plugin.rollout', ['by' => $request->user()->id, 'plugin' => $plugin, 'from' => $before, 'to' => (int) $data['percent']]);
 
         Inertia::flash('toast', [

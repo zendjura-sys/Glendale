@@ -47,7 +47,7 @@ class ScreenshotController extends Controller
                 ->join('photo_albums', 'photo_albums.id', '=', 'photos.album_id')
                 ->join('games', 'games.id', '=', 'photos.game_id')
                 ->where('photo_albums.privacy', PhotoAlbum::PRIVACY_PUBLIC)
-                ->where('photos.is_sensitive', false)
+                ->where('photos.is_sensitive', false)->whereNull('photos.deleted_at')
                 ->groupBy('games.id', 'games.slug', 'games.name')
                 ->orderByDesc(DB::raw('count(*)'))->limit(30)
                 ->get(['games.slug', 'games.name', DB::raw('count(*) as total')])

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Mail\UnsubscribeController;
 use App\Mail\SocialActivityMail;
+use App\Services\Admin\AdminChanges;
 use App\Support\Mail\MailCategory;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\RedirectResponse;
@@ -128,7 +129,7 @@ class SettingsController extends Controller
             'legal_tax_status' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $this->settings->put($data);
+        app(AdminChanges::class)->track($request->user(), AdminChanges::SETTING, array_keys($data), fn () => $this->settings->put($data));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Налаштування збережено.']);
 

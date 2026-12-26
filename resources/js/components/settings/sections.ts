@@ -4,6 +4,7 @@ import {
     BellRing,
     Eye,
     Flag,
+    Trash2,
     Handshake,
     HeartHandshake,
     KeyRound,
@@ -120,6 +121,12 @@ const GROUPS: { title: string; items: SettingsSection[] }[] = [
                 href: '/settings/reports',
                 icon: Flag,
             },
+            {
+                title: tr('Кошик'),
+                description: tr('Видалені записи й фото, 30 днів'),
+                href: '/settings/trash',
+                icon: Trash2,
+            },
         ],
     },
     {
@@ -165,7 +172,9 @@ export function useSettingsGroups() {
     const verify = usePlugin('verification_v2');
     const links = usePlugin('bio_links');
     const subscriptions = usePlugin('author_subscriptions');
+    const trash = usePlugin('trash');
     const hidden = new Set([
+        ...(trash ? [] : ['/settings/trash']),
         ...(types || verify ? [] : ['/settings/account-type']),
         ...(links ? [] : ['/settings/links']),
         ...(subscriptions ? [] : ['/settings/subscriptions']),

@@ -30,7 +30,7 @@ class CommunityInsights
             ->join('community_channels', 'community_channels.id', '=', 'conversations.community_channel_id')
             ->where('community_channels.community_id', $community->id)
             ->where('messages.created_at', '>=', now()->subDays(7))->whereNull('messages.deleted_at')->count();
-        $posts30 = DB::table('posts')->where('wall_type', 'community')->where('wall_id', $community->id)->where('created_at', '>=', now()->subDays(30))->count();
+        $posts30 = DB::table('posts')->whereNull('deleted_at')->where('wall_type', 'community')->where('wall_id', $community->id)->where('created_at', '>=', now()->subDays(30))->count();
         $upcoming = CommunityEvent::query()->where('community_id', $community->id)->where('starts_at', '>=', now())->count();
         $channels = $community->channels()->count();
         $roles = CommunityRole::query()->where('community_id', $community->id)->where('self_assign', true)->count();

@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ExternalLink, LogOut, RotateCcw, Sparkles, X } from
 import { GcIdCard } from '@/components/GcId';
 import { ColorVisionPicker } from '@/components/ColorVision';
 import { ResetDefaults } from '@/components/ResetDefaults';
+import { TrashButton } from '@/components/Trash';
 import { ThemePicker } from '@/components/ThemePicker';
 import { ProfileSkinPicker } from '@/components/ProfileSkins';
 import { PausePicker, PresencePicker } from '@/components/Presence';
@@ -111,6 +112,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                             </button>
                         ))}
                     </div>
+                    <TrashButton />
                 </Group>
                 <Group title="Підписки й сервіси">
                     <PartnerCard />

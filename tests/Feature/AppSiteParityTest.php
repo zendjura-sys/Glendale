@@ -1376,6 +1376,17 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/site/settings/reports')->assertOk()->assertJsonPath('reports.0.status', 'pending');
     }
 
+    public function test_app_restores_from_the_trash_through_bridge(): void
+    {
+        $me = User::factory()->create();
+        $token = $this->app_token($me);
+        $post = Post::factory()->create(['author_id' => $me->id]);
+        $this->withToken($token)->deleteJson("/api/v1/posts/{$post->id}")->assertOk();
+        $this->withToken($token)->getJson('/api/v1/site/settings/trash')->assertOk()->assertJsonPath('items.0.id', $post->id);
+        $this->withToken($token)->postJson("/api/v1/site/settings/trash/post/{$post->id}")->assertOk();
+        $this->assertNotSoftDeleted($post);
+    }
+
     public function test_app_reaches_support_tickets_through_bridge(): void
     {
         $token = $this->app_token(User::factory()->create());

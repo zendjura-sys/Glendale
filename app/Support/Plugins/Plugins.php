@@ -88,6 +88,12 @@ class Plugins
         return $this->find($key) !== null && $this->onSite($key);
     }
 
+    /** Назва плагіна або null, якщо такого вже немає. */
+    public function name(string $key): ?string
+    {
+        return $this->find($key)['name'] ?? null;
+    }
+
     /** Людина поточного запиту (сайт чи застосунок); у консолі й черзі — ніхто. */
     public static function viewer(): ?User
     {

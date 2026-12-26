@@ -68,6 +68,7 @@ import {
     Gift,
     KeyRound,
     Handshake,
+    History,
     AudioLines,
     Users,
 } from 'lucide-react';
@@ -366,6 +367,11 @@ function groups(): { title: string; description: string; items: Item[] }[] {
                     label: tr('Биті посилання'),
                     href: '/admin/links',
                     icon: Unlink,
+                },
+                {
+                    label: tr('Журнал змін'),
+                    href: '/admin/changes',
+                    icon: History,
                 },
                 {
                     label: tr('Журнали й копії'),

@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\AdminChanges;
 use App\Support\Maintenance;
 use App\Support\Modules\ModuleManager;
-use App\Support\Settings\SiteSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -31,7 +31,7 @@ class ModuleController extends Controller
         $data = $request->validate(['enabled' => ['required', 'boolean']]);
 
         try {
-            $this->modules->set($module, $data['enabled']);
+            app(AdminChanges::class)->track($request->user(), AdminChanges::MODULE, [$module], fn () => $this->modules->set($module, $data['enabled']));
         } catch (InvalidArgumentException) {
             abort(422, 'Цей модуль не можна перемкнути.');
         }
@@ -50,17 +50,11 @@ class ModuleController extends Controller
     {
         abort_unless($this->modules->exists($module), 404);
         $data = $request->validate(['message' => ['nullable', 'string', 'max:300']]);
-        $all = Maintenance::all();
         $message = trim((string) ($data['message'] ?? ''));
         if ($request->boolean('on') && $message === '') {
             $message = Maintenance::DEFAULT_MESSAGE;
         }
-        if ($message === '') {
-            unset($all[$module]);
-        } else {
-            $all[$module] = $message;
-        }
-        app(SiteSettings::class)->put(['maintenance_modules' => $all]);
+        app(AdminChanges::class)->track($request->user(), AdminChanges::MAINTENANCE, [$module], fn () => Maintenance::set($module, $message));
         Log::info('modules: maintenance', ['module' => $module, 'on' => $message !== '', 'by' => $request->user()?->id]);
         Inertia::flash('toast', ['type' => 'success', 'message' => $message === '' ? 'Розділ знову працює.' : 'Розділ закрито на техроботи.']);
 

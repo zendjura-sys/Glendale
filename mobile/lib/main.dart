@@ -139,6 +139,7 @@ import 'game_overlay.dart';
 import 'media_pick.dart';
 import 'wear_actions.dart';
 import 'reports.dart';
+import 'trash.dart';
 
 /// Слухач життєвого циклу для ігрового оверлею (тримаємо посилання, щоб не зібрав GC).
 // ignore: unused_element
@@ -692,6 +693,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             path: '/tierlists/:id/edit',
             builder: (_, state) => TierListCreateScreen(key: ValueKey('edit-${state.pathParameters['id']}'), id: int.tryParse(state.pathParameters['id']!)),
           ),
+          GoRoute(path: '/settings/trash', builder: (_, _) => const TrashScreen()),
           GoRoute(path: '/settings/reports', builder: (_, _) => const MyReportsScreen()),
           GoRoute(path: '/settings/connections', builder: (_, _) => const ConnectionsScreen()),
           GoRoute(path: '/settings/my-look', builder: (_, _) => const MyLookScreen()),

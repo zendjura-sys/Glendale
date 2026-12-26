@@ -138,6 +138,7 @@ Schedule::command('geoip:update')->weeklyOn(3, '04:10')->timezone('Europe/Kyiv')
 // Акаунти, у яких минуло 14 днів на роздуми.
 Schedule::call(fn () => app(AccountDeletion::class)->purgeDue())->name('accounts:purge')->hourlyAt(35)->withoutOverlapping(60);
 Schedule::call(fn () => app(ResumableUploads::class)->prune())->name('uploads:prune')->hourlyAt(50)->withoutOverlapping(30);
+Schedule::command('trash:expire')->dailyAt('04:33')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
 Schedule::command('stories:prune')->hourly()->withoutOverlapping(30);
 // Запити «Увійти через застосунок» старші за 30 днів (до того — для аудиту).
 Schedule::command('model:prune', ['--model' => [AppLoginRequest::class, SpamBlock::class]])->dailyAt('04:20')->timezone('Europe/Kyiv')->withoutOverlapping(30);

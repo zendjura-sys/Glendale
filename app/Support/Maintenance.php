@@ -17,6 +17,17 @@ class Maintenance
         return $all[$module] ?? null;
     }
 
+    /** Порожнє повідомлення — розділ знову працює. */
+    public static function set(string $module, ?string $message): void
+    {
+        $all = self::all();
+        unset($all[$module]);
+        if ($message !== null && $message !== '') {
+            $all[$module] = $message;
+        }
+        app(SiteSettings::class)->put(['maintenance_modules' => $all]);
+    }
+
     /**
      * @return array<string, string>
      */
