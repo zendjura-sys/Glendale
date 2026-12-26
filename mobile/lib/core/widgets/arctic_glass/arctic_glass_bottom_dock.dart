@@ -52,6 +52,7 @@ class ArcticDockSurface extends StatelessWidget {
     final tokens = ArcticGlassThemeExtension.of(context);
     // Оптичне скло панелей: лише розмиття й тон заливки — без обводки й тіні.
     return ArcticGlassContainer(
+      panel: true,
       enableBlur: true,
       blur: blur,
       radius: radius,

@@ -30,6 +30,7 @@ import 'gcid.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'window_mode.dart';
+import 'glass_look.dart';
 import 'i18n.dart';
 import 'profile_skins.dart';
 import 'extras.dart';
@@ -264,6 +265,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         if (session.pluginOn('profile_showcase')) (tr('Статус і вітрина'), tr('голосовий статус питання аватар'), '/settings/social'),
         (tr('Значки біля ніка'), tr('логотип сім’ї клану скін'), 'page'),
         (tr('Тема й фон'), tr('темна світла колір фото вигляд'), 'appearance'),
+        (tr('Скло'), tr('прозорість щільність розмиття матове батарея'), 'appearance'),
         if (isAndroid) (tr('Значок застосунку'), tr('іконка ярлик головний екран'), 'appearance'),
         (tr('Легке читання'), tr('шрифт дислексія великі літери проміжки'), 'appearance'),
         if (isAndroid) (tr('Сховище'), tr('пам’ять місце очистити кеш музика фото'), '/settings/storage'),
@@ -366,7 +368,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                 AccountSettings(),
                 ..._linked(),
               ],
-            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const _GlassMotionTrial(), const AppIconPicker(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), ..._notifications()],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const GlassLookPicker(), const _GlassMotionTrial(), const AppIconPicker(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), ..._notifications()],
             'app' => [
                 SettingsGroupLabel(tr('Віджети'), first: true),
                 const FamilyWidgetSettings(),

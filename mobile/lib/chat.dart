@@ -1278,6 +1278,7 @@ class _ChatScreenState extends SafeState<ChatScreen> {
             : null;
     return FlatGlass(
       radius: 24,
+      panel: true,
       padding: EdgeInsets.fromLTRB(10, 8, 10, 8 + math.max(ShellChrome.bottomOf(context), 8)),
       child: Column(
         mainAxisSize: MainAxisSize.min,

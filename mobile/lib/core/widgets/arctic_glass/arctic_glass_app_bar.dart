@@ -25,6 +25,7 @@ class ArcticGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
     final top = MediaQuery.viewPaddingOf(context).top;
     final canPop = showBack && Navigator.of(context).canPop();
     return ArcticGlassContainer(
+      panel: true,
       enableBlur: true,
       radius: 0,
       specular: false,

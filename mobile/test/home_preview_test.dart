@@ -89,9 +89,23 @@ void main() {
   setUpAll(loadTestFonts);
   final out = Platform.environment['GC_SHOTS'];
 
-  for (final (name, light, night, width, scale) in [('dark', false, false, 393.0, 1.0), ('light', true, false, 393.0, 1.0), ('night360', false, true, 360.0, 1.0), ('big320', false, false, 320.0, 1.5)]) {
+  const plain = GlassStyle();
+  for (final (name, light, night, width, scale, glass) in [
+    ('dark', false, false, 393.0, 1.0, plain),
+    ('light', true, false, 393.0, 1.0, plain),
+    ('night360', false, true, 360.0, 1.0, plain),
+    ('big320', false, false, 320.0, 1.5, plain),
+    ('flat-dark', false, false, 393.0, 1.0, const GlassStyle(look: GlassLook.flat)),
+    ('flat-light', true, false, 393.0, 1.0, const GlassStyle(look: GlassLook.flat)),
+    ('panels-dark', false, false, 393.0, 1.0, const GlassStyle(look: GlassLook.panels)),
+    ('panels-light', true, false, 393.0, 1.0, const GlassStyle(look: GlassLook.panels)),
+    ('clear-light', true, false, 393.0, 1.0, const GlassStyle(density: 0)),
+    ('solid-light', true, false, 393.0, 1.0, const GlassStyle(density: 100)),
+  ]) {
     testWidgets('головна: $name', (tester) async {
       palette = light ? arcticPalette : neonPalette;
+      GlassStyle.current = glass;
+      addTearDown(() => GlassStyle.current = const GlassStyle());
       addTearDown(() => palette = neonPalette);
       SharedPreferences.setMockInitialValues({'token': 'token'});
       tester.view.physicalSize = Size(width * 2, 4800);

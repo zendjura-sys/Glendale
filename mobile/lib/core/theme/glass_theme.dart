@@ -1,5 +1,42 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Вигляд скла, який людина вибирає сама: Налаштування → Під вас.
+/// volume — грань, відблиск і м'яка тінь; flat — лише матове розмиття; panels — картки суцільні,
+/// а скло мають тільки шапка, док, меню й вікна.
+enum GlassLook { volume, flat, panels }
+
+/// Вибір скла на цьому телефоні. Щільність: 0 — прозоре, 50 — як задумано, від 96 — суцільне, без розмиття.
+@immutable
+class GlassStyle {
+  const GlassStyle({this.look = GlassLook.volume, this.density = 50});
+  final GlassLook look;
+  final int density;
+
+  /// Нинішній вибір; змінює ThemeController.setGlass.
+  static GlassStyle current = const GlassStyle();
+
+  static GlassStyle of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GlassStyleScope>()?.style ?? current;
+
+  bool get solid => density >= 96;
+  double get clearness => density >= 50 ? 0 : (50 - density) / 50;
+  double get solidity => density <= 50 ? 0 : (density - 50) / 50;
+  double sigma(double base) => (base - (base - 8) * clearness).roundToDouble();
+
+  @override
+  bool operator ==(Object other) => other is GlassStyle && other.look == look && other.density == density;
+  @override
+  int get hashCode => Object.hash(look, density);
+}
+
+/// Інший вигляд скла для частини екрана (мініатюри вибору).
+class GlassStyleScope extends InheritedWidget {
+  const GlassStyleScope({required this.style, required super.child, super.key});
+  final GlassStyle style;
+  @override
+  bool updateShouldNotify(GlassStyleScope oldWidget) => oldWidget.style != style;
+}
+
 typedef GlassThemeExtension = FrostedGlassTheme;
 
 @immutable
@@ -73,9 +110,40 @@ class FrostedGlassTheme extends ThemeExtension<FrostedGlassTheme> {
     solidFallback: Color(0xFFFAFAFA),
   );
 
-  static FrostedGlassTheme of(BuildContext context) =>
-      Theme.of(context).extension<FrostedGlassTheme>() ??
-      (Theme.of(context).brightness == Brightness.light ? light : dark);
+  static final _styled = <(bool, GlassStyle), FrostedGlassTheme>{};
+
+  /// Кольори скла для вибраного вигляду. Прозоріше скло слабше розмиває фон, але світлої заливки не
+  /// втрачає: інакше темний текст на темних шпалерах не прочитати.
+  static FrostedGlassTheme styled(bool isLight, [GlassStyle? style]) {
+    final s = style ?? GlassStyle.current;
+    final base = isLight ? light : dark;
+    if (s == const GlassStyle()) return base;
+    return _styled[(isLight, s)] ??= () {
+      Color thicken(Color c) => s.solidity == 0 ? c : Color.alphaBlend(c, base.solidFallback.withValues(alpha: s.solidity));
+      Color shade(double a) => Color.fromRGBO(15, 17, 21, a);
+      // Білі плашки на майже білій картці зникають, тож там вони стають темнішими за неї.
+      final onSolid = isLight && (s.look == GlassLook.panels || s.density > 60);
+      return FrostedGlassTheme(
+        surface: thicken(isLight ? base.surface : base.surface.withValues(alpha: base.surface.a * (1 - .5 * s.clearness))),
+        nestedFill: onSolid ? shade(.06) : base.nestedFill,
+        nestedHover: onSolid ? shade(.09) : base.nestedHover,
+        nestedPressed: onSolid ? shade(.11) : base.nestedPressed,
+        active: onSolid ? shade(.14) : base.active,
+        popupBase: thicken(base.popupBase),
+        popupVeil: base.popupVeil,
+        textPrimary: base.textPrimary,
+        solidFallback: base.solidFallback,
+      );
+    }();
+  }
+
+  static FrostedGlassTheme of(BuildContext context) {
+    final theme = Theme.of(context);
+    final scope = context.dependOnInheritedWidgetOfExactType<GlassStyleScope>();
+    final isLight = theme.brightness == Brightness.light;
+    if (scope != null) return styled(isLight, scope.style);
+    return theme.extension<FrostedGlassTheme>() ?? styled(isLight);
+  }
 
   @override
   FrostedGlassTheme copyWith({Color? surface, Color? solidFallback}) =>

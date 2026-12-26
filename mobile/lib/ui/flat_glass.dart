@@ -41,9 +41,19 @@ class AmbientBackdrop extends StatelessWidget {
 }
 
 class _Layer extends InheritedWidget {
-  const _Layer({required super.child});
+  const _Layer({required super.child, this.inside = true});
+  final bool inside;
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_Layer>()?.inside ?? false;
   @override
-  bool updateShouldNotify(_Layer oldWidget) => false;
+  bool updateShouldNotify(_Layer oldWidget) => oldWidget.inside != inside;
+}
+
+/// Окрема сцена всередині скляної картки (мініатюра вигляду): скло в ній знову справжнє.
+class GlassStage extends StatelessWidget {
+  const GlassStage({required this.child, super.key});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => _Layer(inside: false, child: child);
 }
 
 typedef FlatGlass = FlatFrostedGlass;
@@ -63,6 +73,7 @@ class FlatFrostedGlass extends StatelessWidget {
     this.focused = false,
     this.grouped = false,
     this.floating = false,
+    this.panel = false,
     super.key,
   });
   final Widget child;
@@ -70,32 +81,42 @@ class FlatFrostedGlass extends StatelessWidget {
   final BorderRadius? shape;
   final EdgeInsetsGeometry? padding;
   final bool active, pressed, secondary, blur, grouped, focused, floating;
+
+  /// Нерухома панель (шапка, док, поле чату): лишається склом і у вигляді «Лише панелі».
+  final bool panel;
   static ImageFilter _blur(double sigma) =>
       ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp);
   /// Матеріал: розмиття Medium, а поверх — насичені кольори фону.
   static ImageFilter _glass(double sigma, ColorFilter tone) => ImageFilter.compose(outer: tone, inner: _blur(sigma));
-  static final _dark = _glass(FrostedGlassTheme.sigmaMedium, FrostedGlassTheme.backdropDark);
-  static final _light = _glass(FrostedGlassTheme.sigmaMedium, FrostedGlassTheme.backdropLight);
-  static final _popupDark = _glass(FrostedGlassTheme.sigmaPopup, FrostedGlassTheme.backdropDark);
-  static final _popupLight = _glass(FrostedGlassTheme.sigmaPopup, FrostedGlassTheme.backdropLight);
+  static final _filters = <(double, bool), ImageFilter>{};
+  static ImageFilter _filter(double sigma, bool light) => _filters[(sigma, light)] ??=
+      _glass(sigma, light ? FrostedGlassTheme.backdropLight : FrostedGlassTheme.backdropDark);
 
   /// Розмиття під спливними вікнами для теми.
   static ImageFilter popupOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.light ? _popupLight : _popupDark;
+      _filter(GlassStyle.of(context).sigma(FrostedGlassTheme.sigmaPopup), Theme.of(context).brightness == Brightness.light);
   static bool canBlur(BuildContext context) =>
       !const bool.fromEnvironment('GC_WEAR') &&
       appFlavor != 'wear' &&
       !MediaQuery.highContrastOf(context) &&
-      context.dependOnInheritedWidgetOfExactType<_Layer>() == null;
+      !GlassStyle.of(context).solid &&
+      !_Layer.of(context);
 
   @override
   Widget build(BuildContext context) {
     final g = GlassThemeExtension.of(context);
-    final nested = context.dependOnInheritedWidgetOfExactType<_Layer>() != null;
-    final apply = blur && canBlur(context);
+    final style = GlassStyle.of(context);
+    final nested = _Layer.of(context);
+    final apply = blur && (panel || floating || style.look != GlassLook.panels) && canBlur(context);
     final corners = shape ?? BorderRadius.circular(radius);
     final fill = switch (true) {
-      _ when !apply && !nested => g.solidFallback,
+      // Суцільна поверхня: стан (вибрано, натиснуто) усе одно видно.
+      _ when !apply && !nested => switch (true) {
+        _ when pressed => Color.alphaBlend(g.nestedPressed, g.solidFallback),
+        _ when active => Color.alphaBlend(g.active, g.solidFallback),
+        _ when secondary || focused => Color.alphaBlend(g.nestedFill, g.solidFallback),
+        _ => g.solidFallback,
+      },
       _ when floating && !nested => g.popup,
       _ when pressed => g.nestedPressed,
       _ when active => g.active,
@@ -110,12 +131,13 @@ class FlatFrostedGlass extends StatelessWidget {
     final shown = appear == null ? material : FadeTransition(opacity: appear, child: material);
     final layer = nested ? shown : _Layer(child: shown);
     final light = Theme.of(context).brightness == Brightness.light;
-    final edge = apply && corners != BorderRadius.zero;
+    final volume = apply && style.look != GlassLook.flat;
+    final edge = volume && corners != BorderRadius.zero;
     Widget content = Container(
       padding: padding,
       decoration: BoxDecoration(
         // Світло падає згори: верх ледь світліший за низ.
-        gradient: apply
+        gradient: volume
             ? LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -125,22 +147,30 @@ class FlatFrostedGlass extends StatelessWidget {
                 ],
               )
             : null,
-        color: apply ? null : fill,
+        color: volume ? null : fill,
       ),
       child: layer,
     );
     if (edge) content = CustomPaint(foregroundPainter: _RimPainter(corners, light), child: content);
     if (apply) {
-      content = grouped && !floating
-          ? BackdropFilter.grouped(filter: light ? _light : _dark, child: content)
-          : BackdropFilter(
-              filter: floating ? (light ? _popupLight : _popupDark) : (light ? _light : _dark),
-              child: content,
-            );
+      final filter = _filter(style.sigma(floating ? FrostedGlassTheme.sigmaPopup : FrostedGlassTheme.sigmaMedium), light);
+      content = grouped && !floating ? BackdropFilter.grouped(filter: filter, child: content) : BackdropFilter(filter: filter, child: content);
     }
     content = ClipRRect(borderRadius: corners, child: content);
     if (edge) content = CustomPaint(painter: _LiftPainter(corners, light), child: content);
     return apply ? RepaintBoundary(child: content) : content;
+  }
+}
+
+/// Розмиття фото під підписом. Суцільне скло його не має.
+class SoftBlur extends StatelessWidget {
+  const SoftBlur({required this.child, super.key});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = GlassStyle.of(context);
+    return style.solid ? child : BackdropFilter(filter: FlatFrostedGlass._blur(style.sigma(FrostedGlassTheme.sigmaMedium)), child: child);
   }
 }
 

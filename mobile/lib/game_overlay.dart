@@ -825,7 +825,7 @@ class _OverlayRootState extends SafeState<_OverlayRoot> with WidgetsBindingObser
 
 
   /// Безбарвне матове скло, як у веб-SDK: розмиття й графітова димка, видно гру.
-  Widget _glass({required double radius, required Widget child}) => GlassSurface(radius: radius, child: child);
+  Widget _glass({required double radius, required Widget child}) => GlassSurface(radius: radius, panel: true, child: child);
 }
 
 class _Chip extends StatelessWidget {

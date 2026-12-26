@@ -417,6 +417,7 @@ class _AppShellState extends SafeState<AppShell> {
                       right: 0,
                       child: GlassSurface(
                         radius: 0,
+                        panel: true,
                         child: TopBar(session: widget.session, player: widget.player, wide: wide, topInset: topInset),
                       ),
                     ),

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/theme/glass_theme.dart';
 import 'theme.dart';
 
 /// Тема застосунку, як на сайті: system (як на пристрої), dark (темна) або light
@@ -16,6 +17,7 @@ class ThemeController with WidgetsBindingObserver {
   SharedPreferences? _prefs;
   String pref = 'system';
   static const _readingKey = 'easy_reading';
+  static const _glassLookKey = 'glass.look', _glassDensityKey = 'glass.density';
 
   /// Зміни теми (для екранів, яким треба знати про перемикання, напр. налаштування).
   final revision = ValueNotifier<int>(0);
@@ -26,6 +28,10 @@ class ThemeController with WidgetsBindingObserver {
     _prefs = prefs;
     pref = _valid(prefs.getString('theme'));
     easyReading = prefs.getBool(_readingKey) ?? false;
+    GlassStyle.current = GlassStyle(
+      look: GlassLook.values.asNameMap()[prefs.getString(_glassLookKey)] ?? GlassLook.volume,
+      density: (prefs.getInt(_glassDensityKey) ?? 50).clamp(0, 100),
+    );
     WidgetsBinding.instance.addObserver(this);
     _resolve(rebuild: false);
   }
@@ -44,6 +50,16 @@ class ThemeController with WidgetsBindingObserver {
     if (on == easyReading) return;
     easyReading = on;
     _prefs?.setBool(_readingKey, on);
+    revision.value++;
+    _rebuildAll();
+  }
+
+  /// Вигляд скла — на цьому пристрої: щільне бережуть слабші телефони, а не весь акаунт.
+  void setGlass(GlassStyle style) {
+    if (style == GlassStyle.current) return;
+    GlassStyle.current = style;
+    _prefs?.setString(_glassLookKey, style.look.name);
+    _prefs?.setInt(_glassDensityKey, style.density);
     revision.value++;
     _rebuildAll();
   }

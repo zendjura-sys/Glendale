@@ -133,10 +133,10 @@ const dangerSoft = Color(0xFFFFA0B1);
 /// Скляна поверхня (`.glass` стилю «GameCon»): матове скло без рамки.
 Color get card => palette.card;
 Color get cardTop => palette.cardTop;
-Color get raised => (palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark).nestedFill;
+Color get raised => FrostedGlassTheme.styled(palette.isLight).nestedFill;
 Color get field => raised;
-Color get activeGlass => (palette.isLight ? FrostedGlassTheme.light : FrostedGlassTheme.dark).active;
-Color get popupGlass => (palette.isLight ? FrostedGlassTheme.light : FrostedGlassTheme.dark).popup;
+Color get activeGlass => FrostedGlassTheme.styled(palette.isLight).active;
+Color get popupGlass => FrostedGlassTheme.styled(palette.isLight).popup;
 Color get bar => palette.bar;
 Color get line => palette.line;
 Color get lineStrong => palette.lineStrong;
@@ -206,7 +206,7 @@ ThemeData gameConTheme() {
     canvasColor: Colors.transparent,
     extensions: [
       palette.isLight ? ArcticGlassThemeExtension.daylight : ArcticGlassThemeExtension.dark,
-      palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark,
+      FrostedGlassTheme.styled(palette.isLight),
     ],
     textTheme: base.textTheme
         .apply(fontFamily: appFont, bodyColor: ink, displayColor: ink)

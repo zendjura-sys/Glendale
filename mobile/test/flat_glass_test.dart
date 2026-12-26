@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -28,6 +29,53 @@ void main() {
     final black = veil(0, 0x80 / 255);
     expect(contrast(.07, black), greaterThan(4.5));
     expect(contrast(.07, veil(black * .8 + .2, .40)), greaterThan(4.5));
+  });
+
+  test('кожен вигляд і щільність скла лишають текст читабельним', () {
+    // Найгірші шпалери: білі в темній темі, чорні у світлій; далі — як у FlatFrostedGlass.
+    Color grey(double v) => Color.from(alpha: 1, red: v, green: v, blue: v);
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05;
+      return x > y ? x / y : y / x;
+    }
+
+    for (final light in [false, true]) {
+      final behind = grey(light ? (0x80 / 255) * .8 + .2 : .6 * (1 - 0x47 / 255) * .74);
+      final now = FrostedGlassTheme.styled(light);
+      final usual = contrast(now.textPrimary, Color.alphaBlend(now.nestedFill, Color.alphaBlend(now.surface, behind)));
+      for (final look in GlassLook.values) {
+        for (var density = 0; density <= 100; density += 5) {
+          final g = FrostedGlassTheme.styled(light, GlassStyle(look: look, density: density));
+          final reason = '$look $density ${light ? 'світла' : 'темна'}';
+          for (final base in [g.surface, g.popup, g.solidFallback]) {
+            final surface = Color.alphaBlend(base, behind);
+            expect(contrast(g.textPrimary, surface), greaterThan(4.5), reason: reason);
+            // Плашка в картці на суто білому фото: не гірше, ніж у звичайному вигляді.
+            expect(contrast(g.textPrimary, Color.alphaBlend(g.nestedFill, surface)), greaterThan(math.min(4.5, usual - .001)), reason: reason);
+          }
+        }
+      }
+    }
+    expect(FrostedGlassTheme.styled(false), same(FrostedGlassTheme.dark));
+    expect(FrostedGlassTheme.styled(true), same(FrostedGlassTheme.light));
+  });
+
+  testWidgets('«Лише панелі»: розмиття мають панель і вікно, картка суцільна; суцільне скло — ніде', (tester) async {
+    addTearDown(() => GlassStyle.current = const GlassStyle());
+    Future<int> blurs(GlassStyle style) async {
+      GlassStyle.current = style;
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: const Column(children: [
+        FlatFrostedGlass(child: Text('Картка')),
+        FlatFrostedGlass(panel: true, child: Text('Док')),
+        FlatFrostedGlass(floating: true, child: Text('Меню')),
+      ])));
+      return find.byType(BackdropFilter).evaluate().length;
+    }
+
+    expect(await blurs(const GlassStyle()), 3);
+    expect(await blurs(const GlassStyle(look: GlassLook.flat)), 3);
+    expect(await blurs(const GlassStyle(look: GlassLook.panels)), 2);
+    expect(await blurs(const GlassStyle(density: 100)), 0);
   });
 
   testWidgets('поява картки не вимикає розмиття', (tester) async {

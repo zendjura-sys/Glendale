@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,6 +7,7 @@ import 'api.dart';
 import 'core/theme/glass_theme.dart';
 import 'i18n.dart';
 import 'theme.dart';
+import 'ui/flat_glass.dart';
 import 'widgets.dart';
 
 /// Картки-картинки розділів, як на сайті: картинка на всю картку, внизу назва на розмитті,
@@ -117,6 +117,8 @@ class ImageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final light = palette.isLight;
     final textColor = light ? ink : Colors.white;
+    // Без розмиття (суцільне скло) підпис тримає щільніша димка.
+    final clear = !GlassStyle.of(context).solid;
     final noteColor = light ? muted : Colors.white.withValues(alpha: 0.74);
     return Semantics(
       button: true,
@@ -144,16 +146,15 @@ class ImageCard extends StatelessWidget {
                     stops: [0, 0.3, 0.62],
                   ).createShader(rect),
                   child: ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium, tileMode: TileMode.clamp),
+                    child: SoftBlur(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.bottomCenter,
                             end: Alignment.topCenter,
                             colors: light
-                                ? [Colors.white.withValues(alpha: 0.72), Colors.white.withValues(alpha: 0.2)]
-                                : [const Color(0xFF080A10).withValues(alpha: 0.62), const Color(0xFF080A10).withValues(alpha: 0.15)],
+                                ? [Colors.white.withValues(alpha: clear ? 0.72 : 0.9), Colors.white.withValues(alpha: 0.2)]
+                                : [const Color(0xFF080A10).withValues(alpha: clear ? 0.62 : 0.86), const Color(0xFF080A10).withValues(alpha: 0.15)],
                           ),
                         ),
                       ),
@@ -168,19 +169,12 @@ class ImageCard extends StatelessWidget {
                   right: 8,
                   child: Align(
                     alignment: Alignment.topLeft,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium, tileMode: TileMode.clamp),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: hot ? activeGlass : raised,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: textColor, weight: FontWeight.w700)),
-                        ),
-                      ),
+                    child: FlatFrostedGlass(
+                      radius: 99,
+                      panel: true,
+                      active: hot,
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: textColor, weight: FontWeight.w700)),
                     ),
                   ),
                 ),
@@ -401,28 +395,21 @@ class FamilyHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final light = palette.isLight;
     final textColor = light ? ink : Colors.white;
+    final clear = !GlassStyle.of(context).solid;
     final dim = light ? muted : Colors.white.withValues(alpha: 0.72);
     final days = [for (final d in (hero['days'] is List ? hero['days'] as List : const [])) intOf(d)];
     final peak = days.fold<int>(1, math.max);
     final cover = text(family['cover_url']);
     final place = hero['place'] == null ? null : intOf(hero['place']);
 
-    Widget chip(String label, [IconData? icon]) => ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium, tileMode: TileMode.clamp),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: raised,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (icon != null) ...[Icon(icon, size: 13, color: textColor), const SizedBox(width: 4)],
-                Text(label, style: body(12, color: textColor, weight: FontWeight.w700)),
-              ]),
-            ),
-          ),
+    Widget chip(String label, [IconData? icon]) => FlatFrostedGlass(
+          radius: 99,
+          panel: true,
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[Icon(icon, size: 13, color: textColor), const SizedBox(width: 4)],
+            Text(label, style: body(12, color: textColor, weight: FontWeight.w700)),
+          ]),
         );
 
     Widget stat(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -447,14 +434,13 @@ class FamilyHeroCard extends StatelessWidget {
                 stops: [0, 0.45, 0.75],
               ).createShader(rect),
               child: ClipRect(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium, tileMode: TileMode.clamp),
+                child: SoftBlur(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.bottomCenter,
                         end: Alignment.topCenter,
-                        colors: light ? [Colors.white.withValues(alpha: 0.74), Colors.white.withValues(alpha: 0.25)] : [const Color(0xFF080A10).withValues(alpha: 0.66), const Color(0xFF080A10).withValues(alpha: 0.2)],
+                        colors: light ? [Colors.white.withValues(alpha: clear ? 0.74 : 0.9), Colors.white.withValues(alpha: 0.25)] : [const Color(0xFF080A10).withValues(alpha: clear ? 0.66 : 0.86), const Color(0xFF080A10).withValues(alpha: 0.2)],
                       ),
                     ),
                   ),
