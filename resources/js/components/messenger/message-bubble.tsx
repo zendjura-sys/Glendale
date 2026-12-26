@@ -42,6 +42,7 @@ import {
     Trash2,
     ShieldAlert,
     Users,
+    Mic,
 } from 'lucide-react';
 import { RankBadge } from '@/components/families/ui';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -192,12 +193,29 @@ function Images({
     );
 }
 
-export function SystemMessage({ message }: { message: ChatMessage }) {
+export function SystemMessage({
+    message,
+    onVoice,
+}: {
+    message: ChatMessage;
+    /** Мій дзвінок без відповіді: залишити голосове в цьому ж чаті. */
+    onVoice?: () => void;
+}) {
     return (
-        <div className="flex justify-center py-1.5">
+        <div className="flex flex-col items-center gap-1.5 py-1.5">
             <span className="gc-solid-2 rounded-chip px-3 py-1 text-center text-xs text-white/50">
                 {formatText(message.body)}
             </span>
+            {onVoice && (
+                <button
+                    type="button"
+                    onClick={onVoice}
+                    className="gc-solid-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-white transition hover:bg-[var(--gc-l3)]"
+                >
+                    <Mic className="size-4" />
+                    {tr('Залишити голосове')}
+                </button>
+            )}
         </div>
     );
 }

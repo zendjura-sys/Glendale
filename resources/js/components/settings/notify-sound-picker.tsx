@@ -6,7 +6,7 @@ import { NOTIFY_SOUNDS, playNotifySound } from '@/lib/sounds';
 import type { NotifySound } from '@/lib/sounds';
 import { cn } from '@/lib/utils';
 
-const LABELS: Record<NotifySound, string> = {
+export const SOUND_LABELS: Record<NotifySound, string> = {
     off: tr('Без звуку'),
     soft: tr('Дзвіночок'),
     pixel: tr('8-біт'),
@@ -51,7 +51,7 @@ export function NotifySoundPicker() {
                         )}
                     >
                         <Icon className="size-4" />
-                        {LABELS[sound]}
+                        {SOUND_LABELS[sound]}
                     </button>
                 );
             })}

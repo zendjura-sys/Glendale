@@ -1,3 +1,4 @@
+import { RECORD_VOICE } from '@/hooks/use-voice-recorder';
 import { dayLabel } from '@/lib/format';
 import type { useChatPast } from './use-chat-past';
 import type { useMessageSelection } from './message-selection';
@@ -162,7 +163,24 @@ export function ChatMessages({
                                     onPick={past.pick}
                                 />
                             )}
-                            <SystemMessage message={message} />
+                            <SystemMessage
+                                message={message}
+                                onVoice={
+                                    message.missed_call === me.id &&
+                                    active.can_write &&
+                                    !messages.some(
+                                        (m) =>
+                                            m.user?.id === me.id &&
+                                            m.type !== 'system' &&
+                                            m.created_at > message.created_at,
+                                    )
+                                        ? () =>
+                                              window.dispatchEvent(
+                                                  new Event(RECORD_VOICE),
+                                              )
+                                        : undefined
+                                }
+                            />
                         </div>
                     );
                 }

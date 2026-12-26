@@ -1,3 +1,4 @@
+import type { NotifySound } from '@/lib/sounds';
 import type { CallPlan } from '@/lib/call-plan';
 import type { CallState } from '@/lib/voice';
 import type { UserCard } from './social';
@@ -184,6 +185,8 @@ export type ChatMessage = {
     conversation_id: number;
     type: MessageType;
     body: string | null;
+    /** Дзвінок без відповіді: id того, хто телефонував. */
+    missed_call?: number | null;
     preview?: string;
     user: UserCard | null;
     /** Повідомлення гостя без акаунта (гостьовий чат спільноти). */
@@ -269,6 +272,8 @@ export type ConversationSummary = {
     /** Заглушено сам чат, а не його папку. */
     own_muted?: boolean;
     pinned?: boolean;
+    /** Свій звук чату; null — як для всіх. */
+    sound?: NotifySound | null;
     folder?: string | null;
     last_message: {
         id: number;
@@ -316,6 +321,8 @@ export type ConversationDetails = {
         words: string[];
     } | null;
     pinned?: boolean;
+    /** Свій звук чату; null — як для всіх. */
+    sound?: NotifySound | null;
     folder?: string | null;
     /** Уся папка мовчить: час завершення, «on» або null. */
     folder_muted?: string | null;
@@ -371,6 +378,8 @@ export type InboxEvent = {
     conversation_id: number;
     message: ChatMessage | null;
     is_muted: boolean;
+    /** Свій звук чату; null — як для всіх. */
+    sound?: NotifySound | null;
     unread_total: number;
 };
 

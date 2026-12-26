@@ -971,6 +971,9 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/profile-skin', [ProfileSkinController::class, 'index']);
             Route::put('settings/profile-skin', [ProfileSkinController::class, 'update'])->middleware('throttle:30,1');
             // Група «Повернення»: розумні сповіщення, «Мій тиждень», капсула часу.
+            Route::get('notifications/snoozed', [NotificationController::class, 'snoozed']);
+            Route::post('notifications/{notification}/snooze', [NotificationController::class, 'snooze'])->whereUuid('notification')->middleware('throttle:60,1');
+            Route::delete('notifications/snoozed/{notification}', [NotificationController::class, 'unsnooze'])->whereUuid('notification')->middleware('throttle:60,1');
             Route::post('notifications/read-section', [NotificationController::class, 'markSectionRead'])->middleware('throttle:30,1');
             Route::get('settings/notify-smart', [RecapController::class, 'settings']);
             Route::patch('settings/notify-smart', [RecapController::class, 'updateSettings'])->middleware('throttle:30,1');
@@ -1318,6 +1321,7 @@ Route::prefix('v1')->group(function () {
                 Route::delete('{conversation}/request', [MessageRequestController::class, 'destroy']);
                 Route::post('{conversation}/request/block', [MessageRequestController::class, 'block']);
                 Route::post('{conversation}/pin', [MessengerController::class, 'pin']);
+                Route::put('{conversation}/sound', [MessengerController::class, 'sound']);
                 Route::post('{conversation}/unread', [MessengerController::class, 'markUnread']);
                 Route::post('{conversation}/slow', [MessengerController::class, 'slow']);
                 Route::post('{conversation}/automod', [MessengerController::class, 'automod']);

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Settings\GameThemeController;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\MessageFavorite;
 use App\Models\User;
+use App\Services\Chat\ChatSounds;
 use App\Services\Chat\FolderMutes;
 use App\Services\ChatCatchUp;
 use App\Services\FriendshipService;
@@ -318,6 +320,16 @@ class MessengerController extends Controller
         abort_unless(ConversationParticipant::query()->where('user_id', $user->id)->where('folder', $data['folder'])->exists(), 404);
 
         return response()->json(['until' => $mutes->set($user, $data['folder'], $data['duration']), 'unread_total' => $this->messenger->unreadConversations($user)]);
+    }
+
+    /** Свій звук чату: «default» — як для всіх, «off» — без звуку. */
+    public function sound(Request $request, Conversation $conversation, ChatSounds $sounds): JsonResponse
+    {
+        app(Plugins::class)->ensure('chat_sounds');
+        $this->participant($conversation, $request->user());
+        $data = $request->validate(['sound' => ['required', Rule::in(['default', ...GameThemeController::SOUNDS])]]);
+
+        return response()->json(['sound' => $sounds->set($request->user(), $conversation->id, $data['sound'])]);
     }
 
     public function read(Request $request, Conversation $conversation): JsonResponse

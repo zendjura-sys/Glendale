@@ -36,13 +36,6 @@ function subscribeConnection(onChange: () => void): () => void {
     return () => c?.removeEventListener?.('change', onChange);
 }
 
-/** Бітрейт голосових: у режимі економії — удвічі менший (мова лишається розбірливою). */
-export function voiceBitrate(): number {
-    if (typeof document === 'undefined') return 32000;
-
-    return document.documentElement.dataset.dataSaver === '1' ? 16000 : 32000;
-}
-
 /** Синхрон для prefetch поза React: `document.documentElement.dataset.dataSaver`. */
 export function syncDataSaverFlag(on: boolean): void {
     if (typeof document === 'undefined') return;

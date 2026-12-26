@@ -31,12 +31,12 @@ String remindTime(dynamic iso, {DateTime? now}) {
   };
 }
 
-/// «Нагадати про повідомлення»: готовий час або свій. Нагадування бачить лише сама людина.
-Future<void> remindMessage(BuildContext context, {required int conversation, required int message}) async {
+/// Коли нагадати: готовий час або свій. Повертає тіло запиту або null, якщо передумали.
+Future<Map<String, dynamic>?> pickRemindTime(BuildContext context, {required String title, required String subtitle}) async {
   final choice = await showGcSheet<String>(
     context,
-    title: tr('Нагадати про повідомлення'),
-    subtitle: tr('Нагадування бачите лише ви.'),
+    title: title,
+    subtitle: subtitle,
     builder: (sheet) => Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
       child: SheetActions(children: [
@@ -47,16 +47,34 @@ Future<void> remindMessage(BuildContext context, {required int conversation, req
       ]),
     ),
   );
-  if (choice == null || !context.mounted) return;
-  Map<String, dynamic> data = {'preset': choice};
-  if (choice == 'own') {
-    final now = DateTime.now();
-    final day = await pickGlassDate(context: context, firstDate: now, lastDate: now.add(const Duration(days: 364)), initialDate: now);
-    if (day == null || !context.mounted) return;
-    final time = await pickGlassTime(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))));
-    if (time == null || !context.mounted) return;
-    data = {'at': DateTime(day.year, day.month, day.day, time.hour, time.minute).toUtc().toIso8601String()};
+  if (choice == null || !context.mounted) return null;
+  if (choice != 'own') return {'preset': choice};
+  final now = DateTime.now();
+  final day = await pickGlassDate(context: context, firstDate: now, lastDate: now.add(const Duration(days: 364)), initialDate: now);
+  if (day == null || !context.mounted) return null;
+  final time = await pickGlassTime(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))));
+  if (time == null) return null;
+  return {'at': DateTime(day.year, day.month, day.day, time.hour, time.minute).toUtc().toIso8601String()};
+}
+
+/// «Нагадати пізніше» для сповіщення. Повертає true, якщо відкладено.
+Future<bool> snoozeNotification(BuildContext context, String id) async {
+  final data = await pickRemindTime(context, title: tr('Нагадати пізніше'), subtitle: tr('Сповіщення зникне зі списку й повернеться новим.'));
+  if (data == null || !context.mounted) return false;
+  try {
+    final r = await AppScope.read(context).session.api.post(Api.site('/notifications/$id/snooze'), data);
+    if (context.mounted) toast(context, tr('Нагадаємо {time}', {'time': remindTime(mapOf(r['item'])['remind_at'])}));
+    return true;
+  } catch (e) {
+    if (context.mounted) toast(context, e);
+    return false;
   }
+}
+
+/// «Нагадати про повідомлення»: готовий час або свій. Нагадування бачить лише сама людина.
+Future<void> remindMessage(BuildContext context, {required int conversation, required int message}) async {
+  final data = await pickRemindTime(context, title: tr('Нагадати про повідомлення'), subtitle: tr('Нагадування бачите лише ви.'));
+  if (data == null || !context.mounted) return;
   try {
     final r = await AppScope.read(context).session.api.post(Api.site('/messages/$conversation/messages/$message/remind'), data);
     if (context.mounted) toast(context, tr('Нагадаємо {time}', {'time': remindTime(mapOf(r['reminder'])['remind_at'])}));

@@ -56,6 +56,7 @@ import 'media_pick.dart';
 import 'share_in.dart';
 import 'ui/big_text.dart';
 import 'ui/trail_pill.dart';
+import 'notify_actions.dart';
 import 'pause.dart';
 import 'ui/menu.dart';
 
@@ -1164,6 +1165,11 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
         onAdd: reactionsOn ? () => _openReactions(message) : null,
         onWho: reactionsOn && _reactorsShown(message) ? () => showReactors(context, '/messages/${widget.id}/messages/${message['id']}/reactions') : null,
       );
+      // Мій дзвінок без відповіді, і після нього я ще нічого не писав.
+      final leaveVoice = message['missed_call'] != null &&
+          intOf(message['missed_call']) == session.myId &&
+          chat['can_write'] != false &&
+          !messages.any((m) => intOf(m['id']) > id && m['type'] != 'system' && mapOf(m['user'])['id'] == session.myId);
       return Column(key: bubbleKeys.putIfAbsent(id, GlobalKey.new), children: [
         if (id == unreadAt) _UnreadLine(count: intOf(mark?['count'])),
         if (showDay) _DayLabel(iso: message['created_at'], onTap: pickDay),
@@ -1172,6 +1178,11 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
           decoration: BoxDecoration(color: flashId == id ? primary.withValues(alpha: 0.16) : Colors.transparent, borderRadius: BorderRadius.circular(14)),
           child: selectable(message, message['type'] == 'system' || locked || picked != null ? bubble : _SwipeToReply(onReply: () => _reply(message), child: bubble)),
         ),
+        if (leaveVoice)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: GhostButton(label: tr('Залишити голосове'), icon: LucideIcons.mic, compact: true, onPressed: recorder.active ? null : () => unawaited(_startVoice(hold: false))),
+          ),
       ]);
     }
 
@@ -1628,6 +1639,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
           if (chat['rally_family'] is Map) SheetAction(icon: LucideIcons.megaphone, label: tr('Терміновий збір'), onTap: () => Navigator.pop(sheet, 'rally')),
           SheetAction(icon: LucideIcons.search, label: tr('Пошук у чаті'), onTap: () => Navigator.pop(sheet, 'search')),
           SheetAction(icon: chat['is_muted'] == true ? LucideIcons.bell : LucideIcons.bellOff, label: chat['is_muted'] == true ? tr('Увімкнути сповіщення') : tr('Вимкнути сповіщення'), onTap: () => Navigator.pop(sheet, 'mute')),
+          if (session.pluginOn('chat_sounds') && chat['is_muted'] != true) SheetAction(icon: LucideIcons.volume2, label: tr('Звук чату'), onTap: () => Navigator.pop(sheet, 'sound')),
           SheetAction(icon: LucideIcons.headphones, label: tr('Слухати музику разом'), onTap: () => Navigator.pop(sheet, 'listen')),
           if (session.pluginOn('chat_games') && chat['can_write'] != false) SheetAction(icon: LucideIcons.gamepad2, label: tr('Міні-гра'), onTap: () => Navigator.pop(sheet, 'game')),
           if (shared) SheetAction(icon: LucideIcons.folderOpen, label: tr('Матеріали чату'), onTap: () => Navigator.pop(sheet, 'shared')),
@@ -1645,6 +1657,11 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
     if (choice == 'rally') return askRally(context, '${mapOf(chat['rally_family'])['slug']}');
     if (choice == 'mute') return _toggleMute();
     if (choice == 'note') return _editNote();
+    if (choice == 'sound') {
+      final sound = await pickChatSound(context, widget.id, current: text(chat['sound']));
+      if (sound != null && mounted) setState(() => conversation?['sound'] = sound == 'default' ? null : sound);
+      return;
+    }
     if (choice == 'listen') return startListening(context, trackId: AppScope.read(context).player.current?.id, conversationId: widget.id);
     if (choice == 'receipts') {
       final shared = chat['share_receipts'] != false;

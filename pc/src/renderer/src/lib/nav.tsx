@@ -1,3 +1,4 @@
+import { playNotifySound, type NotifySound } from '@/lib/sounds';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 type Nav = { path: string | null; go: (path: string) => void; back: () => void; close: () => void; canBack: boolean };
@@ -16,6 +17,8 @@ export function NavProvider({ children, widget = false }: { children: ReactNode;
         },
         [widget],
     );
+    // Чат зі своїм звуком: системне сповіщення мовчить, мелодію грає вікно.
+    useEffect(() => (widget ? undefined : window.gamecon.nav.onChatSound((sound) => playNotifySound(sound as NotifySound))), [widget]);
     useEffect(() => (widget ? undefined : window.gamecon.nav.onGo((p) => setStack((s) => [...s, p]))), [widget]);
     useEffect(() => {
         const onKey = (e: KeyboardEvent): void => {

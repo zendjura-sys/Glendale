@@ -1,5 +1,5 @@
+// Той самий файл бере програма для ПК, тому тут немає імпортів «@/…».
 import { useEffect, useRef, useState } from 'react';
-import { voiceBitrate } from '@/lib/data-saver';
 
 type VoiceRecording = {
     blob: Blob;
@@ -14,9 +14,19 @@ const MIME_TYPES = [
     'audio/mp4',
 ];
 
+/** «Залишити голосове» під дзвінком без відповіді: запис починає поле вводу чату. */
+export const RECORD_VOICE = 'gc:record-voice';
+
 const MAX_VOICE_SECONDS = 600;
 const WAVEFORM_BARS = 48;
 const LIVE_BARS = 36;
+
+/** Бітрейт голосових: у режимі економії — удвічі менший (мова лишається розбірливою). */
+function voiceBitrate(): number {
+    if (typeof document === 'undefined') return 32000;
+
+    return document.documentElement.dataset.dataSaver === '1' ? 16000 : 32000;
+}
 
 function pickMime(): string | undefined {
     if (typeof MediaRecorder === 'undefined') return undefined;

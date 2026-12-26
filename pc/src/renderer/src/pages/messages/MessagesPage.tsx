@@ -1,4 +1,7 @@
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, Megaphone, MessageSquarePlus, PenLine, Link2, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { ChatSound } from '@/components/ChatSound';
+import type { NotifySound } from '@/lib/sounds';
+import { MissedCallVoice } from '@/components/MissedCallVoice';
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, Volume2, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, Megaphone, MessageSquarePlus, PenLine, Link2, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { OPEN_CHAT } from '@/components/ChatSwitcher';
 import { chatDraft, chatOpened, keepDraft } from '@/lib/recent-chats';
 import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -25,6 +28,7 @@ type Conversation = { id: number; type: string; title: string; avatar_url: strin
 type Attachment = { id: number; type: string; url: string | null; width: number | null; height: number | null; name: string | null; mime: string | null; size: number | null; duration: number | null; view_once?: boolean };
 type Message = {
     id: number;
+    missed_call?: number | null;
     type: string;
     body: string | null;
     preview?: string | null;
@@ -89,7 +93,7 @@ function RequestBar({ id, name, onAccepted, onGone }: { id: number; name: string
     );
 }
 
-type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; unread_mark?: { after: number; first_id: number; count: number; far: boolean } | null; is_muted: boolean; members_count: number; can_pin: boolean; can_call?: boolean; calls_enabled?: boolean; community_channel_id?: number | null; my_role?: string; rally_family?: { id: number; slug: string } | null; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
+type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; sound?: NotifySound | null; photos_from?: number[] | null; request?: boolean; unread_mark?: { after: number; first_id: number; count: number; far: boolean } | null; is_muted: boolean; members_count: number; can_pin: boolean; can_call?: boolean; calls_enabled?: boolean; community_channel_id?: number | null; my_role?: string; rally_family?: { id: number; slug: string } | null; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
 type Packs = { packs: { id: number; name: string; stickers: { id: number; url: string; emoji: string }[]; locked: boolean }[] };
 
 const EMOJI = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
@@ -477,6 +481,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
         await api('POST', `/api/v1/site/messages/${id}/messages/${m.id}/pin`).then(() => toast('Закріплено.'), (e: Error) => toast(e.message, 'error'));
         await load();
     };
+    const [soundOpen, setSoundOpen] = useState(false);
     const mute = async (): Promise<void> => {
         await api('POST', `/api/v1/messages/${id}/mute`, { muted: !detail?.conversation.is_muted }).catch(() => undefined);
         await load();
@@ -561,12 +566,18 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                 <Button small title={muteLabel} onClick={() => void mute()}>
                     {c.is_muted ? <Bell size={14} /> : <BellOff size={14} />} <span className={wide}>{muteLabel}</span>
                 </Button>
+                {!c.is_muted && plugins?.chat_sounds !== false && (
+                    <Button small title="Звук чату" onClick={() => setSoundOpen(true)}>
+                        <Volume2 size={14} />
+                    </Button>
+                )}
                 {onDetach && !inCall && (
                     <Button small title="Відкрити в окремому вікні" onClick={() => void detach()}>
                         <ExternalLink size={14} />
                     </Button>
                 )}
             </header>
+            {soundOpen && <ChatSound conversationId={id} value={c.sound ?? null} onSaved={() => void load()} onClose={() => setSoundOpen(false)} />}
             {call && !inCall && call.invited?.includes(me?.id ?? -1) && (
                 <IncomingCall
                     call={call}
@@ -620,7 +631,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                         </div>
                     );
                     const day = newDay(m.created_at, grouped[i - 1]?.created_at) && <DayMark iso={m.created_at} onOpen={(date) => void openDay(date)} />;
-                    if (m.type === 'system') return <Fragment key={m.id}>{day}{line}<p data-row={m.id} className="py-2 text-center text-xs text-ink/65">{m.body ?? m.preview}</p></Fragment>;
+                    if (m.type === 'system') return <Fragment key={m.id}>{day}{line}<div data-row={m.id} className="flex flex-col items-center gap-1.5 py-2 text-xs text-ink/65"><p>{m.body ?? m.preview}</p>{m.missed_call != null && m.missed_call === me?.id && !grouped.slice(i + 1).some((x) => x.user?.id === me.id && x.type !== 'system') && <MissedCallVoice conversationId={id} onSent={() => void load()} />}</div></Fragment>;
                     const mine = m.user?.id === me?.id;
                     const head = !!line || !!day || grouped[i - 1]?.user?.id !== m.user?.id;
                     return (

@@ -20,6 +20,7 @@ import 'media_pick.dart';
 import 'shade_groups.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'ui/menu.dart';
 import 'widgets.dart';
 import 'ui/glass_controls.dart';
 
@@ -29,6 +30,58 @@ final notifyChannels = {
   'family': AndroidNotificationChannel('notify_family', tr('Сім’я'), description: tr('Події, зміни й звіти сім’ї'), importance: Importance.high),
   'call': AndroidNotificationChannel('notify_call', tr('Пропущені дзвінки'), description: tr('Пропущені й нагадування про дзвінки'), importance: Importance.high),
 };
+
+/// Назви звуків сповіщень — однакові в налаштуваннях і в меню чату.
+Map<String, String> get soundNames => {'off': tr('Без звуку'), 'soft': tr('Дзвіночок'), 'pixel': tr('8-біт'), 'arcade': tr('Монетка'), 'drop': tr('Крапля')};
+
+/// Канал «Свого звуку для чату»: один на звук, а не на чат. З’являється, лише коли звук комусь призначили.
+AndroidNotificationChannel? chatSoundChannel(Object? sound) {
+  final key = text(sound);
+  final name = key == 'off' ? null : soundNames[key];
+  if (name == null) return null;
+  return AndroidNotificationChannel(
+    'chat_$key',
+    tr('Чати: {name}', {'name': name}),
+    description: tr('Чати, яким ви призначили цей звук'),
+    importance: Importance.high,
+    sound: RawResourceAndroidNotificationSound('chat_$key'),
+  );
+}
+
+/// Свій звук чату на всіх пристроях. Повертає вибране («default» — як для всіх) або null.
+Future<String?> pickChatSound(BuildContext context, int conversation, {String? current}) async {
+  final session = AppScope.read(context).session;
+  var chosen = current ?? 'default';
+  String? saved;
+  await showGcSheet<void>(
+    context,
+    title: tr('Звук чату'),
+    subtitle: tr('Діє на всіх ваших пристроях. Натисніть, щоб почути.'),
+    builder: (sheet) => Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+      child: StatefulBuilder(
+        builder: (context, set) => SheetActions(children: [
+          for (final e in {'default': tr('Як для всіх'), ...soundNames}.entries)
+            SheetAction(
+              icon: e.key == chosen ? LucideIcons.circleCheckBig : (e.key == 'off' ? LucideIcons.volumeX : LucideIcons.volume2),
+              label: e.value,
+              onTap: () async {
+                final before = chosen;
+                set(() => chosen = e.key);
+                unawaited(NotifySounds.play({'notify_sound': e.key == 'default' ? mapOf(session.me?['prefs'])['notify_sound'] : e.key}, null, force: true));
+                if (await attempt(sheet, () => session.api.put(Api.site('/messages/$conversation/sound'), {'sound': e.key}))) {
+                  saved = e.key;
+                } else if (context.mounted) {
+                  set(() => chosen = before);
+                }
+              },
+            ),
+        ]),
+      ),
+    ),
+  );
+  return saved;
+}
 
 /// Сповіщення з кнопками дій: «Відповісти» (з полем вводу), «Піду», «Підмінити».
 /// Android сам переносить такі кнопки й поле відповіді на годинник Wear OS.

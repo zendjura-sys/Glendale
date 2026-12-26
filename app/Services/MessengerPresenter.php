@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\Antispam\Lookalikes;
 use App\Services\Chat\ChatBackgrounds;
 use App\Services\Chat\ChatGames;
+use App\Services\Chat\ChatSounds;
 use App\Services\Chat\FolderMutes;
 use App\Services\Chat\LinkCards;
 use App\Services\Chat\MessageRequests;
@@ -92,6 +93,8 @@ class MessengerPresenter
                 'has_attachments' => ! $reply->trashed() && $reply->attachments->isNotEmpty(),
                 'deleted' => $reply->trashed(),
             ] : null,
+            // Хто телефонував і не дочекався: йому під цим рядком — «Залишити голосове».
+            'missed_call' => ($meta['call']['missed'] ?? false) === true ? (int) $meta['call']['started_by'] : null,
             'preview' => $this->preview($message),
             'thread_root_id' => $message->thread_root_id,
             'thread' => $message->thread_count > 0 ? ['count' => $message->thread_count, 'last_at' => $message->thread_last_at?->toIso8601String()] : null,
@@ -575,6 +578,8 @@ class MessengerPresenter
             // Мовчить сам чат або вся його папка; `own_muted` — лише перемикач самого чату.
             'is_muted' => (bool) ($conversation->my_muted ?? false) || app(FolderMutes::class)->covers($viewer, $folder),
             'own_muted' => (bool) ($conversation->my_muted ?? false),
+            // Свій звук цього чату; null — як для всіх.
+            'sound' => app(ChatSounds::class)->for($viewer, $conversation->id),
             'pinned' => $conversation->getAttribute('my_pinned_at') !== null,
             'folder' => $folder,
             'folder_muted' => app(FolderMutes::class)->active($viewer)[$folder ?? ''] ?? null,
@@ -639,6 +644,7 @@ class MessengerPresenter
             'share_receipts' => $me->share_receipts,
             'pinned' => $me->pinned_at !== null,
             'folder' => $me->folder,
+            'sound' => app(ChatSounds::class)->for($viewer, $conversation->id),
             // Уся папка мовчить: до якого часу («on» — доки не вимкнуть) або null.
             'folder_muted' => app(FolderMutes::class)->active($viewer)[$me->folder ?? ''] ?? null,
             'my_role' => $me->role,

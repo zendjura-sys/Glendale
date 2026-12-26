@@ -320,6 +320,8 @@ export type NotificationItem = {
     priority?: boolean;
     /** Дії просто зі сповіщення: «Відповісти», «Піду», «Підмінити». */
     actions?: NotificationAction[];
+    /** Можна «Нагадати пізніше» (не дзвінок, не тривога, не безпека). */
+    can_snooze?: boolean;
     /** Категорія звуку: друг у грі, сім’я, дзвінок. */
     sound?: string | null;
     created_at: string;

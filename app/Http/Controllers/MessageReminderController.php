@@ -7,6 +7,7 @@ use App\Models\Message;
 use App\Models\MessageReminder;
 use App\Services\Chat\MessageReminders;
 use App\Support\Plugins\Plugins;
+use App\Support\RemindTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,7 +32,7 @@ class MessageReminderController extends Controller
         abort_unless($message->conversation_id === $conversation->id && $message->type !== Message::TYPE_SYSTEM
             && ($message->publish_at === null || $message->publish_at->isPast() || $message->user_id === $user->id), 404);
         $data = $request->validate([
-            'preset' => ['nullable', 'required_without:at', Rule::in(MessageReminders::PRESETS)],
+            'preset' => ['nullable', 'required_without:at', Rule::in(RemindTime::PRESETS)],
             'at' => ['nullable', 'date'],
         ]);
 

@@ -4,16 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\Community;
 use App\Models\Family;
+use App\Models\SnoozedNotification;
 use App\Models\User;
 use App\Services\Notify\NotifyActions;
 use App\Services\Notify\NotifySounds;
 use App\Services\Notify\SmartNotify;
+use App\Services\Notify\SnoozedNotifications;
 use App\Services\Push\PushNotifier;
 use App\Support\NetworkModes;
 use App\Support\NotifyPrefs;
+use App\Support\Plugins\Plugins;
+use App\Support\RemindTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,6 +45,7 @@ class NotificationController extends Controller
             ->take(30)
             ->sortBy(fn (DatabaseNotification $n) => ($n->read_at === null && ($n->data['priority'] ?? false)) ? 0 : 1, SORT_REGULAR)
             ->values();
+        $snooze = app(SnoozedNotifications::class)->on();
         $actors = User::query()
             ->whereIn('id', $notifications->pluck('data.actor_id')->merge($notifications->pluck('data.actor_ids')->flatten())->filter()->unique())
             ->get()
@@ -92,11 +98,13 @@ class NotificationController extends Controller
                 'priority' => (bool) ($n->data['priority'] ?? false),
                 // Дії просто зі сповіщення («Відповісти», «Піду», «Підмінити») і категорія звуку.
                 'actions' => $n->read_at === null ? NotifyActions::for($n->data) : [],
+                'can_snooze' => $snooze && SnoozedNotifications::allowed((string) ($n->data['kind'] ?? '')),
                 'sound' => NotifySounds::category((string) ($n->data['kind'] ?? '')),
                 // Час події тривоги — коли її побачило опитування API, а не коли спрацювала черга.
                 'created_at' => (string) ($n->data['event_at'] ?? $n->created_at->toIso8601String()),
             ])->values(),
             'unread' => NotifyPrefs::unreadCount($user),
+            'snoozed' => $snooze ? SnoozedNotification::query()->where('user_id', $user->id)->count() : 0,
             'filters' => SmartNotify::filters($user, app(NetworkModes::class)->modulesFor($user)),
             'digest' => $user->pref('notify_digest') === true,
             // Тиша людини («Не турбувати» чи пауза): програма для ПК не показує спливаючих вікон.
@@ -132,6 +140,36 @@ class NotificationController extends Controller
         app(PushNotifier::class)->read($request->user()->id);
 
         return response()->json(['unread' => 0]);
+    }
+
+    /** Відкладені: найближчі першими. */
+    public function snoozed(Request $request, SnoozedNotifications $snoozed, Plugins $plugins): JsonResponse
+    {
+        $plugins->ensure('notify_snooze');
+
+        return response()->json(['items' => $snoozed->list($request->user())]);
+    }
+
+    /** «Нагадати пізніше»: через годину, увечері, завтра вранці або свій час. */
+    public function snooze(Request $request, string $notification, SnoozedNotifications $snoozed, Plugins $plugins): JsonResponse
+    {
+        $plugins->ensure('notify_snooze');
+        $data = $request->validate([
+            'preset' => ['nullable', 'required_without:at', Rule::in(RemindTime::PRESETS)],
+            'at' => ['nullable', 'date'],
+        ]);
+        $user = $request->user();
+        $row = $snoozed->snooze($user, $notification, RemindTime::resolve($user, $data['preset'] ?? null, $data['at'] ?? null));
+
+        return response()->json(['item' => $snoozed->card($row), 'unread' => NotifyPrefs::unreadCount($user)]);
+    }
+
+    /** Передумали відкладати — сповіщення знову у списку. */
+    public function unsnooze(Request $request, string $notification, SnoozedNotifications $snoozed): JsonResponse
+    {
+        $snoozed->cancel($request->user(), $notification);
+
+        return response()->json(['unread' => NotifyPrefs::unreadCount($request->user())]);
     }
 
     /** Одне сповіщення прочитане — після дії з шторки чи годинника. */

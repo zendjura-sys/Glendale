@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
+    AlarmClock,
     Bell,
     CalendarHeart,
     CheckCheck,
@@ -9,6 +10,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertNotification } from '@/components/alerts/alert-notification';
+import { SnoozedRow } from '@/components/gc/notification-snooze';
+import type { SnoozedItem } from '@/components/gc/notification-snooze';
 import { NotificationRow } from '@/components/gc/notifications-menu';
 import { SmartNotifySettings } from '@/components/settings/smart-notify-settings';
 import { api } from '@/lib/api';
@@ -20,7 +23,11 @@ type ListResponse = {
     notifications: NotificationItem[];
     unread: number;
     filters?: Filter[];
+    snoozed?: number;
 };
+
+/** Вкладка «Відкладені» — поруч із розділами. */
+const SNOOZED = 'snoozed';
 
 /**
  * Центр сповіщень: фільтри за розділами режиму, «Прочитати розділ», непрочитане від близьких — нагорі
@@ -32,9 +39,26 @@ export default function NotificationsPage() {
     const [filters, setFilters] = useState<Filter[]>([]);
     const [section, setSection] = useState('');
     const [settings, setSettings] = useState(false);
+    const [snoozed, setSnoozed] = useState<SnoozedItem[] | null>(null);
+    const [snoozedCount, setSnoozedCount] = useState(0);
 
     const load = useCallback((next: string) => {
         setItems(null);
+        if (next === SNOOZED) {
+            setSnoozed(null);
+            void api<{ items: SnoozedItem[] }>(
+                'GET',
+                '/notifications/snoozed',
+            ).then(
+                (d) => {
+                    setSnoozed(d.items);
+                    setSnoozedCount(d.items.length);
+                },
+                () => setSnoozed([]),
+            );
+
+            return;
+        }
         void api<ListResponse>(
             'GET',
             next === ''
@@ -45,6 +69,7 @@ export default function NotificationsPage() {
                 setItems(d.notifications);
                 setUnread(d.unread);
                 setFilters(d.filters ?? []);
+                setSnoozedCount(d.snoozed ?? 0);
             },
             () => setItems([]),
         );
@@ -105,29 +130,36 @@ export default function NotificationsPage() {
                             <Settings2 className="size-4" />
                         </button>
                     </div>
-                    {filters.length > 0 && (
+                    {(filters.length > 0 || snoozedCount > 0) && (
                         <div
                             role="tablist"
                             aria-label={tr('Розділи')}
                             className="-mx-1 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-1 py-0.5"
                         >
-                            {[{ key: '', label: 'Усі' }, ...filters].map(
-                                (f) => (
-                                    <button
-                                        key={f.key}
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={section === f.key}
-                                        onClick={() => pick(f.key)}
-                                        className={`gc-chip text-xs ring-1 ${section === f.key ? 'bg-[color-mix(in_oklab,var(--gc-accent)_30%,transparent)] text-white ring-[var(--gc-accent)]' : 'bg-white/[0.05] ring-white/10'}`}
-                                    >
-                                        {f.key === 'close' && (
-                                            <Star className="size-3.5 text-amber-300" />
-                                        )}
-                                        {tr(f.label)}
-                                    </button>
-                                ),
-                            )}
+                            {[
+                                { key: '', label: 'Усі' },
+                                ...filters,
+                                ...(snoozedCount > 0 || section === SNOOZED
+                                    ? [{ key: SNOOZED, label: 'Відкладені' }]
+                                    : []),
+                            ].map((f) => (
+                                <button
+                                    key={f.key}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={section === f.key}
+                                    onClick={() => pick(f.key)}
+                                    className={`gc-chip text-xs ring-1 ${section === f.key ? 'bg-[color-mix(in_oklab,var(--gc-accent)_30%,transparent)] text-white ring-[var(--gc-accent)]' : 'bg-white/[0.05] ring-white/10'}`}
+                                >
+                                    {f.key === 'close' && (
+                                        <Star className="size-3.5 text-amber-300" />
+                                    )}
+                                    {f.key === SNOOZED && (
+                                        <AlarmClock className="size-3.5" />
+                                    )}
+                                    {tr(f.label)}
+                                </button>
+                            ))}
                         </div>
                     )}
                     {settings && <SmartNotifySettings />}
@@ -143,7 +175,25 @@ export default function NotificationsPage() {
                     </div>
                 </section>
                 <section className="gc-solid rounded-2xl p-2">
-                    {items === null ? (
+                    {section === SNOOZED ? (
+                        snoozed === null ? (
+                            <p className="py-10 text-center text-sm text-white/45">
+                                {tr('Завантаження…')}
+                            </p>
+                        ) : snoozed.length === 0 ? (
+                            <p className="py-12 text-center text-sm text-white/50">
+                                {tr('Відкладених сповіщень немає.')}
+                            </p>
+                        ) : (
+                            snoozed.map((item) => (
+                                <SnoozedRow
+                                    key={item.id}
+                                    item={item}
+                                    onCancelled={() => load(SNOOZED)}
+                                />
+                            ))
+                        )
+                    ) : items === null ? (
                         <p className="py-10 text-center text-sm text-white/45">
                             {tr('Завантаження…')}
                         </p>
@@ -171,10 +221,13 @@ export default function NotificationsPage() {
                                     {item.priority && !item.read && (
                                         <Star
                                             aria-label={tr('Від близьких')}
-                                            className="absolute top-2 right-2 z-10 size-3.5 fill-amber-300 text-amber-300"
+                                            className="absolute top-1 right-1 z-10 size-3.5 fill-amber-300 text-amber-300"
                                         />
                                     )}
-                                    <NotificationRow item={item} />
+                                    <NotificationRow
+                                        item={item}
+                                        onSnoozed={() => load(section)}
+                                    />
                                 </div>
                             ),
                         )

@@ -343,7 +343,7 @@ async function captureGameShot(): Promise<void> {
     windows.broadcast('sync', { topic: 'photos', payload: { albumId } });
 }
 
-type Conversation = { id: number; title: string; unread: number; is_muted?: boolean; last_message?: { body?: string | null; preview?: string | null; quiet?: boolean } | null };
+type Conversation = { id: number; title: string; unread: number; is_muted?: boolean; sound?: string | null; last_message?: { body?: string | null; preview?: string | null; quiet?: boolean } | null };
 
 /** Червона крапка для значка на панелі завдань (Windows), як у Discord. */
 function unreadDot(): Electron.NativeImage {
@@ -402,12 +402,16 @@ function watchUnread(): void {
         // «Не турбувати» в грі: без спливаючих сповіщень — після гри прийде зведення.
         if (focusActive) return;
         // Надіслане «без звуку» показуємо тихо й лише коли гучного немає.
-        const c = fresh.find((x) => !x.last_message?.quiet) ?? fresh[0];
-        const quiet = c.last_message?.quiet === true;
+        const c = fresh.find((x) => !x.last_message?.quiet && x.sound !== 'off') ?? fresh[0];
+        const quiet = c.last_message?.quiet === true || c.sound === 'off';
+        // Свій звук чату: системне сповіщення мовчить, мелодію грає вікно програми.
+        const own = !quiet && c.sound ? c.sound : null;
+        if (own) windows.main?.webContents.send('chat:sound', own);
+        const silent = quiet || own !== null;
         if (!quiet) windows.main?.flashFrame(true);
         const note = streamerActive
-            ? new Notification({ title: 'GameCon', body: 'Нове повідомлення', silent: quiet })
-            : new Notification({ title: c.title, body: c.last_message?.preview ?? c.last_message?.body ?? 'Нове повідомлення', silent: quiet });
+            ? new Notification({ title: 'GameCon', body: 'Нове повідомлення', silent })
+            : new Notification({ title: c.title, body: c.last_message?.preview ?? c.last_message?.body ?? 'Нове повідомлення', silent });
         note.on('click', () => {
             if (windows.raiseConversation(c.id)) return;
             windows.setMode('unified');

@@ -345,6 +345,7 @@ class ChatNotifications {
     final group = data['group'] == '1' || data['group'] == true;
     // Режим стримера (сам вмикається під час ефіру): на шторці — без імен і текстів.
     final hide = prefs.getBool(streamerPrefKey) == true;
+    final channel = chatSoundChannel(data['chat_sound']) ?? _messages;
     final title = hide ? 'GameCon' : (text(data['title']) ?? 'GameCon');
     final me = Person(name: tr('Ви'), key: 'me');
     final payload = jsonEncode({
@@ -369,9 +370,10 @@ class ChatNotifications {
       payload: payload,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          _messages.id,
-          _messages.name,
-          channelDescription: _messages.description,
+          channel.id,
+          channel.name,
+          channelDescription: channel.description,
+          sound: channel.sound,
           importance: Importance.high,
           priority: Priority.high,
           icon: 'ic_notification',

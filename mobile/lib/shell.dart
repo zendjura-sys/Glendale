@@ -12,6 +12,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'account.dart';
 import 'achievement_moment.dart';
+import 'chat_reminders.dart';
 import 'chrome.dart';
 import 'connect.dart';
 import 'alert_widget.dart';
@@ -552,17 +553,58 @@ class NotificationsList extends StatefulWidget {
 }
 
 class _NotificationsListState extends SafeState<NotificationsList> {
+  /// Вкладка «Відкладені» — поруч із розділами.
+  static const _snoozed = 'snoozed';
+
   String section = '';
+  List<Map<String, dynamic>> filters = const [];
+
+  Widget _later(List<Map<String, dynamic>> items, Future<void> Function() reload) => items.isEmpty
+      ? QuietEmpty(icon: LucideIcons.alarmClock, text: tr('Відкладених сповіщень немає.'))
+      : ListView.separated(
+          padding: EdgeInsets.fromLTRB(12, 0, 12, 20 + ShellChrome.bottomOf(context)),
+          itemCount: items.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 2),
+          itemBuilder: (context, i) {
+            final item = items[i];
+            final name = text(mapOf(item['actor'])['name']);
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              child: Row(children: [
+                Avatar(url: text(mapOf(item['actor'])['avatar_url']), name: name ?? 'GameCon', size: 42),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text([?name, ?text(item['text'])].join(' '), style: body(14)),
+                    const SizedBox(height: 4),
+                    Text(tr('Повернеться {time}', {'time': remindTime(item['remind_at'])}), style: body(12, color: muted)),
+                  ]),
+                ),
+                IconButton(
+                  tooltip: tr('Скасувати'),
+                  onPressed: () async {
+                    if (!await attempt(context, () => widget.session.api.delete(Api.site('/notifications/snoozed/${item['id']}')), success: tr('Сповіщення знову у списку.'))) return;
+                    await reload();
+                    await widget.session.refreshCounters();
+                  },
+                  icon: Icon(LucideIcons.x, size: 19, color: muted),
+                ),
+              ]),
+            );
+          },
+        );
 
   @override
   Widget build(BuildContext context) {
     return Remote(id: 'notifications', like: SkeletonLike.activity,
       watch: section,
-      load: () => widget.session.api.get(section.isEmpty ? '/api/v1/notifications' : '/api/v1/notifications?section=${Uri.encodeQueryComponent(section)}'),
+      load: () => widget.session.api.get(section == _snoozed ? Api.site('/notifications/snoozed') : section.isEmpty ? '/api/v1/notifications' : '/api/v1/notifications?section=${Uri.encodeQueryComponent(section)}'),
       builder: (data, reload) {
         final rows = maps(data['notifications']);
         final unread = section.isEmpty ? intOf(data['unread']) : rows.where((r) => r['read'] != true).length;
-        final filters = widget.filters ? maps(data['filters']) : const <Map<String, dynamic>>[];
+        final later = section == _snoozed;
+        // «Відкладені» приходять без розділів — лишаємо попередні.
+        if (widget.filters && !later) filters = [...maps(data['filters']), if (intOf(data['snoozed']) > 0) {'key': _snoozed, 'label': 'Відкладені'}];
         return Column(
           children: [
             if (filters.isNotEmpty)
@@ -577,7 +619,7 @@ class _NotificationsListState extends SafeState<NotificationsList> {
                         padding: const EdgeInsets.only(right: 6),
                         child: SelectPill(
                           label: tr(text(f['label']) ?? ''),
-                          icon: f['key'] == 'close' ? LucideIcons.star : null,
+                          icon: switch (f['key']) { 'close' => LucideIcons.star, _snoozed => LucideIcons.alarmClock, _ => null },
                           selected: section == (text(f['key']) ?? ''),
                           onTap: () => setState(() => section = text(f['key']) ?? ''),
                         ),
@@ -601,7 +643,7 @@ class _NotificationsListState extends SafeState<NotificationsList> {
                 ),
               ),
             Expanded(
-              child: rows.isEmpty
+              child: later ? _later(maps(data['items']), reload) : rows.isEmpty
                   ? QuietEmpty(icon: LucideIcons.bell, text: tr('Сповіщень поки немає'))
                   : ListView.separated(
                       padding: EdgeInsets.fromLTRB(12, 0, 12, 20 + ShellChrome.bottomOf(context)),
@@ -609,7 +651,21 @@ class _NotificationsListState extends SafeState<NotificationsList> {
                       separatorBuilder: (_, _) => SizedBox(height: 2),
                       itemBuilder: (context, i) => Stack(children: [
                         Column(mainAxisSize: MainAxisSize.min, children: [
-                          NotificationRow(row: rows[i], onTap: () => widget.onOpen(text(rows[i]['url']))),
+                          if (rows[i]['can_snooze'] == true)
+                            Row(children: [
+                              Expanded(child: NotificationRow(row: rows[i], onTap: () => widget.onOpen(text(rows[i]['url'])))),
+                              IconButton(
+                                tooltip: tr('Нагадати пізніше'),
+                                onPressed: () async {
+                                  if (!await snoozeNotification(context, '${rows[i]['id']}')) return;
+                                  await reload();
+                                  await widget.session.refreshCounters();
+                                },
+                                icon: Icon(LucideIcons.alarmClock, size: 18, color: muted),
+                              ),
+                            ])
+                          else
+                            NotificationRow(row: rows[i], onTap: () => widget.onOpen(text(rows[i]['url']))),
                           if (maps(rows[i]['actions']).isNotEmpty) NotificationActionsBar(session: widget.session, actions: maps(rows[i]['actions']), onDone: reload),
                         ]),
                         // Від близьких друзів чи сім’ї — зірочка (і такі непрочитані нагорі).

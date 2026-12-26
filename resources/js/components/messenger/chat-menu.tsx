@@ -15,6 +15,7 @@ import {
     Pin,
     Sparkles,
     StickyNote,
+    Volume2,
     Wallpaper,
 } from 'lucide-react';
 import { Fragment } from 'react';
@@ -26,18 +27,23 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuSub,
     DropdownMenuSubContent,
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { SOUND_LABELS } from '@/components/settings/notify-sound-picker';
 import { api } from '@/lib/api';
 import { PAUSES, pauseLabel } from '@/lib/pause';
 import type { PauseFor } from '@/lib/pause';
 import { getPlayerState } from '@/lib/player';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
+import { NOTIFY_SOUNDS, playNotifySound } from '@/lib/sounds';
+import type { NotifySound } from '@/lib/sounds';
 import type { ConversationDetails } from '@/types';
 
 type Props = {
@@ -67,6 +73,13 @@ function act(url: string, only: string[], done?: string) {
             onSuccess: () => done && toast.success(done),
         },
     );
+}
+
+/** Свій звук цього чату на всіх пристроях; «default» — як для всіх. */
+function setChatSound(url: string, sound: NotifySound | 'default') {
+    api('PUT', `${url}/sound`, { sound })
+        .then(() => router.reload({ only: ['active'] }))
+        .catch(() => toast.error(tr('Не вдалося змінити звук чату.')));
 }
 
 /** Тиша для всієї папки: чат, доданий до неї пізніше, теж мовчатиме. */
@@ -99,7 +112,8 @@ export function ChatMenu({
     onSummary,
     onBots,
 }: Props) {
-    const { modules } = usePage().props;
+    const { modules, auth } = usePage().props;
+    const soundsOn = usePlugin('chat_sounds');
     const unreadOn = usePlugin('mark_unread');
     const receiptsOn = usePlugin('read_receipts');
     const foldersOn = usePlugin('chat_folders');
@@ -188,6 +202,39 @@ export function ChatMenu({
                             {p.label()}
                         </DropdownMenuItem>
                     ))}
+                </DropdownMenuSubContent>
+            </DropdownMenuSub>
+        ),
+        soundsOn && !active.is_muted && (
+            <DropdownMenuSub key="sound">
+                <DropdownMenuSubTrigger className="gap-2">
+                    <Volume2 className="size-4" />
+                    {tr('Звук чату')}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                    <DropdownMenuRadioGroup value={active.sound ?? 'default'}>
+                        {(['default', ...NOTIFY_SOUNDS] as const).map((s) => (
+                            <DropdownMenuRadioItem
+                                key={s}
+                                value={s}
+                                // Меню лишається відкритим: можна послухати кілька й зупинитися на своєму.
+                                onSelect={(event) => {
+                                    event.preventDefault();
+                                    setChatSound(url, s);
+                                    playNotifySound(
+                                        s === 'default'
+                                            ? auth.user?.notify_sound
+                                            : s,
+                                        true,
+                                    );
+                                }}
+                            >
+                                {s === 'default'
+                                    ? tr('Як для всіх')
+                                    : SOUND_LABELS[s]}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
             </DropdownMenuSub>
         ),

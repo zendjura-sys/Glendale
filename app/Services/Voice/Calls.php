@@ -410,7 +410,9 @@ class Calls
             default => ($conversation->isGroup() ? 'Груповий дзвінок' : 'Дзвінок').' · '.$this->duration($seconds),
         };
         $this->messenger->announce($conversation, $text, [
-            'call' => ['id' => $call->id, 'status' => $call->answered_at ? 'finished' : $reason, 'duration' => $seconds, 'started_by' => $call->started_by],
+            'call' => ['id' => $call->id, 'status' => $call->answered_at ? 'finished' : $reason, 'duration' => $seconds, 'started_by' => $call->started_by,
+                // Особистий дзвінок лишився без відповіді: той, хто телефонував, може залишити голосове.
+                ...($call->answered_at === null && ! $conversation->isGroup() ? ['missed' => true] : [])],
             'actor_id' => $call->started_by,
         ]);
 

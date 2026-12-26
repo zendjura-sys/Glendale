@@ -14,10 +14,12 @@ use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Services\Alerts\AlertWatcher;
 use App\Services\Auth\AccountSecurity;
+use App\Services\Chat\ChatSounds;
 use App\Services\Chat\FolderMutes;
 use App\Services\Notify\NotifyActions;
 use App\Services\Notify\NotifyGroups;
 use App\Services\Notify\NotifySounds;
+use App\Services\Notify\SnoozedNotifications;
 use App\Services\Pc\GameFocus;
 use App\Support\I18n\Locales;
 use App\Support\I18n\Translations;
@@ -95,6 +97,10 @@ class PushNotifier
             return;
         }
         $actions = $alert || StreamerMode::active($notifiable) ? [] : NotifyActions::for($data);
+        // Кнопки вже є — додаємо й «Через годину», поки є місце (Android показує до трьох).
+        if ($actions !== [] && count($actions) < 3 && app(SnoozedNotifications::class)->on() && SnoozedNotifications::allowed((string) ($data['kind'] ?? ''))) {
+            $actions[] = ['key' => 'snooze', 'label' => 'Через годину', 'method' => 'POST', 'path' => "/notifications/{$notification->id}/snooze", 'body' => ['preset' => 'hour'], 'done' => 'Нагадаємо за годину.'];
+        }
         $sound = NotifySounds::category((string) ($data['kind'] ?? ''));
         $job = new SendPushNotification(
             $notifiable->id,
@@ -192,6 +198,21 @@ class PushNotifier
         $this->sendMessagePush($conversation, $message, $payload, $recipients, $name, $name, true);
     }
 
+    /** Голосове одразу після власного дзвінка без відповіді — тривалість; інакше null. */
+    private function afterMissedCall(Message $message): ?int
+    {
+        if ($message->type !== Message::TYPE_VOICE) {
+            return null;
+        }
+        $before = Message::query()->where('conversation_id', $message->conversation_id)->where('id', '<', $message->id)->latest('id')->first();
+        $call = $before?->type === Message::TYPE_SYSTEM ? ($before->meta['call'] ?? null) : null;
+        if (! is_array($call) || ($call['missed'] ?? false) !== true || (int) $call['started_by'] !== $message->user_id || $before->created_at?->lt(now()->subMinutes(15))) {
+            return null;
+        }
+
+        return (int) $message->attachments()->value('duration');
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      * @param  array<int, int|string>  $recipients
@@ -210,11 +231,15 @@ class PushNotifier
         // Особиста бесіда з ботом технічно групова, але показуємо її як діалог: заголовок — ім’я бота.
         $group = $conversation->isGroup() && $conversation->bot_app_id === null;
         $title = $group ? (string) ($conversation->title ?: 'Чат') : $author;
+        if (! $group && ($seconds = $this->afterMissedCall($message)) !== null) {
+            $preview = 'Пропущений дзвінок · голосове '.sprintf('%d:%02d', intdiv($seconds, 60), $seconds % 60);
+        }
         $body = $group ? ($firstName ?? $author).': '.$preview : $preview;
 
         // Режим стримера (вручну чи сам під час ефіру): на екрані не має бути імен і текстів листування.
-        $streamers = array_flip(User::query()->whereIn('id', $recipients)->get()
-            ->filter(fn (User $u) => StreamerMode::active($u))->pluck('id')->all());
+        $users = User::query()->whereIn('id', $recipients)->get();
+        $streamers = array_flip($users->filter(fn (User $u) => StreamerMode::active($u))->pluck('id')->all());
+        $sounds = $users->mapWithKeys(fn (User $u) => [$u->id => app(ChatSounds::class)->for($u, $conversation->id)])->all();
 
         foreach ($recipients as $userId) {
             $hide = isset($streamers[$userId]);
@@ -232,7 +257,9 @@ class PushNotifier
                     'group' => $group ? '1' : '0',
                     'bot' => $bot ? '1' : '0',
                     // Надіслано «без звуку»: сповіщення є, але тихе.
-                    ...($message->isQuiet() ? ['quiet' => '1'] : []),
+                    ...($message->isQuiet() || ($sounds[$userId] ?? null) === 'off' ? ['quiet' => '1'] : []),
+                    // Свій звук чату: застосунок бере канал цього звуку.
+                    ...(! in_array($sounds[$userId] ?? null, [null, 'off'], true) ? ['chat_sound' => $sounds[$userId]] : []),
                     // Для бульбашки чату на Android; у режимі стримера обличчя теж не показуємо.
                     ...(! $group && ! $hide && $avatar ? ['avatar' => $avatar] : []),
                     'url' => '/messages/'.$conversation->id,

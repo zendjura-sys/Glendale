@@ -4,6 +4,7 @@ namespace App\Events\Messenger;
 
 use App\Models\ConversationParticipant;
 use App\Models\User;
+use App\Services\Chat\ChatSounds;
 use App\Services\Chat\FolderMutes;
 use App\Services\Messenger;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -43,6 +44,7 @@ class InboxUpdated implements ShouldBroadcast, ShouldRescue
             'conversation_id' => $this->conversationId,
             'message' => $this->message,
             'is_muted' => $mine !== null && ($mine->is_muted || ($user !== null && app(FolderMutes::class)->covers($user, $mine->folder))),
+            'sound' => $user !== null ? app(ChatSounds::class)->for($user, $this->conversationId) : null,
             'unread_total' => $user ? app(Messenger::class)->unreadConversations($user) : 0,
         ];
     }

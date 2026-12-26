@@ -51,7 +51,7 @@ import {
 } from 'react';
 import { FlyingSendIcon } from '@/components/gc/animated-icons';
 import { toast } from 'sonner';
-import { useVoiceRecorder } from '@/hooks/use-voice-recorder';
+import { RECORD_VOICE, useVoiceRecorder } from '@/hooks/use-voice-recorder';
 import { api } from '@/lib/api';
 import { formatBytes, formatDuration } from '@/lib/format';
 import { usePlayer } from '@/lib/player';
@@ -463,6 +463,14 @@ export function Composer({
             );
         });
     };
+
+    const recordNow = useEffectEvent(startRecording);
+    useEffect(() => {
+        const listener = () => recordNow();
+        window.addEventListener(RECORD_VOICE, listener);
+
+        return () => window.removeEventListener(RECORD_VOICE, listener);
+    }, []);
 
     const sendRecording = () => {
         void voice.stop().then((recording) => {

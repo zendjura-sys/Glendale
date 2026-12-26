@@ -8,16 +8,13 @@ use App\Models\User;
 use App\Notifications\MessageReminderNotice;
 use App\Services\MessengerPresenter;
 use App\Support\Plugins\Plugins;
-use App\Support\UserTime;
-use Illuminate\Support\Carbon;
+use App\Support\RemindTime;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** Особисті нагадування про повідомлення чату. */
 class MessageReminders
 {
-    public const PRESETS = ['hour', 'evening', 'tomorrow'];
-
     private const LIMIT = 100;
 
     public function __construct(private readonly MessengerPresenter $presenter) {}
@@ -25,10 +22,7 @@ class MessageReminders
     /** Повторне нагадування про те саме повідомлення змінює час. */
     public function set(User $user, Message $message, ?string $preset, ?string $at): MessageReminder
     {
-        $time = $preset !== null ? $this->preset($user, $preset) : UserTime::parse((string) $at);
-        if ($time->lessThan(now()->addSeconds(30)) || $time->greaterThan(now()->addYear())) {
-            throw ValidationException::withMessages(['at' => 'Оберіть час від хвилини до року наперед.']);
-        }
+        $time = RemindTime::resolve($user, $preset, $at);
         $reminder = MessageReminder::query()->firstOrNew(['user_id' => $user->id, 'message_id' => $message->id]);
         if (! $reminder->exists && MessageReminder::query()->where('user_id', $user->id)->count() >= self::LIMIT) {
             throw ValidationException::withMessages(['at' => 'Уже '.self::LIMIT.' нагадувань. Скасуйте зайві.']);
@@ -36,28 +30,6 @@ class MessageReminders
         $reminder->fill(['remind_at' => $time])->save();
 
         return $reminder;
-    }
-
-    /** Готові варіанти — за годинником людини й не в її тихі години. Точний час, вибраний самою людиною, не рухаємо. */
-    private function preset(User $user, string $preset): Carbon
-    {
-        $now = now(UserTime::zone($user));
-        $time = match ($preset) {
-            'evening' => $now->copy()->setTime(19, 0),
-            'tomorrow' => $now->copy()->addDay()->setTime(9, 0),
-            default => $now->copy()->addHour(),
-        };
-        if ($time->lessThan($now->copy()->addMinutes(10))) {
-            $time = $time->copy()->addDay();
-        }
-        if ($user->inQuietHours($time)) {
-            $end = $time->copy()->setTimeFromTimeString((string) $user->pref('quiet_to', '08:00'));
-            $end = $end->lessThanOrEqualTo($time) ? $end->addDay() : $end;
-            // Тиша цілодобово — лишаємо вибраний час.
-            $time = $user->inQuietHours($end) ? $time : $end;
-        }
-
-        return Carbon::instance($time->utc());
     }
 
     /**

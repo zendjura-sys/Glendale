@@ -136,6 +136,8 @@ const api = {
     nav: {
         open: (path: string) => ipcRenderer.invoke('nav:open', path),
         onGo: (cb: (path: string) => void) => on('nav:go', cb),
+        /** Нове повідомлення в чаті зі своїм звуком: мелодію грає вікно, системне сповіщення мовчить. */
+        onChatSound: (cb: (sound: string) => void) => on('chat:sound', cb),
     },
     /** Три кроки першого запуску. */
     intro: {

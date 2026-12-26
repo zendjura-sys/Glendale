@@ -35,6 +35,12 @@
       "@/lib/talking-muted": [
         "../resources/js/lib/talking-muted.ts"
       ],
+      "@/hooks/use-voice-recorder": [
+        "../resources/js/hooks/use-voice-recorder.ts"
+      ],
+      "@/lib/sounds": [
+        "../resources/js/lib/sounds.ts"
+      ],
       "@/lib/sound-check": [
         "../resources/js/lib/sound-check.ts"
       ],
@@ -72,6 +78,8 @@
     "../resources/js/lib/rally.ts",
     "../resources/js/lib/connection-check.ts",
     "../resources/js/lib/sound-check.ts",
+    "../resources/js/lib/sounds.ts",
+    "../resources/js/hooks/use-voice-recorder.ts",
     "../resources/js/lib/talking-muted.ts",
     "../resources/js/components/gc/module-icon.tsx",
     "../resources/js/components/gc/subscription-mark.tsx"

@@ -860,6 +860,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::post('{conversation}/read', [MessengerController::class, 'read'])->name('read');
             Route::post('{conversation}/mute', [MessengerController::class, 'mute'])->name('mute');
             Route::post('{conversation}/pin', [MessengerController::class, 'pin'])->name('pin');
+            Route::put('{conversation}/sound', [MessengerController::class, 'sound'])->name('sound');
             Route::post('{conversation}/unread', [MessengerController::class, 'markUnread'])->name('unread');
             Route::post('{conversation}/slow', [MessengerController::class, 'slow'])->name('slow');
             Route::post('{conversation}/automod', [MessengerController::class, 'automod'])->name('automod');
@@ -1799,6 +1800,9 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::delete('search/recent', [PeopleController::class, 'forgetSearch'])->middleware('throttle:60,1')->name('search.recent.forget');
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('notifications/snoozed', [NotificationController::class, 'snoozed'])->name('notifications.snoozed');
+    Route::post('notifications/{notification}/snooze', [NotificationController::class, 'snooze'])->whereUuid('notification')->middleware('throttle:60,1')->name('notifications.snooze');
+    Route::delete('notifications/snoozed/{notification}', [NotificationController::class, 'unsnooze'])->whereUuid('notification')->middleware('throttle:60,1')->name('notifications.unsnooze');
     Route::post('notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
     Route::post('notifications/read-section', [NotificationController::class, 'markSectionRead'])->middleware('throttle:30,1')->name('notifications.read-section');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markOneRead'])->whereUuid('notification')->middleware('throttle:60,1')->name('notifications.read-one');

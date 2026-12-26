@@ -49,6 +49,7 @@ import type { NotificationItem } from '@/types';
 import { UserAvatar } from './user-avatar';
 import { AlertNotification } from '@/components/alerts/alert-notification';
 import { PausePicker } from './pause-picker';
+import { SnoozePicker } from '@/components/gc/notification-snooze';
 import { WebPushButton } from './web-push-toggle';
 import { tr } from '@/lib/i18n';
 
@@ -299,6 +300,16 @@ export function NotificationsMenu() {
                                                 key={item.id}
                                                 item={item}
                                                 onOpen={() => setOpen(false)}
+                                                onSnoozed={() =>
+                                                    setItems(
+                                                        (list) =>
+                                                            list?.filter(
+                                                                (n) =>
+                                                                    n.id !==
+                                                                    item.id,
+                                                            ) ?? null,
+                                                    )
+                                                }
                                             />
                                         );
                                     })
@@ -316,10 +327,14 @@ export function NotificationsMenu() {
 export function NotificationRow({
     item,
     onOpen,
+    onSnoozed,
 }: {
     item: NotificationItem;
     onOpen?: () => void;
+    /** Відкладено — рядок зникає зі списку. */
+    onSnoozed?: () => void;
 }) {
+    const [snoozing, setSnoozing] = useState(false);
     const meta =
         kindIcon[item.kind] ??
         (item.kind.startsWith('family_')
@@ -331,11 +346,12 @@ export function NotificationRow({
     const Icon = meta.icon;
 
     return (
-        <div>
+        <div className="relative">
             <Link
                 href={item.url ?? '#'}
                 onClick={onOpen}
                 className={cn(
+                    item.can_snooze && onSnoozed && 'pr-12',
                     'flex gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-white/5',
                     !item.read && 'bg-gc-blue/[0.06]',
                 )}
@@ -393,6 +409,21 @@ export function NotificationRow({
                     </span>
                 </span>
             </Link>
+            {item.can_snooze && onSnoozed && (
+                <button
+                    type="button"
+                    aria-label={tr('Нагадати пізніше')}
+                    title={tr('Нагадати пізніше')}
+                    aria-expanded={snoozing}
+                    onClick={() => setSnoozing((v) => !v)}
+                    className="gc-icon-button absolute top-2 right-1.5 grid size-9 place-items-center rounded-xl text-white/60 transition hover:text-white"
+                >
+                    <AlarmClock className="size-4" />
+                </button>
+            )}
+            {snoozing && onSnoozed && (
+                <SnoozePicker id={item.id} onDone={onSnoozed} />
+            )}
             {item.actions && item.actions.length > 0 && (
                 <NotificationActions actions={item.actions} />
             )}
