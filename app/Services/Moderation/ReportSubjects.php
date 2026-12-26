@@ -8,12 +8,15 @@ use App\Models\Moment;
 use App\Models\Movie;
 use App\Models\Photo;
 use App\Models\Post;
+use App\Models\TacticBoard;
 use App\Models\User;
 use App\Models\UserReport;
 use App\Models\VoiceSound;
 use App\Services\CommunityService;
 use App\Services\FriendshipService;
 use App\Services\Moments\MomentFiles;
+use App\Services\Party\RoomBoards;
+use App\Services\Party\Tactics;
 use App\Services\PhotoService;
 use App\Services\Voice\JoinSounds;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +35,7 @@ class ReportSubjects
         'moment' => Moment::class,
         'community' => Community::class,
         'voice_sound' => VoiceSound::class,
+        'tactic_board' => TacticBoard::class,
     ];
 
     /** Назва для людини: «Скарга на …». */
@@ -43,6 +47,7 @@ class ReportSubjects
         'moment' => 'кліп',
         'community' => 'спільноту',
         'voice_sound' => 'звук входу',
+        'tactic_board' => 'тактичну дошку',
         'message' => 'повідомлення',
     ];
 
@@ -84,6 +89,8 @@ class ReportSubjects
             $subject instanceof Moment => '/moments?m='.$subject->id,
             $subject instanceof Community => '/c/'.$subject->slug,
             $subject instanceof VoiceSound => Storage::disk('public')->url($subject->path),
+            // Саму дошку видно лише в розмові; модератору — її тло.
+            $subject instanceof TacticBoard => '/party/boards/'.$subject->id.'/image',
             $subject instanceof Comment => match (true) {
                 $subject->post_id !== null => '/posts/'.$subject->post_id,
                 $subject->photo instanceof Photo => route('albums.show', ['album' => $subject->photo->album_id, 'photo' => $subject->photo_id], absolute: false),
@@ -97,7 +104,7 @@ class ReportSubjects
     /** Спільноту модератор закриває окремо: одна скарга не має стирати цілу групу. */
     public static function removable(string $type): bool
     {
-        return in_array($type, ['post', 'comment', 'photo', 'moment', 'voice_sound'], true);
+        return in_array($type, ['post', 'comment', 'photo', 'moment', 'voice_sound', 'tactic_board'], true);
     }
 
     public function remove(string $type, int $id): bool
@@ -113,6 +120,8 @@ class ReportSubjects
             $subject->delete();
         } elseif ($subject instanceof VoiceSound) {
             app(JoinSounds::class)->delete($subject);
+        } elseif ($subject instanceof TacticBoard) {
+            app(RoomBoards::class)->delete($subject);
         } elseif ($subject instanceof Comment) {
             DB::transaction(function () use ($subject) {
                 $subject->delete();
@@ -138,7 +147,7 @@ class ReportSubjects
             $subject instanceof Post => $subject->author,
             $subject instanceof Community => $subject->owner,
             $subject instanceof VoiceSound => User::query()->find($subject->user_id),
-            $subject instanceof Comment, $subject instanceof Photo, $subject instanceof Moment => $subject->user,
+            $subject instanceof Comment, $subject instanceof Photo, $subject instanceof Moment, $subject instanceof TacticBoard => $subject->user,
             default => null,
         };
     }
@@ -152,6 +161,7 @@ class ReportSubjects
             $subject instanceof Community => $this->communities->canView($subject, $viewer),
             // Скаржаться лише на звук входу: набір групи прибирає її керівник.
             $subject instanceof VoiceSound => $subject->owner_type === JoinSounds::OWNER,
+            $subject instanceof TacticBoard => app(Tactics::class)->canEdit($subject, $viewer),
             $subject instanceof Comment => match (true) {
                 $subject->post instanceof Post => $this->postVisible($subject->post, $viewer),
                 $subject->photo instanceof Photo => $this->photos->canView($subject->photo->album, $viewer),
@@ -171,7 +181,7 @@ class ReportSubjects
         $text = match (true) {
             $subject instanceof Post, $subject instanceof Comment => $subject->body,
             $subject instanceof Photo => $subject->caption,
-            $subject instanceof Moment => $subject->title,
+            $subject instanceof Moment, $subject instanceof TacticBoard => $subject->title,
             $subject instanceof Community, $subject instanceof VoiceSound => $subject->name,
             default => '',
         };

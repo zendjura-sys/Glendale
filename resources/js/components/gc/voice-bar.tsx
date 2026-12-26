@@ -12,6 +12,7 @@ import {
     Volume2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { RoomBoardButton } from '@/components/gc/room-board';
 import { cn } from '@/lib/utils';
 import {
     leaveVoice,
@@ -172,6 +173,12 @@ export function VoiceBar({ docked = false }: { docked?: boolean }) {
                         </button>
                     </>
                 )}
+                <RoomBoardButton
+                    className={cn(
+                        iconBtn,
+                        'bg-white/[0.06] text-white hover:bg-white/10',
+                    )}
+                />
                 <button
                     type="button"
                     onClick={toggleDeafen}

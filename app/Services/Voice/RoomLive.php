@@ -24,6 +24,7 @@ use App\Services\Ai\SpeechToText;
 use App\Services\FriendshipService;
 use App\Services\I18n\AzureTranslator;
 use App\Services\ListenParties;
+use App\Services\Party\RoomBoards;
 use App\Services\System\S3Storage;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\UploadedFile;
@@ -207,6 +208,7 @@ class RoomLive
     public function purge(): int
     {
         return VoiceCaption::query()->where('created_at', '<', now()->subHours(self::KEEP_HOURS))->delete()
+            + app(RoomBoards::class)->purge()
             + VoiceRoomEvent::query()->where('created_at', '<', now()->subHours(2))->delete();
     }
 

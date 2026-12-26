@@ -82,6 +82,7 @@ import 'music_widget.dart';
 import 'offline_music.dart';
 import 'party.dart';
 import 'party_hub.dart';
+import 'tactic_board.dart';
 import 'people.dart';
 import 'profile_social.dart';
 import 'photos.dart';

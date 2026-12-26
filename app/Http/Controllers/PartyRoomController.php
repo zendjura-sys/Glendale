@@ -7,9 +7,11 @@ use App\Models\PartyPost;
 use App\Models\TacticBoard;
 use App\Models\TeammateReview;
 use App\Models\User;
+use App\Models\UserReport;
 use App\Services\Party\InviteCard;
 use App\Services\Party\PartyExtras;
 use App\Services\Party\Reputation;
+use App\Services\Party\RoomBoards;
 use App\Services\Party\Tactics;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
@@ -17,9 +19,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Єдина картка паті: паті-пас, картка-запрошення, тактична дошка, репутація тімейтів, повтор і підсумок.
@@ -136,15 +140,19 @@ class PartyRoomController extends Controller
 
     // Тактична дошка
 
-    public function boardStore(Request $request, Tactics $tactics): JsonResponse
+    public function boardStore(Request $request, Tactics $tactics, RoomBoards $rooms): JsonResponse
     {
         $this->plugins->ensure('tactic_board');
         $data = $request->validate([
-            'map' => ['required', Rule::in(array_keys(Tactics::MAPS))],
+            'room' => ['nullable', 'string', 'regex:/^(room|call)-\d{1,18}$/'],
+            'map' => ['required_without:room', Rule::in(array_keys(Tactics::MAPS))],
             'title' => ['nullable', 'string', 'max:80'],
             'party' => ['nullable', 'integer'],
         ]);
         $user = $this->user($request);
+        if (isset($data['room'])) {
+            return response()->json($tactics->card($rooms->open($user, $data['room']), $user));
+        }
         $party = isset($data['party']) ? PartyPost::query()->whereKey((int) $data['party'])->firstOrFail() : null;
         $board = $tactics->create($user, $data['map'], $data['title'] ?? (Tactics::MAPS[$data['map']][1] ?? 'Дошка'), $party);
 
@@ -197,6 +205,27 @@ class PartyRoomController extends Controller
         return response()->json($tactics->card($tactics->clear($board, $user), $user));
     }
 
+    /** Своє тло: скріншот гри чи мапи. Порожній запит прибирає його. */
+    public function boardImage(Request $request, TacticBoard $board, Tactics $tactics, RoomBoards $rooms): JsonResponse
+    {
+        $this->plugins->ensure('tactic_board');
+        $user = $this->user($request);
+        abort_unless($tactics->canEdit($board, $user), 403);
+        $request->validate(['image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240']]);
+
+        return response()->json($tactics->card($rooms->setImage($board, $user, $request->file('image')), $user));
+    }
+
+    public function showBoardImage(Request $request, TacticBoard $board, Tactics $tactics): StreamedResponse
+    {
+        $user = $this->user($request);
+        // Модератор бачить тло за скаргою.
+        abort_unless($tactics->canEdit($board, $user) || ($user->isStaff() && UserReport::query()->where('subject_type', 'tactic_board')->where('subject_id', $board->id)->exists()), 403);
+        abort_if($board->image_path === null || ! Storage::disk('local')->exists($board->image_path), 404);
+
+        return Storage::disk('local')->response($board->image_path, null, ['Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
     public function saveBoard(Request $request, TacticBoard $board, Tactics $tactics): JsonResponse
     {
         $this->plugins->ensure('tactic_board');
@@ -206,11 +235,11 @@ class PartyRoomController extends Controller
         return response()->json($tactics->card($tactics->save($board, $user, $data['title']), $user));
     }
 
-    public function destroyBoard(Request $request, TacticBoard $board): JsonResponse
+    public function destroyBoard(Request $request, TacticBoard $board, RoomBoards $rooms): JsonResponse
     {
         $this->plugins->ensure('tactic_board');
         abort_unless($board->user_id === $this->user($request)->id && $board->saved, 403);
-        $board->delete();
+        $rooms->delete($board);
 
         return response()->json(['ok' => true]);
     }

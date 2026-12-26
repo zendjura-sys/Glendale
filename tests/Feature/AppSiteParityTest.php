@@ -199,7 +199,7 @@ class AppSiteParityTest extends TestCase
             'POST party/start', 'POST friends/{user}/call', 'GET party/hub', 'GET party/play-now', 'POST party/play-now', 'DELETE party/play-now', 'PUT party/hours',
             'POST party/trainings', 'POST party/trainings/{training}/checkin', 'POST party/challenges', 'POST party/challenges/{challenge}/score',
             'POST party/friends-playing/{game}', 'PUT party/nearby', 'GET party/finder/steam', 'POST party/finder', 'PUT party/recruit',
-            'GET party/recruits', 'POST party/recruits/{player}', 'POST party/boards', 'GET party/boards/{board}', 'POST party/boards/{board}/strokes',
+            'GET party/recruits', 'POST party/recruits/{player}', 'POST party/boards', 'POST party/boards/{board}/image', 'GET party/boards/{board}/image', 'GET party/boards/{board}', 'POST party/boards/{board}/strokes',
             'GET party/{party}/extras', 'POST party/{party}/pass', 'PUT party/{party}/repeat', 'PUT party/{party}/summary-consent',
             'POST party/{party}/summary', 'POST party/{party}/review/{mate}', 'PUT settings/game-accounts', 'GET u/{user}/player-card',
         ] as $route) {

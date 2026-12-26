@@ -1825,6 +1825,8 @@ Route::prefix('v1')->group(function () {
                 Route::post('boards/{board}/strokes', [PartyRoomController::class, 'draw'])->whereNumber('board')->middleware('throttle:240,1');
                 Route::post('boards/{board}/undo', [PartyRoomController::class, 'undo'])->whereNumber('board')->middleware('throttle:120,1');
                 Route::delete('boards/{board}/strokes', [PartyRoomController::class, 'clear'])->whereNumber('board')->middleware('throttle:30,1');
+                Route::post('boards/{board}/image', [PartyRoomController::class, 'boardImage'])->whereNumber('board')->middleware('throttle:20,1');
+                Route::get('boards/{board}/image', [PartyRoomController::class, 'showBoardImage'])->whereNumber('board')->middleware('throttle:120,1');
                 Route::post('boards/{board}/save', [PartyRoomController::class, 'saveBoard'])->whereNumber('board')->middleware('throttle:20,1');
                 Route::delete('boards/{board}', [PartyRoomController::class, 'destroyBoard'])->whereNumber('board');
                 Route::get('{party}/extras', [PartyRoomController::class, 'extras']);

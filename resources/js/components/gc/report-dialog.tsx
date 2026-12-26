@@ -35,7 +35,8 @@ export type ReportTarget =
               | 'photo'
               | 'moment'
               | 'community'
-              | 'voice_sound';
+              | 'voice_sound'
+              | 'tactic_board';
           id: number;
       };
 
@@ -53,6 +54,8 @@ const titleOf = (target: ReportTarget) => {
             return tr('Скарга на кліп');
         case 'voice_sound':
             return tr('Скарга на звук входу');
+        case 'tactic_board':
+            return tr('Скарга на тактичну дошку');
         case 'community':
             return tr('Скарга на спільноту');
     }

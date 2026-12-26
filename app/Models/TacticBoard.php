@@ -8,11 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Тактична дошка паті: мапа й штрихи (стрілки, точки, гранати), які малюють усі.
+ * Тактична дошка паті, дзвінка чи голосової кімнати: мапа й штрихи (стрілки, точки, гранати), які малюють усі.
  *
  * @property int $id
  * @property int $user_id
  * @property int|null $party_post_id
+ * @property string|null $room_key дошка розмови: room-{id} чи call-{id}
+ * @property string|null $image_path своє тло (скріншот), диск local
  * @property string $title
  * @property string $map
  * @property list<array<string, mixed>>|null $strokes
@@ -22,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property-read User $user
  * @property-read PartyPost|null $party
  */
-#[Fillable(['user_id', 'party_post_id', 'title', 'map', 'strokes', 'saved', 'version'])]
+#[Fillable(['user_id', 'party_post_id', 'title', 'map', 'strokes', 'saved', 'version', 'room_key', 'image_path'])]
 class TacticBoard extends Model
 {
     protected function casts(): array

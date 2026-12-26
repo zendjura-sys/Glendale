@@ -37,6 +37,9 @@ class VoiceLive extends ChangeNotifier {
   Map<String, dynamic>? music;
   Map<String, dynamic>? recording;
 
+  /// Хтось у розмові відкрив тактичну дошку: {id, by}.
+  Map<String, dynamic>? board;
+
   /// Підключається до VoiceCall один раз: стартує/зупиняє опитування разом із розмовою.
   void attach() {
     if (_attached) return;
@@ -57,6 +60,7 @@ class VoiceLive extends ChangeNotifier {
     captionsOn = false;
     music = null;
     recording = null;
+    board = null;
     if (key != null) {
       unawaited(refresh());
       _poll = Timer.periodic(const Duration(seconds: 3), (_) => unawaited(refresh()));
@@ -83,6 +87,9 @@ class VoiceLive extends ChangeNotifier {
       music = data['music'] is Map ? mapOf(data['music']) : null;
       recording = data['recording'] is Map ? mapOf(data['recording']) : null;
       VoiceCall.instance.setQuiet(data['quiet'] == true);
+      for (final event in maps(data['events'])) {
+        if (event['kind'] == 'board') board = {'id': mapOf(event['payload'])['id'], 'by': mapOf(event['user'])['name'], 'user': mapOf(event['user'])['id']};
+      }
       if (!first) {
         for (final event in maps(data['events'])) {
           if (event['kind'] == 'sound') _playSound(mapOf(event['payload']));
@@ -156,6 +163,22 @@ class VoiceLiveSheet extends StatefulWidget {
   State<VoiceLiveSheet> createState() => _VoiceLiveSheetState();
 }
 
+/// Спільна дошка поточної розмови: відкриває наявну або нову. Повертає підказку, якщо не вийшло.
+Future<String?> openRoomBoard(BuildContext context, {bool close = false}) async {
+  final nav = Navigator.of(context);
+  final router = GoRouter.of(context);
+  final key = VoiceCall.instance.liveKey;
+  if (key == null) return tr('Спочатку підключіться.');
+  try {
+    final board = await AppScope.read(context).session.api.post(Api.site('/party/boards'), {'room': key});
+    if (close) nav.pop();
+    unawaited(router.push('/party/boards/${board['id']}'));
+    return null;
+  } catch (e) {
+    return '$e';
+  }
+}
+
 class _VoiceLiveSheetState extends SafeState<VoiceLiveSheet> {
   bool busy = false;
 
@@ -190,6 +213,8 @@ class _VoiceLiveSheetState extends SafeState<VoiceLiveSheet> {
               ),
           ],
           if (session.pluginOn('voice_soundboard')) SheetAction(icon: LucideIcons.audioLines, label: tr('Звуки'), onTap: () => showSoundBoard(context)),
+          if (session.pluginOn('tactic_board') && (call.kind == 'room' || call.kind == 'call'))
+            SheetAction(icon: LucideIcons.penTool, label: tr('Тактична дошка'), onTap: () => _run(() => openRoomBoard(context, close: true))),
           if (room != null && session.pluginOn('voice_music'))
             SheetAction(
               icon: LucideIcons.music,

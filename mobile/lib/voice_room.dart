@@ -1064,9 +1064,12 @@ class _VoiceBarState extends SafeState<VoiceBar> {
     final call = VoiceCall.instance;
     VoiceLive.instance.attach();
     return ListenableBuilder(
-      listenable: call,
+      listenable: Listenable.merge([call, VoiceLive.instance]),
       builder: (context, _) {
         if (!call.active) return const SizedBox.shrink();
+        final session = AppScope.of(context).session;
+        final board = VoiceLive.instance.board;
+        final invited = board != null && session.pluginOn('tactic_board') && board['user'] != session.myId;
         return Padding(
           padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
           child: SizedBox(
@@ -1158,6 +1161,15 @@ class _VoiceBarState extends SafeState<VoiceBar> {
                   tooltip: call.deafened ? tr('Увімкнути звук') : tr('Вимкнути звук'),
                   onTap: call.toggleDeafen,
                 ),
+                if (invited)
+                  _BarButton(
+                    icon: LucideIcons.penTool,
+                    selected: true,
+                    tooltip: tr('Тактична дошка: запрошує {name}', {'name': '${board['by']}'}),
+                    onTap: () => unawaited(openRoomBoard(context).then((hint) {
+                      if (hint != null && context.mounted) toast(context, hint);
+                    })),
+                  ),
                 if (call.status == 'connected' && call.liveKey != null)
                   _BarButton(icon: LucideIcons.sparkles, tooltip: tr('Кімната наживо'), onTap: () => unawaited(showVoiceLive(context))),
                 _BarButton(icon: LucideIcons.phoneOff, tooltip: call.kind == 'call' ? tr('Покласти слухавку') : tr('Вийти з кімнати'), leave: true, onTap: call.leave),
