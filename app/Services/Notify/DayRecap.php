@@ -14,6 +14,7 @@ use App\Models\PlayedPlace;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Achievements;
+use App\Services\Chat\FolderMutes;
 use App\Services\Engagement\Streaks;
 use App\Services\EventCalendar;
 use App\Services\FriendshipService;
@@ -209,7 +210,7 @@ class DayRecap
         $rows = [];
         // Ті самі бесіди, що й у лічильнику непрочитаного: без вимкнених і без каналів спільнот. Лише кількість.
         $received = Message::query()
-            ->whereIn('conversation_id', ConversationParticipant::query()->where('user_id', $user->id)->whereNull('left_at')->whereNull('request')->where('is_muted', false)
+            ->whereIn('conversation_id', ConversationParticipant::query()->where('user_id', $user->id)->whereNull('left_at')->whereNull('request')->tap(fn ($q) => app(FolderMutes::class)->audible($q, $user))
                 ->whereIn('conversation_id', Conversation::query()->whereNull('community_channel_id')->select('id'))->select('conversation_id'))
             ->whereNotNull('user_id')->where('user_id', '!=', $user->id)
             ->where('created_at', '>=', $from)->where('created_at', '<', $to)

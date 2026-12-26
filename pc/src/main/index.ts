@@ -397,6 +397,8 @@ function watchUnread(): void {
             first = false;
             return;
         }
+        // Пауза чи «Не турбувати» з будь-якого пристрою: лічильник росте, вікна мовчать.
+        if (notes.ok && (notes.data as { silent?: boolean } | null)?.silent) return;
         // «Не турбувати» в грі: без спливаючих сповіщень — після гри прийде зведення.
         if (focusActive) return;
         // Надіслане «без звуку» показуємо тихо й лише коли гучного немає.

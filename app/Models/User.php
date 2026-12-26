@@ -11,6 +11,7 @@ use App\Services\Profile\UserRoles;
 use App\Services\Quests\SeasonPass;
 use App\Services\Streams\LiveStreams;
 use App\Support\Palette;
+use App\Support\Pause;
 use App\Support\Plugins\Plugins;
 use App\Support\PlusStyle;
 use App\Support\Seasons;
@@ -700,7 +701,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             return 'offline';
         }
         // «Не турбувати» вручну або поки людина в повноекранній грі (ПК-програма).
-        if ($chosen === 'dnd' || app(GameFocus::class)->active($this)) {
+        if ($this->silenced() || app(GameFocus::class)->active($this)) {
             return 'dnd';
         }
 
@@ -710,7 +711,19 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /** «Не турбувати»: пуш-сповіщення не надсилаються (у самому сайті й застосунку все видно). */
     public function doNotDisturb(): bool
     {
-        return $this->pref('presence') === 'dnd' || app(GameFocus::class)->mutesPhone($this);
+        return $this->silenced() || app(GameFocus::class)->mutesPhone($this);
+    }
+
+    /** Людина сама ввімкнула тишу: статус «Не турбувати» або пауза сповіщень. Гра на ПК сюди не входить. */
+    public function silenced(): bool
+    {
+        return $this->pref('presence') === 'dnd' || $this->pausedUntil() !== null;
+    }
+
+    /** До якого часу сповіщення на паузі: ISO-час, «on» — доки не вимкне, null — паузи немає. */
+    public function pausedUntil(): ?string
+    {
+        return app(Plugins::class)->on('notify_pause') ? Pause::current($this->pref('pause_until')) : null;
     }
 
     public function pref(string $key, mixed $default = null): mixed

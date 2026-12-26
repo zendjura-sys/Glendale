@@ -72,6 +72,7 @@ class AccountPresenter
             'is_online' => $user->is_online,
             // Свій мережевий статус і кому «Невидимий» однаково показує онлайн.
             'presence_choice' => $user->pref('presence', 'online'),
+            'paused_until' => $user->pausedUntil(),
             'invisible_except' => $user->pref('invisible_except', 'nobody'),
             'is_verified' => $user->is_verified,
             'status' => $user->statusExpired() ? null : $user->status,

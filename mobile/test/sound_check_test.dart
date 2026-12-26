@@ -10,6 +10,26 @@ import 'package:gamecon/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('«Вас не чути»: мова понад секунду, не клацання, не частіше разу на хвилину', () {
+    final start = DateTime(2026);
+    var tick = 0;
+    bool any(TalkWatch w, int frames, double Function(int) level) {
+      var heard = false;
+      for (var i = 0; i < frames; i++) {
+        heard = w.push(level(i), start.add(Duration(milliseconds: 100 * tick++))) || heard;
+      }
+      return heard;
+    }
+
+    final watch = TalkWatch();
+    expect(any(watch, 100, (_) => .02), isFalse, reason: 'рівний шум кімнати');
+    expect(any(watch, 100, (i) => i % 5 == 0 ? .5 : .02), isFalse, reason: 'клавіатура');
+    expect(any(watch, 25, (i) => i % 4 == 3 ? .02 : .3), isTrue);
+    expect(any(watch, 300, (i) => i % 4 == 3 ? .02 : .3), isFalse, reason: 'ще не минула хвилина');
+    any(watch, 400, (_) => .02);
+    expect(any(watch, 25, (i) => i % 4 == 3 ? .02 : .3), isTrue);
+  });
+
   const recorder = MethodChannel('com.llfbandit.record/messages');
   final out = Platform.environment['SHOTS'];
 

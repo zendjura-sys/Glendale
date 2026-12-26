@@ -56,6 +56,8 @@ import 'media_pick.dart';
 import 'share_in.dart';
 import 'ui/big_text.dart';
 import 'ui/trail_pill.dart';
+import 'pause.dart';
+import 'ui/menu.dart';
 
 part 'chat_list.dart';
 part 'chat_bubbles.dart';
@@ -1214,7 +1216,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
                   ),
                 ),
                 if (!group && session.pluginOn('chat_streaks')) StreakFlame(conversationId: widget.id),
-                if (chat['is_muted'] == true) Icon(LucideIcons.bellOff, size: 16, color: muted, semanticLabel: tr('Сповіщення вимкнено.')),
+                if (chat['is_muted'] == true || pauseLabel(chat['folder_muted']) != null) Icon(LucideIcons.bellOff, size: 16, color: muted, semanticLabel: tr('Сповіщення вимкнено.')),
                 _CallButton(chat: chat, conversation: widget.id),
                 Builder(builder: (button) => IconButton(tooltip: tr('Меню чату'), onPressed: () => _chatMenu(button), icon: Icon(LucideIcons.ellipsisVertical, color: muted))),
               ]),

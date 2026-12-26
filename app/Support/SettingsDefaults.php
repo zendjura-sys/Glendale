@@ -131,7 +131,7 @@ class SettingsDefaults
                 'color_vision', 'simple_ui', 'app_background', ...($app ? [] : ['skin', 'background', 'background_motion', 'background_video', 'web_wallpaper']),
             ],
             'navigation' => ['menu_order', ...($app ? [] : ['header_tabs'])],
-            'notifications' => ['notify', 'notify_sections', 'quiet_enabled', 'quiet_from', 'quiet_to', 'notify_sound', NotifySounds::PREF, 'morning_digest'],
+            'notifications' => ['pause_until', 'notify', 'notify_sections', 'quiet_enabled', 'quiet_from', 'quiet_to', 'notify_sound', NotifySounds::PREF, 'morning_digest'],
             'feed' => ['hide_spoilers', 'hide_profanity', 'night_feed'],
             default => ['color_vision', 'menu_order'],
         };

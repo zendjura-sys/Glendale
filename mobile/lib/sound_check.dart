@@ -36,6 +36,30 @@ class SilenceWatch {
   }
 }
 
+/// «Вас не чути»: мікрофон вимкнено, а людина говорить понад секунду. Не частіше разу на хвилину.
+/// Рівень порівнюємо з тишею саме цієї кімнати: вентилятор чи дорога голосом не вважаються.
+class TalkWatch {
+  static const every = Duration(minutes: 1);
+  static const _frames = 15, _voiced = 8;
+
+  double? _floor;
+  List<bool> _recent = [];
+  DateTime? _hinted;
+
+  /// Замір раз на 100 мс.
+  bool push(double level, DateTime now) {
+    final floor = _floor ??= level;
+    // Тихіше — одразу нова тиша, гучніше — піднімаємось поволі, щоб довга фраза не стала «тишею».
+    _floor = level < floor ? level : floor + (level - floor) * .002;
+    _recent = [..._recent.skip(_recent.length >= _frames ? 1 : 0), level > floor * 2 + .03];
+    final last = _hinted;
+    if ((last != null && now.difference(last) < every) || _recent.length < _frames || _recent.where((v) => v).length < _voiced) return false;
+    _hinted = now;
+    _recent = [];
+    return true;
+  }
+}
+
 /// Пік 0…1 у смужку 0…1: тихий голос теж видно.
 double barOf(double peak) => peak <= 0 ? 0 : ((20 * math.log(peak) / math.ln10 + 55) / 50).clamp(0.0, 1.0);
 

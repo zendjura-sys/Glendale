@@ -62,7 +62,7 @@ class ActivityMailer
     private function send(User $user): bool
     {
         $email = trim((string) $user->email);
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || ! NotifyPrefs::enabled($user, 'email') || $user->inQuietHours()) {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || ! NotifyPrefs::enabled($user, 'email') || $user->inQuietHours() || $user->pausedUntil() !== null) {
             return false;
         }
         $since = max(now()->subDay()->getTimestamp(), $user->activity_mailed_at?->getTimestamp() ?? 0);

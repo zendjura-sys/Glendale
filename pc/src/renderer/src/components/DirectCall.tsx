@@ -1,3 +1,5 @@
+import { TalkingMuted } from '@/components/TalkingMuted';
+import { loadVoiceSettings } from '@/components/VoiceLive';
 import { SoundCheckModal, presetAudio, switchAudio, useSilenceHint } from '@/components/SoundCheck';
 import { CameraPicker } from '@/components/CameraPicker';
 import { Mic, MicOff, MonitorUp, Phone, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
@@ -56,6 +58,10 @@ export function DirectCall({
     const [started, setStarted] = useState<number | null>(null);
     const [, tick] = useState(0);
     const [checking, setChecking] = useState(false);
+    const [hint, setHint] = useState(false);
+    useEffect(() => {
+        void loadVoiceSettings().then((s) => setHint(s.muted_hint !== false), () => undefined);
+    }, []);
     useSilenceHint(room, status === 'live', (text) => toast(text, 'error'));
 
     useEffect(() => {
@@ -171,6 +177,10 @@ export function DirectCall({
                     </div>
                 )}
             </div>
+            {hint && <TalkingMuted room={room} live={status === 'live'} muted={!mic} pttKey={null} onUnmute={() => void toggle('mic')} onNever={() => {
+                setHint(false);
+                void api('PUT', '/api/v1/voice/settings', { muted_hint: false }).catch(() => undefined);
+            }} />}
             <div className="flex items-center justify-center gap-3 pb-6">
                 <button type="button" title={mic ? 'Вимкнути мікрофон' : 'Увімкнути мікрофон'} onClick={() => void toggle('mic')} className={btn(mic)}>
                     {mic ? <Mic size={20} /> : <MicOff size={20} />}

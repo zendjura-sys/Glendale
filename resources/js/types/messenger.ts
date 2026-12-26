@@ -266,6 +266,8 @@ export type ConversationSummary = {
     members_count: number;
     unread: number;
     is_muted: boolean;
+    /** Заглушено сам чат, а не його папку. */
+    own_muted?: boolean;
     pinned?: boolean;
     folder?: string | null;
     last_message: {
@@ -315,6 +317,8 @@ export type ConversationDetails = {
     } | null;
     pinned?: boolean;
     folder?: string | null;
+    /** Уся папка мовчить: час завершення, «on» або null. */
+    folder_muted?: string | null;
     my_role: MemberRole;
     read_up_to: number;
     members: ConversationMember[];

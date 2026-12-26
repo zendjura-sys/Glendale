@@ -8,7 +8,7 @@ import { ColorVisionPicker } from '@/components/ColorVision';
 import { ResetDefaults } from '@/components/ResetDefaults';
 import { ThemePicker } from '@/components/ThemePicker';
 import { ProfileSkinPicker } from '@/components/ProfileSkins';
-import { PresencePicker } from '@/components/Presence';
+import { PausePicker, PresencePicker } from '@/components/Presence';
 import { ModeContext, MoreInGameCon, MyGameCon } from '@/components/MyGameCon';
 import { availableModules, orderModules } from '@/modules/registry';
 import { api } from '@/lib/api';
@@ -62,6 +62,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                     <GcIdCard />
                     <Row title="Мережевий статус">
                         <PresencePicker />
+                    </Row>
+                    <Row title="Пауза сповіщень">
+                        <PausePicker />
                     </Row>
                     <Row title="Скін профілю">
                         <ProfileSkinPicker />

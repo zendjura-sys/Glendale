@@ -138,6 +138,20 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
     ]);
   }
 
+  /// Відкрита папка: чи мовчить вона вся і кнопка це змінити.
+  Widget _folderSound(String folder) {
+    final label = pauseLabel(conversations.where((c) => c['folder'] == folder).firstOrNull?['folder_muted']);
+    final quiet = label != null;
+    return MenuTile(
+      icon: quiet ? LucideIcons.bellOff : LucideIcons.bell,
+      label: quiet ? '${tr('Папка мовчить')} $label'.trim() : tr('Вимкнути сповіщення папки'),
+      hint: quiet ? tr('Натисніть, щоб увімкнути') : null,
+      onTap: () async {
+        if (await muteChatFolder(context, folder, muted: quiet) && mounted) await _load(quiet: true);
+      },
+    );
+  }
+
   Widget _list(BuildContext context, {required bool split}) {
     final q = query.text.trim().toLowerCase();
     final folders = AppScope.of(context).session.pluginOn('chat_folders') ? chatFolders(conversations) : const <String>[];
@@ -200,6 +214,7 @@ class _MessagesScreenState extends SafeState<MessagesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (filter.startsWith('/')) _folderSound(filter.substring(1)),
               if (loading)
                 const ListSkeleton(id: 'messages', like: SkeletonLike.conversations)
               else if (conversations.isEmpty && filter != 'requests')

@@ -8,6 +8,7 @@ use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\User;
+use App\Services\Chat\FolderMutes;
 use App\Services\Families\FamilyRallies;
 use App\Services\MessengerPresenter;
 use App\Services\Party\Reputation;
@@ -96,7 +97,7 @@ class ChatOverlay
      */
     private function rally(User $user, bool $streaming): ?array
     {
-        if ($streaming || $user->pref('presence') === 'dnd' || $user->inQuietHours() || ! app(ModuleManager::class)->enabled('families') || ! FamilyRallies::on()) {
+        if ($streaming || $user->silenced() || $user->inQuietHours() || ! app(ModuleManager::class)->enabled('families') || ! FamilyRallies::on()) {
             return null;
         }
 
@@ -112,7 +113,7 @@ class ChatOverlay
     {
         return match (true) {
             $streaming => 'streamer',
-            $user->pref('presence') === 'dnd' => 'dnd',
+            $user->silenced() => 'dnd',
             ! $duringFocus && $this->focus->active($user) => 'focus',
             default => null,
         };
@@ -144,7 +145,8 @@ class ChatOverlay
             default => $kind === 'direct',
         }));
         $ids = $kinds === [] ? [] : ConversationParticipant::query()
-            ->where('user_id', $user->id)->whereNull('left_at')->whereNull('request')->where('is_muted', false)
+            ->where('user_id', $user->id)->whereNull('left_at')->whereNull('request')
+            ->tap(fn ($q) => app(FolderMutes::class)->audible($q, $user))
             ->pluck('conversation_id')->all();
         if ($ids === []) {
             return [];

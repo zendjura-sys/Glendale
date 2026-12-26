@@ -1,6 +1,6 @@
 import { AnimatedLucideIcon } from '@/components/AnimatedLucideIcon';
 import gameConMark from '@/assets/gamecon.png';
-import { Bell, Download, House, LayoutGrid, Maximize2, Minimize2, Minus, PictureInPicture2, Search, Settings, Square, X } from 'lucide-react';
+import { Bell, BellOff, Download, House, LayoutGrid, Maximize2, Minimize2, Minus, PictureInPicture2, Search, Settings, Square, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Avatar, IconButton } from '@/components/ui';
@@ -14,6 +14,7 @@ import { useSettings } from '@/lib/layout';
 import { useNav } from '@/lib/nav';
 import { pageFor } from '@/pages';
 import { ModeSwitchPanel, MoreInGameCon } from '@/components/MyGameCon';
+import { pausedLabel } from '@/components/Presence';
 import { useMe } from '@/lib/me';
 import { availableModules, defaultSize, type ModuleDef, orderModules } from '@/modules/registry';
 import { CommandPalette, PALETTE_OPEN } from '@/components/CommandPalette';
@@ -29,6 +30,8 @@ import { useEscape } from '@/lib/escape';
 export function UnifiedView() {
     const [settings, saveSettings] = useSettings();
     const { me, sections, plugins } = useMe();
+    const paused = pausedLabel(me?.paused_until);
+    const bell = paused === null ? 'Сповіщення' : `Сповіщення на паузі ${paused}`.trim();
     const [panel, setPanel] = useState(false);
     const [modeOpen, setModeOpen] = useState(false);
     useEscape(() => setModeOpen(false), modeOpen);
@@ -71,8 +74,8 @@ export function UnifiedView() {
                         ))}
                     </nav>
                 )}
-                <button type="button" aria-label="Сповіщення" title="Сповіщення" onClick={() => nav.go('/notifications')} className="pc-winbtn no-drag bg-ink/[0.08]">
-                    <Bell size={17} strokeWidth={1.75} />
+                <button type="button" aria-label={bell} title={bell} onClick={() => nav.go('/notifications')} className="pc-winbtn no-drag bg-ink/[0.08]">
+                    {paused === null ? <Bell size={17} strokeWidth={1.75} /> : <BellOff size={17} strokeWidth={1.75} className="text-amber-400" />}
                 </button>
                 <button type="button" aria-label="Перейти в режим віджетів" title="Режим віджетів: кожен блок окремим вікном на робочому столі" onClick={() => void window.gamecon.layout.setMode('widgets')} className="pc-winbtn no-drag bg-ink/[0.08]">
                     <PictureInPicture2 size={17} strokeWidth={1.75} />

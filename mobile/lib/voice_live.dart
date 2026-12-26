@@ -465,6 +465,12 @@ class VoiceSettingsSheet extends StatelessWidget {
             subtitle: Text(tr('Діє з наступного підключення.'), style: body(12, color: muted)),
           ),
           SwitchListTile(value: call.soundsOff, onChanged: (v) => unawaited(call.saveSettings({'sounds_off': v})), title: Text(tr('Не чути звуки інших'), style: body(14))),
+          SwitchListTile(
+            value: call.mutedHint,
+            onChanged: (v) => unawaited(call.saveSettings({'muted_hint_phone': v})),
+            title: Text(tr('Підказувати «Вас не чути»'), style: body(14)),
+            subtitle: Text(tr('Коли ви говорите з вимкненим мікрофоном. Телефон показуватиме, що мікрофон зайнятий, але звук нікуди не йде.'), style: body(12, color: muted)),
+          ),
           if (session.pluginOn('voice_join_sound'))
             ListTile(leading: Icon(LucideIcons.bellRing, color: muted), title: Text(tr('Мій звук входу'), style: body(14)), trailing: Icon(LucideIcons.chevronRight, size: 18, color: faint), onTap: () => showJoinSound(context)),
           if (session.pluginOn('smart_replies')) const _SmartRepliesSwitch(),

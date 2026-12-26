@@ -27,6 +27,7 @@ import 'share_in.dart';
 import 'state.dart';
 import 'backgrounds.dart';
 import 'skeletons.dart';
+import 'pause.dart';
 import 'theme.dart';
 import 'call_stage.dart';
 import 'voice_live.dart';
@@ -523,10 +524,18 @@ Future<void> showNotifications(BuildContext context, Session session) {
     context,
     title: tr('Сповіщення'),
     height: MediaQuery.sizeOf(context).height * 0.78,
-    builder: (sheet) => NotificationsList(session: session, onOpen: (path) {
-      Navigator.pop(sheet);
-      context.push(appPathFor(path));
-    }),
+    builder: (sheet) => Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        child: ListenableBuilder(listenable: session, builder: (_, _) => PausePicker(session: session)),
+      ),
+      Expanded(
+        child: NotificationsList(session: session, onOpen: (path) {
+          Navigator.pop(sheet);
+          context.push(appPathFor(path));
+        }),
+      ),
+    ]),
   );
 }
 

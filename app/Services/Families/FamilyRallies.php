@@ -140,7 +140,7 @@ class FamilyRallies
 
             return (isset($voice[$user->id]) || $this->playing($user))
                 && ! isset($away[$user->id])
-                && $user->pref('presence') !== 'dnd'
+                && ! $user->silenced()
                 && ! $user->inQuietHours()
                 && NotifyPrefs::allowsKind($user, 'family_rally');
         })->values();

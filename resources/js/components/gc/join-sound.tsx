@@ -1,4 +1,4 @@
-import { Play, Upload, Volume2, VolumeX } from 'lucide-react';
+import { MicOff, Play, Upload, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/gc/skeletons';
@@ -12,7 +12,12 @@ import { SettingsSwitch } from '@/layouts/settings/layout';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { playJoinSound, setSoundsOff, useVoiceSettings } from '@/lib/voice';
+import {
+    playJoinSound,
+    setMutedHint,
+    setSoundsOff,
+    useVoiceSettings,
+} from '@/lib/voice';
 
 type JoinSounds = {
     choice: string | null;
@@ -176,6 +181,15 @@ export function JoinSoundDialog({
                     label={tr('Чути звуки інших людей')}
                     checked={!settings.sounds_off}
                     onChange={(on) => setSoundsOff(!on)}
+                />
+                <SettingsSwitch
+                    icon={<MicOff />}
+                    label={tr('Підказувати «Вас не чути»')}
+                    hint={tr(
+                        'Коли ви говорите з вимкненим мікрофоном. Звук лишається на вашому пристрої.',
+                    )}
+                    checked={settings.muted_hint}
+                    onChange={setMutedHint}
                 />
             </DialogContent>
         </Dialog>

@@ -1200,6 +1200,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('ready', [ReadyToPlayController::class, 'destroy']);
             Route::put('me/status', [StatusController::class, 'update'])->middleware('throttle:30,1');
             Route::put('me/presence', [StatusController::class, 'presence'])->middleware('throttle:30,1');
+            Route::put('me/pause', [StatusController::class, 'pause'])->middleware('throttle:30,1');
             // LiveCast — нативні відеостріми (окремо від GameCast).
             Route::prefix('livecast')->whereNumber('livecast')->group(function () {
                 Route::controller(LiveCastIntegrationController::class)->group(function () {
@@ -1321,6 +1322,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('{conversation}/slow', [MessengerController::class, 'slow']);
                 Route::post('{conversation}/automod', [MessengerController::class, 'automod']);
                 Route::post('{conversation}/receipts', [MessengerController::class, 'receipts']);
+                Route::put('folders/mute', [MessengerController::class, 'folderMute']);
                 Route::put('{conversation}/folder', [MessengerController::class, 'folder']);
                 Route::post('{conversation}/members/{user}/role', [MessengerController::class, 'memberRole']);
                 Route::post('{conversation}/forward', [MessageBatchController::class, 'forward'])->middleware('throttle:15,1');

@@ -4,6 +4,7 @@ namespace App\Events\Messenger;
 
 use App\Models\ConversationParticipant;
 use App\Models\User;
+use App\Services\Chat\FolderMutes;
 use App\Services\Messenger;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -36,14 +37,12 @@ class InboxUpdated implements ShouldBroadcast, ShouldRescue
     public function broadcastWith(): array
     {
         $user = User::query()->find($this->userId);
+        $mine = ConversationParticipant::query()->where('conversation_id', $this->conversationId)->where('user_id', $this->userId)->first();
 
         return [
             'conversation_id' => $this->conversationId,
             'message' => $this->message,
-            'is_muted' => (bool) ConversationParticipant::query()
-                ->where('conversation_id', $this->conversationId)
-                ->where('user_id', $this->userId)
-                ->value('is_muted'),
+            'is_muted' => $mine !== null && ($mine->is_muted || ($user !== null && app(FolderMutes::class)->covers($user, $mine->folder))),
             'unread_total' => $user ? app(Messenger::class)->unreadConversations($user) : 0,
         ];
     }

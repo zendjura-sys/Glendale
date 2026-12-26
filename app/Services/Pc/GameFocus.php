@@ -5,6 +5,7 @@ namespace App\Services\Pc;
 use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Chat\FolderMutes;
 use App\Support\NotifyPrefs;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Carbon;
@@ -122,7 +123,7 @@ class GameFocus
         }
         arsort($sections);
 
-        $conversationIds = ConversationParticipant::query()->where('user_id', $user->id)->whereNull('left_at')->whereNull('request')->where('is_muted', false)->pluck('conversation_id');
+        $conversationIds = ConversationParticipant::query()->where('user_id', $user->id)->whereNull('left_at')->whereNull('request')->tap(fn ($q) => app(FolderMutes::class)->audible($q, $user))->pluck('conversation_id');
         $messages = $conversationIds->isEmpty() ? collect() : Message::query()->whereIn('conversation_id', $conversationIds)
             ->where('user_id', '!=', $user->id)->where('created_at', '>=', $since)->with('user:id,name')
             ->latest()->limit(300)->get(['id', 'conversation_id', 'user_id', 'created_at']);

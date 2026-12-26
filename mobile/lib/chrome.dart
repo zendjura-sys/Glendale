@@ -23,6 +23,7 @@ import 'sound_fx.dart';
 import 'sections.dart';
 import 'offline.dart';
 import 'ui/big_text.dart';
+import 'pause.dart';
 
 // Хром застосунку — той самий, що на сайті (layouts/social-layout.tsx):
 //  - шапка на всю ширину з матового скла: логотип, пошук і кнопки;
@@ -107,6 +108,9 @@ class TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final me = session.me;
     const iconButton = _headerButton;
+    // Пауза сповіщень: перекреслений дзвіночок і час, до якого тихо.
+    final paused = pausedNow(session);
+    final bellLabel = paused == null ? tr('Сповіщення') : '${tr('Сповіщення на паузі')} $paused'.trim();
 
     // Телефон (макет застосунку): без капсули — знак і назва з підписом ліворуч,
     // праворуч круглі скляні кнопки пошуку й сповіщень і аватар з меню акаунта.
@@ -143,7 +147,7 @@ class TopBar extends StatelessWidget {
               ),
               GlassCircleButton(icon: LucideIcons.search, label: tr('Пошук'), onTap: () => context.push('/search')),
               const SizedBox(width: 8),
-              GlassCircleButton(icon: LucideIcons.bell, label: tr('Сповіщення'), badge: session.unreadNotifications, onTap: () => showNotifications(context, session)),
+              GlassCircleButton(icon: paused == null ? LucideIcons.bell : LucideIcons.bellOff, label: bellLabel, badge: session.unreadNotifications, onTap: () => showNotifications(context, session)),
               const SizedBox(width: 4),
               _UserMenu(session: session, player: player, me: me ?? const {}, wide: false),
             ],
@@ -176,7 +180,7 @@ class TopBar extends StatelessWidget {
               iconButton(LucideIcons.usersRound, tr('Заявки в друзі'), () => context.go('/friends?tab=requests')),
               iconButton(LucideIcons.messageCircle, tr('Повідомлення'), () => context.go('/messages'), badge: session.unreadChats),
               iconButton(palette.isLight ? LucideIcons.moon : LucideIcons.sun, palette.isLight ? tr('Темна тема') : tr('Світла тема'), () => session.setTheme(palette.isLight ? 'dark' : 'light')),
-              iconButton(LucideIcons.bell, tr('Сповіщення'), () => showNotifications(context, session), badge: session.unreadNotifications),
+              iconButton(paused == null ? LucideIcons.bell : LucideIcons.bellOff, bellLabel, () => showNotifications(context, session), badge: session.unreadNotifications),
               SizedBox(width: 2),
               _UserMenu(session: session, player: player, me: me ?? const {}, wide: wide),
             ],

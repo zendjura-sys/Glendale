@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\Antispam\Lookalikes;
 use App\Services\Chat\ChatBackgrounds;
 use App\Services\Chat\ChatGames;
+use App\Services\Chat\FolderMutes;
 use App\Services\Chat\LinkCards;
 use App\Services\Chat\MessageRequests;
 use App\Services\Communities\CommunityChannels;
@@ -561,6 +562,7 @@ class MessengerPresenter
     public function summary(Conversation $conversation, User $viewer, ?User $peer): array
     {
         $last = $conversation->lastMessage;
+        $folder = trim((string) $conversation->getAttribute('my_folder')) ?: null;
 
         return [
             'id' => $conversation->id,
@@ -570,11 +572,12 @@ class MessengerPresenter
             'peer' => $peer?->toCard(),
             'members_count' => (int) ($conversation->members_count ?? 0),
             'unread' => max((int) ($conversation->unread_count ?? 0), $conversation->getAttribute('my_marked_unread') ? 1 : 0),
-            'is_muted' => (bool) ($conversation->my_muted ?? false),
+            // Мовчить сам чат або вся його папка; `own_muted` — лише перемикач самого чату.
+            'is_muted' => (bool) ($conversation->my_muted ?? false) || app(FolderMutes::class)->covers($viewer, $folder),
+            'own_muted' => (bool) ($conversation->my_muted ?? false),
             'pinned' => $conversation->getAttribute('my_pinned_at') !== null,
-            'folder' => is_string($conversation->getAttribute('my_folder')) && $conversation->getAttribute('my_folder') !== ''
-                ? $conversation->getAttribute('my_folder')
-                : null,
+            'folder' => $folder,
+            'folder_muted' => app(FolderMutes::class)->active($viewer)[$folder ?? ''] ?? null,
             'last_message' => $last ? [
                 'id' => $last->id,
                 'type' => $last->type,
@@ -636,6 +639,8 @@ class MessengerPresenter
             'share_receipts' => $me->share_receipts,
             'pinned' => $me->pinned_at !== null,
             'folder' => $me->folder,
+            // Уся папка мовчить: до якого часу («on» — доки не вимкнуть) або null.
+            'folder_muted' => app(FolderMutes::class)->active($viewer)[$me->folder ?? ''] ?? null,
             'my_role' => $me->role,
             // Гостьовий чат спільноти й право банити гостя (адміни каналу — у спільноті, персонал сайту — всюди).
             'community_channel_id' => $conversation->community_channel_id,

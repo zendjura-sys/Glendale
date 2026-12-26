@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\MessageFavorite;
 use App\Models\User;
+use App\Services\Chat\FolderMutes;
 use App\Services\ChatCatchUp;
 use App\Services\FriendshipService;
 use App\Services\Hub\HubSpaces;
@@ -13,6 +14,7 @@ use App\Services\ImageStorage;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
 use App\Services\Voice\Calls;
+use App\Support\Pause;
 use App\Support\Plugins\Plugins;
 use App\Support\UserTime;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +22,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -301,6 +304,20 @@ class MessengerController extends Controller
         $me->forceFill(['folder' => $name === '' ? null : $name])->save();
 
         return back();
+    }
+
+    /** Тиша для всієї папки: на годину, до ранку або доки не ввімкнуть. */
+    public function folderMute(Request $request, FolderMutes $mutes): JsonResponse
+    {
+        app(Plugins::class)->ensure('chat_folders');
+        $data = $request->validate([
+            'folder' => ['required', 'string', 'max:24'],
+            'duration' => ['required', Rule::in(Pause::DURATIONS)],
+        ]);
+        $user = $request->user();
+        abort_unless(ConversationParticipant::query()->where('user_id', $user->id)->where('folder', $data['folder'])->exists(), 404);
+
+        return response()->json(['until' => $mutes->set($user, $data['folder'], $data['duration']), 'unread_total' => $this->messenger->unreadConversations($user)]);
     }
 
     public function read(Request $request, Conversation $conversation): JsonResponse

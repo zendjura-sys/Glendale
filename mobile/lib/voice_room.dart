@@ -199,12 +199,15 @@ class VoiceCall extends ChangeNotifier {
     route = '/messages/$conversation';
   }
 
+  /// З підказкою «Вас не чути» вимкнений мікрофон лишається за нами, інакше телефон його відпускає.
+  AudioCaptureOptions get _capture => AudioCaptureOptions(noiseSuppression: noise, echoCancellation: true, autoGainControl: true, highPassFilter: true, stopAudioCaptureOnMute: !mutedHint);
+
   /// Якість звуку: Opus 96 кбіт/с, RED (надлишкові пакети від втрат), DTX (тиша не передається),
   /// шумо- й ехоподавлення, автопідсилення й фільтр низьких частот.
   RoomOptions get _options => RoomOptions(
     adaptiveStream: true,
     dynacast: true,
-    defaultAudioCaptureOptions: AudioCaptureOptions(noiseSuppression: noise, echoCancellation: true, autoGainControl: true, highPassFilter: true),
+    defaultAudioCaptureOptions: _capture,
     defaultAudioPublishOptions: const AudioPublishOptions(encoding: AudioEncoding.presetMusicHighQuality, dtx: true, red: true),
   );
 
@@ -212,6 +215,9 @@ class VoiceCall extends ChangeNotifier {
   bool noise = true;
   bool ptt = false;
   bool soundsOff = false;
+
+  /// «Вас не чути», коли говорять із вимкненим мікрофоном (типово вимкнено).
+  bool mutedHint = false;
   bool quiet = false;
   Map<String, int> volumes = {};
 
@@ -233,6 +239,7 @@ class VoiceCall extends ChangeNotifier {
       noise = data['noise'] != false;
       ptt = data['ptt'] == true;
       soundsOff = data['sounds_off'] == true;
+      mutedHint = data['muted_hint_phone'] == true;
       volumes = {for (final e in mapOf(data['volumes']).entries) e.key: intOf(e.value)};
     } catch (_) {}
   }
@@ -243,6 +250,10 @@ class VoiceCall extends ChangeNotifier {
     if (patch.containsKey('noise')) noise = patch['noise'] == true;
     if (patch.containsKey('ptt')) ptt = patch['ptt'] == true;
     if (patch.containsKey('sounds_off')) soundsOff = patch['sounds_off'] == true;
+    if (patch.containsKey('muted_hint_phone')) {
+      mutedHint = patch['muted_hint_phone'] == true;
+      if (!mutedHint) _stopTalkWatch();
+    }
     notifyListeners();
     if (api != null) await api.put('/api/v1/voice/settings', patch);
   }
@@ -547,6 +558,8 @@ class VoiceCall extends ChangeNotifier {
     callId = null;
     conversationId = null;
     connectedAt = null;
+    _stopTalkWatch();
+    _keptMic = false;
     _silence?.cancel();
     unheard = false;
     micOn = false;
@@ -604,13 +617,66 @@ class VoiceCall extends ChangeNotifier {
     final local = _room?.localParticipant;
     if (local == null) return;
     try {
-      await local.setMicrophoneEnabled(on);
+      // Вмикаємо так само, як вимкнули: відпущений мікрофон треба взяти знову, а залишений — ні.
+      final kept = on ? _keptMic : mutedHint;
+      _stopTalkWatch();
+      await local.setMicrophoneEnabled(on, audioCaptureOptions: _capture.copyWith(stopAudioCaptureOnMute: !kept));
       micOn = on;
+      _keptMic = !on && kept;
       _watchMic();
+      if (_keptMic && !micBlocked) unawaited(_watchTalk());
     } catch (_) {
       micOn = false;
     }
     notifyListeners();
+  }
+
+  bool _keptMic = false;
+  AudioVisualizer? _talk;
+  Timer? _talkTimer;
+
+  /// Людина говорить, а мікрофон вимкнено: панель розмови кілька секунд каже «Вас не чути».
+  bool talkingMuted = false;
+
+  void _stopTalkWatch() {
+    _talkTimer?.cancel();
+    _talkTimer = null;
+    final talk = _talk;
+    _talk = null;
+    if (talk != null) unawaited(talk.stop().then((_) => talk.dispose()).catchError((_) => false));
+    talkingMuted = false;
+  }
+
+  /// Лише гучність, лише на телефоні: сам звук нікуди не йде й не зберігається.
+  Future<void> _watchTalk() async {
+    final track = _room?.localParticipant?.audioTrackPublications.firstOrNull?.track;
+    if (track is! LocalAudioTrack) return;
+    try {
+      final talk = _talk = createVisualizer(track, options: const AudioVisualizerOptions(centeredBands: false, barCount: 1, smoothTransition: false));
+      final watch = TalkWatch();
+      var level = 0.0;
+      talk.events.on<AudioVisualizerEvent>((e) {
+        for (final v in e.event) {
+          if (v is num && v > level) level = v.toDouble();
+        }
+      });
+      await talk.start();
+      if (talk != _talk) return;
+      _talkTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+        final heard = watch.push(level, DateTime.now());
+        level = 0;
+        if (!heard || micOn || micBlocked) return;
+        talkingMuted = true;
+        notifyListeners();
+        Timer(const Duration(seconds: 8), () {
+          if (!talkingMuted) return;
+          talkingMuted = false;
+          notifyListeners();
+        });
+      });
+    } catch (_) {
+      _stopTalkWatch();
+    }
   }
 
   /// Мікрофон увімкнено, а звуку нема 10 секунд — на панелі розмови «Вас не чутно».
@@ -1226,7 +1292,7 @@ class _VoiceBarState extends SafeState<VoiceBar> {
             child: Glass(
               radius: 18,
               padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-              onTap: call.unheard ? () => unawaited(showSoundCheck(context)) : call.route.isEmpty ? null : () => context.go(call.route),
+              onTap: call.talkingMuted && !call.pttActive ? () => call.toggleMic() : call.unheard ? () => unawaited(showSoundCheck(context)) : call.route.isEmpty ? null : () => context.go(call.route),
               child: Row(children: [
                 if (call.status == 'connecting')
                   const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
@@ -1236,7 +1302,7 @@ class _VoiceBarState extends SafeState<VoiceBar> {
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     FitText(call.roomName, style: body(14, weight: FontWeight.w700)),
-                    FitText(call.unheard ? tr('Вас не чутно. Натисніть, щоб перевірити') : call.net == 'lost' ? tr('Зв’язок зник, повертаємось…') : call.status == 'connecting' ? tr('Підключення…') : call.net == 'weak' ? (call.kind == 'broadcast' ? tr('Слабкий інтернет: якість знижено') : tr('Слабкий інтернет: лише голос')) : (call.kind == 'call' ? '${call.label} · ${_elapsed(call.connectedAt)}' : call.label), style: body(12, color: call.unheard ? dangerSoft : muted)),
+                    FitText(call.talkingMuted ? (call.pttActive ? tr('Вас не чути. Затисніть кнопку рації') : tr('Вас не чути. Натисніть, щоб увімкнути')) : call.unheard ? tr('Вас не чутно. Натисніть, щоб перевірити') : call.net == 'lost' ? tr('Зв’язок зник, повертаємось…') : call.status == 'connecting' ? tr('Підключення…') : call.net == 'weak' ? (call.kind == 'broadcast' ? tr('Слабкий інтернет: якість знижено') : tr('Слабкий інтернет: лише голос')) : (call.kind == 'call' ? '${call.label} · ${_elapsed(call.connectedAt)}' : call.label), style: body(12, color: call.unheard || call.talkingMuted ? dangerSoft : muted)),
                   ]),
                 ),
                 if (call.stageListener)

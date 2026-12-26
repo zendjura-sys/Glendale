@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRealtime } from '@/hooks/use-realtime';
 import { inbox } from '@/lib/inbox';
+import { pauseActive } from '@/lib/pause';
 import { playNotifySound, unlockSoundOnGesture } from '@/lib/sounds';
 import type { ChatMessage, InboxEvent } from '@/types';
 import { UserAvatar } from './user-avatar';
@@ -71,6 +72,7 @@ export function InboxListener({ userId }: { userId: number }) {
     const { counters, auth } = usePage().props;
     const initial = counters?.messages ?? 0;
     const sound = auth.user?.notify_sound;
+    const paused = auth.user?.paused_until;
 
     useEffect(() => inbox.setUnread(initial), [initial]);
     useEffect(unlockSoundOnGesture, []);
@@ -87,6 +89,7 @@ export function InboxListener({ userId }: { userId: number }) {
                 message.type !== 'system' &&
                 message.user?.id !== userId &&
                 !event.is_muted &&
+                !pauseActive(paused) &&
                 inbox.active() !== event.conversation_id
             ) {
                 notify(message);

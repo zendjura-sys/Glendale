@@ -1,5 +1,6 @@
 import { joinSoundOf, playSound } from '@/components/JoinSound';
 import { useHotkeyLabel } from '@/components/Hotkeys';
+import { TalkingMuted } from '@/components/TalkingMuted';
 import { SoundCheck, presetAudio, switchAudio, useSilenceHint } from '@/components/SoundCheck';
 import { CameraPicker } from '@/components/CameraPicker';
 import { Hand, Sparkles, Headphones, HeadphoneOff, Maximize2, Mic, MicOff, Minus, MonitorUp, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
@@ -330,6 +331,7 @@ export function CallView() {
                     <SoundCheck onPick={(choice) => void switchAudio(room.current, choice).catch(() => setError('Не вдалося перемкнути пристрій.'))} />
                 </div>
             )}
+            {settings.muted_hint !== false && <TalkingMuted room={room} live={status === 'live'} muted={muted} pttKey={ptt ? settings.ptt_key : null} onUnmute={() => void toggleMute()} onNever={() => saveSettings({ muted_hint: false })} />}
             {error && status === 'live' && <p className="mx-3 mb-1 text-[11px] text-rose-300">{error}</p>}
             {live?.captions_on && <CaptionsBar captions={captions} />}
             {panel && target && status === 'live' && <VoiceLivePanel roomId={target.id} live={live} settings={settings} people={remotes} onSettings={saveSettings} onVolume={setVolume} refresh={poll} />}

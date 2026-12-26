@@ -9,7 +9,7 @@ import { NoiseSlider } from '@/components/NoiseSlider';
 
 /** Група 9 у вікні дзвінка ПК: субтитри (розпізнавання свого мікрофона), саундборд, гучність кожного, рація, шумодав, запис подкасту. */
 
-export type VoiceSettings = { ptt: boolean; ptt_key: string; noise: boolean; noise_level: NoiseLevel; deep_url: string | null; sounds_off: boolean; volumes: Record<string, number> };
+export type VoiceSettings = { ptt: boolean; ptt_key: string; noise: boolean; noise_level: NoiseLevel; deep_url: string | null; sounds_off: boolean; muted_hint?: boolean; volumes: Record<string, number> };
 
 export const DEFAULT_SETTINGS: VoiceSettings = { ptt: false, ptt_key: 'Space', noise: true, noise_level: 'standard', deep_url: null, sounds_off: false, volumes: {} };
 
@@ -191,6 +191,9 @@ export function VoiceLivePanel({
                 </div>
                 <label className="flex items-center gap-2">
                     <input type="checkbox" checked={settings.sounds_off} onChange={(e) => onSettings({ sounds_off: e.target.checked })} /> Не чути звуки інших
+                </label>
+                <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={settings.muted_hint !== false} onChange={(e) => onSettings({ muted_hint: e.target.checked })} /> Підказувати «Вас не чути»
                 </label>
                 <JoinSoundPicker />
             </div>

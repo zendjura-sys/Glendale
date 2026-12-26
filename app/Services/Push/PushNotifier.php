@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Services\Alerts\AlertWatcher;
 use App\Services\Auth\AccountSecurity;
+use App\Services\Chat\FolderMutes;
 use App\Services\Notify\NotifyActions;
 use App\Services\Notify\NotifyGroups;
 use App\Services\Notify\NotifySounds;
@@ -64,7 +65,9 @@ class PushNotifier
         $data = $notification->data;
         // Терміновий збір — саме для тих, хто в грі: автоматична тиша на час гри його не спиняє, ручна — спиняє.
         $rally = ($data['kind'] ?? null) === 'family_rally';
-        if ($rally ? $notifiable->pref('presence') === 'dnd' : $notifiable->doNotDisturb()) {
+        // Тривога й новий вхід в акаунт проходять завжди: на них не можна чекати до завтра.
+        $safety = str_starts_with((string) ($data['kind'] ?? ''), 'air_alert') || ($data['kind'] ?? null) === 'new_login';
+        if (! $safety && ($rally ? $notifiable->silenced() : $notifiable->doNotDisturb())) {
             return;
         }
         // Беззвучний режим тривог: лише рядок у дзвіночку.
@@ -141,16 +144,17 @@ class PushNotifier
             return;
         }
 
-        $recipients = $conversation->activeParticipants()
+        $folders = $conversation->activeParticipants()
             ->where('user_id', '!=', $message->user_id)
             ->whereNull('request')
             ->where('is_muted', false)
-            ->pluck('user_id')
+            ->pluck('folder', 'user_id')
             ->all();
         // «Не турбувати» — без пушів.
-        $recipients = User::query()->whereIn('id', $recipients)->get(['id', 'preferences'])
+        $recipients = User::query()->whereIn('id', array_keys($folders))->get(['id', 'preferences'])
+            ->reject(fn (User $u) => app(FolderMutes::class)->covers($u, $folders[$u->id] ?? null))
             // Гра на ПК: близькі друзі проходять крізь «Не турбувати».
-            ->reject(fn (User $u) => $u->doNotDisturb() && ! ($u->pref('presence') !== 'dnd' && app(GameFocus::class)->isClose($u, $message->user_id)))->pluck('id')->all();
+            ->reject(fn (User $u) => $u->doNotDisturb() && ! (! $u->silenced() && app(GameFocus::class)->isClose($u, $message->user_id)))->pluck('id')->all();
         $this->sendMessagePush($conversation, $message, $payload, $recipients, (string) ($payload['user']['name'] ?? 'GameCon'), $payload['user']['first_name'] ?? null, avatar: $payload['user']['avatar_url'] ?? null);
     }
 
@@ -179,9 +183,10 @@ class PushNotifier
         $recipients = $conversation->activeParticipants()
             ->whereIn('user_id', $targets)
             ->where('is_muted', false)
-            ->pluck('user_id')
+            ->pluck('folder', 'user_id')
             ->all();
-        $recipients = User::query()->whereIn('id', $recipients)->get(['id', 'preferences'])
+        $recipients = User::query()->whereIn('id', array_keys($recipients))->get(['id', 'preferences'])
+            ->reject(fn (User $u) => app(FolderMutes::class)->covers($u, $recipients[$u->id] ?? null))
             ->reject(fn (User $u) => $u->doNotDisturb())->pluck('id')->all();
         $name = (string) ($bot['name'] ?? 'Бот');
         $this->sendMessagePush($conversation, $message, $payload, $recipients, $name, $name, true);

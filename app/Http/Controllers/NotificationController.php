@@ -99,6 +99,8 @@ class NotificationController extends Controller
             'unread' => NotifyPrefs::unreadCount($user),
             'filters' => SmartNotify::filters($user, app(NetworkModes::class)->modulesFor($user)),
             'digest' => $user->pref('notify_digest') === true,
+            // Тиша людини («Не турбувати» чи пауза): програма для ПК не показує спливаючих вікон.
+            'silent' => $user->silenced(),
         ]);
     }
 

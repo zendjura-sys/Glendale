@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
+import { PausePicker } from '@/components/gc/pause-picker';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
 
@@ -366,6 +367,7 @@ function PresencePicker({ current }: { current: string }) {
                     </p>
                 </div>
             )}
+            <PausePicker />
         </div>
     );
 }

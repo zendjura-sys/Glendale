@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
+import 'pause.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -97,6 +98,8 @@ class _PresenceFormState extends SafeState<PresenceForm> {
         const SizedBox(height: 8),
         Text(tr('Для всіх інших ви не в мережі. Близьких друзів обирають у сторіз.'), style: body(12, color: faint)),
       ],
+      const SizedBox(height: 18),
+      ListenableBuilder(listenable: widget.session, builder: (_, _) => PausePicker(session: widget.session)),
     ]);
   }
 }

@@ -7,6 +7,7 @@ import { createVoiceMeter, newAudioContext } from '@/lib/character';
 import type { VoiceReading } from '@/lib/character';
 import { tr } from '@/lib/i18n';
 import { liveAudioChoice, watchSilence } from '@/lib/sound-check';
+import { watchMutedMic } from '@/lib/talking-muted';
 import type { AudioChoice } from '@/lib/sound-check';
 import { openSoundCheck } from '@/lib/sound-check-open';
 
@@ -103,6 +104,8 @@ type VoiceSettings = {
     deep_url: string | null;
     sounds_off: boolean;
     smart_replies: boolean;
+    /** «Вас не чути», коли говорять із вимкненим мікрофоном. */
+    muted_hint: boolean;
     volumes: Record<string, number>;
 };
 
@@ -114,6 +117,7 @@ let settings: VoiceSettings = {
     deep_url: null,
     sounds_off: false,
     smart_replies: true,
+    muted_hint: true,
     volumes: {},
 };
 let settingsLoaded = false;
@@ -175,6 +179,16 @@ export function setSoundsOff(off: boolean) {
     settings = { ...settings, sounds_off: off };
     settingsListeners.forEach((l) => l());
     void api('PUT', '/voice/settings', { sounds_off: off }).catch(
+        () => undefined,
+    );
+}
+
+/** Підказка «Вас не чути». */
+export function setMutedHint(on: boolean) {
+    settings = { ...settings, muted_hint: on };
+    settingsListeners.forEach((l) => l());
+    watchMuted();
+    void api('PUT', '/voice/settings', { muted_hint: on }).catch(
         () => undefined,
     );
 }
@@ -377,6 +391,8 @@ function detachVideo(
 function cleanup() {
     stopWatch?.();
     stopWatch = null;
+    stopMutedWatch?.();
+    stopMutedWatch = null;
     stopWeak();
     quietRoom = false;
     pttHeld = false;
@@ -991,6 +1007,46 @@ async function applyNoiseNow(): Promise<NoiseLevel> {
     );
 }
 
+let stopMutedWatch: (() => void) | null = null;
+
+/** Говорить із вимкненим мікрофоном: підказка з кнопкою. Слухачам і тим, кому мікрофон вимкнув модератор, — ні. */
+function watchMuted() {
+    stopMutedWatch?.();
+    stopMutedWatch = null;
+    if (!room || state.micOn || state.micBlocked || !settings.muted_hint)
+        return;
+    stopMutedWatch = watchMutedMic(
+        () =>
+            state.micBlocked
+                ? null
+                : room?.localParticipant.getTrackPublication(
+                      'microphone' as Track.Source,
+                  )?.track,
+        () => {
+            const radio = pttActive();
+            toast(
+                radio
+                    ? tr('Вас не чути. Затисніть клавішу рації й говоріть')
+                    : tr('Вас не чути: мікрофон вимкнено'),
+                {
+                    id: 'muted-hint',
+                    duration: 10_000,
+                    action: radio
+                        ? undefined
+                        : {
+                              label: tr('Увімкнути'),
+                              onClick: () => void setMic(true),
+                          },
+                    cancel: {
+                        label: tr('Більше не показувати'),
+                        onClick: () => setMutedHint(false),
+                    },
+                },
+            );
+        },
+    );
+}
+
 let stopWatch: (() => void) | null = null;
 
 /** Мікрофон увімкнено, а звуку нема: людина не знає, що її не чутно. Раз на розмову й на кожен новий мікрофон. */
@@ -1028,6 +1084,8 @@ async function setMic(on: boolean) {
         const pub = await room.localParticipant.setMicrophoneEnabled(on);
         set({ micOn: on });
         if (on && !stopWatch) watchMic();
+        watchMuted();
+        if (on) toast.dismiss('muted-hint');
         if (on && pub?.track && !pub.track.getProcessor()) void applyNoiseNow();
         const identity = room.localParticipant.identity;
         const track = pub?.track?.mediaStreamTrack;

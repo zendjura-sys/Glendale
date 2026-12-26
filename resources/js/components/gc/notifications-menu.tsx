@@ -11,6 +11,7 @@ import {
     UserRoundSearch,
     AlarmClock,
     Bell,
+    BellOff,
     CalendarDays,
     ClipboardCheck,
     Crown,
@@ -39,6 +40,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '@/lib/api';
+import { pauseActive, pauseLabel } from '@/lib/pause';
 import { playCategorySound } from '@/lib/sounds';
 import { timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -46,6 +48,7 @@ import { NotificationActions } from '@/components/gc/notification-actions';
 import type { NotificationItem } from '@/types';
 import { UserAvatar } from './user-avatar';
 import { AlertNotification } from '@/components/alerts/alert-notification';
+import { PausePicker } from './pause-picker';
 import { WebPushButton } from './web-push-toggle';
 import { tr } from '@/lib/i18n';
 
@@ -118,10 +121,12 @@ export function NotificationsMenu() {
     // Звук, коли непрочитаних сповіщень побільшало (нове прийшло з наступною сторінкою).
     // Звук — за категорією найсвіжішого (друг у грі, сім’я, дзвінок) або загальний.
     const user = usePage().props.auth.user;
+    const until = user?.paused_until;
+    const paused = pauseActive(until);
     const seen = useRef(counters?.notifications ?? 0);
     useEffect(() => {
         const count = counters?.notifications ?? 0;
-        if (count > seen.current)
+        if (count > seen.current && !pauseActive(user?.paused_until))
             playCategorySound(counters?.notify_sound, user);
         seen.current = count;
     }, [counters?.notifications, counters?.notify_sound, user]);
@@ -194,13 +199,25 @@ export function NotificationsMenu() {
                     'gc-icon-button relative flex size-10 items-center justify-center rounded-xl transition',
                     open && 'bg-white/[0.07] text-white',
                 )}
-                aria-label={
+                aria-label={[
                     unread > 0
                         ? tr('Сповіщення: {count} нових', { count: unread })
-                        : tr('Сповіщення')
+                        : tr('Сповіщення'),
+                    paused && `${tr('на паузі')} ${pauseLabel(until!)}`,
+                ]
+                    .filter(Boolean)
+                    .join(', ')}
+                title={
+                    paused
+                        ? `${tr('Сповіщення на паузі')} ${pauseLabel(until!)}`
+                        : undefined
                 }
             >
-                <ModuleIcon name="bell" animated size={19} />
+                {paused ? (
+                    <BellOff className="size-[19px] text-amber-400" />
+                ) : (
+                    <ModuleIcon name="bell" animated size={19} />
+                )}
                 {unread > 0 && (
                     <span
                         aria-hidden
@@ -238,6 +255,9 @@ export function NotificationsMenu() {
                                     {tr('Сповіщення')}
                                 </span>
                                 <WebPushButton />
+                            </div>
+                            <div className="shrink-0 px-4 pb-2 empty:hidden">
+                                <PausePicker />
                             </div>
                             <div className="min-h-0 overflow-y-auto overscroll-contain p-1.5">
                                 {items === null ? (

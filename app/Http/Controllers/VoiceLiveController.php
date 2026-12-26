@@ -154,11 +154,13 @@ class VoiceLiveController extends Controller
             'noise_level' => ['sometimes', 'string', 'in:standard,rnnoise,deep'],
             'sounds_off' => ['sometimes', 'boolean'],
             'smart_replies' => ['sometimes', 'boolean'],
+            'muted_hint' => ['sometimes', 'boolean'],
+            'muted_hint_phone' => ['sometimes', 'boolean'],
             'volumes' => ['sometimes', 'array', 'max:200'],
             'volumes.*' => ['integer', 'min:0', 'max:200'],
         ]);
         $user = $request->user();
-        $map = ['ptt' => 'voice_ptt', 'ptt_key' => 'voice_ptt_key', 'noise' => 'voice_noise', 'noise_level' => 'voice_noise_level', 'sounds_off' => 'voice_sounds_off', 'smart_replies' => 'smart_replies'];
+        $map = ['ptt' => 'voice_ptt', 'ptt_key' => 'voice_ptt_key', 'noise' => 'voice_noise', 'noise_level' => 'voice_noise_level', 'sounds_off' => 'voice_sounds_off', 'smart_replies' => 'smart_replies', 'muted_hint' => 'voice_muted_hint', 'muted_hint_phone' => 'voice_muted_hint_phone'];
         $prefs = [];
         foreach ($map as $field => $pref) {
             if (array_key_exists($field, $data)) {
@@ -202,6 +204,9 @@ class VoiceLiveController extends Controller
             'deep_url' => NoiseAssets::ready() ? url(NoiseAssets::url()) : null,
             'sounds_off' => (bool) $user->pref('voice_sounds_off', false),
             'smart_replies' => (bool) $user->pref('smart_replies', true),
+            // «Вас не чути». На телефоні типово вимкнено: для неї мікрофон лишається зайнятим і з вимкненим звуком.
+            'muted_hint' => (bool) $user->pref('voice_muted_hint', true),
+            'muted_hint_phone' => (bool) $user->pref('voice_muted_hint_phone', false),
             'volumes' => (object) ((array) $user->pref('voice_volumes', [])),
         ];
     }

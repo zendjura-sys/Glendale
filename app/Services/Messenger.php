@@ -26,6 +26,7 @@ use App\Services\Bots\BotEvents;
 use App\Services\Bots\BotStats;
 use App\Services\Chat\ChatBots;
 use App\Services\Chat\ChatStreaks;
+use App\Services\Chat\FolderMutes;
 use App\Services\Chat\GroupStickers;
 use App\Services\Chat\LinkCards;
 use App\Services\Chat\MessageRequests;
@@ -1037,7 +1038,7 @@ class Messenger
         return ConversationParticipant::query()
             ->where('user_id', $user->id)
             ->whereNull('left_at')
-            ->where('is_muted', false)
+            ->tap(fn ($q) => app(FolderMutes::class)->audible($q, $user))
             ->whereNull('request')
             ->whereIn('conversation_id', Conversation::query()->whereNull('community_channel_id')->select('id'))
             ->where(fn ($query) => $query

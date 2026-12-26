@@ -32,6 +32,9 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { api } from '@/lib/api';
+import { PAUSES, pauseLabel } from '@/lib/pause';
+import type { PauseFor } from '@/lib/pause';
 import { getPlayerState } from '@/lib/player';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -64,6 +67,20 @@ function act(url: string, only: string[], done?: string) {
             onSuccess: () => done && toast.success(done),
         },
     );
+}
+
+/** Тиша для всієї папки: чат, доданий до неї пізніше, теж мовчатиме. */
+function muteFolder(folder: string, duration: PauseFor) {
+    api('PUT', '/messages/folders/mute', { folder, duration })
+        .then(() => {
+            router.reload({ only: ['active', 'conversations', 'counters'] });
+            toast.success(
+                duration === 'off'
+                    ? tr('Папка знову зі сповіщеннями.')
+                    : tr('Папка «{name}» мовчить.', { name: folder }),
+            );
+        })
+        .catch(() => toast.error(tr('Не вдалося змінити сповіщення папки.')));
 }
 
 /**
@@ -141,6 +158,38 @@ export function ChatMenu({
                     ? tr('Папка: {name}', { name: active.folder })
                     : tr('Додати в папку')}
             </DropdownMenuItem>
+        ),
+        foldersOn && !inChannel && active.folder && active.folder_muted && (
+            <DropdownMenuItem
+                key="folder-mute"
+                onSelect={() => muteFolder(active.folder!, 'off')}
+            >
+                <Bell className="size-4" />
+                {[
+                    tr('Увімкнути сповіщення папки'),
+                    pauseLabel(active.folder_muted),
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}
+            </DropdownMenuItem>
+        ),
+        foldersOn && !inChannel && active.folder && !active.folder_muted && (
+            <DropdownMenuSub key="folder-mute">
+                <DropdownMenuSubTrigger className="gap-2">
+                    <BellOff className="size-4" />
+                    {tr('Вимкнути сповіщення папки')}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                    {PAUSES.filter((p) => p.key !== '30m').map((p) => (
+                        <DropdownMenuItem
+                            key={p.key}
+                            onSelect={() => muteFolder(active.folder!, p.key)}
+                        >
+                            {p.label()}
+                        </DropdownMenuItem>
+                    ))}
+                </DropdownMenuSubContent>
+            </DropdownMenuSub>
         ),
         receiptsOn && !inChannel && (
             <DropdownMenuItem

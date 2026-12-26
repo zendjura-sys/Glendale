@@ -5,6 +5,7 @@ import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
+import 'pause.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'ui/flat_glass.dart';
@@ -27,8 +28,10 @@ Future<bool> showConversationActions(BuildContext context, Map<String, dynamic> 
   final session = AppScope.read(context).session;
   final base = '/messages/${chat['id']}';
   final pinned = chat['pinned'] == true;
-  final muted = chat['is_muted'] == true;
+  // Власне заглушення чату; тишу папки вмикають і вимикають окремо.
+  final muted = (chat['own_muted'] ?? chat['is_muted']) == true;
   final folder = text(chat['folder']);
+  final folderMuted = pauseLabel(chat['folder_muted']);
   final choice = await showCardMenu<String>(
     context,
     card: card,
@@ -43,6 +46,8 @@ Future<bool> showConversationActions(BuildContext context, Map<String, dynamic> 
           action(muted ? LucideIcons.bell : LucideIcons.bellOff, muted ? tr('Увімкнути сповіщення') : tr('Вимкнути сповіщення'), 'mute'),
           if (session.pluginOn('mark_unread') && intOf(chat['unread']) == 0 && chat['last_message'] is Map) action(LucideIcons.mailOpen, tr('Позначити непрочитаним'), 'unread'),
           if (session.pluginOn('chat_folders')) action(LucideIcons.folder, folder == null ? tr('Додати в папку') : tr('Папка: {name}', {'name': folder}), 'folder'),
+          if (session.pluginOn('chat_folders') && folder != null)
+            action(folderMuted != null ? LucideIcons.bell : LucideIcons.bellOff, folderMuted != null ? tr('Увімкнути сповіщення папки') : tr('Вимкнути сповіщення папки'), 'folder-mute'),
         ]),
       );
     },
@@ -52,6 +57,7 @@ Future<bool> showConversationActions(BuildContext context, Map<String, dynamic> 
     'pin' => attempt(context, () => session.api.post(Api.site('$base/pin'))),
     'mute' => attempt(context, () => session.api.post('/api/v1$base/mute', {'muted': !muted})),
     'unread' => attempt(context, () => session.api.post(Api.site('$base/unread'))),
+    'folder-mute' => muteChatFolder(context, folder!, muted: folderMuted != null),
     _ => pickChatFolder(context, intOf(chat['id']), current: folder, folders: folders),
   };
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Pause;
 use App\Support\Plugins\Plugins;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
@@ -51,6 +52,17 @@ class StatusController extends Controller
         $user->mergePref($data);
 
         return response()->json(['presence' => $data['presence'], 'invisible_except' => $user->pref('invisible_except', 'nobody')]);
+    }
+
+    /** Пауза сповіщень на всіх пристроях: пів години, година, до ранку або доки не вимкнуть. */
+    public function pause(Request $request): JsonResponse
+    {
+        $this->plugins->ensure('notify_pause');
+        $data = $request->validate(['duration' => ['required', Rule::in(Pause::DURATIONS)]]);
+        $user = $this->user($request);
+        $user->mergePref(['pause_until' => Pause::until($user, $data['duration'])]);
+
+        return response()->json(['paused_until' => $user->pausedUntil()]);
     }
 
     public function destroy(Request $request): JsonResponse

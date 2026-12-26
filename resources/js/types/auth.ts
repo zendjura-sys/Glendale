@@ -4,6 +4,8 @@ export type User = {
     /** Свій вибір мережевого статусу (online | idle | dnd | invisible). */
     presence_choice?: string;
     invisible_except?: string;
+    /** Пауза сповіщень: ISO-час завершення, «on» — доки не вимкне, null — паузи немає. */
+    paused_until?: string | null;
     id: number;
     username: string;
     name: string;

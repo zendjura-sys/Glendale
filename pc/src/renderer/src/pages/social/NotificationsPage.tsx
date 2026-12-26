@@ -1,3 +1,4 @@
+import { PausePicker } from '@/components/Presence';
 import { CalendarCheck, CalendarHeart, CheckCheck, Hourglass, Repeat, Reply, Send, Star } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Loading, PageHeader, useToast, when } from '@/components/kit';
@@ -86,6 +87,9 @@ export function NotificationsPage() {
             )}
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
                 <div className="mx-auto max-w-3xl space-y-1.5">
+                    <div className="pb-2">
+                        <PausePicker />
+                    </div>
                     {list === null && <Loading id="social.NotificationsPage" like="rows" />}
                     {shown.length === 0 && list !== null && <p className="py-12 text-center text-sm text-ink/65">Поки тихо.</p>}
                     {shown.map((n) => {

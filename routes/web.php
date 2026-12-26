@@ -881,6 +881,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::patch('{conversation}/bots/posts/{automation}', [ChatBotController::class, 'update'])->whereNumber('automation')->name('bots.update');
             Route::delete('{conversation}/bots/posts/{automation}', [ChatBotController::class, 'destroy'])->whereNumber('automation')->name('bots.destroy');
             Route::post('{conversation}/receipts', [MessengerController::class, 'receipts'])->name('receipts');
+            Route::put('folders/mute', [MessengerController::class, 'folderMute'])->name('folders.mute');
             Route::put('{conversation}/folder', [MessengerController::class, 'folder'])->name('folder');
             Route::post('{conversation}/members', [MessengerController::class, 'addMembers'])->name('members.store');
             Route::delete('{conversation}/members/{user}', [MessengerController::class, 'removeMember'])->name('members.destroy');
@@ -1886,6 +1887,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::get('me/hub', HubController::class)->middleware('throttle:60,1')->name('hub');
     Route::put('me/status', [StatusController::class, 'update'])->middleware('throttle:30,1')->name('status.update');
     Route::put('me/presence', [StatusController::class, 'presence'])->middleware('throttle:30,1')->name('presence.update');
+    Route::put('me/pause', [StatusController::class, 'pause'])->middleware('throttle:30,1')->name('notifications.pause');
     Route::delete('me/status', [StatusController::class, 'destroy'])->name('status.destroy');
     // «Граю в…»: ручний статус, автоматичний (Discord, Steam, телефон).
     Route::prefix('me/playing')->name('playing.')->group(function () {

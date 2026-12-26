@@ -119,7 +119,7 @@ export function ChatHeader({
                 <span className="min-w-0">
                     <span className="flex items-center gap-1.5 truncate text-[15px] font-semibold text-white">
                         <span className="truncate">{active.title}</span>
-                        {active.is_muted && (
+                        {(active.is_muted || active.folder_muted) && (
                             <BellOff
                                 className="size-3.5 shrink-0 text-white/45"
                                 aria-label={tr('Сповіщення вимкнено')}

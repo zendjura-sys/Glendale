@@ -75,6 +75,8 @@ class AppSiteParityTest extends TestCase
     {
         $user = User::factory()->create();
         $token = $this->app_token($user);
+        $this->withToken($token)->putJson('/api/v1/site/me/pause', ['duration' => '1h'])->assertOk();
+        $this->withToken($token)->putJson('/api/v1/site/messages/folders/mute', ['folder' => 'Нема', 'duration' => 'on'])->assertNotFound();
         $this->withToken($token)->putJson('/api/v1/site/me/presence', ['presence' => 'invisible', 'invisible_except' => 'family'])
             ->assertOk()->assertJsonPath('invisible_except', 'family');
         $this->withToken($token)->getJson('/api/v1/me')

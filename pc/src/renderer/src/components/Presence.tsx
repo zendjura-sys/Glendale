@@ -1,4 +1,4 @@
-import { Eye } from 'lucide-react';
+import { BellOff, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { useMe } from '@/lib/me';
@@ -18,6 +18,56 @@ export const INVISIBLE_EXCEPT = [
 ] as const;
 
 type MePresence = { presence_choice?: string; invisible_except?: string };
+
+const PAUSES = [
+    { key: '30m', label: '30 хв' },
+    { key: '1h', label: '1 година' },
+    { key: 'morning', label: 'До ранку' },
+    { key: 'on', label: 'Доки не ввімкну' },
+] as const;
+
+/** «до 08:00» — поки пауза триває; порожньо — без строку; null — паузи немає. */
+export function pausedLabel(until: string | null | undefined, now = Date.now()): string | null {
+    if (!until || (until !== 'on' && Date.parse(until) <= now)) return null;
+    return until === 'on' ? '' : `до ${new Date(until).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+/** Пауза сповіщень одразу на всіх пристроях. */
+export function PausePicker() {
+    const { me, plugins, reload } = useMe();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState(false);
+    const label = pausedLabel(me?.paused_until);
+    if (plugins?.notify_pause !== true) return null;
+    const save = (duration: string): void => {
+        setBusy(true);
+        setError(false);
+        api('PUT', '/api/v1/site/me/pause', { duration })
+            .then(() => reload())
+            .catch(() => setError(true))
+            .finally(() => setBusy(false));
+    };
+    return (
+        <div role="group" aria-label="Пауза сповіщень" className="flex flex-wrap items-center gap-1.5">
+            {label !== null ? (
+                <>
+                    <BellOff size={15} className="text-amber-400" />
+                    <span className="mr-1 text-sm text-ink/80">Сповіщення на паузі {label}</span>
+                    <button type="button" disabled={busy} onClick={() => save('off')} className="rounded-xl bg-ink/10 px-3 py-1.5 text-sm text-ink disabled:opacity-50">
+                        Увімкнути
+                    </button>
+                </>
+            ) : (
+                PAUSES.map((p) => (
+                    <button key={p.key} type="button" disabled={busy} onClick={() => save(p.key)} className="rounded-xl px-3 py-1.5 text-sm text-ink/70 ring-1 ring-ink/10 hover:bg-ink/5 disabled:opacity-50">
+                        {p.label}
+                    </button>
+                ))
+            )}
+            {error && <p className="w-full text-xs text-rose-300">Не вдалося змінити паузу.</p>}
+        </div>
+    );
+}
 
 /** Мережевий статус і винятки «Невидимки» — той самий вибір, що на сайті й у телефоні. */
 export function PresencePicker() {
