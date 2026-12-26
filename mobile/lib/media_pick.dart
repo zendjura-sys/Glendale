@@ -17,6 +17,18 @@ class MediaPick {
   /// Застосунок працює в оверлеї (ставить overlayMain).
   static bool overlay = false;
 
+  /// Триває вибір із самого GameCon: він у фоні лише через системне вікно.
+  static bool picking = false;
+
+  static Future<T> _busy<T>(Future<T> Function() run) async {
+    picking = true;
+    try {
+      return await run();
+    } finally {
+      picking = false;
+    }
+  }
+
   /// Вивести наперед сам GameCon (з оверлею), напр. для оплати Google Play.
   static void Function()? openApp;
 
@@ -39,33 +51,35 @@ class MediaPick {
   /// Одне фото. Камера в оверлеї недоступна — тоді вибір з галереї.
   static Future<XFile?> image({ImageSource source = ImageSource.gallery, double? maxWidth, double? maxHeight, int? imageQuality}) async {
     if (overlay) return (await _overlay('image')).firstOrNull;
-    return ImagePicker().pickImage(source: source, maxWidth: maxWidth, maxHeight: maxHeight, imageQuality: imageQuality);
+    return _busy(() => ImagePicker().pickImage(source: source, maxWidth: maxWidth, maxHeight: maxHeight, imageQuality: imageQuality));
   }
 
   /// Кілька фото.
   static Future<List<XFile>> images({double? maxWidth, int? imageQuality, int? limit}) {
     if (overlay) return _overlay('image', multiple: true, limit: limit ?? 10);
-    return ImagePicker().pickMultiImage(maxWidth: maxWidth, imageQuality: imageQuality, limit: limit);
+    return _busy(() => ImagePicker().pickMultiImage(maxWidth: maxWidth, imageQuality: imageQuality, limit: limit));
   }
 
   /// Фото й відео разом.
   static Future<List<XFile>> media({int? imageQuality, int? limit}) {
     if (overlay) return _overlay('media', multiple: true, limit: limit ?? 10);
-    return ImagePicker().pickMultipleMedia(imageQuality: imageQuality, limit: limit);
+    return _busy(() => ImagePicker().pickMultipleMedia(imageQuality: imageQuality, limit: limit));
   }
 
   /// Одне відео.
   static Future<XFile?> video({ImageSource source = ImageSource.gallery, CameraDevice preferredCameraDevice = CameraDevice.rear, Duration? maxDuration}) async {
     if (overlay) return (await _overlay('video')).firstOrNull;
-    return ImagePicker().pickVideo(source: source, preferredCameraDevice: preferredCameraDevice, maxDuration: maxDuration);
+    return _busy(() => ImagePicker().pickVideo(source: source, preferredCameraDevice: preferredCameraDevice, maxDuration: maxDuration));
   }
 
   /// Файли (документи, аудіо, архіви). Фільтр розширень в оверлеї перевіряємо самі.
   static Future<List<PickedFile>> files({FileType type = FileType.any, List<String>? allowedExtensions, bool allowMultiple = false}) async {
     if (!overlay) {
-      final picked = allowMultiple
-          ? await FilePicker.pickFiles(type: type, allowedExtensions: allowedExtensions)
-          : [?await FilePicker.pickFile(type: type, allowedExtensions: allowedExtensions)];
+      final picked = await _busy(
+        () async => allowMultiple
+            ? await FilePicker.pickFiles(type: type, allowedExtensions: allowedExtensions)
+            : [?await FilePicker.pickFile(type: type, allowedExtensions: allowedExtensions)],
+      );
       return [
         for (final f in picked)
           if (f.path case final path?) (path: path, name: f.name),
@@ -88,6 +102,6 @@ class MediaPick {
   /// Зберегти файл: у застосунку — системний діалог, в оверлеї — одразу в «Завантаження/GameCon».
   static Future<String?> saveFile({required String fileName, required Uint8List bytes}) async {
     if (overlay) return GcOverlayPicker.save(fileName, bytes);
-    return (await FilePicker.saveFile(fileName: fileName, bytes: bytes))?.toString();
+    return (await _busy(() => FilePicker.saveFile(fileName: fileName, bytes: bytes)))?.toString();
   }
 }

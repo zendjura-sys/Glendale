@@ -45,6 +45,19 @@ public class OverlayPickerPlugin implements FlutterPlugin, MethodChannel.MethodC
             save(call.argument("name"), call.argument("bytes"), result);
             return;
         }
+        if ("foreground".equals(call.method)) {
+            String app = ForegroundApp.packageName(context);
+            Map<String, Object> now = new java.util.HashMap<>();
+            now.put("allowed", ForegroundApp.allowed(context));
+            now.put("own", context.getPackageName().equals(app));
+            now.put("game", ForegroundApp.gameLabel(context, app));
+            result.success(now);
+            return;
+        }
+        if ("open".equals(call.method)) {
+            open(call.argument("url"), result);
+            return;
+        }
         if (!"pick".equals(call.method)) {
             result.notImplemented();
             return;
@@ -67,6 +80,27 @@ public class OverlayPickerPlugin implements FlutterPlugin, MethodChannel.MethodC
         } catch (Exception e) {
             pending = null;
             result.error("start", e.getMessage(), null);
+        }
+    }
+
+    /**
+     * Вивести GameCon наперед на потрібній сторінці — як посилання з іншого застосунку. Працює й тоді,
+     * коли вікно GameCon уже закрили: дозвіл «Поверх інших застосунків» дозволяє старт із фону.
+     */
+    private void open(String url, MethodChannel.Result result) {
+        Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        if (intent == null || url == null) {
+            result.success(false);
+            return;
+        }
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(android.net.Uri.parse(url));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        try {
+            context.startActivity(intent);
+            result.success(true);
+        } catch (Exception e) {
+            result.success(false);
         }
     }
 

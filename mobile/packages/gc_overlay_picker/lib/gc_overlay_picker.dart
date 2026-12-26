@@ -25,4 +25,13 @@ class GcOverlayPicker {
 
   /// Зберегти файл у «Завантаження/GameCon» без діалогу. Повертає, куди збережено.
   static Future<String?> save(String name, Uint8List bytes) => _channel.invokeMethod<String>('save', {'name': name, 'bytes': bytes});
+
+  /// Що на екрані: чи є «Доступ до використання», чи це сам GameCon, і назва гри (null — не гра).
+  static Future<({bool allowed, bool own, String? game})> foreground() async {
+    final m = await _channel.invokeMapMethod<String, Object?>('foreground');
+    return (allowed: m?['allowed'] == true, own: m?['own'] == true, game: m?['game'] as String?);
+  }
+
+  /// Вивести GameCon наперед на сторінці [url] (посилання сайту). false — Android не дозволив.
+  static Future<bool> open(String url) async => await _channel.invokeMethod<bool>('open', {'url': url}) ?? false;
 }

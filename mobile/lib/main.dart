@@ -151,12 +151,17 @@ void overlayMain() {
   // Усередині оверлею — той самий застосунок (усі розділи й дії), лише вибір фото й файлів
   // іде через системний вибір, бо в рушії оверлею немає вікна застосунку.
   MediaPick.overlay = true;
+  // Крапля й панель — тією самою темою і мовою, що й застосунок.
+  unawaited(SharedPreferences.getInstance().then((prefs) async {
+    ThemeController.instance.init(prefs);
+    await I18n.restore(prefs);
+    ThemeController.instance.revision.value++;
+  }));
   runApp(
     GameOverlayApp(
       buildApp: (go) async {
         final prefs = await SharedPreferences.getInstance();
         await prefs.reload();
-        ThemeController.instance.init(prefs);
         SkeletonMemory.attach(prefs, whatsNewVersion);
         await I18n.restore(prefs);
         final session = Session(prefs, embedded: true);
@@ -281,6 +286,7 @@ Future<void> main() async {
     // Ігровий оверлей (#17): GameCon у фоні (у грі) — крапля; повернулися — ховаємо. Оверлею —
     // модулі людини, щоб він не показував вимкнені розділи.
     _overlayLifecycle = AppLifecycleListener(onStateChange: (state) => unawaited(GameOverlay.onLifecycle(state)));
+    unawaited(GameOverlay.onStart());
     unawaited(GameOverlay.saveModules(session.modules));
     session.addListener(() => unawaited(GameOverlay.saveModules(session.modules)));
   }
@@ -292,8 +298,6 @@ Future<void> main() async {
   if (initial != null) session.takeLink(initial);
 
   late final GoRouter router;
-  // Оверлей у грі просить відкрити розділ — GameCon виходить наперед і переходить туди.
-  if (isAndroid) GameOverlay.listen((path) => router.go(path));
   router = buildRouter(
     session: session,
     player: player,

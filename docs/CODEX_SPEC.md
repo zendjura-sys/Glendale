@@ -97,7 +97,7 @@
   `just_audio` + `audio_service` + `audio_session` (музика у фоні), `video_player` (плеєр кіно),
   `webview_flutter` (плеєри балансерів), **`livekit_client`** + `flutter_webrtc` (голос), `record`,
   `firebase_core` + `firebase_messaging` + `flutter_local_notifications`, `home_widget` (віджети),
-  `flutter_overlay_window` + власний `packages/gc_overlay_picker` (ігровий оверлей), `in_app_purchase`
+  `packages/flutter_overlay_window` (наша копія з виправленнями) + власний `packages/gc_overlay_picker` (ігровий оверлей), `in_app_purchase`
   (**лише Google Play Billing**), `mobile_scanner` + `qr_flutter`, `google_sign_in`, `app_links`,
   `image_picker`, `file_picker`, `share_plus`, `connectivity_plus`, `sensors_plus`, `flutter_tts`,
   `google_fonts`, `lucide_icons_flutter`.

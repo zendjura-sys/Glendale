@@ -1232,6 +1232,11 @@ class _GameOverlaySettingsState extends SafeState<_GameOverlaySettings> with Wid
     if (value is List<String>) await prefs.setStringList(key, value);
   }
 
+  Future<void> _showNow() async {
+    if (await GameOverlay.show(now: true) || !mounted) return;
+    toast(context, tr('Не вдалося показати оверлей. Перевірте дозвіл «Поверх інших застосунків».'), kind: ToastKind.error);
+  }
+
   @override
   Widget build(BuildContext context) {
     final modules = AppScope.read(context).session.modules;
@@ -1251,6 +1256,7 @@ class _GameOverlaySettingsState extends SafeState<_GameOverlaySettings> with Wid
             if (!await GameOverlay.hasPermission()) return;
           }
           await _save(GameOverlay.enabledKey, v);
+          if (!v) unawaited(GameOverlay.close());
           setState(() => on = v);
         },
       ),
@@ -1291,7 +1297,7 @@ class _GameOverlaySettingsState extends SafeState<_GameOverlaySettings> with Wid
             ),
         ]),
         const SizedBox(height: 8),
-        GhostButton(label: tr('Показати зараз'), icon: LucideIcons.eye, compact: true, expand: false, onPressed: GameOverlay.show),
+        GhostButton(label: tr('Показати зараз'), icon: LucideIcons.eye, compact: true, expand: false, onPressed: _showNow),
       ],
     ]);
   }

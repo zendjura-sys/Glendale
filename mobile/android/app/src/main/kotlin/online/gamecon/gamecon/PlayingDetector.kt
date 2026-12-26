@@ -1,19 +1,13 @@
 package online.gamecon.gamecon
 
-import android.app.AppOpsManager
-import android.app.usage.UsageEvents
-import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
-import android.os.Build
-import android.os.Process
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import online.gamecon.overlay_picker.ForegroundApp
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -29,16 +23,7 @@ object PlayingDetector {
     private const val WORK = "gamecon-playing"
     private const val API = "https://gamecon.online/api/v1/me/playing/mobile"
 
-    fun hasUsageAccess(context: Context): Boolean {
-        val ops = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-        } else {
-            @Suppress("DEPRECATION")
-            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-        }
-        return mode == AppOpsManager.MODE_ALLOWED
-    }
+    fun hasUsageAccess(context: Context): Boolean = ForegroundApp.allowed(context)
 
     fun schedule(context: Context, enabled: Boolean) {
         val work = WorkManager.getInstance(context)
@@ -56,33 +41,8 @@ object PlayingDetector {
 
     /** Гра, що зараз на екрані: пакет і назва; null — гри немає. */
     fun currentGame(context: Context): Pair<String, String>? {
-        if (!hasUsageAccess(context)) return null
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val known = (prefs.getString("flutter.game_packages", "") ?: "").split(',').filter { it.isNotBlank() }.toSet()
-        val usage = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        val end = System.currentTimeMillis()
-        val events = usage.queryEvents(end - TimeUnit.MINUTES.toMillis(16), end)
-        val event = UsageEvents.Event()
-        var foreground: String? = null
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            @Suppress("DEPRECATION")
-            when (event.eventType) {
-                UsageEvents.Event.MOVE_TO_FOREGROUND -> foreground = event.packageName
-                UsageEvents.Event.MOVE_TO_BACKGROUND -> if (foreground == event.packageName) foreground = null
-            }
-        }
-        val pkg = foreground ?: return null
-        if (pkg == context.packageName) return null
-        val pm = context.packageManager
-        val info = try {
-            pm.getApplicationInfo(pkg, 0)
-        } catch (e: PackageManager.NameNotFoundException) {
-            return if (pkg in known) Pair(pkg, pkg) else null
-        }
-        val isGame = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && info.category == ApplicationInfo.CATEGORY_GAME
-        if (!isGame && pkg !in known) return null
-        return Pair(pkg, pm.getApplicationLabel(info).toString())
+        val pkg = ForegroundApp.packageName(context) ?: return null
+        return ForegroundApp.gameLabel(context, pkg)?.let { Pair(pkg, it) }
     }
 
     fun report(context: Context) {
