@@ -1,8 +1,9 @@
 part of 'chat.dart';
 
 class _DayLabel extends StatelessWidget {
-  const _DayLabel({required this.iso});
+  const _DayLabel({required this.iso, required this.onTap});
   final dynamic iso;
+  final void Function(DateTime day) onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -14,13 +15,22 @@ class _DayLabel extends StatelessWidget {
         : DateUtils.isSameDay(date, now.subtract(const Duration(days: 1)))
             ? tr('Вчора')
             : '${date.day} ${monthsGenitive[date.month - 1]}${date.year == now.year ? '' : ' ${date.year}'}';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
-          child: Text(label, style: body(11.5, color: muted, weight: FontWeight.w600)),
+    return Center(
+      child: Semantics(
+        button: true,
+        label: tr('{day}. Перейти до дати', {'day': label}),
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onTap(date),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
+              child: Text(label, style: body(11.5, color: muted, weight: FontWeight.w600)),
+            ),
+          ),
         ),
       ),
     );

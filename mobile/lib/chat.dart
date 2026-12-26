@@ -1,4 +1,5 @@
 import 'core/safe_state.dart';
+import 'ui/glass_controls.dart' show pickGlassDate;
 import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -54,6 +55,7 @@ part 'chat_bubbles.dart';
 part 'chat_panels.dart';
 part 'chat_select.dart';
 part 'chat_unread.dart';
+part 'chat_past.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({required this.id, this.message, super.key});
@@ -66,7 +68,7 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selection {
+class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _Selection {
   @override
   Map<String, dynamic>? conversation;
   @override
@@ -327,6 +329,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
   void _append(Object? raw) {
     if (raw is! Map) return;
     final message = mapOf(raw);
+    leavePast();
     messages
       ..removeWhere((m) => m['id'] == message['id'])
       ..add(message);
@@ -410,8 +413,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
       final data = await api.patch(Api.site('/messages/${widget.id}/messages/${message['id']}'), {'body': value});
       if (!mounted) return;
       setState(() {
-        final index = messages.indexWhere((m) => m['id'] == message['id']);
-        if (index >= 0 && data['message'] is Map) messages[index] = mapOf(data['message']);
+        if (data['message'] is Map) replaceMessage(mapOf(data['message']));
         editing = null;
         _fillDraft();
       });
@@ -603,18 +605,13 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
   }
 
   /// Прокручує до повідомлення, на яке відповіли, підвантажуючи старіші за потреби.
+  @override
   Future<void> _jumpTo(int id) async {
+    if (past != null) return _flash(id);
     var pages = 0;
     for (var attempt = 0; attempt < 40 && mounted; attempt++) {
       final target = bubbleKeys[id]?.currentContext;
-      if (target != null && target.mounted) {
-        await Scrollable.ensureVisible(target, alignment: 0.4, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
-        if (!mounted) return;
-        setState(() => flashId = id);
-        await Future<void>.delayed(const Duration(milliseconds: 1200));
-        if (mounted && flashId == id) setState(() => flashId = null);
-        return;
-      }
+      if (target != null && target.mounted) return _flash(id);
       // Щойно завантажили бесіду — список ще не намальовано.
       if (!scroll.hasClients) {
         await WidgetsBinding.instance.endOfFrame;
@@ -632,6 +629,17 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
       await WidgetsBinding.instance.endOfFrame;
     }
     if (mounted) await showMessageAround(context, conversation: widget.id, message: id);
+  }
+
+  /// Показати повідомлення: видиме — підсвітити на місці, далеке — разом із розмовою навколо.
+  Future<void> _flash(int id) async {
+    final target = bubbleKeys[id]?.currentContext;
+    if (target == null || !target.mounted) return showMessageAround(context, conversation: widget.id, message: id);
+    await Scrollable.ensureVisible(target, alignment: 0.4, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+    if (!mounted) return;
+    setState(() => flashId = id);
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (mounted && flashId == id) setState(() => flashId = null);
   }
 
   Future<void> _attach() async {
@@ -795,7 +803,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
       o.dispose();
     }
     if (created != null && mounted) {
-      setState(() => messages.add(created));
+      setState(() => _append(created));
       if (scroll.hasClients) unawaited(scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
     }
   }
@@ -805,7 +813,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
     setState(() => sending = true);
     try {
       final data = await api.upload('/api/v1/messages/${widget.id}', {'view_once': '1'}, [await http.MultipartFile.fromPath('images[]', image.path, filename: image.name)]);
-      if (mounted && data['message'] is Map) setState(() => messages.add(mapOf(data['message'])));
+      if (mounted && data['message'] is Map) setState(() => _append(mapOf(data['message'])));
     } catch (e) {
       if (mounted) toast(context, e);
     } finally {
@@ -926,7 +934,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
         if (!await confirm(context, tr('Видалити повідомлення?'), text: tr('Його не побачить ніхто з учасників.'), action: tr('Видалити'), danger: true)) return;
         if (!mounted) return;
         if (await attempt(context, () => api.delete(Api.site('/messages/${widget.id}/messages/${message['id']}')))) {
-          setState(() => messages.removeWhere((m) => m['id'] == message['id']));
+          setState(() => dropMessages([intOf(message['id'])]));
         }
       case 'report':
         await _report(message);
@@ -962,8 +970,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
       final updated = data['message'];
       if (updated is Map) {
         setState(() {
-          final index = messages.indexWhere((m) => intOf(m['id']) == id);
-          if (index >= 0) messages[index] = mapOf(updated);
+          replaceMessage(mapOf(updated));
         });
       }
     } catch (e) {
@@ -1036,7 +1043,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
       canEverywhere: staff,
       preferEverywhere: staff && !guestChat,
     );
-    if (banned && mounted) setState(() => messages.removeWhere((m) => m['id'] == message['id']));
+    if (banned && mounted) setState(() => dropMessages([intOf(message['id'])]));
   }
 
   /// Скарга на повідомлення — потрапляє в Адмінку → Модерація (а в чаті сім’ї — ще й керівництву).
@@ -1087,6 +1094,41 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
     final subtitle = group
         ? '${chat['members_count']} ${plural(intOf(chat['members_count']), 'учасник', 'учасники', 'учасників')}'
         : (peer?['is_online'] == true ? tr('онлайн') : (text(peer?['last_seen_at']) != null ? lastActivity(peer?['gender'], ago(peer?['last_seen_at'])) : ''));
+
+    Widget row(Map<String, dynamic> message, Map<String, dynamic>? previous) {
+      final day = _dayOf(message['created_at']);
+      final showDay = previous == null || _dayOf(previous['created_at']) != day;
+      final id = intOf(message['id']);
+      final reactionsOn = session.pluginOn('message_reactions') && message['type'] != 'system';
+      final bubble = _Bubble(
+        message: message,
+        own: intOf(mapOf(message['user'])['id']) == myId,
+        group: group,
+        channel: channel,
+        read: id <= readUpTo,
+        onMenu: id <= 0 ? () {} : () => _messageMenu(message),
+        onQuote: _jumpTo,
+        onBotResult: _botResult,
+        veilPhotos: chat['photos_from'] is List && !(chat['photos_from'] as List).contains(intOf(mapOf(message['user'])['id'])),
+        held: chat['request'] == true,
+        conversationId: widget.id,
+        onThread: () => _openThread(message),
+        canReact: reactionsOn,
+        canClosePoll: chat['can_pin'] == true,
+        mine: _myReaction(message),
+        onToggle: reactionsOn ? (emoji) => _react(message, emoji) : null,
+        onAdd: reactionsOn ? () => _openReactions(message) : null,
+      );
+      return Column(key: bubbleKeys.putIfAbsent(id, GlobalKey.new), children: [
+        if (id == unreadAt) _UnreadLine(count: intOf(mark?['count'])),
+        if (showDay) _DayLabel(iso: message['created_at'], onTap: pickDay),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          decoration: BoxDecoration(color: flashId == id ? primary.withValues(alpha: 0.16) : Colors.transparent, borderRadius: BorderRadius.circular(14)),
+          child: selectable(message, message['type'] == 'system' || locked || picked != null ? bubble : _SwipeToReply(onReply: () => _reply(message), child: bubble)),
+        ),
+      ]);
+    }
 
     // «Назад» спершу скасовує вибір, а вже потім закриває чат.
     return PopScope(
@@ -1165,6 +1207,8 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
                   Positioned.fill(
                     child: messages.isEmpty
                         ? QuietEmpty(icon: LucideIcons.hand, text: tr('Напишіть перше повідомлення'))
+                        : past != null
+                        ? pastView(row)
                         : Opacity(
                           key: listKey,
                           opacity: placed ? 1 : 0,
@@ -1174,40 +1218,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
                             padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
                             itemCount: reversed.length,
                             itemBuilder: (context, i) {
-                              final message = reversed[i];
-                              final previous = i + 1 < reversed.length ? reversed[i + 1] : null;
-                              final day = _dayOf(message['created_at']);
-                              final showDay = previous == null || _dayOf(previous['created_at']) != day;
-                              final id = intOf(message['id']);
-                              final reactionsOn = session.pluginOn('message_reactions') && message['type'] != 'system';
-                              final bubble = _Bubble(
-                                message: message,
-                                own: intOf(mapOf(message['user'])['id']) == myId,
-                                group: group,
-                                channel: channel,
-                                read: id <= readUpTo,
-                                onMenu: id <= 0 ? () {} : () => _messageMenu(message),
-                                onQuote: _jumpTo,
-                                onBotResult: _botResult,
-                                veilPhotos: chat['photos_from'] is List && !(chat['photos_from'] as List).contains(intOf(mapOf(message['user'])['id'])),
-                                held: chat['request'] == true,
-                                conversationId: widget.id,
-                                onThread: () => _openThread(message),
-                                canReact: reactionsOn,
-                                canClosePoll: chat['can_pin'] == true,
-                                mine: _myReaction(message),
-                                onToggle: reactionsOn ? (emoji) => _react(message, emoji) : null,
-                                onAdd: reactionsOn ? () => _openReactions(message) : null,
-                              );
-                              return Column(key: bubbleKeys.putIfAbsent(id, GlobalKey.new), children: [
-                                if (id == unreadAt) _UnreadLine(count: intOf(mark?['count'])),
-                                if (showDay) _DayLabel(iso: message['created_at']),
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 300),
-                                  decoration: BoxDecoration(color: flashId == id ? primary.withValues(alpha: 0.16) : Colors.transparent, borderRadius: BorderRadius.circular(14)),
-                                  child: selectable(message, message['type'] == 'system' || locked || picked != null ? bubble : _SwipeToReply(onReply: () => _reply(message), child: bubble)),
-                                ),
-                              ]);
+                              return row(reversed[i], i + 1 < reversed.length ? reversed[i + 1] : null);
                             },
                           )),
                   ),
@@ -1227,7 +1238,23 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
                         ),
                       ),
                     ),
-                  if (below > 0 && placed)
+                  if (past != null)
+                    Positioned(
+                      bottom: 10,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: _TrailPill(
+                          icon: LucideIcons.arrowDown,
+                          label: below > 0 ? '${tr('До останніх')} · $below' : tr('До останніх'),
+                          onTap: () => setState(() {
+                            leavePast();
+                            below = 0;
+                          }),
+                        ),
+                      ),
+                    ),
+                  if (past == null && below > 0 && placed)
                     Positioned(
                       bottom: 10,
                       right: 12,
@@ -1296,7 +1323,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
   void _botResult(Map<String, dynamic> result) {
     final ephemeral = result['ephemeral'];
     if (ephemeral is Map) {
-      setState(() => messages.add(mapOf(ephemeral)));
+      setState(() => _append(mapOf(ephemeral)));
     } else {
       unawaited(_refresh());
     }
@@ -1575,7 +1602,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selecti
     }
     if (choice == 'game') {
       return startChatGame(context, widget.id, (message) {
-        if (mounted && !messages.any((m) => m['id'] == message['id'])) setState(() => messages.add(message));
+        if (mounted && !messages.any((m) => m['id'] == message['id'])) setState(() => _append(message));
       });
     }
     if (choice == 'shared') await showChatShared(context, conversationId: widget.id, onJump: _jumpTo);

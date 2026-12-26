@@ -23,6 +23,8 @@ use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\RoleMentions;
 use App\Services\Media\ImageTint;
 use App\Support\TeenMode;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -386,7 +388,60 @@ class MessengerPresenter
      */
     public function history(Conversation $conversation, ?int $beforeId = null, ?User $viewer = null, int $size = self::PAGE): array
     {
-        $messages = $conversation->messages()
+        $messages = $this->timeline($conversation, $viewer)
+            ->when($beforeId, fn ($q, int $id) => $q->where('id', '<', $id))
+            ->orderByDesc('id')
+            ->limit($size + 1)
+            ->get();
+
+        $hasMore = $messages->count() > $size;
+
+        return ['messages' => $this->cards($messages->take($size)->reverse(), $viewer), 'has_more' => $hasMore];
+    }
+
+    /**
+     * Новіші за $afterId: догортування вниз, коли чат відкрито на даті.
+     *
+     * @return array{messages: list<array<string, mixed>>, has_newer: bool}
+     */
+    public function newer(Conversation $conversation, int $afterId, User $viewer): array
+    {
+        $messages = $this->timeline($conversation, $viewer)->where('id', '>', $afterId)->orderBy('id')->limit(self::PAGE + 1)->get();
+
+        return ['messages' => $this->cards($messages->take(self::PAGE), $viewer), 'has_newer' => $messages->count() > self::PAGE];
+    }
+
+    /**
+     * Чат на даті: перше повідомлення від цієї миті (або найближче пізніше) і сторінка навколо. Пізніше нічого немає — null.
+     *
+     * @return array{message_id: int, messages: list<array<string, mixed>>, has_more: bool, has_newer: bool}|null
+     */
+    public function since(Conversation $conversation, CarbonInterface $from, User $viewer): ?array
+    {
+        $id = $this->timeline($conversation, $viewer)->withoutEagerLoads()->where('created_at', '>=', $from)->orderBy('created_at')->orderBy('id')->value('id');
+        if ($id === null) {
+            return null;
+        }
+        // Кілька рядків над датою: видно, що чат не починається з неї.
+        $before = $this->history($conversation, $id, $viewer, 10);
+        $after = $this->newer($conversation, $id - 1, $viewer);
+
+        return [
+            'message_id' => $id,
+            'messages' => [...$before['messages'], ...$after['messages']],
+            'has_more' => $before['has_more'],
+            'has_newer' => $after['has_newer'],
+        ];
+    }
+
+    /**
+     * Стрічка бесіди, яку бачить ця людина: без гілок, зниклого й чужого відкладеного.
+     *
+     * @return HasMany<Message, Conversation>
+     */
+    private function timeline(Conversation $conversation, ?User $viewer): HasMany
+    {
+        return $conversation->messages()
             ->with(['user', 'attachments', 'reactions', 'replyTo.user', 'replyTo.attachments'])
             // Відповіді в гілках — лише у вікні гілки.
             ->whereNull('thread_root_id')
@@ -397,25 +452,23 @@ class MessengerPresenter
                 if ($viewer) {
                     $query->orWhere(fn ($own) => $own->where('user_id', $viewer->id)->where('publish_at', '>', now()));
                 }
-            })
-            ->when($beforeId, fn ($q, int $id) => $q->where('id', '<', $id))
-            ->orderByDesc('id')
-            ->limit($size + 1)
-            ->get();
+            });
+    }
 
-        $hasMore = $messages->count() > $size;
-        $page = $messages->take($size);
+    /**
+     * @param  Collection<int, Message>  $messages
+     * @return list<array<string, mixed>>
+     */
+    private function cards(Collection $messages, ?User $viewer): array
+    {
         $this->preloadContacts($messages->concat($messages->pluck('replyTo')->filter()));
         $starred = $viewer === null ? [] : array_map('intval', MessageFavorite::query()
             ->where('user_id', $viewer->id)
-            ->whereIn('message_id', $page->pluck('id'))
+            ->whereIn('message_id', $messages->pluck('id'))
             ->pluck('message_id')
             ->all());
 
-        return [
-            'messages' => array_values($page->reverse()->map(fn (Message $m) => $this->message($m, in_array($m->id, $starred, true)))->all()),
-            'has_more' => $hasMore,
-        ];
+        return array_values($messages->map(fn (Message $m) => $this->message($m, in_array($m->id, $starred, true)))->all());
     }
 
     /**

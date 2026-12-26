@@ -1320,6 +1320,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('reminders', [MessageReminderController::class, 'index'])->middleware('throttle:60,1');
                 Route::delete('reminders/{reminder}', [MessageReminderController::class, 'destroy'])->whereNumber('reminder');
                 Route::post('{conversation}/messages/{message}/remind', [MessageReminderController::class, 'store'])->middleware('throttle:30,1');
+                Route::get('{conversation}/history', [MessengerController::class, 'history'])->whereNumber('conversation')->middleware('throttle:60,1');
+                Route::get('{conversation}/day', [MessengerController::class, 'day'])->whereNumber('conversation')->middleware('throttle:60,1');
                 Route::get('{conversation}/around/{message}', [MessengerController::class, 'around'])->whereNumber(['conversation', 'message'])->middleware('throttle:60,1');
                 Route::get('{conversation}/shared', [ChatToolsController::class, 'shared'])->middleware('throttle:120,1');
                 Route::post('{conversation}/members/{user}/restrict', [ChatToolsController::class, 'restrict']);

@@ -525,6 +525,8 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson("{$base}/around/{$root->id}")->assertOk()->assertJsonFragment(['body' => 'Хто сьогодні?']);
         $this->withToken($token)->postJson("{$base}/forward", ['ids' => [$root->id], 'conversation_id' => $direct->id])->assertCreated()->assertJsonPath('forwarded', 1);
         $reminder = $this->withToken($token)->postJson("{$base}/messages/{$root->id}/remind", ['preset' => 'hour'])->assertSuccessful()->json('reminder.id');
+        $this->withToken($token)->getJson("{$base}/day?date=2020-01-01")->assertOk()->assertJsonStructure(['message_id', 'messages', 'has_more', 'has_newer']);
+        $this->withToken($token)->getJson("{$base}/history?after=1")->assertOk()->assertJsonStructure(['messages', 'has_newer']);
         $this->withToken($token)->getJson('/api/v1/site/messages/reminders')->assertOk()->assertJsonPath('items.0.id', $reminder);
         $this->withToken($token)->deleteJson("/api/v1/site/messages/reminders/{$reminder}")->assertOk();
         $this->withToken($token)->putJson('/api/v1/site/settings/reaction', ['emoji' => '🔥'])->assertOk();

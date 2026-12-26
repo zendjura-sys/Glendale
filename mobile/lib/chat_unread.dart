@@ -19,7 +19,9 @@ mixin _UnreadTrail on SafeState<ChatScreen> {
   ScrollController get scroll;
   int? get myId;
 
-  bool get atEnd => !scroll.hasClients || scroll.position.pixels < 80;
+  List<Map<String, dynamic>>? get past;
+
+  bool get atEnd => past == null && (!scroll.hasClients || scroll.position.pixels < 80);
 
   /// Перед цим повідомленням — риска.
   int? get lineAt {

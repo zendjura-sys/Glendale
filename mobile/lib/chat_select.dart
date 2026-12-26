@@ -8,6 +8,8 @@ mixin _Selection on SafeState<ChatScreen> {
   Set<int>? picked;
 
   List<Map<String, dynamic>> get messages;
+  List<Map<String, dynamic>> get shown;
+  void dropMessages(Iterable<int> ids);
   Map<String, dynamic>? get conversation;
   int? get myId;
 
@@ -61,7 +63,7 @@ mixin _Selection on SafeState<ChatScreen> {
   Widget selectionBar() {
     final session = AppScope.read(context).session;
     // Порядок — як у чаті, а не як торкалися.
-    final list = [for (final m in messages) if (picked!.contains(intOf(m['id']))) m];
+    final list = [for (final m in shown) if (picked!.contains(intOf(m['id']))) m];
     final send = list.where(forwardable).toList();
     final gone = list.where(_removable).toList();
     final texts = [for (final m in list) if ((text(m['body']) ?? '').isNotEmpty) m];
@@ -103,7 +105,7 @@ mixin _Selection on SafeState<ChatScreen> {
                 final drop = ids(gone);
                 if (await attempt(context, () => api.post(Api.site('/messages/${widget.id}/delete'), {'ids': drop})) && mounted) {
                   setState(() {
-                    messages.removeWhere((m) => drop.contains(intOf(m['id'])));
+                    dropMessages(drop);
                     picked = null;
                   });
                 }

@@ -64,6 +64,7 @@ import { Composer } from './composer';
 import { ChatMenu } from './chat-menu';
 import { ConversationAvatar } from './conversation-avatar';
 import { MessageAroundDialog } from './message-around-dialog';
+import { useChatPast } from './use-chat-past';
 import { MessageBubble, SystemMessage } from './message-bubble';
 import {
     ForwardPanel,
@@ -212,6 +213,16 @@ export function ChatView({
     const ownEchoRef = useRef<ChatMessage[]>([]);
     const typingTimers = useRef(new Map<number, number>());
     const lastWhisper = useRef(0);
+    const past = useChatPast({
+        id: active.id,
+        messages,
+        setMessages,
+        hasMore,
+        setHasMore,
+        scrollRef,
+        stickRef,
+        onLive: () => resync(),
+    });
 
     const scrollToBottom = useCallback((smooth = false) => {
         const el = scrollRef.current;
@@ -245,12 +256,14 @@ export function ChatView({
             setNewBelow(0);
         }
 
+        if (past.place()) return;
         if (anchorRef.current !== null) {
             el.scrollTop += el.scrollHeight - anchorRef.current;
             anchorRef.current = null;
         } else if (stickRef.current) {
             el.scrollTop = el.scrollHeight;
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [messages]);
 
     useEffect(() => {
@@ -283,7 +296,9 @@ export function ChatView({
 
     // Прочитаним стає лише те, до чого людина справді догорнула.
     const markRead = useEffectEvent(() => {
-        if (document.visibilityState !== 'visible') return;
+        // Відкрито давню дату: на лічильник нового це не впливає.
+        if (document.visibilityState !== 'visible' || past.pastRef.current)
+            return;
 
         const incoming = messages.filter(
             (m) => !m.pending && m.id > 0 && m.user?.id !== me.id,
@@ -374,6 +389,7 @@ export function ChatView({
         if (!stickRef.current && message.user?.id !== me.id) {
             setNewBelow((count) => count + 1);
         }
+        if (past.hold(message)) return;
 
         setMessages((current) =>
             current.some((m) => m.id === message.id)
@@ -531,11 +547,16 @@ export function ChatView({
             ),
         ]);
     };
-    useResync(() => {
+    const merge = useEffectEvent(mergeLatest);
+    const resync = () => {
+        if (past.pastRef.current) return;
         void api<ChatHistory>('GET', `/messages/${active.id}/history`)
-            .then(mergeLatest)
+            .then((fresh) => {
+                if (!past.pastRef.current) merge(fresh);
+            })
             .catch(() => undefined);
-    });
+    };
+    useResync(resync);
 
     const dropFar = () => {
         if (messages.length <= KEEP_ROWS * 2) return;
@@ -555,7 +576,8 @@ export function ChatView({
 
         const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
         const wasStuck = stickRef.current;
-        stickRef.current = fromBottom < 80;
+        stickRef.current = fromBottom < 80 && !past.pastRef.current;
+        if (fromBottom < 400) past.newer();
 
         if (stickRef.current && !wasStuck) {
             setNewBelow(0);
@@ -680,6 +702,7 @@ export function ChatView({
             .then(({ message }) => {
                 pendingRef.current.delete(localId);
                 removeFromOutbox(active.id, localId);
+                if (past.hold(message, localId)) return;
                 setMessages((current) => {
                     const withoutLocal = current.filter(
                         (m) => m.local_id !== localId,
@@ -733,6 +756,7 @@ export function ChatView({
     const deliverLatest = useEffectEvent((localId: string) => deliver(localId));
 
     const send = (outgoing: OutgoingMessage) => {
+        past.leave();
         const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2)}`; // і client_key для сервера
         const reply = replyTo;
         pendingRef.current.set(localId, {
@@ -1504,6 +1528,7 @@ export function ChatView({
                                         {newDay && (
                                             <DaySeparator
                                                 iso={message.created_at}
+                                                onPick={past.pick}
                                             />
                                         )}
                                         <SystemMessage message={message} />
@@ -1586,6 +1611,7 @@ export function ChatView({
                                     {newDay && (
                                         <DaySeparator
                                             iso={message.created_at}
+                                            onPick={past.pick}
                                         />
                                     )}
                                     <MessageBubble
@@ -1634,7 +1660,23 @@ export function ChatView({
                         </button>
                     )}
 
-                    {newBelow > 0 && (
+                    {past.field}
+                    {past.past && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                past.leave();
+                                setNewBelow(0);
+                            }}
+                            className="gc-float-menu absolute bottom-4 left-1/2 z-10 flex h-11 -translate-x-1/2 items-center gap-1.5 rounded-control bg-[var(--gc-l2)] px-4 text-sm font-semibold whitespace-nowrap text-white"
+                        >
+                            <ArrowDown className="size-4" />
+                            {tr('До останніх')}
+                            {newBelow > 0 && ` · ${newBelow}`}
+                        </button>
+                    )}
+
+                    {!past.past && newBelow > 0 && (
                         <button
                             type="button"
                             onClick={() => {
@@ -1896,12 +1938,26 @@ function UnreadLine({ count }: { count: number }) {
     );
 }
 
-function DaySeparator({ iso }: { iso: string }) {
+function DaySeparator({
+    iso,
+    onPick,
+}: {
+    iso: string;
+    onPick: (iso: string) => void;
+}) {
     return (
-        <div className="sticky top-1 z-10 flex justify-center py-2">
-            <span className="gc-float-menu rounded-chip bg-[var(--gc-l2)] px-3 py-1 text-xs font-medium text-white/60">
+        <div className="pointer-events-none sticky top-1 z-10 flex justify-center py-2">
+            <button
+                type="button"
+                onClick={() => onPick(iso)}
+                title={tr('Перейти до дати')}
+                aria-label={tr('{day}. Перейти до дати', {
+                    day: dayLabel(iso),
+                })}
+                className="gc-float-menu pointer-events-auto relative rounded-chip bg-[var(--gc-l2)] px-3 py-1 text-xs font-medium text-white/60 transition-colors after:absolute after:-inset-x-2 after:-inset-y-2.5 hover:text-white"
+            >
                 {dayLabel(iso)}
-            </span>
+            </button>
         </div>
     );
 }

@@ -14,10 +14,12 @@ use App\Services\Messenger;
 use App\Services\MessengerPresenter;
 use App\Services\Voice\Calls;
 use App\Support\Plugins\Plugins;
+use App\Support\UserTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -81,9 +83,22 @@ class MessengerController extends Controller
     public function history(Request $request, Conversation $conversation): JsonResponse
     {
         $this->participant($conversation, $request->user());
+        if ($after = $request->integer('after')) {
+            return response()->json($this->presenter->newer($conversation, $after, $request->user()));
+        }
         $before = $request->integer('before') ?: null;
 
         return response()->json($this->presenter->history($conversation, $before, $request->user()));
+    }
+
+    /** «Перейти до дати»: день рахуємо за поясом людини. */
+    public function day(Request $request, Conversation $conversation): JsonResponse
+    {
+        $this->participant($conversation, $request->user());
+        $date = $request->validate(['date' => ['required', 'date_format:Y-m-d']])['date'];
+        $from = Carbon::createFromFormat('!Y-m-d', $date, UserTime::zone($request->user()))->utc();
+
+        return response()->json($this->presenter->since($conversation, $from, $request->user()) ?? ['message_id' => null]);
     }
 
     /** Старе повідомлення з розмовою навколо: «Перейти до повідомлення», коли до нього тисячі рядків. */

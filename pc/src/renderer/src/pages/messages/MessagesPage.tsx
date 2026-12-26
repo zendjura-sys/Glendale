@@ -9,6 +9,7 @@ import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { type ChatGame, ChatSearch, EmojiText, GameCard, GamePicker, SmartReplies, StreakFlame } from '@/components/ChatFun';
 import { lazyPage } from '@/lib/lazy-page';
+import { DayMark, type DayWindow, newDay } from './ChatDay';
 import { PICK_LIMIT, SelectionBar, canPick, nextPick } from './Selection';
 
 const DirectCall = lazyPage(() => import('@/components/DirectCall'), 'DirectCall');
@@ -182,8 +183,14 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
     const canEdit = plugins?.screenshot_editor !== false;
     const toast = useToast();
     const [detail, setDetail] = useState<Detail | null>(null);
-    const [messages, setMessages] = useState<Message[]>([]);
-    const [hasMore, setHasMore] = useState(false);
+    const [live, setMessages] = useState<Message[]>([]);
+    const [liveMore, setHasMore] = useState(false);
+    // Відкрито давню дату: показуємо її вікно, а жива стрічка оновлюється під ним.
+    const [past, setPast] = useState<{ items: Message[]; more: boolean } | null>(null);
+    const messages = past?.items ?? live;
+    const hasMore = past?.more ?? liveMore;
+    const focusDay = useRef<number | null>(null);
+    const loadingNewer = useRef(false);
     const [text, setText] = useState('');
     const [files, setFiles] = useState<File[]>([]);
     const [editing, setEditing] = useState<Message | null>(null);
@@ -251,6 +258,7 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
         const el = scroller.current;
         const newest = messages[messages.length - 1]?.id ?? 0;
         if (!el || !newest) return;
+        if (past) return setBelow(live.filter((m) => m.id > seen.current && m.user?.id !== me?.id).length);
         let reached = stick.current ? newest : 0;
         if (!reached) {
             const bottom = el.getBoundingClientRect().bottom;
@@ -269,6 +277,12 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
     useLayoutEffect(() => {
         const el = scroller.current;
         if (!el || messages.length === 0) return;
+        if (focusDay.current !== null) {
+            const row = el.querySelector<HTMLElement>(`[data-row="${focusDay.current}"]`);
+            focusDay.current = null;
+            if (row) el.scrollTop += row.getBoundingClientRect().top - el.getBoundingClientRect().top - 48;
+            return trail();
+        }
         const line = placed.current ? null : el.querySelector<HTMLElement>('[data-unread-mark]');
         placed.current = true;
         if (line) {
@@ -276,7 +290,7 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         } else if (stick.current) el.scrollTo({ top: el.scrollHeight });
         trail();
-    }, [messages.length]);
+    }, [messages.length, messages[0]?.id, live.length]);
     const settle = useRef(0);
     useEffect(() => () => window.clearTimeout(settle.current), []);
 
@@ -285,8 +299,46 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
         if (!first) return;
         const h = await api<{ messages: Message[]; has_more: boolean }>('GET', `/api/v1/messages/${id}/history?before=${first}`);
         stick.current = false;
+        if (past) return setPast((p) => p && { items: [...h.messages, ...p.items], more: h.has_more });
         setMessages((m) => [...h.messages, ...m]);
         setHasMore(h.has_more);
+    };
+
+    const openDay = async (date: string): Promise<void> => {
+        try {
+            const day = await api<DayWindow<Message>>('GET', `/api/v1/site/messages/${id}/day?date=${date}`);
+            if (day.message_id === null) return toast('Після цієї дати повідомлень немає.');
+            stick.current = false;
+            focusDay.current = day.message_id;
+            if (day.has_newer) return setPast({ items: day.messages, more: day.has_more });
+            settleLive(day.messages, day.has_more);
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        }
+    };
+    /** Вікно дійшло до кінця чату — далі це звичайна жива стрічка. */
+    const settleLive = (items: Message[], more: boolean): void => {
+        setPast(null);
+        setMessages((now) => [...items, ...now.filter((m) => m.id > (items[items.length - 1]?.id ?? 0))]);
+        setHasMore(more);
+    };
+    const newer = async (): Promise<void> => {
+        if (!past || loadingNewer.current) return;
+        loadingNewer.current = true;
+        try {
+            const page = await api<{ messages: Message[]; has_newer: boolean }>('GET', `/api/v1/site/messages/${id}/history?after=${past.items[past.items.length - 1].id}`);
+            const items = [...past.items, ...page.messages];
+            if (page.has_newer) setPast({ ...past, items });
+            else settleLive(items, past.more);
+        } catch {
+            // Немає зв’язку — наступне гортання спробує знову.
+        } finally {
+            loadingNewer.current = false;
+        }
+    };
+    const toLast = (): void => {
+        stick.current = true;
+        setPast(null);
     };
 
     const send = async (extra: Record<string, unknown> = {}): Promise<void> => {
@@ -316,7 +368,7 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
             setText('');
             setFiles([]);
             setReply(null);
-            stick.current = true;
+            toLast();
             window.gamecon.sync.emit('messages');
             await load();
         } catch (e) {
@@ -327,13 +379,16 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
 
     const react = async (m: Message, emoji: string): Promise<void> => {
         const mine = m.reactions.find((r) => r.emoji === emoji)?.user_ids.includes(me?.id ?? -1);
-        await api('POST', `/api/v1/site/messages/${id}/messages/${m.id}/react`, { emoji: mine ? null : emoji }).catch((e: Error) => toast(e.message, 'error'));
+        const done = await api<{ message?: Message }>('POST', `/api/v1/site/messages/${id}/messages/${m.id}/react`, { emoji: mine ? null : emoji }).catch((e: Error) => void toast(e.message, 'error'));
+        const updated = done?.message;
+        if (updated) setPast((p) => p && { ...p, items: p.items.map((x) => (x.id === m.id ? updated : x)) });
         await load();
     };
     const remove = async (m: Message): Promise<void> => {
         if (!window.confirm('Видалити повідомлення?')) return;
         await api('DELETE', `/api/v1/site/messages/${id}/messages/${m.id}`).catch((e: Error) => toast(e.message, 'error'));
         setMessages((x) => x.filter((y) => y.id !== m.id));
+        setPast((p) => p && { ...p, items: p.items.filter((x) => x.id !== m.id) });
     };
     const pin = async (m: Message): Promise<void> => {
         await api('POST', `/api/v1/site/messages/${id}/messages/${m.id}/pin`).then(() => toast('Закріплено.'), (e: Error) => toast(e.message, 'error'));
@@ -434,7 +489,9 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                 ref={scroller}
                 onScroll={(e) => {
                     const el = e.currentTarget;
-                    stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+                    stick.current = !past && bottom < 80;
+                    if (past && bottom < 400) void newer();
                     window.clearTimeout(settle.current);
                     settle.current = window.setTimeout(() => trail(), 200);
                 }}
@@ -461,11 +518,13 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                             <span className="h-px flex-1 bg-current opacity-40" />
                         </div>
                     );
-                    if (m.type === 'system') return <Fragment key={m.id}>{line}<p data-row={m.id} className="py-2 text-center text-xs text-white/65">{m.body ?? m.preview}</p></Fragment>;
+                    const day = newDay(m.created_at, grouped[i - 1]?.created_at) && <DayMark iso={m.created_at} onOpen={(date) => void openDay(date)} />;
+                    if (m.type === 'system') return <Fragment key={m.id}>{day}{line}<p data-row={m.id} className="py-2 text-center text-xs text-white/65">{m.body ?? m.preview}</p></Fragment>;
                     const mine = m.user?.id === me?.id;
-                    const head = !!line || grouped[i - 1]?.user?.id !== m.user?.id;
+                    const head = !!line || !!day || grouped[i - 1]?.user?.id !== m.user?.id;
                     return (
                         <Fragment key={m.id}>
+                        {day}
                         {line}
                         <div
                             data-row={m.id}
@@ -568,7 +627,15 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                     );
                 })}
             </div>
-            {below > 0 && (
+            {past && (
+                <div className="relative">
+                    <button type="button" onClick={toLast} className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 h-9 items-center gap-1.5 rounded-xl bg-[#2f5df0] px-4 text-xs font-semibold text-[#fff]">
+                        <ArrowDown size={14} />
+                        До останніх{below > 0 && ` · ${below}`}
+                    </button>
+                </div>
+            )}
+            {!past && below > 0 && (
                 <div className="relative">
                     <button
                         type="button"
@@ -596,6 +663,7 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                     onClose={stopPicking}
                     onDeleted={(ids) => {
                         setMessages((x) => x.filter((m) => !ids.includes(m.id)));
+                        setPast((p) => p && { ...p, items: p.items.filter((m) => !ids.includes(m.id)) });
                         setPicked(null);
                     }}
                 />
