@@ -101,6 +101,8 @@ mixin _UnreadTrail on SafeState<ChatScreen> {
 
   void markRead() {
     if (!mounted || messages.isEmpty || !placed) return;
+    // Вікно згорнуте (або бульбашка закрита) — людина цього ще не бачила.
+    if (WidgetsBinding.instance.lifecycleState case AppLifecycleState.paused || AppLifecycleState.hidden) return;
     final incoming = [
       for (final m in messages)
         if (intOf(m['id']) > 0 && intOf(mapOf(m['user'])['id']) != myId) intOf(m['id']),

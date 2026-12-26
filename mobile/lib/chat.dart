@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
+import 'package:gc_chat_bubbles/gc_chat_bubbles.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -20,6 +21,7 @@ import 'api.dart';
 import 'data_saver.dart';
 import 'catch_up.dart';
 import 'chat_bots.dart';
+import 'chat_bubble.dart';
 import 'chat_cards.dart';
 import 'chat_extras.dart';
 import 'chat_fun.dart';
@@ -1146,7 +1148,10 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 6, 8),
               child: Row(children: [
-                IconButton(tooltip: tr('Назад'), onPressed: () => context.canPop() ? context.pop() : context.go('/messages'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
+                if (ChatBubble.inside)
+                  IconButton(tooltip: tr('Відкрити в GameCon'), onPressed: () => unawaited(GcChatBubbles.openApp('/messages/${widget.id}')), icon: Icon(LucideIcons.maximize2, size: 20, color: soft))
+                else
+                  IconButton(tooltip: tr('Назад'), onPressed: () => context.canPop() ? context.pop() : context.go('/messages'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
                 Expanded(
                   child: GestureDetector(
                     onTap: () => group ? _showMembers() : (peer != null ? context.push('/u/${peer['username']}') : null),

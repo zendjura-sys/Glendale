@@ -133,6 +133,7 @@ import 'visit_card.dart';
 import 'widgets.dart';
 import 'wrapped.dart';
 import 'shake_report.dart';
+import 'chat_bubble.dart' as chat_bubble;
 import 'game_overlay.dart';
 import 'media_pick.dart';
 import 'wear_actions.dart';
@@ -172,6 +173,10 @@ void overlayMain() {
     ),
   );
 }
+
+/// Точка входу бесіди в «бульбашці» Android (BubbleActivity.kt).
+@pragma('vm:entry-point')
+Future<void> bubbleMain() => chat_bubble.bubbleMain();
 
 Future<void> main() async {
   final clock = Stopwatch()..start();

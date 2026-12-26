@@ -469,6 +469,8 @@ class _CallButton extends StatelessWidget {
           tooltip: here ? tr('Покласти слухавку') : (chat['call'] is Map ? tr('Приєднатися до дзвінка') : tr('Зателефонувати')),
           onPressed: () => here
               ? voice.leave()
+              : ChatBubble.inside
+              ? unawaited(GcChatBubbles.openApp('/messages/$conversation'))
               : voice.call(AppScope.read(context).session.api, conversation, text(chat['title']) ?? tr('Дзвінок'), onError: (e) {
                   if (context.mounted) toast(context, e);
                 }),
@@ -507,7 +509,10 @@ class _CallBanner extends StatelessWidget {
             ),
             if (canCall)
               TextButton(
-                onPressed: () => voice.call(AppScope.read(context).session.api, conversation, text(chat['title']) ?? tr('Дзвінок'), onError: (e) {
+                // Розмова живе в головному вікні: у бульбашки свій рушій, який зникає разом із нею.
+                onPressed: () => ChatBubble.inside
+                    ? unawaited(GcChatBubbles.openApp('/messages/$conversation'))
+                    : voice.call(AppScope.read(context).session.api, conversation, text(chat['title']) ?? tr('Дзвінок'), onError: (e) {
                   if (context.mounted) toast(context, e);
                 }),
                 style: TextButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, minimumSize: const Size(0, 34), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),

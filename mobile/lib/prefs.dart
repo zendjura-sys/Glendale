@@ -5,6 +5,7 @@ import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'chat_bubble.dart';
 import 'engagement.dart';
 import 'i18n.dart';
 import 'notify_actions.dart';
@@ -181,6 +182,7 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
           const CategorySoundsCard(),
         ]),
       ),
+      const ChatBubblesCard(),
       const SizedBox(height: 12),
       Glass(
         child: ListTile(

@@ -557,6 +557,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.8.0"
+  gc_chat_bubbles:
+    dependency: "direct main"
+    description:
+      path: "packages/gc_chat_bubbles"
+      relative: true
+    source: path
+    version: "1.0.0"
   gc_overlay_picker:
     dependency: "direct main"
     description:

@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:gc_chat_bubbles/gc_chat_bubbles.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -277,6 +278,8 @@ class _AppLockSettingsScreenState extends SafeState<AppLockSettingsScreen> {
       return;
     }
     await AppLock.setPin(p, first);
+    // Бульбашки чатів показали б листування повз PIN.
+    await GcChatBubbles.closeAll();
     if (mounted) {
       setState(() {});
       toast(context, tr('Блокування ввімкнено.'));

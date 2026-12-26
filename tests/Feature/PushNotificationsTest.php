@@ -6,6 +6,7 @@ use App\Jobs\SendPushNotification;
 use App\Models\PushDevice;
 use App\Models\User;
 use App\Services\Alerts\AlertWatcher;
+use App\Services\Messenger;
 use App\Services\Push\FcmClient;
 use App\Services\Push\PushNotifier;
 use App\Support\Settings\SiteSettings;
@@ -87,6 +88,27 @@ class PushNotificationsTest extends TestCase
 
         Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job) => $job->userId === $receiver->id
             && $job->title === 'GameCon' && ! str_contains($job->body, $sender->name));
+    }
+
+    public function test_direct_message_push_carries_avatar_for_the_bubble(): void
+    {
+        $this->configureFcm();
+        Bus::fake([SendPushNotification::class]);
+        $sender = User::factory()->create();
+        $open = User::factory()->create();
+        $live = User::factory()->create(['preferences' => ['streamer_mode' => true]]);
+
+        foreach ([$open, $live] as $i => $receiver) {
+            PushDevice::query()->create(['user_id' => $receiver->id, 'token' => str_repeat((string) $i, 40), 'platform' => 'android']);
+            $chat = app(Messenger::class)->direct($sender, $receiver);
+            app(Messenger::class)->send($chat, $sender, 'Заходь у паті');
+        }
+
+        Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job) => $job->userId === $open->id
+            && ($job->data['avatar'] ?? null) === $sender->avatar_url && $job->data['group'] === '0');
+        // Режим стримера: ні тексту, ні обличчя.
+        Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job) => $job->userId === $live->id
+            && ! isset($job->data['avatar']) && $job->data['streamer'] === '1');
     }
 
     public function test_nothing_is_queued_without_firebase_key(): void

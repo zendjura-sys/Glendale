@@ -141,7 +141,7 @@ class PushNotifier
         $recipients = User::query()->whereIn('id', $recipients)->get(['id', 'preferences'])
             // Гра на ПК: близькі друзі проходять крізь «Не турбувати».
             ->reject(fn (User $u) => $u->doNotDisturb() && ! ($u->pref('presence') !== 'dnd' && app(GameFocus::class)->isClose($u, $message->user_id)))->pluck('id')->all();
-        $this->sendMessagePush($conversation, $message, $payload, $recipients, (string) ($payload['user']['name'] ?? 'GameCon'), $payload['user']['first_name'] ?? null);
+        $this->sendMessagePush($conversation, $message, $payload, $recipients, (string) ($payload['user']['name'] ?? 'GameCon'), $payload['user']['first_name'] ?? null, avatar: $payload['user']['avatar_url'] ?? null);
     }
 
     /**
@@ -181,7 +181,7 @@ class PushNotifier
      * @param  array<string, mixed>  $payload
      * @param  array<int, int|string>  $recipients
      */
-    private function sendMessagePush(Conversation $conversation, Message $message, array $payload, array $recipients, string $author, ?string $firstName, bool $bot = false): void
+    private function sendMessagePush(Conversation $conversation, Message $message, array $payload, array $recipients, string $author, ?string $firstName, bool $bot = false, ?string $avatar = null): void
     {
         $recipients = array_values(array_unique([
             ...($this->fcm->configured() ? PushDevice::query()->whereIn('user_id', $recipients)->distinct()->pluck('user_id')->all() : []),
@@ -216,6 +216,8 @@ class PushNotifier
                     'streamer' => $hide ? '1' : '0',
                     'group' => $group ? '1' : '0',
                     'bot' => $bot ? '1' : '0',
+                    // Для бульбашки чату на Android; у режимі стримера обличчя теж не показуємо.
+                    ...(! $group && ! $hide && $avatar ? ['avatar' => $avatar] : []),
                     'url' => '/messages/'.$conversation->id,
                 ],
                 self::CHANNEL_MESSAGES,

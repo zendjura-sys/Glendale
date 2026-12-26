@@ -15,7 +15,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'alerts.dart';
 import 'alert_widget.dart';
 import 'live_cards.dart';
+import 'package:gc_chat_bubbles/gc_chat_bubbles.dart';
 import 'api.dart';
+import 'chat_bubble.dart';
 import 'offline.dart';
 import 'shade_groups.dart';
 import 'shell.dart';
@@ -103,6 +105,7 @@ Future<void> clearShade(FlutterLocalNotificationsPlugin local, String? tag) asyn
     final id = shown.id, mark = shown.tag;
     if (id == null || mark == null) continue;
     if (tag != null ? mark == tag : mark.startsWith('n-')) {
+      if (await GcChatBubbles.settle(id: id, tag: mark)) continue;
       await local.cancel(id: id, tag: mark);
       if (shown.groupKey case final group? when ShadeGroups.all.contains(group)) await ShadeGroups.sum(local, group, gone: mark);
     }
@@ -304,6 +307,9 @@ class ChatNotifications {
 
   String _key(String conversation) => 'push.chat.$conversation';
 
+  /// Найновіше повідомлення бесіди: бульбашка оновлюється на місці, і її кнопки пам’ятають перше.
+  String _lastKey(String conversation) => 'push.last.$conversation';
+
   List<Map<String, dynamic>> _history(String conversation) {
     try {
       return maps(jsonDecode(prefs.getString(_key(conversation)) ?? '[]'));
@@ -320,7 +326,10 @@ class ChatNotifications {
   Future<void> incoming(Map<String, dynamic> data) async {
     final conversation = text(data['conversation_id']);
     if (conversation == null) return;
+    // Бесіду саме читають у бульбашці — вона й покаже, і позначить прочитаним.
+    if (await GcChatBubbles.visible() == conversation) return;
     await prefs.reload();
+    if (text(data['message_id']) case final id?) await prefs.setString(_lastKey(conversation), id);
     await _remember(conversation, {
       'author': text(data['author']) ?? text(data['title']) ?? 'GameCon',
       'text': text(data['text']) ?? text(data['body']) ?? '',
@@ -343,7 +352,15 @@ class ChatNotifications {
       'message_id': text(data['message_id']),
       'title': title,
       'group': group ? '1' : '0',
+      'avatar': text(data['avatar']),
     });
+    // Особиста бесіда бульбашкою: наявну оновлюємо на місці, нову робимо зі щойно показаного сповіщення.
+    final tag = 'chat-$conversation';
+    final bubble = !group && !hide && data['streamer'] != '1' && ChatBubble.wanted(prefs);
+    final icon = bubble ? await ChatBubble.avatar(data['avatar']) : null;
+    Future<bool> asBubble({bool wait = false}) async =>
+        bubble && await GcChatBubbles.update(conversation: conversation, id: idFor(conversation), tag: tag, title: title, me: tr('Ви'), lines: history, icon: icon, alert: alert && !wait, wait: wait);
+    if (await asBubble()) return;
     await local.show(
       id: idFor(conversation),
       title: title,
@@ -393,10 +410,15 @@ class ChatNotifications {
       ),
     );
     await ShadeGroups.sum(local, ShadeGroups.chats, shown: 'chat-$conversation');
+    // Бульбашка в групу «Чати» не входить: підсумок рахуємо без неї.
+    if (await asBubble(wait: true)) await ShadeGroups.sum(local, ShadeGroups.chats, gone: tag);
   }
 
   Future<void> clear(String conversation) async {
     await prefs.remove(_key(conversation));
+    await prefs.remove(_lastKey(conversation));
+    // Відкриту бульбашку не чіпаємо: прочитане прибирає лише рядок у шторці.
+    if (await GcChatBubbles.settle(id: idFor(conversation), tag: 'chat-$conversation')) return;
     await local.cancel(id: idFor(conversation), tag: 'chat-$conversation');
     await ShadeGroups.sum(local, ShadeGroups.chats, gone: 'chat-$conversation');
   }
@@ -416,7 +438,7 @@ class ChatNotifications {
     final token = prefs.getString('token');
     if (conversation == null || token == null) return true;
     final api = Api(() => token);
-    final messageId = int.tryParse('${data['message_id']}');
+    final messageId = int.tryParse(prefs.getString(_lastKey(conversation)) ?? '${data['message_id']}');
 
     if (action == 'read') {
       if (messageId != null) await api.post('/api/v1/messages/$conversation/read', {'message_id': messageId}).catchError((_) => <String, dynamic>{});
@@ -521,6 +543,9 @@ class Push {
     final url = (initial == null ? null : pushTarget(initial.data)) ?? (response != null && response.actionId == null ? response.payload : null);
     if (url != null) WidgetsBinding.instance.addPostFrameCallback((_) => _open(url));
 
+    unawaited(ChatBubble.attachMain(session, (path) {
+      if (_location != path) unawaited(router.push(path));
+    }));
     session.addListener(_sync);
     await _sync();
   }

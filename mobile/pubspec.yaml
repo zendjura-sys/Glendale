@@ -16,10 +16,10 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2612.13+317
+version: 1.2612.14+318
 # Версія для людей і Google Play — Г.ГГММ.X.Y (див. AGENTS.md): Г — глобальна, ГГММ — рік і місяць,
 # X.Y — номер збірки в місяці (Y 0–10, далі X+1; новий місяць — 0.0). Збірка передає її як --build-name.
-gamecon_version: 1.2612.13.10
+gamecon_version: 1.2612.14.0
 
 environment:
   sdk: ^3.13.5
@@ -46,6 +46,9 @@ dependencies:
   # Вибір фото й файлів з оверлею (там немає Activity для image_picker).
   gc_overlay_picker:
     path: packages/gc_overlay_picker
+  # Бесіда «бульбашкою» Android поверх гри: сповіщення малює й фоновий рушій, тож це плагін.
+  gc_chat_bubbles:
+    path: packages/gc_chat_bubbles
   cached_network_image: ^4.1.2
   google_sign_in: ^7.2.0
   url_launcher: ^6.3.2
