@@ -23,6 +23,7 @@ type LibraryGame = {
     key: string;
     title: string;
     last_played_at: string | null;
+    minutes: number;
     game: { name: string; slug: string; cover: string | null } | null;
     friends_now: UserCard[];
     friends_own: number;
@@ -216,7 +217,7 @@ export default function PcPage({
                                     icon={Gamepad2}
                                     title={tr('Ігор ще немає')}
                                     text={tr(
-                                        'Відкрийте ПК-програму — вона знайде ігри Steam, Epic, Battle.net і Riot і покаже їх тут.',
+                                        'Відкрийте ПК-програму: вона знайде ігри з лаунчерів і покаже їх тут.',
                                     )}
                                 />
                             ) : (
@@ -257,6 +258,17 @@ export default function PcPage({
                                                     {library.launchers[
                                                         g.launcher
                                                     ] ?? g.launcher}
+                                                    {g.minutes >= 60 &&
+                                                        ' · ' +
+                                                            tr(
+                                                                '{h} год у грі',
+                                                                {
+                                                                    h: Math.floor(
+                                                                        g.minutes /
+                                                                            60,
+                                                                    ),
+                                                                },
+                                                            )}
                                                     {g.friends_own > 0 &&
                                                         ' · ' +
                                                             tr(

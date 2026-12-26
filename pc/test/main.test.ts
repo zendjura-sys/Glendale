@@ -132,7 +132,10 @@ describe('бібліотека ігор ПК', () => {
         expect(epicManifest(JSON.stringify({ AppName: 'X', DisplayName: 'X', LaunchExecutable: 'x', bIsIncompleteInstall: true }))).toBeNull();
         expect(epicManifest('не json')).toBeNull();
         expect(riotGames(['valorant.live', 'league_of_legends.live', 'riot_client.live'])).toHaveLength(2);
-        const reg = 'HKEY_LOCAL_MACHINE\\...\\Overwatch\n    DisplayName    REG_SZ    Overwatch\n    Publisher    REG_SZ    Blizzard Entertainment\nHKEY_LOCAL_MACHINE\\...\\Other\n    DisplayName    REG_SZ    Overwatch Fan Tool\n    Publisher    REG_SZ    Someone';
+        const reg = [
+            { values: { displayname: 'Overwatch', publisher: 'Blizzard Entertainment' } },
+            { values: { displayname: 'Overwatch Fan Tool', publisher: 'Someone' } },
+        ];
         expect(battlenetGames(reg)).toEqual([{ launcher: 'battlenet', key: 'Pro', title: 'Overwatch 2' }]);
     });
     it('запуск і порівняння назв', () => {

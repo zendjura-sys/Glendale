@@ -18,6 +18,13 @@ class FollowedTopicsTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Уночі стрічка показує лише близьких, тем там немає: тест не має залежати від години запуску.
+        $this->travelTo(now('Europe/Kyiv')->setTime(12, 0));
+    }
+
     private function write(User $author, string $body, array $more = []): Post
     {
         return Post::factory()->create(['author_id' => $author->id, 'wall_type' => $author->getMorphClass(), 'wall_id' => $author->id, 'body' => $body, ...$more]);

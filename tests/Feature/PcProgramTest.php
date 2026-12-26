@@ -48,6 +48,21 @@ class PcProgramTest extends TestCase
         $this->actingAs($me)->get('/pc')->assertOk()->assertInertia(fn ($page) => $page->component('pc/index')->has('library.games', 1));
     }
 
+    public function test_library_takes_every_launcher_own_games_and_play_time(): void
+    {
+        Game::query()->create(['slug' => 'hollow-knight', 'name' => 'Hollow Knight', 'letter' => 'H', 'category' => 'pc', 'is_published' => true]);
+        $me = User::factory()->create();
+        $this->withToken(app(ApiTokens::class)->issue($me, 'pc'));
+        $games = array_map(fn (string $l) => ['launcher' => $l, 'key' => "k-$l", 'title' => "Гра $l", 'minutes' => 5], ['ubisoft', 'ea', 'gog', 'rockstar', 'xbox']);
+        $own = ['launcher' => 'custom', 'key' => 'a1', 'title' => 'Hollow Knight', 'minutes' => 125, 'last_played_at' => now()->toIso8601String()];
+        $this->putJson('/api/v1/site/pc/library', ['games' => [$own, ...$games]])->assertOk()
+            ->assertJsonCount(6, 'games')->assertJsonPath('games.0.minutes', 125)->assertJsonPath('games.0.game.slug', 'hollow-knight')
+            ->assertJsonPath('launchers.custom', 'Своя гра');
+        // Стара програма часу не надсилає; чужий лаунчер і від’ємний час — помилка.
+        $this->putJson('/api/v1/site/pc/library', ['games' => [['launcher' => 'gog', 'key' => '1', 'title' => 'Стара']]])->assertOk()->assertJsonPath('games.0.minutes', 0);
+        $this->putJson('/api/v1/site/pc/library', ['games' => [['launcher' => 'cmd', 'key' => '1', 'title' => 'X', 'minutes' => -1]]])->assertUnprocessable()->assertJsonValidationErrors(['games.0.launcher', 'games.0.minutes']);
+    }
+
     public function test_fps_reports_feed_pc_check_by_same_hardware(): void
     {
         Game::query()->create(['slug' => 'cs2', 'name' => 'Counter-Strike 2', 'letter' => 'C', 'category' => 'pc', 'is_published' => true]);

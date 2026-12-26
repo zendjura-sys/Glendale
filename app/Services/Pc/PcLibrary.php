@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * «Усі ігри ПК в одному місці»: ПК-програма знаходить ігри Steam, Epic, Battle.net і Riot і шле список сюди;
+ * «Усі ігри ПК в одному місці»: ПК-програма знаходить ігри лаунчерів і свої (без шляхів до файлів) і шле список сюди;
  * тут — зв’язок із каталогом, хто з друзів зараз у цій грі й у кого з друзів вона теж є.
  */
 class PcLibrary
@@ -23,7 +23,7 @@ class PcLibrary
     /**
      * Повний список з ПК: додаємо й оновлюємо, а те, чого на ПК вже немає (видалили гру), прибираємо.
      *
-     * @param  list<array{launcher: string, key: string, title: string, last_played_at?: string|null}>  $items
+     * @param  list<array{launcher: string, key: string, title: string, last_played_at?: string|null, minutes?: int|null}>  $items
      */
     public function sync(User $user, array $items): int
     {
@@ -40,7 +40,7 @@ class PcLibrary
                 $played = isset($item['last_played_at']) ? rescue(fn () => Carbon::parse((string) $item['last_played_at']), null, false) : null;
                 $game = PcGame::query()->updateOrCreate(
                     ['user_id' => $user->id, 'launcher' => $launcher, 'key' => $key],
-                    ['title' => $title, 'game_id' => $this->status->matchGame($title)?->id, 'last_played_at' => $played],
+                    ['title' => $title, 'game_id' => $this->status->matchGame($title)?->id, 'last_played_at' => $played, 'minutes' => (int) ($item['minutes'] ?? 0)],
                 );
                 $keep[] = $game->id;
             }
@@ -75,6 +75,7 @@ class PcLibrary
                 'key' => $g->key,
                 'title' => $g->title,
                 'last_played_at' => $g->last_played_at?->toIso8601String(),
+                'minutes' => $g->minutes,
                 'game' => $g->game ? ['name' => $g->game->name, 'slug' => $g->game->slug, 'cover' => $g->game->cover] : null,
                 'friends_now' => array_map(fn (array $p) => $p['user'], array_slice($now, 0, 6)),
                 'friends_own' => (int) ($g->game_id !== null ? ($owners[$g->game_id] ?? 0) : 0),

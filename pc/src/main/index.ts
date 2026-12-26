@@ -9,11 +9,13 @@ import { cleanHotkeys, defaultHotkeys, HOTKEYS, type HotkeyAction, hotkeyConflic
 import { loadCore } from './native';
 import { hotkeyLabel } from './studio-hotkeys';
 import { cpus, totalmem } from 'node:os';
-import { launchGame, scanGames } from './launchers';
+import { type FoundGame, gameId, PlayClock, type PlayTimes, runningGame } from './launcher-files';
+import { launchGame, openClientSite, scanGames } from './launchers';
+import { OwnGames } from './own-games';
 import { MetricsSampler } from './metrics';
 import { pingServer } from './ping';
 import { ChatOverlay } from './chat-overlay';
-import { BASIC_SETTINGS, chatSettings, type ChatOverlaySettings, deepLink, dotPixels, FpsSession, freshRally, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor, type RallyNote, type Saver, savesPower } from './pure';
+import { BASIC_SETTINGS, chatSettings, type ChatOverlaySettings, deepLink, dotPixels, FpsSession, freshRally, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, newer, profileFor, type RallyNote, type Saver, savesPower, titleKey } from './pure';
 import { joinSegments, type RawSegment, ReplayBuffer } from './replay';
 import { API_ROOT } from './session';
 import { Session } from './session';
@@ -57,6 +59,11 @@ let windows: WindowManager;
 let tray: Tray | null = null;
 /** Гра на передньому плані (з ядра) — підпис до скриншота. */
 let currentGame: string | null = null;
+/** Ігри з останнього пошуку (зі шляхами — вони не виходять з Main) і час у кожній. */
+type MyGame = FoundGame & { cover?: string | null; file?: string };
+let library: MyGame[] | null = null;
+let ownGames: OwnGames;
+let playClock: PlayClock;
 /** Кадри для чернетки звіту сім’ї: лежать лише в пам’яті, доки людина сама не збереже чернетку. */
 const DRAFT_SHOTS_MAX = 10;
 let draftShots: { id: number; game: string | null; at: number; data: Buffer }[] = [];
@@ -214,13 +221,19 @@ function registerIpc(): void {
 
     // Ігри з лаунчерів: список з диска (і синхронізація з GameCon), запуск.
     ipcMain.handle('games:scan', async () => {
-        const games = await scanGames();
-        void syncLibrary(games);
-        return games;
+        const games = await refreshLibrary();
+        return games.map((g) => ({ launcher: g.launcher, key: g.key, title: g.title, minutes: playClock.minutes(gameId(g)), cover: g.cover ?? null, file: g.file ?? null, missing: !!g.missing }));
     });
-    ipcMain.handle('games:launch', (_e, item: { launcher?: unknown; key?: unknown }) =>
-        typeof item?.launcher === 'string' && typeof item?.key === 'string' ? launchGame({ launcher: item.launcher, key: item.key }) : false,
-    );
+    // Вікно називає лише номер запису: що саме запускати, знає Main.
+    ipcMain.handle('games:launch', async (_e, id: unknown) => {
+        const game = (library ?? (await refreshLibrary())).find((g) => gameId(g) === id);
+        return game ? launchGame(game) : { ok: false, reason: 'missing' };
+    });
+    ipcMain.handle('games:client-site', (_e, launcher: unknown) => openClientSite(launcher));
+    ipcMain.handle('games:pick', (e) => ownGames.pick(BrowserWindow.fromWebContents(e.sender)));
+    ipcMain.handle('games:take', (_e, path: unknown) => ownGames.take(path));
+    ipcMain.handle('games:save', (_e, input: Parameters<OwnGames['save']>[0]) => ownGames.save(input));
+    ipcMain.handle('games:remove', (_e, id: unknown) => ownGames.remove(id));
     // Показники в куті гри й повтор 30 с.
     ipcMain.handle('hud:toggle', () => toggleHud());
     ipcMain.handle('replay:save', () => saveReplay());
@@ -279,7 +292,13 @@ async function suggestGameRoom(): Promise<void> {
     note.show();
 }
 
+/** Яка гра зі списку зараз на екрані; ядро питаємо лише тоді, коли гра змінилася. */
+const onScreen = (title: string | null): MyGame | null => (title === null || !library ? null : runningGame(library, core.foregroundExe(), title, titleKey));
+
 function watchGames(): void {
+    app.on('will-quit', () => playClock.flush());
+    let mine: MyGame | null = null;
+    let seen: MyGame[] | null = null;
     let current: string | null = null;
     let ticks = 0;
     setInterval(() => {
@@ -289,11 +308,18 @@ function watchGames(): void {
         windows.setGameOverlay(mode === 'always' || (mode === 'auto' && game !== null));
         ticks++;
         // Друзям — що за гра (сервер розпізнає гру чи сервер з каталогу); зміна — одразу, інакше раз на ~15 с.
+        if (game !== currentGame || (library !== seen && !windows.replying)) {
+            const ended = game !== currentGame && mine !== null;
+            mine = onScreen(game);
+            seen = library;
+            if (ended && library) void syncLibrary(library);
+        }
+        playClock.tick(mine && gameId(mine), Date.now());
         currentGame = game;
         if (game !== current) applyGameState(game);
         if (session.signedIn && (game !== current || (game !== null && ticks % 5 === 0))) {
             current = game;
-            void session.request('POST', '/api/v1/me/playing/pc', { title: game });
+            void session.request('POST', '/api/v1/me/playing/pc', { title: mine?.launcher === 'custom' ? mine.title : game });
             windows.broadcast('game', game);
             if (game !== null && game !== lastSuggested) {
                 lastSuggested = game;
@@ -747,10 +773,23 @@ async function detectHardware(): Promise<void> {
 }
 
 /** Бібліотека ігор → GameCon (друзі бачать, у кого гра є; на сайті й у телефоні — той самий список). */
-async function syncLibrary(games: LibraryItem[]): Promise<void> {
+async function syncLibrary(games: MyGame[]): Promise<void> {
     // На Linux і Mac бачимо лише Steam: неповний список не має затирати повний із Windows.
     if (!session.signedIn || process.platform !== 'win32') return;
-    await session.request('PUT', '/api/v1/site/pc/library', { games: games.slice(0, 400) });
+    const list = games.slice(0, 400).map((g) => {
+        const id = gameId(g);
+        const played = [g.last_played_at, playClock.times[id]?.at].filter((d): d is string => !!d).sort().pop() ?? null;
+        return { launcher: g.launcher, key: g.key, title: g.title.slice(0, 160), last_played_at: played, minutes: playClock.minutes(id) };
+    });
+    await session.request('PUT', '/api/v1/site/pc/library', { games: list });
+}
+
+/** Знайти ігри заново (лаунчери й свої) і надіслати список. */
+async function refreshLibrary(): Promise<MyGame[]> {
+    const games: MyGame[] = [...(await scanGames()), ...(await ownGames.list())];
+    library = games;
+    void syncLibrary(games);
+    return games;
 }
 
 function createTray(): void {
@@ -872,6 +911,8 @@ app.whenReady().then(() => {
         done({ requestHeaders: details.requestHeaders });
     });
     store = new core.Store(join(app.getPath('userData'), 'core'));
+    ownGames = new OwnGames(store);
+    playClock = new PlayClock((store.get('games.time') as PlayTimes | null) ?? {}, (times) => store.set('games.time', times));
     session = new Session(store);
     windows = new WindowManager(core, store, () => settings().modules, join(__dirname, '../preload/index.js'), process.env.ELECTRON_RENDERER_URL, join(__dirname, '../renderer/index.html'));
     snip = new Snip({ windows: () => windows, playing: () => currentGame !== null });
@@ -903,8 +944,8 @@ app.whenReady().then(() => {
     });
     if (settings().replay === 'always') windows.openReplay();
     setTimeout(() => void detectHardware(), 15_000);
-    setTimeout(() => void scanGames().then(syncLibrary), 30_000);
-    setInterval(() => void scanGames().then(syncLibrary), 6 * 60 * 60 * 1000);
+    setTimeout(() => void refreshLibrary(), 30_000);
+    setInterval(() => void refreshLibrary(), 6 * 60 * 60 * 1000);
     const hidden = process.argv.includes('--hidden');
     if (windows.mode === 'widgets') windows.setMode('widgets');
     else if (!hidden) windows.showMain();

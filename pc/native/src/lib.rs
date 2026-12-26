@@ -205,10 +205,17 @@ pub fn foreground_game(own_pid: u32) -> Option<String> {
     imp::foreground_game(own_pid)
 }
 
+/// Повний шлях програми на передньому плані: Main порівнює його з теками ігор. З комп’ютера не виходить.
+#[napi]
+pub fn foreground_exe() -> Option<String> {
+    imp::foreground_exe()
+}
+
 #[cfg(windows)]
 mod imp {
-    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::Foundation::{CloseHandle, RECT};
     use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+    use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION};
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId};
 
     pub fn foreground_game(own_pid: u32) -> Option<String> {
@@ -245,11 +252,31 @@ mod imp {
             (!title.is_empty()).then_some(title)
         }
     }
+
+    pub fn foreground_exe() -> Option<String> {
+        // SAFETY: лише читання; дескриптор процесу закриваємо тут же.
+        unsafe {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(GetForegroundWindow(), &mut pid);
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if process.is_null() {
+                return None;
+            }
+            let mut path = [0u16; 1024];
+            let mut len = path.len() as u32;
+            let ok = QueryFullProcessImageNameW(process, 0, path.as_mut_ptr(), &mut len);
+            CloseHandle(process);
+            (ok != 0).then(|| String::from_utf16_lossy(&path[..len as usize]))
+        }
+    }
 }
 
 #[cfg(not(windows))]
 mod imp {
     pub fn foreground_game(_own_pid: u32) -> Option<String> {
+        None
+    }
+    pub fn foreground_exe() -> Option<String> {
         None
     }
 }

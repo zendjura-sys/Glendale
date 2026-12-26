@@ -1,13 +1,14 @@
 import { useHotkeyLabel } from '@/components/Hotkeys';
-import { BellOff, Camera, Clapperboard, Gamepad2, Gauge, Play, RefreshCw, Search, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { Button, Card, Cover, Input, Loading, PageHeader, Select, useAction, useSite, useToast, when } from '@/components/kit';
+import { BellOff, Camera, Clapperboard, ExternalLink, Gamepad2, Gauge, Pencil, Play, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { type DragEvent, useEffect, useMemo, useState } from 'react';
+import { Button, Card, Cover, Input, Loading, Modal, PageHeader, Select, useAction, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import type { User } from '@/lib/api';
 import { useSettings } from '@/lib/layout';
 import { useNav } from '@/lib/nav';
 import { ChatOverlayCard } from './ChatOverlayCard';
-import type { GameProfile, HudMetric, LibraryItem } from '../../../../preload';
+import type { GameProfile, HudMetric, LibraryItem, OwnGameDraft } from '../../../../preload';
+import { OwnGameDialog, type OwnGameEdit } from './OwnGameDialog';
 
 type ServerGame = {
     id: number;
@@ -17,6 +18,7 @@ type ServerGame = {
     game: { name: string; slug: string; cover: string | null } | null;
     friends_now: User[];
     friends_own: number;
+    minutes?: number;
 };
 type Page = {
     library: { games: ServerGame[]; launchers: Record<string, string>; playing_now: number } | null;
@@ -28,7 +30,20 @@ type Page = {
     report_shots?: boolean;
 };
 
-const LAUNCHERS: Record<string, string> = { steam: 'Steam', epic: 'Epic Games', battlenet: 'Battle.net', riot: 'Riot' };
+const LAUNCHERS: Record<string, string> = {
+    steam: 'Steam',
+    epic: 'Epic Games',
+    battlenet: 'Battle.net',
+    riot: 'Riot',
+    ubisoft: 'Ubisoft Connect',
+    ea: 'EA app',
+    gog: 'GOG',
+    rockstar: 'Rockstar Games',
+    xbox: 'Xbox',
+    custom: 'Своя гра',
+};
+/** «45 хв» або «12 год»; менше хвилини — нічого. */
+const playTime = (minutes = 0): string => (minutes < 1 ? '' : minutes < 60 ? `${minutes} хв у грі` : `${Math.floor(minutes / 60)} год у грі`);
 const METRICS: [HudMetric, string][] = [
     ['fps', 'FPS'],
     ['ping', 'Пінг'],
@@ -69,11 +84,36 @@ export function PcPage() {
     const [q, setQ] = useState('');
     const [launcher, setLauncher] = useState('');
     const [profileKey, setProfileKey] = useState('*');
+    const [edit, setEdit] = useState<OwnGameEdit | null>(null);
+    const [noClient, setNoClient] = useState<string | null>(null);
+    const [dragging, setDragging] = useState(false);
 
     const scan = async (): Promise<void> => {
         setLocal(await window.gamecon.games.scan());
         // Сервер отримав свіжий список — підтягнути друзів у грі.
         setTimeout(() => void page.reload(), 1500);
+    };
+    const add = (res: OwnGameDraft | { error: string } | null): void => {
+        if (!res) return;
+        if ('error' in res) return toast(res.error, 'error');
+        setEdit({ draft: res, title: res.title, file: res.file, cover: null });
+    };
+    const drop = (e: DragEvent): void => {
+        e.preventDefault();
+        setDragging(false);
+        const file = e.dataTransfer.files[0];
+        if (file && !edit) void window.gamecon.games.drop(file).then(add);
+    };
+    const launch = async (g: { launcher: string; key: string }): Promise<void> => {
+        const res = await window.gamecon.games.launch(`${g.launcher}:${g.key}`);
+        if (res.ok) return;
+        if (res.reason === 'client') setNoClient(g.launcher);
+        else toast(res.reason === 'missing' ? 'Файлу гри немає на місці. Її видалили або перенесли.' : 'Не вдалося запустити гру. Спробуйте відкрити її так, як зазвичай.', 'error');
+    };
+    const removeOwn = async (key: string, title: string): Promise<void> => {
+        if (!window.confirm(`Прибрати «${title}» зі списку? Сама гра лишиться на комп’ютері.`)) return;
+        await window.gamecon.games.remove(key);
+        await scan();
     };
     useEffect(() => {
         void window.gamecon.games.scan().then(setLocal);
@@ -84,7 +124,7 @@ export function PcPage() {
         const server = new Map((page.data?.library?.games ?? []).map((g) => [`${g.launcher}:${g.key}`, g]));
         const base = (local ?? []).map((g) => ({ ...g, server: server.get(`${g.launcher}:${g.key}`) ?? null }));
         // Немає локальних (не Windows / ще сканує) — показуємо те, що знає сервер.
-        const list = base.length ? base : (page.data?.library?.games ?? []).map((g) => ({ launcher: g.launcher as LibraryItem['launcher'], key: g.key, title: g.title, server: g }));
+        const list = base.length ? base : (page.data?.library?.games ?? []).map((g) => ({ launcher: g.launcher, key: g.key, title: g.title, minutes: g.minutes, server: g }) as LibraryItem & { server: ServerGame });
         const needle = q.trim().toLowerCase();
         return list
             .filter((g) => (!launcher || g.launcher === launcher) && (!needle || g.title.toLowerCase().includes(needle)))
@@ -98,10 +138,47 @@ export function PcPage() {
     const setProfile = (patch: Partial<GameProfile>): void => update({ profiles: { ...profiles, [profileKey]: { ...(profiles[profileKey] ?? {}), ...patch } } });
 
     return (
-        <div className="space-y-4 p-6">
+        <div
+            className="min-h-full space-y-4 p-6"
+            onDragOver={(e) => {
+                if (!e.dataTransfer.types.includes('Files')) return;
+                e.preventDefault();
+                setDragging(true);
+            }}
+            onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
+            onDrop={drop}
+        >
+            {dragging && !edit && <div className="pointer-events-none absolute inset-3 z-40 grid place-items-center rounded-2xl bg-gc-pop/90 text-base font-semibold ring-2 ring-gc-accent">Відпустіть, щоб додати гру</div>}
+            {edit && (
+                <OwnGameDialog
+                    edit={edit}
+                    onClose={() => setEdit(null)}
+                    onSaved={() => {
+                        setEdit(null);
+                        void scan();
+                    }}
+                />
+            )}
+            {noClient && (
+                <Modal title={`Немає ${LAUNCHERS[noClient] ?? 'лаунчера'}`} onClose={() => setNoClient(null)}>
+                    <p className="text-sm text-ink/80">Ця гра запускається лише через свій лаунчер, а на комп’ютері його не знайшли. Встановіть його й увійдіть, тоді «Грати» запрацює.</p>
+                    <div className="mt-4 flex justify-end gap-2">
+                        <Button onClick={() => setNoClient(null)}>Закрити</Button>
+                        <Button
+                            tone="primary"
+                            onClick={() => {
+                                void window.gamecon.games.clientSite(noClient);
+                                setNoClient(null);
+                            }}
+                        >
+                            <ExternalLink size={14} /> Відкрити сайт
+                        </Button>
+                    </div>
+                </Modal>
+            )}
             <PageHeader
                 title="Мої ігри"
-                subtitle="Steam, Epic, Battle.net і Riot — одним списком. Запуск звідси, друзі в грі, повтор 30 секунд і показники в куті гри."
+                subtitle="Ігри з лаунчерів і свої одним списком"
                 actions={
                     <div className="flex gap-2">
                         {page.data.report_shots && (
@@ -109,6 +186,9 @@ export function PcPage() {
                                 <Camera size={14} /> Чернетка звіту
                             </Button>
                         )}
+                        <Button small tone="primary" onClick={() => void window.gamecon.games.pick().then(add)}>
+                            <Plus size={14} /> Додати гру
+                        </Button>
                         <Button small onClick={() => void scan()}>
                             <RefreshCw size={14} /> Оновити список
                         </Button>
@@ -138,12 +218,12 @@ export function PcPage() {
                     {local === null && !page.data.library?.games.length ? (
                         <Loading id="pc.PcPage.actions" like="actions" />
                     ) : games.length === 0 ? (
-                        <p className="py-8 text-center text-sm text-ink/65">Ігор не знайшли. Встановіть гру в Steam, Epic, Battle.net чи Riot — і натисніть «Оновити список».</p>
+                        <p className="py-8 text-center text-sm text-ink/65">Ігор не знайшли. Встановіть гру в будь-якому лаунчері й натисніть «Оновити список» або перетягніть сюди файл своєї гри.</p>
                     ) : (
                         <ul className="divide-y divide-ink/5">
                             {games.map((g) => (
                                 <li key={`${g.launcher}:${g.key}`} className="flex items-center gap-3 py-2.5">
-                                    <Cover src={g.server?.game?.cover} className="size-11 shrink-0 rounded-xl" fallback={<Gamepad2 size={18} className="text-ink/65" />} />
+                                    <Cover src={g.server?.game?.cover ?? g.cover} className="size-11 shrink-0 rounded-xl" fallback={<Gamepad2 size={18} className="text-ink/65" />} />
                                     <div className="min-w-0 flex-1">
                                         <button
                                             type="button"
@@ -155,6 +235,7 @@ export function PcPage() {
                                         </button>
                                         <p className="truncate text-xs text-ink/65">
                                             {LAUNCHERS[g.launcher] ?? g.launcher}
+                                            {g.missing ? ' · файлу немає на місці' : playTime(g.minutes) && ` · ${playTime(g.minutes)}`}
                                             {g.server && g.server.friends_own > 0 ? ` · є в ${g.server.friends_own} друзів` : ''}
                                         </p>
                                     </div>
@@ -168,15 +249,17 @@ export function PcPage() {
                                             <span className="text-xs text-emerald-300">грають</span>
                                         </div>
                                     )}
-                                    <Button
-                                        small
-                                        tone="primary"
-                                        onClick={() =>
-                                            void window.gamecon.games.launch(g).then((ok) => {
-                                                if (!ok) toast('Не вдалося запустити: відкрийте гру через її лаунчер.', 'error');
-                                            })
-                                        }
-                                    >
+                                    {g.launcher === 'custom' && g.file && (
+                                        <>
+                                            <Button small title={`Змінити ${g.title}`} onClick={() => setEdit({ id: g.key, title: g.title, file: g.file!, cover: g.cover ?? null })}>
+                                                <Pencil size={13} />
+                                            </Button>
+                                            <Button small title={`Прибрати ${g.title}`} onClick={() => void removeOwn(g.key, g.title)}>
+                                                <Trash2 size={13} />
+                                            </Button>
+                                        </>
+                                    )}
+                                    <Button small tone="primary" disabled={g.missing} onClick={() => void launch(g)}>
                                         <Play size={13} /> Грати
                                     </Button>
                                 </li>

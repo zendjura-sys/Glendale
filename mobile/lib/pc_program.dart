@@ -61,7 +61,7 @@ class _Library extends StatelessWidget {
             child: Text(tr('Друзі зараз у {n} ваших іграх', {'n': '${library['playing_now']}'}), style: body(13, color: green)),
           ),
         if (games.isEmpty)
-          QuietEmpty(icon: LucideIcons.gamepad2, text: tr('Відкрийте ПК-програму — вона знайде ігри Steam, Epic, Battle.net і Riot і покаже їх тут.'))
+          QuietEmpty(icon: LucideIcons.gamepad2, text: tr('Відкрийте ПК-програму: вона знайде ігри з лаунчерів і покаже їх тут.'))
         else
           for (final g in games)
             ListTile(
@@ -80,6 +80,7 @@ class _Library extends StatelessWidget {
               subtitle: Text(
                 [
                   text(launchers[g['launcher']]) ?? text(g['launcher']) ?? '',
+                  if ((g['minutes'] as num? ?? 0) >= 60) tr('{h} год у грі', {'h': '${(g['minutes'] as num) ~/ 60}'}),
                   if ((g['friends_own'] as num? ?? 0) > 0) tr('є в {n} друзів', {'n': '${g['friends_own']}'}),
                 ].join(' · '),
                 style: body(12, color: faint),

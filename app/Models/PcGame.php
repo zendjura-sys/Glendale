@@ -17,16 +17,17 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property int|null $game_id
  * @property Carbon|null $last_played_at
+ * @property int $minutes
  * @property-read Game|null $game
  */
-#[Fillable(['user_id', 'launcher', 'key', 'title', 'game_id', 'last_played_at'])]
+#[Fillable(['user_id', 'launcher', 'key', 'title', 'game_id', 'last_played_at', 'minutes'])]
 class PcGame extends Model
 {
-    public const LAUNCHERS = ['steam' => 'Steam', 'epic' => 'Epic Games', 'battlenet' => 'Battle.net', 'riot' => 'Riot', 'other' => 'Інше'];
+    public const LAUNCHERS = ['steam' => 'Steam', 'epic' => 'Epic Games', 'battlenet' => 'Battle.net', 'riot' => 'Riot', 'ubisoft' => 'Ubisoft Connect', 'ea' => 'EA app', 'gog' => 'GOG', 'rockstar' => 'Rockstar Games', 'xbox' => 'Xbox', 'custom' => 'Своя гра', 'other' => 'Інше'];
 
     protected function casts(): array
     {
-        return ['last_played_at' => 'datetime'];
+        return ['last_played_at' => 'datetime', 'minutes' => 'integer'];
     }
 
     /** @return BelongsTo<Game, $this> */

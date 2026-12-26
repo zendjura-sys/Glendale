@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
 import type { HotkeyAction, HotkeyState } from '../main/hotkeys';
 import type { ChatOverlayLine, ChatOverlaySettings, OverlayRally, Saver } from '../main/pure';
 
@@ -31,7 +31,8 @@ export type Settings = {
 };
 export type ChatOverlayPush = { lines: ChatOverlayLine[]; settings: ChatOverlaySettings; streaming: boolean };
 export type DraftShot = { id: number; game: string | null; at: number; data: Uint8Array };
-export type LibraryItem = { launcher: 'steam' | 'epic' | 'battlenet' | 'riot'; key: string; title: string; last_played_at?: string | null };
+export type LibraryItem = { launcher: string; key: string; title: string; minutes?: number; cover?: string | null; file?: string | null; missing?: boolean };
+export type OwnGameDraft = { token: string; title: string; file: string; icon: string | null };
 export type Metrics = { fps: number | null; low: number | null; ping: number | null; cpu: number; gpu: number | null; gpuTemp: number | null; ram: number; at: number };
 export type ChatPlatform = 'twitch' | 'youtube' | 'kick' | 'facebook' | 'custom';
 export type ChatSource = { platform: ChatPlatform; channel: string };
@@ -84,10 +85,16 @@ const api = {
         onChange: (listener: (saving: boolean) => void) => on('power', listener),
     },
     onGame: (listener: (title: string | null) => void) => on('game', listener),
-    /** Ігри з лаунчерів (Steam, Epic, Battle.net, Riot) і запуск. */
+    /** Ігри з лаунчерів і свої. Шляхів тут немає: запуск — за номером запису «лаунчер:ключ». */
     games: {
         scan: () => ipcRenderer.invoke('games:scan') as Promise<LibraryItem[]>,
-        launch: (item: { launcher: string; key: string }) => ipcRenderer.invoke('games:launch', item) as Promise<boolean>,
+        launch: (id: string) => ipcRenderer.invoke('games:launch', id) as Promise<{ ok: true } | { ok: false; reason: 'client' | 'missing' | 'failed' }>,
+        clientSite: (launcher: string) => ipcRenderer.invoke('games:client-site', launcher) as Promise<void>,
+        pick: () => ipcRenderer.invoke('games:pick') as Promise<OwnGameDraft | { error: string } | null>,
+        /** Перетягнутий файл: шлях дає сам Electron, сторінка його не бачить і підставити не може. */
+        drop: (file: File) => ipcRenderer.invoke('games:take', webUtils.getPathForFile(file)) as Promise<OwnGameDraft | { error: string }>,
+        save: (input: { id?: string; token?: string; title: string; cover?: string | null }) => ipcRenderer.invoke('games:save', input) as Promise<{ ok: true } | { ok: false; message: string }>,
+        remove: (id: string) => ipcRenderer.invoke('games:remove', id) as Promise<void>,
         state: () => ipcRenderer.invoke('game:state') as Promise<{ game: string | null; focus: boolean; hud: boolean; replay: boolean }>,
         onFocus: (cb: (on: boolean) => void) => on('focus', cb),
     },

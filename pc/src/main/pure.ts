@@ -66,10 +66,10 @@ export function pingResult(samples: (number | null)[]): { ping_ms: number; loss_
     return { ping_ms: Math.max(1, Math.round(ok[Math.floor((ok.length - 1) / 2)])), loss_pct: Math.round((100 * (samples.length - ok.length)) / samples.length) };
 }
 
-// ───────────── Ігри з лаунчерів (Steam, Epic, Battle.net, Riot) ─────────────
+// ───────────── Ігри з лаунчерів (решта — у launcher-files.ts) ─────────────
 
-export type LauncherId = 'steam' | 'epic' | 'battlenet' | 'riot';
-export type LibraryItem = { launcher: LauncherId; key: string; title: string; last_played_at?: string | null };
+export type LauncherId = 'steam' | 'epic' | 'battlenet' | 'riot' | 'ubisoft' | 'ea' | 'gog' | 'rockstar' | 'xbox' | 'custom';
+export type LibraryItem = { launcher: LauncherId; key: string; title: string; dir?: string; last_played_at?: string | null };
 type Vdf = { [key: string]: string | Vdf };
 
 /** Мінімальний розбір Valve KeyValues (libraryfolders.vdf, appmanifest_*.acf). */
@@ -115,16 +115,17 @@ export function steamManifest(acf: string): LibraryItem | null {
     const name = app && typeof app.name === 'string' ? app.name.trim() : '';
     if (!id || !name || /^(Steamworks|Steam Linux Runtime|Proton|SteamVR)\b|Redistributable/i.test(name) || id === '228980') return null;
     const played = app && typeof app.lastplayed === 'string' && Number(app.lastplayed) > 0 ? new Date(Number(app.lastplayed) * 1000).toISOString() : null;
-    return { launcher: 'steam', key: id, title: name, last_played_at: played };
+    const dir = app && typeof app.installdir === 'string' ? app.installdir : '';
+    return { launcher: 'steam', key: id, title: name, ...(dir && { dir }), last_played_at: played };
 }
 
 /** Гра Epic з маніфесту .item (JSON); недовстановлене й плагіни рушія — ні. */
 export function epicManifest(json: string): LibraryItem | null {
     try {
-        const m = JSON.parse(json) as { AppName?: string; DisplayName?: string; bIsIncompleteInstall?: boolean; LaunchExecutable?: string; AppCategories?: string[] };
+        const m = JSON.parse(json) as { AppName?: string; DisplayName?: string; bIsIncompleteInstall?: boolean; LaunchExecutable?: string; InstallLocation?: string; AppCategories?: string[] };
         if (!m.AppName || !m.DisplayName || m.bIsIncompleteInstall || !m.LaunchExecutable) return null;
         if ((m.AppCategories ?? []).some((c) => c === 'plugins' || c === 'engines')) return null;
-        return { launcher: 'epic', key: m.AppName, title: m.DisplayName.trim() };
+        return { launcher: 'epic', key: m.AppName, title: m.DisplayName.trim(), ...(m.InstallLocation && { dir: m.InstallLocation }) };
     } catch {
         return null;
     }
@@ -157,20 +158,19 @@ const BATTLENET: [RegExp, string, string][] = [
     [/^Warcraft III/i, 'W3', 'Warcraft III: Reforged'],
 ];
 
-/** Ігри Blizzard з виводу `reg query …\Uninstall /s` (DisplayName + Publisher Blizzard). */
-export function battlenetGames(regOutput: string): LibraryItem[] {
+/** Ігри Blizzard зі списку програм Windows (Publisher Blizzard). */
+export function battlenetGames(uninstall: { values: Record<string, string> }[]): LibraryItem[] {
     const out = new Map<string, LibraryItem>();
-    for (const block of regOutput.split(/\r?\n(?=HKEY_)/)) {
-        if (!/Publisher\s+REG_SZ\s+Blizzard/i.test(block)) continue;
-        const name = block.match(/DisplayName\s+REG_SZ\s+(.+)/)?.[1]?.trim();
-        if (!name || /Battle\.net/i.test(name)) continue;
+    for (const { values: v } of uninstall) {
+        const name = v.displayname?.trim();
+        if (!/^Blizzard/i.test(v.publisher ?? '') || !name || /Battle\.net/i.test(name)) continue;
         const hit = BATTLENET.find(([re]) => re.test(name));
-        if (hit) out.set(hit[1], { launcher: 'battlenet', key: hit[1], title: hit[2] });
+        if (hit) out.set(hit[1], { launcher: 'battlenet', key: hit[1], title: hit[2], ...(v.installlocation && { dir: v.installlocation }) });
     }
     return [...out.values()];
 }
 
-/** Адреса запуску гри лаунчером; Riot запускається через свій клієнт (null — тоді Main запускає exe). */
+/** Посилання запуску для Steam, Epic і Battle.net; ключ дивний — null. */
 export function launchUri(item: { launcher: string; key: string }): string | null {
     const key = encodeURIComponent(item.key);
     if (item.launcher === 'steam' && /^\d+$/.test(item.key)) return `steam://rungameid/${item.key}`;

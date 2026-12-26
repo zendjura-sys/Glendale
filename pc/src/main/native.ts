@@ -25,6 +25,7 @@ export interface Core {
     Store: new (dir: string) => CoreStore;
     snap(rect: Rect, areas: Rect[], neighbors: Rect[], threshold: number, gap: number): Rect;
     foregroundGame(ownPid: number): string | null;
+    foregroundExe(): string | null;
 }
 
 const require = createRequire(__filename);

@@ -63,9 +63,10 @@ class PcController extends Controller
             'games.*.key' => ['required', 'string', 'max:120'],
             'games.*.title' => ['required', 'string', 'max:160'],
             'games.*.last_played_at' => ['nullable', 'date'],
+            'games.*.minutes' => ['nullable', 'integer', 'min:0', 'max:5000000'],
         ]);
         $user = $this->user($request);
-        /** @var list<array{launcher: string, key: string, title: string, last_played_at?: string|null}> $games */
+        /** @var list<array{launcher: string, key: string, title: string, last_played_at?: string|null, minutes?: int|null}> $games */
         $games = array_values($data['games']);
         $count = $library->sync($user, $games);
         Log::info('pc: library synced', ['user' => $user->id, 'games' => $count]);
