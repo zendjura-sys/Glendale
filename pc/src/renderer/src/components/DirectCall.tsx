@@ -1,6 +1,8 @@
 import { TalkingMuted } from '@/components/TalkingMuted';
 import { loadVoiceSettings } from '@/components/VoiceLive';
 import { SoundCheckModal, presetAudio, switchAudio, useSilenceHint } from '@/components/SoundCheck';
+import { DrawButtons, useScreenDraw, wireDraw } from '@/components/ScreenDrawing';
+import { attachDrawLayer } from '@/lib/screen-draw';
 import { CameraPicker } from '@/components/CameraPicker';
 import { Mic, MicOff, MonitorUp, Phone, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
 import { DisconnectReason, type Participant, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
@@ -57,6 +59,10 @@ export function DirectCall({
     const [videos, setVideos] = useState(0);
     const [started, setStarted] = useState<number | null>(null);
     const [, tick] = useState(0);
+    const { draw, tool, setTool } = useScreenDraw(room);
+    /** Чужі екрани, на яких можна малювати: ідентифікатор → полотно. */
+    const layers = useRef(new Map<string, ReturnType<typeof attachDrawLayer>>());
+    const [sharers, setSharers] = useState<string[]>([]);
     const [checking, setChecking] = useState(false);
     const [hint, setHint] = useState(false);
     useEffect(() => {
@@ -76,18 +82,35 @@ export function DirectCall({
         });
         r.on(RoomEvent.ParticipantDisconnected, count);
         r.on(RoomEvent.ActiveSpeakersChanged, (ps: Participant[]) => setSpeaking(ps.map(uid)));
-        r.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+        wireDraw(draw, r);
+        const screens = layers.current;
+        r.on(RoomEvent.TrackSubscribed, (track: RemoteTrack, _pub, who) => {
             const el = track.attach();
             if (track.kind === Track.Kind.Video) {
                 el.className = 'h-full w-full rounded-2xl bg-black object-contain';
                 setVideos((v) => v + 1);
             } else el.className = 'hidden';
-            media.current?.appendChild(el);
+            if (track.source !== Track.Source.ScreenShare) return void media.current?.appendChild(el);
+            const box = document.createElement('div');
+            box.className = 'relative min-h-0 min-w-0';
+            box.appendChild(el);
+            media.current?.appendChild(box);
+            const video = el as HTMLVideoElement;
+            screens.get(who.identity)?.destroy();
+            screens.set(who.identity, attachDrawLayer(box, draw, who.identity, () => [video.videoWidth, video.videoHeight]));
+            setSharers([...screens.keys()]);
         });
-        r.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
-            track.detach().forEach((el) => el.remove());
+        r.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack, _pub, who) => {
+            const screen = track.source === Track.Source.ScreenShare;
+            track.detach().forEach((el) => (screen ? (el.parentElement ?? el) : el).remove());
+            if (screen) {
+                screens.get(who.identity)?.destroy();
+                screens.delete(who.identity);
+                setSharers([...screens.keys()]);
+            }
             if (track.kind === Track.Kind.Video) setVideos((v) => Math.max(0, v - 1));
         });
+        r.on(RoomEvent.LocalTrackUnpublished, (pub) => pub.source === Track.Source.ScreenShare && setScreen(false));
         r.on(RoomEvent.Disconnected, (reason) => {
             // Розмову перенесли на інший пристрій або завершили: слухавку тут не кладемо, лише закриваємо вікно.
             if (!alive || reason === DisconnectReason.CLIENT_INITIATED || !isFinal(reason)) return;
@@ -106,6 +129,8 @@ export function DirectCall({
                 setCallHere(access.call.id);
                 await presetAudio(r);
                 await r.connect(access.url, access.token, { autoSubscribe: true });
+                draw.start(r.localParticipant.identity);
+                draw.ask();
                 // На іншому пристрої мікрофон був вимкнений — тут теж не вмикаємо.
                 if (access.mic === false) setMic(false);
                 else await r.localParticipant.setMicrophoneEnabled(true).catch(() => setMic(false));
@@ -129,10 +154,15 @@ export function DirectCall({
             alive = false;
             leaveHere();
             window.clearInterval(t);
+            screens.forEach((layer) => layer.destroy());
+            screens.clear();
+            draw.reset();
             void r.disconnect();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    useEffect(() => layers.current.forEach((layer) => layer.setTool(tool)), [tool, sharers]);
 
     const hangup = async (): Promise<void> => {
         await room.current?.disconnect();
@@ -192,6 +222,18 @@ export function DirectCall({
                 <button type="button" title="Показати екран" onClick={() => void toggle('screen')} className={btn(screen)}>
                     <MonitorUp size={20} />
                 </button>
+                <DrawButtons
+                    draw={draw}
+                    me={screen ? (room.current?.localParticipant.identity ?? null) : null}
+                    sharers={sharers}
+                    tool={tool}
+                    onTool={setTool}
+                    render={(b) => (
+                        <button key={b.label} type="button" title={b.label} aria-label={b.label} aria-pressed={b.active} onClick={b.onClick} className={`${btn(b.active)} ${b.active ? 'ring-2 ring-emerald-400' : ''}`}>
+                            {b.icon}
+                        </button>
+                    )}
+                />
                 <button type="button" title="Мікрофон і динамік" onClick={() => setChecking(true)} className={btn(true)}>
                     <Settings2 size={20} />
                 </button>

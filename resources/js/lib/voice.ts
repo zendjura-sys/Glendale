@@ -10,6 +10,7 @@ import { liveAudioChoice, watchSilence } from '@/lib/sound-check';
 import { watchMutedMic } from '@/lib/talking-muted';
 import type { AudioChoice } from '@/lib/sound-check';
 import { openSoundCheck } from '@/lib/sound-check-open';
+import { DRAW_TOPIC, ScreenDraw } from '@/lib/screen-draw';
 
 /**
  * Голос GameCon: кімнати сімей і спільнот та дзвінки в бесідах. Одне з’єднання LiveKit на весь сайт,
@@ -405,6 +406,7 @@ function cleanup() {
     meters.forEach((m) => m.stop());
     meters.clear();
     room = null;
+    screenDraw.reset();
     set({ ...initial, deafened: state.deafened });
 }
 
@@ -625,6 +627,8 @@ async function connect(
                 (state.saver || state.net === 'weak')
             )
                 pub.setVideoQuality(0);
+            if (pub.source === Track.Source.ScreenShare && canDraw())
+                screenDraw.ask();
             attachVideo(pub.trackSid, track, {
                 identity: participant.identity,
                 name: participant.name || participant.identity,
@@ -644,6 +648,12 @@ async function connect(
             }
             if (track.kind === Track.Kind.Video)
                 detachVideo(pub.trackSid, track);
+            if (pub.source === Track.Source.ScreenShare)
+                screenDraw.closed(participant.identity);
+        });
+        next.on(RoomEvent.DataReceived, (bytes, participant, _kind, topic) => {
+            if (topic === DRAW_TOPIC && participant && canDraw())
+                screenDraw.receive(participant.identity, bytes);
         });
         next.on(RoomEvent.LocalTrackPublished, (pub, participant) => {
             const track = pub.track;
@@ -658,6 +668,11 @@ async function connect(
         next.on(RoomEvent.LocalTrackUnpublished, (pub) => {
             if (pub.track?.kind === Track.Kind.Video)
                 detachVideo(pub.trackSid, pub.track);
+            // Показ зупинили кнопкою самого браузера — кнопка тут теж гасне.
+            if (pub.source === Track.Source.ScreenShare) {
+                set({ screenShareOn: false });
+                screenDraw.allow(false);
+            }
         });
         next.on(RoomEvent.ActiveSpeakersChanged, (speakers) =>
             set({ speaking: speakers.map((p) => p.identity) }),
@@ -752,6 +767,10 @@ async function connect(
         }
 
         callLink = access.link ?? null;
+        screenDraw.start(next.localParticipant.identity);
+        // Чужий екран міг з’явитися ще до цього рядка — питаємо про дозвіл малювати.
+        if (state.videos.some((v) => v.screen && !v.local) && canDraw())
+            screenDraw.ask();
         const blocked = next.localParticipant.permissions?.canPublish === false;
         set({
             status: 'connected',
@@ -1020,6 +1039,18 @@ function canPublishVideo(): boolean {
         state.kind === 'room'
     );
 }
+
+/** Малюємо в дзвінку й кімнаті; в ефірі глядачів забагато. */
+function canDraw(): boolean {
+    return state.kind === 'call' || state.kind === 'room';
+}
+
+/** Олівець і стрілка поверх показу екрана: дозволяє той, хто показує. */
+export const screenDraw = new ScreenDraw((bytes) => {
+    void room?.localParticipant
+        .publishData(bytes, { reliable: true, topic: DRAW_TOPIC })
+        .catch(() => undefined);
+});
 
 function canShareScreen(): boolean {
     return canPublishVideo();

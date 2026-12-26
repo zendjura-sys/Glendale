@@ -38,6 +38,9 @@
       "@/lib/connection-check": [
         "../resources/js/lib/connection-check.ts"
       ],
+      "@/lib/screen-draw": [
+        "../resources/js/lib/screen-draw.ts"
+      ],
       "@/lib/talking-muted": [
         "../resources/js/lib/talking-muted.ts"
       ],
@@ -88,6 +91,7 @@
     "../resources/js/lib/sound-check.ts",
     "../resources/js/lib/sounds.ts",
     "../resources/js/hooks/use-voice-recorder.ts",
+    "../resources/js/lib/screen-draw.ts",
     "../resources/js/lib/talking-muted.ts",
     "../resources/js/components/gc/module-icon.tsx",
     "../resources/js/components/gc/subscription-mark.tsx"

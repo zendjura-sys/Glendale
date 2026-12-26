@@ -14,6 +14,8 @@ export type CaptureSource = { id: string; name: string; kind: 'screen' | 'window
 export type CallRoom = { id: number; name: string; owner: { type: string; id: number; title: string } };
 /** Що зараз у дзвінку (для модуля й пігулки): кімната, мікрофон, хто говорить. */
 export type CallState = { room: CallRoom; muted: boolean; deafened: boolean; speaking: number[]; count: number };
+/** Те саме, що Stroke у resources/js/lib/screen-draw.ts. */
+type DrawStroke = { key: string; who: string; to: string; tool: 'pencil' | 'arrow'; points: [number, number][]; at: number };
 export type HudMetric = 'fps' | 'ping' | 'cpu' | 'gpu' | 'ram';
 export type GameProfile = { hud: boolean; corner: 'tl' | 'tr' | 'bl' | 'br'; opacity: number; metrics: HudMetric[]; replay: boolean; focus: boolean };
 export type Settings = {
@@ -170,6 +172,9 @@ const api = {
         room: () => ipcRenderer.invoke('call:room') as Promise<CallRoom | null>,
         left: () => ipcRenderer.invoke('call:left'),
         publish: (state: CallState | null) => ipcRenderer.send('call:state', state),
+        /** Чужі стрілки поверх мого екрана; null — прибрати вікно. */
+        draw: (strokes: DrawStroke[] | null) => ipcRenderer.send('call:draw', strokes),
+        onDraw: (cb: (strokes: DrawStroke[]) => void) => on('call:draw', cb),
         onRoom: (cb: (room: CallRoom) => void) => on('call:room', cb),
         onState: (cb: (state: CallState | null) => void) => on('call:state', cb),
         onToggleMute: (cb: () => void) => on<void>('call:toggle-mute', () => cb()),

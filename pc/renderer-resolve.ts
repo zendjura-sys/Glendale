@@ -14,6 +14,7 @@ export const rendererResolve = {
         '@/lib/time-poll': resolve('../resources/js/lib/time-poll.ts'),
         '@/lib/call-plan': resolve('../resources/js/lib/call-plan.ts'),
         '@/lib/slideshow': resolve('../resources/js/lib/slideshow.ts'),
+        '@/lib/screen-draw': resolve('../resources/js/lib/screen-draw.ts'),
         '@/lib/rally': resolve('../resources/js/lib/rally.ts'),
         '@': resolve('src/renderer/src'),
     },

@@ -8,7 +8,7 @@ import { CHAT_WINDOWS, chatBounds, type Corner, visibleBounds } from './pure';
 /** Модуль = розділ GameCon (feed, messenger, families, …); які показувати — обирає людина. */
 export type ModuleId = string;
 export type Mode = 'unified' | 'widgets';
-export const isModuleId = (id: unknown): id is ModuleId => typeof id === 'string' && /^[a-z_]{2,24}$/.test(id) && !['main', 'dock', 'studio', 'call', 'hud', 'replay', 'chat', 'reply', 'snip'].includes(id);
+export const isModuleId = (id: unknown): id is ModuleId => typeof id === 'string' && /^[a-z_]{2,24}$/.test(id) && !['main', 'dock', 'studio', 'call', 'hud', 'replay', 'chat', 'reply', 'snip', 'draw'].includes(id);
 
 const WIDGET_SIZE: Record<string, { width: number; height: number }> = {
     feed: { width: 380, height: 520 },
@@ -238,6 +238,32 @@ export class WindowManager {
     closeChat(): void {
         if (this.chat && !this.chat.isDestroyed()) this.chat.destroy();
         this.chat = null;
+    }
+
+    draw: BrowserWindow | null = null;
+
+    /** Чужі стрілки поверх монітора, який людина показує: кліки проходять крізь, у сам показ вікно не потрапляє. */
+    openDraw(bounds: Rect): BrowserWindow {
+        if (this.draw && !this.draw.isDestroyed()) return this.draw;
+        const win = this.create({ ...bounds, focusable: false, skipTaskbar: true, resizable: false, movable: false, hasShadow: false, alwaysOnTop: true, enableLargerThanScreen: true }, '/draw');
+        win.setIgnoreMouseEvents(true);
+        win.setAlwaysOnTop(true, 'screen-saver');
+        win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+        win.setContentProtection(true);
+        win.once('ready-to-show', () => {
+            win.setBounds(bounds);
+            win.showInactive();
+        });
+        win.on('closed', () => {
+            this.draw = null;
+        });
+        this.draw = win;
+        return win;
+    }
+
+    closeDraw(): void {
+        if (this.draw && !this.draw.isDestroyed()) this.draw.destroy();
+        this.draw = null;
     }
 
     /** Затемнений знімок монітора, на якому обводять шматочок. */

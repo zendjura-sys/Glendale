@@ -15,6 +15,7 @@ import 'package:record/record.dart';
 
 import 'api.dart';
 import 'reports.dart';
+import 'screen_draw.dart';
 import 'sound_check.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -83,6 +84,13 @@ class VoiceCall extends ChangeNotifier {
 
   /// Відеокадри дзвінка (локальні й віддалені).
   final List<CallVideoTile> videos = [];
+
+  /// Олівець і стрілка поверх показу екрана: дозволяє той, хто показує. В ефірі глядачів забагато.
+  late final ScreenDraw draw = ScreenDraw((bytes) {
+    final local = _room?.localParticipant;
+    if (local != null) unawaited(local.publishData(bytes, reliable: true, topic: drawTopic).catchError((_) {}));
+  });
+  bool get canDraw => kind == 'call' || kind == 'room';
 
   bool get active => status != 'idle';
 
@@ -422,6 +430,7 @@ class VoiceCall extends ChangeNotifier {
           if (deafened && e.track is RemoteAudioTrack) e.track.disable();
           if (e.track is RemoteAudioTrack && volumes.containsKey(_uid(e.participant.identity))) _applyVolume(e.participant.identity);
           if (e.track is VideoTrack) {
+            if (e.publication.source == TrackSource.screenShareVideo && canDraw) draw.ask();
             _upsertVideo(
               id: e.publication.sid,
               identity: e.participant.identity,
@@ -435,6 +444,10 @@ class VoiceCall extends ChangeNotifier {
         })
         ..on<TrackUnsubscribedEvent>((e) {
           if (e.track is VideoTrack) _removeVideo(e.publication.sid);
+          if (e.publication.source == TrackSource.screenShareVideo) draw.closed(e.participant.identity);
+        })
+        ..on<DataReceivedEvent>((e) {
+          if (e.topic == drawTopic && canDraw) draw.receive(e.participantIdentity, e.data);
         })
         ..on<LocalTrackPublishedEvent>((e) {
           final raw = e.publication.track;
@@ -451,6 +464,14 @@ class VoiceCall extends ChangeNotifier {
         })
         ..on<LocalTrackUnpublishedEvent>((e) {
           _removeVideo(e.publication.sid);
+          // Показ зупинили зі шторки Android — кнопка тут теж гасне.
+          if (e.publication.source == TrackSource.screenShareVideo) {
+            draw.allow(false);
+            if (screenShareOn) {
+              screenShareOn = false;
+              notifyListeners();
+            }
+          }
         })
         ..on<ParticipantPermissionsUpdatedEvent>((e) {
           if (e.participant != next.localParticipant) return;
@@ -501,6 +522,9 @@ class VoiceCall extends ChangeNotifier {
         await next.disconnect();
         return false;
       }
+      draw.start(next.localParticipant?.identity ?? '');
+      // Чужий екран міг з’явитися ще до цього рядка — питаємо про дозвіл малювати.
+      if (canDraw && videos.any((v) => v.screen && !v.local)) draw.ask();
       _callLink = text(data['link']);
       micBlocked = next.localParticipant?.permissions.canPublish == false;
       status = 'connected';
@@ -568,6 +592,7 @@ class VoiceCall extends ChangeNotifier {
     screenShareOn = false;
     frontCamera = true;
     videos.clear();
+    draw.reset();
     stageListener = false;
     handRaised = false;
     stageEpoch = 0;

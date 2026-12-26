@@ -18,6 +18,7 @@ const QuickReplyView = lazyPage(() => import('./views/ChatOverlay'), 'QuickReply
 const ConversationView = lazyPage(() => import('./views/Conversation'), 'ConversationView');
 const HudView = lazyPage(() => import('./views/Hud'), 'HudView');
 const SnipView = lazyPage(() => import('./views/Snip'), 'SnipView');
+const DrawOverlayView = lazyPage(() => import('./components/ScreenDrawing'), 'DrawOverlayView');
 const ReplayView = lazyPage(() => import('./views/Replay'), 'ReplayView');
 
 /** Кожне вікно знає свою роль з адреси: «/» — єдине вікно, «/widget/<id>» — віджет, «/dock» — пігулка. */
@@ -43,6 +44,7 @@ export default function App() {
     if (route === '/chat') return <ChatOverlayView />;
     if (route === '/reply') return <QuickReplyView />;
     if (route === '/snip') return <SnipView />;
+    if (route === '/draw') return <DrawOverlayView />;
     if (route === '/replay') return <ReplayView />;
     if (signedIn === null) return null;
     if (route === '/dock') return <DockView />;

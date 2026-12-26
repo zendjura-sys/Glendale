@@ -62,6 +62,8 @@ const DRAFT_SHOTS_MAX = 10;
 let draftShots: { id: number; game: string | null; at: number; data: Buffer }[] = [];
 let chatOverlay: ChatOverlay;
 let snip: Snip;
+/** Який монітор зараз показують у розмові. */
+let sharedDisplay = '';
 /** Останні скріни з гри цього запуску (до 6) — щоб одним кліком додати їх до звіту чи допису. */
 const recentShots: { name: string; game: string | null; at: number; data: Buffer }[] = [];
 let updateReady = false;
@@ -196,6 +198,19 @@ function registerIpc(): void {
         windows.broadcast('call:state', null);
     });
     ipcMain.on('call:state', (_e, state: unknown) => windows.broadcast('call:state', state));
+    // Малювання на моєму екрані: масив штрихів — показати, null — прибрати. Вікно розмови закрили — теж прибрати.
+    let drawer: Electron.WebContents | null = null;
+    ipcMain.on('call:draw', (e, strokes: unknown) => {
+        if (!Array.isArray(strokes)) return windows.closeDraw();
+        if (drawer !== e.sender) {
+            drawer = e.sender;
+            e.sender.once('destroyed', () => {
+                if (drawer === e.sender) windows.closeDraw();
+            });
+        }
+        const display = screen.getAllDisplays().find((d) => String(d.id) === sharedDisplay) ?? screen.getPrimaryDisplay();
+        windows.openDraw(display.bounds).webContents.send('call:draw', strokes);
+    });
 
     // Ігри з лаунчерів: список з диска (і синхронізація з GameCon), запуск.
     ipcMain.handle('games:scan', async () => {
@@ -843,7 +858,11 @@ app.whenReady().then(() => {
     // Демонстрація екрана в дзвінках (getDisplayMedia): весь основний екран зі звуком системи.
     session_.defaultSession.setDisplayMediaRequestHandler((_req, done) => {
         void desktopCapturer.getSources({ types: ['screen'] }).then(
-            (sources) => done(sources[0] ? { video: sources[0], audio: process.platform === 'win32' ? 'loopback' : undefined } : {}),
+            (sources) => {
+                sharedDisplay = sources[0]?.display_id ?? '';
+                // Без звуку (Mac, Linux) ключа audio не має бути зовсім: на `undefined` Electron відмовляє в показі.
+                done(sources[0] ? { video: sources[0], ...(process.platform === 'win32' && { audio: 'loopback' as const }) } : {});
+            },
             () => done({}),
         );
     });
