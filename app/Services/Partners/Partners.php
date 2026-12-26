@@ -5,6 +5,7 @@ namespace App\Services\Partners;
 use App\Models\PartnerGrant;
 use App\Models\User;
 use App\Notifications\AccountNotice;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +48,15 @@ class Partners
     public static function has(User|int|null $user, string $scope): bool
     {
         return in_array($scope, self::scopes($user), true);
+    }
+
+    /** До коли діє група функцій; null — без строку (або програми немає — спершу питайте has()). */
+    public static function until(User $user, string $scope): ?CarbonInterface
+    {
+        $ends = PartnerGrant::query()->working()->where('user_id', $user->id)->get(['program', 'until'])
+            ->filter(fn (PartnerGrant $g) => in_array($scope, self::programs()[$g->program]['scopes'] ?? [], true))->pluck('until');
+
+        return $ends->contains(null) ? null : $ends->sort()->last();
     }
 
     public static function forget(?int $userId = null): void

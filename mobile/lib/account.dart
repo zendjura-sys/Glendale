@@ -398,10 +398,8 @@ Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) a
   final api = AppScope.read(context).session.api;
   final bodyCtrl = TextEditingController();
   var kind = 'idea';
-  final send = await showModalBottomSheet<bool>(
+  final send = await showRootSheet<bool>(
     context: context,
-    backgroundColor: Colors.transparent,
-    elevation: 0,
     isScrollControlled: true,
     builder: (sheet) => ArcticGlassSheetSurface(child: StatefulBuilder(
       builder: (sheet, setSheet) => Padding(
@@ -440,11 +438,14 @@ Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) a
 
 
 /// Що нового в цій версії застосунку — один раз після оновлення.
-const whatsNewVersion = '1.2612.16.4';
+const whatsNewVersion = '1.2612.16.7';
 
 /// Головне в цій версії — коли історію із сервера не вдалося прочитати (немає інтернету).
 /// Повна історія спільна для сайту, Android і ПК: app/Support/Changelog/Changelog.php.
 List<String> _whatsNewCurrent() => [
+      tr('«Що нового»: кнопки більше не ховаються під меню, а свіжі зміни показано знімками'),
+      tr('GameCon+ від партнерської програми тепер видно і на сторінці підписки'),
+      tr('Гру на своєму комп’ютері можна запустити з телефона: дозвольте це в програмі для ПК.'),
       tr('У «Мої ігри на ПК» видно всі лаунчери й скільки ви награли.'),
       tr('Дзвінки: олівець і стрілка поверх показу екрана, коли той, хто показує, це дозволив'),
       tr('Голосові кімнати: позначка «Гість» і запрошення гостя за посиланням, коли адміністрація це ввімкне'),
@@ -549,10 +550,8 @@ Future<void> showWhatsNew(BuildContext context, SharedPreferences prefs, {bool f
   if (!force && seen == null) return;
   if (!context.mounted) return;
   final api = AppScope.read(context).session.api;
-  await showModalBottomSheet<void>(
+  await showRootSheet<void>(
     context: context,
-    backgroundColor: Colors.transparent,
-    elevation: 0,
     isScrollControlled: true,
     builder: (sheet) => ArcticGlassSheetSurface(
       child: SafeArea(

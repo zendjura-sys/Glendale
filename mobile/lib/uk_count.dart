@@ -70,6 +70,10 @@ const _many = <String, String>{
 /// Після цих слів іменник стоїть у родовому: число його не міняє.
 final _genitive = RegExp(r'(^|[\s(«])(до|від|з|із|зі|понад|близько|менше|більше)\s$', caseSensitive: false, unicode: true);
 
+/// «Є в 2 друзів», «у 3 гравців» — люди після «в» теж у родовому.
+final _atPeople = RegExp(r'(^|[\s(«])(в|у)\s$', caseSensitive: false, unicode: true);
+const _people = {'друзів', 'гравців', 'людей', 'учасників'};
+
 /// Знахідний після прийменника: «за 1 секунду».
 final _accusative = RegExp(r'(^|[\s(«])(за|через|на|по)\s$', caseSensitive: false, unicode: true);
 final _slot = RegExp(r'\{(\w+)\}(?: ([а-яіїєґ’]+)( [а-яіїєґ’]+)?)?');
@@ -80,6 +84,7 @@ String ukCount(String before, Object? value, String word) {
   final digits = '$value'.replaceAll(RegExp(r'[\s\u00a0\u202f]'), '');
   if (forms == null || !RegExp(r'^\d+$').hasMatch(digits)) return word;
   if (!word.endsWith('ах') && _genitive.hasMatch(before)) return _many[word] ?? word;
+  if (_people.contains(word) && _atPeople.hasMatch(before)) return word;
   final mod10 = int.parse(digits.substring(digits.length - 1));
   final mod100 = int.parse(digits.substring(digits.length > 1 ? digits.length - 2 : 0));
   if (mod10 == 1 && mod100 != 11) {

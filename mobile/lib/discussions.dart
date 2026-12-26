@@ -76,10 +76,9 @@ class _DiscussionsScreenState extends SafeState<DiscussionsScreen> {
 
   Future<void> create() async {
     final categories = _mobileCategories(data?['categories']);
-    final id = await showModalBottomSheet<int>(
+    final id = await showRootSheet<int>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => _NewTopicSheet(api: api, subjectType: widget.subjectType, subjectId: widget.subjectId, categories: categories, category: widget.familyForum && category.isEmpty ? 'family_help' : category),
     );
     if (id != null && mounted) {
@@ -575,10 +574,9 @@ Future<Map<String, dynamic>?> pickEmbed(BuildContext context, Api api, String ca
   var type = category.startsWith('family_') ? 'family' : _typeFor[category] ?? 'game';
   var items = <Map<String, dynamic>>[];
   Timer? debounce;
-  return showModalBottomSheet<Map<String, dynamic>>(
+  return showRootSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
     builder: (sheet) => StatefulBuilder(
       builder: (sheet, setState) {
         Future<void> search(String q) async {

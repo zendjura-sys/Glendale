@@ -141,6 +141,7 @@ use App\Http\Controllers\PartyController;
 use App\Http\Controllers\PartyHubController;
 use App\Http\Controllers\PartyRoomController;
 use App\Http\Controllers\PcController;
+use App\Http\Controllers\PcRemoteController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\PhotoAlbumController;
@@ -1042,6 +1043,13 @@ Route::prefix('v1')->group(function () {
             // Чати поверх гри: опитує лише ПК-програма, тому на сайті цього маршруту немає.
             Route::get('pc/chat-overlay', [PcController::class, 'chatOverlay'])->middleware(['module:messages', 'throttle:40,1']);
             // Копія налаштувань ПК-програми: потрібна лише їй, тому на сайті цих маршрутів немає.
+            // Запуск гри на ПК з телефона: ПК каже «я тут» і забирає команду, телефон просить і питає, що вийшло.
+            Route::get('pc/remote', [PcRemoteController::class, 'index'])->middleware(['module:games', 'throttle:60,1']);
+            Route::post('pc/remote/beat', [PcRemoteController::class, 'beat'])->middleware(['module:games', 'throttle:120,1']);
+            Route::post('pc/remote/launch', [PcRemoteController::class, 'launch'])->middleware(['module:games', 'throttle:20,1']);
+            Route::get('pc/remote/commands/{command}', [PcRemoteController::class, 'status'])->whereUuid('command')->middleware(['module:games', 'throttle:120,1']);
+            Route::post('pc/remote/commands/{command}', [PcRemoteController::class, 'result'])->whereUuid('command')->middleware(['module:games', 'throttle:60,1']);
+            Route::delete('pc/remote/{device}', [PcRemoteController::class, 'forget'])->whereUuid('device')->middleware('throttle:20,1');
             Route::get('pc/copies', [PcController::class, 'copies'])->middleware('throttle:30,1');
             Route::put('pc/copies', [PcController::class, 'saveCopy'])->middleware('throttle:20,1');
             Route::delete('pc/copies/{device}', [PcController::class, 'deleteCopy'])->whereUuid('device')->middleware('throttle:20,1');

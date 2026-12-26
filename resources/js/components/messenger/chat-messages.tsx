@@ -68,7 +68,7 @@ export function ChatMessages({
             onScroll={onScroll}
             onClickCapture={active.request ? holdLinks : undefined}
             onAuxClickCapture={active.request ? holdLinks : undefined}
-            className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain py-3"
+            className="@container/chat absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain py-3"
         >
             {loadingOlder && (
                 <div className="py-2">

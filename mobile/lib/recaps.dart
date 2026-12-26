@@ -67,11 +67,9 @@ class _SmartNotifySettingsState extends SafeState<SmartNotifySettings> {
   }
 }
 
-void showSmartNotifySettings(BuildContext context) => showModalBottomSheet<void>(
+void showSmartNotifySettings(BuildContext context) => showRootSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => ArcticGlassSheetSurface(child: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 12), child: const SmartNotifySettings()))),
     );
 

@@ -6,6 +6,8 @@ type State = {
     active: boolean;
     until: string | null;
     /** Автопродовження збереженою карткою (Білінг). */
+    /** Доступ дає партнерська програма, а не покупка. */
+    by_partner?: boolean;
     renewal: {
         id: number;
         product: string;

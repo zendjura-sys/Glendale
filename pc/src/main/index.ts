@@ -1,14 +1,15 @@
 import { configureCamera } from './camera-registry';
 import { cameraPath } from './virtual-camera';
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, shell, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, screen, session as session_, Tray } from 'electron';
 import { cleanHotkeys, defaultHotkeys, HOTKEYS, type HotkeyAction, hotkeyConflict, type HotkeyState, normalizeHotkey } from './hotkeys';
 import { loadCore } from './native';
 import { hotkeyLabel } from './studio-hotkeys';
-import { cpus, totalmem } from 'node:os';
+import { cpus, hostname, totalmem } from 'node:os';
+import { RemoteLaunch } from './remote-launch';
 import { type FoundGame, gameId, PlayClock, type PlayTimes, runningGame } from './launcher-files';
 import { launchGame, openClientSite, scanGames } from './launchers';
 import { OwnGames } from './own-games';
@@ -62,6 +63,7 @@ let currentGame: string | null = null;
 /** Ігри з останнього пошуку (зі шляхами — вони не виходять з Main) і час у кожній. */
 type MyGame = FoundGame & { cover?: string | null; file?: string };
 let library: MyGame[] | null = null;
+let remoteLaunch: RemoteLaunch | null = null;
 let ownGames: OwnGames;
 let playClock: PlayClock;
 /** Кадри для чернетки звіту сім’ї: лежать лише в пам’яті, доки людина сама не збереже чернетку. */
@@ -93,8 +95,10 @@ type Settings = {
     profiles: Record<string, Partial<GameProfile>>;
     /** Чати поверх гри: які, де й коли мовчати. */
     chat: ChatOverlaySettings;
+    /** Дозвіл запускати гри з телефона: лише на цьому комп’ютері, у копію налаштувань не йде. */
+    remoteLaunch: boolean;
 };
-const defaults: Settings = { ...BASIC_SETTINGS, replay: 'off', lite: false, profiles: {}, chat: chatSettings(null) };
+const defaults: Settings = { ...BASIC_SETTINGS, replay: 'off', lite: false, remoteLaunch: false, profiles: {}, chat: chatSettings(null) };
 const settings = (): Settings => {
     const saved = (store.get('settings') as Partial<Settings> | null) ?? {};
     return { ...defaults, ...saved, chat: chatSettings(saved.chat) };
@@ -153,6 +157,12 @@ function registerIpc(): void {
         windows.broadcast('session', true);
     });
     ipcMain.handle('session:logout', async () => {
+        if (settings().remoteLaunch) {
+            // Дозвіл дала ця людина — наступна вирішує сама.
+            store.set('settings', { ...settings(), remoteLaunch: false });
+            windows.broadcast('settings', settings());
+            await remoteLaunch?.forget();
+        }
         await session.request('POST', '/api/v1/logout');
         session.clear();
         // Кадри й повідомлення попередньої людини не дістаються наступній.
@@ -262,8 +272,11 @@ function registerIpc(): void {
     ipcMain.handle('settings:get', () => settings());
     ipcMain.handle('power:saving', () => saving());
     ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => {
+        const before = settings().remoteLaunch;
         const next = { ...settings(), ...patch, modules: (patch.modules ?? settings().modules).filter(isModule), chat: chatSettings({ ...settings().chat, ...(patch.chat ?? {}) }) };
         store.set('settings', next);
+        if (next.remoteLaunch) void remoteLaunch?.tick();
+        else if (before) void remoteLaunch?.forget();
         app.setLoginItemSettings({ openAtLogin: next.launchAtLogin, args: ['--hidden'] });
         if (next.overlay === 'always') windows.setGameOverlay(true);
         if (next.overlay === 'off') windows.setGameOverlay(false);
@@ -792,6 +805,32 @@ async function refreshLibrary(): Promise<MyGame[]> {
     return games;
 }
 
+/** Запуск із телефона: поки це дозволено, раз на 4 секунди питаємо, чи є команда. */
+function watchRemoteLaunch(): void {
+    let device = store.get('remote.device') as string | null;
+    if (!device) {
+        device = randomUUID();
+        store.set('remote.device', device);
+    }
+    remoteLaunch = new RemoteLaunch({
+        request: (method, path, body) => session.request(method, path, body),
+        allowed: () => session.signedIn && settings().remoteLaunch === true,
+        device,
+        name: hostname().slice(0, 60) || 'Комп’ютер',
+        games: async () => (library ?? (await refreshLibrary())).filter((g) => !g.missing).slice(0, 400).map(gameId),
+        launch: async (id) => {
+            const game = library?.find((g) => gameId(g) === id);
+            if (!game) return { ok: false, reason: 'missing' };
+            const res = await launchGame(game);
+            new Notification({ title: game.title, body: res.ok ? 'Запускаємо: ви попросили з телефона.' : 'З телефона попросили запустити гру, але не вийшло.' }).show();
+            return res;
+        },
+    });
+    const poll = (): void => void remoteLaunch?.tick().catch(() => undefined);
+    setInterval(poll, 4000);
+    poll();
+}
+
 function createTray(): void {
     const icon = nativeImage.createFromPath(join(__dirname, '../../resources/icon.png'));
     tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
@@ -934,6 +973,7 @@ app.whenReady().then(() => {
     registerHotkeys();
     watchPower();
     watchGames();
+    watchRemoteLaunch();
     watchUnread();
     watchAlerts();
     watchUpdates();

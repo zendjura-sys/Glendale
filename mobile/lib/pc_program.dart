@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
+import 'pc_remote.dart';
 import 'state.dart';
 import 'skeletons.dart';
 import 'theme.dart';
@@ -32,7 +33,7 @@ class PcProgramScreen extends StatelessWidget {
           const SizedBox(height: 6),
           Text(tr('Усі ігри з лаунчерів, тиша під час гри, повтори й FPS — програма для Windows робить це сама.'), style: body(13, color: muted)),
           const SizedBox(height: 12),
-          if (library != null) _Library(library: library),
+          if (library != null) _Library(library: library, remote: data['remote'] == true),
           if (focus != null) ...[const SizedBox(height: 12), _Focus(focus: focus)],
           if (fps.isNotEmpty) ...[const SizedBox(height: 12), _Fps(rows: fps)],
           const SizedBox(height: 12),
@@ -43,12 +44,49 @@ class PcProgramScreen extends StatelessWidget {
   }
 }
 
-class _Library extends StatelessWidget {
-  const _Library({required this.library});
+class _Library extends StatefulWidget {
+  const _Library({required this.library, required this.remote});
   final Map<String, dynamic> library;
+  final bool remote;
+
+  @override
+  State<_Library> createState() => _LibraryState();
+}
+
+class _LibraryState extends SafeState<_Library> {
+  List<Map<String, dynamic>> _devices = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.remote) WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void didUpdateWidget(_Library old) {
+    super.didUpdateWidget(old);
+    if (widget.remote && old.library != widget.library) _load();
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    try {
+      final devices = await pcDevices(AppScope.read(context).session.api);
+      if (mounted) setState(() => _devices = devices);
+    } catch (_) {
+      // Список ігор видно й без кнопок запуску.
+    }
+  }
+
+  /// Комп’ютери, де є саме ця гра.
+  List<Map<String, dynamic>> _with(String id) => [
+        for (final d in _devices)
+          if (maps(d['games']).any((g) => g['id'] == id)) {...d, 'games': [{'id': id}]},
+      ];
 
   @override
   Widget build(BuildContext context) {
+    final library = widget.library;
     final games = maps(library['games']);
     final launchers = mapOf(library['launchers']);
     return Glass(
@@ -59,6 +97,16 @@ class _Library extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(tr('Друзі зараз у {n} ваших іграх', {'n': '${library['playing_now']}'}), style: body(13, color: green)),
+          ),
+        if (widget.remote && games.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              _devices.isEmpty
+                  ? tr('Щоб запускати ігри звідси, увімкніть «Дозволити запуск із телефона» у програмі на комп’ютері.')
+                  : _devices.map((d) => '${text(d['name']) ?? tr('Комп’ютер')}: ${d['online'] == true ? tr('у мережі') : tr('не в мережі')}').join(' · '),
+              style: body(12.5, color: faint),
+            ),
           ),
         if (games.isEmpty)
           QuietEmpty(icon: LucideIcons.gamepad2, text: tr('Відкрийте ПК-програму: вона знайде ігри з лаунчерів і покаже їх тут.'))
@@ -86,12 +134,13 @@ class _Library extends StatelessWidget {
                 style: body(12, color: faint),
               ),
               trailing: maps(g['friends_now']).isEmpty
-                  ? null
+                  ? PcLaunch(icon: true, devices: _with('${g['launcher']}:${g['key']}'))
                   : Row(mainAxisSize: MainAxisSize.min, children: [
                       for (final f in maps(g['friends_now']).take(3))
                         Padding(padding: const EdgeInsets.only(left: 2), child: Avatar(name: text(f['name']) ?? '?', url: text(f['avatar_url']), size: 24)),
                       const SizedBox(width: 6),
                       Text(tr('грають'), style: body(12, color: green)),
+                      PcLaunch(icon: true, devices: _with('${g['launcher']}:${g['key']}')),
                     ]),
               onTap: text(mapOf(g['game'])['slug']) == null ? null : () => context.push('/games/${mapOf(g['game'])['slug']}'),
             ),

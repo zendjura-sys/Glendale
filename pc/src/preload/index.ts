@@ -28,6 +28,7 @@ export type Settings = {
     lite: boolean;
     profiles: Record<string, Partial<GameProfile>>;
     chat: ChatOverlaySettings;
+    remoteLaunch: boolean;
 };
 export type ChatOverlayPush = { lines: ChatOverlayLine[]; settings: ChatOverlaySettings; streaming: boolean };
 export type DraftShot = { id: number; game: string | null; at: number; data: Uint8Array };

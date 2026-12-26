@@ -28,6 +28,7 @@ type Page = {
     hud: boolean;
     chat_overlay?: boolean;
     report_shots?: boolean;
+    remote?: boolean;
 };
 
 const LAUNCHERS: Record<string, string> = {
@@ -290,6 +291,17 @@ export function PcPage() {
                                 hint="Сховане вікно GameCon закривається, перевірка повідомлень — рідше. Менше пам’яті й процесора для гри."
                             />
                             {page.data.hud && <p className="mt-2 text-xs text-ink/65">{hudKey && `Показники в куті гри: ${hudKey}. `}FPS показує Intel PresentMon (якщо встановлено), відеокарту — драйвер NVIDIA.</p>}
+                        </Card>
+                    )}
+
+                    {settings && page.data.remote && (
+                        <Card title="Запуск із телефона">
+                            <Toggle
+                                on={settings.remoteLaunch}
+                                onChange={(v) => update({ remoteLaunch: v })}
+                                label="Дозволити запуск із телефона"
+                                hint="У застосунку біля ігор з’явиться «Запустити на ПК». Працює лише з вашого акаунта й лише для ігор із цього списку, поки GameCon відкрито на комп’ютері."
+                            />
                         </Card>
                     )}
 

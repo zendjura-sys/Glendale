@@ -18,6 +18,7 @@ import 'theme.dart';
 import 'ui/shared_art.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'pc_remote.dart';
 import 'extras.dart';
 import 'skeletons.dart';
 import 'ui/big_text.dart';
@@ -434,6 +435,7 @@ class GameScreen extends StatelessWidget {
                       child: PrimaryButton(label: text(l['label']) ?? tr('Відкрити'), icon: LucideIcons.externalLink, compact: true, onPressed: () => _open(text(l['url'])!)),
                     ),
                 ],
+                if (AppScope.of(context).session.pluginOn('pc_remote')) PcLaunchForGame(slug: slug),
               ]),
             ),
             if (AppScope.of(context).session.pluginOn('game_reviews')) GameReviewsSection(slug: slug),

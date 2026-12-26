@@ -338,6 +338,24 @@ Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle
   );
 }
 
+/// Своя шторка без заголовка й відступів [showGcSheet] — теж над нижнім меню й плеєром, а не під ними.
+/// Прямий showModalBottomSheet лишає меню зверху: воно закриває кнопки (test/sheets_above_menu_test.dart).
+Future<T?> showRootSheet<T>({required BuildContext context, required WidgetBuilder builder, bool isScrollControlled = false, bool useSafeArea = false}) {
+  final scope = context.getInheritedWidgetOfExactType<AppScope>();
+  return showModalBottomSheet<T>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: isScrollControlled,
+    useSafeArea: useSafeArea,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (_) {
+      final inner = Builder(builder: builder);
+      return scope == null ? inner : AppScope(session: scope.session, player: scope.player, child: inner);
+    },
+  );
+}
+
 class GlassAlert extends StatelessWidget {
   const GlassAlert({super.key, required this.title, required this.content, required this.actions});
   final Widget title;

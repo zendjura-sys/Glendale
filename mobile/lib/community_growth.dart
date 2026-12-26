@@ -114,9 +114,8 @@ class _CommunityGrowthScreenState extends SafeState<CommunityGrowthScreen> {
     final catalog = maps(roles?['permissions']);
     final on = _rights(role).toSet();
     var mentionable = role['mentionable'] == true;
-    final save = await showModalBottomSheet<bool>(
+    final save = await showRootSheet<bool>(
       context: context,
-      backgroundColor: Colors.transparent,
       builder: (context) => ArcticGlassSheetSurface(child: StatefulBuilder(
         builder: (context, setSheet) => SafeArea(
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(8, 0, 8, 16), children: [

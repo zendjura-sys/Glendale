@@ -11,6 +11,7 @@ use App\Services\Pc\GameFocus;
 use App\Services\Pc\PcCopies;
 use App\Services\Pc\PcFps;
 use App\Services\Pc\PcLibrary;
+use App\Services\Pc\PcRemote;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
@@ -43,6 +44,7 @@ class PcController extends Controller
             'replay' => $this->plugins->on('pc_replay') && app(ModuleManager::class)->enabled('moments'),
             'hud' => $this->plugins->on('pc_hud'),
             'chat_overlay' => $this->plugins->on('pc_chat_overlay') && app(ModuleManager::class)->enabled('messages'),
+            'remote' => $games && $this->plugins->on(PcRemote::PLUGIN),
             'report_shots' => $this->plugins->on('family_report_drafts') && app(ModuleManager::class)->enabled('families'),
         ]);
     }

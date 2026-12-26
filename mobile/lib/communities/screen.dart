@@ -97,10 +97,8 @@ class _CommunityScreenState extends SafeState<CommunityScreen> {
   /// Правила чи довідник спільноти: розділи за рядками «# Заголовок».
   Future<void> _showPage(BuildContext context, String kind) async {
     final api = AppScope.read(context).session.api;
-    await showModalBottomSheet<void>(
+    await showRootSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
       isScrollControlled: true,
       builder: (sheet) => ArcticGlassSheetSurface(child: DraggableScrollableSheet(
         expand: false,

@@ -49,6 +49,7 @@ class SubscriptionController extends ChangeNotifier with WidgetsBindingObserver 
   String? _store;
   String? _manageUrl;
   bool _autoRenew = false;
+  bool _byPartner = false;
   DateTime? _checkedAt;
   bool loading = false;
 
@@ -59,6 +60,8 @@ class SubscriptionController extends ChangeNotifier with WidgetsBindingObserver 
 
   /// Підписка оформлена в Google Play — керувати нею (скасувати, змінити картку) можна лише там.
   bool get fromGooglePlay => isPro && _store == 'google_play';
+  /// GameCon+ дає партнерська програма, а не покупка.
+  bool get byPartner => isPro && _byPartner;
   bool get autoRenew => fromGooglePlay && _autoRenew;
   String? get manageUrl => fromGooglePlay ? _manageUrl : null;
 
@@ -75,13 +78,14 @@ class SubscriptionController extends ChangeNotifier with WidgetsBindingObserver 
       final json = await _api.get('/api/v1/user/subscription-status');
       _isPro = json['is_pro'] == true;
       _expiresAt = DateTime.tryParse('${json['expires_at'] ?? ''}')?.toLocal();
+      _byPartner = json['by_partner'] == true;
       _planName = json['plan_name'] is String ? json['plan_name'] as String : null;
       _style = json['style'] is Map ? Map<String, dynamic>.from(json['style'] as Map) : null;
       _store = json['store'] is String ? json['store'] as String : null;
       _manageUrl = json['manage_url'] is String ? json['manage_url'] as String : null;
       _autoRenew = json['auto_renew'] == true;
       _checkedAt = DateTime.now();
-      await _prefs.setString(_key, jsonEncode({'is_pro': _isPro, 'expires_at': _expiresAt?.toUtc().toIso8601String(), 'plan_name': _planName, 'style': _style, 'store': _store, 'manage_url': _manageUrl, 'auto_renew': _autoRenew}));
+      await _prefs.setString(_key, jsonEncode({'is_pro': _isPro, 'expires_at': _expiresAt?.toUtc().toIso8601String(), 'plan_name': _planName, 'style': _style, 'store': _store, 'manage_url': _manageUrl, 'auto_renew': _autoRenew, 'by_partner': _byPartner}));
     } catch (_) {
       // Немає мережі — лишаємо збережений статус.
     } finally {
@@ -96,6 +100,7 @@ class SubscriptionController extends ChangeNotifier with WidgetsBindingObserver 
     _isPro = false;
     _expiresAt = null;
     _planName = null;
+    _byPartner = false;
     _style = null;
     _store = null;
     _manageUrl = null;
@@ -119,6 +124,7 @@ class SubscriptionController extends ChangeNotifier with WidgetsBindingObserver 
       _isPro = json['is_pro'] == true;
       _expiresAt = DateTime.tryParse('${json['expires_at'] ?? ''}')?.toLocal();
       _planName = json['plan_name'] as String?;
+      _byPartner = json['by_partner'] == true;
       _style = json['style'] is Map ? Map<String, dynamic>.from(json['style'] as Map) : null;
       _store = json['store'] as String?;
       _manageUrl = json['manage_url'] as String?;
@@ -214,7 +220,7 @@ class _ProFeaturesState extends SafeState<_ProFeatures> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Hero(active: plus.isPro, until: until),
+              _Hero(active: plus.isPro, until: until, byPartner: plus.byPartner),
               const SizedBox(height: 18),
               Padding(padding: const EdgeInsets.only(left: 4, bottom: 10), child: Text(tr('Що дає GameCon+'), style: body(13, color: faint, weight: FontWeight.w600))),
               // Переваги — картки у дві колонки однакової висоти в ряду.
@@ -265,7 +271,8 @@ BoxDecoration _plate({double radius = 18}) => BoxDecoration(color: raised, borde
 
 /// Верхня картка: знак GameCon+, назва й статус.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.active, required this.until});
+  const _Hero({required this.active, required this.until, required this.byPartner});
+  final bool byPartner;
   final bool active;
   final DateTime? until;
 
@@ -280,6 +287,10 @@ class _Hero extends StatelessWidget {
             Text(active ? tr('Ваш GameCon+') : tr('Підтримайте GameCon'), style: display(17)),
             const SizedBox(height: 6),
             _StatusChip(active: active, until: until),
+            if (byPartner) ...[
+              const SizedBox(height: 8),
+              Text(tr('Його дає ваша партнерська програма. Купувати GameCon+ не потрібно.'), style: body(13, color: faint).copyWith(height: 1.4)),
+            ],
           ]),
         ),
       ]),

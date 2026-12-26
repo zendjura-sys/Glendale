@@ -35,7 +35,8 @@ class Avatar extends StatelessWidget {
   ];
 
   static String initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    // Лише літери й цифри, як на сайті: «[SCL] Scaletta» → «SS», а не «[S».
+    final parts = name.split(RegExp(r'\s+')).map((p) => p.replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first.characters.take(2).toString().toUpperCase();
     return (parts[0].characters.first + parts[1].characters.first).toUpperCase();

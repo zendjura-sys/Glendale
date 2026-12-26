@@ -48,17 +48,35 @@ class ChangelogTest extends TestCase
         }
     }
 
-    public function test_pictures_exist_and_ids_go_from_new_to_old(): void
+    public function test_ids_go_from_new_to_old(): void
     {
-        $entries = Changelog::entries();
-        $ids = array_column($entries, 'date');
-        $sorted = $ids;
+        $dates = array_column(Changelog::entries(), 'date');
+        $sorted = $dates;
         rsort($sorted);
-        $this->assertSame($sorted, $ids);
-        foreach ($entries as $entry) {
-            foreach ($entry['cards'] as $card) {
-                if ($card['image'] !== null) {
-                    $this->assertFileExists(public_path($card['image']));
+        $this->assertSame($sorted, $dates);
+    }
+
+    /** Помітна зміна виходить зі знімком: для сайту, телефона й ПК — свій, легкий і 16:9 (правило в AGENTS.md). */
+    public function test_every_card_has_its_own_light_picture_on_each_platform(): void
+    {
+        foreach ([null, ...Changelog::PLATFORMS] as $platform) {
+            foreach (Changelog::entries($platform) as $entry) {
+                foreach ($entry['cards'] as $card) {
+                    $what = ($platform ?? 'усі').': '.$card['title'];
+                    if ($card['image'] === null) {
+                        $this->assertLessThan('2026-12-26', $entry['date'], 'Картка без знімка — '.$what);
+
+                        continue;
+                    }
+                    $file = public_path($card['image']);
+                    $this->assertFileExists($file, $what);
+                    $this->assertLessThan(80 * 1024, filesize($file), 'Стисніть знімок — '.$what);
+                    $size = getimagesize($file);
+                    $this->assertIsArray($size, $what);
+                    $this->assertEqualsWithDelta(16 / 9, $size[0] / $size[1], 0.02, $what);
+                    if ($platform === 'android') {
+                        $this->assertStringEndsWith('-android.webp', $card['image'], 'Застосунку — знімок із телефона: '.$what);
+                    }
                 }
             }
         }

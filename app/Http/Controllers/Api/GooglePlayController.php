@@ -65,7 +65,7 @@ class GooglePlayController extends Controller
 
         return response()->json([
             'is_pro' => $user->isPlus(),
-            'expires_at' => $user->isPlus() ? $user->plus_until?->toIso8601ZuluString() : null,
+            'expires_at' => $user->plusEndsAt()?->toIso8601ZuluString(),
             'status' => $subscription->status,
             'acknowledged' => $subscription->acknowledged_at !== null,
         ]);

@@ -40,7 +40,8 @@ class Subscriptions
     public function for(User $user): array
     {
         $rows = [];
-        if ($user->plus_until !== null) {
+        // Покупка скінчилась, але GameCon+ діє за партнерською програмою — «закінчилась» було б неправдою.
+        if ($user->plus_until !== null && ($user->hasPaidPlus() || ! $user->isPlus())) {
             $rows[] = $this->person($user);
         }
         foreach (PlusController::ledFamilies($user) as $family) {

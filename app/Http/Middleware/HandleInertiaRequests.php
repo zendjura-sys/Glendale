@@ -200,7 +200,7 @@ class HandleInertiaRequests extends Middleware
                     'notify_sounds' => NotifySounds::for($user),
                     'notify_sound_file' => NotifySounds::file($user),
                     // До коли діє GameCon+ (оплата — карткою через monobank, без балансу).
-                    'plus_until' => $user->plus_until?->toIso8601String(),
+                    'plus_until' => $user->plusEndsAt()?->toIso8601String(),
                     'created_at' => $user->created_at,
                     'updated_at' => $user->updated_at,
                 ] : null,

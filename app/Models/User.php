@@ -537,6 +537,21 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
+     * До коли справді діє GameCon+: дату давно скінченої покупки не показуємо, коли доступ дає партнерська програма.
+     * null — не діє або діє без строку.
+     */
+    public function plusEndsAt(): ?CarbonInterface
+    {
+        $paid = $this->hasPaidPlus() ? $this->plus_until : null;
+        if (! Partners::has($this, 'personal')) {
+            return $paid;
+        }
+        $partner = Partners::until($this, 'personal');
+
+        return $partner === null || $paid === null ? $partner : $partner->max($paid);
+    }
+
+    /**
      * is_premium / premium_until — синоніми GameCon+ (джерело — plus_until, яке ведуть оплачені замовлення,
      * Google Play, подарунки, промокоди й видача адміністратором).
      *

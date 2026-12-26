@@ -6,6 +6,7 @@ use App\Models\Family;
 use App\Models\PlusGrant;
 use App\Models\PlusRenewal;
 use App\Models\User;
+use App\Services\Partners\Partners;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -148,7 +149,8 @@ class Plus
 
         return [
             'active' => $owner->isPlus(),
-            'until' => $owner->plus_until?->toIso8601String(),
+            'until' => ($owner instanceof User ? $owner->plusEndsAt() : ($owner->isPlus() ? $owner->plus_until : null))?->toIso8601String(),
+            'by_partner' => $owner instanceof User && Partners::has($owner, 'personal'),
             'renewal' => $renewal ? [
                 'id' => $renewal->id,
                 'product' => $renewal->product,

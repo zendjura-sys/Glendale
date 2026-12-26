@@ -365,9 +365,8 @@ class _LineupBlock extends StatelessWidget {
 
     Future<void> edit() async {
       final roles = <int, String>{for (final p in players) intOf(mapOf(p['user'])['id']): '${p['role']}'};
-      final ok = await showModalBottomSheet<bool>(
+      final ok = await showRootSheet<bool>(
         context: context,
-        backgroundColor: Colors.transparent,
         isScrollControlled: true,
         builder: (context) => ArcticGlassSheetSurface(child: StatefulBuilder(
           builder: (context, setState) => SafeArea(
@@ -582,9 +581,8 @@ class ClanLeaguePanel extends StatelessWidget {
     }
 
     Future<void> challenge() async {
-      final picked = await showModalBottomSheet<int>(
+      final picked = await showRootSheet<int>(
         context: context,
-        backgroundColor: Colors.transparent,
         builder: (context) => ArcticGlassSheetSurface(child: SafeArea(
           child: ListView(shrinkWrap: true, children: [
             Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text(tr('Оберіть суперника'), style: display(16))),

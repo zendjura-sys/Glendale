@@ -66,6 +66,9 @@ const FORMS: Record<string, readonly [string, string]> = {
 
 /** Після цих слів іменник стоїть у родовому: число його не міняє. */
 const GENITIVE = /(^|[\s(«])(до|від|з|із|зі|понад|близько|менше|більше)\s$/i;
+/** «Є в 2 друзів», «у 3 гравців» — люди після «в» теж у родовому. */
+const AT_PEOPLE = /(^|[\s(«])(в|у)\s$/i;
+const PEOPLE = ['друзів', 'гравців', 'людей', 'учасників'];
 /** Знахідний після прийменника: «за 1 секунду». */
 const ACCUSATIVE = /(^|[\s(«])(за|через|на|по)\s$/i;
 
@@ -83,6 +86,7 @@ export function ukCount(before: string, value: unknown, word: string): string {
     if (!forms || !/^\d+$/.test(digits)) return word;
     const locative = word.endsWith('ах');
     if (!locative && GENITIVE.test(before)) return MANY[word] ?? word;
+    if (PEOPLE.includes(word) && AT_PEOPLE.test(before)) return word;
     const mod10 = Number(digits.slice(-1));
     const mod100 = Number(digits.slice(-2));
     if (mod10 === 1 && mod100 !== 11) {

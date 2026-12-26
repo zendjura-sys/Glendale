@@ -378,9 +378,8 @@ class _UserMenu extends StatelessWidget {
       case 'support':
         context.push('/support');
       case 'theme':
-        showModalBottomSheet<void>(
+        showRootSheet<void>(
           context: context,
-          backgroundColor: Colors.transparent,
           useSafeArea: true,
           builder: (sheet) => ArcticGlassSheetSurface(child: SafeArea(child: SingleChildScrollView(child: ThemePicker(
             selected: ThemeController.instance.pref,
@@ -413,10 +412,8 @@ class _UserMenu extends StatelessWidget {
 
 /// Вибір мови окремою шторкою (з меню облікового запису).
 Future<void> showLanguageSheet(BuildContext context, Session session) {
-  return showModalBottomSheet<void>(
+  return showRootSheet<void>(
     context: context,
-    backgroundColor: Colors.transparent,
-    elevation: 0,
     useSafeArea: true,
     builder: (sheet) => ArcticGlassSheetSurface(child: SafeArea(
       child: Padding(

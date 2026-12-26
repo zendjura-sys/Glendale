@@ -913,6 +913,12 @@ export function MessageBubble({
                         'max-sm:absolute max-sm:bottom-full max-sm:z-20 max-sm:w-max max-sm:max-w-[min(17.25rem,calc(100vw-4.5rem))] max-sm:flex-wrap',
                         own ? 'max-sm:right-3' : 'max-sm:left-12',
                         !toolsOpen && 'max-sm:hidden',
+                        // Вузька колонка чату (планшет, відкритий список): панель теж над повідомленням,
+                        // інакше вона забирає місце навіть невидимою і стискає саме повідомлення.
+                        'sm:@max-2xl/chat:absolute sm:@max-2xl/chat:bottom-full sm:@max-2xl/chat:z-20 sm:@max-2xl/chat:-mb-2 sm:@max-2xl/chat:w-max',
+                        own
+                            ? 'sm:@max-2xl/chat:right-5'
+                            : 'sm:@max-2xl/chat:left-14',
                     )}
                 >
                     <button
