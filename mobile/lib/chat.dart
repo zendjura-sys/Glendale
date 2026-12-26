@@ -52,6 +52,7 @@ import 'share_in.dart';
 part 'chat_list.dart';
 part 'chat_bubbles.dart';
 part 'chat_panels.dart';
+part 'chat_select.dart';
 part 'chat_unread.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -65,7 +66,8 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
+class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail, _Selection {
+  @override
   Map<String, dynamic>? conversation;
   @override
   final messages = <Map<String, dynamic>>[];
@@ -849,8 +851,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
     final pinned = maps(chat['pins']).any((p) => intOf(p['id']) == intOf(message['id']));
     final reactionsOn = session.pluginOn('message_reactions') && message['type'] != 'system';
     final system = message['type'] == 'system';
-    final once = maps(message['attachments']).any((a) => a['view_once'] == true);
-    final canForward = !system && !once && session.pluginOn('forward_message');
+    final canForward = _Selection.forwardable(message) && session.pluginOn('forward_message');
     final canStar = !system && session.pluginOn('favorite_messages');
     final canBan = canOfferGuestBan(chat, message, ipBansOn: session.pluginOn('ip_bans'), isAdmin: session.isAdmin, myRole: text(chat['my_role']));
     final canRestrict = !own && canOfferChatRestrict(chat, message, restrictionsOn: session.pluginOn('chat_restrictions'));
@@ -864,6 +865,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
           if (threads) SheetAction(icon: LucideIcons.messagesSquare, label: tr('Відповісти в гілці'), onTap: () => Navigator.pop(sheet, 'thread')),
           if (canPin) SheetAction(icon: LucideIcons.pin, label: pinned ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
           if (canForward) SheetAction(icon: LucideIcons.forward, label: tr('Переслати'), onTap: () => Navigator.pop(sheet, 'forward')),
+          if (pickable(message)) SheetAction(icon: LucideIcons.circleCheckBig, label: tr('Вибрати'), onTap: () => Navigator.pop(sheet, 'select')),
           if (canStar) SheetAction(icon: LucideIcons.star, label: message['starred'] == true ? tr('Прибрати з обраних') : tr('В обрані'), onTap: () => Navigator.pop(sheet, 'star')),
           if (!system && session.pluginOn('message_reminders')) SheetAction(icon: LucideIcons.alarmClock, label: tr('Нагадати'), onTap: () => Navigator.pop(sheet, 'remind')),
           if (hasText) SheetAction(icon: LucideIcons.copy, label: tr('Копіювати текст'), onTap: () => Navigator.pop(sheet, 'copy')),
@@ -885,6 +887,8 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
     switch (choice) {
       case 'thread':
         await _openThread(message);
+      case 'select':
+        pick(message);
       case 'pin':
         try {
           final r = await api.post(Api.site('/messages/${widget.id}/messages/${message['id']}/pin'));
@@ -893,7 +897,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
           if (mounted) toast(context, e);
         }
       case 'forward':
-        if (await forwardMessage(context, conversation: widget.id, message: intOf(message['id'])) && mounted) await _refresh();
+        if (await forwardMessages(context, conversation: widget.id, ids: [intOf(message['id'])]) && mounted) await _refresh();
       case 'star':
         try {
           final r = await api.post(Api.site('/messages/${widget.id}/messages/${message['id']}/favorite'));
@@ -1084,7 +1088,13 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
         ? '${chat['members_count']} ${plural(intOf(chat['members_count']), 'учасник', 'учасники', 'учасників')}'
         : (peer?['is_online'] == true ? tr('онлайн') : (text(peer?['last_seen_at']) != null ? lastActivity(peer?['gender'], ago(peer?['last_seen_at'])) : ''));
 
-    return Padding(
+    // «Назад» спершу скасовує вибір, а вже потім закриває чат.
+    return PopScope(
+      canPop: picked == null,
+      onPopInvokedWithResult: (did, _) {
+        if (!did) stopPicking();
+      },
+      child: Padding(
       padding: EdgeInsets.fromLTRB(10, siteHeaderInset(context) + 4, 10, 0),
       child: Glass(
         padding: EdgeInsets.zero,
@@ -1195,7 +1205,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
                                 AnimatedContainer(
                                   duration: const Duration(milliseconds: 300),
                                   decoration: BoxDecoration(color: flashId == id ? primary.withValues(alpha: 0.16) : Colors.transparent, borderRadius: BorderRadius.circular(14)),
-                                  child: message['type'] == 'system' || locked ? bubble : _SwipeToReply(onReply: () => _reply(message), child: bubble),
+                                  child: selectable(message, message['type'] == 'system' || locked || picked != null ? bubble : _SwipeToReply(onReply: () => _reply(message), child: bubble)),
                                 ),
                               ]);
                             },
@@ -1244,7 +1254,9 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
             ),
             if (chat['bot'] is Map) DirectBotBar(conversationId: widget.id, bot: mapOf(chat['bot']), onChanged: () => unawaited(_refresh())),
             QueuedMessages(path: '/api/v1/messages/${widget.id}'),
-            if (timeout != null)
+            if (picked != null)
+              selectionBar()
+            else if (timeout != null)
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 14, 16, 16 + ShellChrome.bottomOf(context)),
                 child: Text(timeout, textAlign: TextAlign.center, style: body(13, color: muted)),
@@ -1271,6 +1283,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _UnreadTrail {
           ],
         ),
       ),
+    ),
     );
   }
 

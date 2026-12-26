@@ -149,10 +149,10 @@ Future<bool> pickChatFolder(BuildContext context, int conversation, {required St
 }
 
 /// «Переслати»: список бесід із пошуком; повертає true, коли надіслано.
-Future<bool> forwardMessage(BuildContext context, {required int conversation, required int message}) async {
+Future<bool> forwardMessages(BuildContext context, {required int conversation, required List<int> ids}) async {
   final target = await showGcSheet<Map<String, dynamic>>(
     context,
-    title: tr('Переслати'),
+    title: ids.length > 1 ? '${tr('Переслати')} · ${ids.length}' : tr('Переслати'),
     height: MediaQuery.sizeOf(context).height * 0.75,
     builder: (sheet) => _ForwardPicker(onPick: (chat) => Navigator.pop(sheet, chat)),
   );
@@ -160,7 +160,7 @@ Future<bool> forwardMessage(BuildContext context, {required int conversation, re
   final api = AppScope.read(context).session.api;
   return attempt(
     context,
-    () => api.post(Api.site('/messages/$conversation/messages/$message/forward'), {'conversation_id': target['id']}),
+    () => api.post(Api.site('/messages/$conversation/forward'), {'conversation_id': target['id'], 'ids': ids}),
     success: tr('Переслано: {name}', {'name': text(target['title']) ?? tr('Бесіда')}),
   );
 }

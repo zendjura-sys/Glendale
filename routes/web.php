@@ -109,6 +109,7 @@ use App\Http\Controllers\LobbyNowController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\LoginRewardController;
 use App\Http\Controllers\Mail\UnsubscribeController;
+use App\Http\Controllers\MessageBatchController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MessageReminderController;
 use App\Http\Controllers\MessageRequestController;
@@ -882,6 +883,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::delete('{conversation}/messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
             Route::post('{conversation}/messages/{message}/report', [MessageController::class, 'report'])->middleware('throttle:20,1')->name('messages.report');
             Route::post('{conversation}/messages/{message}/ban-guest', [GuestBanController::class, 'store'])->middleware('throttle:20,1')->name('messages.ban-guest');
+            Route::post('{conversation}/forward', [MessageBatchController::class, 'forward'])->middleware('throttle:15,1')->name('messages.batch.forward');
+            Route::post('{conversation}/delete', [MessageBatchController::class, 'destroy'])->middleware('throttle:15,1')->name('messages.batch.destroy');
             Route::post('{conversation}/messages/{message}/forward', [MessageController::class, 'forward'])->middleware('throttle:30,1')->name('messages.forward');
             Route::post('{conversation}/messages/{message}/favorite', [MessageController::class, 'favorite'])->name('messages.favorite');
             Route::post('{conversation}/messages/{message}/react', [MessageController::class, 'react'])->middleware('throttle:60,1')->name('messages.react');

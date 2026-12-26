@@ -65,6 +65,13 @@ import { ChatMenu } from './chat-menu';
 import { ConversationAvatar } from './conversation-avatar';
 import { MessageAroundDialog } from './message-around-dialog';
 import { MessageBubble, SystemMessage } from './message-bubble';
+import {
+    ForwardPanel,
+    SelectionBar,
+    SelectionMark,
+    canForward,
+    useMessageSelection,
+} from './message-selection';
 import { RemindDialog } from './remind-dialog';
 import { ReportDialog } from './report-dialog';
 import { ChatBackdrop, ChatBackgroundDialog } from './chat-background';
@@ -945,7 +952,8 @@ export function ChatView({
     });
     useEffect(() => restoreOutbox(), [active.id]);
     const online = useOnline();
-    const [forwarding, setForwarding] = useState<ChatMessage | null>(null);
+    const selection = useMessageSelection(messages);
+    const [forwarding, setForwarding] = useState<ChatMessage[] | null>(null);
     const [folderOpen, setFolderOpen] = useState(false);
     const [folderName, setFolderName] = useState(active.folder ?? '');
     // Мережа повернулась — повторюємо повідомлення, які не пішли офлайн.
@@ -962,6 +970,31 @@ export function ChatView({
 
         return () => window.removeEventListener('online', retry);
     });
+
+    const forwardOn = usePlugin('forward_message');
+    const canRemove = (message: ChatMessage) =>
+        !message.pending &&
+        (message.user?.id === me.id || (isGroup && canManage));
+    const removePicked = (picked: ChatMessage[]) => {
+        const ids = picked.map((m) => m.id);
+        void api<{ deleted: number[] }>(
+            'POST',
+            `/messages/${active.id}/delete`,
+            { ids },
+        )
+            .then(({ deleted }) => {
+                selection.clear();
+                setMessages((current) =>
+                    current.filter((m) => !deleted.includes(m.id)),
+                );
+                toast.success(
+                    tr('Видалено повідомлень: {count}', {
+                        count: deleted.length,
+                    }),
+                );
+            })
+            .catch((error: Error) => toast.error(error.message));
+    };
 
     const actions: BubbleActions = {
         onBotResult: (result) => {
@@ -1016,7 +1049,9 @@ export function ChatView({
                 ?.writeText(message.body ?? '')
                 .then(() => toast.success(tr('Скопійовано.')));
         },
-        onForward: (message) => setForwarding(message),
+        onForward: (message) => setForwarding([message]),
+        canForward,
+        onSelect: selection.toggle,
         onReact: (message, emoji) => {
             void api<{ message: ChatMessage }>(
                 'POST',
@@ -1505,8 +1540,46 @@ export function ChatView({
                                 <div
                                     key={message.local_id ?? message.id}
                                     data-row={message.id}
-                                    className={rowClass}
+                                    role="presentation"
+                                    style={
+                                        selection.has(message)
+                                            ? {
+                                                  background:
+                                                      'rgb(47 93 240 / 0.1)',
+                                              }
+                                            : undefined
+                                    }
+                                    onClickCapture={
+                                        selection.active
+                                            ? (event) => {
+                                                  event.preventDefault();
+                                                  event.stopPropagation();
+                                                  selection.toggle(
+                                                      message,
+                                                      event.shiftKey,
+                                                  );
+                                              }
+                                            : undefined
+                                    }
+                                    className={cn(
+                                        rowClass,
+                                        selection.active &&
+                                            'relative cursor-pointer pl-8 select-none [&_.gc-msg-tools]:hidden',
+                                    )}
                                 >
+                                    {selection.active &&
+                                        selection.pickable(message) && (
+                                            <SelectionMark
+                                                checked={selection.has(message)}
+                                                label={tr('Вибрати: {text}', {
+                                                    text:
+                                                        message.body?.slice(
+                                                            0,
+                                                            60,
+                                                        ) || tr('повідомлення'),
+                                                })}
+                                            />
+                                        )}
                                     {unreadHere && (
                                         <UnreadLine count={mark.count} />
                                     )}
@@ -1617,61 +1690,13 @@ export function ChatView({
                     </form>
                 )}
                 {forwarding && (
-                    <div className="bg-[var(--gc-l1)] px-4 py-3">
-                        <div className="mb-2 flex items-center justify-between gap-3">
-                            <p className="text-sm font-semibold text-white">
-                                {tr('Переслати')}
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => setForwarding(null)}
-                                className="text-xs text-white/50 hover:text-white"
-                            >
-                                {tr('Скасувати')}
-                            </button>
-                        </div>
-                        <div className="max-h-40 space-y-1 overflow-y-auto">
-                            {conversations.filter(
-                                (item) => item.id !== active.id,
-                            ).length === 0 && (
-                                <p className="text-sm text-white/45">
-                                    {tr('Немає інших чатів.')}
-                                </p>
-                            )}
-                            {conversations
-                                .filter((item) => item.id !== active.id)
-                                .map((item) => (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => {
-                                            const source = forwarding;
-                                            setForwarding(null);
-                                            void api(
-                                                'POST',
-                                                `/messages/${active.id}/messages/${source.id}/forward`,
-                                                { conversation_id: item.id },
-                                            )
-                                                .then(() =>
-                                                    toast.success(
-                                                        tr('Переслано.'),
-                                                    ),
-                                                )
-                                                .catch(() =>
-                                                    toast.error(
-                                                        tr(
-                                                            'Не вдалося переслати.',
-                                                        ),
-                                                    ),
-                                                );
-                                        }}
-                                        className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-white hover:bg-[var(--gc-l3)]"
-                                    >
-                                        {item.title}
-                                    </button>
-                                ))}
-                        </div>
-                    </div>
+                    <ForwardPanel
+                        conversationId={active.id}
+                        messages={forwarding}
+                        conversations={conversations}
+                        onClose={() => setForwarding(null)}
+                        onDone={selection.clear}
+                    />
                 )}
 
                 {!online && (
@@ -1720,45 +1745,57 @@ export function ChatView({
                         onClose={() => setBingoOpen(false)}
                     />
                 )}
-                <Composer
-                    pollConversationId={isGroup ? active.id : null}
-                    onPollCreated={appendIncoming}
-                    canWrite={active.can_write && timeoutText === null}
-                    lockedText={timeoutText ?? active.locked_text ?? null}
-                    draft={draft}
-                    draftKey={`chat:${active.id}`}
-                    replyTo={replyTo}
-                    editing={editing}
-                    onCancel={() => {
-                        setReplyTo(null);
-                        setEditing(null);
-                    }}
-                    onSend={send}
-                    onEdit={saveEdit}
-                    onTyping={onTyping}
-                    onEditLast={onEditLast}
-                    people={active.members}
-                    roles={active.mention_roles}
-                    botCommands={botCommands}
-                    onBotCommand={(command, values) =>
-                        void api<BotResult>(
-                            'POST',
-                            `/messages/${active.id}/commands/${command.id}`,
-                            { options: values },
-                        )
-                            .then((result) => {
-                                if (result.ephemeral)
-                                    appendIncoming(result.ephemeral);
-                                else if (result.pending)
-                                    toast(
-                                        tr('{name} обробляє команду…', {
-                                            name: command.bot.name,
-                                        }),
-                                    );
-                            })
-                            .catch((e) => toast.error((e as Error).message))
-                    }
-                />
+                {selection.active && (
+                    <SelectionBar
+                        picked={selection.picked}
+                        canDelete={canRemove}
+                        forwardOn={forwardOn}
+                        onForward={setForwarding}
+                        onDelete={removePicked}
+                        onClose={selection.clear}
+                    />
+                )}
+                <div className={selection.active ? 'hidden' : 'contents'}>
+                    <Composer
+                        pollConversationId={isGroup ? active.id : null}
+                        onPollCreated={appendIncoming}
+                        canWrite={active.can_write && timeoutText === null}
+                        lockedText={timeoutText ?? active.locked_text ?? null}
+                        draft={draft}
+                        draftKey={`chat:${active.id}`}
+                        replyTo={replyTo}
+                        editing={editing}
+                        onCancel={() => {
+                            setReplyTo(null);
+                            setEditing(null);
+                        }}
+                        onSend={send}
+                        onEdit={saveEdit}
+                        onTyping={onTyping}
+                        onEditLast={onEditLast}
+                        people={active.members}
+                        roles={active.mention_roles}
+                        botCommands={botCommands}
+                        onBotCommand={(command, values) =>
+                            void api<BotResult>(
+                                'POST',
+                                `/messages/${active.id}/commands/${command.id}`,
+                                { options: values },
+                            )
+                                .then((result) => {
+                                    if (result.ephemeral)
+                                        appendIncoming(result.ephemeral);
+                                    else if (result.pending)
+                                        toast(
+                                            tr('{name} обробляє команду…', {
+                                                name: command.bot.name,
+                                            }),
+                                        );
+                                })
+                                .catch((e) => toast.error((e as Error).message))
+                        }
+                    />
+                </div>
 
                 {lightbox && (
                     <Lightbox

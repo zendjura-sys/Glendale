@@ -30,6 +30,7 @@ import {
     AlarmClock,
     AlertCircle,
     Check,
+    CircleCheck,
     CheckCheck,
     Clock3,
     Copy,
@@ -69,6 +70,9 @@ export type BubbleActions = {
     onRetry: (message: ChatMessage) => void;
     onCopy: (message: ChatMessage) => void;
     onForward: (message: ChatMessage) => void;
+    canForward?: (message: ChatMessage) => boolean;
+    /** Вибрати кілька повідомлень, починаючи з цього. */
+    onSelect?: (message: ChatMessage) => void;
     /** Реакція (той самий емодзі ще раз — прибрати). */
     onReact?: (message: ChatMessage, emoji: string | null) => void;
     onStar: (message: ChatMessage) => void;
@@ -840,6 +844,7 @@ export function MessageBubble({
             {!pending && !message.ephemeral && (
                 <div
                     className={cn(
+                        'gc-msg-tools',
                         'gc-float-menu pointer-events-none mb-1 flex shrink-0 items-center gap-0.5 rounded-xl bg-[var(--gc-l3)] p-0.5 opacity-0 transition group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
                         own && 'flex-row-reverse',
                         toolsOpen && 'pointer-events-auto opacity-100',
@@ -952,14 +957,26 @@ export function MessageBubble({
                             <Pin className="size-3.5" />
                         </button>
                     )}
-                    {forwardOn && message.type !== 'system' && (
+                    {forwardOn &&
+                        actions.canForward?.(message) !== false &&
+                        message.type !== 'system' && (
+                            <button
+                                type="button"
+                                className={toolButton}
+                                onClick={() => actions.onForward(message)}
+                                title={tr('Переслати')}
+                            >
+                                <Forward className="size-3.5" />
+                            </button>
+                        )}
+                    {actions.onSelect && message.type !== 'system' && (
                         <button
                             type="button"
                             className={toolButton}
-                            onClick={() => actions.onForward(message)}
-                            title={tr('Переслати')}
+                            onClick={() => actions.onSelect?.(message)}
+                            title={tr('Вибрати')}
                         >
-                            <Forward className="size-3.5" />
+                            <CircleCheck className="size-3.5" />
                         </button>
                     )}
                     {favoriteOn && (

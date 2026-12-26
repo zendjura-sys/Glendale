@@ -117,6 +117,7 @@ use App\Http\Controllers\LiveShowController;
 use App\Http\Controllers\LobbyNowController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\LoginRewardController;
+use App\Http\Controllers\MessageBatchController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MessageReminderController;
 use App\Http\Controllers\MessageRequestController;
@@ -1310,6 +1311,8 @@ Route::prefix('v1')->group(function () {
                 Route::post('{conversation}/receipts', [MessengerController::class, 'receipts']);
                 Route::put('{conversation}/folder', [MessengerController::class, 'folder']);
                 Route::post('{conversation}/members/{user}/role', [MessengerController::class, 'memberRole']);
+                Route::post('{conversation}/forward', [MessageBatchController::class, 'forward'])->middleware('throttle:15,1');
+                Route::post('{conversation}/delete', [MessageBatchController::class, 'destroy'])->middleware('throttle:15,1');
                 Route::post('{conversation}/messages/{message}/forward', [MessageController::class, 'forward'])->middleware('throttle:30,1');
                 Route::post('{conversation}/messages/{message}/favorite', [MessageController::class, 'favorite'])->middleware('throttle:60,1');
                 Route::post('{conversation}/members', [MessengerController::class, 'addMembers']);

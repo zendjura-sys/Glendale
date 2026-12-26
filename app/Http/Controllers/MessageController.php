@@ -364,6 +364,7 @@ class MessageController extends Controller
         abort_if($message->type === Message::TYPE_SYSTEM, 422);
         // Копія дала б фото «на один перегляд» ще один перегляд — уже для інших людей.
         abort_if($message->attachments->contains(fn (MessageAttachment $file) => ($file->meta['view_once'] ?? false) === true), 422, 'Фото на один перегляд не пересилається.');
+        abort_unless($this->messenger->forwardable($message), 422, 'Зникаючі й заплановані повідомлення не пересилаються.');
 
         $data = $request->validate(['conversation_id' => ['required', 'integer']]);
         $target = Conversation::query()->findOrFail((int) $data['conversation_id']);

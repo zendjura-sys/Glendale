@@ -78,6 +78,23 @@ class MessageRequests
         }
     }
 
+    /** Скільки повідомлень ще можна надіслати до відповіді; null — без обмежень. */
+    public function room(Conversation $conversation, User $sender): ?int
+    {
+        if ($conversation->isGroup() || $conversation->bot_app_id !== null) {
+            return null;
+        }
+        $other = $conversation->participants()->with('user')->where('user_id', '!=', $sender->id)->first();
+        if ($other?->user === null || $this->known($sender, $other->user)) {
+            return null;
+        }
+        if ($other->request === null && ! $this->applies($sender, $other->user, $conversation)) {
+            return null;
+        }
+
+        return max(0, self::LIMIT - $this->sent($conversation, $sender));
+    }
+
     public function accept(Conversation $conversation, User $user): void
     {
         $conversation->participants()->where('user_id', $user->id)->update(['request' => null]);

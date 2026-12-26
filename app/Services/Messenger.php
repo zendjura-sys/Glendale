@@ -808,15 +808,26 @@ class Messenger
         return $message;
     }
 
+    /** Своє — завжди, чуже — лише керівник групи. */
+    public function deletable(Message $message, User $user): bool
+    {
+        return $message->type !== Message::TYPE_SYSTEM
+            && ($message->user_id === $user->id || ($message->conversation->isGroup() && $message->conversation->participantFor($user)?->canManage()));
+    }
+
+    /** Зникаюче й фото «на один перегляд» не пересилаються: копія пережила б оригінал. */
+    public function forwardable(Message $message): bool
+    {
+        return $message->type !== Message::TYPE_SYSTEM
+            && $message->expires_at === null
+            && ! $message->publish_at?->isFuture()
+            && ! $message->attachments->contains(fn (MessageAttachment $file) => ($file->meta['view_once'] ?? false) === true);
+    }
+
     public function delete(Message $message, User $user): void
     {
         $conversation = $message->conversation;
-        $row = $conversation->participantFor($user);
-
-        abort_unless(
-            $message->type !== Message::TYPE_SYSTEM && ($message->user_id === $user->id || ($conversation->isGroup() && $row?->canManage())),
-            403,
-        );
+        abort_unless($this->deletable($message, $user), 403);
 
         // Чуже повідомлення прибрав керівник — у журнал групи.
         if ($message->user_id !== $user->id) {

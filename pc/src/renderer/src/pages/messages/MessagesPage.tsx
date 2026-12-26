@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, Ban, BellOff, Check, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, BellOff, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
@@ -9,11 +9,12 @@ import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { type ChatGame, ChatSearch, EmojiText, GameCard, GamePicker, SmartReplies, StreakFlame } from '@/components/ChatFun';
 import { lazyPage } from '@/lib/lazy-page';
+import { PICK_LIMIT, SelectionBar, canPick, nextPick } from './Selection';
 
 const DirectCall = lazyPage(() => import('@/components/DirectCall'), 'DirectCall');
 
 type Conversation = { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; members_count?: number; unread: number; is_muted: boolean; pinned?: boolean; last_message?: { body?: string | null; preview?: string | null; is_own?: boolean; created_at?: string } | null };
-type Attachment = { id: number; type: string; url: string | null; width: number | null; height: number | null; name: string | null; mime: string | null; size: number | null; duration: number | null };
+type Attachment = { id: number; type: string; url: string | null; width: number | null; height: number | null; name: string | null; mime: string | null; size: number | null; duration: number | null; view_once?: boolean };
 type Message = {
     id: number;
     type: string;
@@ -31,6 +32,8 @@ type Message = {
     scam?: string | null;
     reactions: { emoji: string; count: number; user_ids: number[] }[];
     edited_at: string | null;
+    expires_at?: string | null;
+    publish_at?: string | null;
     created_at: string;
 };
 /** Підлітку: фото від незнайомого дорослого видно лише після згоди. */
@@ -75,7 +78,7 @@ function RequestBar({ id, name, onAccepted, onGone }: { id: number; name: string
     );
 }
 
-type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; unread_mark?: { after: number; first_id: number; count: number; far: boolean } | null; is_muted: boolean; members_count: number; can_pin: boolean; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
+type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; unread_mark?: { after: number; first_id: number; count: number; far: boolean } | null; is_muted: boolean; members_count: number; can_pin: boolean; my_role?: string; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
 type Packs = { packs: { id: number; name: string; stickers: { id: number; url: string; emoji: string }[]; locked: boolean }[] };
 
 const EMOJI = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
@@ -194,6 +197,16 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
     const [sending, setSending] = useState(false);
     const [searching, setSearching] = useState(false);
     const [picking, setPicking] = useState(false);
+    const [picked, setPicked] = useState<number[] | null>(null);
+    const lastPick = useRef<number | null>(null);
+    const stopPicking = useCallback(() => setPicked(null), []);
+    const choose = (m: Message, range = false): void => {
+        if (!canPick(m)) return;
+        const next = nextPick(messages, picked ?? [], lastPick.current, m.id, range);
+        if (!next) return toast(`За раз — до ${PICK_LIMIT} повідомлень.`, 'error');
+        lastPick.current = m.id;
+        setPicked(next);
+    };
     const scroller = useRef<HTMLDivElement>(null);
     const stick = useRef(true);
     // Межа «Нові повідомлення» на мить відкриття; прочитаним стає лише те, до чого догорнули.
@@ -454,7 +467,23 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                     return (
                         <Fragment key={m.id}>
                         {line}
-                        <div data-row={m.id} className={`group flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${head ? 'pt-2' : ''}`}>
+                        <div
+                            data-row={m.id}
+                            onClickCapture={
+                                picked
+                                    ? (e) => {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          choose(m, e.shiftKey);
+                                      }
+                                    : undefined
+                            }
+                            className={`group relative ${picked ? 'cursor-pointer pl-9 select-none' : ''} ${picked?.includes(m.id) ? 'rounded-xl bg-[#2f5df0]/15' : ''} flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${head ? 'pt-2' : ''}`}>
+                            {picked && canPick(m) && (
+                                <button type="button" role="checkbox" aria-checked={picked.includes(m.id)} aria-label={`Вибрати: ${m.body?.slice(0, 60) || 'повідомлення'}`} className="absolute inset-y-0 left-0 flex w-9 items-center justify-center">
+                                    {picked.includes(m.id) ? <CircleCheck size={20} className="text-gc-accent" /> : <span className="h-[18px] w-[18px] rounded-full border-2 border-white/40" />}
+                                </button>
+                            )}
                             <span className="w-8 shrink-0">{!mine && head && <Avatar user={m.user} size={32} />}</span>
                             <div className={`flex max-w-[68%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
                                 {!mine && head && c.type !== 'direct' && <span className="mb-0.5 px-1 text-xs text-gc-accent">{m.user?.name}</span>}
@@ -510,7 +539,7 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                                 )}
                             </div>
                             {/* Дії при наведенні. */}
-                            <div className="flex items-center gap-0.5 self-center opacity-0 transition group-hover:opacity-100">
+                            <div className={`flex items-center gap-0.5 self-center opacity-0 transition ${picked ? 'invisible' : 'group-hover:opacity-100'}`}>
                                 <Reacts onPick={(e) => void react(m, e)} />
                                 <MsgAction label="Відповісти" onClick={() => (setReply(m), setEditing(null))}>
                                     <CornerUpLeft size={15} />
@@ -520,6 +549,9 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
                                         <Pencil size={14} />
                                     </MsgAction>
                                 )}
+                                <MsgAction label="Вибрати" onClick={() => choose(m)}>
+                                    <CircleCheck size={15} />
+                                </MsgAction>
                                 {c.can_pin && (
                                     <MsgAction label="Закріпити" onClick={() => void pin(m)}>
                                         <Pin size={14} />
@@ -554,7 +586,21 @@ function Chat({ id, onGone, onChanged, answer, move }: { id: number; onGone: () 
             )}
             {c.request && <RequestBar id={id} name={c.title} onAccepted={load} onGone={onGone} />}
             {/* Поле вводу. */}
-            {c.can_write ? (
+            {picked && (
+                <SelectionBar
+                    conversationId={id}
+                    picked={messages.filter((m) => picked.includes(m.id))}
+                    me={me?.id ?? 0}
+                    manager={c.type === 'group' && (c.my_role === 'owner' || c.my_role === 'admin')}
+                    forwardOn={plugins?.forward_message !== false}
+                    onClose={stopPicking}
+                    onDeleted={(ids) => {
+                        setMessages((x) => x.filter((m) => !ids.includes(m.id)));
+                        setPicked(null);
+                    }}
+                />
+            )}
+            {picked ? null : c.can_write ? (
                 <div className="border-t border-white/5 p-3">
                     {(reply || editing) && (
                         <div className="mb-2 flex items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2 text-sm">

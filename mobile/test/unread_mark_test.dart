@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   final out = Platform.environment['SHOTS'];
   final key = GlobalKey();
+  final posts = <(String, Object?)>[];
 
   setUpAll(() async {
     if (out == null) return;
@@ -72,6 +73,7 @@ void main() {
       await tester.pump();
     }, () => MockClient((request) async {
           Object data = <String, dynamic>{};
+          if (request.method == 'POST') posts.add((request.url.path, request.body.isEmpty ? null : jsonDecode(request.body)));
           if (request.url.path == '/api/v1/messages/7/read') reads.add((jsonDecode(request.body) as Map)['message_id'] as int);
           if (request.url.path == '/api/v1/messages/7') {
             data = {
@@ -116,6 +118,43 @@ void main() {
       expect(find.textContaining('Рядок 60', findRichText: true), findsOneWidget);
       expect(find.text('До першого непрочитаного'), findsOneWidget);
       await shot('far');
+    });
+  });
+
+  testWidgets('вибір кількох: порядок чату, копіювання й вихід кнопкою «Назад»', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await run(tester, null, (_, _, settle, shot) async {
+      Finder row(int id) => find.textContaining('Рядок $id', findRichText: true);
+      Future<void> start() async {
+        await tester.longPress(row(59));
+        await settle();
+        await tester.tap(find.text('Вибрати'));
+        await settle();
+      }
+
+      await start();
+      await tester.tap(row(57), warnIfMissed: false);
+      await settle(3);
+      expect(find.text('Вибрано: 2'), findsOneWidget);
+      await shot('select');
+      await tester.tap(find.byTooltip('Копіювати'));
+      await settle(3);
+      expect(copied, 'Марта: Рядок 57\nМарта: Рядок 59');
+      expect(find.textContaining('Вибрано'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 6));
+      await start();
+      await tester.binding.handlePopRoute();
+      await settle(3);
+      expect(find.textContaining('Вибрано'), findsNothing);
+      expect(row(59), findsOneWidget);
+      // Чужі повідомлення не видалити: кнопка неактивна, запитів не було.
+      expect(posts.where((p) => p.$1.endsWith('/delete')), isEmpty);
     });
   });
 }
