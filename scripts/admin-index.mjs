@@ -115,7 +115,12 @@ for (const [out, index] of [
     [OUT, build(DIR, '/admin', HREF, labels)],
     [
         'resources/js/data/settings-search.json',
-        build('resources/js/pages/settings', '/settings', {}, withBlocks),
+        build(
+            'resources/js/pages/settings',
+            '/settings',
+            { index: null },
+            withBlocks,
+        ),
     ],
 ]) {
     const text = JSON.stringify(index, null, 4) + '\n';

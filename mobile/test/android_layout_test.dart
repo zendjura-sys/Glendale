@@ -196,9 +196,10 @@ void main() {
               }
             }
             if (screen == 'security') {
+              // Кожен розділ налаштувань — окремий екран зі своєю назвою.
+              expect(find.text('Безпека'), findsWidgets);
               await tester.ensureVisible(find.text('Захист входу'));
               await tester.pump(const Duration(milliseconds: 500));
-              expect(find.text('Приватність'), findsWidgets);
               checkHeader();
             }
             if (screen == 'save') {

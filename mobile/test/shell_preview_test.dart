@@ -413,7 +413,7 @@ void main() {
           routes: [
             GoRoute(
               path: '/settings',
-              builder: (_, _) => const SettingsScreen(initialTab: 'appearance'),
+              builder: (_, _) => const SettingsScreen(initialTab: 'menu'),
             ),
           ],
         ),
@@ -446,7 +446,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('налаштування: тема видно одразу, зберігається панеллю змін', (tester) async {
+  testWidgets('налаштування: тема діє й зберігається одразу', (tester) async {
     SharedPreferences.setMockInitialValues({'whats_new': whatsNewVersion});
     final session = Session(await SharedPreferences.getInstance())..me = {'id': 1, 'name': 'Тоні Старк', 'first_name': 'Тоні', 'username': 'tonny'};
     palette = neonPalette;
@@ -466,18 +466,15 @@ void main() {
     await tester.pumpWidget(RepaintBoundary(key: key, child: ListenableBuilder(listenable: session, builder: (_, _) => MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router))));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Темна'), findsOneWidget);
-    expect(find.text('Скасувати'), findsOneWidget);
-    expect(tester.widget<PendingBar>(find.byType(PendingBar)).count, 0);
-
     await tester.tap(find.text('Світла'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(palette.isLight, isTrue);
-    expect(find.text('1 зміна'), findsOneWidget);
+    expect(session.me!['theme'], 'light');
+    expect(tester.widget<PendingBar>(find.byType(PendingBar)).count, 0);
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await tester.pump(const Duration(seconds: 6));
-    await expectReadable(tester);
     if (out != null) {
       await tester.runAsync(() async {
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -487,12 +484,7 @@ void main() {
       });
     }
 
-    await tester.tap(find.text('Скасувати'));
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(palette.isLight, isFalse);
-    expect(tester.widget<PendingBar>(find.byType(PendingBar)).count, 0);
+    await expectReadable(tester);
     await tester.pumpWidget(const SizedBox());
   });
 

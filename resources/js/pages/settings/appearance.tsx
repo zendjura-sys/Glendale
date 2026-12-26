@@ -1,7 +1,7 @@
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import { Check, ChevronRight, SmilePlus, Video } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { update as updateAppearance } from '@/routes/appearance';
 import { Character } from '@/components/character/character';
 import { PlusBadge } from '@/components/gc/plus';
@@ -13,7 +13,6 @@ import { EasyReadingCard } from '@/components/settings/easy-reading';
 import { SimpleModeSwitch } from '@/components/settings/simple-mode-switch';
 import { StreamerModeSwitch } from '@/components/settings/streamer-mode-switch';
 import { UserAvatar } from '@/components/gc/user-avatar';
-import { countChanges, PendingBar } from '@/components/settings/pending-bar';
 import {
     SettingsCard,
     SettingsRows,
@@ -43,6 +42,7 @@ import { applyTheme } from '@/lib/theme';
 import type { ThemePref } from '@/lib/theme';
 import { motionOr, POP, SNAP } from '@/lib/motion';
 import { usePlugin } from '@/lib/plugins';
+import { useAutoSave } from '@/lib/use-auto-save';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
@@ -106,15 +106,8 @@ export default function Appearance({
     const siteBackground = usePage().props.siteBackground ?? null;
     const savedSkin = useRef(skin);
     const savedTheme = useRef<ThemePref>(theme);
-    // Збережений стан: від нього рахуються незбережені зміни й до нього повертає «Скасувати».
     const [saved, setSaved] = useState(form.data);
     const [textSize, setTextSize] = useState<TextSize>(readTextSize);
-    const [savedText, setSavedText] = useState<TextSize>(readTextSize);
-    const changes =
-        countChanges(form.data, saved) + (textSize !== savedText ? 1 : 0);
-
-    // Пішли зі сторінки, не зберігши, — розмір тексту повертається до збереженого.
-    useEffect(() => () => applyTextSize(readTextSize()), []);
 
     const [localPhoto, setLocalPhoto] = useState<string | null>(null);
     useEffect(() => {
@@ -131,7 +124,7 @@ export default function Appearance({
         ? null
         : (localPhoto ?? background.photo);
 
-    // Фон сайту змінюється одразу (попередній перегляд); піти без «Зберегти» — повернеться збережений.
+    // Фон сайту змінюється одразу , не чекаючи сервера.
     useEffect(() => {
         setBackgroundPreview({
             photo,
@@ -151,7 +144,7 @@ export default function Appearance({
         videos,
     ]);
     useEffect(() => () => setBackgroundPreview(null), []);
-    // Пішли без «Зберегти» — повертається збережений стиль.
+    // Пішли, а сервер відмовив, — повертається збережений стиль.
     useEffect(
         () => () => {
             document.documentElement.dataset.skin = savedSkin.current;
@@ -179,46 +172,42 @@ export default function Appearance({
         }));
     };
 
-    const previewText = (size: TextSize) => {
+    const pickText = (size: TextSize) => {
         setTextSize(size);
         applyTextSize(size);
+        saveTextSize(size);
     };
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
-        if (textSize !== savedText) {
-            saveTextSize(textSize);
-            setSavedText(textSize);
-        }
-        if (countChanges(form.data, saved) === 0) return;
+    useAutoSave(form.data, saved, form.processing, () => {
+        const sent = form.data;
         // Іменований маршрут сайту: метод update має ще й адресу мосту застосунку (/api/v1/site/…).
-        const upload = Boolean(form.data.background_photo);
+        const upload = Boolean(sent.background_photo);
         form.transform((data) => (upload ? { ...data, _method: 'put' } : data));
-        const route = updateAppearance();
-        form.submit(upload ? 'post' : 'put', route.url, {
+        form.submit(upload ? 'post' : 'put', updateAppearance().url, {
             preserveScroll: true,
+            async: true,
             onSuccess: () => {
-                const next = {
-                    ...form.data,
+                setSaved({
+                    ...sent,
                     background_photo: null,
                     remove_background_photo: false,
-                };
-                form.setData(next);
-                setSaved(next);
-                savedSkin.current = form.data.skin;
-                savedTheme.current = form.data.theme;
+                });
+                // Поки зберігали, людина могла вибрати ще щось: чистимо лише надіслане.
+                form.setData((data) => ({
+                    ...data,
+                    background_photo:
+                        data.background_photo === sent.background_photo
+                            ? null
+                            : data.background_photo,
+                    remove_background_photo:
+                        data.remove_background_photo &&
+                        !sent.remove_background_photo,
+                }));
+                savedSkin.current = sent.skin;
+                savedTheme.current = sent.theme;
             },
         });
-    };
-
-    const discard = () => {
-        form.setData(saved);
-        form.clearErrors();
-        document.documentElement.dataset.palette = saved.palette;
-        document.documentElement.dataset.skin = saved.skin;
-        applyTheme(saved.theme, saved.skin);
-        previewText(savedText);
-    };
+    });
 
     const pick = (id: string) => {
         form.setData('palette', id);
@@ -228,7 +217,7 @@ export default function Appearance({
     return (
         <>
             <Head title={tr('Вигляд')} />
-            <form id="appearance-form" onSubmit={submit} className="space-y-4">
+            <div className="space-y-7">
                 {/* Живий попередній перегляд: палітра й розмір тексту змінюються тут одразу. */}
                 <div className="liquid-glass overflow-hidden rounded-xl p-5 sm:p-6">
                     <span aria-hidden className="liquid-glass__glare" />
@@ -260,38 +249,6 @@ export default function Appearance({
                         </div>
                     </div>
                 </div>
-
-                {characterOn && (
-                    <Link
-                        href="/settings/character"
-                        className="gc-solid flex items-center gap-4 rounded-xl p-3 pr-4 transition hover:bg-white/[0.03]"
-                    >
-                        <span className="size-16 shrink-0 overflow-hidden rounded-2xl bg-[#121214]">
-                            <Character
-                                config={normalizeCharacter(character)}
-                                background={false}
-                                zoom="card"
-                                outfit={false}
-                                className="size-full"
-                            />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-semibold text-white">
-                                {tr('Персонаж')}
-                            </span>
-                            <span className="mt-0.5 block text-[13px] leading-snug text-white/50">
-                                {character
-                                    ? tr(
-                                          'Обличчя, зачіска, одяг — говорить вашим голосом у GameCast.',
-                                      )
-                                    : tr(
-                                          'Створіть свого персонажа — він говоритиме вашим голосом у GameCast.',
-                                      )}
-                            </span>
-                        </span>
-                        <ChevronRight className="size-5 shrink-0 text-white/40" />
-                    </Link>
-                )}
 
                 <SettingsCard
                     title={tr('Тема')}
@@ -356,7 +313,7 @@ export default function Appearance({
                 <SettingsCard
                     title={tr('Стиль інтерфейсу')}
                     description={tr(
-                        'Ті самі розділи й іконки — інша «оболонка». Видно одразу, збережіть, якщо подобається.',
+                        'Ті самі розділи й іконки — інша «оболонка». Видно одразу.',
                     )}
                 >
                     <div
@@ -423,10 +380,85 @@ export default function Appearance({
                     </div>
                 </SettingsCard>
 
+                <AccentPicker />
+
+                {palettesOn && (
+                    <SettingsCard
+                        title={tr('Палітра')}
+                        description={tr(
+                            'Колір кнопок, меню і підсвітки. Фон лишається темним.',
+                        )}
+                    >
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {palettes.map((item) => {
+                                const active = form.data.palette === item.id;
+
+                                return (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => pick(item.id)}
+                                        aria-pressed={active}
+                                        className={cn(
+                                            'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition',
+                                            active
+                                                ? 'bg-white/[0.08]'
+                                                : 'gc-solid-2 hover:bg-[var(--gc-l3)]',
+                                        )}
+                                    >
+                                        <span
+                                            className="flex size-9 shrink-0 overflow-hidden rounded-full"
+                                            aria-hidden
+                                        >
+                                            {item.colors.map((color) => (
+                                                <span
+                                                    key={color}
+                                                    className="h-full flex-1"
+                                                    style={{
+                                                        background: color,
+                                                    }}
+                                                />
+                                            ))}
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-sm font-medium text-white">
+                                                {item.name}
+                                            </span>
+                                        </span>
+                                        {active && (
+                                            <m.span
+                                                initial={
+                                                    reduce
+                                                        ? false
+                                                        : {
+                                                              scale: 0,
+                                                              rotate: -45,
+                                                          }
+                                                }
+                                                animate={{
+                                                    scale: 1,
+                                                    rotate: 0,
+                                                }}
+                                                transition={motionOr(
+                                                    reduce,
+                                                    POP,
+                                                )}
+                                                className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary"
+                                            >
+                                                <Check className="size-3 text-primary-foreground" />
+                                            </m.span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </SettingsCard>
+                )}
+
                 <SettingsCard
                     title={tr('Фон')}
                     description={tr(
-                        'Фон сайту налаштовується окремо від Android. Виберіть фото або сцену й натисніть «Зберегти».',
+                        'Фон сайту налаштовується окремо від Android. Виберіть фото або сцену.',
                     )}
                 >
                     <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -638,7 +670,7 @@ export default function Appearance({
                                     type="button"
                                     role="radio"
                                     aria-checked={active}
-                                    onClick={() => previewText(size)}
+                                    onClick={() => pickText(size)}
                                     className={cn(
                                         'relative flex h-14 items-center justify-center rounded-xl transition-colors',
                                         active
@@ -667,81 +699,6 @@ export default function Appearance({
 
                 <EasyReadingCard />
 
-                <AccentPicker />
-
-                {palettesOn && (
-                    <SettingsCard
-                        title={tr('Палітра')}
-                        description={tr(
-                            'Колір кнопок, меню і підсвітки. Фон лишається темним.',
-                        )}
-                    >
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                            {palettes.map((item) => {
-                                const active = form.data.palette === item.id;
-
-                                return (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => pick(item.id)}
-                                        aria-pressed={active}
-                                        className={cn(
-                                            'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition',
-                                            active
-                                                ? 'bg-white/[0.08]'
-                                                : 'gc-solid-2 hover:bg-[var(--gc-l3)]',
-                                        )}
-                                    >
-                                        <span
-                                            className="flex size-9 shrink-0 overflow-hidden rounded-full"
-                                            aria-hidden
-                                        >
-                                            {item.colors.map((color) => (
-                                                <span
-                                                    key={color}
-                                                    className="h-full flex-1"
-                                                    style={{
-                                                        background: color,
-                                                    }}
-                                                />
-                                            ))}
-                                        </span>
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-medium text-white">
-                                                {item.name}
-                                            </span>
-                                        </span>
-                                        {active && (
-                                            <m.span
-                                                initial={
-                                                    reduce
-                                                        ? false
-                                                        : {
-                                                              scale: 0,
-                                                              rotate: -45,
-                                                          }
-                                                }
-                                                animate={{
-                                                    scale: 1,
-                                                    rotate: 0,
-                                                }}
-                                                transition={motionOr(
-                                                    reduce,
-                                                    POP,
-                                                )}
-                                                className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary"
-                                            >
-                                                <Check className="size-3 text-primary-foreground" />
-                                            </m.span>
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </SettingsCard>
-                )}
-
                 <SettingsCard list title={tr('Зручність')}>
                     <QuickReaction />
                     <DataSaverSwitch />
@@ -749,13 +706,39 @@ export default function Appearance({
                     <SimpleModeSwitch />
                     <StreamerModeSwitch />
                 </SettingsCard>
-            </form>
-            <PendingBar
-                count={changes}
-                processing={form.processing}
-                onDiscard={discard}
-                form="appearance-form"
-            />
+
+                {characterOn && (
+                    <Link
+                        href="/settings/character"
+                        className="gc-solid flex items-center gap-4 rounded-xl p-3 pr-4 transition hover:bg-white/[0.03]"
+                    >
+                        <span className="size-16 shrink-0 overflow-hidden rounded-2xl bg-[#121214]">
+                            <Character
+                                config={normalizeCharacter(character)}
+                                background={false}
+                                zoom="card"
+                                outfit={false}
+                                className="size-full"
+                            />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] font-semibold text-white">
+                                {tr('Персонаж')}
+                            </span>
+                            <span className="mt-0.5 block text-[13px] leading-snug text-white/50">
+                                {character
+                                    ? tr(
+                                          'Обличчя, зачіска, одяг — говорить вашим голосом у GameCast.',
+                                      )
+                                    : tr(
+                                          'Створіть свого персонажа — він говоритиме вашим голосом у GameCast.',
+                                      )}
+                            </span>
+                        </span>
+                        <ChevronRight className="size-5 shrink-0 text-white/40" />
+                    </Link>
+                )}
+            </div>
         </>
     );
 }
@@ -1051,7 +1034,7 @@ function QuickReaction() {
     );
 }
 
-/** Сніг новорічного сезону: рядок є, лише поки сезон триває; діє одразу, без «Зберегти». */
+/** Сніг новорічного сезону: рядок є, лише поки сезон триває; діє одразу. */
 function SnowSwitch() {
     const snow = useSnow();
     if (!snow.available) return null;

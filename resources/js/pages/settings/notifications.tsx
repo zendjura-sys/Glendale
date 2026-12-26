@@ -1,6 +1,6 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { Bell, LayoutGrid, Moon } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { WebPushSettings } from '@/components/gc/web-push-toggle';
 import {
     DigestSwitch,
@@ -10,7 +10,6 @@ import {
 import { KeywordAlerts } from '@/components/settings/keyword-alerts';
 import { NotifyCategorySounds } from '@/components/settings/notify-category-sounds';
 import { NotifySoundPicker } from '@/components/settings/notify-sound-picker';
-import { countChanges, PendingBar } from '@/components/settings/pending-bar';
 import {
     SettingsCard,
     SettingsRow,
@@ -18,6 +17,7 @@ import {
 } from '@/layouts/settings/layout';
 import { tr } from '@/lib/i18n';
 import { useFeature, usePlugin } from '@/lib/plugins';
+import { useAutoSave } from '@/lib/use-auto-save';
 
 type NotifyPrefs = {
     likes: boolean;
@@ -93,22 +93,19 @@ export default function Notifications({
             (item.key !== 'deals' || activeModules.includes('games')) &&
             (item.key !== 'admin_digest' || notify.admin_digest !== undefined),
     );
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    useAutoSave(form.data, saved, form.processing, () => {
+        const sent = form.data;
         form.put('/settings/appearance', {
             preserveScroll: true,
-            onSuccess: () => setSaved(form.data),
+            async: true,
+            onSuccess: () => setSaved(sent),
         });
-    };
+    });
 
     return (
         <>
             <Head title={tr('Сповіщення')} />
-            <form
-                id="notifications-form"
-                onSubmit={submit}
-                className="space-y-7"
-            >
+            <>
                 {notifyOn && (
                     <SettingsCard
                         list
@@ -213,7 +210,7 @@ export default function Notifications({
                         </SettingsRow>
                     </SettingsCard>
                 )}
-            </form>
+            </>
             <SettingsCard
                 title={tr('Сповіщення в браузері')}
                 description={tr('Push-сповіщення сайту на цьому пристрої.')}
@@ -239,12 +236,6 @@ export default function Notifications({
             {keywords && (
                 <KeywordAlerts keywords={keywords.list} max={keywords.max} />
             )}
-            <PendingBar
-                count={countChanges(form.data, saved)}
-                processing={form.processing}
-                onDiscard={() => form.setData(saved)}
-                form="notifications-form"
-            />
         </>
     );
 }

@@ -38,7 +38,6 @@ import 'shake_report.dart';
 import 'push.dart';
 import 'recaps.dart';
 import 'game_overlay.dart';
-import 'site_parity.dart';
 import 'sections.dart';
 import 'ui/glass_controls.dart';
 import 'core/theme/glass_theme.dart';
@@ -83,7 +82,18 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends SafeState<SettingsScreen> {
-  late String tab = ['page', 'appearance', 'security', 'account', 'app'].contains(widget.initialTab) ? widget.initialTab! : 'page';
+  /// Відкритий розділ; null — перелік усіх розділів. Кожен відкривається своїм екраном, тож «назад» веде до переліку.
+  late final String? tab = _titles.containsKey(widget.initialTab) ? widget.initialTab : null;
+
+  static final _titles = {
+    'page': tr('Моя сторінка'),
+    'appearance': tr('Вигляд'),
+    'menu': tr('Меню й розділи'),
+    'privacy': tr('Приватність'),
+    'security': tr('Безпека'),
+    'account': tr('Акаунт'),
+    'app': tr('Застосунок'),
+  };
   final first = TextEditingController();
   final last = TextEditingController();
   final username = TextEditingController();
@@ -95,9 +105,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
   DateTime? birthday;
   bool saving = false;
 
-  // Тема видно одразу (попередній перегляд), а в акаунт вона йде разом з рештою змін — як на сайті.
   late String theme = ThemeController.instance.pref;
-  late String savedTheme = theme;
   Map<String, Object?> saved = {};
 
   final search = TextEditingController();
@@ -125,7 +133,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
 
   int get _changes {
     final form = _form;
-    return form.keys.where((key) => form[key] != saved[key]).length + (theme != savedTheme ? 1 : 0);
+    return form.keys.where((key) => form[key] != saved[key]).length;
   }
 
   void _onField() => setState(() {});
@@ -145,11 +153,6 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
 
   @override
   void dispose() {
-    // Пішли, не зберігши тему, — повертаємо збережену.
-    if (theme != savedTheme) {
-      final back = savedTheme;
-      WidgetsBinding.instance.addPostFrameCallback((_) => ThemeController.instance.setPref(back, save: false));
-    }
     for (final c in [search, first, last, username, status, about, city, website, current, next, confirmation]) {
       c.dispose();
     }
@@ -171,17 +174,12 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
     });
   }
 
-  void _discard() {
-    _fill(session.me ?? {});
-    if (theme != savedTheme) {
-      theme = savedTheme;
-      ThemeController.instance.setPref(savedTheme, save: false);
-    }
-  }
+  void _discard() => _fill(session.me ?? {});
 
+  /// Тема діє й зберігається одразу, як і решта перемикачів.
   void _pickTheme(String value) {
     setState(() => theme = value);
-    ThemeController.instance.setPref(value, save: false);
+    unawaited(session.setTheme(value));
   }
 
   Future<void> _connections() async {
@@ -197,10 +195,6 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
       final form = _form;
       if (form.keys.any((key) => form[key] != saved[key])) {
         await session.api.patch('/api/v1/me', {...form, 'website': form['website'] == '' ? null : form['website']});
-      }
-      if (theme != savedTheme) {
-        await session.setTheme(theme);
-        savedTheme = theme;
       }
       await session.refreshMe();
       if (mounted) {
@@ -269,11 +263,11 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         if (isAndroid) (tr('Значок застосунку'), tr('іконка ярлик головний екран'), 'appearance'),
         (tr('Легке читання'), tr('шрифт дислексія великі літери проміжки'), 'appearance'),
         if (isAndroid) (tr('Сховище'), tr('пам’ять місце очистити кеш музика фото'), '/settings/storage'),
-        (tr('Розташування розділів'), tr('меню нижня панель порядок режим карусель кнопки'), 'appearance'),
+        (tr('Розташування розділів'), tr('меню нижня панель порядок режим карусель кнопки'), 'menu'),
         (tr('Сповіщення'), tr('тихі години звук push пошта не турбувати дайджест'), '/settings/notifications'),
         (tr('Стрічка'), tr('спойлери заглушені слова мат'), '/settings/notifications'),
         (tr('Приватність'), tr('закритий профіль хто може писати дзвонити онлайн слухаю'), '/settings/privacy-check'),
-        (tr('Граю в…'), tr('статус гри steam'), 'security'),
+        (tr('Граю в…'), tr('статус гри steam'), 'privacy'),
         (tr('Батьківський контроль'), tr('діти підліток ніч'), '/settings/parental'),
         (tr('Мої скарги'), tr('поскаржитися'), '/settings/reports'),
         (tr('Пароль'), tr('змінити вхід'), 'security'),
@@ -308,11 +302,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                   context.push(target);
                   return;
                 }
-                FocusScope.of(context).unfocus();
-                setState(() {
-                  search.clear();
-                  tab = target;
-                });
+                context.push('/settings?tab=$target');
               },
             ),
         ]),
@@ -329,37 +319,26 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
       children: [
         if (widget.editing)
           PageTitle(tr('Редагувати профіль'), back: true, fallback: '/profile')
+        else if (tab != null)
+          PageTitle(_titles[tab]!, back: true, fallback: '/settings')
         else ...[
           PageTitle(tr('Налаштування'), back: true, fallback: '/profile'),
           const SizedBox(height: 12),
           GcField(controller: search, label: tr('Пошук у налаштуваннях'), icon: LucideIcons.search, pill: true, onChanged: (_) => setState(() {})),
-          const SizedBox(height: 10),
-          if (_query.isEmpty) Segmented(
-            options: [
-              SegmentOption('page', tr('Про вас'), icon: LucideIcons.userRound),
-              SegmentOption('appearance', tr('Під вас'), icon: LucideIcons.palette),
-              SegmentOption('security', tr('Приватність'), icon: LucideIcons.shield),
-              SegmentOption('account', tr('Акаунт'), icon: LucideIcons.monitorSmartphone),
-              SegmentOption('app', tr('Застосунок'), icon: LucideIcons.smartphone),
-            ],
-            selected: tab,
-            scroll: true,
-            onSelect: (value) => setState(() => tab = value),
-          ),
         ],
         const SizedBox(height: 12),
         Swap(
-          id: _query.isEmpty ? tab : 'search',
+          id: _query.isEmpty ? (tab ?? 'home') : 'search',
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.editing ? _profile() : _query.isNotEmpty ? _found() : switch (tab) {
+            null => _home(),
+            'privacy' => _privacy(),
             'security' => _security(),
             'account' => [
-                SettingsGroupLabel(tr('Зв’язки й сім’я'), first: true),
+                SettingsGroupLabel(tr('Зв’язки'), first: true),
                 Glass(
                   padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                   child: Column(children: [
                     _link(LucideIcons.link2, tr('Зв’язки й дані'), '/settings/connections', hint: tr('Google, Discord, Steam, мої дані')),
-                    _link(LucideIcons.appWindow, tr('Підключені застосунки'), '/settings/connected-apps'),
-                    _link(LucideIcons.usersRound, tr('Сімейний план GameCon+'), '/settings/household'),
                   ]),
                 ),
                 const SizedBox(height: 12),
@@ -368,7 +347,8 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                 AccountSettings(),
                 ..._linked(),
               ],
-            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const GlassLookPicker(), const _GlassMotionTrial(), const AppIconPicker(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), ..._notifications()],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const GlassLookPicker(), const _GlassMotionTrial(), const AppIconPicker(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker()],
+            'menu' => [SettingsGroupLabel(tr('Розміщення розділів'), first: true), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
             'app' => [
                 SettingsGroupLabel(tr('Віджети'), first: true),
                 const FamilyWidgetSettings(),
@@ -382,11 +362,6 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                     if (session.pluginOn('air_alerts')) const _SpeakAlertsSwitch(),
                     const StartStatsSwitch(),
                   ]),
-                ),
-                if (isAndroid) const SizedBox(height: 12),
-                if (isAndroid) Glass(
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-                  child: _link(LucideIcons.hardDrive, tr('Сховище'), '/settings/storage', hint: tr('Скільки місця займає застосунок')),
                 ),
                 SettingsGroupLabel(tr('Ігри й оверлей')),
                 Glass(child: const _GameOverlaySettings()),
@@ -473,17 +448,44 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
     ];
   }
 
-  List<Widget> _notifications() {
+  /// Перелік розділів. Ті самі групи, назви й порядок, що на сайті (components/settings/sections.ts);
+  /// «Цей телефон» — лише тут.
+  List<Widget> _home() {
+    Widget tabLink(IconData icon, String id, String hint) => _link(icon, _titles[id]!, '/settings?tab=$id', hint: hint);
+    final groups = [
+      (tr('Про вас'), [
+        _link(LucideIcons.userRound, tr('Профіль'), '/profile/edit', hint: tr('Ім’я, адреса сторінки, про себе')),
+        tabLink(LucideIcons.sparkles, 'page', tr('Вітрина, блоки, стиль, статус')),
+        if (session.pluginOn('bio_links')) _link(LucideIcons.link2, tr('Посилання'), '/settings/links', hint: tr('Своя сторінка /l/нік')),
+        if (session.pluginOn('account_types')) _link(LucideIcons.badgeCheck, tr('Тип акаунта'), '/settings/account-type', hint: tr('Спецакаунт, склад, верифікація')),
+      ]),
+      (tr('Під вас'), [
+        tabLink(LucideIcons.palette, 'appearance', tr('Тема, фон, скло, легке читання')),
+        tabLink(LucideIcons.panelBottom, 'menu', tr('Що є в меню і в якому порядку')),
+        _link(LucideIcons.bellRing, tr('Сповіщення й стрічка'), '/settings/notifications', hint: tr('Про що, коли й чого не показувати')),
+      ]),
+      (tr('Приватність і безпека'), [
+        tabLink(LucideIcons.eye, 'privacy', tr('Що бачать інші, з порадами')),
+        tabLink(LucideIcons.keyRound, 'security', tr('Пароль, 2FA, PIN і відбиток')),
+        tabLink(LucideIcons.monitorSmartphone, 'account', tr('GC ID, пристрої, входи, свої дані')),
+        _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental', hint: tr('Нічна пауза й заявки в друзі для підлітка')),
+        _link(LucideIcons.flag, tr('Мої скарги'), '/settings/reports', hint: tr('На що скаржилися й що вирішили')),
+      ]),
+      (tr('Підписки й сервіси'), [
+        if (session.pluginOn('author_subscriptions')) _link(LucideIcons.heartHandshake, tr('Підписки'), '/settings/subscriptions', hint: tr('Платні рівні й ваші підписки')),
+        _link(LucideIcons.appWindow, tr('Застосунки'), '/settings/connected-apps', hint: tr('Підключені сайти й боти')),
+        _link(LucideIcons.usersRound, tr('Сімейний план GameCon+'), '/settings/household'),
+      ]),
+      (tr('Цей телефон'), [
+        tabLink(LucideIcons.smartphone, 'app', tr('Віджети, звуки, жести, оверлей')),
+        if (isAndroid) _link(LucideIcons.hardDrive, tr('Сховище'), '/settings/storage', hint: tr('Скільки місця займає застосунок')),
+      ]),
+    ];
     return [
-      SettingsGroupLabel(tr('Сповіщення')),
-      Glass(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-        child: Column(children: [
-          _link(LucideIcons.bellRing, tr('Сповіщення, тихі години й стрічка'), '/settings/notifications'),
-          const DigestSwitch(),
-          const NewsEmailSwitch(),
-        ]),
-      ),
+      for (final (i, (label, rows)) in groups.indexed) ...[
+        SettingsGroupLabel(label, first: i == 0),
+        Glass(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8), child: Column(children: rows)),
+      ],
     ];
   }
 
@@ -498,22 +500,19 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
           _link(LucideIcons.layoutTemplate, tr('Вигляд профілю'), '/settings/profile-look', hint: tr('Блоки сторінки й тема за грою')),
           if (['voice_status', 'profile_questions', 'profile_showcase', 'game_avatar', 'status_badge'].any(session.pluginOn))
             _link(LucideIcons.sparkles, tr('Статус і вітрина'), '/settings/social', hint: tr('Голосовий статус, питання, вітрина, аватар, значок')),
-          if (session.pluginOn('bio_links')) _link(LucideIcons.link, tr('Посилання в профілі'), '/settings/links'),
           if (session.pluginOn('pixel_avatar')) _link(LucideIcons.grid3x3, tr('Піксельна аватарка'), '/settings/pixel-avatar'),
           ListTile(leading: Icon(LucideIcons.shield, color: accent), title: Text(tr('Значки біля ніка'), style: body(14.5, weight: FontWeight.w600)), subtitle: Text(tr('Який логотип показувати першим'), style: body(12, color: faint)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => showBadgeOrder(context)),
-          if (session.pluginOn('account_types')) _link(LucideIcons.badgeCheck, tr('Тип акаунта й верифікація'), '/settings/account-type'),
           if (session.pluginOn('cosmetics_shop')) _link(LucideIcons.sparkles, tr('Моє оформлення'), '/settings/my-look'),
         ]),
       ),
       const SizedBox(height: 12),
       const ProfileSkinPicker(),
-      if (session.pluginOn('stream_schedule') || session.pluginOn('author_subscriptions')) ...[
+      if (session.pluginOn('stream_schedule')) ...[
         SettingsGroupLabel(tr('Автор і стрімер')),
         Glass(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
           child: Column(children: [
-            if (session.pluginOn('stream_schedule')) _link(LucideIcons.calendarClock, tr('Розклад стрімів'), '/settings/stream-schedule', hint: tr('Коли ви в ефірі — глядачі бачать найближчий стрім')),
-            if (session.pluginOn('author_subscriptions')) _link(LucideIcons.heartHandshake, tr('Підписки'), '/settings/subscriptions', hint: tr('Платні рівні для підписників')),
+            _link(LucideIcons.calendarClock, tr('Розклад стрімів'), '/settings/stream-schedule', hint: tr('Коли ви в ефірі — глядачі бачать найближчий стрім')),
           ]),
         ),
       ],
@@ -561,26 +560,37 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
     ];
   }
 
-  List<Widget> _security() {
+  List<Widget> _privacy() {
     return [
-      SettingsGroupLabel(tr('Приватність'), first: true),
       Glass(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-        child: Column(children: [
-          ListTile(
-          leading: Icon(LucideIcons.eye, color: accent),
-          title: Text(tr('Перевірка приватності'), style: body(14.5, weight: FontWeight.w600)),
-          subtitle: Text(tr('Що бачать інші, з порадами'), style: body(12, color: faint)),
-          trailing: Icon(LucideIcons.chevronRight, color: faint),
-          onTap: () => context.push('/settings/privacy-check'),
-          ),
-          _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental'),
-          _link(LucideIcons.flag, tr('Мої скарги'), '/settings/reports', hint: tr('На що скаржилися й що вирішили')),
-        ]),
+        child: _link(LucideIcons.eye, tr('Перевірка приватності'), '/settings/privacy-check', hint: tr('Що бачать інші, з порадами')),
       ),
       const SizedBox(height: 12),
       const PlayingSettingsCard(),
-      SettingsGroupLabel(tr('Захист входу')),
+      const SizedBox(height: 12),
+      Glass(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          CardTitle(tr('Безпека дітей'), icon: LucideIcons.shieldCheck),
+          Text(
+            tr('Сексуальне насильство над дітьми та їх експлуатація в GameCon заборонені. Побачили загрозу дитині — поскаржтеся на сторінці людини чи в меню повідомлення, причина «Загроза дитині».'),
+            style: body(13, color: soft),
+          ),
+          const SizedBox(height: 10),
+          GhostButton(
+            label: tr('Стандарти безпеки дітей'),
+            icon: LucideIcons.externalLink,
+            compact: true,
+            onPressed: () => launchUrl(Uri.parse('${Api.root}/child-safety'), mode: LaunchMode.externalApplication),
+          ),
+        ]),
+      ),
+    ];
+  }
+
+  List<Widget> _security() {
+    return [
+      SettingsGroupLabel(tr('Захист входу'), first: true),
       Glass(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
         child: Column(children: [
@@ -622,23 +632,6 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
       ),
       const SizedBox(height: 12),
       const TwoFactorCard(),
-      const SizedBox(height: 12),
-      Glass(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CardTitle(tr('Безпека дітей'), icon: LucideIcons.shieldCheck),
-          Text(
-            tr('Сексуальне насильство над дітьми та їх експлуатація в GameCon заборонені. Побачили загрозу дитині — поскаржтеся на сторінці людини чи в меню повідомлення, причина «Загроза дитині».'),
-            style: body(13, color: soft),
-          ),
-          const SizedBox(height: 10),
-          GhostButton(
-            label: tr('Стандарти безпеки дітей'),
-            icon: LucideIcons.externalLink,
-            compact: true,
-            onPressed: () => launchUrl(Uri.parse('${Api.root}/child-safety'), mode: LaunchMode.externalApplication),
-          ),
-        ]),
-      ),
     ];
   }
 }

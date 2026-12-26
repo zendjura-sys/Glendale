@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'core/safe_state.dart';
 import 'skeletons.dart';
@@ -7,7 +8,8 @@ import 'api.dart';
 import 'engagement.dart';
 import 'i18n.dart';
 import 'notify_actions.dart';
-import 'site_parity.dart' show askParentPin;
+import 'settings.dart' show DigestSwitch;
+import 'site_parity.dart' show NewsEmailSwitch, askParentPin;
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -32,10 +34,11 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
   Set<int> close = {};
   List<String> words = [];
   bool hideSpoilers = false, seasonal = true, showVisitors = false;
-  bool saving = false;
+  Timer? _timer;
+  late final Session _session = AppScope.read(context).session;
   final word = TextEditingController();
 
-  Api get api => AppScope.read(context).session.api;
+  Api get api => _session.api;
 
   @override
   void initState() {
@@ -46,6 +49,11 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
   @override
   void dispose() {
     word.dispose();
+    // Пішли одразу після зміни — вона все одно зберігається.
+    if (_timer?.isActive ?? false) {
+      _timer!.cancel();
+      unawaited(_send().then<void>((_) => _session.refreshMe(), onError: (_) {}));
+    }
     super.dispose();
   }
 
@@ -71,31 +79,34 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
     }
   }
 
+  /// Зміна зберігається сама, щойно людина спинилася.
+  void _set(VoidCallback change) {
+    setState(change);
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 700), () => unawaited(_save()));
+  }
+
   Future<void> _save() async {
+    if (await attempt(context, _send, success: tr('Збережено.'))) await _session.refreshMe();
+  }
+
+  Future<dynamic> _send() {
     final d = base!;
-    setState(() => saving = true);
-    await attempt(
-      context,
-      () => api.put(Api.site('/settings/appearance'), {
-        // Обов’язкові поля форми сайту — як є, міняємо лише своє.
-        'palette': text(d['palette']) ?? 'default',
-        'languages': d['languages'] ?? const [],
-        'looking_for_group': d['looking_for_group'] == true,
-        'quiet_enabled': quiet,
-        'quiet_from': quietFrom,
-        'quiet_to': quietTo,
-        'notify': notify,
-        'close_friends': close.toList(),
-        'mute_words': words,
-        'hide_spoilers': hideSpoilers,
-        'seasonal': seasonal,
-        'show_visitors': showVisitors,
-      }),
-      success: tr('Збережено.'),
-    );
-    if (!mounted) return;
-    setState(() => saving = false);
-    await AppScope.read(context).session.refreshMe();
+    return api.put(Api.site('/settings/appearance'), {
+      // Обов’язкові поля форми сайту — як є, міняємо лише своє.
+      'palette': text(d['palette']) ?? 'default',
+      'languages': d['languages'] ?? const [],
+      'looking_for_group': d['looking_for_group'] == true,
+      'quiet_enabled': quiet,
+      'quiet_from': quietFrom,
+      'quiet_to': quietTo,
+      'notify': notify,
+      'close_friends': close.toList(),
+      'mute_words': words,
+      'hide_spoilers': hideSpoilers,
+      'seasonal': seasonal,
+      'show_visitors': showVisitors,
+    });
   }
 
   /// Віджети головної (спільні з сайтом): які показувати над стрічкою.
@@ -124,7 +135,7 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
     final picked = await pickGlassTime(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
     if (picked == null) return;
     final value = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    setState(() => from ? quietFrom = value : quietTo = value);
+    _set(() => from ? quietFrom = value : quietTo = value);
   }
 
   @override
@@ -152,11 +163,11 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
       onChanged: onChanged,
     );
     return ScreenScroll(children: [
-      PageTitle(tr('Сповіщення й стрічка'), subtitle: tr('Що надсилати, коли мовчати й що ховати в стрічці.')),
+      PageTitle(tr('Сповіщення й стрічка'), back: true, fallback: '/settings', subtitle: tr('Що надсилати, коли мовчати й що ховати в стрічці.')),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Сповіщення'), icon: LucideIcons.bell),
-          for (final key in labels.keys.where(notify.containsKey)) toggle(labels[key]!, notify[key]!, (v) => setState(() => notify[key] = v)),
+          for (final key in labels.keys.where(notify.containsKey)) toggle(labels[key]!, notify[key]!, (v) => _set(() => notify[key] = v)),
           const SizedBox(height: 6),
           Text(tr('Звук сповіщень'), style: body(13, color: muted)),
           const SizedBox(height: 6),
@@ -173,7 +184,7 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Тихі години'), icon: LucideIcons.moon),
-          toggle(tr('Не турбувати вночі'), quiet, (v) => setState(() => quiet = v), subtitle: tr('Сповіщення приходять беззвучно.')),
+          toggle(tr('Не турбувати вночі'), quiet, (v) => _set(() => quiet = v), subtitle: tr('Сповіщення приходять беззвучно.')),
           if (quiet)
             Row(children: [
               Expanded(child: GhostButton(label: tr('з {t}', {'t': quietFrom}), compact: true, onPressed: () => _pickTime(true))),
@@ -183,11 +194,13 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
         ]),
       ),
       const SizedBox(height: 12),
+      Glass(child: Column(children: const [DigestSwitch(), NewsEmailSwitch()])),
+      const SizedBox(height: 12),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Стрічка'), icon: LucideIcons.newspaper),
-          toggle(tr('Ховати спойлери'), hideSpoilers, (v) => setState(() => hideSpoilers = v)),
-          toggle(tr('Святкові прикраси'), seasonal, (v) => setState(() => seasonal = v), subtitle: tr('Сніг, кажани, вогники — до свят.')),
+          toggle(tr('Ховати спойлери'), hideSpoilers, (v) => _set(() => hideSpoilers = v)),
+          toggle(tr('Святкові прикраси'), seasonal, (v) => _set(() => seasonal = v), subtitle: tr('Сніг, кажани, вогники — до свят.')),
           const EventFrameToggle(),
           toggle(tr('Приховувати мат зірочками'), prefs['hide_profanity'] == true, (v) => _instant('/settings/account/profanity', {'hide': v})),
           if (AppScope.read(context).session.pluginOn('home_widgets'))
@@ -204,12 +217,12 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
               onPressed: () {
                 final w = word.text.trim();
                 if (w.isEmpty || words.contains(w) || words.length >= 20) return;
-                setState(() => words.add(w));
+                _set(() => words.add(w));
                 word.clear();
               },
             ),
           ]),
-          Wrap(spacing: 6, runSpacing: 6, children: [for (final w in words) InputChip(label: Text(w, style: body(13)), onDeleted: () => setState(() => words.remove(w)))]),
+          Wrap(spacing: 6, runSpacing: 6, children: [for (final w in words) InputChip(label: Text(w, style: body(13)), onDeleted: () => _set(() => words.remove(w)))]),
         ]),
       ),
       const SizedBox(height: 12),
@@ -257,7 +270,7 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
                 SelectPill(
                   label: text(f['name']) ?? '',
                   selected: close.contains(intOf(f['id'])),
-                  onTap: () => setState(() => close.contains(intOf(f['id'])) ? close.remove(intOf(f['id'])) : close.add(intOf(f['id']))),
+                  onTap: () => _set(() => close.contains(intOf(f['id'])) ? close.remove(intOf(f['id'])) : close.add(intOf(f['id']))),
                 ),
             ]),
           ]),
@@ -283,11 +296,9 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
               SelectPill(label: label, selected: (text(prefs['color_vision']) ?? 'none') == id, onTap: () => _instant('/settings/color-vision', {'color_vision': id})),
           ]),
           const SizedBox(height: 6),
-          if (d.containsKey('show_visitors')) toggle(tr('Показувати гостей профілю'), showVisitors, (v) => setState(() => showVisitors = v)),
+          if (d.containsKey('show_visitors')) toggle(tr('Показувати гостей профілю'), showVisitors, (v) => _set(() => showVisitors = v)),
         ]),
       ),
-      const SizedBox(height: 12),
-      PrimaryButton(label: tr('Зберегти'), icon: LucideIcons.check, busy: saving, onPressed: _save),
     ]);
   }
 }

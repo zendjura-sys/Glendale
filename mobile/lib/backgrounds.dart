@@ -338,7 +338,7 @@ class _BackgroundPickerState extends SafeState<BackgroundPicker> {
                           for (final d in _scene(p)) DecoratedBox(decoration: d),
                         if (p == 'none') Center(child: Icon(LucideIcons.ban, size: 18, color: muted)),
                         if (local == null && p == current && currentVideo == null)
-                          Positioned(top: 5, right: 5, child: Icon(LucideIcons.circleCheck, size: 18, color: ink)),
+                          const Positioned(top: 5, right: 5, child: Icon(LucideIcons.circleCheck, size: 18, color: Colors.white, shadows: [Shadow(blurRadius: 6)])),
                         if (busy == p) const Center(child: Icon(LucideIcons.loader, size: 18, color: Colors.white)),
                       ]),
                     ),
@@ -563,7 +563,7 @@ class _VideoTile extends StatelessWidget {
               else
                 Center(child: Icon(LucideIcons.clapperboard, size: 20, color: Colors.white.withValues(alpha: 0.5))),
               if (locked) Positioned(top: 6, right: 6, child: Icon(LucideIcons.lock, size: 14, color: Colors.white.withValues(alpha: 0.85))),
-              if (active) Positioned(top: 6, right: 6, child: Icon(LucideIcons.circleCheck, size: 18, color: primary)),
+              if (active) const Positioned(top: 6, right: 6, child: Icon(LucideIcons.circleCheck, size: 18, color: Colors.white, shadows: [Shadow(blurRadius: 6)])),
               if (busy) const Center(child: Icon(LucideIcons.loader, size: 18, color: Colors.white)),
             ]),
           ),
