@@ -557,3 +557,195 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
 .gc-sub-mark__deep {
     stop-color: color-mix(in oklab, currentColor 78%, black);
 }
+
+/* Вхід: ліворуч кроки або форма, праворуч код. Тло спокійніше за робоче вікно — головний тут код. */
+.pc-auth {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    height: 100%;
+    overflow: clip;
+    overflow-clip-margin: 48px;
+    padding: 0 clamp(40px, 6vw, 104px) 22px;
+}
+.pc-auth::before {
+    position: absolute;
+    inset: -48px 0 0;
+    z-index: 0;
+    background: #12151e;
+    content: '';
+}
+.pc-auth > * {
+    position: relative;
+    z-index: 1;
+}
+/* Поворот ліній (y = 1200 у малюнку) стоїть просто під нижнім краєм картки. */
+.pc-auth__lines {
+    position: absolute;
+    top: calc(100% - 1200px + 14px);
+    left: 50%;
+    margin-left: -52px;
+    opacity: 0.55;
+    pointer-events: none;
+}
+.pc-auth__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: clamp(40px, 7vw, 120px);
+    align-items: center;
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+}
+.pc-auth__side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    animation: pc-auth-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes pc-auth-in {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+}
+.pc-auth__steps {
+    display: grid;
+    gap: 22px;
+    margin-top: 10px;
+    font-size: 15.5px;
+}
+.pc-auth__steps li {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    min-height: 26px;
+    padding-left: 42px;
+}
+/* Станція й відрізок лінії до наступної. */
+.pc-auth__steps li::before {
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    z-index: 1;
+    width: 20px;
+    height: 20px;
+    border: 5px solid var(--color-gc-accent);
+    border-radius: 50%;
+    background: #12151e;
+    transform: translateY(-50%);
+    content: '';
+}
+.pc-auth__steps li:not(.is-last)::after {
+    position: absolute;
+    top: 50%;
+    left: 9.5px;
+    width: 5px;
+    height: calc(100% + 34px);
+    background: var(--color-gc-accent);
+    content: '';
+}
+.pc-auth__steps b {
+    display: grid;
+    place-items: center;
+    min-width: 60px;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--color-gc-action);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.pc-auth__second {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 9px;
+    height: 44px;
+    margin-top: 10px;
+    padding: 0 18px;
+    border-radius: 12px;
+    background: rgb(255 255 255 / 0.09);
+    color: rgb(255 255 255 / 0.9);
+    font-size: 14.5px;
+    font-weight: 500;
+}
+.pc-auth__second:hover {
+    background: rgb(255 255 255 / 0.15);
+    color: #fff;
+}
+.pc-auth__qr {
+    position: relative;
+    display: grid;
+    gap: 16px;
+    padding: 22px 22px 18px;
+    border-radius: 28px;
+    background: #1d212d;
+    box-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / 0.09),
+        0 30px 60px -34px rgb(0 0 0 / 0.8);
+}
+.pc-auth__tile {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    place-items: center;
+    width: clamp(250px, 24vw, 330px);
+    aspect-ratio: 1;
+    padding: 20px;
+    border-radius: 18px;
+    background: #fff;
+}
+.pc-auth__tile img {
+    width: 100%;
+    height: 100%;
+    transition: opacity 0.2s;
+}
+.pc-auth__tile img.is-off {
+    opacity: 0.12;
+}
+.pc-auth__pulse {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #4fce8c;
+    animation: pc-auth-pulse 1.8s ease-out infinite;
+}
+@keyframes pc-auth-pulse {
+    from {
+        box-shadow: 0 0 0 0 rgb(79 206 140 / 0.5);
+    }
+    to {
+        box-shadow: 0 0 0 10px rgb(79 206 140 / 0);
+    }
+}
+.pc-auth__foot {
+    font-size: 13.5px;
+    color: rgb(255 255 255 / 0.7);
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+}
+.pc-auth__foot a {
+    color: var(--color-gc-accent);
+    font-weight: 500;
+}
+.pc-auth__foot a:hover {
+    text-decoration: underline;
+}
+.pc-auth a:focus-visible,
+.pc-auth button:focus-visible {
+    border-radius: 12px;
+    outline: 2px solid var(--color-gc-accent);
+    outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .pc-auth__side,
+    .pc-auth__pulse {
+        animation: none;
+    }
+}

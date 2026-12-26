@@ -34,7 +34,7 @@ export default function App() {
     if (!signedIn) {
         return route === '/' ? (
             <div className="h-full overflow-hidden rounded-[22px] pc-window">
-                <div className="drag flex h-12 items-center justify-end gap-0.5 px-2">
+                <div className="drag relative z-10 flex h-12 items-center justify-end gap-0.5 px-2">
                     <button type="button" aria-label="Згорнути" onClick={() => void window.gamecon.window.minimize()} className="pc-winbtn no-drag">
                         <Minus size={15} strokeWidth={1.75} />
                     </button>
