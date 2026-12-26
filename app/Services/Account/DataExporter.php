@@ -18,6 +18,7 @@ use App\Models\Track;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\FriendshipService;
+use App\Services\Pc\PcCopies;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -113,6 +114,7 @@ class DataExporter
             'photos' => Photo::query()->where('user_id', $user->id)->orderBy('id')->get()
                 ->map(fn (Photo $p) => ['file' => 'media/photos/'.basename($p->path), 'caption' => $p->caption, 'created_at' => $iso($p->created_at)])->values(),
             'trash' => app(Trash::class)->list($user),
+            'pc_settings' => app(PcCopies::class)->list($user),
             'game_backlog' => GameBacklog::query()->with('game')->where('user_id', $user->id)->get()
                 ->map(fn (GameBacklog $b) => ['game' => $b->game?->name, 'status' => $b->status, 'updated_at' => $iso($b->updated_at)])->values(),
             'game_reviews' => GameReview::query()->with('game')->where('user_id', $user->id)->get()

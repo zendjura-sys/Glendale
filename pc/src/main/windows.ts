@@ -8,7 +8,7 @@ import { CHAT_WINDOWS, chatBounds, type Corner, visibleBounds } from './pure';
 /** Модуль = розділ GameCon (feed, messenger, families, …); які показувати — обирає людина. */
 export type ModuleId = string;
 export type Mode = 'unified' | 'widgets';
-export const isModuleId = (id: unknown): id is ModuleId => typeof id === 'string' && /^[a-z_]{2,24}$/.test(id) && !['main', 'dock', 'studio', 'call', 'hud', 'replay', 'chat', 'reply'].includes(id);
+export const isModuleId = (id: unknown): id is ModuleId => typeof id === 'string' && /^[a-z_]{2,24}$/.test(id) && !['main', 'dock', 'studio', 'call', 'hud', 'replay', 'chat', 'reply', 'snip'].includes(id);
 
 const WIDGET_SIZE: Record<string, { width: number; height: number }> = {
     feed: { width: 380, height: 520 },
@@ -156,6 +156,10 @@ export class WindowManager {
 
     private studio: BrowserWindow | null = null;
 
+    get studioOpen(): boolean {
+        return !!this.studio && !this.studio.isDestroyed();
+    }
+
     /** Студія LiveCast — окреме велике вікно (сцени, джерела, мікшер, ефір). */
     openStudio(): void {
         if (this.studio && !this.studio.isDestroyed()) {
@@ -234,6 +238,32 @@ export class WindowManager {
     closeChat(): void {
         if (this.chat && !this.chat.isDestroyed()) this.chat.destroy();
         this.chat = null;
+    }
+
+    /** Затемнений знімок монітора, на якому обводять шматочок. */
+    openSnip(bounds: Rect, focus: boolean): BrowserWindow {
+        const win = this.create({ ...bounds, resizable: false, movable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: true, enableLargerThanScreen: true, transparent: false, backgroundColor: '#000000' }, '/snip');
+        win.setAlwaysOnTop(true, 'screen-saver');
+        win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+        // Глядачі ефіру не бачать затемнення.
+        win.setContentProtection(true);
+        win.once('ready-to-show', () => {
+            win.setBounds(bounds);
+            if (focus) {
+                win.show();
+                win.focus();
+            } else win.showInactive();
+        });
+        return win;
+    }
+
+    /** Показати вікно, якому належить вміст. */
+    raise(contents: Electron.WebContents): void {
+        const win = BrowserWindow.fromWebContents(contents);
+        if (!win) return;
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
     }
 
     reply: BrowserWindow | null = null;

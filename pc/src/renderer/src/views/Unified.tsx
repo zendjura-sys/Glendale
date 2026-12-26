@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Avatar, IconButton } from '@/components/ui';
 import { ToastHost } from '@/components/kit';
 import { IncomingCalls } from '@/components/IncomingCalls';
+import { PcCopySync } from '@/components/PcCopy';
 import { UpdateNotice } from '@/components/UpdateNotice';
 import { PageGuard } from '@/components/PageGuard';
 import { PlayerBar } from '@/components/PlayerBar';
@@ -175,6 +176,7 @@ export function UnifiedView() {
             </div>
             <IncomingCalls />
             <UpdateNotice />
+            <PcCopySync />
             {panel && <SettingsPanel onClose={() => setPanel(false)} />}
             <CommandPalette />
             {(!sections || sections.includes('messages')) && <ChatSwitcher />}

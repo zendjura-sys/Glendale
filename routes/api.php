@@ -1035,6 +1035,10 @@ Route::prefix('v1')->group(function () {
             Route::put('pc/focus/settings', [PcController::class, 'focusSettings'])->middleware('throttle:30,1');
             // Чати поверх гри: опитує лише ПК-програма, тому на сайті цього маршруту немає.
             Route::get('pc/chat-overlay', [PcController::class, 'chatOverlay'])->middleware(['module:messages', 'throttle:40,1']);
+            // Копія налаштувань ПК-програми: потрібна лише їй, тому на сайті цих маршрутів немає.
+            Route::get('pc/copies', [PcController::class, 'copies'])->middleware('throttle:30,1');
+            Route::put('pc/copies', [PcController::class, 'saveCopy'])->middleware('throttle:20,1');
+            Route::delete('pc/copies/{device}', [PcController::class, 'deleteCopy'])->whereUuid('device')->middleware('throttle:20,1');
             // Мій ПК для «чи потягне» і повна сторінка гри (ті самі дані, що й сайт).
             Route::get('games/pc', [GameDealsController::class, 'pcShow'])->middleware('module:games');
             Route::put('games/pc', [GameDealsController::class, 'pcSave'])->middleware(['module:games', 'throttle:30,1']);

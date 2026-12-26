@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 export type Theme = 'dark' | 'light' | 'system';
 const KEY = 'gc-theme';
 /** Поверх гри й відео світле засліпило б: накладка, показники, повтор, дзвінок і студія ефіру завжди темні. */
-const ALWAYS_DARK = ['/hud', '/chat', '/reply', '/replay', '/call', '/studio'];
+const ALWAYS_DARK = ['/hud', '/chat', '/reply', '/replay', '/call', '/studio', '/snip'];
 
 export function readTheme(): Theme {
     const saved = localStorage.getItem(KEY);

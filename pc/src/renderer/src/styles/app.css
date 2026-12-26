@@ -957,3 +957,27 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
         animation: none;
     }
 }
+
+/* Економія батареї: без розмиття й довгого руху. Індикатори завантаження крутяться далі, місце елементів не змінюється. */
+:root[data-saver] {
+    --motion-micro: 0ms;
+    --motion-standard: 0ms;
+    --motion-exit: 0ms;
+    --motion-screen: 0ms;
+    --motion-hero: 0ms;
+    --glass-bento-fill: var(--glass-solid-fallback);
+    --glass-optical-fill-start: var(--glass-solid-fallback);
+    --glass-optical-fill-end: var(--glass-solid-fallback);
+}
+:root[data-saver] *,
+:root[data-saver] *::before,
+:root[data-saver] *::after {
+    backdrop-filter: none !important;
+}
+:root[data-saver] *:not(.animate-spin),
+:root[data-saver] *::before,
+:root[data-saver] *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+}

@@ -11,6 +11,7 @@ export const HOTKEYS = [
     { id: 'talk', label: 'Рація: говорити', accelerator: 'CommandOrControl+Shift+T' },
     { id: 'reply', label: 'Відповісти в чат з гри', accelerator: 'CommandOrControl+Shift+Y' },
     { id: 'shot', label: 'Скриншот гри в альбом', accelerator: 'CommandOrControl+Shift+S' },
+    { id: 'snip', label: 'Шматочок екрана в чат', accelerator: 'CommandOrControl+Shift+X' },
     { id: 'draft', label: 'Кадр у чернетку звіту', accelerator: 'CommandOrControl+Shift+D' },
     { id: 'replay', label: 'Зберегти повтор', accelerator: 'CommandOrControl+Shift+R' },
     { id: 'hud', label: 'Показники в куті гри', accelerator: 'CommandOrControl+Shift+F' },

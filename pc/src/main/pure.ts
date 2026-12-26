@@ -426,5 +426,26 @@ export function replyTargets(history: ChatOverlayLine[]): ChatOverlayLine[] {
         .slice(0, 5);
 }
 
+/** Економія батареї: сама (коли без зарядки), завжди чи ніколи. */
+export type Saver = 'auto' | 'always' | 'never';
+export const savesPower = (saver: Saver, onBattery: boolean): boolean => saver === 'always' || (saver !== 'never' && onBattery);
+
 /** Типові налаштування програми, які скидає «Повернути типові» (T86). */
-export const BASIC_SETTINGS = { overlay: 'auto' as const, launchAtLogin: false, modules: ['feed', 'messenger', 'friends', 'activity'] as ('feed' | 'messenger' | 'friends' | 'activity')[] };
+export const BASIC_SETTINGS = { overlay: 'auto' as const, launchAtLogin: false, saver: 'auto' as Saver, modules: ['feed', 'messenger', 'friends', 'activity'] as ('feed' | 'messenger' | 'friends' | 'activity')[] };
+
+/** Обведене на екрані: частки від 0 до 1, тож масштаб 150 % і різні монітори нічого не зсувають. */
+export type Area = { x: number; y: number; width: number; height: number };
+export function cropArea(area: Area, size: { width: number; height: number }): Area | null {
+    if (![area.x, area.y, area.width, area.height].every(Number.isFinite)) return null;
+    const clamp = (n: number): number => Math.min(1, Math.max(0, n));
+    const x = Math.round(clamp(area.x) * size.width);
+    const y = Math.round(clamp(area.y) * size.height);
+    const width = Math.round(clamp(area.x + area.width) * size.width) - x;
+    const height = Math.round(clamp(area.y + area.height) * size.height) - y;
+    return width >= 4 && height >= 4 ? { x, y, width, height } : null;
+}
+
+/** Прямокутник між двома точками вікна (тягнути можна в будь-який бік) → частки вікна. */
+export function dragArea(from: { x: number; y: number }, to: { x: number; y: number }, size: { width: number; height: number }): Area {
+    return { x: Math.min(from.x, to.x) / size.width, y: Math.min(from.y, to.y) / size.height, width: Math.abs(to.x - from.x) / size.width, height: Math.abs(to.y - from.y) / size.height };
+}

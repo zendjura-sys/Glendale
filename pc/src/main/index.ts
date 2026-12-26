@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { app, BrowserWindow, desktopCapturer, shell, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
+import { app, BrowserWindow, desktopCapturer, shell, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, screen, session as session_, Tray } from 'electron';
 import { cleanHotkeys, defaultHotkeys, HOTKEYS, type HotkeyAction, hotkeyConflict, type HotkeyState, normalizeHotkey } from './hotkeys';
 import { loadCore } from './native';
 import { hotkeyLabel } from './studio-hotkeys';
@@ -13,10 +13,11 @@ import { launchGame, scanGames } from './launchers';
 import { MetricsSampler } from './metrics';
 import { pingServer } from './ping';
 import { ChatOverlay } from './chat-overlay';
-import { BASIC_SETTINGS, chatSettings, type ChatOverlaySettings, deepLink, dotPixels, FpsSession, freshRally, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor, type RallyNote } from './pure';
+import { BASIC_SETTINGS, chatSettings, type ChatOverlaySettings, deepLink, dotPixels, FpsSession, freshRally, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor, type RallyNote, type Saver, savesPower } from './pure';
 import { joinSegments, type RawSegment, ReplayBuffer } from './replay';
 import { API_ROOT } from './session';
 import { Session } from './session';
+import { Snip } from './snip';
 import { registerStudio } from './studio';
 import { registerBrowserSources } from './browser-source';
 import { isModuleId as isModule, type Mode, type ModuleId, WindowManager } from './windows';
@@ -60,6 +61,7 @@ let currentGame: string | null = null;
 const DRAFT_SHOTS_MAX = 10;
 let draftShots: { id: number; game: string | null; at: number; data: Buffer }[] = [];
 let chatOverlay: ChatOverlay;
+let snip: Snip;
 /** Останні скріни з гри цього запуску (до 6) — щоб одним кліком додати їх до звіту чи допису. */
 const recentShots: { name: string; game: string | null; at: number; data: Buffer }[] = [];
 let updateReady = false;
@@ -70,6 +72,8 @@ let updateSha: string | null = null;
 type Settings = {
     overlay: 'auto' | 'always' | 'off';
     launchAtLogin: boolean;
+    /** Менше руху, розмиття й фонових запитів: сама без зарядки, завжди чи ніколи. */
+    saver: Saver;
     modules: ModuleId[];
     sizes?: Record<string, 's' | 'm' | 'l'>;
     /** Буфер повтору 30 с: вимкнено, лише в грі чи завжди. */
@@ -86,6 +90,21 @@ const settings = (): Settings => {
     const saved = (store.get('settings') as Partial<Settings> | null) ?? {};
     return { ...defaults, ...saved, chat: chatSettings(saved.chat) };
 };
+
+/** Ноутбук зараз без зарядки. Настільний комп’ютер завжди каже «ні». */
+let onBattery = false;
+const saving = (): boolean => savesPower(settings().saver, onBattery);
+
+/** Економія стосується лише вигляду й фонових запитів: дзвінок, ефір і запис про неї не знають. */
+function watchPower(): void {
+    const set = (battery: boolean): void => {
+        onBattery = battery;
+        windows.broadcast('power', saving());
+    };
+    onBattery = powerMonitor.isOnBatteryPower();
+    powerMonitor.on('on-battery', () => set(true));
+    powerMonitor.on('on-ac', () => set(false));
+}
 
 function registerIpc(): void {
     // Вікно.
@@ -157,6 +176,7 @@ function registerIpc(): void {
     });
 
     // Сховище студії (сцени, джерела, мікшер, вихід) — у Rust-ядрі, ключі лише з префіксом studio.
+    ipcMain.handle('studio:is-open', () => windows.studioOpen);
     ipcMain.handle('store:get', (_e, key: string) => (String(key).startsWith('studio') ? store.get(String(key)) : null));
     ipcMain.handle('store:set', (_e, key: string, value: unknown) => {
         if (String(key).startsWith('studio')) store.set(String(key), value);
@@ -212,6 +232,7 @@ function registerIpc(): void {
 
     // Налаштування програми.
     ipcMain.handle('settings:get', () => settings());
+    ipcMain.handle('power:saving', () => saving());
     ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => {
         const next = { ...settings(), ...patch, modules: (patch.modules ?? settings().modules).filter(isModule), chat: chatSettings({ ...settings().chat, ...(patch.chat ?? {}) }) };
         store.set('settings', next);
@@ -220,6 +241,7 @@ function registerIpc(): void {
         if (next.overlay === 'off') windows.setGameOverlay(false);
         applyGameState(currentGame, true);
         windows.broadcast('settings', next);
+        windows.broadcast('power', saving());
         windows.broadcast('state', windows.snapshot());
         return next;
     });
@@ -420,10 +442,10 @@ function watchUnread(): void {
         note.show();
     };
     let n = 0;
-    // Легкий режим у грі — раз на хвилину замість 20 с.
+    // Легкий режим у грі й економія батареї — раз на хвилину замість 20 с.
     setInterval(() => {
         n++;
-        if (!(settings().lite && currentGame !== null) || n % 3 === 0) void tick();
+        if (!((settings().lite && currentGame !== null) || saving()) || n % 3 === 0) void tick();
     }, 20_000);
     void tick();
 }
@@ -725,6 +747,7 @@ function createTray(): void {
             { label: 'Відкрити GameCon', click: () => windows.setMode('unified') },
             { label: 'Режим віджетів', type: 'checkbox', checked: windows.mode === 'widgets', click: (i) => windows.setMode(i.checked ? 'widgets' : 'unified') },
             { label: withKey('Скриншот гри', 'shot'), click: () => void captureGameShot() },
+            { label: withKey('Шматочок екрана в чат', 'snip'), click: () => hotkeyActions.snip() },
             { label: withKey('Кадр у чернетку звіту', 'draft'), click: () => void captureDraftShot() },
             { label: 'Чернетка звіту', click: () => openPage('/pc/report') },
             { label: withKey('Повтор 30 секунд', 'replay'), click: () => void saveReplay() },
@@ -752,6 +775,7 @@ const hotkeyActions: Record<HotkeyAction, () => void> = {
     talk: () => windows.call?.webContents.send('call:ptt'),
     reply: () => session.signedIn && windows.toggleReply(),
     shot: () => void captureGameShot(),
+    snip: () => session.signedIn && void snip.toggle(),
     draft: () => void captureDraftShot(),
     replay: () => void saveReplay(),
     hud: () => void toggleHud(),
@@ -798,6 +822,10 @@ function registerHotkeyIpc(): void {
         }
         return registerHotkeys();
     });
+    ipcMain.handle('hotkeys:import', (_e, raw: unknown) => {
+        store.set('hotkeys', cleanHotkeys(raw));
+        return registerHotkeys();
+    });
     ipcMain.handle('hotkeys:reset', () => {
         store.set('hotkeys', {});
         return registerHotkeys();
@@ -827,6 +855,7 @@ app.whenReady().then(() => {
     store = new core.Store(join(app.getPath('userData'), 'core'));
     session = new Session(store);
     windows = new WindowManager(core, store, () => settings().modules, join(__dirname, '../preload/index.js'), process.env.ELECTRON_RENDERER_URL, join(__dirname, '../renderer/index.html'));
+    snip = new Snip({ windows: () => windows, playing: () => currentGame !== null });
     chatOverlay = new ChatOverlay({
         session,
         windows,
@@ -843,6 +872,7 @@ app.whenReady().then(() => {
     createTray();
     registerHotkeyIpc();
     registerHotkeys();
+    watchPower();
     watchGames();
     watchUnread();
     watchAlerts();

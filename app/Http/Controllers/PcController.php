@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PcCopy;
 use App\Models\PcFpsReport;
 use App\Models\PcGame;
 use App\Models\User;
 use App\Services\Pc\ChatOverlay;
 use App\Services\Pc\GameFocus;
+use App\Services\Pc\PcCopies;
 use App\Services\Pc\PcFps;
 use App\Services\Pc\PcLibrary;
 use App\Support\Modules\ModuleManager;
@@ -69,6 +71,36 @@ class PcController extends Controller
         Log::info('pc: library synced', ['user' => $user->id, 'games' => $count]);
 
         return response()->json($library->forUser($user));
+    }
+
+    /** Копії налаштувань з комп’ютерів людини. */
+    public function copies(Request $request, PcCopies $copies): JsonResponse
+    {
+        $this->plugins->ensure(PcCopies::PLUGIN);
+
+        return response()->json(['copies' => $copies->list($this->user($request))]);
+    }
+
+    public function saveCopy(Request $request, PcCopies $copies): JsonResponse
+    {
+        $this->plugins->ensure(PcCopies::PLUGIN);
+        $data = $request->validate([
+            'device' => ['required', 'uuid'],
+            'platform' => ['required', 'string', Rule::in(['windows', 'mac', 'linux'])],
+            'format' => ['required', 'integer', 'min:1', 'max:1000'],
+            'data' => ['required', 'string', 'max:'.(PcCopies::MAX_BYTES * 2)],
+        ]);
+        $copy = $copies->save($this->user($request), $data['device'], $data['platform'], (int) $data['format'], $data['data']);
+
+        return response()->json(['updated_at' => $copy->updated_at?->toIso8601String()]);
+    }
+
+    public function deleteCopy(Request $request, string $device): JsonResponse
+    {
+        $this->plugins->ensure(PcCopies::PLUGIN);
+        PcCopy::query()->where('user_id', $this->user($request)->id)->where('device', $device)->delete();
+
+        return response()->json(['ok' => true]);
     }
 
     public function fps(Request $request, PcFps $fps): JsonResponse

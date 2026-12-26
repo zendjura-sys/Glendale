@@ -1,12 +1,19 @@
-import { LazyMotion, domAnimation } from 'motion/react';
-import { StrictMode } from 'react';
+import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
+import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { AskHost } from '@/components/kit';
+import { startPower, useSaving } from './lib/power';
 import { startTheme } from './lib/theme';
 import './styles/app.css';
 
 startTheme();
+startPower();
+
+/** Плавні появи: як просить система, а без зарядки — без зсувів. */
+function Motion({ children }: { children: ReactNode }) {
+    return <MotionConfig reducedMotion={useSaving() ? 'always' : 'user'}>{children}</MotionConfig>;
+}
 
 // Анти-браузерні правила: без стандартного контекстного меню й перетягування картинок.
 window.addEventListener('contextmenu', (e) => {
@@ -19,6 +26,11 @@ window.addEventListener('dragstart', (e) => {
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
-        <LazyMotion features={domAnimation}><App /><AskHost /></LazyMotion>
+        <LazyMotion features={domAnimation}>
+            <Motion>
+                <App />
+                <AskHost />
+            </Motion>
+        </LazyMotion>
     </StrictMode>,
 );

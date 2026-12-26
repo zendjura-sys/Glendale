@@ -13,6 +13,8 @@ const URL = '/api/v1/site/settings/defaults/pc';
 const THEMES: Record<Theme, string> = { dark: 'Темна', light: 'Світла', system: 'Як у системі' };
 const OVERLAY: Record<Settings['overlay'], string> = { auto: 'Авто', always: 'Завжди поверх', off: 'Вимкнено' };
 
+export const SAVER: Record<Settings['saver'], string> = { auto: 'Сама, коли без зарядки', always: 'Завжди', never: 'Ніколи' };
+
 /** Те, що зберігає цей комп’ютер, а не акаунт. */
 export function localChanges(theme: Theme, settings: Settings): Change[] {
     const same = [...settings.modules].sort().join() === [...BASIC_SETTINGS.modules].sort().join();
@@ -20,6 +22,7 @@ export function localChanges(theme: Theme, settings: Settings): Change[] {
         theme !== 'dark' && { label: 'Тема', from: THEMES[theme], to: THEMES.dark },
         !same && { label: 'Модулі програми', from: 'Свої', to: 'Типові' },
         settings.overlay !== BASIC_SETTINGS.overlay && { label: 'Оверлей у грі', from: OVERLAY[settings.overlay], to: OVERLAY[BASIC_SETTINGS.overlay] },
+        settings.saver !== BASIC_SETTINGS.saver && { label: 'Берегти батарею', from: SAVER[settings.saver], to: SAVER[BASIC_SETTINGS.saver] },
         settings.launchAtLogin && canAutostart && { label: 'Запускати разом із комп’ютером', from: 'Увімкнено', to: 'Вимкнено' },
     ].filter((c): c is Change => c !== false);
 }
@@ -60,8 +63,8 @@ export function ResetDefaults({ settings, update, onDone }: { settings: Settings
     const reset = () =>
         run(async () => {
             await api('POST', URL);
-            const { overlay, launchAtLogin, modules } = settings;
-            setBack({ theme, settings: { overlay, launchAtLogin, modules } });
+            const { overlay, launchAtLogin, modules, saver } = settings;
+            setBack({ theme, settings: { overlay, launchAtLogin, modules, saver } });
             setTheme('dark');
             update(BASIC_SETTINGS);
             setAsking(false);

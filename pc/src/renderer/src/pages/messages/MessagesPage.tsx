@@ -6,6 +6,8 @@ import { OPEN_CHAT } from '@/components/ChatSwitcher';
 import { chatDraft, chatOpened, keepDraft } from '@/lib/recent-chats';
 import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
+import { pace, useSaving } from '@/lib/power';
+import { useSnip } from '@/lib/snip';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { CARD_KINDS, type CardKind, type ChatCard, ChatCardBlock, ChatCardPicker } from '@/components/ChatCards';
 import { IncomingCall, useConversationCall } from '@/components/ConversationCall';
@@ -110,6 +112,8 @@ export function MessagesPage({ initial, answer, move, message }: { initial?: num
     const [asked, setAsked] = useState(false);
     const [q, setQ] = useState('');
     const [creating, setCreating] = useState(false);
+    // Без зарядки список чатів оновлюється рідше; відкритий чат — як завжди.
+    const period = pace(8000, useSaving());
     const load = useCallback(async () => {
         try {
             const r = await api<{ conversations: Conversation[]; requests?: Conversation[] }>('GET', '/api/v1/messages');
@@ -121,13 +125,13 @@ export function MessagesPage({ initial, answer, move, message }: { initial?: num
     }, []);
     useEffect(() => {
         void load();
-        const t = window.setInterval(() => !document.hidden && void load(), 8000);
+        const t = window.setInterval(() => !document.hidden && void load(), period);
         const off = window.gamecon.sync.on((e) => e.topic === 'messages' && void load());
         return () => {
             window.clearInterval(t);
             off();
         };
-    }, [load]);
+    }, [load, period]);
     // Ctrl+Tab: чат міняється на місці, без нової сторінки.
     useEffect(() => {
         const onPick = (e: Event): void => {
@@ -226,6 +230,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
     useEffect(() => {
         if (!editing) keepDraft(id, { text, files, reply });
     }, [id, text, files, reply, editing]);
+    useSnip(detail?.conversation.can_write === true, files.length, (file) => setFiles((f) => [...f, file].slice(0, 10)));
     const [shotEdit, setShotEdit] = useState<number | null>(null);
     const [stickers, setStickers] = useState<Packs | null>(null);
     const [showStickers, setShowStickers] = useState(false);

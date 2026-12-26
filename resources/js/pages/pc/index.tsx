@@ -137,6 +137,7 @@ export default function PcPage({
     };
     const keys: [string, string][] = [
         ['Ctrl+Shift+S', tr('Скриншот гри в альбом «Скріни з гри»')],
+        ['Ctrl+Shift+X', tr('Шматочок екрана в чат або в буфер')],
         ...(replay
             ? ([
                   [

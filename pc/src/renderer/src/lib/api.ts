@@ -1,3 +1,4 @@
+import { pace, useSaving } from './power';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type User = { id: number; gender?: 'male' | 'female' | null; name: string; username?: string; avatar_url?: string | null; is_online?: boolean; first_name?: string };
@@ -25,6 +26,7 @@ export function useLive<T>(path: string | null, every: number, topics: string[] 
     const [data, setData] = useState<T | null>(null);
     const [error, setError] = useState<string | null>(null);
     const topicsRef = useRef(topics);
+    const period = pace(every, useSaving());
     const reload = useCallback(async () => {
         if (!path) return;
         try {
@@ -34,9 +36,9 @@ export function useLive<T>(path: string | null, every: number, topics: string[] 
             setError((e as Error).message);
         }
     }, [path]);
+    useEffect(() => void reload(), [reload]);
     useEffect(() => {
-        void reload();
-        const timer = window.setInterval(() => void reload(), every);
+        const timer = window.setInterval(() => void reload(), period);
         const off = window.gamecon.sync.on(({ topic }) => {
             if (topicsRef.current.includes(topic)) void reload();
         });
@@ -44,7 +46,7 @@ export function useLive<T>(path: string | null, every: number, topics: string[] 
             window.clearInterval(timer);
             off();
         };
-    }, [reload, every]);
+    }, [reload, period]);
     return { data, error, reload };
 }
 

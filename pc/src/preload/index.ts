@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import type { HotkeyAction, HotkeyState } from '../main/hotkeys';
-import type { ChatOverlayLine, ChatOverlaySettings, OverlayRally } from '../main/pure';
+import type { ChatOverlayLine, ChatOverlaySettings, OverlayRally, Saver } from '../main/pure';
 
 export type { ChatKind, ChatOverlayLine, ChatOverlaySettings, OverlayRally } from '../main/pure';
 
@@ -19,6 +19,7 @@ export type GameProfile = { hud: boolean; corner: 'tl' | 'tr' | 'bl' | 'br'; opa
 export type Settings = {
     overlay: 'auto' | 'always' | 'off';
     launchAtLogin: boolean;
+    saver: Saver;
     modules: ModuleId[];
     sizes?: Record<string, 's' | 'm' | 'l'>;
     replay: 'off' | 'game' | 'always';
@@ -75,6 +76,11 @@ const api = {
         set: (patch: Partial<Settings>) => ipcRenderer.invoke('settings:set', patch) as Promise<Settings>,
         onChange: (listener: (settings: Settings) => void) => on('settings', listener),
     },
+    /** Економія батареї: чи діє зараз (вирішує Main за налаштуванням і зарядкою). */
+    power: {
+        saving: () => ipcRenderer.invoke('power:saving') as Promise<boolean>,
+        onChange: (listener: (saving: boolean) => void) => on('power', listener),
+    },
     onGame: (listener: (title: string | null) => void) => on('game', listener),
     /** Ігри з лаунчерів (Steam, Epic, Battle.net, Riot) і запуск. */
     games: {
@@ -87,6 +93,7 @@ const api = {
     hotkeys: {
         get: () => ipcRenderer.invoke('hotkeys:get') as Promise<HotkeyState>,
         set: (action: HotkeyAction, accelerator: string | null) => ipcRenderer.invoke('hotkeys:set', action, accelerator) as Promise<HotkeyState>,
+        import: (keys: unknown) => ipcRenderer.invoke('hotkeys:import', keys) as Promise<HotkeyState>,
         reset: () => ipcRenderer.invoke('hotkeys:reset') as Promise<HotkeyState>,
         pause: (paused: boolean) => ipcRenderer.invoke('hotkeys:pause', paused) as Promise<void>,
         onChange: (cb: (state: HotkeyState) => void) => on('hotkeys', cb),
@@ -109,6 +116,14 @@ const api = {
         targets: () => ipcRenderer.invoke('chat-overlay:targets') as Promise<ChatOverlayLine[]>,
         rally: () => ipcRenderer.invoke('chat-overlay:rally') as Promise<OverlayRally | null>,
         closeReply: () => ipcRenderer.invoke('chat-overlay:close-reply'),
+    },
+    /** Шматочок екрана: вікно /snip обводить, поле чату приймає знімок. */
+    snip: {
+        image: () => ipcRenderer.invoke('snip:image') as Promise<Uint8Array | null>,
+        done: (area: { x: number; y: number; width: number; height: number } | null) => ipcRenderer.invoke('snip:done', area),
+        composer: (on: boolean) => ipcRenderer.send('snip:composer', on),
+        full: (png: ArrayBuffer) => ipcRenderer.invoke('snip:full', png),
+        onShot: (cb: (png: Uint8Array) => void) => on('snip:shot', cb),
     },
     /** Кадри для чернетки звіту сім’ї (Ctrl+Shift+D), лише в пам’яті програми. */
     draft: {
@@ -170,6 +185,7 @@ const api = {
         audioStop: (pid: number) => ipcRenderer.invoke('studio:audio-stop', pid) as Promise<void>,
         audioRead: () => ipcRenderer.invoke('studio:audio-read') as Promise<{ pid: number; pcm: Uint8Array; ended: boolean }[]>,
         open: () => ipcRenderer.invoke('studio:open'),
+        isOpen: () => ipcRenderer.invoke('studio:is-open') as Promise<boolean>,
         /** Глобальні гарячі клавіші студії (Ctrl+Alt+…); повертає ті, що вдалося зайняти. */
         hotkeys: (on: boolean) => ipcRenderer.invoke('studio:hotkeys', on) as Promise<string[]>,
         onHotkey: (listener: (action: string) => void) => on('studio:hotkey', listener),

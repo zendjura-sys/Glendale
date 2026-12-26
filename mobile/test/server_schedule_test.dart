@@ -5,7 +5,6 @@ import 'package:gamecon/player_path.dart';
 import 'package:gamecon/server_schedule.dart';
 import 'package:gamecon/state.dart';
 import 'package:gamecon/theme.dart';
-import 'package:gamecon/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';

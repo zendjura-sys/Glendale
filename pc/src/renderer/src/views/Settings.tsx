@@ -5,7 +5,8 @@ import { PartnerCard } from '@/components/CommunityTabs';
 import { ArrowDown, ArrowUp, ExternalLink, LogOut, RotateCcw, Sparkles, X } from 'lucide-react';
 import { GcIdCard } from '@/components/GcId';
 import { ColorVisionPicker } from '@/components/ColorVision';
-import { ResetDefaults } from '@/components/ResetDefaults';
+import { PcCopySettings } from '@/components/PcCopy';
+import { ResetDefaults, SAVER } from '@/components/ResetDefaults';
 import { TrashButton } from '@/components/Trash';
 import { ThemePicker } from '@/components/ThemePicker';
 import { ProfileSkinPicker } from '@/components/ProfileSkins';
@@ -136,6 +137,16 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                             ))}
                         </div>
                     </Row>
+                    <Row title="Берегти батарею" hint="Без зарядки — менше руху й розмиття, фонові оновлення рідше. Дзвінки, ефір і запис працюють як завжди.">
+                        <div className="space-y-1">
+                            {(Object.keys(SAVER) as (keyof typeof SAVER)[]).map((value) => (
+                                <label key={value} className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 hover:bg-ink/5">
+                                    <input type="radio" name="saver" checked={settings.saver === value} onChange={() => update({ saver: value })} className="accent-gc-accent" />
+                                    <span className="text-sm">{SAVER[value]}</span>
+                                </label>
+                            ))}
+                        </div>
+                    </Row>
                     <label className={`${canAutostart ? 'flex' : 'hidden'} cursor-pointer items-center gap-2.5 px-3 text-sm`}>
                         <input type="checkbox" checked={settings.launchAtLogin} onChange={(e) => update({ launchAtLogin: e.target.checked })} className="accent-gc-accent" />
                         Запускати разом із комп’ютером (у трей)
@@ -147,6 +158,13 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 <Group title="Клавіші">
                     <HotkeyEditor />
                 </Group>
+                {plugins?.pc_copy && (
+                    <Group title="Переїзд на інший комп’ютер">
+                        <Row title="Копія налаштувань" hint="Сцени студії, клавіші й вигляд — у вашому акаунті. Ключі трансляцій і паролі не копіюються.">
+                            <PcCopySettings />
+                        </Row>
+                    </Group>
+                )}
                 <ResetDefaults settings={settings} update={update} onDone={() => setVersion((v) => v + 1)} />
                 <button
                     type="button"
