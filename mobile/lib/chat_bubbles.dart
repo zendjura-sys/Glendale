@@ -526,6 +526,15 @@ class _Bubble extends StatelessWidget {
               onUpdated: (next) => message['poll'] = next,
             ),
           )
+        else if (type == 'time_poll' && message['time_poll'] is Map)
+          TimePollCard(
+            key: ValueKey('time-${message['id']}'),
+            message: message,
+            conversation: conversationId,
+            own: own,
+            canClose: own || canClosePoll,
+            onUpdated: (next) => message.addAll(next),
+          )
         else if (type == 'call_plan' && message['call_plan'] is Map)
           CallPlanCard(
             key: ValueKey('plan-${message['id']}'),
@@ -560,7 +569,7 @@ class _Bubble extends StatelessWidget {
           ChatGameCard(key: ValueKey('game-${message['id']}'), message: message, conversationId: conversationId, own: own)
         else if (invite != null)
           _PartyInviteCard(invite: invite, own: own)
-        else if (type != 'poll' && message['call_plan'] is! Map && bodyText != null && bodyText.isNotEmpty)
+        else if (type != 'poll' && message['call_plan'] is! Map && message['time_poll'] is! Map && bodyText != null && bodyText.isNotEmpty)
           if (!own && text(message['scam']) != null)
             _ScamGate(
               warning: text(message['scam'])!,

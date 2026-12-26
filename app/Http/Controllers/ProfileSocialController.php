@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Settings\AppearanceController;
 use App\Models\Clan;
 use App\Models\PlayerCardTrade;
+use App\Models\PlayerPath;
 use App\Models\ProfileQuestion;
 use App\Models\SharedCollection;
 use App\Models\SharedCollectionItem;
@@ -13,6 +14,7 @@ use App\Services\FriendshipService;
 use App\Services\Profile\ClipShowcase;
 use App\Services\Profile\GameAvatar;
 use App\Services\Profile\PlayerCards;
+use App\Services\Profile\PlayerPaths;
 use App\Services\Profile\PlayerTimeline;
 use App\Services\Profile\ProfileQuestions;
 use App\Services\Profile\ProfileShowcase;
@@ -64,6 +66,7 @@ class ProfileSocialController extends Controller
                 'answered' => in_array('questions', $blocks, true) ? $questions->answered($user) : [],
             ] : null,
             'timeline' => $on('player_timeline') && in_array('timeline', $blocks, true) ? $timeline->of($user) : null,
+            'path' => $open ? app(PlayerPaths::class)->of($user, $viewer) : null,
             'cards' => $on('player_cards') && in_array('cards', $blocks, true) ? $this->topCards($cards, $user) : null,
             'badge_url' => $on('status_badge') ? route('profile.badge', $user->username) : null,
             'game_avatar_offer' => $viewer?->id === $user->id ? $user->pref('game_avatar_offer') : null,
@@ -79,6 +82,7 @@ class ProfileSocialController extends Controller
             'questionsOpen' => $user->pref('questions_open', false) === true,
             'showWatching' => $user->pref('show_watching', true) !== false,
             'showListening' => $user->showsListening(),
+            'path' => app(PlayerPaths::class)->settings($user),
             'showcase' => [...$showcase->settings($user), 'available' => ProfileShowcase::BLOCKS, 'privacy_options' => ProfileShowcase::PRIVACY, 'min' => ProfileShowcase::MIN, 'max' => ProfileShowcase::MAX],
             'styles' => array_keys(GameAvatar::STYLES),
             'avatarOffer' => $user->pref('game_avatar_offer'),
@@ -97,8 +101,16 @@ class ProfileSocialController extends Controller
 
     public function settingsUpdate(Request $request): JsonResponse
     {
-        $data = $request->validate(['show_watching' => ['sometimes', 'boolean'], 'show_listening' => ['sometimes', 'boolean'], 'questions_open' => ['sometimes', 'boolean']]);
+        $data = $request->validate(['show_watching' => ['sometimes', 'boolean'], 'show_listening' => ['sometimes', 'boolean'], 'questions_open' => ['sometimes', 'boolean'], PlayerPaths::PREF => ['sometimes', 'boolean']]);
         $request->user()->mergePref(array_map(fn ($v) => (bool) $v, $data));
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Сховати один період зі «Шляху гравця» або повернути. */
+    public function pathHide(Request $request, PlayerPath $path, PlayerPaths $paths): JsonResponse
+    {
+        $paths->hide($request->user(), $path, (bool) $request->validate(['hidden' => ['required', 'boolean']])['hidden']);
 
         return response()->json(['ok' => true]);
     }

@@ -17,6 +17,7 @@ import {
     BarChart3,
     BellOff,
     Eye,
+    CalendarCheck,
     CalendarClock,
     Camera,
     Clock,
@@ -59,6 +60,7 @@ import { fitTextarea } from '@/lib/textarea';
 import { cn, dockedAboveNav } from '@/lib/utils';
 import type { ChatMessage, OutgoingMessage, UserCard } from '@/types';
 import { CallPlanDialog } from './chat-call-plan';
+import { TimePollDialog } from './chat-time-poll';
 import { CreatePollDialog } from './chat-poll';
 import { ContactShareDialog } from './contact-share-dialog';
 import { AiWriter } from './ai-writer';
@@ -203,6 +205,8 @@ export function Composer({
     const [contactOpen, setContactOpen] = useState(false);
     const [pollOpen, setPollOpen] = useState(false);
     const [planOpen, setPlanOpen] = useState(false);
+    const [timePollOpen, setTimePollOpen] = useState(false);
+    const timePollsOn = usePlugin('time_polls');
     const textRef = useRef<HTMLTextAreaElement>(null);
     // @ і #: підказки учасників і кімнат біля курсора.
     const rooms = useChatRooms();
@@ -367,6 +371,7 @@ export function Composer({
             | 'file'
             | 'poll'
             | 'call-plan'
+            | 'time-poll'
             | 'contact'
             | 'movie'
             | 'track'
@@ -381,6 +386,8 @@ export function Composer({
             docRef.current?.click();
         } else if (kind === 'poll') {
             setPollOpen(true);
+        } else if (kind === 'time-poll') {
+            setTimePollOpen(true);
         } else if (kind === 'call-plan') {
             setPlanOpen(true);
         } else if (kind === 'contact') {
@@ -953,6 +960,20 @@ export function Composer({
                                                   },
                                               ]
                                             : []),
+                                        ...(pollConversationId && timePollsOn
+                                            ? [
+                                                  {
+                                                      label: tr(
+                                                          'Коли всім зручно',
+                                                      ),
+                                                      hint: tr(
+                                                          'Обрати час разом',
+                                                      ),
+                                                      icon: CalendarCheck,
+                                                      run: 'time-poll' as const,
+                                                  },
+                                              ]
+                                            : []),
                                         ...(callConversationId
                                             ? [
                                                   {
@@ -1403,6 +1424,14 @@ export function Composer({
                 <CreatePollDialog
                     open={pollOpen}
                     onOpenChange={setPollOpen}
+                    conversationId={pollConversationId}
+                    onCreated={(m) => onPollCreated?.(m)}
+                />
+            )}
+            {pollConversationId && (
+                <TimePollDialog
+                    open={timePollOpen}
+                    onOpenChange={setTimePollOpen}
                     conversationId={pollConversationId}
                     onCreated={(m) => onPollCreated?.(m)}
                 />

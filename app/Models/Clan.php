@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Partners\Packs;
+use App\Services\Profile\PlayerPaths;
 use App\Support\FreesUniqueOnDelete;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -59,6 +60,7 @@ class Clan extends Model
         static::deleted(function (Clan $clan) {
             ClanMember::query()->where('clan_id', $clan->id)->whereIn('status', [ClanMember::STATUS_ACTIVE, ClanMember::STATUS_PENDING])
                 ->update(['status' => ClanMember::STATUS_LEFT]);
+            PlayerPaths::closeGroup(PlayerPath::CLAN, $clan->id);
         });
     }
 

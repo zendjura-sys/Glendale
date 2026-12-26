@@ -14,6 +14,8 @@ const pickable = (message: ChatMessage) =>
 /** Копія пережила б оригінал — як на сервері (Messenger::forwardable). */
 export const canForward = (message: ChatMessage) =>
     pickable(message) &&
+    message.type !== 'call_plan' &&
+    message.type !== 'time_poll' &&
     !message.expires_at &&
     !message.publish_at &&
     !message.attachments.some((a) => a.view_once);

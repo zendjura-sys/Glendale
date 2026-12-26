@@ -50,6 +50,7 @@ import { clockTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { GameCard } from './chat-game';
 import { CallPlanCard } from './chat-call-plan';
+import { TimePollCard } from './chat-time-poll';
 import { PollCard } from './chat-poll';
 import type { ChatAttachment, ChatMessage } from '@/types';
 import {
@@ -707,6 +708,16 @@ export function MessageBubble({
                                 <PollCard
                                     message={message}
                                     own={own}
+                                    canClose={
+                                        actions.canClosePoll?.(message) ?? own
+                                    }
+                                    onChange={(m) => actions.onReplace?.(m)}
+                                />
+                            ) : message.type === 'time_poll' &&
+                              message.time_poll ? (
+                                <TimePollCard
+                                    message={message}
+                                    meId={me ?? 0}
                                     canClose={
                                         actions.canClosePoll?.(message) ?? own
                                     }

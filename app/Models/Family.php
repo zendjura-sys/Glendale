@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Families\FamilyGate;
 use App\Services\Partners\Partners;
+use App\Services\Profile\PlayerPaths;
 use App\Support\FreesUniqueOnDelete;
 use App\Support\PlusStyle;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -72,6 +73,7 @@ class Family extends Model
                 ->update(['status' => FamilyMember::STATUS_LEFT, 'left_at' => now()]);
             FamilyMember::query()->where('family_id', $family->id)->where('status', FamilyMember::STATUS_PENDING)
                 ->update(['status' => FamilyMember::STATUS_DECLINED, 'left_at' => now()]);
+            PlayerPaths::closeGroup(PlayerPath::FAMILY, $family->id);
             app(FamilyGate::class)->forget();
         });
     }

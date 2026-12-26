@@ -692,6 +692,16 @@ class Messenger
         return $this->deliver($conversation, $sender, ['type' => Message::TYPE_CALL_PLAN, 'body' => $title], null, $attach);
     }
 
+    /**
+     * Картка «Коли всім зручно» (див. TimePolls).
+     *
+     * @param  callable(Message): void  $attach
+     */
+    public function sendTimePoll(Conversation $conversation, User $sender, string $title, callable $attach): Message
+    {
+        return $this->deliver($conversation, $sender, ['type' => Message::TYPE_TIME_POLL, 'body' => $title], null, $attach);
+    }
+
     /** Картка в чаті змінилася — усім її новий вигляд. */
     public function updated(Message $message): void
     {
@@ -866,8 +876,8 @@ class Messenger
     /** Зникаюче й фото «на один перегляд» не пересилаються: копія пережила б оригінал. */
     public function forwardable(Message $message): bool
     {
-        // Запланований дзвінок живе лише у своєму чаті: час, відповіді й вхід — його учасників.
-        return ! in_array($message->type, [Message::TYPE_SYSTEM, Message::TYPE_CALL_PLAN], true)
+        // Запланований дзвінок і вибір часу живуть лише у своєму чаті: вони — для його учасників.
+        return ! in_array($message->type, [Message::TYPE_SYSTEM, Message::TYPE_CALL_PLAN, Message::TYPE_TIME_POLL], true)
             && $message->expires_at === null
             && ! $message->publish_at?->isFuture()
             && ! $message->attachments->contains(fn (MessageAttachment $file) => ($file->meta['view_once'] ?? false) === true);

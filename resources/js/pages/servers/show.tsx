@@ -22,6 +22,8 @@ import { EventList, ServerEventForm } from '@/components/events/event-card';
 import type { CalendarEvent } from '@/components/events/event-card';
 import { PlayingNow } from '@/components/gc/playing';
 import { VoiceRooms } from '@/components/gc/voice-rooms';
+import { ServerSchedule } from '@/components/servers/server-schedule';
+import type { ServerScheduleData } from '@/lib/server-schedule';
 import { FollowButton } from '@/components/gc/follow-button';
 import { PinButton } from '@/components/gc/pin-button';
 import { SaveButton } from '@/components/gc/save-button';
@@ -77,6 +79,7 @@ type Props = {
     saved: boolean;
     /** Повний сервер чи вже зроблений запит «коли буде місце». */
     slot: ServerSlot | null;
+    schedule: ServerScheduleData | null;
     following: boolean;
     pinned: boolean;
     invites: {
@@ -143,6 +146,7 @@ export default function ServerShow({
     playing_count,
     saved,
     slot,
+    schedule,
     following,
     pinned,
     invites,
@@ -395,6 +399,9 @@ export default function ServerShow({
                     label={server.name}
                     href={`/servers/${server.slug}`}
                 />
+                {schedule && (
+                    <ServerSchedule slug={server.slug} data={schedule} />
+                )}
                 <PlayingNow users={playing_now} count={playing_count} />
                 {newsOn &&
                     server.is_partner &&

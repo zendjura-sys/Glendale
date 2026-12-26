@@ -23,6 +23,7 @@ import 'catch_up.dart';
 import 'chat_bots.dart';
 import 'chat_bubble.dart';
 import 'chat_call_plan.dart';
+import 'chat_time_poll.dart';
 import 'chat_cards.dart';
 import 'chat_extras.dart';
 import 'chat_fun.dart';
@@ -687,6 +688,8 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
           _AttachOption(icon: LucideIcons.userRound, title: tr('Контакт'), subtitle: tr('Пошук на GameCon'), onTap: () => Navigator.pop(sheet, 'contact')),
           if (group)
             _AttachOption(icon: LucideIcons.chartBar, title: tr('Опитування'), subtitle: tr('Голосування в групі'), onTap: () => Navigator.pop(sheet, 'poll')),
+          if (group && AppScope.read(context).session.pluginOn('time_polls'))
+            _AttachOption(icon: LucideIcons.calendarCheck, title: tr('Коли всім зручно'), subtitle: tr('Обрати час разом'), onTap: () => Navigator.pop(sheet, 'time-poll')),
           if (planning) _AttachOption(icon: LucideIcons.calendarClock, title: tr('Запланувати дзвінок'), subtitle: tr('Тема, час і нагадування'), onTap: () => Navigator.pop(sheet, 'call-plan')),
           if (modules == null || modules.contains('music'))
             _AttachOption(icon: LucideIcons.music2, title: tr('Музика'), subtitle: tr('Пісня з обкладинкою'), onTap: () => Navigator.pop(sheet, 'track')),
@@ -714,6 +717,8 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
         if (user != null) await _send(extra: {'contact_id': '${user['id']}'});
       case 'poll':
         await _createPoll();
+      case 'time-poll':
+        _sent(await askTime(context, conversation: widget.id));
       case 'call-plan':
         _sent(await planCall(context, conversation: widget.id));
       case 'track' || 'game':

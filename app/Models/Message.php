@@ -52,6 +52,9 @@ class Message extends Model
     /** Запланований дзвінок: тема — текст, час і відповіді — call_plans. */
     public const TYPE_CALL_PLAN = 'call_plan';
 
+    /** «Коли всім зручно»: тема — текст, варіанти й відповіді — time_polls. */
+    public const TYPE_TIME_POLL = 'time_poll';
+
     public const EDIT_WINDOW_HOURS = 24;
 
     protected function casts(): array

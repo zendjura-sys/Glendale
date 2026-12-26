@@ -14,6 +14,8 @@ use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\MessageFavorite;
 use App\Models\MessagePin;
+use App\Models\TimePoll;
+use App\Models\TimePollOption;
 use App\Models\User;
 use App\Services\Antispam\Lookalikes;
 use App\Services\Chat\ChatBackgrounds;
@@ -22,6 +24,7 @@ use App\Services\Chat\ChatSounds;
 use App\Services\Chat\FolderMutes;
 use App\Services\Chat\LinkCards;
 use App\Services\Chat\MessageRequests;
+use App\Services\Chat\TimePolls;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\RoleMentions;
 use App\Services\Families\FamilyRallies;
@@ -127,6 +130,7 @@ class MessengerPresenter
             'game' => $message->type === Message::TYPE_GAME && is_array($meta['game'] ?? null) ? ChatGames::present($meta['game']) : null,
             'contact' => $message->type === Message::TYPE_CONTACT ? $this->contact($message)?->toCard() : null,
             'poll' => $message->type === Message::TYPE_POLL ? $this->poll($message) : null,
+            'time_poll' => $message->type === Message::TYPE_TIME_POLL ? $this->timePoll($message) : null,
             'call_plan' => $message->type === Message::TYPE_CALL_PLAN ? $this->callPlan($message) : null,
             'edited_at' => $message->edited_at?->toIso8601String(),
             'quiet' => $message->isQuiet(),
@@ -229,6 +233,7 @@ class MessengerPresenter
             Message::TYPE_VOICE => 'Голосове повідомлення',
             Message::TYPE_VIDEO_NOTE => 'Відеоповідомлення',
             Message::TYPE_POLL => 'Опитування: '.Str::limit((string) $message->body, 80),
+            Message::TYPE_TIME_POLL => 'Коли всім зручно: '.Str::limit((string) $message->body, 80),
             Message::TYPE_CALL_PLAN => 'Запланований дзвінок: '.Str::limit((string) $message->body, 80),
             Message::TYPE_CONTACT => 'Контакт: '.(($contact = $this->contact($message)) instanceof User ? $contact->name : 'видалений акаунт'),
             default => $this->textPreview($message),
@@ -289,6 +294,41 @@ class MessengerPresenter
             'going_ids' => $going->pluck('id')->map(fn ($id) => (int) $id)->all(),
             'declined_ids' => $answers->reject(fn (User $user) => $going->contains('id', $user->id))->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
             'going' => $going->take(6)->map(fn (User $user) => $user->toCard())->all(),
+        ];
+    }
+
+    /**
+     * «Коли всім зручно». Відповіді — списками id: своє кожен пристрій знаходить сам, найкращий варіант теж рахує він —
+     * час минає, а картка лишається.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function timePoll(Message $message): ?array
+    {
+        $poll = TimePoll::query()->with(['options.answers', 'conversation'])->where('message_id', $message->id)->first();
+        if ($poll === null) {
+            return null;
+        }
+        $members = array_flip($poll->conversation?->activeParticipants()->pluck('user_id')->all() ?? []);
+        $ids = fn (TimePollOption $option, string $answer): array => $option->answers
+            ->filter(fn (User $user) => isset($members[$user->id]) && $user->getRelationValue('pivot')->answer === $answer)
+            ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+        return [
+            'options' => $poll->options->map(fn (TimePollOption $option) => [
+                'id' => $option->id,
+                'starts_at' => $option->starts_at->toIso8601String(),
+                'yes' => $ids($option, 'yes'),
+                'maybe' => $ids($option, 'maybe'),
+                'no' => $ids($option, 'no'),
+            ])->values()->all(),
+            'people' => $poll->options->flatMap(fn (TimePollOption $option) => $option->answers)->filter(fn (User $user) => isset($members[$user->id]))
+                ->unique('id')->take(20)->map(fn (User $user) => $user->toCard())->values()->all(),
+            'closed' => $poll->closed_at !== null,
+            'outcome' => $poll->outcome,
+            'chosen_id' => $poll->chosen_id,
+            // Що може зробити автор: кнопки бачить лише він.
+            'can' => $poll->closed_at === null ? app(TimePolls::class)->can($poll, $message->user) : ['call' => false, 'event' => false],
         ];
     }
 

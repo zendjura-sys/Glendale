@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\Families\FamilyTasks;
 use App\Services\Leadership\Deputies;
 use App\Services\Leadership\Groups;
+use App\Services\Profile\PlayerPaths;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -88,6 +89,9 @@ class FamilyMember extends Model
             }
         };
         static::saved($recount);
+        // Період у «Шляху гравця»: повернення в ту саму сім’ю не стирає попередній.
+        static::saved(fn (FamilyMember $member) => PlayerPaths::sync($member));
+        static::deleted(fn (FamilyMember $member) => PlayerPaths::sync($member));
         static::deleted($recount);
     }
 

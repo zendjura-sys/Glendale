@@ -17,7 +17,7 @@ mixin _Selection on SafeState<ChatScreen> {
 
   /// Копія пережила б оригінал: зникаюче, заплановане й «на один перегляд» не пересилаємо.
   static bool forwardable(Map<String, dynamic> message) =>
-      message['type'] != 'system' &&
+      !const {'system', 'call_plan', 'time_poll'}.contains(message['type']) &&
       message['expires_at'] == null &&
       message['publish_at'] == null &&
       !maps(message['attachments']).any((a) => a['view_once'] == true);

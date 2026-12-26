@@ -57,6 +57,7 @@ class NotifyPrefs
         'game_night_set' => 'events',
         'broadcast' => 'site',
         'server_up' => 'playing',
+        'server_wipe' => 'events',
         'admin_digest' => 'admin_digest',
     ];
 
@@ -94,6 +95,7 @@ class NotifyPrefs
         'server_up' => 'servers',
         'server_slot' => 'servers',
         'server_community' => 'servers',
+        'server_wipe' => 'servers',
         'community_topic' => 'communities',
     ];
 
@@ -148,7 +150,7 @@ class NotifyPrefs
     /** Види, що турбують і в тихі години: тривога, нагадування (подія, повідомлення), новий вхід в акаунт. */
     public static function loud(string $kind): bool
     {
-        return str_starts_with($kind, 'air_alert') || in_array($kind, ['event_reminder', 'message_reminder', 'call_plan', 'new_login'], true);
+        return str_starts_with($kind, 'air_alert') || in_array($kind, ['event_reminder', 'message_reminder', 'call_plan', 'new_login', 'server_wipe'], true);
     }
 
     /** Розділ виду сповіщення (для вимкнення розділу цілком) або null, якщо вид загальний. */

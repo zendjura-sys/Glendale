@@ -116,3 +116,9 @@ String maskProfanity(String value, String? pattern) {
     return word.substring(0, 1) + '*' * (word.length - 1 < 1 ? 1 : word.length - 1);
   });
 }
+
+/// Місяць і рік: «бер. 2026».
+String monthYear(dynamic iso) {
+  final dt = DateTime.tryParse('$iso')?.toLocal();
+  return dt == null ? '' : '${_monthsShort[dt.month - 1]} ${dt.year}';
+}

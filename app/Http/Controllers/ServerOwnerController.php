@@ -13,6 +13,7 @@ use App\Services\Servers\ServerBackstory;
 use App\Services\Servers\ServerCommunity;
 use App\Services\Servers\ServerPartnerships;
 use App\Services\Servers\ServerQuests;
+use App\Services\Servers\ServerSchedules;
 use App\Services\Servers\ServerWhitelist;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
@@ -43,6 +44,7 @@ class ServerOwnerController extends Controller
             'quests' => $plugins->on('server_quests') ? $this->quests->forManage($server) : null,
             'kinds' => ServerQuest::KINDS,
             'partnership' => app(ServerPartnerships::class)->card($server, $user),
+            'schedule' => $server->owner_id === $user->id ? app(ServerSchedules::class)->card($server, $user) : null,
             'analytics' => app(ServerAnalytics::class)->summary($server),
             'tab' => $request->string('tab')->toString() ?: 'overview',
         ]);

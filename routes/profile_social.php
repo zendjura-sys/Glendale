@@ -14,6 +14,7 @@ Route::post('u/{user:username}/questions', [Social::class, 'ask'])->middleware('
 
 Route::get('settings/social', [Social::class, 'settings']);
 Route::patch('settings/social', [Social::class, 'settingsUpdate'])->middleware('throttle:30,1');
+Route::patch('settings/social/path/{path}', [Social::class, 'pathHide'])->whereNumber('path')->middleware('throttle:60,1');
 
 Route::prefix('profile')->group(function () {
     Route::post('voice-status', [Social::class, 'voiceStore'])->middleware('throttle:10,1');

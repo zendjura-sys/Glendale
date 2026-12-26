@@ -29,8 +29,10 @@ import {
     type SeenProps,
 } from '@/components/settings/profile-look';
 import { ProfileSkinPicker } from '@/components/settings/profile-skin-picker';
+import { PlayerPathSettings } from '@/components/settings/player-path-settings';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
+import type { PathRow } from '@/lib/player-path';
 import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 
@@ -39,6 +41,7 @@ type Props = {
     questionsOpen: boolean;
     showWatching: boolean;
     showListening: boolean;
+    path: { on: boolean; items: PathRow[] } | null;
     showcase: {
         blocks: string[];
         privacy: Record<string, string>;
@@ -156,6 +159,8 @@ export default function SocialSettings(props: Props) {
                     />
                 )}
             </SettingsCard>
+
+            {props.path && <PlayerPathSettings initial={props.path} />}
 
             {showcaseOn && <ShowcaseCard initial={props.showcase} />}
 

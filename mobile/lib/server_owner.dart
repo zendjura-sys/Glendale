@@ -7,6 +7,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'server_community.dart';
 import 'server_partner.dart';
+import 'server_schedule.dart';
 import 'state.dart';
 import 'skeletons.dart';
 import 'theme.dart';
@@ -40,6 +41,7 @@ class _ServerManageScreenState extends SafeState<ServerManageScreen> {
           SegmentOption('overview', tr('Огляд'), icon: LucideIcons.chartColumn),
           if (whitelist != null) SegmentOption('whitelist', tr('Заявки'), icon: LucideIcons.clipboardCheck, count: (whitelist['pending'] as num?)?.toInt()),
           if (quests != null) SegmentOption('quests', tr('Квести'), icon: LucideIcons.target),
+          if (data['schedule'] is Map) SegmentOption('schedule', tr('Розклад'), icon: LucideIcons.calendarClock),
           SegmentOption('community', tr('Спільнота'), icon: LucideIcons.users),
           if (data['partnership'] is Map) SegmentOption('partnership', tr('Партнерство'), icon: LucideIcons.handshake),
         ];
@@ -64,6 +66,7 @@ class _ServerManageScreenState extends SafeState<ServerManageScreen> {
           if (active == 'whitelist' && whitelist != null) ..._whitelist(whitelist, post),
           if (active == 'quests' && quests != null) ..._quests(quests, mapOf(data['kinds']), post),
           if (active == 'partnership') PartnershipPanel(slug: widget.slug, data: mapOf(data['partnership']), reload: reload),
+          if (active == 'schedule') ServerSchedulePanel(slug: widget.slug, data: mapOf(data['schedule'])),
           if (active == 'community') ServerCommunityPanel(slug: widget.slug),
         ]);
       },

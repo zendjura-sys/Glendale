@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     BarChart3,
+    CalendarClock,
     Check,
     ClipboardCheck,
     Handshake,
@@ -16,6 +17,8 @@ import { toast } from 'sonner';
 import { ServerCommunityPanel } from '@/components/servers/server-community';
 import { ServerPartnershipPanel } from '@/components/servers/server-partner';
 import type { PartnershipData } from '@/components/servers/server-partner';
+import { ServerScheduleEditor } from '@/components/servers/server-schedule';
+import type { ServerScheduleData } from '@/lib/server-schedule';
 import { api } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -72,6 +75,7 @@ type Props = {
         previous_views: number;
     };
     partnership: PartnershipData | null;
+    schedule: ServerScheduleData | null;
     tab: string;
 };
 
@@ -87,6 +91,9 @@ export default function ServerManage(props: Props) {
             ? [['whitelist', tr('Заявки'), ClipboardCheck] as const]
             : []),
         ...(quests ? [['quests', tr('Квести'), Target] as const] : []),
+        ...(props.schedule
+            ? [['schedule', tr('Розклад'), CalendarClock] as const]
+            : []),
         ['community', tr('Спільнота'), Users],
         ...(props.partnership
             ? [['partnership', tr('Партнерство'), Handshake] as const]
@@ -159,6 +166,12 @@ export default function ServerManage(props: Props) {
                 )}
                 {tab === 'quests' && quests && (
                     <Quests quests={quests} kinds={props.kinds} send={send} />
+                )}
+                {tab === 'schedule' && props.schedule && (
+                    <ServerScheduleEditor
+                        slug={server.slug}
+                        data={props.schedule}
+                    />
                 )}
                 {tab === 'community' && (
                     <ServerCommunityPanel slug={server.slug} />

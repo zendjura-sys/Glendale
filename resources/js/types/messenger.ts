@@ -1,5 +1,6 @@
 import type { NotifySound } from '@/lib/sounds';
 import type { CallPlan } from '@/lib/call-plan';
+import type { TimePoll } from '@/lib/time-poll';
 import type { CallState } from '@/lib/voice';
 import type { UserCard } from './social';
 
@@ -15,7 +16,8 @@ export type MessageType =
     | 'contact'
     | 'video_note'
     | 'poll'
-    | 'call_plan';
+    | 'call_plan'
+    | 'time_poll';
 
 export type ChatAttachment = {
     id: number;
@@ -211,6 +213,7 @@ export type ChatMessage = {
     contact?: ContactCard | null;
     poll?: ChatPoll | null;
     call_plan?: CallPlan | null;
+    time_poll?: TimePoll | null;
     game?: ChatGame | null;
     /** Власні емодзі :код: → адреса картинки. */
     emoji?: Record<string, string> | null;

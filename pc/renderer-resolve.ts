@@ -11,6 +11,7 @@ export const rendererResolve = {
         '@/lib/talking-muted': resolve('../resources/js/lib/talking-muted.ts'),
         '@/hooks/use-voice-recorder': resolve('../resources/js/hooks/use-voice-recorder.ts'),
         '@/lib/sounds': resolve('../resources/js/lib/sounds.ts'),
+        '@/lib/time-poll': resolve('../resources/js/lib/time-poll.ts'),
         '@/lib/call-plan': resolve('../resources/js/lib/call-plan.ts'),
         '@/lib/slideshow': resolve('../resources/js/lib/slideshow.ts'),
         '@/lib/rally': resolve('../resources/js/lib/rally.ts'),

@@ -29,6 +29,9 @@
       "@/lib/rally": [
         "../resources/js/lib/rally.ts"
       ],
+      "@/lib/time-poll": [
+        "../resources/js/lib/time-poll.ts"
+      ],
       "@/lib/call-plan": [
         "../resources/js/lib/call-plan.ts"
       ],
@@ -77,6 +80,7 @@
     "src/main/encoders.ts",
     "src/main/record-pure.ts",
     "../resources/js/components/icons/animated/*.tsx",
+    "../resources/js/lib/time-poll.ts",
     "../resources/js/lib/call-plan.ts",
     "../resources/js/lib/rally.ts",
     "../resources/js/lib/slideshow.ts",

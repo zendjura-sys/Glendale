@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Leadership\Deputies;
 use App\Services\Leadership\Groups;
+use App\Services\Profile\PlayerPaths;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -47,6 +48,8 @@ class ClanMember extends Model
                 app(Deputies::class)->drop(Groups::CLAN, $member->clan_id, $member->user_id);
             }
         });
+        static::saved(fn (ClanMember $member) => PlayerPaths::sync($member));
+        static::deleted(fn (ClanMember $member) => PlayerPaths::sync($member));
         static::deleted(fn (ClanMember $member) => app(Deputies::class)->drop(Groups::CLAN, $member->clan_id, $member->user_id));
     }
 

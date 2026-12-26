@@ -23,6 +23,8 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { asViewer, useProfilePreview } from '@/lib/profile-preview';
+import { PlayerPathCard } from '@/components/profile/player-path';
+import type { PathRow } from '@/lib/player-path';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -67,6 +69,7 @@ type SocialData = {
         open: boolean;
         answered: { id: number; body: string; answer: string | null }[];
     } | null;
+    path: PathRow[] | null;
     timeline: TimelineYear[] | null;
     cards: PlayerCardData[] | null;
     badge_url: string | null;
@@ -446,6 +449,10 @@ export function ProfileSocialBlocks({
                         </ul>
                     )}
                 </section>
+            )}
+
+            {data.path && data.path.length > 0 && (
+                <PlayerPathCard rows={data.path} />
             )}
 
             {data.timeline && data.timeline.length > 0 && (

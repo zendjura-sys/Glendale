@@ -1,7 +1,7 @@
 import { ChatSound } from '@/components/ChatSound';
 import type { NotifySound } from '@/lib/sounds';
 import { MissedCallVoice } from '@/components/MissedCallVoice';
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, Volume2, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, Megaphone, MessageSquarePlus, PenLine, Link2, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarCheck, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, Volume2, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, Megaphone, MessageSquarePlus, PenLine, Link2, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { OPEN_CHAT } from '@/components/ChatSwitcher';
 import { chatDraft, chatOpened, keepDraft } from '@/lib/recent-chats';
 import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +17,8 @@ import { type ChatGame, ChatSearch, EmojiText, GameCard, GamePicker, SmartReplie
 import { lazyPage } from '@/lib/lazy-page';
 import type { CallPlan } from '@/lib/call-plan';
 import { CallPlanCard, CallPlanDialog } from './CallPlan';
+import type { TimePoll } from '@/lib/time-poll';
+import { TimePollCard, TimePollDialog } from './TimePoll';
 import { askRally, RallyBar } from '../family/Rally';
 import { DayMark, type DayWindow, newDay } from './ChatDay';
 import { PICK_LIMIT, SelectionBar, canPick, nextPick } from './Selection';
@@ -39,6 +41,7 @@ type Message = {
     game?: ChatGame | null;
     emoji?: Record<string, string> | null;
     call_plan?: CallPlan | null;
+    time_poll?: TimePoll | null;
     /** Блок кіно, музики, гри чи розділу замість посилання. */
     card?: ChatCard | null;
     /** Схоже на шахрайство: пояснення, отримувач бачить розмитим. */
@@ -253,6 +256,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
     const sent = useRef(0);
     const { call, refresh: refreshCall } = useConversationCall(id);
     /** Відкрите вікно запланованого дзвінка: новий чи зміна наявного. */
+    const [askingTime, setAskingTime] = useState(false);
     const [planning, setPlanning] = useState<{ message?: Message } | null>(null);
     const [inCall, setInCall] = useState<{ mode: 'start' | 'join'; callId?: number; video?: boolean; move?: boolean; plan?: number } | null>(answer ? { mode: 'join', callId: answer, move } : null);
 
@@ -667,6 +671,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                                     {m.sticker && <img src={m.sticker.url} alt={m.sticker.emoji ?? ''} className="h-32 w-32 object-contain" />}
                                     {m.sticker?.group && <span className="block text-[11px] text-gc-accent">{m.sticker.group.name}</span>}
                                     {m.type === 'game' && m.game && <GameCard conversationId={id} messageId={m.id} game={m.game} me={me?.id ?? 0} />}
+                                    {m.time_poll && <TimePollCard conversationId={id} message={m} me={me?.id ?? 0} canClose={mine || (c.type === 'group' && !!c.can_pin)} onChange={() => void load()} />}
                                     {m.type === 'call_plan' && m.call_plan && (
                                         <CallPlanCard
                                             conversationId={id}
@@ -698,7 +703,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                                         ) : null,
                                     )}
                                     {m.card && <div data-link><ChatCardBlock card={m.card} conversationId={id} onJump={(to) => void jump(to)} /></div>}
-                                    {m.body && m.type !== 'game' && !m.call_plan && (
+                                    {m.body && m.type !== 'game' && !m.call_plan && !m.time_poll && (
                                         <ScamGate warning={mine ? null : (m.scam ?? null)}>
                                             <p className="break-words whitespace-pre-wrap">
                                                 <EmojiText text={m.body} emoji={m.emoji} />
@@ -901,6 +906,11 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                                 <CalendarClock size={19} />
                             </ComposerButton>
                         )}
+                        {plugins?.time_polls && c.type === 'group' && (
+                            <ComposerButton label="Коли всім зручно" onClick={() => setAskingTime(true)}>
+                                <CalendarCheck size={19} />
+                            </ComposerButton>
+                        )}
                         <ComposerButton label="Стікери" onClick={() => void openStickers()}>
                             <Sticker size={19} />
                         </ComposerButton>
@@ -935,6 +945,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
             ) : (
                 <p className="border-t border-ink/5 p-4 text-center text-sm text-ink/65">У цьому чаті писати не можна.</p>
             )}
+            {askingTime && <TimePollDialog conversationId={id} onClose={() => setAskingTime(false)} onSaved={() => void load()} />}
             {planning && <CallPlanDialog conversationId={id} message={planning.message} onClose={() => setPlanning(null)} onSaved={() => void load()} />}
             {searching && <ChatSearch conversationId={id} onClose={() => setSearching(false)} />}
             {picking && <GamePicker conversationId={id} onSent={() => void load()} onClose={() => setPicking(false)} />}

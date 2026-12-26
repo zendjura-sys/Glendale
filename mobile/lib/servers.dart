@@ -13,6 +13,7 @@ import 'api.dart';
 import 'characters.dart';
 import 'server_community.dart';
 import 'server_partner.dart';
+import 'server_schedule.dart';
 import 'tournaments.dart';
 import 'extras.dart';
 import 'state.dart';
@@ -496,6 +497,7 @@ class ServerScreen extends StatelessWidget {
             const SizedBox(height: 10),
             ServerCard(server: server),
             if (data['slot'] is Map) ...[const SizedBox(height: 12), SlotWait(slug: slug, slot: mapOf(data['slot']))],
+            if (data['schedule'] is Map && maps(mapOf(data['schedule'])['items']).isNotEmpty) ...[const SizedBox(height: 12), ServerScheduleCard(slug: slug, data: mapOf(data['schedule']))],
             if (news.isNotEmpty) ...[
               const SizedBox(height: 12),
               ServerNewsPanel(news: news),

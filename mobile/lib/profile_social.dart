@@ -12,6 +12,7 @@ import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
+import 'player_path.dart';
 import 'profile_preview.dart';
 import 'skeletons.dart';
 import 'state.dart';
@@ -425,6 +426,7 @@ class _ProfileSocialBlocksState extends SafeState<ProfileSocialBlocks> {
                 ),
               ),
             ],
+            if (maps(data['path']).isNotEmpty) ...[const SizedBox(height: 12), PlayerPathCard(rows: maps(data['path']))],
             if (timeline.isNotEmpty) ...[
               const SizedBox(height: 12),
               Glass(
@@ -891,6 +893,7 @@ class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> {
             ],
           ),
         ),
+        if (d['path'] is Map) ...[_label(tr('Шлях гравця')), PlayerPathSettings(data: mapOf(d['path']))],
         if (session.pluginOn('profile_showcase')) ...[
           _label(tr('Вітрина профілю')),
           Glass(
