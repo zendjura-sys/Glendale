@@ -1133,6 +1133,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         // GameCon Connect: пристрої користувача бачать, що грає на іншому, і керують ним.
         Route::post('connect/heartbeat', [MusicConnectController::class, 'heartbeat'])->middleware('throttle:music-connect')->name('music.connect.heartbeat');
         Route::get('connect/resume', [MusicConnectController::class, 'resume'])->middleware('throttle:30,1')->name('music.connect.resume');
+        Route::delete('connect/resume', [MusicConnectController::class, 'forget'])->middleware('throttle:30,1')->name('music.connect.forget');
         Route::post('connect/command', [MusicConnectController::class, 'command'])->middleware('throttle:60,1')->name('music.connect.command');
 
         Route::post('tracks', [TrackController::class, 'store'])->middleware('throttle:60,1')->name('tracks.store');

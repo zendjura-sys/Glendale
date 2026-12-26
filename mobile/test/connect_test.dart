@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/connect.dart';
+import 'package:gamecon/music_home.dart';
 import 'package:gamecon/state.dart';
 import 'package:gamecon/theme.dart';
 import 'package:http/http.dart' as http;
@@ -266,5 +267,56 @@ void main() {
             headers: {'content-type': 'application/json; charset=utf-8'},
           );
         }));
+  });
+
+  testWidgets('збережене місце плеєра не відкриває, а «Продовжити слухати» й хрестик працюють', (tester) async {
+    final sent = <String>[];
+    await http.runWithClient(() async {
+      final (_, player, connect) = await _setup();
+      await connect.resumeSaved();
+      expect(player.current, isNull);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: ContinueListening(connect: connect))));
+      expect(find.text('Neon Skyline'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Прибрати'));
+      await tester.pump();
+      expect(sent.last, 'DELETE /api/v1/site/music/connect/resume');
+      expect(find.text('Neon Skyline'), findsNothing);
+
+      await connect.resumeSaved();
+      await tester.pump();
+      await tester.tap(find.byTooltip('Відтворити'));
+      await tester.pump();
+      expect(player.current?.title, 'Neon Skyline');
+      expect(player.position, const Duration(seconds: 73));
+      expect(connect.saved, isNull);
+      await tester.pumpWidget(const SizedBox());
+      connect.dispose();
+    }, () => MockClient((request) async {
+          sent.add('${request.method} ${request.url.path}');
+          return http.Response(jsonEncode(request.method == 'GET' ? {'resume': {'device_name': 'Chrome', 'queue': [_track], 'index': 0, 'position': 73}} : {'ok': true}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+        }));
+  });
+
+  testWidgets('стара пауза на іншому пристрої плеєра не відкриває, а пауза після гри — лишає', (tester) async {
+    var playing = false;
+    await http.runWithClient(() async {
+      final (_, _, connect) = await _setup();
+      await connect.heartbeat();
+      expect(connect.remote, isNull);
+      playing = true;
+      await connect.heartbeat();
+      expect(connect.remote?.id, 'web-1');
+      playing = false;
+      await connect.heartbeat();
+      expect(connect.remote?.id, 'web-1');
+      connect.dispose();
+    }, () => MockClient((_) async => http.Response(jsonEncode({
+          'devices': [
+            {'id': 'web-1', 'name': 'Chrome', 'kind': 'web', 'is_active': true, 'state': {'track': _track, 'playing': playing, 'position': 5, 'duration': 200}},
+          ],
+          'active_device_id': 'web-1',
+          'commands': <Object>[],
+        }), 200, headers: {'content-type': 'application/json; charset=utf-8'})));
   });
 }

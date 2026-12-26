@@ -60,7 +60,7 @@ export function CallElsewhere({ userId }: { userId: number }) {
         <div
             role="status"
             data-call-elsewhere
-            className="fixed inset-x-4 top-[72px] z-40 flex items-center gap-3 rounded-2xl bg-[var(--gc-l1)] p-3 text-[var(--gc-text)] shadow-lg sm:top-auto sm:right-auto sm:bottom-6 sm:left-[104px] sm:w-[400px]"
+            className="fixed inset-x-4 top-[72px] z-40 flex items-center gap-x-3 gap-y-2 rounded-2xl bg-[var(--gc-l1)] p-3 text-[var(--gc-text)] shadow-lg max-sm:flex-wrap sm:top-auto sm:right-auto sm:bottom-6 sm:left-[104px] sm:w-[400px]"
         >
             <MonitorSmartphone className="size-5 shrink-0" />
             <span className="min-w-0 flex-1">
@@ -83,7 +83,10 @@ export function CallElsewhere({ userId }: { userId: number }) {
                         check();
                     });
                 }}
-                className={cn(btnPrimary, 'h-9 shrink-0')}
+                className={cn(
+                    btnPrimary,
+                    'h-9 shrink-0 max-sm:order-last max-sm:w-full',
+                )}
             >
                 {tr('Перейти сюди')}
             </button>

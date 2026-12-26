@@ -22,15 +22,17 @@ class EveningController extends Controller
     {
         $data = $request->validate([
             'kind' => ['required', Rule::in(['game', 'movie'])],
-            'id' => ['required', 'integer'],
+            'id' => ['required_without:title', 'nullable', 'integer'],
+            // Гра, якої немає в каталозі.
+            'title' => ['nullable', 'string', 'max:70', 'prohibited_if:kind,movie'],
             'friends' => ['required', 'array', 'min:1', 'max:'.Evening::MAX_FRIENDS],
             'friends.*' => ['integer', 'distinct'],
             'at' => ['nullable', 'date', 'after:now', 'before:+14 days'],
         ]);
 
         return response()->json($evening->start(
-            $request->user(), $data['kind'], (int) $data['id'], array_values(array_map('intval', $data['friends'])),
-            isset($data['at']) ? UserTime::parse($data['at']) : null,
+            $request->user(), $data['kind'], isset($data['id']) ? (int) $data['id'] : null, array_values(array_map('intval', $data['friends'])),
+            isset($data['at']) ? UserTime::parse($data['at']) : null, $data['title'] ?? '',
         ));
     }
 }

@@ -79,6 +79,13 @@ class MusicConnectController extends Controller
         return response()->json(['resume' => $this->connect->resume($this->user($request))]);
     }
 
+    public function forget(Request $request): JsonResponse
+    {
+        $this->connect->forget($this->user($request));
+
+        return response()->json(['ok' => true]);
+    }
+
     public function command(Request $request): JsonResponse
     {
         $data = $request->validate([

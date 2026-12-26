@@ -171,13 +171,40 @@ class GameConnect extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Відкрили застосунок — плеєр на паузі там, де людина зупинилася на будь-якому пристрої.
+  /// Де людина зупинилася минулого разу (на будь-якому пристрої): пропонує «Музика», сам плеєр унизу не з’являється.
+  Map<String, dynamic>? saved;
+
+  /// Чужий пристрій, що грав, поки застосунок відкрито. Стара пауза деінде плеєра не відкриває.
+  String? _followed;
+
+  /// «Продовжити слухати».
+  Future<void> playSaved() async {
+    final at = saved;
+    if (at == null) return;
+    saved = null;
+    final position = Duration(milliseconds: (_number(at['position']) * 1000).round());
+    player.restore(maps(at['queue']), intOf(at['index']), position, from: PlayFrom(text(at['device_name']) ?? ''));
+    notifyListeners();
+    await player.toggle(forcePlay: true);
+  }
+
+  /// «Закрити плеєр»: місце забуто на всіх пристроях.
+  Future<void> forgetSaved() async {
+    saved = null;
+    notifyListeners();
+    try {
+      await session.api.delete(Api.site('/music/connect/resume'));
+    } catch (_) {
+      // Без мережі місце лишиться в «Музиці», але плеєр сам не повернеться.
+    }
+  }
+
   Future<void> resumeSaved() async {
     try {
-      final saved = mapOf((await session.api.get(Api.site('/music/connect/resume')))['resume']);
-      if (saved.isEmpty || player.current != null) return;
-      final position = Duration(milliseconds: (_number(saved['position']) * 1000).round());
-      player.restore(maps(saved['queue']), intOf(saved['index']), position, from: PlayFrom(text(saved['device_name']) ?? ''));
+      final at = mapOf((await session.api.get(Api.site('/music/connect/resume')))['resume']);
+      if (maps(at['queue']).isEmpty) return;
+      saved = at;
+      notifyListeners();
     } catch (_) {
       // Без мережі чи на старому сервері — просто порожній плеєр.
     }
@@ -203,8 +230,10 @@ class GameConnect extends ChangeNotifier with WidgetsBindingObserver {
       if (devices.isNotEmpty || activeDeviceId != null) {
         devices = [];
         activeDeviceId = null;
+        _followed = null;
         notifyListeners();
       }
+      saved = null;
       if (session.token == null) return;
     }
     if (_foreground && _timer?.isActive != true && _running == null) unawaited(heartbeat());
@@ -317,6 +346,11 @@ class GameConnect extends ChangeNotifier with WidgetsBindingObserver {
   void _take(Map<String, dynamic> data) {
     devices = [for (final d in maps(data['devices'])) ?ConnectDevice.fromJson(d)];
     activeDeviceId = text(data['active_device_id']) ?? devices.where((d) => d.isActive).firstOrNull?.id;
+    if (active?.state?.playing == true) {
+      _followed = activeDeviceId;
+    } else if (_followed != activeDeviceId) {
+      _followed = null;
+    }
     notifyListeners();
   }
 
@@ -393,7 +427,7 @@ class GameConnect extends ChangeNotifier with WidgetsBindingObserver {
     final d = active;
     final state = d?.state;
     // Тут грає своє — показуємо свій плеєр; на паузі активним лишається той пристрій.
-    if (d == null || d.id == deviceId || state == null || player.playing) return null;
+    if (d == null || d.id == deviceId || d.id != _followed || state == null || player.playing) return null;
     return d;
   }
 
@@ -434,6 +468,7 @@ class GameConnect extends ChangeNotifier with WidgetsBindingObserver {
     if (!await command(target, 'transfer')) return;
     if (fromHere) await player.pause();
     activeDeviceId = target;
+    _followed = target;
     notifyListeners();
     unawaited(heartbeat());
   }

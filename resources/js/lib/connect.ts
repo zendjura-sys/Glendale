@@ -154,7 +154,14 @@ export function deviceName(): string {
 /* Сховище: пристрої й активний                                        */
 /* ------------------------------------------------------------------ */
 
-type Store = { devices: ConnectDevice[]; activeId: string | null };
+type Store = {
+    devices: ConnectDevice[];
+    activeId: string | null;
+    /** Чужий пристрій у плеєрі: той, що грав при цій вкладці. Стара пауза деінде плеєра не відкриває. */
+    follow?: string | null;
+};
+/** Плеєр цього пристрою тут закрили — до його наступного «Грати». */
+let hidden: string | null = null;
 
 let store: Store = (() => {
     try {
@@ -175,8 +182,24 @@ let store: Store = (() => {
 
 const listeners = new Set<() => void>();
 
+/** Кого показувати в плеєрі після нового знімка. */
+export function followed(next: Store, before: string | null): string | null {
+    const active = next.devices.find((d) => d.id === next.activeId);
+    if (!active || active.id === deviceId || !active.state?.track) return null;
+    if (active.state.playing) return hidden === active.id ? null : active.id;
+    if (hidden === active.id) hidden = null;
+
+    return before === active.id ? before : null;
+}
+
+/** «Закрити плеєр», коли грає інший пристрій: музику там не чіпаємо, прибираємо плеєр тут. */
+export function hideRemote() {
+    hidden = store.activeId;
+    setStore({ ...store, follow: null });
+}
+
 function setStore(next: Store) {
-    store = next;
+    store = { ...next, follow: followed(next, store.follow ?? null) };
     listeners.forEach((listener) => listener());
 }
 
@@ -622,10 +645,10 @@ export function usePlayerShown(): boolean {
 
 /** Пристрій, що грає деінде, коли ця вкладка мовчить, — плеєр переходить у віддалений режим. */
 function useRemote(): ConnectDevice | null {
-    const { devices, activeId } = useConnect();
+    const { devices, follow } = useConnect();
     const local = usePlayer();
-    if (local.playing || !activeId || activeId === deviceId) return null;
-    const device = devices.find((d) => d.id === activeId);
+    if (local.playing || !follow || follow === deviceId) return null;
+    const device = devices.find((d) => d.id === follow);
 
     return device?.state?.track ? device : null;
 }

@@ -167,6 +167,12 @@ class MusicConnect
         return $saved;
     }
 
+    /** «Закрити плеєр»: місце забуто для всіх пристроїв, хоч би на якому його закрили. */
+    public function forget(User $user): void
+    {
+        Cache::forget($this->resumeKey($user));
+    }
+
     private function resumeKey(User $user): string
     {
         return "music.resume.{$user->id}";

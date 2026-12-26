@@ -108,6 +108,30 @@ class EveningTest extends TestCase
         Notification::assertNothingSentTo($no);
     }
 
+    public function test_game_outside_the_catalogue_and_friends_who_are_not_free(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $away = $this->friendOf($user, ['last_seen_at' => now()->subDay()]);
+        $this->game();
+        $this->actingAs($user)->getJson('/evening')->assertOk()->assertJsonPath('friends', [])->assertJsonPath('others.0.id', $away->id);
+
+        $this->postJson('/evening', ['kind' => 'game', 'friends' => [$away->id]])->assertStatus(422);
+        $this->postJson('/evening', ['kind' => 'game', 'title' => '   ', 'friends' => [$away->id]])->assertStatus(422);
+        $this->postJson('/evening', ['kind' => 'movie', 'title' => 'Дюна', 'friends' => [$away->id]])->assertStatus(422);
+        $this->postJson('/evening', ['kind' => 'game', 'title' => 'Козаки 3', 'friends' => [$away->id]])->assertOk();
+        $party = PartyPost::query()->sole();
+        $this->assertSame(['Граємо зараз: Козаки 3', null], [$party->title, $party->game_id]);
+        // Інша гра — інше паті, а не те саме.
+        $this->postJson('/evening', ['kind' => 'game', 'title' => 'Сапер', 'friends' => [$away->id]])->assertOk();
+        $this->assertSame(2, PartyPost::query()->count());
+
+        $this->postJson('/evening', ['kind' => 'game', 'title' => 'Козаки 3', 'friends' => [$away->id], 'at' => now()->addHours(3)->toIso8601String()])->assertOk();
+        $this->assertSame(['Вечір: Козаки 3', null], [GameNight::query()->sole()->title, GameNight::query()->sole()->game_id]);
+        $this->actingAs($away)->get('/game-nights/1')->assertOk();
+        $this->assertSame(1, Game::query()->count());
+    }
+
     public function test_movie_now_opens_a_room_and_later_makes_a_movie_night(): void
     {
         Notification::fake();

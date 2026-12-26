@@ -10,8 +10,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { useScrolledDown } from '@/hooks/use-scrolled-down';
-import { usePlayback } from '@/lib/connect';
+import { hideRemote, usePlayback } from '@/lib/connect';
 import {
     closePlayer,
     jumpTo,
@@ -76,8 +75,11 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
     const [fullLoaded, setFullLoaded] = useState(false);
     const [view, setView] = useState<'artwork' | 'lyrics' | 'queue'>('artwork');
     const track = player.current;
-    // Телефон: під час гортання вниз плеєр — тонка смужка, угору — знову повний.
-    const slim = useScrolledDown(track !== null) && !queueOpen;
+    const close = () => {
+        setQueueOpen(false);
+        if (remote) hideRemote();
+        else closePlayer();
+    };
 
     useEffect(() => {
         if (music) setSpotifyAuth(music.spotify);
@@ -90,7 +92,7 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
             type="button"
             onClick={toggle}
             aria-label={player.playing ? tr('Пауза') : tr('Відтворити')}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-[#0b0d1d] transition-colors hover:bg-white/90"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-white"
         >
             {player.loading && !player.playing ? (
                 <Loader2 className="size-5 animate-spin" />
@@ -211,7 +213,7 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                         </CapsuleButton>
                                     )}
                                 <CapsuleButton
-                                    onClick={closePlayer}
+                                    onClick={close}
                                     label={tr('Закрити плеєр')}
                                 >
                                     <X className="size-[18px]" />
@@ -222,18 +224,22 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                 </TrackActionsProvider>
             </div>
 
-            {/* Телефон: міні-плеєр над нижньою панеллю. */}
+            {/* Телефон: міні-плеєр над нижньою панеллю; під ним і меню сторінка розчиняється, а не просвічує в щілину. */}
+            <div
+                aria-hidden
+                className={cn('gc-mini-fade md:hidden', standalone && 'is-low')}
+            />
             <div
                 className={cn(
-                    'pointer-events-none fixed inset-x-0 z-[45] bg-transparent px-3 md:hidden',
+                    'pointer-events-none fixed inset-x-0 z-[45] bg-transparent px-[9px] md:hidden',
                     standalone
                         ? 'bottom-[calc(env(safe-area-inset-bottom)+12px)]'
-                        : 'bottom-[calc(5.75rem+env(safe-area-inset-bottom))]',
+                        : 'bottom-[calc(5.375rem+env(safe-area-inset-bottom))]',
                 )}
             >
                 {/* Матове нейтральне скло без підсвітки кольором обкладинки; ім'я переходу — на самій панелі, інакше розмиття не бачить сторінку. */}
-                <div className="glass-matte gc-player-glass pointer-events-auto relative mx-auto max-w-[1100px] overflow-hidden rounded-full [view-transition-name:gc-player]">
-                    <div className="absolute inset-x-0 top-0">
+                <div className="glass-matte gc-player-glass gc-mini-player pointer-events-auto relative mx-auto max-w-[1100px] overflow-hidden rounded-[22px] [view-transition-name:gc-player]">
+                    <div className="absolute inset-x-4 bottom-1 overflow-hidden rounded-full">
                         <div
                             className="h-0.5 bg-primary transition-[width]"
                             style={{
@@ -242,13 +248,7 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                         />
                     </div>
 
-                    <div
-                        data-slim={slim || undefined}
-                        className={cn(
-                            'relative mx-auto flex max-w-[1320px] items-center gap-3 px-3 motion-safe:transition-[height] motion-safe:duration-200',
-                            slim ? 'h-11' : 'h-16',
-                        )}
-                    >
+                    <div className="relative mx-auto flex h-16 max-w-[1320px] items-center gap-3 pr-2 pl-3">
                         <button
                             type="button"
                             onClick={() => {
@@ -264,10 +264,7 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                 <TrackCover
                                     url={track.cover_url}
                                     seed={track.key}
-                                    className={cn(
-                                        'rounded-xl',
-                                        slim ? 'size-8' : 'size-11',
-                                    )}
+                                    className="size-11 rounded-xl"
                                 />
                                 {track.source === 'spotify' && (
                                     <span className="absolute -right-1 -bottom-1 rounded-full bg-(--gc-l1) p-0.5">
@@ -279,13 +276,11 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                 <span className="block truncate text-sm font-semibold text-white">
                                     {track.title}
                                 </span>
-                                {remote && !slim && (
-                                    <RemoteLine device={remote} />
-                                )}
+                                {remote && <RemoteLine device={remote} />}
                                 <span
                                     className={cn(
                                         'block truncate text-xs text-white/50',
-                                        (remote || slim) && 'hidden',
+                                        remote && 'hidden',
                                     )}
                                 >
                                     {track.artist}
@@ -308,8 +303,7 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                             <IconButton onClick={next} label={tr('Наступний')}>
                                 <SkipForward className="size-5 fill-current" />
                             </IconButton>
-                            {!slim &&
-                                track?.source === 'local' &&
+                            {track?.source === 'local' &&
                                 !currentUrl.startsWith('/listen/') && (
                                     <IconButton
                                         onClick={() =>
@@ -328,17 +322,14 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                 onClick={() => setQueueOpen((open) => !open)}
                                 label={tr('Черга')}
                                 active={queueOpen}
-                                className={cn(slim && 'hidden')}
+                                // Великий шрифт на вузькому екрані: місце потрібне назві, черга є в повному плеєрі.
+                                className="max-[20rem]:hidden"
                             >
                                 <ListMusic className="size-[18px]" />
                             </IconButton>
                             <IconButton
-                                onClick={() => {
-                                    setQueueOpen(false);
-                                    closePlayer();
-                                }}
+                                onClick={close}
                                 label={tr('Закрити плеєр')}
-                                className={cn(slim && 'hidden')}
                             >
                                 <X className="size-[18px]" />
                             </IconButton>

@@ -41,15 +41,20 @@ class FriendCall
      * Кілька друзів одразу — з екрана «Зібрати паті».
      *
      * @param  list<int>  $friendIds
+     * @param  string|null  $title  назва гри, якої немає в каталозі
      * @return array{party: PartyPost, invited: int}
      */
-    public function gather(User $from, ?Game $game, array $friendIds): array
+    public function gather(User $from, ?Game $game, array $friendIds, ?string $title = null): array
     {
         $friends = User::query()->whereIn('id', array_intersect($friendIds, $this->friendships->friendIds($from)))
             ->whereNotIn('id', Reputation::blockedIds($from))->get();
         abort_if($friends->isEmpty(), 422, 'Оберіть друзів, яких хочете покликати.');
         $this->limit($from);
-        $party = $this->party($from, $game === null ? $from->playing() : ['kind' => 'game', 'id' => $game->id, 'label' => $game->name], $friends->count());
+        $party = $this->party($from, match (true) {
+            $game !== null => ['kind' => 'game', 'id' => $game->id, 'label' => $game->name],
+            $title !== null => ['kind' => 'game', 'id' => null, 'label' => $title],
+            default => $from->playing(),
+        }, $friends->count());
         $invited = $friends->reject(fn (User $friend) => $party->hasMember($friend))
             ->filter(fn (User $friend) => $this->invite($from, $friend, $party))->count();
 
@@ -88,7 +93,12 @@ class FriendCall
             ->where('created_at', '>=', now()->subHours(self::FRESH_HOURS))->latest('id')->get()
             ->filter(fn (PartyPost $p) => $p->members->count() + $people < $p->slots
                 && ($p->starts_at === null || $p->starts_at->lte(now()->addHours(self::FRESH_HOURS)))
-                && ($column === null || $p->getAttribute($column) === (int) $target['id']))
+                && match (true) {
+                    $target === null => true,
+                    // Гри немає в каталозі — її видно лише в назві.
+                    $column === null => $p->title === 'Граємо зараз: '.$target['label'],
+                    default => $p->getAttribute($column) === (int) $target['id'],
+                })
             ->first();
 
         return $mine ?? $this->board->create($from, [

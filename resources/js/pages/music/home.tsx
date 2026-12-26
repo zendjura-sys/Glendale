@@ -1,6 +1,6 @@
 import { Mic2 } from 'lucide-react';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Play } from 'lucide-react';
+import { Play, X } from 'lucide-react';
 import {
     mixTitle,
     MixTile,
@@ -19,7 +19,14 @@ import { UserAvatar } from '@/components/gc/user-avatar';
 import { BackToGameCon } from '@/layouts/music-layout';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
-import { playFrom, playQueue, playStation } from '@/lib/player';
+import {
+    forgetResume,
+    playFrom,
+    playQueue,
+    playResume,
+    playStation,
+    usePlayer,
+} from '@/lib/player';
 import type {
     LocalTrack,
     MixCard,
@@ -80,6 +87,55 @@ function TopPick({ item }: { item: StationCard | MixCard }) {
     );
 }
 
+/** «Продовжити слухати»: де людина зупинилася минулого разу на будь-якому пристрої. */
+function ContinueListening() {
+    const { resume, current } = usePlayer();
+    const track = resume?.queue[resume.index];
+    if (!track || current) return null;
+
+    return (
+        <section
+            aria-label={tr('Продовжити слухати')}
+            className="mx-[var(--am-gutter)] mb-6 flex max-w-xl items-center gap-3 rounded-2xl bg-[var(--am-fill)] p-2.5"
+        >
+            <Artwork
+                src={track.cover_url}
+                seed={track.key}
+                className="size-14 shrink-0 rounded-xl"
+            />
+            <div className="min-w-0 flex-1">
+                <p className="am-footnote text-[var(--am-label2)]">
+                    {tr('Продовжити слухати')}
+                </p>
+                <p className="truncate text-[15px] font-semibold">
+                    {track.title}
+                </p>
+                <p className="am-footnote truncate text-[var(--am-label2)]">
+                    {track.artist}
+                </p>
+            </div>
+            <button
+                type="button"
+                onClick={playResume}
+                aria-label={tr('Відтворити')}
+                title={tr('Відтворити')}
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--am-accent)] text-[#fff]"
+            >
+                <Play className="ml-0.5 size-5 fill-current" />
+            </button>
+            <button
+                type="button"
+                onClick={forgetResume}
+                aria-label={tr('Прибрати')}
+                title={tr('Прибрати')}
+                className="grid size-11 shrink-0 place-items-center rounded-full text-[var(--am-label2)] hover:bg-[var(--am-fill2)]"
+            >
+                <X className="size-5" />
+            </button>
+        </section>
+    );
+}
+
 /** «Доброго ранку, Тоні» — за місцевим часом людини. */
 function greeting(name: string): string {
     const hour = new Date().getHours();
@@ -119,6 +175,8 @@ export default function MusicHome({ home }: { home: Home }) {
                     )}
                 </div>
             </header>
+
+            <ContinueListening />
 
             <SectionHeader title={tr('Найкраще для вас')} />
             <Shelf className="[--am-tile:min(70vw,280px)]">

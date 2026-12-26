@@ -1713,6 +1713,7 @@ Route::prefix('v1')->group(function () {
                 Route::delete('now-playing', [NowPlayingController::class, 'destroy']);
                 Route::post('connect/heartbeat', [MusicConnectController::class, 'heartbeat'])->middleware('throttle:music-connect');
                 Route::get('connect/resume', [MusicConnectController::class, 'resume'])->middleware('throttle:30,1');
+                Route::delete('connect/resume', [MusicConnectController::class, 'forget'])->middleware('throttle:30,1');
                 Route::post('connect/command', [MusicConnectController::class, 'command'])->middleware('throttle:60,1');
                 Route::get('lyrics/find', [TrackController::class, 'findLyrics'])->middleware('throttle:60,1');
                 Route::whereNumber(['track', 'playlist'])->group(function () {

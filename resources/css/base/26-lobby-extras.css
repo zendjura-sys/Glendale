@@ -95,6 +95,30 @@ html:root.gc-vk[data-theme='light'][data-accent] {
 html:root.gc-vk[data-theme] .gc-player-glass::before {
     display: none !important;
 }
+/* ---------- Міні-плеєр телефона: та сама поверхня, що й меню під ним ---------- */
+html:root:root.gc-vk[data-theme] .gc-mini-player {
+    background: var(--gc-island, var(--gc-l1)) !important;
+    box-shadow:
+        0 0 0 1px var(--gc-hairline),
+        var(--gc-float-shadow, 0 12px 30px -16px rgb(0 0 0 / 0.5)) !important;
+}
+/* Сторінка сходить нанівець під плеєром і меню, а не виглядає в щілину між ними. */
+.gc-mini-fade {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 44;
+    height: calc(176px + env(safe-area-inset-bottom));
+    pointer-events: none;
+    background: linear-gradient(
+        to top,
+        var(--gc-page) 72%,
+        color-mix(in oklab, var(--gc-page) 0%, transparent)
+    );
+}
+.gc-mini-fade.is-low {
+    height: calc(100px + env(safe-area-inset-bottom));
+}
 /* Мініатюра «За розкладом» (№231): ніч і день по горизонталі. */
 .theme-thumb--schedule {
     background: linear-gradient(

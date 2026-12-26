@@ -41,6 +41,8 @@ class Evening
 
     private const SHOWN = 16;
 
+    private const OTHERS = 200;
+
     private const PICKS = 8;
 
     /** Скільки друзів обрано наперед. */
@@ -81,6 +83,7 @@ class Evening
         return [
             'kinds' => $kinds,
             'friends' => $friends,
+            'others' => $this->others($user, $ids),
             'games' => in_array('game', $kinds, true) ? $this->games($user, $ids) : [],
             'movies' => in_array('movie', $kinds, true) ? $this->movies($user, $ids) : [],
             'times' => $this->times($user),
@@ -89,9 +92,10 @@ class Evening
 
     /**
      * @param  list<int>  $friendIds
+     * @param  string  $title  назва гри, якої немає в каталозі (тоді $subject — null)
      * @return array{href: string, invited: int, message: string}
      */
-    public function start(User $user, string $kind, int $subject, array $friendIds, ?CarbonInterface $at): array
+    public function start(User $user, string $kind, ?int $subject, array $friendIds, ?CarbonInterface $at, string $title = ''): array
     {
         abort_unless(in_array($kind, $this->kinds(), true), 404);
         app(ContentFilter::class)->ensureCanPost($user);
@@ -99,9 +103,11 @@ class Evening
         abort_if($friends === [], 422, 'Оберіть друзів, яких хочете покликати.');
 
         if ($kind === 'game') {
-            $game = Game::query()->published()->findOrFail($subject);
+            $game = $subject === null ? null : Game::query()->published()->findOrFail($subject);
+            $title = $game !== null ? $game->name : trim((string) app(ContentFilter::class)->clean($title));
+            abort_if($title === '', 422, 'Оберіть гру.');
 
-            return $at === null ? $this->playNow($user, $game, $friends) : $this->playLater($user, $game, $friends, $at);
+            return $at === null ? $this->playNow($user, $game, $title, $friends) : $this->playLater($user, $game, $title, $friends, $at);
         }
         $movie = Movie::query()->published()->findOrFail($subject);
 
@@ -162,6 +168,20 @@ class Evening
 
             return [...$f->toCard(), 'why' => $why[$f->id], 'picked' => $free];
         })->all());
+    }
+
+    /**
+     * Решта друзів за абеткою — покликати вручну. Чому їх немає серед вільних, не кажемо.
+     *
+     * @param  list<int>  $shown
+     * @return list<array<string, mixed>>
+     */
+    private function others(User $user, array $shown): array
+    {
+        $ids = array_diff($this->friendships->friendIds($user), Reputation::blockedIds($user), $shown);
+
+        return array_values(User::query()->whereIn('id', $ids)->whereNull('banned_at')->whereNull('frozen_at')
+            ->orderBy('name')->limit(self::OTHERS)->get()->map(fn (User $f) => $f->toCard())->all());
     }
 
     /**
@@ -266,9 +286,9 @@ class Evening
      * @param  list<int>  $friends
      * @return array{href: string, invited: int, message: string}
      */
-    private function playNow(User $user, Game $game, array $friends): array
+    private function playNow(User $user, ?Game $game, string $title, array $friends): array
     {
-        ['party' => $party, 'invited' => $invited] = app(FriendCall::class)->gather($user, $game, $friends);
+        ['party' => $party, 'invited' => $invited] = app(FriendCall::class)->gather($user, $game, $friends, $title);
         $room = app(PartyBoard::class)->voiceRoom($party);
 
         return ['href' => '/party/'.$party->id.'?voice='.$room['id'], 'invited' => $invited,
@@ -279,13 +299,15 @@ class Evening
      * @param  list<int>  $friends
      * @return array{href: string, invited: int, message: string}
      */
-    private function playLater(User $user, Game $game, array $friends, CarbonInterface $at): array
+    private function playLater(User $user, ?Game $game, string $title, array $friends, CarbonInterface $at): array
     {
         $this->limit($user);
-        $night = DB::transaction(function () use ($user, $game, $friends, $at) {
-            $night = GameNight::query()->create(['user_id' => $user->id, 'title' => 'Вечір: '.mb_substr($game->name, 0, 70), 'status' => 'set', 'starts_at' => $at, 'game_id' => $game->id]);
+        $night = DB::transaction(function () use ($user, $game, $title, $friends, $at) {
+            $night = GameNight::query()->create(['user_id' => $user->id, 'title' => 'Вечір: '.mb_substr($title, 0, 70), 'status' => 'set', 'starts_at' => $at, 'game_id' => $game?->id]);
             $time = $night->options()->create(['kind' => 'time', 'starts_at' => $at]);
-            $night->options()->create(['kind' => 'game', 'game_id' => $game->id]);
+            if ($game !== null) {
+                $night->options()->create(['kind' => 'game', 'game_id' => $game->id]);
+            }
             DB::table('game_night_votes')->insert(['game_night_option_id' => $time->id, 'user_id' => $user->id]);
             // Паті з голосовою вже є, але в складі лише ті, хто відповість «Буду».
             app(GameNightParty::class)->create($night, $user, count($friends) + 1);

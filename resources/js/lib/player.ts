@@ -23,6 +23,14 @@ import { toastUndo } from '@/lib/undo';
 export type Engine = 'audio' | 'live' | 'sdk' | 'embed';
 export type RepeatMode = 'off' | 'all' | 'one';
 
+export type ResumePoint = {
+    queue: TrackCard[];
+    index: number;
+    position: number;
+    station: string | null;
+    from: PlayFrom | null;
+};
+
 export type PlayerState = {
     queue: TrackCard[];
     index: number;
@@ -52,6 +60,8 @@ export type PlayerState = {
     sleep: number | 'track' | null;
     /** Показувати переклад під рядками тексту пісні (можна вимкнути). */
     lyricsTranslate: boolean;
+    /** Де людина зупинилася минулого разу: пропонує «Музика», плеєр унизу сам не з’являється. */
+    resume: ResumePoint | null;
 };
 
 export type PlayFrom = { label: string; href?: string | null };
@@ -96,6 +106,7 @@ let state: PlayerState = {
     normalize: saved.normalize ?? false,
     sleep: null,
     lyricsTranslate: saved.lyricsTranslate ?? false,
+    resume: null,
 };
 
 const listeners = new Set<() => void>();
@@ -1214,6 +1225,7 @@ export function closePlayer() {
         duration: 0,
         engine: null,
     });
+    forgetResume();
     void api('DELETE', '/music/now-playing').catch(() => {});
 }
 
@@ -1286,15 +1298,11 @@ export function setLyricsTranslate(on: boolean) {
 const QUEUE_KEY = 'gc.player.queue';
 const KEEP_MS = 14 * 86_400_000;
 
-type SavedQueue = {
-    user: number;
-    at: number;
-    queue: TrackCard[];
-    index: number;
-    position: number;
-    station: string | null;
-    from: PlayFrom | null;
-};
+type SavedQueue = ResumePoint & { user: number; at: number };
+
+/** Плеєр був на екрані, коли сторінка перезавантажилася: лише тоді він повертається сам. */
+const OPEN_KEY = 'gc.player.open';
+const RELOAD_MS = 60_000;
 
 let owner: number | null = null;
 let savedSig = '';
@@ -1331,7 +1339,61 @@ function keepQueue(force = false) {
     }
 }
 
-function show(saved: Omit<SavedQueue, 'user' | 'at'>) {
+/** Сторінку оновили з відкритим плеєром — лишаємо його; інакше місце чекає в «Музиці». */
+function offer(saved: ResumePoint) {
+    if (!saved.queue[saved.index] || state.current) return;
+    if (reloaded()) show(saved);
+    else set({ resume: saved });
+}
+
+function reloaded(): boolean {
+    try {
+        const at = Number(sessionStorage.getItem(OPEN_KEY));
+        sessionStorage.removeItem(OPEN_KEY);
+
+        return Date.now() - at < RELOAD_MS;
+    } catch {
+        return false;
+    }
+}
+
+function markOpen() {
+    keepQueue(true);
+    try {
+        if (state.current) sessionStorage.setItem(OPEN_KEY, `${Date.now()}`);
+        else sessionStorage.removeItem(OPEN_KEY);
+    } catch {
+        // Без сховища після оновлення сторінки лишиться «Продовжити слухати».
+    }
+}
+
+/** «Продовжити слухати» в «Музиці». */
+export function playResume() {
+    if (!state.resume) return;
+    show(state.resume);
+    toggle();
+}
+
+/** Місце більше не потрібне — ні тут, ні на інших пристроях. */
+export function forgetResume() {
+    savedSig = '';
+    try {
+        localStorage.removeItem(QUEUE_KEY);
+        sessionStorage.removeItem(OPEN_KEY);
+    } catch {
+        // Немає сховища — немає й чого стирати.
+    }
+    if (state.resume) set({ resume: null });
+    void api('DELETE', '/music/connect/resume').catch(() => {});
+}
+
+/** Плеєр закрили в іншій вкладці — ця не повертає чергу назад, якщо сама не грає. */
+function onClosedElsewhere(e: StorageEvent) {
+    if (e.key === QUEUE_KEY && e.newValue === null && !state.playing)
+        savedSig = '';
+}
+
+function show(saved: ResumePoint) {
     const track = saved.queue[saved.index];
     if (!track || state.current) return;
     resetOrder();
@@ -1346,19 +1408,21 @@ function show(saved: Omit<SavedQueue, 'user' | 'at'>) {
         engine: null,
         playing: false,
         loading: false,
+        resume: null,
     });
     startAt = saved.position;
 }
 
 /**
- * Відкрили сайт — плеєр стоїть на паузі там, де людина зупинилася: у цьому браузері або, якщо пізніше
- * слухали деінде, на іншому пристрої. Нічого саме не грає.
+ * Відкрили сайт — «Музика» пропонує продовжити там, де людина зупинилася: у цьому браузері або, якщо
+ * пізніше слухали деінде, на іншому пристрої. Нічого саме не грає й не з’являється внизу.
  */
 export async function resumePlayer(user: number, device: string) {
     if (owner !== user) {
         owner = user;
         subscribePlayer(() => keepQueue());
-        window.addEventListener('pagehide', () => keepQueue(true));
+        window.addEventListener('pagehide', markOpen);
+        window.addEventListener('storage', onClosedElsewhere);
     }
     if (state.current) return;
     let saved: SavedQueue | null = null;
@@ -1391,7 +1455,7 @@ export async function resumePlayer(user: number, device: string) {
                 (resume.device_id !== device &&
                     Date.parse(resume.at) > saved.at))
         ) {
-            show({
+            offer({
                 queue: resume.queue,
                 index: resume.index,
                 position: resume.position,
@@ -1404,5 +1468,5 @@ export async function resumePlayer(user: number, device: string) {
     } catch {
         // Без мережі — те, що збережено тут.
     }
-    if (saved) show(saved);
+    if (saved) offer(saved);
 }

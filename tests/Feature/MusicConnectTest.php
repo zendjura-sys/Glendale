@@ -221,6 +221,14 @@ class MusicConnectTest extends TestCase
         $resume()->assertJsonPath('resume.position', 73);
         $this->actingAs(User::factory()->create())->getJson('/music/connect/resume')->assertJsonPath('resume', null);
 
+        // «Закрити плеєр» забуває місце, хоч би на якому пристрої його закрили; чуже не чіпає.
+        $this->actingAs(User::factory()->create())->deleteJson('/music/connect/resume')->assertOk();
+        $resume()->assertJsonPath('resume.position', 73);
+        $this->actingAs($this->user)->deleteJson('/music/connect/resume')->assertOk();
+        $resume()->assertJsonPath('resume', null);
+        $this->beat(self::APP, 'app', $state)->assertOk();
+        $resume()->assertJsonPath('resume.position', 73);
+
         // Закрила плеєр на тому самому пристрої — продовжувати нічого.
         $this->beat(self::APP, 'app', null, true)->assertOk();
         $resume()->assertJsonPath('resume', null);

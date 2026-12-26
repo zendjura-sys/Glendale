@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'core/safe_state.dart';
 import 'api.dart';
+import 'connect.dart';
 import 'core/widgets/notched_card.dart';
 import 'downloads.dart';
 import 'full_player.dart';
@@ -11,6 +12,7 @@ import 'i18n.dart';
 import 'music.dart';
 import 'music_ui.dart';
 import 'offline_music.dart';
+import 'player_view.dart' show TrackCover;
 import 'state.dart';
 import 'skeletons.dart';
 import 'theme.dart';
@@ -444,6 +446,44 @@ class _RecentSongsState extends SafeState<_RecentSongs> {
 }
 
 /// Керування спільною чергою, включно з відтворенням у фоні.
+/// «Продовжити слухати»: де людина зупинилася минулого разу на будь-якому пристрої.
+class ContinueListening extends StatelessWidget {
+  const ContinueListening({required this.connect, super.key});
+  final GameConnect? connect;
+
+  @override
+  Widget build(BuildContext context) {
+    final connect = this.connect;
+    if (connect == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: connect,
+      builder: (context, _) {
+        final queue = maps(connect.saved?['queue']);
+        final at = intOf(connect.saved?['index']);
+        if (at < 0 || at >= queue.length) return const SizedBox.shrink();
+        final track = queue[at];
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
+          child: Glass(
+            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+            child: Row(children: [
+              TrackCover(url: absolute(track['cover_url']), seed: text(track['title']) ?? '', size: 52, radius: 12),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr('Продовжити слухати'), style: body(12.5, color: soft)),
+                Text(text(track['title']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w700)),
+                Text(text(track['artist']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: soft)),
+              ])),
+              IconButton.filled(tooltip: tr('Відтворити'), onPressed: connect.playSaved, icon: const Icon(LucideIcons.play, size: 20)),
+              IconButton(tooltip: tr('Прибрати'), onPressed: connect.forgetSaved, icon: Icon(LucideIcons.x, size: 18, color: soft)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class MusicNowPlaying extends StatelessWidget {
   const MusicNowPlaying({required this.player, super.key});
   final TrackPlayer player;
@@ -453,7 +493,7 @@ class MusicNowPlaying extends StatelessWidget {
     listenable: player,
     builder: (context, _) {
       final track = player.current;
-      if (track == null) return const SizedBox.shrink();
+      if (track == null) return ContinueListening(connect: GameConnect.instance);
       final total = player.duration.inSeconds > 0 ? player.duration.inSeconds : track.seconds;
       return Padding(
         padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),

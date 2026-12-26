@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'connect.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'full_player.dart';
 import 'i18n.dart';
@@ -26,6 +29,13 @@ class TrackCover extends StatelessWidget {
       child: url == null ? CoverPlaceholder(seed: seed, radius: radius, iconSize: size * 0.42) : NetImage(url, radius: radius, width: size, height: size),
     );
   }
+}
+
+/// «Закрити плеєр»: зупинити тут і забути місце на всіх пристроях, щоб він не повертався сам.
+void closePlayer(TrackPlayer player) {
+  unawaited(player.stop());
+  final connect = GameConnect.instance;
+  if (connect != null) unawaited(connect.forgetSaved());
 }
 
 /// Плеєр над нижнім меню (як плаваюча панель на сайті).
@@ -80,7 +90,7 @@ class MiniPlayer extends StatelessWidget {
                         control(tr('Попередня пісня'), LucideIcons.skipBack, player.prev),
                         RoundIcon(icon: player.playing ? LucideIcons.pause : LucideIcons.play, onTap: player.toggle, filled: true, size: 44, animate: player.playing),
                         control(tr('Наступна пісня'), LucideIcons.skipForward, player.next),
-                        control(tr('Закрити плеєр'), LucideIcons.x, player.stop, color: muted, size: 20),
+                        control(tr('Закрити плеєр'), LucideIcons.x, () => closePlayer(player), color: muted, size: 20),
                       ],
                     ),
                   ),
