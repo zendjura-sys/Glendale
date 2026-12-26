@@ -55,9 +55,9 @@ class FamilyAuditController extends FamilyBaseController
             'id' => $l->id,
             'action' => $l->action,
             'action_label' => FamilyAuditLog::ACTIONS[$l->action] ?? $l->action,
-            'actor' => $l->actor?->displayName() ?? ($l->actor_user_id && $l->relationLoaded('actorUser') && $l->actorUser ? 'Платформа · '.$l->actorUser->name : ($l->actor_user_id ? null : 'Система')),
+            'actor' => ($l->actor === null ? null : $l->actor->displayName().(($l->details['deputy'] ?? false) ? ' · за дорученням' : '')) ?? ($l->actor_user_id && $l->relationLoaded('actorUser') && $l->actorUser ? 'Платформа · '.$l->actorUser->name : ($l->actor_user_id ? null : 'Система')),
             'target' => $l->target?->displayName(),
-            'details' => $l->details,
+            'details' => array_diff_key((array) $l->details, ['deputy' => true]) ?: null,
             'created_at' => $l->created_at->toIso8601String(),
         ];
     }

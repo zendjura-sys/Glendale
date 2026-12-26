@@ -13,6 +13,7 @@ use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyService;
 use App\Services\Families\LeaveReasons;
 use App\Services\Leadership\Absences;
+use App\Services\Leadership\Deputies;
 use App\Services\Leadership\Leadership;
 use App\Services\Voice\VoiceRooms;
 use App\Support\Declines;
@@ -67,6 +68,7 @@ class FamilyMemberController extends FamilyBaseController
         return $this->page($family, $member, 'families/members', 'members', [
             'tab' => $tab,
             'absence' => $absences->panel($family, $request->user()),
+            'deputy' => app(Deputies::class)->panel($family, $request->user()),
             'members' => $members,
             'applications' => $can['members.manage']
                 ? FamilyMember::query()->with('user')->where('family_id', $family->id)->where('status', FamilyMember::STATUS_PENDING)->oldest('updated_at')->get()

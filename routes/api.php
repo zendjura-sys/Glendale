@@ -62,6 +62,7 @@ use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\CosmeticsShopController;
 use App\Http\Controllers\CreatorController;
 use App\Http\Controllers\DayCardController;
+use App\Http\Controllers\DeputyController;
 use App\Http\Controllers\Developer\ConnectedAppsController;
 use App\Http\Controllers\Developer\DeveloperApiController;
 use App\Http\Controllers\Developer\EmbedKitController;
@@ -1442,6 +1443,12 @@ Route::prefix('v1')->group(function () {
                 Route::delete('{kind}/{id}/blocks/{user:id}', [LeaderController::class, 'unblock'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user']);
             });
 
+            // Заступник на час: лідер передає права до певного дня.
+            Route::prefix('deputy/{kind}/{id}')->whereIn('kind', ['family', 'clan'])->whereNumber('id')->group(function () {
+                Route::post('/', [DeputyController::class, 'store'])->middleware('throttle:10,1');
+                Route::delete('/', [DeputyController::class, 'destroy'])->middleware('throttle:10,1');
+            });
+
             // Відпустка в сім’ї та клані: «Мене не буде з … до …».
             Route::prefix('absence/{kind}/{id}')->whereIn('kind', ['family', 'clan'])->whereNumber('id')->group(function () {
                 Route::post('/', [AbsenceController::class, 'store'])->middleware('throttle:10,1');
@@ -1929,6 +1936,16 @@ Route::prefix('v1')->group(function () {
                     Route::post('relations/{relation}/respond', [Families\FamilyRelationController::class, 'respond'])->whereNumber('relation')->withoutScopedBindings();
                     Route::post('relations/{relation}/end', [Families\FamilyRelationController::class, 'end'])->whereNumber('relation')->withoutScopedBindings();
                     Route::get('history', [Families\FamilyRelationController::class, 'history']);
+                    Route::get('tasks', [Families\FamilyTaskController::class, 'index']);
+                    Route::post('tasks', [Families\FamilyTaskController::class, 'store'])->middleware('throttle:30,1');
+                    Route::put('tasks/{task}', [Families\FamilyTaskController::class, 'update'])->whereNumber('task')->withoutScopedBindings();
+                    Route::delete('tasks/{task}', [Families\FamilyTaskController::class, 'destroy'])->whereNumber('task')->withoutScopedBindings();
+                    Route::post('tasks/{task}/{action}', [Families\FamilyTaskController::class, 'act'])->whereNumber('task')->whereIn('action', ['take', 'drop', 'done', 'reopen'])->withoutScopedBindings()->middleware('throttle:60,1');
+                    Route::get('promotions', [Families\FamilyPromotionController::class, 'index']);
+                    Route::put('promotions/rules/{rank}', [Families\FamilyPromotionController::class, 'rule'])->whereNumber('rank');
+                    Route::post('promotions/exam', [Families\FamilyPromotionController::class, 'start'])->middleware('throttle:20,1');
+                    Route::put('promotions/exam', [Families\FamilyPromotionController::class, 'finish'])->middleware('throttle:20,1');
+                    Route::post('promotions/{member}', [Families\FamilyPromotionController::class, 'decide'])->whereNumber('member')->withoutScopedBindings()->middleware('throttle:60,1');
                     Route::get('charter', [Families\FamilyCharterController::class, 'show']);
                     // ШІ-помічник сім’ї: чернетки статуту, рангів і звіту.
                     Route::post('ai/charter', [Families\FamilyAiController::class, 'charter'])->middleware('throttle:10,1');

@@ -5,6 +5,8 @@ namespace App\Services\Families;
 use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Models\User;
+use App\Services\Leadership\Deputies;
+use App\Services\Leadership\Groups;
 use Illuminate\Support\Collection;
 
 /**
@@ -47,7 +49,9 @@ class FamilyGate
             return false;
         }
 
-        return $member->user_id === $family->owner_id || $family->rankAllows($member->rank, $permission);
+        return $member->user_id === $family->owner_id || $family->rankAllows($member->rank, $permission)
+            // Заступник на час: права від лідера до певного дня.
+            || app(Deputies::class)->allows(Groups::FAMILY, $family->id, $member->user_id, $permission);
     }
 
     public function authorize(?FamilyMember $member, Family $family, string $permission): void

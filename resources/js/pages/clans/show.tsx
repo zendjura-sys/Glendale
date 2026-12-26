@@ -482,6 +482,7 @@ export default function ClanShow(props: Props) {
                     base={base}
                     clanId={clan.id}
                     absence={props.absence}
+                    deputy={props.deputy}
                     me={me}
                     members={members}
                     applications={applications}

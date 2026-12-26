@@ -16,9 +16,12 @@ use App\Models\User;
 use App\Services\Donations\MonobankJar;
 use App\Services\Families\FamilyCharter;
 use App\Services\Families\FamilyDaily;
+use App\Services\Families\FamilyMonth;
 use App\Services\Families\FamilyNewbies;
+use App\Services\Families\FamilyPromotions;
 use App\Services\Families\FamilyRating;
 use App\Services\Families\FamilyService;
+use App\Services\Families\FamilyTasks;
 use App\Services\Families\FamilyTemplates;
 use App\Services\Families\LeaveReasons;
 use App\Services\Families\MemberStats;
@@ -169,6 +172,10 @@ class FamilyController extends FamilyBaseController
                 : null,
             // Шлях новачка: XP, скільки до авторангу й наставник (лише поки людина новачок).
             'newbie' => app(FamilyNewbies::class)->progress($family, $member),
+            'promotion' => app(FamilyPromotions::class)->mine($family, $member),
+            'tasks' => app(FamilyTasks::class)->forMe($family, $member),
+            // Цей місяць проти такого самого відрізка минулого; суми казни — лише тим, хто нею керує.
+            'month' => fn () => app(FamilyMonth::class)->compare($family, $can['treasury.manage']),
             'donation' => Inertia::defer(fn () => app(MonobankJar::class)->card($family->donation_jar, $family->donation_note)),
             // Чат сім'ї на огляді: скільки написали сьогодні, останні повідомлення й ШІ-підсумок.
             'chat' => fn () => $this->chatCard($request->user(), $family),

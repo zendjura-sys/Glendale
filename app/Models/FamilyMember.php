@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Services\Families\FamilyTasks;
+use App\Services\Leadership\Deputies;
+use App\Services\Leadership\Groups;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,11 +36,14 @@ use Illuminate\Support\Carbon;
  * @property string|null $decline_reason
  * @property Carbon|null $declined_at
  * @property Carbon|null $retry_at
+ * @property Carbon|null $rank_since Відколи в нинішньому ранзі
+ * @property Carbon|null $promotion_later_until Лідер відклав підвищення
+ * @property Carbon|null $promotion_noticed_at
  * @property Carbon $created_at
  * @property-read Family $family
  * @property-read User $user
  */
-#[Fillable(['family_id', 'user_id', 'rp_nickname', 'static_id', 'rank', 'duties', 'status', 'application_note', 'joined_at', 'left_at', 'answers', 'onboarding_done', 'onboarded_at', 'mentor_id', 'graduated_at', 'report_templates', 'probation_until', 'probation_noticed_at', 'decline_reason', 'declined_at', 'retry_at'])]
+#[Fillable(['family_id', 'user_id', 'rp_nickname', 'static_id', 'rank', 'duties', 'status', 'application_note', 'joined_at', 'left_at', 'answers', 'onboarding_done', 'onboarded_at', 'mentor_id', 'graduated_at', 'report_templates', 'probation_until', 'probation_noticed_at', 'decline_reason', 'declined_at', 'retry_at', 'rank_since', 'promotion_later_until', 'promotion_noticed_at'])]
 class FamilyMember extends Model
 {
     public const STATUS_PENDING = 'pending';
@@ -58,6 +65,20 @@ class FamilyMember extends Model
      */
     protected static function booted(): void
     {
+        // Пішов зі складу — доручення лідера закінчується: повернувшись, старих прав не матиме.
+        static::updated(function (FamilyMember $member): void {
+            if ($member->wasChanged('status') && $member->status !== self::STATUS_ACTIVE) {
+                app(Deputies::class)->drop(Groups::FAMILY, $member->family_id, $member->user_id);
+                FamilyTasks::release($member);
+            }
+        });
+        static::deleted(fn (FamilyMember $member) => app(Deputies::class)->drop(Groups::FAMILY, $member->family_id, $member->user_id));
+        // Новий ранг — новий відлік до наступного (FamilyPromotions), хто б і де його не змінив.
+        static::updating(function (FamilyMember $member): void {
+            if ($member->isDirty('rank')) {
+                $member->fill(['rank_since' => now(), 'promotion_later_until' => null, 'promotion_noticed_at' => null]);
+            }
+        });
         $recount = function (FamilyMember $member): void {
             if ($member->wasRecentlyCreated || $member->wasChanged('status') || ! $member->exists) {
                 Family::query()->whereKey($member->family_id)->update([
@@ -87,6 +108,9 @@ class FamilyMember extends Model
             'report_templates' => 'array',
             'declined_at' => 'datetime',
             'retry_at' => 'datetime',
+            'rank_since' => 'datetime',
+            'promotion_later_until' => 'datetime',
+            'promotion_noticed_at' => 'datetime',
         ];
     }
 
@@ -112,6 +136,14 @@ class FamilyMember extends Model
     public function punishments(): HasMany
     {
         return $this->hasMany(FamilyPunishment::class, 'member_id');
+    }
+
+    /** Відколи людина в нинішньому ранзі: після повторного вступу — від вступу. */
+    public function rankSince(): ?CarbonInterface
+    {
+        $since = $this->rank_since;
+
+        return $since === null || ($this->joined_at !== null && $this->joined_at->gt($since)) ? $this->joined_at : $since;
     }
 
     public function isActive(): bool

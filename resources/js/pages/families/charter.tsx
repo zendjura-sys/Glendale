@@ -1,16 +1,10 @@
 import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
-import {
-    CircleCheck,
-    ClipboardCheck,
-    History,
-    Plus,
-    RotateCcw,
-    Scale,
-    Trash2,
-} from 'lucide-react';
+import { ClipboardCheck, History, RotateCcw, Scale } from 'lucide-react';
 import { FamilyShell } from '@/components/families/family-shell';
 import { FamilyAiHelper } from '@/components/families/ai-helper';
+import { QuizEditor } from '@/components/families/quiz-editor';
+import type { QuizItem } from '@/components/families/quiz-editor';
 import {
     Empty,
     Panel,
@@ -18,13 +12,10 @@ import {
     btnPrimary,
     textareaClass,
 } from '@/components/families/ui';
-import { inputClass } from '@/components/servers/server-form';
 import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { FamilyShellProps } from '@/types';
-
-type QuizItem = { q: string; options: string[]; correct: number };
 
 type Props = FamilyShellProps & {
     text: string | null;
@@ -102,14 +93,6 @@ function CharterEditor({
     const form = useForm<{ text: string; quiz: QuizItem[]; pass: number }>(
         initial,
     );
-    const setItem = (i: number, patch: Partial<QuizItem>) =>
-        form.setData(
-            'quiz',
-            form.data.quiz.map((item, n) =>
-                n === i ? { ...item, ...patch } : item,
-            ),
-        );
-
     return (
         <Panel title={tr('Редагувати статут і тест')} icon={ClipboardCheck}>
             <form
@@ -150,114 +133,11 @@ function CharterEditor({
                     <p className="text-sm font-semibold text-white">
                         {tr('Тест при вступі')}
                     </p>
-                    {form.data.quiz.map((item, i) => (
-                        <div
-                            key={i}
-                            className="gc-solid-2 space-y-2 rounded-xl p-3"
-                        >
-                            <div className="flex gap-2">
-                                <input
-                                    value={item.q}
-                                    onChange={(e) =>
-                                        setItem(i, { q: e.target.value })
-                                    }
-                                    placeholder={tr('Питання')}
-                                    className={inputClass}
-                                    maxLength={200}
-                                />
-                                <button
-                                    type="button"
-                                    aria-label={tr('Прибрати питання')}
-                                    onClick={() =>
-                                        form.setData(
-                                            'quiz',
-                                            form.data.quiz.filter(
-                                                (_, n) => n !== i,
-                                            ),
-                                        )
-                                    }
-                                    className={btnGhost}
-                                >
-                                    <Trash2 className="size-4" />
-                                </button>
-                            </div>
-                            {item.options.map((option, o) => (
-                                <label
-                                    key={o}
-                                    className="flex items-center gap-2"
-                                >
-                                    <button
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={item.correct === o}
-                                        aria-label={tr('Правильна відповідь')}
-                                        onClick={() =>
-                                            setItem(i, { correct: o })
-                                        }
-                                        className={cn(
-                                            'flex size-8 shrink-0 items-center justify-center rounded-lg transition',
-                                            item.correct === o
-                                                ? 'bg-emerald-500/20 text-emerald-300'
-                                                : 'bg-white/[0.05] text-white/30 hover:text-white/60',
-                                        )}
-                                    >
-                                        <CircleCheck className="size-4" />
-                                    </button>
-                                    <input
-                                        value={option}
-                                        onChange={(e) =>
-                                            setItem(i, {
-                                                options: item.options.map(
-                                                    (v, n) =>
-                                                        n === o
-                                                            ? e.target.value
-                                                            : v,
-                                                ),
-                                            })
-                                        }
-                                        placeholder={tr('Варіант {n}', {
-                                            n: o + 1,
-                                        })}
-                                        className={inputClass}
-                                        maxLength={120}
-                                    />
-                                </label>
-                            ))}
-                            {item.options.length < 4 && (
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setItem(i, {
-                                            options: [...item.options, ''],
-                                        })
-                                    }
-                                    className="text-xs font-medium text-primary"
-                                >
-                                    {tr('+ варіант')}
-                                </button>
-                            )}
-                        </div>
-                    ))}
-                    <div className="flex flex-wrap items-center gap-3">
-                        {form.data.quiz.length < 10 && (
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    form.setData('quiz', [
-                                        ...form.data.quiz,
-                                        {
-                                            q: '',
-                                            options: ['', ''],
-                                            correct: 0,
-                                        },
-                                    ])
-                                }
-                                className={btnGhost}
-                            >
-                                <Plus className="size-4" />
-                                {tr('Додати питання')}
-                            </button>
-                        )}
+                    <QuizEditor
+                        items={form.data.quiz}
+                        max={10}
+                        onChange={(quiz) => form.setData('quiz', quiz)}
+                    >
                         <label className="flex items-center gap-2 text-sm text-white/70">
                             {tr('Прохідний бал')}
                             <select
@@ -274,7 +154,7 @@ function CharterEditor({
                                 ))}
                             </select>
                         </label>
-                    </div>
+                    </QuizEditor>
                     {Object.values(form.errors)[0] && (
                         <p className="text-sm text-red-400">
                             {Object.values(form.errors)[0]}

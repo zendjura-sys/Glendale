@@ -21,6 +21,7 @@ use App\Services\Clans\ClanService;
 use App\Services\CommunityService;
 use App\Services\Families\FamilyGate;
 use App\Services\Families\FamilyService;
+use App\Services\Families\FamilyTasks;
 use App\Support\Plugins\Plugins;
 use Illuminate\Validation\ValidationException;
 
@@ -179,6 +180,9 @@ class LeaderDesk
             $types = array_values(array_filter(array_keys(FamilyReport::TYPES), fn (string $t) => $can['reports.'.$t] ?? false));
             if ($types !== []) {
                 $rows[] = ['key' => 'reports', 'href' => '/f/'.$group->slug.'/queue', 'count' => FamilyReport::query()->where('family_id', $group->id)->where('status', FamilyReport::STATUS_PENDING)->whereIn('type', $types)->count()];
+            }
+            if ($can['tasks.manage'] && ($late = app(FamilyTasks::class)->overdue($group)) > 0) {
+                $rows[] = ['key' => 'tasks', 'href' => '/f/'.$group->slug.'/tasks', 'count' => $late];
             }
             if ($can['treasury.manage']) {
                 $rows[] = ['key' => 'cashouts', 'href' => '/f/'.$group->slug.'/queue', 'count' => FamilyCashout::query()->where('family_id', $group->id)->where('status', FamilyCashout::STATUS_PENDING)->count()];

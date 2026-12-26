@@ -8,6 +8,10 @@ import { OnboardingCard } from '@/components/families/onboarding-card';
 import type { OnboardingCardData } from '@/components/families/onboarding-card';
 import { FamilyWelcomeCard } from '@/components/families/welcome-card';
 import type { FamilyWelcome } from '@/components/families/welcome-card';
+import { MonthCard } from '@/components/families/month-card';
+import type { FamilyMonth } from '@/components/families/month-card';
+import { PromotionCard } from '@/components/families/promotion-card';
+import type { MyPromotion } from '@/components/families/promotion-card';
 import { NewbieCard } from '@/components/families/newbie-card';
 import type { NewbieProgress } from '@/components/families/newbie-card';
 import { Link } from '@inertiajs/react';
@@ -16,6 +20,7 @@ import {
     CalendarDays,
     ChevronRight,
     ClipboardCheck,
+    ClipboardList,
     Clock3,
     Package,
     ScrollText,
@@ -59,6 +64,8 @@ import { GroupPlaylists } from '@/components/music/group-playlists';
 import { WeeklyGoalsCard } from '@/components/families/weekly-goals';
 import { BentoFill, LiveBlock } from '@/components/lobby/bento-feed';
 import { SharedCollectionsPanel } from '@/components/profile/shared-collections';
+import { TaskRow } from '@/components/families/task-row';
+import type { FamilyTask } from '@/components/families/task-row';
 import type { WeeklyGoal } from '@/components/families/weekly-goals';
 
 type Props = FamilyShellProps & {
@@ -66,9 +73,12 @@ type Props = FamilyShellProps & {
     leave_options: Record<string, string>;
     leave_reasons: LeaveSummary | null;
     leadership?: LeadershipState | null;
+    tasks?: FamilyTask[];
     onboarding?: OnboardingCardData | null;
     welcome?: FamilyWelcome | null;
     newbie?: NewbieProgress | null;
+    promotion?: MyPromotion | null;
+    month?: FamilyMonth;
     /** Власний випробувальний термін (поки триває). */
     probation?: (ProbationState & { mentor: string | null }) | null;
     daily?: FamilyDaily | null;
@@ -347,6 +357,43 @@ export default function FamilyOverview(props: Props) {
                     </LiveBlock>
                 )}
 
+                {(props.tasks?.length ?? 0) > 0 && (
+                    <LiveBlock badge={tr('Справи')} tone="accent">
+                        <Panel
+                            flat
+                            title={tr('Мої й вільні справи')}
+                            icon={ClipboardList}
+                            actions={
+                                <Link
+                                    href={`${base}/tasks`}
+                                    className="text-xs font-semibold text-[var(--gc-accent)]"
+                                >
+                                    {tr('Усі')}
+                                </Link>
+                            }
+                        >
+                            <ul className="divide-y divide-[var(--gc-hairline)]">
+                                {props.tasks?.map((t) => (
+                                    <TaskRow
+                                        key={t.id}
+                                        task={t}
+                                        url={`${base}/tasks`}
+                                    />
+                                ))}
+                            </ul>
+                        </Panel>
+                    </LiveBlock>
+                )}
+
+                {props.promotion && (
+                    <LiveBlock badge={tr('Мій ранг')} tone="accent">
+                        <PromotionCard
+                            data={props.promotion}
+                            href={`/f/${props.family.slug}/promotions`}
+                        />
+                    </LiveBlock>
+                )}
+
                 {events.length > 0 && (
                     <LiveBlock badge={tr('Події')} tone="accent">
                         <Panel
@@ -397,6 +444,12 @@ export default function FamilyOverview(props: Props) {
                                     : null
                             }
                         />
+                    </LiveBlock>
+                )}
+
+                {props.month && (
+                    <LiveBlock badge={tr('Місяць до місяця')}>
+                        <MonthCard data={props.month} />
                     </LiveBlock>
                 )}
 

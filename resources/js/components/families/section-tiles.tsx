@@ -101,6 +101,16 @@ function live(
                           'учасників',
                       ]),
                   };
+        case 'tasks':
+            return p?.tasks
+                ? n(p.tasks, tr('моїх справ'))
+                : p?.tasks_free
+                  ? { value: String(p.tasks_free), note: tr('чекають охочого') }
+                  : { value: '0', note: tr('Відкритих справ немає') };
+        case 'promotions':
+            return p?.promotions
+                ? n(p.promotions, tr('готові до підвищення'))
+                : { value: '—', note: tr('Умови до наступного рангу') };
         case 'discipline':
             return p?.warns
                 ? n(p.warns, tr('діючих покарань у вас'))

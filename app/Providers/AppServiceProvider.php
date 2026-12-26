@@ -31,6 +31,7 @@ use App\Services\Feed\KeywordAlerts;
 use App\Services\FriendshipService;
 use App\Services\Geo\CountryRestrictions;
 use App\Services\Growth\Experiments;
+use App\Services\Leadership\Deputies;
 use App\Services\Moderation\NsfwCheck;
 use App\Services\Notify\NotifyGroups;
 use App\Services\Notify\SmartNotify;
@@ -112,6 +113,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(FriendshipService::class);
         $this->app->scoped(CommunityService::class);
         $this->app->scoped(FamilyGate::class);
+        $this->app->scoped(Deputies::class);
         $this->app->scoped(CountryRestrictions::class);
     }
 

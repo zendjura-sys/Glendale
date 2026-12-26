@@ -1,4 +1,5 @@
 import type { Declined, DeclineReplies } from '@/components/gc/decline-dialog';
+import type { DeputyData } from '@/components/gc/deputy';
 import type { AbsencePanelData, AbsenceState } from '@/components/gc/absence';
 import type { DonationJar } from '@/components/gc/donation-jar';
 import type { LeadershipState } from '@/components/leader/leadership-card';
@@ -44,6 +45,7 @@ export type Mvp = {
 
 export type Props = {
     absence?: AbsencePanelData | null;
+    deputy?: DeputyData | null;
     plus_pack?: Pack | null;
     mvp?: Mvp | null;
     /** Ліга кланів (null — плагін вимкнено або сезону ще немає). */

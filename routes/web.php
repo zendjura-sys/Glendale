@@ -50,6 +50,7 @@ use App\Http\Controllers\CommunityWidgetController;
 use App\Http\Controllers\CosmeticsShopController;
 use App\Http\Controllers\CreatorController;
 use App\Http\Controllers\DayCardController;
+use App\Http\Controllers\DeputyController;
 use App\Http\Controllers\DesktopWidgetController;
 use App\Http\Controllers\Developer;
 use App\Http\Controllers\DiscussionController;
@@ -1399,6 +1400,12 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::delete('{kind}/{id}/blocks/{user:id}', [LeaderController::class, 'unblock'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user'])->name('unblock');
     });
 
+    // Заступник на час: лідер передає права до певного дня.
+    Route::prefix('deputy/{kind}/{id}')->whereIn('kind', ['family', 'clan'])->whereNumber('id')->group(function () {
+        Route::post('/', [DeputyController::class, 'store'])->middleware('throttle:10,1');
+        Route::delete('/', [DeputyController::class, 'destroy'])->middleware('throttle:10,1');
+    });
+
     // Відпустка в сім’ї та клані: «Мене не буде з … до …».
     Route::prefix('absence/{kind}/{id}')->whereIn('kind', ['family', 'clan'])->whereNumber('id')->group(function () {
         Route::post('/', [AbsenceController::class, 'store'])->middleware('throttle:10,1');
@@ -1729,6 +1736,16 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::post('relations/{relation}/respond', [Families\FamilyRelationController::class, 'respond'])->whereNumber('relation')->withoutScopedBindings()->name('relations.respond');
             Route::post('relations/{relation}/end', [Families\FamilyRelationController::class, 'end'])->whereNumber('relation')->withoutScopedBindings()->name('relations.end');
             Route::get('history', [Families\FamilyRelationController::class, 'history'])->name('history');
+            Route::get('tasks', [Families\FamilyTaskController::class, 'index'])->name('tasks');
+            Route::post('tasks', [Families\FamilyTaskController::class, 'store'])->middleware('throttle:30,1')->name('tasks.store');
+            Route::put('tasks/{task}', [Families\FamilyTaskController::class, 'update'])->whereNumber('task')->withoutScopedBindings()->name('tasks.update');
+            Route::delete('tasks/{task}', [Families\FamilyTaskController::class, 'destroy'])->whereNumber('task')->withoutScopedBindings()->name('tasks.destroy');
+            Route::post('tasks/{task}/{action}', [Families\FamilyTaskController::class, 'act'])->whereNumber('task')->whereIn('action', ['take', 'drop', 'done', 'reopen'])->withoutScopedBindings()->middleware('throttle:60,1')->name('tasks.act');
+            Route::get('promotions', [Families\FamilyPromotionController::class, 'index'])->name('promotions');
+            Route::put('promotions/rules/{rank}', [Families\FamilyPromotionController::class, 'rule'])->whereNumber('rank')->name('promotions.rule');
+            Route::post('promotions/exam', [Families\FamilyPromotionController::class, 'start'])->middleware('throttle:20,1')->name('promotions.exam.start');
+            Route::put('promotions/exam', [Families\FamilyPromotionController::class, 'finish'])->middleware('throttle:20,1')->name('promotions.exam.finish');
+            Route::post('promotions/{member}', [Families\FamilyPromotionController::class, 'decide'])->whereNumber('member')->withoutScopedBindings()->middleware('throttle:60,1')->name('promotions.decide');
             Route::get('charter', [Families\FamilyCharterController::class, 'show'])->name('charter');
             Route::post('ai/charter', [Families\FamilyAiController::class, 'charter'])->middleware('throttle:10,1')->name('ai.charter');
             Route::post('ai/ranks', [Families\FamilyAiController::class, 'ranks'])->middleware('throttle:10,1')->name('ai.ranks');

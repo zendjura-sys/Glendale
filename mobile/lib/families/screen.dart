@@ -29,6 +29,8 @@ import 'bits.dart';
 import 'public.dart';
 import 'overview.dart';
 import 'reports.dart';
+import 'tab_promotions.dart';
+import 'tab_tasks.dart';
 
 // ───────────────────────── Сторінка сім’ї ─────────────────────────
 
@@ -39,6 +41,8 @@ final familySections = [
   ('bank', tr('Банк'), LucideIcons.wallet),
   ('warehouse', tr('Склад'), LucideIcons.package),
   ('members', tr('Учасники'), LucideIcons.usersRound),
+  ('tasks', tr('Справи'), LucideIcons.clipboardList),
+  ('promotions', tr('Підвищення'), LucideIcons.chevronsUp),
   ('discipline', tr('Дисципліна'), LucideIcons.gavel),
   ('events', tr('Події'), LucideIcons.calendarDays),
   ('shifts', tr('Зміни'), LucideIcons.calendarClock),
@@ -254,6 +258,8 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
           'shifts' => mapOf(family['sections'])['shifts'] == true || family['shifts_enabled'] == true,
           'assets' => family['assets_enabled'] == true,
           'map' => mapOf(family['sections'])['map'] == true,
+          'tasks' => mapOf(family['sections'])['tasks'] == true,
+          'promotions' => mapOf(family['sections'])['promotions'] == true,
           _ => true,
         });
     if (section == 'overview' && !_prefetched) {
@@ -272,6 +278,8 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
       'bank' => [BankTab(ctx: ctx)],
       'warehouse' => [WarehouseTab(ctx: ctx)],
       'members' => [MembersTab(ctx: ctx)],
+      'tasks' => [TasksTab(ctx: ctx)],
+      'promotions' => [PromotionsTab(ctx: ctx)],
       'discipline' => [DisciplineTab(ctx: ctx)],
       'events' => [EventsTab(ctx: ctx)],
       'shifts' => [ShiftsTab(ctx: ctx)],
@@ -299,13 +307,15 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
                 'members' => intOf(badges['applications']),
                 'warehouse' => intOf(badges['alerts']),
                 'polls' => intOf(pulse['polls']),
+                'tasks' => intOf(pulse['tasks']),
+                'promotions' => intOf(pulse['promotions']),
                 _ => 0,
               }),
         ];
     final groups = <String, (String, List<SubSection>)>{
       'overview': (tr('Огляд'), const []),
       'economy': (tr('Економіка'), pick(['reports', 'queue', 'bank', 'warehouse', 'assets', 'shifts'])),
-      'team': (tr('Команда'), pick(['members', 'events', 'discipline', 'map', 'polls', 'rating', 'relations'])),
+      'team': (tr('Команда'), pick(['members', 'tasks', 'promotions', 'events', 'discipline', 'map', 'polls', 'rating', 'relations'])),
       'base': (tr('База'), pick(['charter', 'wiki', 'history', 'audit', 'settings'])),
     };
     // Вкладка й чип підсвічуються одразу від дотику (pending), не чекаючи мережі — інакше здається,

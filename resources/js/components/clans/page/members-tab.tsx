@@ -1,3 +1,5 @@
+import { DeputyPanel } from '@/components/gc/deputy';
+import type { DeputyData } from '@/components/gc/deputy';
 import { AbsenceBadge, AbsencePanel } from '@/components/gc/absence';
 import type { AbsencePanelData } from '@/components/gc/absence';
 import { formatText } from '@/components/gc/inline-format';
@@ -24,10 +26,12 @@ export function MembersTab({
     rankTitles,
     clanId,
     absence,
+    deputy,
 }: {
     base: string;
     clanId: number;
     absence?: AbsencePanelData | null;
+    deputy?: DeputyData | null;
     me: Props['me'];
     members: Member[];
     applications: Member[];
@@ -50,6 +54,21 @@ export function MembersTab({
                     replies={declineReplies}
                     extra={{ action: 'decline' }}
                     onClose={() => setDeclining(null)}
+                />
+            )}
+            {deputy && (
+                <DeputyPanel
+                    kind="clan"
+                    id={clanId}
+                    data={deputy}
+                    people={members
+                        .filter(
+                            (m) => m.user && (deputy.current || !m.is_owner),
+                        )
+                        .map((m) => ({
+                            id: m.user!.id,
+                            name: m.user!.name,
+                        }))}
                 />
             )}
             {absence && (

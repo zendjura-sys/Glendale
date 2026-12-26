@@ -35,7 +35,7 @@ function Bar({ value, max }: { value: number; max: number }) {
 /** «Шлях новачка» на огляді сім’ї: досвід, дні й наставник до наступного рангу. */
 export function NewbieCard({ data }: { data: NewbieProgress }) {
     return (
-        <div className="space-y-3 p-1">
+        <div className="space-y-3 p-3 sm:p-3.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--gc-text)]">
                 <Sprout className="size-4 text-emerald-400" aria-hidden />
                 {tr('Шлях до рангу «{rank}»', { rank: data.to_rank_title })}

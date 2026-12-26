@@ -1,5 +1,5 @@
 import { Discussions } from '@/components/Discussions';
-import { Mic, BookOpen, CalendarClock, CalendarDays, ClipboardCheck, Crown, FileText, Gavel, Handshake, History, MessagesSquare, Package, Scale, ScrollText, Settings, Trophy, Users, Wallet } from 'lucide-react';
+import { Mic, BookOpen, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, Crown, FileText, Gavel, Handshake, History, MessagesSquare, Package, Scale, ScrollText, Settings, Trophy, Users, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Loading, PageHeader, money, useSite, when } from '@/components/kit';
@@ -12,6 +12,7 @@ import { FamilyAudit, FamilyCharter, FamilyHistory, FamilyRelations, FamilyShift
 import { FamilyMembers } from './Members';
 import { FamilyOverview } from './Overview';
 import { FamilyQueue, FamilyReports } from './Reports';
+import { FamilyTasks } from './Tasks';
 import { FamilySettings } from './Settings';
 import { FamilyHeroCard } from './SectionCards';
 import { CommunityTabs, VerificationCard } from '@/components/CommunityTabs';
@@ -21,7 +22,7 @@ import { askRally, RallyBar } from './Rally';
 import type { SectionCard } from './SectionCards';
 import type { FamilyShell } from './types';
 
-type TabId = 'overview' | 'chat' | 'voice' | 'talk' | 'reports' | 'queue' | 'members' | 'bank' | 'events' | 'rating' | 'discipline' | 'warehouse' | 'shifts' | 'charter' | 'wiki' | 'relations' | 'history' | 'audit' | 'settings';
+type TabId = 'overview' | 'chat' | 'voice' | 'talk' | 'reports' | 'queue' | 'members' | 'tasks' | 'bank' | 'events' | 'rating' | 'discipline' | 'warehouse' | 'shifts' | 'charter' | 'wiki' | 'relations' | 'history' | 'audit' | 'settings';
 
 /**
  * Сім’я в програмі — повністю, як на сайті: обкладинка зі статистикою, розділи — бенто з карток-картинок,
@@ -46,6 +47,7 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
         { id: 'queue', label: 'Перевірка', icon: ClipboardCheck, wide: true, show: !!can['reports.review'] || !!can['treasury.manage'], ...n(badges.queue, 'чекають рішення', ['0', 'Черга порожня']) },
         { id: 'bank', label: 'Банк', icon: Wallet, wide: true, show: !!d.me, value: family.treasury !== null ? money(family.treasury) : null, note: family.treasury !== null ? 'у скарбниці' : 'Баланс і виплати' },
         { id: 'members', label: 'Склад', icon: Users, show: true, ...n(badges.applications, 'нових заявок', [String(family.members_count), 'учасників']) },
+        { id: 'tasks', label: 'Справи', icon: ClipboardList, show: !!d.me && !!family.sections.tasks, ...n(p.tasks, 'моїх справ', [String(p.tasks_free ?? 0), p.tasks_free ? 'чекають охочого' : 'Відкритих справ немає']) },
         { id: 'events', label: 'Події', icon: CalendarDays, wide: true, show: family.sections.events, value: p.event ? when(p.event.starts_at) : null, note: p.event?.title ?? 'Подій не заплановано' },
         { id: 'shifts', label: 'Зміни', icon: CalendarClock, wide: true, show: family.sections.shifts && !!d.me, ...(p.shift ? { value: when(p.shift.starts_at), note: p.shift.title } : n(p.swaps, 'шукають заміну', [null, 'Змін для вас немає'])) },
         { id: 'warehouse', label: 'Склад речей', icon: Package, show: family.sections.warehouse && !!d.me, ...(badges.alerts ? n(badges.alerts, 'підозрілих рухів за добу', [null, '']) : n(p.low_stock, 'позицій закінчуються', ['Норма', 'Запасів вистачає'])) },
@@ -113,7 +115,7 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
                     groups={[
                         { id: 'overview', label: 'Огляд', items: [] },
                         { id: 'economy', label: 'Економіка', items: ['reports', 'queue', 'bank', 'warehouse', 'shifts'] },
-                        { id: 'team', label: 'Команда', items: ['members', 'events', 'discipline', 'rating', 'relations', 'talk', 'voice'] },
+                        { id: 'team', label: 'Команда', items: ['members', 'tasks', 'events', 'discipline', 'rating', 'relations', 'talk', 'voice'] },
                         { id: 'base', label: 'База', items: ['charter', 'wiki', 'history', 'audit', 'settings'] },
                     ]}
                     cards={cards}
@@ -126,6 +128,7 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
                     {open === 'queue' && <FamilyQueue {...props} />}
                     {open === 'members' && <FamilyMembers {...props} />}
                     {open === 'bank' && <FamilyBank {...props} />}
+                    {open === 'tasks' && <FamilyTasks {...props} />}
                     {open === 'events' && <FamilyEvents {...props} />}
                     {open === 'rating' && <FamilyRating {...props} />}
                     {open === 'discipline' && <FamilyDiscipline {...props} />}

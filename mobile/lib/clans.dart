@@ -1074,6 +1074,20 @@ class _ClanScreenState extends SafeState<ClanScreen> {
         ),
         const SizedBox(height: 12),
       ],
+      if (d['deputy'] is Map) ...[
+        DeputyCard(
+          kind: 'clan',
+          id: intOf(clan['id']),
+          data: mapOf(d['deputy']),
+          people: [for (final m in maps(d['members'])) if (m['user'] is Map && m['is_owner'] != true) (intOf(mapOf(m['user'])['id']), text(mapOf(m['user'])['name']) ?? '')],
+          act: (call) async {
+            final ok = await attempt(context, () => call(api));
+            if (ok) await _load();
+            return ok;
+          },
+        ),
+        const SizedBox(height: 12),
+      ],
       if (d['absence'] is Map) ...[
         AbsenceCard(
           kind: 'clan',

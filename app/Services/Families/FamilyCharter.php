@@ -30,8 +30,19 @@ class FamilyCharter
     /** @return list<array{q: string, options: list<string>, correct: int}> */
     public function quiz(Family $family): array
     {
+        return self::clean((array) ($family->settings['charter_quiz'] ?? []), self::MAX_QUESTIONS);
+    }
+
+    /**
+     * Лише повні запитання: текст, від двох варіантів і правильний серед них.
+     *
+     * @param  array<int|string, mixed>  $items
+     * @return list<array{q: string, options: list<string>, correct: int}>
+     */
+    public static function clean(array $items, int $max): array
+    {
         $quiz = [];
-        foreach ((array) ($family->settings['charter_quiz'] ?? []) as $item) {
+        foreach ($items as $item) {
             if (! is_array($item)) {
                 continue;
             }
@@ -44,7 +55,25 @@ class FamilyCharter
             $quiz[] = ['q' => $q, 'options' => $options, 'correct' => $correct];
         }
 
-        return array_slice($quiz, 0, self::MAX_QUESTIONS);
+        return array_slice($quiz, 0, $max);
+    }
+
+    /**
+     * Скільки правильних відповідей.
+     *
+     * @param  list<array{q: string, options: list<string>, correct: int}>  $quiz
+     * @param  array<int|string, mixed>  $answers
+     */
+    public static function right(array $quiz, array $answers): int
+    {
+        $right = 0;
+        foreach ($quiz as $i => $item) {
+            if (isset($answers[$i]) && is_numeric($answers[$i]) && (int) $answers[$i] === $item['correct']) {
+                $right++;
+            }
+        }
+
+        return $right;
     }
 
     /**
@@ -73,12 +102,7 @@ class FamilyCharter
         if ($quiz === []) {
             return null;
         }
-        $right = 0;
-        foreach ($quiz as $i => $item) {
-            if (isset($answers[$i]) && is_numeric($answers[$i]) && (int) $answers[$i] === $item['correct']) {
-                $right++;
-            }
-        }
+        $right = self::right($quiz, $answers);
         $total = count($quiz);
         if ($right * 100 < $this->passPercent($family) * $total) {
             throw ValidationException::withMessages(['quiz' => "Тест за статутом не пройдено: {$right} з {$total}. Перечитайте статут і спробуйте ще раз."]);

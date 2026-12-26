@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Leadership\Deputies;
+use App\Services\Leadership\Groups;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +38,17 @@ class ClanMember extends Model
     public const STATUS_LEFT = 'left';
 
     public const STATUS_KICKED = 'kicked';
+
+    protected static function booted(): void
+    {
+        // Пішов зі складу — доручення лідера закінчується: повернувшись, старих прав не матиме.
+        static::updated(function (ClanMember $member): void {
+            if ($member->wasChanged('status') && $member->status !== self::STATUS_ACTIVE) {
+                app(Deputies::class)->drop(Groups::CLAN, $member->clan_id, $member->user_id);
+            }
+        });
+        static::deleted(fn (ClanMember $member) => app(Deputies::class)->drop(Groups::CLAN, $member->clan_id, $member->user_id));
+    }
 
     protected function casts(): array
     {

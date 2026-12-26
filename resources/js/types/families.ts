@@ -83,6 +83,7 @@ export type RosterEntry = { id: number; display: string; rank: number };
 export type FamilyAbilities = {
     'members.manage': boolean;
     'ranks.manage': boolean;
+    'tasks.manage'?: boolean;
     'reports.bizwar': boolean;
     'reports.contract': boolean;
     'reports.investment': boolean;
@@ -110,6 +111,8 @@ export type FamilySection =
     | 'bank'
     | 'warehouse'
     | 'members'
+    | 'promotions'
+    | 'tasks'
     | 'discipline'
     | 'events'
     | 'shifts'
@@ -161,6 +164,11 @@ export type FamilyPulse = {
     low_stock: number;
     assets_mine: number;
     warns: number;
+    /** Скількох я можу підвищити просто зараз. */
+    promotions?: number;
+    /** Мої відкриті справи й ті, що чекають охочого. */
+    tasks?: number;
+    tasks_free?: number;
     polls: number;
     map_marks?: number;
     wiki: number;

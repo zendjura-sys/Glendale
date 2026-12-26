@@ -19,7 +19,9 @@ use App\Models\FamilyReport;
 use App\Models\FamilyShift;
 use App\Models\FamilyWikiPage;
 use App\Services\Families\FamilyGate;
+use App\Services\Families\FamilyPromotions;
 use App\Services\Families\FamilyRallies;
+use App\Services\Families\FamilyTasks;
 use App\Support\Money;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\Request;
@@ -68,7 +70,7 @@ abstract class FamilyBaseController extends Controller
                 'rank_titles' => $family->rankTitles(),
                 'shifts_enabled' => $family->sectionEnabled('shifts'),
                 'assets_enabled' => $family->assetsEnabled(),
-                'sections' => [...$family->sections(), 'map' => app(Plugins::class)->on('family_map'), 'rally' => FamilyRallies::on()],
+                'sections' => [...$family->sections(), 'map' => app(Plugins::class)->on('family_map'), 'promotions' => app(Plugins::class)->on('family_promotions'), 'tasks' => app(Plugins::class)->on('family_tasks'), 'rally' => FamilyRallies::on()],
             ],
             'me' => [...$member->toCard($family), 'balance' => $member->balance],
             'can' => $can,
@@ -114,6 +116,8 @@ abstract class FamilyBaseController extends Controller
                 ->where(fn ($q) => $q->where('family_id', $family->id)->orWhere('other_family_id', $family->id))
                 ->get(['type'])->countBy('type');
 
+            $tasks = app(FamilyTasks::class)->counts($family, $member);
+
             return [
                 'event' => $event ? ['title' => $event->title, 'starts_at' => $event->starts_at->toIso8601String()] : null,
                 'shift' => $shift ? ['title' => $shift->title, 'starts_at' => $shift->starts_at->toIso8601String()] : null,
@@ -123,6 +127,9 @@ abstract class FamilyBaseController extends Controller
                 'assets_mine' => FamilyAsset::query()->where('family_id', $family->id)->where('holder_member_id', $member->id)->count(),
                 'warns' => FamilyPunishment::query()->where('family_id', $family->id)->where('member_id', $member->id)
                     ->whereNull('revoked_at')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count(),
+                'promotions' => count(app(FamilyPromotions::class)->ready($family, $member)),
+                'tasks' => $tasks['mine'],
+                'tasks_free' => $tasks['free'],
                 'map_marks' => FamilyMapMark::query()->whereNull('removed_at')->whereHas('map', fn ($q) => $q->where('family_id', $family->id))->count(),
                 'polls' => FamilyPoll::query()->where('family_id', $family->id)->whereNull('closed_at')->where('ends_at', '>', now())->count(),
                 'wiki' => FamilyWikiPage::query()->where('family_id', $family->id)->count(),

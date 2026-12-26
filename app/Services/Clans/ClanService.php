@@ -14,6 +14,7 @@ use App\Models\Game;
 use App\Models\User;
 use App\Notifications\ClanApplicationNotice;
 use App\Services\ImageStorage;
+use App\Services\Leadership\Deputies;
 use App\Services\Leadership\Groups;
 use App\Services\Messenger;
 use App\Services\Partners\Packs;
@@ -52,7 +53,8 @@ class ClanService
             return false;
         }
 
-        return $member->user_id === $clan->owner_id || $clan->rankAllows($member->rank, $permission);
+        return $member->user_id === $clan->owner_id || $clan->rankAllows($member->rank, $permission)
+            || app(Deputies::class)->allows(Groups::CLAN, $clan->id, $member->user_id, $permission);
     }
 
     public function authorize(?ClanMember $member, Clan $clan, string $permission): ClanMember
@@ -465,6 +467,9 @@ class ClanService
 
     public function log(Clan $clan, ?User $actor, string $action, string $text): void
     {
+        if ($actor !== null && app(Deputies::class)->is(Groups::CLAN, $clan->id, $actor->id)) {
+            $text = Str::limit($text, 270, '').' · за дорученням';
+        }
         ClanLog::query()->create(['clan_id' => $clan->id, 'actor_id' => $actor?->id, 'action' => $action, 'text' => Str::limit($text, 300, ''), 'created_at' => now()]);
     }
 

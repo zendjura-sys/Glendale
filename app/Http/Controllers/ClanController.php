@@ -25,6 +25,7 @@ use App\Services\Clans\GuildRaids;
 use App\Services\Donations\MonobankJar;
 use App\Services\Families\FamilyAi;
 use App\Services\Leadership\Absences;
+use App\Services\Leadership\Deputies;
 use App\Services\Leadership\Leadership;
 use App\Services\Partners\Packs;
 use App\Services\Search\SmartSearch;
@@ -205,6 +206,7 @@ class ClanController extends Controller
             'features' => Clan::FEATURES,
             'join_modes' => Clan::JOIN_MODES,
             'absence' => $member ? $absences->panel($clan, $user) : null,
+            'deputy' => $member ? app(Deputies::class)->panel($clan, $user) : null,
             'members' => $member
                 ? $clan->activeMembers()->with('user')->orderByDesc('rank')->orderBy('joined_at')->get()->map(fn (ClanMember $m) => [
                     ...$m->toCard($clan),

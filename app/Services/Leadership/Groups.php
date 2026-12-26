@@ -149,6 +149,7 @@ class Groups
                 (clone $members)->where('user_id', $next->id)->firstOrFail()->update(['role' => CommunityMember::ROLE_OWNER]);
             }
             $group->update(['owner_id' => $next->id]);
+            app(Deputies::class)->drop(self::kind($group), $group->id);
         });
 
         $this->log($group, $actor, $next);

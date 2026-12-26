@@ -199,6 +199,16 @@ class _MembersTabState extends SafeState<MembersTab> {
         const SizedBox(height: 8),
         Align(alignment: Alignment.centerRight, child: GhostButton(label: tr('Ранги й права'), icon: LucideIcons.keyRound, compact: true, expand: false, onPressed: _ranks)),
         const SizedBox(height: 8),
+        if (ctx.data['deputy'] is Map) ...[
+          DeputyCard(
+            kind: 'family',
+            id: intOf(ctx.family['id']),
+            data: mapOf(ctx.data['deputy']),
+            people: [for (final m in maps(ctx.data['members'])) if (intOf(m['id']) != intOf(ctx.me['id'])) (intOf(m['user_id']), text(m['display']) ?? '')],
+            act: (call) => ctx.act(context, () => call(ctx.api), keep: const {'tab': 'members'}),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (ctx.data['absence'] is Map) ...[
           AbsenceCard(
             kind: 'family',

@@ -6,6 +6,8 @@ use App\Models\Family;
 use App\Models\FamilyAuditLog;
 use App\Models\FamilyMember;
 use App\Models\User;
+use App\Services\Leadership\Deputies;
+use App\Services\Leadership\Groups;
 
 class FamilyAudit
 {
@@ -14,6 +16,10 @@ class FamilyAudit
      */
     public function log(Family $family, string $action, ?FamilyMember $actor, ?FamilyMember $target = null, array $details = [], ?User $actorUser = null): FamilyAuditLog
     {
+        if ($actor !== null && app(Deputies::class)->is(Groups::FAMILY, $family->id, $actor->user_id)) {
+            $details['deputy'] = true;
+        }
+
         return FamilyAuditLog::query()->create([
             'family_id' => $family->id,
             'actor_user_id' => $actorUser->id ?? $actor?->user_id,

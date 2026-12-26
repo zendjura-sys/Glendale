@@ -9,6 +9,8 @@ import '../widgets.dart';
 import '../group_features.dart';
 import '../leader.dart';
 import '../i18n.dart';
+import 'tab_promotions.dart';
+import 'tab_tasks.dart';
 
 // ───────────────────────── Огляд ─────────────────────────
 
@@ -56,6 +58,18 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
     if (data['probation'] is Map) ...[const SizedBox(height: 12), ProbationCard(mapOf(data['probation']))],
     if (data['daily'] is Map && maps(mapOf(data['daily'])['tasks']).isNotEmpty) ...[const SizedBox(height: 12), DailyTasksCard(mapOf(data['daily']))],
     if (data['newbie'] is Map) ...[const SizedBox(height: 12), _NewbieCard(mapOf(data['newbie']))],
+    if (maps(data['tasks']).isNotEmpty) ...[
+      const SizedBox(height: 12),
+      _OverviewCard(
+        title: tr('Мої й вільні справи'),
+        icon: LucideIcons.clipboardList,
+        action: tr('Усі'),
+        onAction: () => go('tasks'),
+        empty: (LucideIcons.clipboardList, ''),
+        children: [for (final t in maps(data['tasks'])) TaskRow(ctx: ctx, task: t)],
+      ),
+    ],
+    if (data['promotion'] is Map) ...[const SizedBox(height: 12), PromotionCard(mapOf(data['promotion']))],
     const SizedBox(height: 12),
     // Тижневі завдання сім’ї: прогрес рахується сам зі звітів, балів і подій.
     _OverviewCard(
@@ -99,6 +113,7 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
           ),
       ],
     ),
+    if (data['month'] is Map) ...[const SizedBox(height: 12), FamilyMonthCard(mapOf(data['month']))],
     const SizedBox(height: 12),
     _OverviewCard(
       title: tr('Лідери тижня'),
@@ -196,6 +211,69 @@ class _OverviewCard extends StatelessWidget {
         SizedBox(height: 8),
         if (children.isEmpty) QuietEmpty(icon: empty.$1, text: empty.$2) else ...children,
       ]),
+    );
+  }
+}
+
+/// «Місяць до місяця» (T102): різниця словом і числом, не лише кольором.
+class FamilyMonthCard extends StatelessWidget {
+  const FamilyMonthCard(this.data, {super.key});
+  final Map<String, dynamic> data;
+
+  static String _label(String key) => switch (key) {
+        'active' => tr('Активні люди'),
+        'reports' => tr('Схвалені звіти'),
+        'joined' => tr('Прийшли'),
+        'left' => tr('Пішли'),
+        _ => tr('Зміна казни'),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final since = text(data['since']);
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CardTitle(tr('Місяць до місяця'), icon: LucideIcons.calendarRange, caps: false),
+        const SizedBox(height: 6),
+        if (since != null)
+          Text(tr('Порівняння з’явиться з {date}: спершу має минути повний місяць.', {'date': shortStamp(since)}), style: body(13, color: muted))
+        else ...[
+          Text(
+            tr('{now} проти {was}', {'now': _span(data['from'], data['day']), 'was': _span(data['prev_from'], data['prev_day'])}),
+            style: body(12, color: muted),
+          ),
+          for (final r in maps(data['rows'])) _row(r),
+        ],
+      ]),
+    );
+  }
+
+  static String _span(dynamic from, dynamic day) {
+    final month = DateTime.tryParse('$from')?.month ?? 1;
+    return '${intOf(day) > 1 ? '1–${intOf(day)}' : '1'} ${monthsGenitive[month - 1]}';
+  }
+
+  Widget _row(Map<String, dynamic> r) {
+    final money = r['key'] == 'treasury';
+    final diff = intOf(r['now']) - intOf(r['was']);
+    String show(int n) => money ? hryvnia(n) : '$n';
+    final good = r['key'] == 'left' ? diff < 0 : diff > 0;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_label('${r['key']}'), style: body(13.5)),
+              Text(
+                diff == 0 ? tr('стільки ж') : (diff > 0 ? tr('більше на {n}', {'n': show(diff)}) : tr('менше на {n}', {'n': show(-diff)})),
+                style: body(12, color: diff == 0 ? muted : (good ? green : gold)),
+              ),
+            ]),
+          ),
+          Text(show(intOf(r['now'])), style: body(17, weight: FontWeight.w700)),
+        ]),
+      ),
     );
   }
 }

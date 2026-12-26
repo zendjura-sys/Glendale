@@ -245,6 +245,7 @@ class _LeaderDeskState extends SafeState<LeaderDesk> {
   String _queue(String key) => switch (key) {
     'reports' => tr('Звіти учасників'),
     'cashouts' => tr('Запити на виплату'),
+    'tasks' => tr('Прострочені справи'),
     'contributions' => tr('Внески в скарбницю'),
     _ => tr('Записи на перевірку'),
   };

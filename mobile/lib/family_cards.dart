@@ -55,6 +55,12 @@ SectionLive sectionLive(String section, Map<String, dynamic> family, Map<String,
             ? n(intOf(pulse['swaps']), tr('шукають заміну'))
             : SectionLive('—', tr('Змін для вас немає')),
     'members' => intOf(badges['applications']) > 0 ? n(intOf(badges['applications']), tr('нових заявок')) : SectionLive('${intOf(family['members_count'])}', tr('учасників')),
+    'tasks' => intOf(pulse['tasks']) > 0
+        ? n(intOf(pulse['tasks']), tr('моїх справ'))
+        : intOf(pulse['tasks_free']) > 0
+            ? SectionLive('${pulse['tasks_free']}', tr('чекають охочого'))
+            : SectionLive('0', tr('Відкритих справ немає')),
+    'promotions' => intOf(pulse['promotions']) > 0 ? n(intOf(pulse['promotions']), tr('готові до підвищення')) : SectionLive('—', tr('Умови до наступного рангу')),
     'discipline' => intOf(pulse['warns']) > 0 ? n(intOf(pulse['warns']), tr('діючих покарань у вас')) : SectionLive(tr('Чисто'), tr('Покарань немає')),
     'events' => event.isNotEmpty ? SectionLive(_when(text(event['starts_at'])), text(event['title']) ?? '') : SectionLive('—', tr('Подій не заплановано')),
     'rating' => SectionLive(tr('Топ'), tr('Хто найбільше вклався')),

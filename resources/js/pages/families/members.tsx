@@ -1,3 +1,5 @@
+import { DeputyPanel } from '@/components/gc/deputy';
+import type { DeputyData } from '@/components/gc/deputy';
 import { AbsenceBadge, AbsencePanel } from '@/components/gc/absence';
 import type { AbsencePanelData, AbsenceState } from '@/components/gc/absence';
 import {
@@ -83,6 +85,7 @@ type Props = FamilyShellProps & {
     warn_limit: number;
     decline_replies: DeclineReplies | null;
     absence?: AbsencePanelData | null;
+    deputy?: DeputyData | null;
 };
 
 export default function FamilyMembers(props: Props) {
@@ -276,6 +279,22 @@ export default function FamilyMembers(props: Props) {
                 </Panel>
             ) : (
                 <>
+                    {props.deputy && (
+                        <DeputyPanel
+                            kind="family"
+                            id={props.family.id}
+                            data={props.deputy}
+                            people={props.members
+                                .filter(
+                                    (m) =>
+                                        props.deputy?.current || m.id !== me.id,
+                                )
+                                .map((m) => ({
+                                    id: m.user_id,
+                                    name: m.display,
+                                }))}
+                        />
+                    )}
                     {absence && (
                         <AbsencePanel
                             key={absence.max_days}

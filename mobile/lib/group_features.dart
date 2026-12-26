@@ -275,6 +275,131 @@ class AbsenceCard extends StatelessWidget {
   }
 }
 
+// ───────────────────────── Заступник на час ─────────────────────────
+
+/// Лідер передає вибрані права до певного дня; ранг не змінюється, права зникають самі.
+class DeputyCard extends StatelessWidget {
+  const DeputyCard({required this.kind, required this.id, required this.data, required this.people, required this.act, super.key});
+  final String kind;
+  final int id;
+  final Map<String, dynamic> data;
+  final List<(int, String)> people;
+  final Future<bool> Function(Future<dynamic> Function(Api api) call) act;
+
+  String get _url => Api.site('/deputy/$kind/$id');
+
+  Future<void> _pick(BuildContext context) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final last = DateUtils.addDaysToDate(today, intOf(data['max_days'], 60) - 1);
+    var to = DateTime.tryParse(text(data['absence_to']) ?? '') ?? DateUtils.addDaysToDate(today, 6);
+    if (to.isAfter(last)) to = last;
+    int? user;
+    final permissions = maps(data['permissions']);
+    final rights = {for (final p in permissions) if (p['money'] != true) '${p['key']}'};
+    await showGcSheet<bool>(
+      context,
+      form: true,
+      title: tr('Заступник на час'),
+      subtitle: tr('Передайте права до певного дня. Ранг не зміниться, права зникнуть самі.'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          GcSelect<int>(value: user, hint: tr('Хто'), expand: true, items: people, onChanged: (v) => set(() => user = v)),
+          const SizedBox(height: 8),
+          GhostButton(
+            label: '${tr('Останній день')}: ${_day(_dayParam(to))}',
+            icon: LucideIcons.calendarCheck,
+            onPressed: () async {
+              final d = await pickGlassDate(context: context, initialDate: to, firstDate: today, lastDate: last);
+              if (d != null) set(() => to = DateUtils.dateOnly(d));
+            },
+          ),
+          const SizedBox(height: 10),
+          for (final p in permissions)
+            MergeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(tr('${p['label']}'), style: body(13.5)),
+                      if (p['money'] == true) Text(tr('Гроші. Позначайте, лише якщо довіряєте'), style: body(12, color: gold)),
+                    ]),
+                  ),
+                  GcSwitch(value: rights.contains('${p['key']}'), onChanged: (v) => set(() => v ? rights.add('${p['key']}') : rights.remove('${p['key']}'))),
+                ]),
+              ),
+            ),
+          const SizedBox(height: 14),
+          SendButton(
+            label: tr('Передати права'),
+            send: user == null || rights.isEmpty
+                ? null
+                : () async {
+                    final ok = await act((api) => api.post(_url, {'user_id': user, 'to': _dayParam(to), 'permissions': rights.toList()}));
+                    if (ok && sheet.mounted) Navigator.pop(sheet, true);
+                    return ok;
+                  },
+          ),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = data['current'] is Map ? mapOf(data['current']) : null;
+    final leader = data['leader'] == true;
+    final away = text(data['absence_to']) != null;
+    final rights = [for (final p in current?['permissions'] as List? ?? const []) tr('$p')];
+    final date = current == null ? '' : _day('${current['to']}');
+    final user = mapOf(current?['user']);
+    final name = people.where((p) => p.$1 == intOf(user['id'])).firstOrNull?.$2 ?? text(user['name']) ?? '';
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.userCog, size: 20, color: soft),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                current == null
+                    ? (away ? tr('Ви їдете. Хто замість вас?') : tr('Заступник на час'))
+                    : leader
+                    ? tr('{name} — заступник до {date}', {'name': name, 'date': date})
+                    : tr('Ви заступник до {date}', {'date': date}),
+                style: body(14.5, weight: FontWeight.w600),
+              ),
+              Text(
+                current == null ? tr('Передайте права до певного дня. Ранг не зміниться, права зникнуть самі.') : '${rights.length} ${plural(rights.length, 'право', 'права', 'прав')}',
+                style: body(12.5, color: muted),
+              ),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        if (current != null) ...[
+          GhostButton(
+            label: tr('Що зможе'),
+            compact: true,
+            onPressed: () => showGcSheet<void>(
+              context,
+              title: tr('Що зможе'),
+              builder: (_) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final r in rights) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(r, style: body(14))),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (current != null)
+          GhostButton(label: leader ? tr('Завершити') : tr('Відмовитися'), compact: true, onPressed: () => act((api) => api.delete(_url)))
+        else
+          GhostButton(label: tr('Обрати людину'), icon: LucideIcons.userCog, compact: true, onPressed: () => _pick(context)),
+      ]),
+    );
+  }
+}
+
 // ───────────────────────── Скріми ─────────────────────────
 
 String scrimStatus(Map<String, dynamic> s) {

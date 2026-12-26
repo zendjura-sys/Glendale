@@ -453,6 +453,7 @@ const queueLabel = (key: string): string =>
     ({
         reports: tr('Звіти учасників'),
         cashouts: tr('Запити на виплату'),
+        tasks: tr('Прострочені справи'),
         contributions: tr('Внески в скарбницю'),
         posts: tr('Записи на перевірку'),
     })[key] ?? key;
