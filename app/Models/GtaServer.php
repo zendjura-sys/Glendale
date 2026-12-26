@@ -234,6 +234,7 @@ class GtaServer extends Model
             'discord' => $this->discordUrl(),
             'telegram' => $this->telegram,
             'connect' => $this->connect,
+            'join_url' => $this->joinUrl(),
             'players_online' => $this->players_online,
             'players_max' => $this->players_max,
             'players_peak' => $this->players_peak,
@@ -249,5 +250,20 @@ class GtaServer extends Model
                 'region' => is_array($this->tags) ? ($this->tags['region'] ?? null) : null,
             ],
         ];
+    }
+
+    /** Адреса, з якою гра сама підключиться до сервера; немає такої — лишається копіювання. */
+    public function joinUrl(): ?string
+    {
+        if ($this->connect === null || preg_match('/^[a-z0-9.\-]+(:\d{1,5})?$/i', $this->connect) !== 1) {
+            return null;
+        }
+
+        return match ($this->multiplayer) {
+            'fivem' => 'fivem://connect/'.$this->connect,
+            'altv' => 'altv://connect/'.$this->connect,
+            'ragemp' => 'rage://v/connect?ip='.$this->connect,
+            default => null,
+        };
     }
 }

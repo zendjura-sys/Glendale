@@ -1044,7 +1044,7 @@ class _CommunityScreenState extends SafeState<CommunityScreen> {
                     crossAxisSpacing: 4,
                     children: [
                       for (final photo in maps(photos['items']))
-                        TapLabel(tr('Відкрити фото'), child: GestureDetector(onTap: () => context.push(_albumPath(text(photo['href']))), child: NetImage(text(photo['url']), radius: 10))),
+                        TapLabel(tr('Відкрити фото'), child: GestureDetector(onTap: () => context.push(_albumPath(text(photo['href']))), child: NetImage(text(photo['url']), tint: text(photo['tint']), radius: 10))),
                     ],
                   ),
               ]),

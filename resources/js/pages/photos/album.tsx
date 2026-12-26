@@ -25,6 +25,7 @@ import type {
     ScrollData,
 } from '@/types';
 import { tr } from '@/lib/i18n';
+import { useRestored } from '@/lib/undo';
 import { withUploads } from '@/lib/upload';
 
 type Props = {
@@ -56,6 +57,9 @@ export default function PhotoAlbum({
     const [editing, setEditing] = useState(false);
     const [openId, setOpenId] = useState<number | null>(openPhoto);
     const [hidden, setHidden] = useState<number[]>([]);
+    useRestored('photo', (id) =>
+        setHidden((list) => list.filter((n) => n !== id)),
+    );
     const [dragging, setDragging] = useState(false);
     const [progress, setProgress] = useState<number | null>(null);
     const [friendName, setFriendName] = useState('');

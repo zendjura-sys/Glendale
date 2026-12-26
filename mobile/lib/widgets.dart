@@ -23,6 +23,7 @@ import 'state.dart';
 import 'subscription.dart';
 import 'theme.dart';
 import 'thumb.dart';
+import 'tint.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 
@@ -1334,7 +1335,10 @@ class CoverPlaceholder extends StatelessWidget {
 
 /// Картинка мережі: спершу легка копія під потрібні [pixels], не вийшло — оригінал.
 class ThumbImage extends StatelessWidget {
-  const ThumbImage(this.url, {required this.pixels, required this.error, this.fit = BoxFit.cover, this.width, this.height, super.key});
+  const ThumbImage(this.url, {required this.pixels, required this.error, this.fit = BoxFit.cover, this.width, this.height, this.tint, super.key});
+
+  /// Колірна пляма фото, доки воно вантажиться (tint.dart).
+  final String? tint;
   final String url;
   final int? pixels;
   final Widget error;
@@ -1358,13 +1362,14 @@ class ThumbImage extends StatelessWidget {
         width: width,
         height: height,
         memCacheWidth: pixels,
-        placeholder: (_, _) => Container(color: raised),
+        placeholder: (_, _) => TintBox(tint, fallback: raised),
         errorWidget: onError,
       );
 }
 
 class NetImage extends StatelessWidget {
-  const NetImage(this.url, {this.fit = BoxFit.cover, this.width, this.height, this.radius = 0, super.key});
+  const NetImage(this.url, {this.fit = BoxFit.cover, this.width, this.height, this.radius = 0, this.tint, super.key});
+  final String? tint;
   final String? url;
   final BoxFit fit;
   final double? width;
@@ -1387,6 +1392,7 @@ class NetImage extends StatelessWidget {
                 fit: fit,
                 width: width,
                 height: height,
+                tint: tint,
                 error: Container(color: raised, child: Icon(LucideIcons.imageOff, color: faint)),
               );
             },
@@ -1746,7 +1752,7 @@ enum ToastKind { success, error, warning, info }
 /// Статусне повідомлення «Лобі v2», як на сайті (.gc-toast): капсула вгорі по центру з
 /// піктограмою стану. Нові — зверху; змахнути вгору чи довго втримати — закрити. Помилки (винятки, «Не вдалося…»)
 /// отримують знак оклику, решта — галочку, якщо тип не вказано.
-void toast(BuildContext context, Object message, {ToastKind? kind}) {
+void toast(BuildContext context, Object message, {ToastKind? kind, (String, VoidCallback)? action}) {
   if (!context.mounted) return;
   final text = '$message'.replaceFirst(RegExp(r'^Exception: '), '');
   // Ліміт GameCon+ від сервера («З GameCon+ — до 25») — лише пояснення, що це, без жодної оплати.
@@ -1762,9 +1768,25 @@ void toast(BuildContext context, Object message, {ToastKind? kind}) {
   if (overlay == null) return;
   _Toasts.instance.show(
     overlay,
-    _ToastData(text, type, action: plus ? (tr('Що таке GameCon+?'), () => showProFeatures(context)) : null),
+    _ToastData(text, type, action: action ?? (plus ? (tr('Що таке GameCon+?'), () => showProFeatures(context)) : null)),
   );
 }
+
+/// «Повернути» замість «Ви впевнені?» (T22): дію вже зроблено, 5 секунд її можна скасувати.
+/// Закрити застосунок можна будь-коли — дія не губиться, бо сервер її вже виконав.
+void toastUndo(BuildContext context, String message, Future<void> Function() back) {
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  toast(context, message, action: (tr('Повернути'), () async {
+    try {
+      await back();
+    } catch (e) {
+      if (overlay != null && overlay.mounted) _Toasts.instance.show(overlay, _ToastData('$e'.replaceFirst(RegExp(r'^Exception: '), ''), ToastKind.error));
+    }
+  }));
+}
+
+/// Повернути видалене: сервер дозволяє це хвилину тому, хто видалив.
+Future<void> restoreDeleted(Api api, dynamic undo) => api.post(Api.site('/undo'), {'kind': mapOf(undo)['kind'], 'id': mapOf(undo)['id']});
 
 class _ToastData {
   _ToastData(this.text, this.kind, {this.action});
@@ -1860,7 +1882,7 @@ class _ToastCard extends StatefulWidget {
 
 class _ToastCardState extends SafeState<_ToastCard> with TickerProviderStateMixin {
   late final appear = AnimationController(vsync: this, duration: Duration(milliseconds: 320));
-  late final timer = AnimationController(vsync: this, duration: _Toasts.duration);
+  late final timer = AnimationController(vsync: this, duration: widget.data.action == null ? _Toasts.duration : const Duration(seconds: 5));
   bool leaving = false;
 
   @override

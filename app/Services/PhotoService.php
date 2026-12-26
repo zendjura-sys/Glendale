@@ -202,6 +202,7 @@ class PhotoService
                     'width' => $stored['width'],
                     'height' => $stored['height'],
                     'size' => $stored['size'],
+                    'tint' => $stored['tint'],
                 ]);
                 $photo->forceFill([
                     'taken_at' => $meta['taken_at'],

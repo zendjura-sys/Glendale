@@ -1538,7 +1538,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
                                 builder: (_) => PhotoViewer(urls: [for (final p in photos) absolute(p['url'])!], initial: i),
                               ),
                             ),
-                            child: NetImage(text(photos[i]['url']), radius: 10),
+                            child: NetImage(text(photos[i]['url']), tint: text(photos[i]['tint']), radius: 10),
                           )),
                       ],
                     ),

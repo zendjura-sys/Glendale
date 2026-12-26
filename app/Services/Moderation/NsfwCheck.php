@@ -7,6 +7,7 @@ use App\Models\ImageFlag;
 use App\Models\Photo;
 use App\Models\PostAttachment;
 use App\Services\Ai\AiAssistant;
+use App\Services\Media\ImageTint;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Support\Facades\Http;
@@ -88,6 +89,7 @@ class NsfwCheck
     {
         $score = $this->score($attachment->path);
         if ($score !== null && $score >= self::FLAG) {
+            $attachment->forceFill(['tint' => ImageTint::NONE])->saveQuietly();
             $this->flag('post_image', $attachment->id, $attachment->post?->author_id, $attachment->path, $score);
         }
     }

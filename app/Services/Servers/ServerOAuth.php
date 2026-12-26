@@ -284,6 +284,7 @@ class ServerOAuth
             ])->save();
             Cache::put('server-sync:'.$server->id, true, now()->addMinutes(15));
             app(ServerUptime::class)->mark($server, true, 'sync');
+            app(ServerSlots::class)->measured($server);
         }
 
         $updated = 0;

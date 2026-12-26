@@ -35,6 +35,7 @@ import { compactNumber, timeAgo } from '@/lib/format';
 import type { CommentItem, PhotoDetails, PhotoShowResponse } from '@/types';
 import { ReportDialog, useCanReport } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
+import { toastRestore, type Undo } from '@/lib/undo';
 
 type Props = {
     photoId: number | null;
@@ -156,9 +157,12 @@ export function PhotoViewer({
     };
 
     const remove = async () => {
-        if (!photo || !window.confirm(tr('Видалити це фото?'))) return;
-        await api('DELETE', `/photos/${photo.id}`);
-        toast.success(tr('Фото видалено.'));
+        if (!photo) return;
+        const { undo } = await api<{ undo: Undo }>(
+            'DELETE',
+            `/photos/${photo.id}`,
+        );
+        toastRestore(tr('Фото видалено.'), undo);
         onDeleted?.(photo.id);
         const next = photo.next_id ?? photo.prev_id;
         if (next) onNavigate(next);

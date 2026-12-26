@@ -48,7 +48,7 @@ class MediaGrid extends StatelessWidget {
               aspectRatio: width > 0 && height > 0 ? width / height : 4 / 3,
               child: TapLabel(tr('Відкрити фото'), child: GestureDetector(
                 onTap: () => _open(context, 0),
-                child: NetImage(text(shown.first['url']), fit: BoxFit.contain),
+                child: NetImage(text(shown.first['url']), tint: text(shown.first['tint']), fit: BoxFit.contain),
               )),
             ),
           ),
@@ -106,7 +106,7 @@ class MediaThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!MediaGrid.isVideo(item)) return NetImage(text(item['url']), height: height, width: double.infinity);
+    if (!MediaGrid.isVideo(item)) return NetImage(text(item['url']), tint: text(item['tint']), height: height, width: double.infinity);
     return Container(
       height: height,
       width: double.infinity,

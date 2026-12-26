@@ -31,6 +31,7 @@ use App\Services\PostPresenter;
 use App\Services\ReactionDigest;
 use App\Services\ScheduledPosts;
 use App\Services\Spotify\SpotifyClient;
+use App\Services\Undo;
 use App\Support\I18n\LanguageGuess;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
@@ -297,6 +298,7 @@ class PostController extends Controller
                     'width' => $stored['width'],
                     'height' => $stored['height'],
                     'size' => $stored['size'],
+                    'tint' => $stored['tint'],
                     'position' => $position,
                 ]);
             }
@@ -393,7 +395,7 @@ class PostController extends Controller
 
         $post->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Запис видалено.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Запис видалено.', 'undo' => app(Undo::class)->remember($user, Undo::POST, $post->id)]);
 
         return back();
     }

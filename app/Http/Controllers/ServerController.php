@@ -35,6 +35,7 @@ use App\Services\Servers\ServerCommunity;
 use App\Services\Servers\ServerDirectory;
 use App\Services\Servers\ServerIconFetcher;
 use App\Services\Servers\ServerPartnerships;
+use App\Services\Servers\ServerSlots;
 use App\Services\Servers\ServerVerification;
 use App\Services\Servers\ServerVotes;
 use App\Services\Servers\Tournaments;
@@ -201,6 +202,7 @@ class ServerController extends Controller
             'event_types' => ServerEvent::TYPES,
             'playing_now' => $playing->playingNow('server', $server->id, $friendships->friendIds($request->user())),
             'playing_count' => $playing->countNow('server', $server->id),
+            'slot' => app(ServerSlots::class)->card($server, $request->user()),
             'saved' => app(SavedItems::class)->has($request->user(), 'server', $server->id),
             'following' => app(FollowAlerts::class)->has($request->user(), 'server', $server->id),
             'pinned' => is_array($pin = $request->user()->pref('pin')) && ($pin['kind'] ?? null) === 'server' && (int) ($pin['id'] ?? 0) === $server->id,

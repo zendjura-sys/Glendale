@@ -161,6 +161,7 @@ use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerFamiliesController;
 use App\Http\Controllers\ServerOwnerController;
 use App\Http\Controllers\ServerPartnershipController;
+use App\Http\Controllers\ServerSlotController;
 use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\Settings\BadgeOrderController;
 use App\Http\Controllers\Settings\NotifySoundController;
@@ -186,6 +187,7 @@ use App\Http\Controllers\TrackController;
 use App\Http\Controllers\TrackImportController;
 use App\Http\Controllers\TranslateController;
 use App\Http\Controllers\TransparencyController;
+use App\Http\Controllers\UndoController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\VoiceController;
 use App\Http\Controllers\VoiceLiveController;
@@ -721,6 +723,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::post('settings/keyword-alerts', [ReadingController::class, 'addAlert'])->middleware('throttle:30,1')->name('keyword-alerts.store');
     Route::delete('settings/keyword-alerts', [ReadingController::class, 'removeAlert'])->name('keyword-alerts.destroy');
     Route::post('c/{community}/welcome-seen', [ReadingController::class, 'welcomeSeen'])->name('communities.welcome-seen');
+    Route::post('undo', UndoController::class)->middleware('throttle:60,1')->name('undo');
     Route::post('saved', [SavedController::class, 'toggle'])->middleware('throttle:60,1')->name('saved.toggle');
 
     Route::get('posts/{post}/comments', [CommentController::class, 'index'])->name('comments.index');
@@ -1423,6 +1426,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::post('{server}/quests/{quest}/code', [ServerOwnerController::class, 'questCode'])->whereNumber('quest')->middleware('throttle:20,1')->name('quests.code');
         Route::post('{server}/backstory', [ServerOwnerController::class, 'backstory'])->middleware('throttle:10,1')->name('backstory');
         Route::post('{server}/backstory/save', [ServerOwnerController::class, 'backstorySave'])->middleware('throttle:20,1')->name('backstory.save');
+        Route::post('{server}/slot', [ServerSlotController::class, 'store'])->middleware('throttle:20,1')->name('slot.store');
+        Route::delete('{server}/slot', [ServerSlotController::class, 'destroy'])->name('slot.destroy');
         Route::post('{server}/ping', [ServerStatusController::class, 'ping'])->middleware('throttle:10,1')->name('ping');
         Route::post('suggest', [ServerController::class, 'suggest'])->middleware('throttle:5,10')->name('suggest');
         Route::post('{server}/invite', [ServerController::class, 'invite'])->middleware('throttle:20,1')->name('invite');

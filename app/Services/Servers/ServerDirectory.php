@@ -75,12 +75,14 @@ class ServerDirectory
             $server->forceFill([...$stats, ...($measured ? ['stats_updated_at' => now()] : [])])->saveQuietly();
             if ($measured) {
                 $this->rememberOnline($server);
+                app(ServerSlots::class)->measured($server);
             }
             $updated++;
         }
 
         // Кілька годин немає звідки взяти онлайн — чесніше показати «—», ніж старе число.
         if ($only === null) {
+            app(ServerSlots::class)->prune();
             GtaServer::query()->whereNotNull('players_online')->where('stats_updated_at', '<', now()->subHours(self::STALE_HOURS))->update(['players_online' => null, 'players_queue' => null]);
             DB::table('server_online_hours')->where('hour', '<', now()->subDays(30))->delete();
         }

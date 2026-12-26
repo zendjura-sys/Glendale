@@ -366,7 +366,21 @@ class _LibraryTrackState extends SafeState<LibraryTrack> {
       onRemove: !detach
           ? null
           : () async {
-              if (await attempt(context, () => api.delete(Api.site('/music/playlists/${widget.playlistId}/tracks/${track['id']}')), success: tr('Прибрано з плейлиста.'))) widget.onChanged?.call();
+              final path = Api.site('/music/playlists/${widget.playlistId}/tracks/${track['id']}');
+              final changed = widget.onChanged;
+              final send = api;
+              dynamic position;
+              if (!await attempt(context, () async {
+                    position = (await send.delete(path))['position'];
+                  }) ||
+                  !mounted) {
+                return;
+              }
+              toastUndo(context, tr('Прибрано з плейлиста.'), () async {
+                await send.post(path, {'position': position});
+                changed?.call();
+              });
+              changed?.call();
             },
     );
   }

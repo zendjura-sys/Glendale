@@ -41,6 +41,7 @@ import { AffiliationBadges } from '@/components/gc/affiliation-badges';
 import { UserRoles, UserTitle } from '@/components/gc/user-title';
 import { ReportDialog } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
+import { restore, toastUndo, type Undo } from '@/lib/undo';
 
 /** Скільки відповідей видно, доки гілку не розгорнули. */
 const VISIBLE_REPLIES = 2;
@@ -201,12 +202,18 @@ export function Comments({
     };
 
     const remove = async (comment: CommentItem) => {
-        const response = await api<{ comments_count: number }>(
+        const response = await api<{ comments_count: number; undo: Undo }>(
             'DELETE',
             `/comments/${comment.id}`,
         );
+        const at = comments.findIndex((item) => item.id === comment.id);
         setComments((list) => list.filter((item) => item.id !== comment.id));
         onCountChange(response.comments_count);
+        toastUndo(tr('Коментар видалено.'), async () => {
+            await restore(response.undo);
+            setComments((list) => list.toSpliced(Math.max(at, 0), 0, comment));
+            onCountChange(response.comments_count + 1);
+        });
     };
 
     const pin = async (comment: CommentItem) => {

@@ -94,7 +94,9 @@ class PlaylistController extends Controller
     public function attach(Request $request, Playlist $playlist, Track $track): JsonResponse
     {
         $this->authorizeManage($request, $playlist);
-        $added = $this->music->attach($playlist, $track);
+        // «Повернути» після прибирання: трек стає на своє місце.
+        $data = $request->validate(['position' => ['nullable', 'integer', 'min:0', 'max:100000']]);
+        $added = $this->music->attach($playlist, $track, isset($data['position']) ? (int) $data['position'] : null);
 
         return response()->json(['added' => $added, 'tracks_count' => $playlist->tracks_count]);
     }
@@ -102,9 +104,9 @@ class PlaylistController extends Controller
     public function detach(Request $request, Playlist $playlist, Track $track): JsonResponse
     {
         $this->authorizeManage($request, $playlist);
-        $this->music->detach($playlist, $track);
+        $position = $this->music->detach($playlist, $track);
 
-        return response()->json(['tracks_count' => $playlist->tracks_count]);
+        return response()->json(['tracks_count' => $playlist->tracks_count, 'position' => $position]);
     }
 
     public function share(Request $request, Playlist $playlist): RedirectResponse

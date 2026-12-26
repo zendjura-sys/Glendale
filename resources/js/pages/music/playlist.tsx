@@ -10,7 +10,6 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { SongList } from '@/components/am/song-list';
 import { EmptyNote, LargeTitle, PlayShuffle } from '@/components/am/ui';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -29,6 +28,7 @@ import {
 import { api } from '@/lib/api';
 import { formatLength } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { toastUndo } from '@/lib/undo';
 import { playQueue, shuffled } from '@/lib/player';
 import { usePlugin } from '@/lib/plugins';
 import type { PlaylistDetails, TrackCard } from '@/types';
@@ -65,12 +65,17 @@ export default function PlaylistShow({
 
     const detach = async (track: TrackCard) => {
         if (track.source !== 'local') return;
-        await api(
+        const path = `/music/playlists/${playlist.id}/tracks/${track.id}`;
+        const { position } = await api<{ position: number | null }>(
             'DELETE',
-            `/music/playlists/${playlist.id}/tracks/${track.id}`,
+            path,
         );
+        const at = tracks.findIndex((t) => t.key === track.key);
         setTracks((all) => all.filter((t) => t.key !== track.key));
-        toast.success(tr('Трек прибрано з плейлиста.'));
+        toastUndo(tr('Трек прибрано з плейлиста.'), async () => {
+            await api('POST', path, { position });
+            setTracks((all) => all.toSpliced(Math.max(at, 0), 0, track));
+        });
     };
 
     const share = () => {

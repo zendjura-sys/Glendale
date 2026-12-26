@@ -71,6 +71,7 @@ import {
 import { HiddenPost } from './hidden-post';
 import { ReportDialog, useCanReport } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
+import { useRestored } from '@/lib/undo';
 
 const visibilityMeta = {
     public: { icon: Earth, label: tr('Усім') },
@@ -100,6 +101,7 @@ export function PostCard({
     const [quote, setQuote] = useState<{ text: string } | null>(null);
     const [fullText, setFullText] = useState(expanded);
     const [deleted, setDeleted] = useState(false);
+    useRestored('post', (id) => id === post.id && setDeleted(false));
     const [poll, setPoll] = useState(post.poll ?? null);
     const laterOn = usePlugin('read_later');
     const listenOn = usePlugin('listen_posts');

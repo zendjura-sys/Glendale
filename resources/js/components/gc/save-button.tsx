@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
+import { toastUndo } from '@/lib/undo';
 
 type Kind = 'post' | 'movie' | 'game' | 'server';
 
@@ -21,15 +22,22 @@ export function SaveButton({
 }) {
     const [on, setOn] = useState(saved);
 
+    const send = async () => {
+        const response = await api<{ saved: boolean }>('POST', '/saved', {
+            kind,
+            id,
+        });
+        setOn(response.saved);
+
+        return response.saved;
+    };
+
     const toggle = async () => {
         const previous = on;
         setOn(!previous);
         try {
-            const response = await api<{ saved: boolean }>('POST', '/saved', {
-                kind,
-                id,
-            });
-            setOn(response.saved);
+            if (!(await send()))
+                toastUndo(tr('Прибрано зі збереженого.'), send);
         } catch {
             setOn(previous);
         }

@@ -835,7 +835,11 @@ class _QueuePanelState extends SafeState<_QueuePanel> {
               key: ObjectKey(upcoming[i]),
               track: upcoming[i],
               onTap: () => player.playAt(start + i),
-              onRemove: () => player.removeAt(start + i),
+              onRemove: () {
+                final track = upcoming[i];
+                player.removeAt(start + i);
+                toastUndo(context, tr('Прибрано з черги.'), () async => player.putBack(start + i, track));
+              },
               dragIndex: i,
             ),
           ),

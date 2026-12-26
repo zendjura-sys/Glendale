@@ -20,6 +20,7 @@ import type {
     ScrollData,
 } from '@/types';
 import { tr } from '@/lib/i18n';
+import { useRestored } from '@/lib/undo';
 
 type Props = {
     owner: PhotoOwner;
@@ -47,6 +48,9 @@ export default function PhotosIndex({
     const [open, setOpen] = useState<PhotoThumb | null>(null);
     const [openId, setOpenId] = useState<number | null>(null);
     const [hidden, setHidden] = useState<number[]>([]);
+    useRestored('photo', (id) =>
+        setHidden((list) => list.filter((n) => n !== id)),
+    );
 
     const title =
         owner.type === 'community'

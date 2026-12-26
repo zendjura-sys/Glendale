@@ -5,6 +5,8 @@ export type AlbumPrivacy = 'public' | 'friends' | 'private';
 
 export type PhotoThumb = {
     id: number;
+    /** Колірна пляма, доки фото вантажиться (lib/tint.ts). */
+    tint?: string;
     url: string;
     width: number | null;
     height: number | null;

@@ -1319,6 +1319,15 @@ class TrackPlayer extends ChangeNotifier {
     }
   }
 
+  /// Повернути прибране з черги на те саме місце.
+  void putBack(int i, QueueTrack track) {
+    if (queue.contains(track) || queue.isEmpty) return;
+    final at = i.clamp(0, queue.length);
+    queue.insert(at, track);
+    if (at <= index) index++;
+    notifyListeners();
+  }
+
   /// Очистити «Далі в черзі» (усе після поточного треку).
   void clearUpNext() {
     if (index < 0) return;

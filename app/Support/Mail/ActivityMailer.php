@@ -33,7 +33,7 @@ class ActivityMailer
 
     /** Застаріває за годину або вже має свій лист. */
     private const SKIP = [
-        'friend_playing', 'stream_live', 'server_up', 'listen_room', 'level_up', 'card_earned', 'chat_streak', 'morning_digest', 'daily_digest',
+        'friend_playing', 'stream_live', 'server_up', 'server_slot', 'listen_room', 'level_up', 'card_earned', 'chat_streak', 'morning_digest', 'daily_digest',
         'new_login', 'broadcast', 'party_quick', 'join_game',
     ];
 

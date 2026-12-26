@@ -10,6 +10,7 @@ import {
 } from '@/lib/audio-graph';
 import { pickNext } from '@/lib/play-order';
 import { tr } from '@/lib/i18n';
+import { toastUndo } from '@/lib/undo';
 
 /**
  * Глобальний плеєр GameCon. Живе поза React-деревом, тому музика не зупиняється
@@ -1075,8 +1076,19 @@ export function jumpTo(index: number) {
 
 export function removeFromQueue(index: number) {
     if (index === state.index) return;
+    const track = state.queue[index];
+    if (!track) return;
     const queue = state.queue.filter((_, i) => i !== index);
     set({ queue, index: index < state.index ? state.index - 1 : state.index });
+    toastUndo(tr('Прибрано з черги.'), () => {
+        // Чергу могли змінити чи замінити: той самий трек удруге не ставимо.
+        if (state.queue.some((t) => t.key === track.key)) return;
+        const at = Math.min(index, state.queue.length);
+        set({
+            queue: state.queue.toSpliced(at, 0, track),
+            index: at <= state.index ? state.index + 1 : state.index,
+        });
+    });
 }
 
 export function toggle() {

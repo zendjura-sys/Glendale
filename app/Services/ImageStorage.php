@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Jobs\MakeImageThumbs;
 use App\Services\Media\ImageThumbs;
+use App\Services\Media\ImageTint;
 use App\Support\ImageMemory;
+use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -12,6 +14,7 @@ use Illuminate\Validation\ValidationException;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageInterface;
 use Intervention\Image\Interfaces\ImageManagerInterface;
 use RuntimeException;
 
@@ -28,7 +31,7 @@ class ImageStorage
      * Зберігає зображення у WebP, зменшуючи до $maxSide; GIF лишається як є, щоб не втратити анімацію.
      *
      * @param  array{0: int, 1: int}|null  $cover
-     * @return array{path: string, mime: string, width: int, height: int, size: int}
+     * @return array{path: string, mime: string, width: int, height: int, size: int, tint: string|null}
      */
     public function store(UploadedFile $file, string $directory, int $maxSide = 2560, ?array $cover = null): array
     {
@@ -46,7 +49,7 @@ class ImageStorage
                 throw new RuntimeException('Не вдалося визначити розмір зображення.');
             }
 
-            return ['path' => $path, 'mime' => 'image/gif', 'width' => $info[0], 'height' => $info[1], 'size' => $size];
+            return ['path' => $path, 'mime' => 'image/gif', 'width' => $info[0], 'height' => $info[1], 'size' => $size, 'tint' => null];
         }
 
         if (! ImageMemory::fitsFile((string) $file->getRealPath())) {
@@ -74,7 +77,16 @@ class ImageStorage
             'width' => $image->width(),
             'height' => $image->height(),
             'size' => strlen((string) $encoded),
+            'tint' => $this->tint($image),
         ];
+    }
+
+    /** Анімація й невдача — не привід не зберегти фото: відбиток доробить `images:tints`. */
+    private function tint(ImageInterface $image): ?string
+    {
+        $native = $image->core()->native();
+
+        return $native instanceof GdImage ? app(ImageTint::class)->fromImage($native) : null;
     }
 
     public function delete(?string $path): void

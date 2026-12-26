@@ -1,4 +1,6 @@
 export type GtaServerCard = {
+    /** Посилання, з яким гра сама підключиться; немає — лише копіювання адреси. */
+    join_url?: string | null;
     id: number;
     slug: string;
     name: string;

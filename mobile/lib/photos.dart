@@ -390,7 +390,7 @@ class PhotoGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4),
       itemCount: photos.length,
-      itemBuilder: (_, i) => TapLabel(tr('Відкрити фото'), child: GestureDetector(onTap: () => onOpen(i), child: NetImage(text(photos[i]['url']), radius: 10))),
+      itemBuilder: (_, i) => TapLabel(tr('Відкрити фото'), child: GestureDetector(onTap: () => onOpen(i), child: NetImage(text(photos[i]['url']), tint: text(photos[i]['tint']), radius: 10))),
     );
   }
 }
@@ -683,13 +683,16 @@ class _AlbumScreenState extends SafeState<AlbumScreen> {
 Future<void> openPhoto(BuildContext context, List<Map<String, dynamic>> photos, int index, {List<String>? urls, VoidCallback? onChanged}) async {
   await Navigator.of(context).push(MaterialPageRoute<void>(
     fullscreenDialog: true,
-    builder: (_) => PhotoScreen(id: intOf(photos[index]['id']), ids: [for (final p in photos) intOf(p['id'])]),
+    builder: (_) => PhotoScreen(id: intOf(photos[index]['id']), ids: [for (final p in photos) intOf(p['id'])], onRestored: onChanged),
   ));
   onChanged?.call();
 }
 
 class PhotoScreen extends StatefulWidget {
-  const PhotoScreen({required this.id, this.ids, super.key});
+  const PhotoScreen({required this.id, this.ids, this.onRestored, super.key});
+
+  /// Видалене фото повернули — список під екраном треба оновити.
+  final VoidCallback? onRestored;
   final int id;
 
   /// Порядок гортання; якщо не задано — prev/next з сервера.
@@ -789,11 +792,20 @@ class _PhotoScreenState extends SafeState<PhotoScreen> {
       case 'cover':
         if (await attempt(context, () => api.post(Api.site('/photos/$id/cover')), success: tr('Обкладинку змінено.'))) _load();
       case 'delete':
-        if (!await confirm(context, tr('Видалити фото?'), action: tr('Видалити'), danger: true)) return;
-        if (!mounted) return;
-        if (await attempt(context, () => api.delete(Api.site('/photos/$id')))) {
-          if (mounted) Navigator.pop(context);
+        dynamic undo;
+        if (!await attempt(context, () async {
+              undo = (await api.delete(Api.site('/photos/$id')))['undo'];
+            }) ||
+            !mounted) {
+          return;
         }
+        final restored = widget.onRestored;
+        final session = api;
+        toastUndo(context, tr('Фото видалено.'), () async {
+          await restoreDeleted(session, undo);
+          restored?.call();
+        });
+        Navigator.pop(context);
     }
   }
 

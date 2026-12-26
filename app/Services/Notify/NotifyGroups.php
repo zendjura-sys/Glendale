@@ -25,7 +25,7 @@ class NotifyGroups
 
     /** Важить лише останнє: вид → поле. */
     private const LATEST = [
-        'friend_playing' => 'actor_id', 'stream_live' => 'actor_id', 'listen_room' => 'actor_id', 'come_back' => 'url', 'server_up' => 'url',
+        'friend_playing' => 'actor_id', 'stream_live' => 'actor_id', 'listen_room' => 'actor_id', 'come_back' => 'url', 'server_up' => 'url', 'server_slot' => 'url',
         'price_drop' => 'url', 'episode_new' => 'url', 'chat_streak' => 'url', 'event_reminder' => 'url', 'level_up' => null, 'card_earned' => null,
         'plus_charge' => 'url', 'plus_soon' => 'url', 'movie_rating' => 'url',
     ];

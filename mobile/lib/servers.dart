@@ -323,6 +323,53 @@ class ServerCard extends StatelessWidget {
   }
 }
 
+/// Повний сервер: «Сповістити, коли буде місце». Одне сповіщення, запит згасає за 3 години.
+class SlotWait extends StatefulWidget {
+  const SlotWait({required this.slug, required this.slot, super.key});
+  final String slug;
+  final Map<String, dynamic> slot;
+
+  @override
+  State<SlotWait> createState() => _SlotWaitState();
+}
+
+class _SlotWaitState extends SafeState<SlotWait> {
+  late Map<String, dynamic>? slot = widget.slot;
+  bool busy = false;
+
+  Future<void> _toggle() async {
+    final api = AppScope.read(context).session.api;
+    final path = Api.site('/servers/${widget.slug}/slot');
+    setState(() => busy = true);
+    await attempt(context, () async {
+      final data = await (slot?['until'] == null ? api.post(path) : api.delete(path));
+      if (mounted) setState(() => slot = data['slot'] is Map ? mapOf(data['slot']) : null);
+      return data;
+    });
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = slot;
+    if (now == null) return const SizedBox.shrink();
+    final until = text(now['until']);
+    return Glass(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(until == null ? tr('Місць зараз немає') : tr('Скажемо, щойно буде місце'), style: body(14.5, weight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(
+          until == null ? tr('Одне сповіщення, коли хтось вийде. Запит діє 3 години.') : tr('Запит діє до {time}', {'time': clock(until)}),
+          style: body(12.5, color: muted),
+        ),
+        const SizedBox(height: 10),
+        GhostButton(label: until == null ? tr('Сповістити, коли буде місце') : tr('Не чекати'), icon: until == null ? LucideIcons.bellRing : LucideIcons.bellOff, compact: true, onPressed: busy ? null : _toggle),
+      ]),
+    );
+  }
+}
+
 class _SuggestServer extends StatefulWidget {
   const _SuggestServer({required this.options, required this.onDone, this.language});
   final Map<String, dynamic> options;
@@ -448,6 +495,7 @@ class ServerScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 10),
             ServerCard(server: server),
+            if (data['slot'] is Map) ...[const SizedBox(height: 12), SlotWait(slug: slug, slot: mapOf(data['slot']))],
             if (news.isNotEmpty) ...[
               const SizedBox(height: 12),
               ServerNewsPanel(news: news),

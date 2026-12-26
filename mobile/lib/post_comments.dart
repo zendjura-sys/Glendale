@@ -131,12 +131,22 @@ class _CommentsThreadState extends SafeState<CommentsThread> {
   }
 
   Future<void> _remove(Map<String, dynamic> comment) async {
-    if (!await confirm(context, tr('Видалити коментар?'), action: tr('Видалити'), danger: true)) return;
     try {
       final path = widget.deletePath?.call(comment['id']) ?? Api.site('/comments/${comment['id']}');
       final data = await api.delete(path);
+      if (!mounted) return;
+      final at = comments.indexWhere((c) => '${c['id']}' == '${comment['id']}');
       setState(() => comments.removeWhere((c) => '${c['id']}' == '${comment['id']}'));
-      widget.onCount(intOf(data['comments_count'], comments.length));
+      final left = intOf(data['comments_count'], comments.length);
+      widget.onCount(left);
+      // Коментарі епізодів і добірок сервер видаляє остаточно — там лише повідомлення.
+      if (data['undo'] is! Map) return toast(context, tr('Коментар видалено.'));
+      toastUndo(context, tr('Коментар видалено.'), () async {
+        await restoreDeleted(api, data['undo']);
+        if (!mounted) return;
+        setState(() => comments.insert(at.clamp(0, comments.length), comment));
+        widget.onCount(left + 1);
+      });
     } catch (e) {
       if (mounted) toast(context, e);
     }

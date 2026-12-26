@@ -275,7 +275,7 @@ class _ShotTile extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: Stack(children: [
-              AspectRatio(aspectRatio: ratio, child: NetImage(text(photo['url']), width: double.infinity, height: double.infinity)),
+              AspectRatio(aspectRatio: ratio, child: NetImage(text(photo['url']), tint: text(photo['tint']), width: double.infinity, height: double.infinity)),
               Positioned(
                 left: 0,
                 right: 0,

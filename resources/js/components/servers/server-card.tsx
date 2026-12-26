@@ -22,7 +22,7 @@ import { shortNumber } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 
 /** Перехід для аналітики власника (без очікування відповіді). */
-function trackServerClick(slug: string | undefined, kind: string) {
+export function trackServerClick(slug: string | undefined, kind: string) {
     if (!slug) return;
     void api('POST', `/servers/${slug}/click`, { kind }).catch(() => undefined);
 }

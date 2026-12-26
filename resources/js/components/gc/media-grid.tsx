@@ -12,6 +12,7 @@ import { usePreload, ZoomImage } from '@/components/photos/zoom-image';
 import { useDataSaver } from '@/lib/data-saver';
 import { thumbSet } from '@/lib/thumb';
 import { tr } from '@/lib/i18n';
+import { tintStyle } from '@/lib/tint';
 import { cn } from '@/lib/utils';
 import type { Attachment } from '@/types';
 
@@ -268,7 +269,7 @@ function MediaThumb({ item, single }: { item: Attachment; single?: boolean }) {
             alt=""
             loading="lazy"
             className={cls}
-            style={style}
+            style={{ ...tintStyle(item.tint), ...style }}
         />
     );
 }

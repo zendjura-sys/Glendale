@@ -21,6 +21,7 @@ use App\Services\Moderation\ToxicComments;
 use App\Services\PhotoService;
 use App\Services\PostPresenter;
 use App\Services\ReactionDigest;
+use App\Services\Undo;
 use App\Support\CommentOrder;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
@@ -227,7 +228,7 @@ class CommentController extends Controller
             $subject?->decrement('comments_count');
         });
 
-        return response()->json(['comments_count' => $subject?->fresh()->comments_count ?? 0]);
+        return response()->json(['comments_count' => $subject?->fresh()->comments_count ?? 0, 'undo' => app(Undo::class)->remember($user, Undo::COMMENT, $comment->id)]);
     }
 
     public function like(Request $request, Comment $comment): JsonResponse

@@ -683,7 +683,7 @@ class Messenger
         ], null, function (Message $copy) use ($source): void {
             foreach ($source->attachments as $attachment) {
                 $copy->attachments()->create($attachment->only([
-                    'type', 'disk', 'path', 'name', 'mime', 'width', 'height', 'size', 'duration', 'meta', 'position',
+                    'type', 'disk', 'path', 'name', 'mime', 'width', 'height', 'size', 'tint', 'duration', 'meta', 'position',
                 ]));
             }
         });

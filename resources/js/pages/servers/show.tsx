@@ -15,6 +15,7 @@ import {
     MessageCircle,
     Plus,
     LayoutDashboard,
+    LogIn,
 } from 'lucide-react';
 import { useState } from 'react';
 import { EventList, ServerEventForm } from '@/components/events/event-card';
@@ -29,7 +30,13 @@ import { ServerNews } from '@/components/servers/server-news';
 import type { ServerNewsItem } from '@/components/servers/server-news';
 import { ServerPartnerBadge } from '@/components/servers/server-partner';
 import type { PartnershipData } from '@/components/servers/server-partner';
-import { ConnectButton, ServerLinks } from '@/components/servers/server-card';
+import {
+    ConnectButton,
+    ServerLinks,
+    trackServerClick,
+} from '@/components/servers/server-card';
+import { SlotWait } from '@/components/servers/slot-wait';
+import type { ServerSlot } from '@/components/servers/slot-wait';
 import { OnlineMeter, ServerIcon } from '@/components/servers/server-icon';
 import { OnlineChart } from '@/components/servers/online-chart';
 import type { OnlineDay, OnlineHours } from '@/components/servers/online-chart';
@@ -68,6 +75,8 @@ type Props = {
     playing_now: UserCard[];
     playing_count: number;
     saved: boolean;
+    /** Повний сервер чи вже зроблений запит «коли буде місце». */
+    slot: ServerSlot | null;
     following: boolean;
     pinned: boolean;
     invites: {
@@ -133,6 +142,7 @@ export default function ServerShow({
     playing_now,
     playing_count,
     saved,
+    slot,
     following,
     pinned,
     invites,
@@ -245,6 +255,21 @@ export default function ServerShow({
                                 </p>
                             )}
                             <div className="mt-4 flex flex-wrap items-center gap-3">
+                                {server.join_url && !slot?.full && (
+                                    <a
+                                        href={server.join_url}
+                                        onClick={() =>
+                                            trackServerClick(
+                                                server.slug,
+                                                'connect',
+                                            )
+                                        }
+                                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition hover:brightness-110"
+                                    >
+                                        <LogIn className="size-4" />
+                                        {tr('Увійти')}
+                                    </a>
+                                )}
                                 {server.connect && (
                                     <ConnectButton
                                         value={server.connect}
@@ -328,6 +353,7 @@ export default function ServerShow({
                                 online={server.players_online}
                                 max={server.players_max}
                             />
+                            <SlotWait slug={server.slug} slot={slot} />
                             {server.players_peak !== null && (
                                 <div className="text-xs text-white/45">
                                     {tr('Пік:')}{' '}

@@ -16,6 +16,8 @@ export type MessageType =
 
 export type ChatAttachment = {
     id: number;
+    /** Колірна пляма, доки фото вантажиться (lib/tint.ts). */
+    tint?: string;
     type: 'image' | 'file' | 'voice' | 'video_note';
     url: string;
     width: number | null;

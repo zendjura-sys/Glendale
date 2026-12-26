@@ -3,6 +3,7 @@ import { compactNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { PhotoThumb } from '@/types';
 import { tr } from '@/lib/i18n';
+import { tintStyle } from '@/lib/tint';
 
 export function PhotoTile({
     photo,
@@ -19,6 +20,7 @@ export function PhotoTile({
         >
             <img
                 src={photo.url}
+                style={tintStyle(photo.tint)}
                 alt={photo.alt ?? ''}
                 loading="lazy"
                 className={cn(

@@ -680,7 +680,14 @@ class _SubjectActionsState extends SafeState<SubjectActions> {
           final r = await api.post(Api.site('/saved'), body);
           if (!mounted) return;
           setState(() => saved = r['saved'] == true);
-          toast(context, saved ? tr('Збережено.') : tr('Прибрано зі збереженого.'));
+          if (saved) {
+            toast(context, tr('Збережено.'));
+          } else {
+            toastUndo(context, tr('Прибрано зі збереженого.'), () async {
+              final again = await api.post(Api.site('/saved'), body);
+              if (mounted) setState(() => saved = again['saved'] == true);
+            });
+          }
         case 'follow':
           final r = await api.post(Api.site('/follows'), body);
           if (!mounted) return;

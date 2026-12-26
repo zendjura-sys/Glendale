@@ -51,6 +51,8 @@ Schedule::command('cinema:sync')->everyFifteenMinutes()->withoutOverlapping(60)-
 
 // Легкі копії картинок (AVIF): старі — порціями, зайві після видалень — геть.
 Schedule::command('images:thumbs')->hourlyAt(35)->withoutOverlapping(60)->runInBackground();
+// Колірні плями старих фото — поволі, після легких копій.
+Schedule::command('images:tints')->hourlyAt(50)->withoutOverlapping(60)->runInBackground();
 Schedule::command('servers:sync')->everyTenMinutes()->withoutOverlapping(30)->runInBackground();
 Schedule::command('servers:sync --discover --icons')->dailyAt('05:30')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
 Schedule::command('site-events:calendar')->dailyAt('00:20')->timezone('Europe/Kyiv')->withoutOverlapping(30);

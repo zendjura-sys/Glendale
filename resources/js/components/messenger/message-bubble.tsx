@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { thumb } from '@/lib/thumb';
+import { tintStyle } from '@/lib/tint';
 import { formatText } from '@/components/gc/inline-format';
 import { StickerMedia } from '@/components/gc/stickers';
 import { ChatText } from './chat-mentions';
@@ -140,6 +141,7 @@ function Images({
                     loading="lazy"
                     decoding="async"
                     src={thumb(image.url, 640)}
+                    style={tintStyle(image.tint)}
                     alt=""
                     onLoad={onLoad}
                     className="size-full object-cover transition duration-300 hover:scale-[1.03]"
@@ -169,6 +171,7 @@ function Images({
                         loading="lazy"
                         decoding="async"
                         src={thumb(image.url, 640)}
+                        style={tintStyle(image.tint)}
                         alt=""
                         onLoad={onLoad}
                         className="size-full object-cover transition duration-300 hover:scale-105"

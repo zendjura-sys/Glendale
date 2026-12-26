@@ -243,13 +243,13 @@ class MusicService
         return $user->playlists()->create($data);
     }
 
-    public function attach(Playlist $playlist, Track $track): bool
+    public function attach(Playlist $playlist, Track $track, ?int $position = null): bool
     {
         if ($playlist->tracks_count >= Playlist::MAX_TRACKS) {
             throw ValidationException::withMessages(['track' => 'У плейлисті вже максимум треків.']);
         }
 
-        $position = (int) DB::table('playlist_track')->where('playlist_id', $playlist->id)->max('position') + 1;
+        $position ??= (int) DB::table('playlist_track')->where('playlist_id', $playlist->id)->max('position') + 1;
         $inserted = DB::table('playlist_track')->insertOrIgnore([
             'playlist_id' => $playlist->id,
             'track_id' => $track->id,
@@ -263,10 +263,14 @@ class MusicService
         return $inserted > 0;
     }
 
-    public function detach(Playlist $playlist, Track $track): void
+    /** Повертає місце, на якому стояв трек. */
+    public function detach(Playlist $playlist, Track $track): ?int
     {
+        $position = DB::table('playlist_track')->where('playlist_id', $playlist->id)->where('track_id', $track->id)->value('position');
         $playlist->tracks()->detach($track->id);
         $playlist->recount();
+
+        return is_numeric($position) ? (int) $position : null;
     }
 
     public function canViewPlaylist(Playlist $playlist, User $viewer): bool

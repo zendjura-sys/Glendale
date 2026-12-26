@@ -162,6 +162,7 @@ use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerFamiliesController;
 use App\Http\Controllers\ServerOwnerController;
 use App\Http\Controllers\ServerPartnershipController;
+use App\Http\Controllers\ServerSlotController;
 use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\Settings\AccountController as SettingsAccountController;
 use App\Http\Controllers\Settings\AccountTypeController;
@@ -201,6 +202,7 @@ use App\Http\Controllers\TrackImportController;
 use App\Http\Controllers\TranslateController;
 use App\Http\Controllers\TransparencyController;
 use App\Http\Controllers\UkraineAlarmWebhookController;
+use App\Http\Controllers\UndoController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\VitalsController;
 use App\Http\Controllers\VoiceController;
@@ -1166,6 +1168,7 @@ Route::prefix('v1')->group(function () {
             Route::post('settings/keyword-alerts', [ReadingController::class, 'addAlert'])->middleware('throttle:30,1');
             Route::delete('settings/keyword-alerts', [ReadingController::class, 'removeAlert']);
             Route::post('c/{community}/welcome-seen', [ReadingController::class, 'welcomeSeen']);
+            Route::post('undo', UndoController::class)->middleware('throttle:60,1');
             Route::post('saved', [SavedController::class, 'toggle'])->middleware('throttle:60,1');
             // «Стежити» (сповіщення про новини гри, сервера чи фільму) і «Закріпити в профілі».
             Route::post('follows', [FollowController::class, 'toggle'])->middleware('throttle:60,1');
@@ -1690,6 +1693,8 @@ Route::prefix('v1')->group(function () {
                 Route::post('{server}/quests/{quest}/code', [ServerOwnerController::class, 'questCode'])->whereNumber('quest')->middleware('throttle:20,1');
                 Route::post('{server}/backstory', [ServerOwnerController::class, 'backstory'])->middleware('throttle:10,1');
                 Route::post('{server}/backstory/save', [ServerOwnerController::class, 'backstorySave'])->middleware('throttle:20,1');
+                Route::post('{server}/slot', [ServerSlotController::class, 'store'])->middleware('throttle:20,1');
+                Route::delete('{server}/slot', [ServerSlotController::class, 'destroy']);
                 Route::post('{server}/ping', [ServerStatusController::class, 'ping'])->middleware('throttle:10,1');
                 Route::post('suggest', [ServerController::class, 'suggest'])->middleware('throttle:5,10');
                 Route::get('{server}', [ServerController::class, 'show']);

@@ -20,6 +20,7 @@ use App\Services\Chat\ChatGames;
 use App\Services\Chat\LinkCards;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\RoleMentions;
+use App\Services\Media\ImageTint;
 use App\Support\TeenMode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -92,6 +93,7 @@ class MessengerPresenter
                 'viewed_by' => ($a->meta['view_once'] ?? false) ? array_map('intval', DB::table('message_attachment_views')->where('message_attachment_id', $a->id)->pluck('user_id')->all()) : [],
                 'width' => $a->width,
                 'height' => $a->height,
+                ...(($tint = ImageTint::shown($a->tint)) !== null && ! ($a->meta['view_once'] ?? false) ? ['tint' => $tint] : []),
                 'name' => $a->name,
                 'mime' => $a->mime,
                 'size' => $a->size,

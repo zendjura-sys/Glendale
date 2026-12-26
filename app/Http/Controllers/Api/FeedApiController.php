@@ -15,6 +15,7 @@ use App\Services\FriendshipService;
 use App\Services\NightFeed;
 use App\Services\Onboarding\NewcomerWeek;
 use App\Services\PostPresenter;
+use App\Services\Undo;
 use App\Support\AndroidCarousel;
 use App\Support\I18n\LanguageGuess;
 use App\Support\MutedWords;
@@ -158,7 +159,7 @@ class FeedApiController extends ApiController
 
         $post->delete();
 
-        return response()->json(['ok' => true]);
+        return response()->json(['ok' => true, 'undo' => app(Undo::class)->remember($user, Undo::POST, $post->id)]);
     }
 
     public function like(Request $request, Post $post, PostController $posts): JsonResponse

@@ -1,4 +1,5 @@
-import { CalendarCheck, Repeat, Reply, Send } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { CalendarCheck, LogIn, Repeat, Reply, Send } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -7,6 +8,7 @@ import type { NotificationAction } from '@/types/social';
 
 const ICONS: Record<string, typeof Reply> = {
     reply: Reply,
+    join: LogIn,
     going: CalendarCheck,
     take_shift: Repeat,
 };
@@ -32,6 +34,10 @@ export function NotificationActions({
     }
 
     const run = async (action: NotificationAction, input?: string) => {
+        if (action.method === 'OPEN') {
+            router.visit(action.path);
+            return;
+        }
         setBusy(true);
         try {
             await api(action.method, action.path, {

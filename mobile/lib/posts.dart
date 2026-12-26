@@ -70,7 +70,9 @@ class _PostCardState extends SafeState<PostCard> {
   bool fullText = false;
   // Спойлер прихований, доки людина не торкнеться.
   bool revealed = false;
-  bool deleted = false;
+  /// У самих даних запису, а не в картці: під час гортання картка створюється заново.
+  bool get deleted => widget.post['deleted_here'] == true;
+  set deleted(bool value) => widget.post['deleted_here'] = value;
   bool hidden = false;
 
   Map<String, dynamic> get post => widget.post;
@@ -194,7 +196,15 @@ class _PostCardState extends SafeState<PostCard> {
         final result = await api.post(Api.site('/saved'), {'kind': 'post', 'id': post['id']});
         if (!mounted) return;
         setState(() => post['saved'] = result['saved'] == true);
-        toast(context, post['saved'] == true ? tr('Збережено.') : tr('Прибрано зі збереженого.'));
+        if (post['saved'] == true) {
+          toast(context, tr('Збережено.'));
+        } else {
+          toastUndo(context, tr('Прибрано зі збереженого.'), () async {
+            final again = await api.post(Api.site('/saved'), {'kind': 'post', 'id': post['id']});
+            post['saved'] = again['saved'] == true;
+            if (mounted) setState(() {});
+          });
+        }
       } catch (e) {
         if (mounted) toast(context, e);
       }
@@ -297,11 +307,28 @@ class _PostCardState extends SafeState<PostCard> {
     }
     if (choice == 'report') return reportContent(context, 'post', intOf(post['id']));
     if (choice == 'delete') {
-      if (!await confirm(context, tr('Видалити запис?'), action: tr('Видалити'), danger: true)) return;
-      if (!mounted) return;
-      if (await attempt(context, () => api.delete('/api/v1/posts/${post['id']}'))) {
-        setState(() => deleted = true);
-        widget.onDeleted?.call();
+      dynamic undo;
+      if (!await attempt(context, () async {
+        undo = (await api.delete('/api/v1/posts/${post['id']}'))['undo'];
+      }) || !mounted) {
+        return;
+      }
+      setState(() => deleted = true);
+      final drop = widget.onDeleted;
+      // Зі списку запис прибираємо, коли «Повернути» вже зникло; з його сторінки — одразу.
+      Timer? later;
+      toastUndo(context, tr('Запис видалено.'), () async {
+        later?.cancel();
+        await restoreDeleted(api, undo);
+        deleted = false;
+        if (mounted) setState(() {});
+      });
+      if (widget.expanded) {
+        drop?.call();
+      } else {
+        later = Timer(const Duration(seconds: 6), () {
+          if (deleted) drop?.call();
+        });
       }
     }
   }

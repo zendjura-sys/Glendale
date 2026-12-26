@@ -106,6 +106,8 @@ export type PersonCard = UserCard & {
 
 export type Attachment = {
     id: number;
+    /** Колірна пляма, доки фото вантажиться (lib/tint.ts). */
+    tint?: string;
     type: 'image' | 'video';
     url: string;
     width: number | null;
@@ -393,7 +395,8 @@ export type UserRoleCard = {
 export type NotificationAction = {
     key: string;
     label: string;
-    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+    /** OPEN — перехід на сторінку, решта — запит. */
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' | 'OPEN';
     path: string;
     body: Record<string, unknown>;
     input?: string;

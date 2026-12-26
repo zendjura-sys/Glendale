@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Media\ImageTint;
 use App\Support\TeenMode;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $width
  * @property int|null $height
  * @property int|null $size
+ * @property string|null $tint Колірна пляма (App\Services\Media\ImageTint)
  * @property string|null $caption
  * @property string|null $alt
  * @property bool $is_sensitive
@@ -39,7 +41,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read PhotoAlbum $album
  * @property-read User|null $user
  */
-#[Fillable(['user_id', 'path', 'width', 'height', 'size', 'caption', 'alt', 'is_sensitive', 'game_id', 'ai_category'])]
+#[Fillable(['user_id', 'path', 'width', 'height', 'size', 'tint', 'caption', 'alt', 'is_sensitive', 'game_id', 'ai_category'])]
 class Photo extends Model
 {
     use SoftDeletes;
@@ -110,7 +112,7 @@ class Photo extends Model
     }
 
     /**
-     * @return array{id: int, url: string, width: int|null, height: int|null, likes_count: int, comments_count: int, alt: string|null, is_sensitive: bool}
+     * @return array{id: int, url: string, tint?: string, width: int|null, height: int|null, likes_count: int, comments_count: int, alt: string|null, is_sensitive: bool}
      */
     public function toThumb(): array
     {
@@ -124,7 +126,20 @@ class Photo extends Model
             'alt' => $this->alt,
             'is_sensitive' => $this->is_sensitive,
             'game_id' => $this->game_id,
+            ...$this->tintData(),
         ];
+    }
+
+    /**
+     * Колірна пляма для місця фото; чутливе фото її не має — кольори теж щось розповідають.
+     *
+     * @return array{tint?: string}
+     */
+    public function tintData(): array
+    {
+        $tint = $this->is_sensitive ? null : ImageTint::shown($this->tint);
+
+        return $tint === null ? [] : ['tint' => $tint];
     }
 
     /**

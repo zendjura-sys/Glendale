@@ -21,6 +21,7 @@ use App\Models\UserMute;
 use App\Services\Billing\AuthorSubscriptions;
 use App\Services\Feed\SlowMode;
 use App\Services\Games\GameTags;
+use App\Services\Media\ImageTint;
 use App\Services\Profile\Affiliations;
 use App\Services\Profile\UserRoles;
 use App\Support\Modules\ModuleManager;
@@ -277,6 +278,7 @@ class PostPresenter
                 'url' => $a->url,
                 'width' => $a->width,
                 'height' => $a->height,
+                ...(($tint = ImageTint::shown($a->tint)) !== null ? ['tint' => $tint] : []),
             ])->values()->all(),
             'music' => $this->music($post),
             'movie' => $post->movie_id ? $this->movies[$post->movie_id] ?? null : null,

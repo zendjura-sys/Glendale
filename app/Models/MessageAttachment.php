@@ -22,8 +22,9 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $duration
  * @property array<string, mixed>|null $meta
  * @property int $position
+ * @property string|null $tint Колірна пляма (App\Services\Media\ImageTint)
  */
-#[Fillable(['type', 'disk', 'path', 'name', 'mime', 'width', 'height', 'size', 'duration', 'meta', 'position'])]
+#[Fillable(['type', 'disk', 'path', 'name', 'mime', 'width', 'height', 'size', 'tint', 'duration', 'meta', 'position'])]
 class MessageAttachment extends Model
 {
     public const TYPE_IMAGE = 'image';

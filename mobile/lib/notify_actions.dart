@@ -76,6 +76,7 @@ class ActionNotifications {
               AndroidNotificationAction(
                 'gc:${text(a['key'])}',
                 tr(text(a['label']) ?? ''),
+                showsUserInterface: a['method'] == 'OPEN',
                 inputs: a['input'] != null ? [AndroidNotificationActionInput(label: tr('Ваша відповідь…'))] : const [],
               ),
           ],
@@ -99,6 +100,8 @@ class ActionNotifications {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
     final token = prefs.getString('token');
+    // «Увійти»: не запит, а перехід — далі адресу відкриє звичайний дотик до сповіщення.
+    if (action != null && text(action['method']) == 'OPEN') return false;
     if (action == null || token == null) return true;
     final input = text(action['input']);
     final reply = response.input?.trim() ?? '';

@@ -90,6 +90,7 @@ class NotifyPrefs
         'stream_live' => 'feature:live',
         'livecast_' => 'feature:live',
         'server_up' => 'servers',
+        'server_slot' => 'servers',
         'server_community' => 'servers',
         'community_topic' => 'communities',
     ];
