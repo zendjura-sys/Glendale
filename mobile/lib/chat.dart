@@ -46,6 +46,7 @@ import 'voice_room.dart';
 import 'ui/thumb_bar.dart';
 import 'widgets.dart';
 import 'window_mode.dart';
+import 'family_rally.dart';
 import 'lookalike.dart';
 import 'message_request.dart';
 import 'i18n.dart';
@@ -1212,6 +1213,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
             ),
             Divider(height: 1, color: line),
             if (session.pluginOn('chat_pins')) PinnedBar(pins: maps(chat['pins']), onJump: _jumpTo),
+            if (chat['rally_family'] is Map) RallyBar(slug: '${mapOf(chat['rally_family'])['slug']}', padding: const EdgeInsets.fromLTRB(12, 8, 12, 0)),
             if (chat['lookalike'] is Map && chat['peer'] is Map)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -1613,6 +1615,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: SheetActions(children: [
+          if (chat['rally_family'] is Map) SheetAction(icon: LucideIcons.megaphone, label: tr('Терміновий збір'), onTap: () => Navigator.pop(sheet, 'rally')),
           SheetAction(icon: LucideIcons.search, label: tr('Пошук у чаті'), onTap: () => Navigator.pop(sheet, 'search')),
           SheetAction(icon: chat['is_muted'] == true ? LucideIcons.bell : LucideIcons.bellOff, label: chat['is_muted'] == true ? tr('Увімкнути сповіщення') : tr('Вимкнути сповіщення'), onTap: () => Navigator.pop(sheet, 'mute')),
           SheetAction(icon: LucideIcons.headphones, label: tr('Слухати музику разом'), onTap: () => Navigator.pop(sheet, 'listen')),
@@ -1629,6 +1632,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
     );
     if (!mounted || choice == null) return;
     if (choice == 'search') return showChatSearch(context, conversationId: widget.id, onJump: (id) => unawaited(_jumpTo(id)));
+    if (choice == 'rally') return askRally(context, '${mapOf(chat['rally_family'])['slug']}');
     if (choice == 'mute') return _toggleMute();
     if (choice == 'note') return _editNote();
     if (choice == 'listen') return startListening(context, trackId: AppScope.read(context).player.current?.id, conversationId: widget.id);

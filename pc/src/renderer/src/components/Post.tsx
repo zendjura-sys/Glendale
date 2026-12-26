@@ -6,6 +6,7 @@ import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
+import { useEscape } from '@/lib/escape';
 
 /** Озвучення поста голосом системи; повторне натискання зупиняє. */
 function listen(text: string): void {
@@ -59,6 +60,7 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
         }
     };
     const [zoom, setZoom] = useState<string | null>(null);
+    useEscape(() => setZoom(null), zoom !== null);
     const [spoiler, setSpoiler] = useState(!!post.spoiler);
     const like = async (): Promise<void> => {
         setP((x) => ({ ...x, liked: !x.liked, likes_count: x.likes_count + (x.liked ? -1 : 1) }));

@@ -17,6 +17,7 @@ import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
 import { SocialSettings } from '@/components/ProfileSocial';
 import type { ReactNode } from 'react';
+import { useEscape } from '@/lib/escape';
 
 /** Те, що змінюють на сайті: назви — як у меню налаштувань там. */
 const ON_SITE = [
@@ -37,6 +38,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     const { sections, plugins } = useMe();
     /** Після скидання вибір у групі «Під вас» перечитується з акаунта. */
     const [version, setVersion] = useState(0);
+    useEscape(onClose);
     if (!settings) return null;
     const modules = availableModules(sections, plugins);
     const social = ['voice_status', 'profile_showcase', 'status_badge', 'profile_questions', 'watching_status'].some((k) => plugins?.[k]);

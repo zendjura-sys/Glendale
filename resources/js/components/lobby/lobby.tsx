@@ -33,6 +33,7 @@ import {
     Dumbbell,
     Trophy,
     Zap,
+    Megaphone,
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -53,6 +54,7 @@ import type { StreamInfo } from '@/components/streams/stream';
 import { api } from '@/lib/api';
 import { plural } from '@/lib/format';
 import { LOCALE, tr } from '@/lib/i18n';
+import type { Rally } from '@/lib/rally';
 import { motionOr, SNAP } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { MarkDot } from '@/components/families/map-stage';
@@ -287,6 +289,7 @@ type NowData = {
         family: string;
         href: string;
     } | null;
+    rallies?: Rally[];
     map_marks?: {
         id: number;
         kind: MarkKind;
@@ -988,6 +991,38 @@ export function useNowBlocks({
                         <span className="gc-now-tile__cta">
                             <Vote className="size-4" />
                             {tr('Голосувати')}
+                        </span>
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const rally of now?.rallies ?? []) {
+        tiles.unshift({
+            key: `rally-${rally.id}`,
+            category: 'families',
+            sub: 'rally',
+            badge: tr('Терміновий збір'),
+            tone: 'accent',
+            node: (
+                <Link
+                    key={`rally-${rally.id}`}
+                    href={rally.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {rally.family.name} · {rally.author}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {rally.place}
+                    </span>
+                    <span className="mt-auto flex items-center justify-between gap-2 text-sm text-[var(--gc-text-2)]">
+                        {tr('Їдуть: {n}', { n: rally.going.length })}
+                        <span className="gc-now-tile__cta">
+                            <Megaphone className="size-4" />
+                            {rally.my === 'going'
+                                ? tr('Ви їдете')
+                                : tr('Відповісти')}
                         </span>
                     </span>
                 </Link>

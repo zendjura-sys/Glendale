@@ -334,6 +334,22 @@ export type ChatOverlayLine = {
     created_at: string;
 };
 
+/** Терміновий збір сім’ї, на який людина ще не відповіла (зі сервера; решту полів вікну не треба). */
+export type OverlayRally = { id: number; place: string; note: string | null; author: string; family: { slug: string; name: string }; expires_at: string };
+
+/** Рядок збору для показу поверх гри; від’ємний id не перетнеться з повідомленнями. */
+export function rallyLine(r: OverlayRally, key: string | null): ChatOverlayLine {
+    const text = [r.place, r.note].filter(Boolean).join(' — ');
+    return { id: -r.id, conversation_id: 0, kind: 'family', title: r.family.name, author: `${r.author} кличе на збір`, text: key ? `${text}. ${key}: їду чи не можу` : text, hidden: null, created_at: r.expires_at };
+}
+
+export type RallyNote = { id: string; kind?: string; text?: string; url?: string | null; read?: boolean; created_at?: string };
+
+/** Свіже сповіщення про збір, якого ще не показували: старші за 15 хвилин уже ні до чого. */
+export function freshRally(notes: RallyNote[], seen: ReadonlySet<string>, now: number): RallyNote | null {
+    return notes.find((n) => n.kind === 'family_rally' && !n.read && !seen.has(n.id) && now - Date.parse(n.created_at ?? '') < 15 * 60_000) ?? null;
+}
+
 const CHAT_KINDS: ChatKind[] = ['family', 'clan', 'direct'];
 export const DEFAULT_CHAT: ChatOverlaySettings = { on: false, kinds: CHAT_KINDS, corner: 'tl', opacity: 0.9, hideText: false, quietFocus: false, quietStreamer: true, seconds: 8 };
 

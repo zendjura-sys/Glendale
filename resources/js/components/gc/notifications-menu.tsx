@@ -33,6 +33,7 @@ import {
     RefreshCw,
     Rocket,
     CalendarRange,
+    Megaphone,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -68,6 +69,7 @@ const kindIcon: Record<string, { icon: typeof Bell; className: string }> = {
     family_sanction: { icon: Gavel, className: 'bg-red-500' },
     family_kicked: { icon: Gavel, className: 'bg-red-500' },
     family_warehouse: { icon: Package, className: 'bg-red-500' },
+    family_rally: { icon: Megaphone, className: 'bg-primary' },
     family_event: { icon: CalendarDays, className: 'bg-gc-indigo' },
     event_reminder: { icon: AlarmClock, className: 'bg-amber-500' },
     message_reminder: { icon: AlarmClock, className: 'bg-amber-500' },

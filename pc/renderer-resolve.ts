@@ -8,6 +8,7 @@ export const rendererResolve = {
         '@/components/gc/module-icon': resolve('../resources/js/components/gc/module-icon.tsx'),
         '@/lib/sound-check': resolve('../resources/js/lib/sound-check.ts'),
         '@/lib/call-plan': resolve('../resources/js/lib/call-plan.ts'),
+        '@/lib/rally': resolve('../resources/js/lib/rally.ts'),
         '@': resolve('src/renderer/src'),
     },
 };

@@ -8,6 +8,7 @@ use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\User;
+use App\Services\Families\FamilyRallies;
 use App\Services\MessengerPresenter;
 use App\Services\Party\Reputation;
 use App\Support\LiveCast\StreamerMode;
@@ -36,7 +37,7 @@ class ChatOverlay
      * стримера. У режимі стримера навіть тоді не віддаємо ні імен, ні тексту: екран бачать глядачі.
      *
      * @param  list<string>  $kinds
-     * @return array{cursor: int, quiet: 'dnd'|'focus'|'streamer'|null, messages: list<array<string, mixed>>}
+     * @return array{cursor: int, quiet: 'dnd'|'focus'|'streamer'|null, messages: list<array<string, mixed>>, rally: array<string, mixed>|null}
      */
     public function poll(User $user, array $kinds, ?int $after, bool $duringFocus, bool $duringStream = false): array
     {
@@ -46,8 +47,9 @@ class ChatOverlay
         $streaming = StreamerMode::active($user);
         $quiet = $this->quiet($user, $duringFocus, $streaming && ! $duringStream);
         $cursor = max($latest, (int) $after);
+        $rally = $this->rally($user, $streaming);
         if ($after === null || $quiet !== null || $chats === [] || $latest <= $after) {
-            return ['cursor' => $cursor, 'quiet' => $quiet, 'messages' => []];
+            return ['cursor' => $cursor, 'quiet' => $quiet, 'messages' => [], 'rally' => $rally];
         }
 
         $messages = Message::query()
@@ -66,6 +68,7 @@ class ChatOverlay
         return [
             'cursor' => $cursor,
             'quiet' => null,
+            'rally' => $rally,
             'messages' => array_values($messages->map(function (Message $m) use ($chats, $streaming) {
                 $chat = $chats[$m->conversation_id];
                 $hidden = $streaming ? 'streamer' : $this->hidden($m);
@@ -83,6 +86,21 @@ class ChatOverlay
                 ];
             })->all()),
         ];
+    }
+
+    /**
+     * Терміновий збір сім’ї, на який людина ще не відповіла. Приходить і під час автоматичної тиші в грі:
+     * він саме для тих, хто грає. У режимі стримера, у тихі години й при ручному «Не турбувати» — ні.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function rally(User $user, bool $streaming): ?array
+    {
+        if ($streaming || $user->pref('presence') === 'dnd' || $user->inQuietHours() || ! app(ModuleManager::class)->enabled('families') || ! FamilyRallies::on()) {
+            return null;
+        }
+
+        return collect(app(FamilyRallies::class)->nowFor($user))->first(fn (array $r) => $r['my'] === null);
     }
 
     /**

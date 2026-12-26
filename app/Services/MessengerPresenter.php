@@ -22,7 +22,9 @@ use App\Services\Chat\LinkCards;
 use App\Services\Chat\MessageRequests;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\RoleMentions;
+use App\Services\Families\FamilyRallies;
 use App\Services\Media\ImageTint;
+use App\Support\Modules\ModuleManager;
 use App\Support\TeenMode;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -628,6 +630,9 @@ class MessengerPresenter
             'is_muted' => $me->is_muted,
             'slow_seconds' => (int) $conversation->slow_seconds,
             'automod' => is_array($conversation->automod) ? $conversation->automod : null,
+            // Чат сім’ї: у ньому видно терміновий збір і кнопку «покликати».
+            'rally_family' => $conversation->family_id !== null && FamilyRallies::on() && app(ModuleManager::class)->enabled('families')
+                ? $this->familyContext($conversation->id)['family']?->only('id', 'slug') : null,
             'share_receipts' => $me->share_receipts,
             'pinned' => $me->pinned_at !== null,
             'folder' => $me->folder,

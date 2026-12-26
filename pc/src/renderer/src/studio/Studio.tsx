@@ -70,6 +70,7 @@ import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFil
 import { PRESETS, recommendBitrate } from '../../../main/encoders';
 import { RECORD_FORMATS, recordingOf, SPLIT_CHOICES, TRACKS } from '../../../main/record-pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
+import { useEscape } from '@/lib/escape';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     screen: { label: 'Екран', icon: Monitor },
@@ -1113,6 +1114,7 @@ function AudioFxDialog({ label, channel, mic, onChange, onRestart, onClose }: { 
             {hint && <span className="text-[11px] font-normal text-ink/65">{hint}</span>}
         </label>
     );
+    useEscape(onClose);
     return (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
             <div className="w-[520px] max-w-[94%] rounded-2xl bg-gc-pop p-4 ring-1 ring-ink/10" onClick={(e) => e.stopPropagation()}>
@@ -1480,6 +1482,7 @@ function ReplayRow({ engine, onChange, run }: { engine: StudioEngine; onChange: 
 
 /** Вибір екрана чи вікна для захоплення — мініатюри від Windows. */
 function CapturePicker({ kind, onPick, onClose }: { kind: 'screen' | 'window'; onPick: (c: CaptureSource) => void; onClose: () => void }) {
+    useEscape(onClose);
     const [sources, setSources] = useState<CaptureSource[] | null>(null);
     useEffect(() => {
         void window.gamecon.studio.sources().then((all) => setSources(all.filter((s) => s.kind === kind)));
@@ -1632,6 +1635,7 @@ const CHAT_HINT: Partial<Record<Platform, string>> = { twitch: 'Канал Twitc
 
 /** Адреси рестріму: платформа, сервер (підставляється сам), ключ і звідки читати чат. */
 function RestreamDialog({ dests, onChange, onClose }: { dests: Destination[]; onChange: () => void; onClose: () => void }) {
+    useEscape(onClose);
     const input = 'min-w-0 rounded-lg bg-ink/5 px-2 py-1.5 text-sm text-ink outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50';
     const add = (platform: Platform): void => {
         dests.push({ id: uid(), platform, server: DEFAULT_SERVERS[platform], key: '', enabled: true, chat: '' });

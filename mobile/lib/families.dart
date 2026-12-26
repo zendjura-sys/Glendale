@@ -21,6 +21,7 @@ import 'community_shell.dart';
 import 'family_chat_card.dart';
 import 'family_extras.dart';
 import 'family_map.dart';
+import 'family_rally.dart';
 import 'family_cards.dart';
 import 'family_tabs.dart';
 import 'feed.dart';
@@ -973,6 +974,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
     final shift = pulse['shift'] is Map ? mapOf(pulse['shift']) : null;
     final onShift = shift != null && (DateTime.tryParse(text(shift['starts_at']) ?? '')?.isBefore(DateTime.now()) ?? false);
     final hasChat = family['conversation_id'] != null;
+    final rally = mapOf(family['sections'])['rally'] == true;
 
     return ScreenScroll(
       belowHeader: true,
@@ -991,6 +993,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
           onChat: hasChat ? _chat : null,
         ),
         const SizedBox(height: 10),
+        if (rally) RallyBar(slug: widget.slug, padding: const EdgeInsets.only(bottom: 10)),
         QuickActionsRow(actions: [
           QuickAction(tr('Звіт'), LucideIcons.filePlus, _report, count: intOf(badges['my_pending'])),
           if (hasChat) QuickAction(tr('Чат'), LucideIcons.messagesSquare, () => setState(() => live = live == 'chat' ? null : 'chat'), count: intOf(chatPreview?['today'])),
@@ -999,6 +1002,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
             QuickAction(tr('Зміна'), LucideIcons.calendarClock, () => load(to: 'shifts', extra: const {}), hint: onShift ? tr('йде') : null)
           else
             QuickAction(tr('Події'), LucideIcons.calendarDays, () => load(to: 'events', extra: const {})),
+          if (rally && ctx.allowed('rally.call')) QuickAction(tr('Збір'), LucideIcons.megaphone, () => askRally(context, widget.slug)),
         ]),
         if (live != null) ...[
           const SizedBox(height: 10),

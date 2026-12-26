@@ -10,6 +10,7 @@ import {
     Gamepad2,
     Headphones,
     Mail,
+    Megaphone,
     MoreHorizontal,
     Pin,
     Sparkles,
@@ -19,6 +20,7 @@ import {
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
+import { askRally } from '@/components/families/rally';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -158,6 +160,18 @@ export function ChatMenu({
     ];
 
     const content: ReactNode[] = [
+        active.rally_family && (
+            <DropdownMenuItem
+                key="rally"
+                onSelect={() =>
+                    active.rally_family &&
+                    askRally({ slug: active.rally_family.slug })
+                }
+            >
+                <Megaphone className="size-4" />
+                {tr('Терміновий збір')}
+            </DropdownMenuItem>
+        ),
         mediaOn && (
             <DropdownMenuItem key="shared" onSelect={onShared}>
                 <FolderOpen className="size-4" />

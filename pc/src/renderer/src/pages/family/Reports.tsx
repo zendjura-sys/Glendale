@@ -6,6 +6,7 @@ import { type Draft, DraftRow } from '../pc/DraftReport';
 import { useNav } from '@/lib/nav';
 import type { FamilyTabProps } from './FamilyPage';
 import type { Member, Roster } from './types';
+import { useEscape } from '@/lib/escape';
 
 type Report = {
     id: number;
@@ -154,6 +155,7 @@ export function FamilyReports({ slug, reloadShell }: FamilyTabProps) {
 }
 
 export function Zoom({ src, onClose }: { src: string; onClose: () => void }) {
+    useEscape(onClose);
     return (
         <div className="absolute inset-0 z-[70] grid place-items-center bg-black/85 p-6" onClick={onClose}>
             <img src={src} alt="" className="max-h-full max-w-full rounded-lg" />

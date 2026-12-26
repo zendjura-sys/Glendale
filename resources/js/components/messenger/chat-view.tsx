@@ -34,6 +34,7 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { holdLinks, MessageRequestBar } from './message-request';
+import { RallyBar } from '@/components/families/rally';
 import { LookalikeNotice } from '@/components/gc/lookalike-notice';
 import { CatchUpCard } from './catch-up';
 import { DirectBotBar } from './direct-bot-bar';
@@ -1412,6 +1413,14 @@ export function ChatView({
                 )}
 
                 {pinsOn && <PinnedBar pins={pins} onJump={actions.onJump} />}
+                {active.rally_family && (
+                    <RallyBar
+                        key={active.rally_family.id}
+                        familyId={active.rally_family.id}
+                        slug={active.rally_family.slug}
+                        className="mx-3 mt-2 sm:mx-4"
+                    />
+                )}
                 {active.lookalike && active.peer && (
                     <LookalikeNotice
                         lookalike={active.lookalike}

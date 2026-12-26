@@ -16,7 +16,8 @@ import { FamilySettings } from './Settings';
 import { FamilyHeroCard } from './SectionCards';
 import { CommunityTabs, VerificationCard } from '@/components/CommunityTabs';
 import { Button } from '@/components/kit';
-import { BadgeCheck, MessageSquare } from 'lucide-react';
+import { BadgeCheck, Megaphone, MessageSquare } from 'lucide-react';
+import { askRally, RallyBar } from './Rally';
 import type { SectionCard } from './SectionCards';
 import type { FamilyShell } from './types';
 
@@ -93,6 +94,11 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
                                 <MessageSquare size={15} /> Чат
                             </Button>
                         )}
+                        {d.me && family.sections.rally && !!can['rally.call'] && (
+                            <Button onClick={() => askRally(slug)}>
+                                <Megaphone size={15} /> Збір
+                            </Button>
+                        )}
                         <Button onClick={() => setOpen('voice')}>
                             <Mic size={15} /> Голос
                         </Button>
@@ -100,6 +106,7 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
                 }
             />
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 pt-1">
+                {d.me && family.sections.rally && <RallyBar slug={slug} />}
                 <div className="pc-family-stack">
                 {d.hero && <FamilyHeroCard hero={d.hero} treasury={family.treasury} />}
                 <CommunityTabs

@@ -97,6 +97,7 @@ export type FamilyAbilities = {
     'polls.manage': boolean;
     'map.manage': boolean;
     'map.marks': boolean;
+    'rally.call': boolean;
     'assets.manage': boolean;
     'settings.manage': boolean;
     owner: boolean;

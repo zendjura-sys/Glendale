@@ -4,6 +4,7 @@ import {
     History,
     Map as MapIcon,
     MapPin,
+    Megaphone,
     MessageSquare,
     Move,
     Pencil,
@@ -14,6 +15,7 @@ import {
 import { useState } from 'react';
 import { FamilyShell } from '@/components/families/family-shell';
 import { KIND_LOOK, MapStage, MarkDot } from '@/components/families/map-stage';
+import { askRally } from '@/components/families/rally';
 import type { MarkKind } from '@/components/families/map-stage';
 import {
     Empty,
@@ -301,6 +303,17 @@ export default function FamilyMapPage(props: Props) {
                                             props.family.conversation_id !==
                                             null
                                         }
+                                        onRally={
+                                            props.family.sections?.rally &&
+                                            can['rally.call']
+                                                ? () =>
+                                                      askRally({
+                                                          slug: props.family
+                                                              .slug,
+                                                          mark,
+                                                      })
+                                                : undefined
+                                        }
                                         onPin={() => setPinning(true)}
                                         onEdit={() => setForm(mark)}
                                         onMove={() =>
@@ -477,6 +490,7 @@ function MarkCard({
     base,
     canPin,
     canChat,
+    onRally,
     onPin,
     onEdit,
     onMove,
@@ -487,6 +501,8 @@ function MarkCard({
     base: string;
     canPin: boolean;
     canChat: boolean;
+    /** Немає — ранг не кличе на збір. */
+    onRally?: () => void;
     onPin: () => void;
     onEdit: () => void;
     onMove: () => void;
@@ -516,6 +532,16 @@ function MarkCard({
                 </p>
             ))}
             <div className="flex flex-wrap gap-2">
+                {onRally && (
+                    <button
+                        type="button"
+                        onClick={onRally}
+                        className={btnPrimary}
+                    >
+                        <Megaphone className="size-4" />
+                        {tr('Покликати сюди')}
+                    </button>
+                )}
                 {canChat && (
                     <button
                         type="button"

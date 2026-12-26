@@ -4,6 +4,7 @@ import { Skeleton, type SkeletonLike } from '@/components/Skeletons';
 import { api, type HiddenSection, hiddenSections } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
+import { useEscape } from '@/lib/escape';
 
 /* Набір елементів для повних сторінок розділів: шапка з «Назад», вкладки, картки, кнопки, поля, модалки, тости. */
 
@@ -203,8 +204,9 @@ export const TextArea = (p: React.TextareaHTMLAttributes<HTMLTextAreaElement>) =
 export const Select = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`${fieldClass} ${p.className ?? ''} [&>option]:bg-gc-pop`} />;
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+    useEscape(onClose);
     return (
-        <div className="absolute inset-0 z-50 grid place-items-center bg-black/55 backdrop-blur-sm" onMouseDown={onClose}>
+        <div role="dialog" aria-modal="true" aria-label={title} className="absolute inset-0 z-50 grid place-items-center bg-black/55 backdrop-blur-sm" onMouseDown={onClose}>
             <div className={`max-h-[88%] w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-2xl bg-gc-pop p-5 ring-1 ring-ink/10`} onMouseDown={(e) => e.stopPropagation()}>
                 <div className="mb-4 flex items-center">
                     <h2 className="flex-1 text-base font-semibold">{title}</h2>

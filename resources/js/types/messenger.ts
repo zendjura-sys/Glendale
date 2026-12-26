@@ -295,6 +295,8 @@ export type ConversationDetails = {
         | null;
     /** Незнайомець, схожий на друга чи лідера глядача. */
     lookalike?: import('./social').Lookalike | null;
+    /** Чат сім’ї, де працює терміновий збір. */
+    rally_family?: { id: number; slug: string } | null;
     can_write: boolean;
     /** Запит на листування: людина ще не прийняла цю розмову. */
     request?: boolean;

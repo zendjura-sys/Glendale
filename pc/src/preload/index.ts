@@ -1,8 +1,8 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import type { HotkeyAction, HotkeyState } from '../main/hotkeys';
-import type { ChatOverlayLine, ChatOverlaySettings } from '../main/pure';
+import type { ChatOverlayLine, ChatOverlaySettings, OverlayRally } from '../main/pure';
 
-export type { ChatKind, ChatOverlayLine, ChatOverlaySettings } from '../main/pure';
+export type { ChatKind, ChatOverlayLine, ChatOverlaySettings, OverlayRally } from '../main/pure';
 
 export type ModuleId = string;
 export type LayoutState = { mode: 'unified' | 'widgets'; gameOverlay: boolean; widgets: Record<ModuleId, { open: boolean; pinned: boolean }> };
@@ -107,6 +107,7 @@ const api = {
         onLines: (cb: (push: ChatOverlayPush) => void) => on('chat-overlay:lines', cb),
         preview: () => ipcRenderer.invoke('chat-overlay:preview'),
         targets: () => ipcRenderer.invoke('chat-overlay:targets') as Promise<ChatOverlayLine[]>,
+        rally: () => ipcRenderer.invoke('chat-overlay:rally') as Promise<OverlayRally | null>,
         closeReply: () => ipcRenderer.invoke('chat-overlay:close-reply'),
     },
     /** Кадри для чернетки звіту сім’ї (Ctrl+Shift+D), лише в пам’яті програми. */

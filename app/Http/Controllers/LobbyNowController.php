@@ -20,6 +20,7 @@ use App\Services\Communities\CommunityForum;
 use App\Services\Families\FamilyDaily;
 use App\Services\Families\FamilyMaps;
 use App\Services\Families\FamilyNewbies;
+use App\Services\Families\FamilyRallies;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
@@ -48,6 +49,8 @@ class LobbyNowController extends Controller
             'shifts' => fn () => $modules->enabled('families') ? $this->shifts($user) : [],
             // Відкриті голосування сім’ї, де людина ще не голосувала.
             'polls' => fn () => $modules->enabled('families') ? $this->polls($user) : [],
+            // Терміновий збір сім’ї: куди їхати й хто вже їде.
+            'rallies' => fn () => $modules->enabled('families') && FamilyRallies::on() ? app(FamilyRallies::class)->nowFor($user) : [],
             // Мітка, яку хтось із сім’ї поставив на мапі за останню добу.
             'map_marks' => fn () => $modules->enabled('families') && app(Plugins::class)->on('family_map') ? app(FamilyMaps::class)->freshFor($user) : [],
             // Майно сім’ї, яке людина взяла й ще не повернула (лише підключені сервери).

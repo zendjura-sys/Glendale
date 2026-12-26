@@ -13,7 +13,7 @@ import { launchGame, scanGames } from './launchers';
 import { MetricsSampler } from './metrics';
 import { pingServer } from './ping';
 import { ChatOverlay } from './chat-overlay';
-import { BASIC_SETTINGS, chatSettings, type ChatOverlaySettings, deepLink, dotPixels, FpsSession, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor } from './pure';
+import { BASIC_SETTINGS, chatSettings, type ChatOverlaySettings, deepLink, dotPixels, FpsSession, freshRally, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor, type RallyNote } from './pure';
 import { joinSegments, type RawSegment, ReplayBuffer } from './replay';
 import { API_ROOT } from './session';
 import { Session } from './session';
@@ -201,6 +201,7 @@ function registerIpc(): void {
     // Чати поверх гри: зразок, список чатів для відповіді, закрити вікно відповіді.
     ipcMain.handle('chat-overlay:preview', () => chatOverlay.preview());
     ipcMain.handle('chat-overlay:targets', () => chatOverlay.targets());
+    ipcMain.handle('chat-overlay:rally', () => chatOverlay.rally);
     ipcMain.handle('chat-overlay:close-reply', () => windows.replying && windows.toggleReply());
     ipcMain.handle('game:state', () => ({ game: currentGame, focus: focusActive, hud: !!windows.hud, replay: !!windows.replay }));
 
@@ -349,6 +350,26 @@ function unreadDot(): Electron.NativeImage {
     return nativeImage.createFromBitmap(dotPixels(16), { width: 16, height: 16 });
 }
 
+const ralliesShown = new Set<string>();
+
+/**
+ * Терміновий збір сім’ї — системним сповіщенням навіть у грі: сервер надсилає його лише тим, хто грає чи в голосовій.
+ * Якщо чати вже показано поверх гри, збір видно там.
+ */
+function rallyNotice(notes: RallyNote[]): void {
+    const note = freshRally(notes, ralliesShown, Date.now());
+    if (!note) return;
+    ralliesShown.add(note.id);
+    if (streamerActive || chatOverlay.rally) return;
+    const slug = /^\/f\/([^/?]+)/.exec(note.url ?? '')?.[1];
+    const popup = new Notification({ title: 'Терміновий збір', body: note.text ?? '' });
+    popup.on('click', () => {
+        windows.setMode('unified');
+        if (slug) windows.main?.webContents.send('nav:go', `/families/${slug}`);
+    });
+    popup.show();
+}
+
 /**
  * Непрочитане, як у Discord: раз на 20 с питаємо чати й сповіщення. Лічильник — у треї, на значку
  * (Windows — червона крапка, macOS/Linux — число), нове повідомлення поки вікно не в фокусі — мигання
@@ -365,6 +386,7 @@ function watchUnread(): void {
         const messages = list.reduce((n, c) => n + (c.unread > 0 ? 1 : 0), 0);
         const notices = notes.ok ? Number((notes.data as { unread?: number } | null)?.unread ?? 0) : 0;
         const total = messages + notices;
+        if (notes.ok) rallyNotice(((notes.data as { notifications?: RallyNote[] } | null)?.notifications ?? []) as RallyNote[]);
         tray?.setToolTip(total ? `GameCon · непрочитаних: ${total}` : 'GameCon');
         app.setBadgeCount(total);
         windows.main?.setOverlayIcon(total ? dot : null, total ? `Непрочитаних: ${total}` : '');
@@ -804,6 +826,7 @@ app.whenReady().then(() => {
         windows,
         settings: () => settings().chat,
         streaming: () => streamerActive,
+        replyKey: () => hotkeys.keys.reply?.replace('CommandOrControl', process.platform === 'darwin' ? 'Cmd' : 'Ctrl') ?? null,
         hudCorner: () => (windows.hud ? profileFor(settings().profiles, currentGame).corner : null),
     });
     // Уже користувалися програмою до цього запуску — знайомити не треба.

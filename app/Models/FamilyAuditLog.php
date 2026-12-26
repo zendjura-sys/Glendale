@@ -88,6 +88,8 @@ class FamilyAuditLog extends Model
         'MAP_UPDATE' => 'Мапу змінено',
         'MAP_DELETE' => 'Мапу видалено',
         'MAP_MARK_DELETE' => 'Мітку прибрано з мапи',
+        'RALLY_CALL' => 'Терміновий збір',
+        'RALLY_CLOSE' => 'Збір завершено',
         'SHIFT_DONE' => 'Завдання зміни виконано',
         'ALLIANCE_PROPOSE' => 'Пропозиція союзу',
         'ALLIANCE_ACCEPT' => 'Союз укладено',

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'core/safe_state.dart';
 import 'families.dart';
+import 'family_rally.dart';
 import 'family_tabs.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
@@ -357,6 +358,10 @@ class _MapTabState extends SafeState<MapTab> {
         for (final e in maps(mark['events']))
           Padding(padding: const EdgeInsets.only(top: 6), child: Text('${text(e['title']) ?? ''} · ${fullDate(e['starts_at'])}, ${clock(e['starts_at'])}', style: body(13, color: soft))),
         const SizedBox(height: 10),
+        if (mapOf(ctx.family['sections'])['rally'] == true && ctx.allowed('rally.call')) ...[
+          PrimaryButton(label: tr('Покликати сюди'), icon: LucideIcons.megaphone, onPressed: () => askRally(context, ctx.slug, mark: mark)),
+          const SizedBox(height: 8),
+        ],
         _pairs([
           if (ctx.family['conversation_id'] != null) GhostButton(label: tr('У чат сім’ї'), icon: LucideIcons.messageSquare, onPressed: () => ctx.act(context, () => ctx.api.post(_mark(mark, 'chat'), {}))),
           if (maps(ctx.data['events']).isNotEmpty) GhostButton(label: tr('До події'), icon: LucideIcons.calendarPlus, onPressed: () => _pin(mark)),

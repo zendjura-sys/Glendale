@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
+import { useEscape } from '@/lib/escape';
 
 type Thumb = { id: number; url: string; width: number | null; height: number | null; likes_count: number; comments_count: number; alt: string | null; is_sensitive: boolean };
 type Album = {
@@ -509,11 +510,11 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
         const key = (e: KeyboardEvent): void => {
             if (e.key === 'ArrowLeft' && d?.photo.prev_id) setCur(d.photo.prev_id);
             if (e.key === 'ArrowRight' && d?.photo.next_id) setCur(d.photo.next_id);
-            if (e.key === 'Escape') onClose();
         };
         window.addEventListener('keydown', key);
         return () => window.removeEventListener('keydown', key);
-    }, [d, onClose]);
+    }, [d]);
+    useEscape(onClose);
     const act = async (method: string, path: string, payload?: unknown, msg?: string): Promise<void> => {
         try {
             await api(method, `/api/v1/site${path}`, payload);

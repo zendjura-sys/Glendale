@@ -5,6 +5,7 @@ import { recommendBitrate } from '../../../main/encoders';
 import { addCollection } from './collections';
 import { type StudioEngine, uid } from './engine';
 import { buildTemplate, backgroundSvg, contrastOn, exportTheme, parseTheme, styleOf, TEMPLATE_STYLES, type Theme, THEME_MAX_BYTES } from './templates';
+import { useEscape } from '@/lib/escape';
 
 const input = 'min-w-0 rounded-lg bg-ink/5 px-2 py-1.5 text-sm text-ink outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50';
 
@@ -106,6 +107,7 @@ export function TemplatesDialog({ engine, firstRun, onChange, onClose }: { engin
         }
         onClose();
     };
+    useEscape(close);
 
     return (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm" onClick={close}>

@@ -1,8 +1,8 @@
-import { type ChatOverlayLine, chatPollPath, type ChatOverlaySettings, replyTargets } from './pure';
+import { type ChatOverlayLine, chatPollPath, type ChatOverlaySettings, type OverlayRally, rallyLine, replyTargets } from './pure';
 import type { Session } from './session';
 import type { WindowManager } from './windows';
 
-type Poll = { cursor: number; quiet: string | null; messages: ChatOverlayLine[] };
+type Poll = { cursor: number; quiet: string | null; messages: ChatOverlayLine[]; rally?: OverlayRally | null };
 
 /**
  * Чати поверх гри. Це звичайне прозоре вікно Windows над грою: у процес гри нічого не вставляємо
@@ -14,6 +14,9 @@ export class ChatOverlay {
     private cursor: number | null = null;
     private history: ChatOverlayLine[] = [];
     private busy = false;
+    /** Збір сім’ї, який чекає на відповідь: його показує й вікно швидкої відповіді. */
+    private call: OverlayRally | null = null;
+    private shownCall = 0;
 
     constructor(
         private readonly deps: {
@@ -21,6 +24,7 @@ export class ChatOverlay {
             windows: WindowManager;
             settings: () => ChatOverlaySettings;
             streaming: () => boolean;
+            replyKey: () => string | null;
             hudCorner: () => 'tl' | 'tr' | 'bl' | 'br' | null;
         },
     ) {}
@@ -58,11 +62,16 @@ export class ChatOverlay {
         return this.deps.streaming() ? [] : replyTargets(this.history);
     }
 
+    get rally(): OverlayRally | null {
+        return this.call && Date.parse(this.call.expires_at) > Date.now() ? this.call : null;
+    }
+
     private stop(): void {
         if (this.timer) clearInterval(this.timer);
         this.timer = null;
         this.cursor = null;
         this.history = [];
+        this.call = null;
         this.deps.windows.closeChat();
     }
 
@@ -79,14 +88,20 @@ export class ChatOverlay {
             }
             const data = res.data as Poll;
             this.cursor = data.cursor;
+            this.call = data.rally ?? null;
+            if (this.call && this.call.id !== this.shownCall) {
+                this.shownCall = this.call.id;
+                // Одного показу на звичайні 8 секунд замало: у бою його легко пропустити.
+                this.show([rallyLine(this.call, this.deps.replyKey())], 25);
+            }
             if (data.messages.length) this.show(data.messages);
         } finally {
             this.busy = false;
         }
     }
 
-    private show(lines: ChatOverlayLine[]): void {
+    private show(lines: ChatOverlayLine[], seconds?: number): void {
         this.history = [...this.history, ...lines.filter((l) => l.conversation_id > 0)].slice(-40);
-        this.deps.windows.chat?.webContents.send('chat-overlay:lines', { lines, settings: this.deps.settings(), streaming: this.deps.streaming() });
+        this.deps.windows.chat?.webContents.send('chat-overlay:lines', { lines, settings: { ...this.deps.settings(), ...(seconds ? { seconds, hideText: false } : {}) }, streaming: this.deps.streaming() });
     }
 }

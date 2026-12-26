@@ -19,6 +19,7 @@ use App\Models\FamilyReport;
 use App\Models\FamilyShift;
 use App\Models\FamilyWikiPage;
 use App\Services\Families\FamilyGate;
+use App\Services\Families\FamilyRallies;
 use App\Support\Money;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\Request;
@@ -67,7 +68,7 @@ abstract class FamilyBaseController extends Controller
                 'rank_titles' => $family->rankTitles(),
                 'shifts_enabled' => $family->sectionEnabled('shifts'),
                 'assets_enabled' => $family->assetsEnabled(),
-                'sections' => [...$family->sections(), 'map' => app(Plugins::class)->on('family_map')],
+                'sections' => [...$family->sections(), 'map' => app(Plugins::class)->on('family_map'), 'rally' => FamilyRallies::on()],
             ],
             'me' => [...$member->toCard($family), 'balance' => $member->balance],
             'can' => $can,

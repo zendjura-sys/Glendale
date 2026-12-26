@@ -20,6 +20,7 @@ import { CommandPalette, PALETTE_OPEN } from '@/components/CommandPalette';
 import { ChatSwitcher } from '@/components/ChatSwitcher';
 import { ColorVisionSync } from '@/components/ColorVision';
 import { SettingsPanel } from './Settings';
+import { useEscape } from '@/lib/escape';
 
 /**
  * Режим А — одне вікно, зібране як сайт: плаваюча шапка (вона ж зона перетягування), рейка розділів,
@@ -30,6 +31,7 @@ export function UnifiedView() {
     const { me, sections, plugins } = useMe();
     const [panel, setPanel] = useState(false);
     const [modeOpen, setModeOpen] = useState(false);
+    useEscape(() => setModeOpen(false), modeOpen);
     const modules = orderModules(availableModules(sections, plugins).filter((m) => settings?.modules.includes(m.id)), me?.menu_order);
     const nav = useNav();
     const page = nav.path ? pageFor(nav.path) : null;

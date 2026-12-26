@@ -1753,6 +1753,10 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::post('assets/{asset}/take', [Families\FamilyAssetController::class, 'take'])->whereNumber('asset')->withoutScopedBindings()->middleware('throttle:30,1')->name('assets.take');
             Route::post('assets/{asset}/return', [Families\FamilyAssetController::class, 'release'])->whereNumber('asset')->withoutScopedBindings()->middleware('throttle:30,1')->name('assets.return');
             Route::delete('assets/{asset}', [Families\FamilyAssetController::class, 'destroy'])->whereNumber('asset')->withoutScopedBindings()->name('assets.destroy');
+            Route::get('rally', [Families\FamilyRallyController::class, 'show'])->name('rally');
+            Route::post('rally', [Families\FamilyRallyController::class, 'store'])->middleware('throttle:10,1')->name('rally.store');
+            Route::post('rally/{rally}/reply', [Families\FamilyRallyController::class, 'reply'])->whereNumber('rally')->withoutScopedBindings()->middleware('throttle:30,1')->name('rally.reply');
+            Route::post('rally/{rally}/close', [Families\FamilyRallyController::class, 'close'])->whereNumber('rally')->withoutScopedBindings()->name('rally.close');
             Route::get('map', [Families\FamilyMapController::class, 'index'])->name('map');
             Route::post('map', [Families\FamilyMapController::class, 'store'])->middleware('throttle:10,1')->name('map.store');
             Route::get('map/{map}/image', [Families\FamilyMapController::class, 'image'])->whereNumber('map')->withoutScopedBindings()->name('map.image');

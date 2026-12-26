@@ -17,6 +17,7 @@ import {
     History,
     LayoutDashboard,
     Scale,
+    Megaphone,
     MessagesSquare,
     Package,
     ScrollText,
@@ -38,6 +39,7 @@ import { uah } from '@/lib/money';
 import { usePlayer } from '@/lib/player';
 import { cn, floatingAboveNav } from '@/lib/utils';
 import type { FamilySection, FamilyShellProps } from '@/types';
+import { askRally, RallyBar } from '@/components/families/rally';
 import { FamilyLogo } from './family-logo';
 import { RankBadge } from './ui';
 import { SectionTiles } from './section-tiles';
@@ -80,7 +82,9 @@ export function FamilyShell({
     const playing = usePlayer().current !== null;
     const reload = useRef<ReturnType<typeof setTimeout> | null>(null);
     useRealtime(`family.${family.id}`, {
-        'family.updated': () => {
+        'family.updated': (e: { section?: string }) => {
+            // Збір оновлює сама його смужка.
+            if (e.section === 'rally') return;
             if (reload.current) clearTimeout(reload.current);
             reload.current = setTimeout(() => router.reload(), 700);
         },
@@ -423,6 +427,21 @@ export function FamilyShell({
                                     </span>
                                 </a>
                             )}
+                            {family.sections?.rally && can['rally.call'] && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        askRally({ slug: family.slug })
+                                    }
+                                    className="gc-ghost-btn h-11 shrink-0 px-3.5"
+                                    title={tr('Терміновий збір')}
+                                >
+                                    <Megaphone className="size-4" />
+                                    <span className="sr-only md:not-sr-only">
+                                        {tr('Збір')}
+                                    </span>
+                                </button>
+                            )}
                             <Link
                                 href={`${base}?open=reports&new=1`}
                                 className="gc-primary-btn gc-family-head__report h-11 shrink-0 px-4"
@@ -435,6 +454,10 @@ export function FamilyShell({
 
                     {/* ПК: усі розділи видно одразу, групами, без прокрутки — будь-який за один клік. */}
                 </header>
+
+                {family.sections?.rally && (
+                    <RallyBar familyId={family.id} slug={family.slug} />
+                )}
 
                 {family.status !== 'verified' && (
                     <div

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, MessageSquarePlus, PenLine, Link2, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, Check, CircleCheck, MailQuestion, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, ExternalLink, FileText, ImagePlus, Megaphone, MessageSquarePlus, PenLine, Link2, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { OPEN_CHAT } from '@/components/ChatSwitcher';
 import { chatDraft, chatOpened, keepDraft } from '@/lib/recent-chats';
 import { Fragment, type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -13,8 +13,10 @@ import { type ChatGame, ChatSearch, EmojiText, GameCard, GamePicker, SmartReplie
 import { lazyPage } from '@/lib/lazy-page';
 import type { CallPlan } from '@/lib/call-plan';
 import { CallPlanCard, CallPlanDialog } from './CallPlan';
+import { askRally, RallyBar } from '../family/Rally';
 import { DayMark, type DayWindow, newDay } from './ChatDay';
 import { PICK_LIMIT, SelectionBar, canPick, nextPick } from './Selection';
+import { useEscape } from '@/lib/escape';
 
 const DirectCall = lazyPage(() => import('@/components/DirectCall'), 'DirectCall');
 
@@ -86,7 +88,7 @@ function RequestBar({ id, name, onAccepted, onGone }: { id: number; name: string
     );
 }
 
-type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; unread_mark?: { after: number; first_id: number; count: number; far: boolean } | null; is_muted: boolean; members_count: number; can_pin: boolean; can_call?: boolean; calls_enabled?: boolean; community_channel_id?: number | null; my_role?: string; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
+type Detail = { conversation: { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; can_write: boolean; photos_from?: number[] | null; request?: boolean; unread_mark?: { after: number; first_id: number; count: number; far: boolean } | null; is_muted: boolean; members_count: number; can_pin: boolean; can_call?: boolean; calls_enabled?: boolean; community_channel_id?: number | null; my_role?: string; rally_family?: { id: number; slug: string } | null; pins: { id: number; body: string | null; preview?: string | null }[]; members: User[] }; history: { messages: Message[]; has_more: boolean } };
 type Packs = { packs: { id: number; name: string; stickers: { id: number; url: string; emoji: string }[]; locked: boolean }[] };
 
 const EMOJI = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🎉', '👎'];
@@ -222,6 +224,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
     const [cardMenu, setCardMenu] = useState(false);
     const [cardKind, setCardKind] = useState<CardKind | null>(null);
     const [zoom, setZoom] = useState<string | null>(null);
+    useEscape(() => setZoom(null), zoom !== null);
     const [sending, setSending] = useState(false);
     const [searching, setSearching] = useState(false);
     const [picking, setPicking] = useState(false);
@@ -549,6 +552,11 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                         <Gamepad2 size={14} /> <span className={wide}>Гра</span>
                     </Button>
                 )}
+                {c.rally_family && (
+                    <Button small title="Терміновий збір" onClick={() => c.rally_family && askRally(c.rally_family.slug)}>
+                        <Megaphone size={14} /> <span className={wide}>Збір</span>
+                    </Button>
+                )}
                 <Button small title={muteLabel} onClick={() => void mute()}>
                     {c.is_muted ? <Bell size={14} /> : <BellOff size={14} />} <span className={wide}>{muteLabel}</span>
                 </Button>
@@ -566,6 +574,11 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                 />
             )}
             {inCall && <DirectCall conversationId={id} callId={inCall.callId} mode={inCall.mode} video={inCall.video} move={inCall.move} plan={inCall.plan} title={c.title} peer={c.peer} onEnd={() => (setInCall(null), void refreshCall(), void load())} />}
+            {c.rally_family && (
+                <div className="px-4 pt-2 empty:hidden">
+                    <RallyBar key={c.rally_family.slug} slug={c.rally_family.slug} />
+                </div>
+            )}
             {c.pins.length > 0 && (
                 <div className="flex items-center gap-2 border-b border-ink/5 bg-gc-accent/[0.06] px-4 py-2 text-sm">
                     <Pin size={14} className="text-gc-accent" />

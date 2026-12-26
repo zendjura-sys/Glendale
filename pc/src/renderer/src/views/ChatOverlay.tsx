@@ -1,7 +1,7 @@
-import { Crown, MessageCircle, Send, Swords } from 'lucide-react';
+import { Crown, Megaphone, MessageCircle, Send, Swords } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { chatLine } from '../../../main/pure';
-import type { ChatKind, ChatOverlayLine, ChatOverlaySettings } from '../../../preload';
+import type { ChatKind, ChatOverlayLine, ChatOverlaySettings, OverlayRally } from '../../../preload';
 
 const ICONS: Record<ChatKind, typeof Crown> = { family: Crown, clan: Swords, direct: MessageCircle };
 type Shown = { id: number; kind: ChatKind; from: string; where: string | null; text: string };
@@ -48,10 +48,12 @@ export function QuickReplyView() {
     const [text, setText] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [rally, setRally] = useState<OverlayRally | null>(null);
     const input = useRef<HTMLInputElement>(null);
     const close = (): void => void window.gamecon.chatOverlay.closeReply();
 
     useEffect(() => {
+        void window.gamecon.chatOverlay.rally().then(setRally);
         void window.gamecon.chatOverlay.targets().then((list) => {
             setTargets(list);
             setTo(list[0]?.conversation_id ?? null);
@@ -78,6 +80,17 @@ export function QuickReplyView() {
         window.gamecon.sync.emit('messages', { conversation_id: to });
         close();
     };
+    const answer = async (going: boolean): Promise<void> => {
+        if (!rally || busy) return;
+        setBusy(true);
+        const res = await window.gamecon.request('POST', `/api/v1/site/f/${rally.family.slug}/rally/${rally.id}/reply`, { going });
+        setBusy(false);
+        if (!res.ok) {
+            setError(res.message);
+            return;
+        }
+        close();
+    };
     // Tab і Shift+Tab перемикають чат, не відриваючи рук від клавіатури.
     const next = (by: number): void => {
         if (!targets?.length) return;
@@ -88,7 +101,22 @@ export function QuickReplyView() {
     return (
         <div className="flex h-full flex-col gap-2.5 rounded-[20px] bg-gc-pop p-4 text-ink ring-1 ring-ink/15">
             <p className="text-sm font-semibold">Швидка відповідь</p>
-            {targets === null ? null : targets.length === 0 ? (
+            {rally && (
+                <div className="flex items-center gap-2" role="group" aria-label={`Терміновий збір: ${rally.place}`}>
+                    <Megaphone size={16} className="shrink-0 text-gc-accent" />
+                    <p className="min-w-0 flex-1 truncate text-sm">
+                        <span className="font-semibold">{rally.place}</span>
+                        <span className="text-ink/70"> · {rally.author}</span>
+                    </p>
+                    <button type="button" autoFocus disabled={busy} onClick={() => void answer(true)} className="h-9 shrink-0 rounded-xl bg-gc-action px-4 text-[13px] font-semibold text-white disabled:opacity-40">
+                        Їду
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => void answer(false)} className="h-9 shrink-0 rounded-xl bg-ink/[0.07] px-3 text-[13px] font-medium hover:bg-ink/10 disabled:opacity-40">
+                        Не можу
+                    </button>
+                </div>
+            )}
+            {targets === null ? null : targets.length === 0 ? rally ? null : (
                 <p className="flex-1 text-sm text-ink/65">Поки нема кому відповідати: тут з’являться чати, що написали вам під час цієї гри. У режимі стримера список порожній.</p>
             ) : (
                 <>

@@ -58,6 +58,16 @@ class NotifyActions
             ]];
         }
 
+        if ($kind === 'family_rally' && isset($data['rally_id'], $data['family_id'])) {
+            $slug = Family::query()->whereKey((int) $data['family_id'])->value('slug');
+            $action = fn (string $key, string $label, bool $going, string $done) => [
+                'key' => $key, 'label' => $label, 'method' => 'POST', 'path' => "/f/{$slug}/rally/{$data['rally_id']}/reply",
+                'body' => ['going' => $going], 'done' => $done,
+            ];
+
+            return is_string($slug) ? [$action('going', 'Їду', true, 'Сім’я бачить, що ви їдете.'), $action('cant', 'Не можу', false, 'Відповідь надіслано.')] : [];
+        }
+
         if ($kind === 'family_shift_swap' && isset($data['shift_id'], $data['family_id'])) {
             $slug = Family::query()->whereKey((int) $data['family_id'])->value('slug');
 

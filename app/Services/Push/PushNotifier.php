@@ -7,6 +7,7 @@ use App\Models\AppLoginRequest;
 use App\Models\Community;
 use App\Models\Conversation;
 use App\Models\Family;
+use App\Models\FamilyRally;
 use App\Models\Message;
 use App\Models\PushDevice;
 use App\Models\User;
@@ -56,11 +57,16 @@ class PushNotifier
      */
     public function notification(object $notifiable, DatabaseNotification $notification): void
     {
-        if (! $notifiable instanceof User || ! $this->reachable($notifiable->id) || $notifiable->doNotDisturb()) {
+        if (! $notifiable instanceof User || ! $this->reachable($notifiable->id)) {
             return;
         }
 
         $data = $notification->data;
+        // Терміновий збір — саме для тих, хто в грі: автоматична тиша на час гри його не спиняє, ручна — спиняє.
+        $rally = ($data['kind'] ?? null) === 'family_rally';
+        if ($rally ? $notifiable->pref('presence') === 'dnd' : $notifiable->doNotDisturb()) {
+            return;
+        }
         // Беззвучний режим тривог: лише рядок у дзвіночку.
         if (($data['silent'] ?? false) === true) {
             return;
@@ -112,10 +118,14 @@ class PushNotifier
             // Тривога в застосунок — data-повідомленням: застосунок сам малює сповіщення з кнопкою «Я в укритті».
             // Тривога й сповіщення з кнопками дій — data-повідомленням: застосунок малює їх сам.
             dataOnly: $alert || $actions !== [],
-            ttl: $alert ? self::ALERT_TTL : null,
+            ttl: match (true) {
+                $alert => self::ALERT_TTL,
+                $rally => FamilyRally::MINUTES * 60,
+                default => null,
+            },
         );
         // Тривогу — одразу, повз загальну чергу: черга може стояти за важкими задачами хвилинами.
-        $alert ? dispatch_sync($job) : dispatch($job)->delay($this->pause($notifiable->id));
+        $alert ? dispatch_sync($job) : dispatch($job)->delay($rally ? 0 : $this->pause($notifiable->id));
     }
 
     /**
