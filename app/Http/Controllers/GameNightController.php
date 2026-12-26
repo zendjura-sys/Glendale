@@ -116,6 +116,7 @@ class GameNightController extends Controller
         $user = $request->user();
         abort_unless($night->members()->whereKey($user->id)->exists(), 404);
         $night->members()->updateExistingPivot($user->id, ['status' => $data['status']]);
+        app(GameNightParty::class)->answer($night, $user, $data['status'] === 'going');
 
         return back();
     }
@@ -144,7 +145,7 @@ class GameNightController extends Controller
         if ($time === null || (isset($data['game']) && $game === null)) {
             throw ValidationException::withMessages(['time' => 'Такого варіанта немає.']);
         }
-        $night->forceFill(['status' => 'set', 'starts_at' => $time->starts_at, 'game_id' => $game?->game_id])->save();
+        $night->forceFill(['status' => 'set', 'reminded_at' => null, 'starts_at' => $time->starts_at, 'game_id' => $game?->game_id])->save();
         // Переможець голосування стає паті з голосовою кімнатою на цей час — склад уже всередині.
         app(GameNightParty::class)->create($night, $user);
         foreach ($night->members()->wherePivot('status', '!=', 'declined')->get() as $member) {

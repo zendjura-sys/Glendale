@@ -67,6 +67,7 @@ use App\Http\Controllers\Developer\SdkApiController;
 use App\Http\Controllers\Developer\SdkGameController;
 use App\Http\Controllers\Developer\SdkPageController;
 use App\Http\Controllers\EpisodeTalkController;
+use App\Http\Controllers\EveningController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\Families;
 use App\Http\Controllers\FeedController;
@@ -891,6 +892,8 @@ Route::prefix('v1')->group(function () {
                 Route::delete('journal/{entry}', [GameJournalController::class, 'destroy'])->whereNumber('entry');
                 Route::get('journal/{user:username}', [GameJournalController::class, 'show']);
             });
+            Route::get('evening', [EveningController::class, 'show']);
+            Route::post('evening', [EveningController::class, 'store'])->middleware('throttle:10,1');
             Route::get('game-nights', [GameNightController::class, 'index']);
             Route::post('game-nights', [GameNightController::class, 'store'])->middleware('throttle:10,1');
             Route::get('game-nights/{night}', [GameNightController::class, 'show'])->whereNumber('night');

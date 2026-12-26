@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $starts_at
  * @property int|null $game_id
  * @property int|null $party_post_id Паті з голосовою, створена після вибору переможця
+ * @property Carbon|null $reminded_at
  * @property Carbon $created_at
  */
 #[Fillable(['user_id', 'title', 'note', 'status', 'starts_at', 'game_id', 'party_post_id'])]
@@ -27,7 +28,7 @@ class GameNight extends Model
 {
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime'];
+        return ['starts_at' => 'datetime', 'reminded_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

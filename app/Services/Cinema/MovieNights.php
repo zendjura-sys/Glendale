@@ -47,7 +47,7 @@ class MovieNights
             return $night;
         });
 
-        $text = $host->name.' кличе на кіновечір «'.$title.'» — проголосуйте за фільм';
+        $text = $host->name.' кличе на кіновечір «'.$title.'»'.(count($movies) > 1 ? ' — проголосуйте за фільм' : '');
         foreach (User::query()->whereIn('id', $guests)->get() as $guest) {
             $guest->notify(new MovieNightNotice($text, $this->url($night), $host->id, UserTime::format($startsAt, $guest, 'd.m H:i')));
         }
@@ -101,7 +101,7 @@ class MovieNights
         foreach ($soon as $night) {
             $night->update(['reminded_at' => now()]);
             foreach ($night->guests()->get() as $guest) {
-                $guest->notify(new MovieNightNotice('За '.MovieNight::REMIND_MINUTES.' хв кіновечір «'.$night->title.'» — встигніть проголосувати', $this->url($night)));
+                $guest->notify(new MovieNightNotice('За '.MovieNight::REMIND_MINUTES.' хв кіновечір «'.$night->title.'»'.($night->options()->count() > 1 ? ' — встигніть проголосувати' : ''), $this->url($night)));
             }
             $done++;
         }

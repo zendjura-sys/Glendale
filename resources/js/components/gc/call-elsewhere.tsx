@@ -59,7 +59,7 @@ export function CallElsewhere({ userId }: { userId: number }) {
     return (
         <div
             role="status"
-            className="fixed inset-x-4 top-[72px] z-40 flex items-center gap-3 rounded-2xl bg-[var(--gc-l1)] p-3 text-[var(--gc-text)] shadow-lg sm:left-auto sm:w-[400px] md:top-[var(--gc-stick)]"
+            className="fixed inset-x-4 top-[72px] z-40 flex items-center gap-3 rounded-2xl bg-[var(--gc-l1)] p-3 text-[var(--gc-text)] shadow-lg sm:top-auto sm:right-auto sm:bottom-6 sm:left-[104px] sm:w-[400px]"
         >
             <MonitorSmartphone className="size-5 shrink-0" />
             <span className="min-w-0 flex-1">

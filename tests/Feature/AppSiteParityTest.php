@@ -633,6 +633,8 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/site/configs/{$id}/copied")->assertOk();
 
         $this->withToken($token)->postJson('/api/v1/site/game-nights', ['title' => 'Вечір', 'friends' => [$friend->id], 'times' => [now()->addDay()->toIso8601String()]])->assertOk()->assertJsonPath('redirect', '/game-nights/1');
+        $this->withToken($token)->getJson('/api/v1/site/evening')->assertOk()->assertJsonStructure(['friends', 'games', 'times']);
+        $this->withToken($token)->postJson('/api/v1/site/evening', ['kind' => 'game', 'id' => 0, 'friends' => []])->assertUnprocessable();
         $this->withToken($token)->getJson('/api/v1/site/game-nights')->assertOk()->assertJsonCount(1, 'upcoming')->assertJsonCount(1, 'friends');
         $this->withToken($token)->getJson('/api/v1/site/game-nights/1')->assertOk()->assertJsonPath('night.is_host', true)->assertJsonCount(1, 'night.times');
         $option = GameNightOption::query()->value('id');

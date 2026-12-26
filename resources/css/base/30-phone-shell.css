@@ -321,3 +321,10 @@
         }
     }
 }
+
+/* Відкрите вікно на телефоні: нижнє меню не закриває його кнопки. */
+@media (max-width: 767px) {
+    body:has([data-slot='dialog-content'][data-state='open']) .gc-live-dock {
+        visibility: hidden;
+    }
+}

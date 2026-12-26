@@ -54,6 +54,7 @@ use App\Http\Controllers\Developer;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\EmbedWidgetController;
 use App\Http\Controllers\EpisodeTalkController;
+use App\Http\Controllers\EveningController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\Families;
 use App\Http\Controllers\FeedbackController;
@@ -510,6 +511,9 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::delete('journal/{entry}', [GameJournalController::class, 'destroy'])->whereNumber('entry')->name('journal.destroy');
         Route::get('journal/{user:username}', [GameJournalController::class, 'show'])->name('journal.show');
     });
+    // «Збери вечір»: друзі, гра чи фільм, час — і одне натискання.
+    Route::get('evening', [EveningController::class, 'show'])->name('evening.show');
+    Route::post('evening', [EveningController::class, 'store'])->middleware('throttle:10,1')->name('evening.store');
     Route::get('game-nights', [GameNightController::class, 'index'])->name('game-nights.index');
     Route::post('game-nights', [GameNightController::class, 'store'])->middleware('throttle:10,1')->name('game-nights.store');
     Route::get('game-nights/{night}', [GameNightController::class, 'show'])->whereNumber('night')->name('game-nights.show');

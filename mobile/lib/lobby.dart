@@ -17,6 +17,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
 import 'feed_pulse.dart';
+import 'evening.dart';
 import 'i18n.dart';
 import 'recaps.dart';
 import 'state.dart';
@@ -355,6 +356,10 @@ class LobbyHeader extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             LobbyShortcuts(layout: layout),
+            if (eveningOn(session)) ...[
+              const SizedBox(height: 12),
+              GhostButton(label: tr('Збери вечір'), icon: LucideIcons.partyPopper, onPressed: () => showEvening(context)),
+            ],
           ],
         );
       },

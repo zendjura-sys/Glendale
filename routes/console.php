@@ -25,6 +25,7 @@ use App\Services\HallOfFame;
 use App\Services\Leadership\Absences;
 use App\Services\Leadership\Leadership;
 use App\Services\ParentalControl;
+use App\Services\Party\Evening;
 use App\Services\Profile\UserRoles;
 use App\Services\Quality\AppErrors;
 use App\Services\Quality\AppStarts;
@@ -103,6 +104,7 @@ Schedule::command('alerts:sync')->everyMinute()->withoutOverlapping(5)->runInBac
 // Тривога й відбій — кожні 10 с, щоб пуш приходив одразу (а не через хвилину й більше).
 Schedule::command('alerts:watch')->everyTenSeconds()->withoutOverlapping(1);
 Schedule::command('games:release-alerts')->dailyAt('10:10')->timezone('Europe/Kyiv')->withoutOverlapping(30);
+Schedule::call(fn () => app(Plugins::class)->on('game_nights') ? app(Evening::class)->remind() : 0)->name('games:nights-remind')->everyMinute()->withoutOverlapping(5);
 Schedule::call(fn () => app(Plugins::class)->on('movie_night') ? app(MovieNights::class)->tick() : 0)->name('cinema:movie-nights')->everyMinute()->withoutOverlapping(5);
 Schedule::call(fn () => app(Plugins::class)->on('waiting_list') ? app(Waiting::class)->releases() : 0)->name('cinema:waiting-releases')->dailyAt('10:15')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 Schedule::command('games:wishlist-alerts')->cron('40 */6 * * *')->withoutOverlapping(120)->runInBackground();

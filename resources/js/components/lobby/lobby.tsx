@@ -1,6 +1,7 @@
 import { thumb } from '@/lib/thumb';
 import { scrimStatus } from '@/components/clans/scrims';
 import type { Scrim } from '@/components/clans/scrims';
+import { btnPrimary } from '@/components/families/ui';
 import { dailyTask } from '@/components/families/daily-tasks';
 import type { FamilyDaily } from '@/components/families/daily-tasks';
 import { eventTime } from '@/lib/event-time';
@@ -14,6 +15,7 @@ import {
     LayoutGrid,
     Play,
     Music,
+    PartyPopper,
     Pause,
     Rows3,
     SkipBack,
@@ -33,7 +35,7 @@ import {
     Zap,
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import type { TomorrowEvent } from '@/components/gc/feed-extras';
@@ -63,6 +65,43 @@ function greeting(hour: number): string {
     if (hour < 12) return tr('Доброго ранку');
     if (hour < 18) return tr('Добрий день');
     return tr('Добрий вечір');
+}
+
+const EveningDialog = lazy(() => import('@/components/party/evening'));
+
+/** «Збери вечір»: вікно й список друзів вантажаться лише після натискання. */
+function EveningButton() {
+    const on = usePlugin('evening');
+    const nights = usePlugin('game_nights');
+    const movies = usePlugin('movie_night');
+    const { modules } = usePage().props;
+    const [open, setOpen] = useState(false);
+    if (
+        !on ||
+        !(
+            (modules.includes('party') && nights) ||
+            (modules.includes('cinema') && movies)
+        )
+    )
+        return null;
+
+    return (
+        <>
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className={btnPrimary}
+            >
+                <PartyPopper className="size-4" />
+                {tr('Збери вечір')}
+            </button>
+            {open && (
+                <Suspense fallback={null}>
+                    <EveningDialog onClose={() => setOpen(false)} />
+                </Suspense>
+            )}
+        </>
+    );
 }
 
 /**
@@ -195,7 +234,10 @@ export function LobbyHero({
                         </p>
                     )}
                 </div>
-                <ReadyToggle />
+                <div className="flex flex-wrap items-center gap-2">
+                    <EveningButton />
+                    <ReadyToggle />
+                </div>
             </div>
         </m.header>
     );
