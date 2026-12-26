@@ -1,5 +1,6 @@
 import { joinSoundOf, playSound } from '@/components/JoinSound';
 import { useHotkeyLabel } from '@/components/Hotkeys';
+import { SoundCheck, presetAudio, switchAudio, useSilenceHint } from '@/components/SoundCheck';
 import { CameraPicker } from '@/components/CameraPicker';
 import { Hand, Sparkles, Headphones, HeadphoneOff, Maximize2, Mic, MicOff, Minus, MonitorUp, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
 import { type LocalAudioTrack, type LocalTrackPublication, type Participant, type RemoteParticipant, type RemoteTrack, Room, RoomEvent, Track } from 'livekit-client';
@@ -34,13 +35,13 @@ export function CallView() {
     const [deafened, setDeafened] = useState(false);
     const [speaking, setSpeaking] = useState<number[]>([]);
     const [state, setState] = useState<RoomState | null>(null);
-    const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
-    const [showMics, setShowMics] = useState(false);
+    const [checking, setChecking] = useState(false);
     const [tiles, setTiles] = useState<Tile[]>([]);
     const [focus, setFocus] = useState<string | null>(null);
     const [sharing, setSharing] = useState(false);
     const [camera, setCamera] = useState(false);
     const room = useRef<Room | null>(null);
+    useSilenceHint(room, status === 'live', setError);
     const audio = useRef<HTMLDivElement>(null);
     const deafRef = useRef(false);
     const [settings, setSettings] = useState<VoiceSettings>(DEFAULT_SETTINGS);
@@ -129,6 +130,7 @@ export function CallView() {
                 });
                 lk.on(RoomEvent.ParticipantDisconnected, () => (void loadState(target), syncPeople()));
                 lk.on(RoomEvent.Disconnected, () => !cancelled && setStatus('idle'));
+                await presetAudio(lk);
                 await lk.connect(join.url, join.token);
                 if (cancelled) return void lk.disconnect();
                 room.current = lk;
@@ -143,7 +145,6 @@ export function CallView() {
                     setMuted(true);
                 }
                 setStatus('live');
-                setMics((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput'));
                 void loadState(target);
             } catch (e) {
                 if (!cancelled) {
@@ -324,24 +325,12 @@ export function CallView() {
                 </ul>
             </div>
 
-            {showMics && (
-                <div className="mx-3 mb-2 rounded-xl bg-white/[0.04] p-2 ring-1 ring-white/10">
-                    {mics.map((d) => (
-                        <button
-                            key={d.deviceId}
-                            type="button"
-                            onClick={() => {
-                                void room.current?.switchActiveDevice('audioinput', d.deviceId);
-                                setShowMics(false);
-                            }}
-                            className="block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs text-white/75 hover:bg-white/5"
-                        >
-                            {d.label || 'Мікрофон'}
-                        </button>
-                    ))}
+            {checking && (
+                <div className="mx-3 mb-2 rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
+                    <SoundCheck onPick={(choice) => void switchAudio(room.current, choice).catch(() => setError('Не вдалося перемкнути пристрій.'))} />
                 </div>
             )}
-            {error && status === 'live' && <p className="mx-3 mb-1 truncate text-[11px] text-rose-300">{error}</p>}
+            {error && status === 'live' && <p className="mx-3 mb-1 text-[11px] text-rose-300">{error}</p>}
             {live?.captions_on && <CaptionsBar captions={captions} />}
             {panel && target && status === 'live' && <VoiceLivePanel roomId={target.id} live={live} settings={settings} people={remotes} onSettings={saveSettings} onVolume={setVolume} refresh={poll} />}
 
@@ -371,7 +360,7 @@ export function CallView() {
                 <CallButton label="Кімната наживо: субтитри, звуки, гучність, рація" active={panel} onClick={() => setPanel((v) => !v)}>
                     <Sparkles size={18} />
                 </CallButton>
-                <CallButton label="Мікрофон" onClick={() => setShowMics((v) => !v)}>
+                <CallButton label="Перевірити звук" active={checking} onClick={() => setChecking((v) => !v)}>
                     <Settings2 size={18} />
                 </CallButton>
                 <button type="button" onClick={() => void leave(true)} aria-label="Вийти" title="Вийти" className="grid h-11 w-14 place-items-center rounded-full bg-rose-500/85 hover:bg-rose-500">

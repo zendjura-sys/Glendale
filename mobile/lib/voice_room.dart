@@ -15,6 +15,7 @@ import 'package:record/record.dart';
 
 import 'api.dart';
 import 'reports.dart';
+import 'sound_check.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'voice_live.dart';
@@ -545,6 +546,8 @@ class VoiceCall extends ChangeNotifier {
     callId = null;
     conversationId = null;
     connectedAt = null;
+    _silence?.cancel();
+    unheard = false;
     micOn = false;
     micBlocked = false;
     cameraOn = false;
@@ -602,10 +605,52 @@ class VoiceCall extends ChangeNotifier {
     try {
       await local.setMicrophoneEnabled(on);
       micOn = on;
+      _watchMic();
     } catch (_) {
       micOn = false;
     }
     notifyListeners();
+  }
+
+  /// Мікрофон увімкнено, а звуку нема 10 секунд — на панелі розмови «Вас не чутно».
+  bool unheard = false;
+  Timer? _silence;
+
+  void _watchMic() {
+    _silence?.cancel();
+    unheard = false;
+    if (!micOn) return;
+    final watch = SilenceWatch();
+    _silence = Timer.periodic(const Duration(seconds: 1), (timer) async {
+      final peak = await micPeak();
+      if (timer != _silence) return;
+      if (unheard ? (peak ?? 0) > 0.003 : peak != null && watch.push(peak, DateTime.now())) {
+        unheard = !unheard;
+        // Почули — далі стежити нема за чим.
+        if (!unheard) timer.cancel();
+        notifyListeners();
+      }
+    });
+  }
+
+  double _energy = 0;
+
+  /// Гучність свого мікрофона в розмові, 0…1; null — телефон ще не рахує.
+  Future<double?> micPeak() async {
+    final track = _room?.localParticipant?.audioTrackPublications.firstOrNull?.track;
+    if (track == null || track.muted) return null;
+    try {
+      for (final report in await track.sender?.getStats() ?? const []) {
+        final level = report.values['audioLevel'];
+        if (report.type != 'media-source' || level is! num) continue;
+        // Рівень — лише остання мить; сума енергії помічає звук між замірами.
+        final energy = report.values['totalAudioEnergy'];
+        final grew = energy is num && energy > _energy;
+        if (energy is num) _energy = energy.toDouble();
+        return level > 0 || !grew ? level.toDouble() : 0.001;
+      }
+    } catch (_) {}
+    return null;
   }
 
   /// «Натисни й говори» на ПК: мікрофон лише поки затиснуто клавішу (якщо його не вимкнув модератор).
@@ -1180,7 +1225,7 @@ class _VoiceBarState extends SafeState<VoiceBar> {
             child: Glass(
               radius: 18,
               padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-              onTap: call.route.isEmpty ? null : () => context.go(call.route),
+              onTap: call.unheard ? () => unawaited(showSoundCheck(context)) : call.route.isEmpty ? null : () => context.go(call.route),
               child: Row(children: [
                 if (call.status == 'connecting')
                   const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
@@ -1190,7 +1235,7 @@ class _VoiceBarState extends SafeState<VoiceBar> {
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     FitText(call.roomName, style: body(14, weight: FontWeight.w700)),
-                    FitText(call.net == 'lost' ? tr('Зв’язок зник, повертаємось…') : call.status == 'connecting' ? tr('Підключення…') : call.net == 'weak' ? (call.kind == 'broadcast' ? tr('Слабкий інтернет: якість знижено') : tr('Слабкий інтернет: лише голос')) : (call.kind == 'call' ? '${call.label} · ${_elapsed(call.connectedAt)}' : call.label), style: body(12, color: muted)),
+                    FitText(call.unheard ? tr('Вас не чутно. Натисніть, щоб перевірити') : call.net == 'lost' ? tr('Зв’язок зник, повертаємось…') : call.status == 'connecting' ? tr('Підключення…') : call.net == 'weak' ? (call.kind == 'broadcast' ? tr('Слабкий інтернет: якість знижено') : tr('Слабкий інтернет: лише голос')) : (call.kind == 'call' ? '${call.label} · ${_elapsed(call.connectedAt)}' : call.label), style: body(12, color: call.unheard ? dangerSoft : muted)),
                   ]),
                 ),
                 if (call.stageListener)

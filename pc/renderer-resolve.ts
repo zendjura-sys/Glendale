@@ -6,6 +6,7 @@ export const rendererResolve = {
         '@/components/icons/animated': resolve('../resources/js/components/icons/animated'),
         '@/components/gc/subscription-mark': resolve('../resources/js/components/gc/subscription-mark.tsx'),
         '@/components/gc/module-icon': resolve('../resources/js/components/gc/module-icon.tsx'),
+        '@/lib/sound-check': resolve('../resources/js/lib/sound-check.ts'),
         '@': resolve('src/renderer/src'),
     },
 };

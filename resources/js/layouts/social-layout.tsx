@@ -33,6 +33,7 @@ import { Seasonal } from '@/components/gc/seasonal';
 import { Konami } from '@/components/gc/konami';
 import { AccountSwitcher } from '@/components/gc/account-switcher';
 import { useStreamerMode } from '@/components/settings/streamer-mode-switch';
+import { SoundCheckHost } from '@/components/gc/sound-check-host';
 import { CallElsewhere } from '@/components/gc/call-elsewhere';
 import { IncomingCall } from '@/components/gc/incoming-call';
 import { forgetOfflinePages } from '@/lib/offline';
@@ -546,6 +547,7 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                 {/* Є нижнє меню — панель розмови живе в його ряду (LiveDock). */}
                 {chatImmersive && !hubList && <VoiceBar />}
                 <CallStage />
+                <SoundCheckHost />
                 {modules.includes('music') && (
                     <>
                         <PlayerBar />

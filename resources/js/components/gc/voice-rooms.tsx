@@ -1,4 +1,5 @@
 import {
+    AudioLines,
     BellRing,
     Flag,
     Hand,
@@ -39,6 +40,7 @@ import {
     useVoiceSettings,
 } from '@/lib/voice';
 import type { VoiceOwner } from '@/lib/voice';
+import { openSoundCheck } from '@/lib/sound-check-open';
 import type { UserCard } from '@/types';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -253,6 +255,17 @@ export function VoiceRooms({
                     >
                         {tr('Стікери')}
                     </a>
+                )}
+                {auth.user && (
+                    <button
+                        type="button"
+                        onClick={openSoundCheck}
+                        aria-label={tr('Перевірити звук')}
+                        title={tr('Перевірити звук')}
+                        className="inline-flex size-8 items-center justify-center rounded-lg text-white/55 transition hover:bg-white/10 hover:text-white"
+                    >
+                        <AudioLines className="size-4" />
+                    </button>
                 )}
                 {joinSoundOn && auth.user && (
                     <button

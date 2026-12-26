@@ -1,3 +1,4 @@
+import { SoundCheckButton } from '@/components/SoundCheck';
 import { HotkeyEditor } from '@/components/Hotkeys';
 import { PartnerCard } from '@/components/CommunityTabs';
 import { ArrowDown, ArrowUp, ExternalLink, LogOut, RotateCcw, Sparkles, X } from 'lucide-react';
@@ -100,6 +101,11 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 </Group>
                 <Group title="Підписки й сервіси">
                     <PartnerCard />
+                </Group>
+                <Group title="Звук">
+                    <Row title="Мікрофон і динамік" hint="Чи чути вас у дзвінках і голосових кімнатах, через який мікрофон і навушники.">
+                        <SoundCheckButton />
+                    </Row>
                 </Group>
                 <Group title="Програма">
                     <Row title="Оверлей у грі">

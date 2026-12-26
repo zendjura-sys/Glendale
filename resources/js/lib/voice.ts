@@ -6,6 +6,9 @@ import { api, ApiError } from '@/lib/api';
 import { createVoiceMeter, newAudioContext } from '@/lib/character';
 import type { VoiceReading } from '@/lib/character';
 import { tr } from '@/lib/i18n';
+import { liveAudioChoice, watchSilence } from '@/lib/sound-check';
+import type { AudioChoice } from '@/lib/sound-check';
+import { openSoundCheck } from '@/lib/sound-check-open';
 
 /**
  * Голос GameCon: кімнати сімей і спільнот та дзвінки в бесідах. Одне з’єднання LiveKit на весь сайт,
@@ -372,6 +375,8 @@ function detachVideo(
 }
 
 function cleanup() {
+    stopWatch?.();
+    stopWatch = null;
     stopWeak();
     quietRoom = false;
     pttHeld = false;
@@ -405,12 +410,16 @@ let callLink: string | null = null;
  * DTX (тиша не передається), шумо- й ехоподавлення, ізоляція голосу там, де браузер уміє.
  */
 async function roomOptions(): Promise<RoomOptions> {
-    const { AudioPresets } = await import('livekit-client');
+    const [{ AudioPresets }, devices] = await Promise.all([
+        import('livekit-client'),
+        liveAudioChoice(),
+    ]);
 
     return {
         adaptiveStream: true,
         dynacast: true,
         audioCaptureDefaults: {
+            deviceId: devices.mic ?? undefined,
             echoCancellation: true,
             // Шумодав можна вимкнути в налаштуваннях голосу (напр., для музики).
             noiseSuppression:
@@ -419,6 +428,7 @@ async function roomOptions(): Promise<RoomOptions> {
             voiceIsolation:
                 settings.noise && settings.noise_level === 'standard',
         },
+        ...(devices.out && { audioOutput: { deviceId: devices.out } }),
         publishDefaults: {
             audioPreset: AudioPresets.musicHighQuality,
             dtx: true,
@@ -972,11 +982,43 @@ async function applyNoiseNow(): Promise<NoiseLevel> {
     );
 }
 
+let stopWatch: (() => void) | null = null;
+
+/** Мікрофон увімкнено, а звуку нема: людина не знає, що її не чутно. Раз на розмову й на кожен новий мікрофон. */
+function watchMic() {
+    stopWatch?.();
+    stopWatch = watchSilence(
+        () =>
+            room?.localParticipant.getTrackPublication(
+                'microphone' as Track.Source,
+            )?.track,
+        () =>
+            toast(tr('Вас не чутно: мікрофон увімкнено, а звуку немає'), {
+                duration: 12_000,
+                action: { label: tr('Перевірити'), onClick: openSoundCheck },
+            }),
+    );
+}
+
+/** Вибрали інший мікрофон чи динамік під час розмови — міняємо одразу, без перепідключення. */
+export async function applyAudioChoice({ mic, out }: AudioChoice) {
+    if (!room) return;
+    try {
+        await room.switchActiveDevice('audioinput', mic ?? 'default', false);
+        if (out || room.getActiveDevice('audiooutput'))
+            await room.switchActiveDevice('audiooutput', out ?? 'default');
+        if (stopWatch) watchMic();
+    } catch {
+        toast.error(tr('Не вдалося перемкнути пристрій'));
+    }
+}
+
 async function setMic(on: boolean) {
     if (!room) return;
     try {
         const pub = await room.localParticipant.setMicrophoneEnabled(on);
         set({ micOn: on });
+        if (on && !stopWatch) watchMic();
         if (on && pub?.track && !pub.track.getProcessor()) void applyNoiseNow();
         const identity = room.localParticipant.identity;
         const track = pub?.track?.mediaStreamTrack;

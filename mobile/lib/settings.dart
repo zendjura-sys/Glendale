@@ -265,6 +265,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         if (isAndroid) (tr('Сховище'), tr('пам’ять місце очистити кеш музика фото'), '/settings/storage'),
         (tr('Розташування розділів'), tr('меню нижня панель порядок режим карусель кнопки'), 'menu'),
         (tr('Сповіщення'), tr('тихі години звук push пошта не турбувати дайджест'), '/settings/notifications'),
+        (tr('Мікрофон і динамік'), tr('перевірити звук навушники не чути дзвінок'), '/settings/notifications'),
         (tr('Стрічка'), tr('спойлери заглушені слова мат'), '/settings/notifications'),
         (tr('Приватність'), tr('закритий профіль хто може писати дзвонити онлайн слухаю'), '/settings/privacy-check'),
         (tr('Граю в…'), tr('статус гри steam'), 'privacy'),

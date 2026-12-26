@@ -1,5 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Bell, LayoutGrid, Moon } from 'lucide-react';
+import { Bell, LayoutGrid, Mic, Moon } from 'lucide-react';
 import { useState } from 'react';
 import { WebPushSettings } from '@/components/gc/web-push-toggle';
 import {
@@ -10,6 +10,7 @@ import {
 import { KeywordAlerts } from '@/components/settings/keyword-alerts';
 import { NotifyCategorySounds } from '@/components/settings/notify-category-sounds';
 import { NotifySoundPicker } from '@/components/settings/notify-sound-picker';
+import { Button } from '@/components/ui/button';
 import {
     SettingsCard,
     SettingsRow,
@@ -17,6 +18,7 @@ import {
 } from '@/layouts/settings/layout';
 import { tr } from '@/lib/i18n';
 import { useFeature, usePlugin } from '@/lib/plugins';
+import { openSoundCheck } from '@/lib/sound-check-open';
 import { useAutoSave } from '@/lib/use-auto-save';
 
 type NotifyPrefs = {
@@ -226,6 +228,18 @@ export default function Notifications({
             >
                 <NotifySoundPicker />
                 <NotifyCategorySounds />
+            </SettingsCard>
+
+            <SettingsCard
+                title={tr('Мікрофон і динамік')}
+                description={tr(
+                    'Чи чути вас у дзвінках і голосових кімнатах, через який мікрофон і навушники.',
+                )}
+            >
+                <Button variant="secondary" onClick={openSoundCheck}>
+                    <Mic />
+                    {tr('Перевірити звук')}
+                </Button>
             </SettingsCard>
 
             <SettingsCard list title={tr('Дайджести й листи')}>

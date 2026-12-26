@@ -1,5 +1,6 @@
+import { SoundCheckModal, presetAudio, switchAudio, useSilenceHint } from '@/components/SoundCheck';
 import { CameraPicker } from '@/components/CameraPicker';
-import { Mic, MicOff, MonitorUp, Phone, PhoneOff, Video, VideoOff } from 'lucide-react';
+import { Mic, MicOff, MonitorUp, Phone, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
 import { DisconnectReason, type Participant, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/kit';
@@ -51,6 +52,8 @@ export function DirectCall({
     const [videos, setVideos] = useState(0);
     const [started, setStarted] = useState<number | null>(null);
     const [, tick] = useState(0);
+    const [checking, setChecking] = useState(false);
+    useSilenceHint(room, status === 'live', (text) => toast(text, 'error'));
 
     useEffect(() => {
         let alive = true;
@@ -92,6 +95,7 @@ export function DirectCall({
                 setJoinedCall(access.call.id);
                 link.current = access.link;
                 setCallHere(access.call.id);
+                await presetAudio(r);
                 await r.connect(access.url, access.token, { autoSubscribe: true });
                 // На іншому пристрої мікрофон був вимкнений — тут теж не вмикаємо.
                 if (access.mic === false) setMic(false);
@@ -175,10 +179,14 @@ export function DirectCall({
                 <button type="button" title="Показати екран" onClick={() => void toggle('screen')} className={btn(screen)}>
                     <MonitorUp size={20} />
                 </button>
+                <button type="button" title="Мікрофон і динамік" onClick={() => setChecking(true)} className={btn(true)}>
+                    <Settings2 size={20} />
+                </button>
                 <button type="button" title="Завершити" onClick={() => void hangup()} className={btn(true, true)}>
                     <PhoneOff size={20} />
                 </button>
             </div>
+            {checking && <SoundCheckModal onClose={() => setChecking(false)} onPick={(choice) => void switchAudio(room.current, choice).catch(() => toast('Не вдалося перемкнути пристрій.', 'error'))} />}
         </div>
     );
 }

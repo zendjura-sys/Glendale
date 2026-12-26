@@ -10,6 +10,7 @@ import 'i18n.dart';
 import 'notify_actions.dart';
 import 'settings.dart' show DigestSwitch;
 import 'site_parity.dart' show NewsEmailSwitch, askParentPin;
+import 'sound_check.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -179,6 +180,17 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
           ),
           const CategorySoundsCard(),
         ]),
+      ),
+      const SizedBox(height: 12),
+      Glass(
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(LucideIcons.mic, color: muted),
+          title: Text(tr('Перевірити звук'), style: body(14.5, weight: FontWeight.w600)),
+          subtitle: Text(tr('Чи чути вас у дзвінках і голосових кімнатах.'), style: body(12.5, color: muted)),
+          trailing: Icon(LucideIcons.chevronRight, color: faint),
+          onTap: () => unawaited(showSoundCheck(context)),
+        ),
       ),
       const SizedBox(height: 12),
       Glass(

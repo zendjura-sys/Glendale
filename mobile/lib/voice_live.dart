@@ -13,6 +13,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
+import 'sound_check.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'voice_room.dart';
@@ -252,6 +253,7 @@ class _VoiceLiveSheetState extends SafeState<VoiceLiveSheet> {
               }),
             ),
           SheetAction(icon: LucideIcons.slidersHorizontal, label: tr('Гучність учасників'), onTap: () => showGcSheet<void>(context, title: tr('Гучність учасників'), builder: (_) => const ParticipantVolumes())),
+          SheetAction(icon: LucideIcons.audioLines, label: tr('Перевірити звук'), onTap: () => showSoundCheck(context)),
           SheetAction(icon: LucideIcons.settings2, label: tr('Налаштування голосу'), onTap: () => showGcSheet<void>(context, title: tr('Налаштування голосу'), builder: (_) => const VoiceSettingsSheet())),
         ]),
       ),
