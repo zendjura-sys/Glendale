@@ -154,7 +154,7 @@ export function FriendListRow({ person }: { person: Person }) {
                                     opts,
                                 )
                             }
-                            className="flex size-8 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.05] text-white/70 transition hover:bg-white/[0.12] disabled:opacity-50"
+                            className="flex size-8 items-center justify-center rounded-xl bg-[var(--gc-l2)] text-white/70 transition hover:bg-[var(--gc-l3)] disabled:opacity-50"
                         >
                             <X className="size-3.5" />
                         </button>

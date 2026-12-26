@@ -99,7 +99,7 @@ export default function Screenshots({
                                     className={cn(
                                         'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium',
                                         filters.sort === key
-                                            ? 'bg-white/10 text-white'
+                                            ? 'gc-on'
                                             : 'text-white/55 hover:text-white',
                                     )}
                                 >
@@ -117,7 +117,7 @@ export default function Screenshots({
                                 className={cn(
                                     'h-8 shrink-0 rounded-full px-3 text-xs font-semibold',
                                     !filters.game
-                                        ? 'bg-primary text-primary-foreground'
+                                        ? 'gc-on'
                                         : 'bg-white/[0.06] text-white/70',
                                 )}
                             >
@@ -131,7 +131,7 @@ export default function Screenshots({
                                     className={cn(
                                         'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap',
                                         filters.game === g.slug
-                                            ? 'bg-primary text-primary-foreground'
+                                            ? 'gc-on'
                                             : 'bg-white/[0.06] text-white/70 hover:text-white',
                                     )}
                                 >

@@ -170,7 +170,7 @@ html:root.gc-vk[data-theme] {
 html:root.gc-vk[data-theme='light'] {
     --gc-panel-top: rgb(255 255 255 / 0.86);
     --gc-panel-bottom: rgb(246 249 252 / 0.82);
-    --gc-panel-border: rgb(13 27 46 / 0.08);
+    --gc-panel-border: rgb(24 23 21 / 0.08);
     --gc-panel-hi: rgb(255 255 255 / 0.95);
     --gc-panel-shadow: 0 10px 30px rgb(16 42 80 / 0.16);
 }

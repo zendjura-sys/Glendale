@@ -46,7 +46,7 @@ export function NotifySoundPicker() {
                         className={cn(
                             'inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm transition',
                             value === sound
-                                ? 'bg-white text-gc-ink'
+                                ? 'gc-on'
                                 : 'gc-solid-2 text-white/75 hover:bg-white/10',
                         )}
                     >

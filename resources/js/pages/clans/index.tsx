@@ -184,7 +184,7 @@ export default function ClansIndex({
                             className={cn(
                                 'rounded-lg px-3 py-1.5 transition',
                                 filters.type === t
-                                    ? 'bg-sky-500 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >

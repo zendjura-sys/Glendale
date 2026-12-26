@@ -195,7 +195,7 @@ function Chip({
             type="button"
             onClick={onClick}
             aria-pressed={on}
-            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm transition-colors ${on ? 'bg-indigo-500/25 text-white ring-1 ring-indigo-400/70' : 'bg-white/[0.05] text-white/70 ring-1 ring-white/10 hover:bg-white/10'}`}
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm transition-colors ${on ? 'bg-indigo-500/25 ring-1 ring-indigo-400/70' : 'bg-white/[0.05] text-white/70 ring-1 ring-white/10 hover:bg-white/10'}`}
         >
             {children}
         </button>

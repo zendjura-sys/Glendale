@@ -88,7 +88,7 @@ function Choice({
                         className={cn(
                             'flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-lg px-3 text-center font-medium whitespace-nowrap transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-sky-500',
                             control.value === option.value
-                                ? 'bg-primary text-primary-foreground'
+                                ? 'gc-on'
                                 : 'text-white/70 hover:text-white',
                         )}
                     >

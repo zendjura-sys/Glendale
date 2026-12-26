@@ -246,7 +246,7 @@ export function ModeContextSettings() {
                                                         className={cn(
                                                             'size-7 rounded-md text-[11px]',
                                                             on
-                                                                ? 'bg-primary text-primary-foreground'
+                                                                ? 'gc-on'
                                                                 : 'bg-foreground/[0.06] text-muted-foreground',
                                                         )}
                                                     >

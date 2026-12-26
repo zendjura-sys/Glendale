@@ -138,7 +138,7 @@ export default function ServerManage(props: Props) {
                             className={cn(
                                 'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm',
                                 tab === id
-                                    ? 'bg-white/10 font-semibold text-white'
+                                    ? 'gc-on font-semibold'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >

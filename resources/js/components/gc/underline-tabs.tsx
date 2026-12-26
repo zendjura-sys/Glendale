@@ -16,8 +16,8 @@ type UnderlineTab = {
 };
 
 /**
- * Вкладки з підкресленням активної (як у мобільних каталогах): горизонтальна прокрутка,
- * активна вкладка — повний колір і риска під нею, що плавно перетікає (без руху — миттєво).
+ * Вкладки розділу: горизонтальна прокрутка, під активною — капсула повного контрасту,
+ * що плавно перетікає (без руху — миттєво).
  */
 export function UnderlineTabs({
     tabs,
@@ -59,15 +59,6 @@ export function UnderlineTabs({
                     const on = tab.key === active;
                     const body = (
                         <>
-                            <span className="flex items-center gap-1.5">
-                                {tab.icon}
-                                {tab.label}
-                                {tab.count !== undefined && tab.count > 0 && (
-                                    <span className="text-xs font-normal text-white/40 tabular-nums">
-                                        {tab.count}
-                                    </span>
-                                )}
-                            </span>
                             {on && (
                                 <m.span
                                     layoutId={`ut-${id}`}
@@ -80,14 +71,25 @@ export function UnderlineTabs({
                                                   damping: 38,
                                               }
                                     }
-                                    className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-[var(--vkui--color_text_accent,currentColor)]"
+                                    className="absolute inset-0 rounded-xl bg-[var(--gc-text)]"
                                 />
                             )}
+                            <span className="relative flex items-center gap-1.5">
+                                {tab.icon}
+                                {tab.label}
+                                {tab.count !== undefined && tab.count > 0 && (
+                                    <span className="text-xs font-normal tabular-nums opacity-70">
+                                        {tab.count}
+                                    </span>
+                                )}
+                            </span>
                         </>
                     );
                     const className = cn(
-                        'relative shrink-0 px-3 pt-2 pb-3 text-[15px] font-semibold whitespace-nowrap transition-colors',
-                        on ? 'text-white' : 'text-white/45 hover:text-white/80',
+                        'relative shrink-0 rounded-xl px-3.5 py-2 text-[15px] font-semibold whitespace-nowrap transition-colors',
+                        on
+                            ? 'text-[var(--gc-l1)]'
+                            : 'text-white/60 hover:text-white',
                     );
 
                     return tab.href ? (

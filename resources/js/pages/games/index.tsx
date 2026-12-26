@@ -137,9 +137,7 @@ function Segment({
             onClick={onClick}
             className={cn(
                 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition',
-                active
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-white/60 hover:text-white',
+                active ? 'gc-on' : 'text-white/60 hover:text-white',
             )}
         >
             {children}
@@ -163,13 +161,13 @@ function Toggle({
             aria-pressed={active}
             onClick={onClick}
             className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-medium whitespace-nowrap ring-1 transition',
+                'inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-medium whitespace-nowrap transition',
                 active
-                    ? 'bg-primary/15 text-white ring-primary/60'
-                    : 'text-white/60 ring-white/10 hover:text-white hover:ring-white/20',
+                    ? 'gc-on'
+                    : 'bg-[var(--gc-l2)] text-white/70 hover:bg-[var(--gc-l3)] hover:text-white',
             )}
         >
-            {active && <Check className="size-3.5 text-primary" />}
+            {active && <Check className="size-3.5" />}
             {children}
         </button>
     );
@@ -536,7 +534,7 @@ export default function GamesIndex({
                         className={cn(
                             'h-8 shrink-0 rounded-lg px-2.5 text-xs font-semibold transition',
                             !filters.letter
-                                ? 'bg-primary text-white'
+                                ? 'gc-on'
                                 : 'text-white/60 hover:bg-white/[0.06] hover:text-white',
                         )}
                     >
@@ -558,7 +556,7 @@ export default function GamesIndex({
                                 className={cn(
                                     'h-8 min-w-8 shrink-0 rounded-lg text-xs font-semibold tabular-nums transition disabled:cursor-default disabled:text-white/20',
                                     filters.letter === l
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'text-white/70 hover:bg-white/[0.06] hover:text-white',
                                 )}
                             >
@@ -604,7 +602,7 @@ export default function GamesIndex({
                                     game={g}
                                     className="absolute inset-0 transition duration-300 group-hover:opacity-90"
                                 />
-                                <div className="absolute inset-x-1.5 bottom-1.5 rounded-xl bg-black/35 px-2.5 py-2 backdrop-blur-xl backdrop-saturate-150">
+                                <div className="absolute inset-x-1.5 bottom-1.5 rounded-xl bg-black/65 px-2.5 py-2">
                                     <p className="line-clamp-2 text-[13px] leading-tight font-semibold text-white sm:text-sm">
                                         {g.name}
                                     </p>

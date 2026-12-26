@@ -286,7 +286,7 @@ export default function AdminBroadcasts({
                                     className={cn(
                                         'flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium',
                                         form.data.audience === a
-                                            ? 'bg-primary text-primary-foreground'
+                                            ? 'gc-on'
                                             : 'gc-solid-2 text-(--gc-text-2) hover:text-(--gc-text)',
                                     )}
                                 >

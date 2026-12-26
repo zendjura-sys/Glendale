@@ -135,7 +135,7 @@ export default function Vitals({ days, device, report, starts }: Props) {
                             className={cn(
                                 'min-h-9 rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition',
                                 days === d
-                                    ? 'bg-sky-500 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >
@@ -159,7 +159,7 @@ export default function Vitals({ days, device, report, starts }: Props) {
                             className={cn(
                                 'min-h-9 rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition',
                                 device === key
-                                    ? 'bg-sky-500 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >

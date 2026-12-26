@@ -185,7 +185,7 @@ export function ChannelSidebar({
                     className={cn(
                         'flex min-h-9 items-center gap-2 rounded-lg px-2 text-[14px] transition',
                         active
-                            ? 'nav-active font-semibold text-white'
+                            ? 'bg-[var(--gc-own)] font-semibold text-white'
                             : channel.unread > 0
                               ? 'font-semibold text-white hover:bg-[var(--gc-l3)]'
                               : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',

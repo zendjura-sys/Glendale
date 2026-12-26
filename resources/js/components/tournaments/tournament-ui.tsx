@@ -204,7 +204,7 @@ export function CreateTournamentDialog({
                                 className={cn(
                                     'inline-flex h-9 items-center justify-center gap-2 rounded-[8px] text-sm font-medium transition',
                                     form.data.kind === kind
-                                        ? 'bg-white/[0.12] text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                 )}
                             >

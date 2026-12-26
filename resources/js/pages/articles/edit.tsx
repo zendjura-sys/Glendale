@@ -291,7 +291,7 @@ export default function ArticleEdit({ article }: Props) {
                             className={cn(
                                 'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm transition',
                                 tab === t
-                                    ? 'bg-white/[0.12] text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >

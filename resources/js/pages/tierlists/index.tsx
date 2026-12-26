@@ -71,7 +71,7 @@ export default function TierListsIndex({
                             className={cn(
                                 'h-8 rounded-chip px-3 text-[13px] leading-8 font-medium transition',
                                 tab === value
-                                    ? 'bg-white/12 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/50 hover:text-white',
                             )}
                         >

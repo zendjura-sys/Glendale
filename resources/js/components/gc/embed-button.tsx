@@ -74,9 +74,7 @@ export function EmbedButton({
                                 onClick={() => setTheme(key)}
                                 className={cn(
                                     'min-h-10 flex-1 rounded-xl px-3 text-sm font-medium',
-                                    theme === key
-                                        ? 'bg-primary text-primary-foreground'
-                                        : 'gc-soft-btn',
+                                    theme === key ? 'gc-on' : 'gc-soft-btn',
                                 )}
                             >
                                 {label}

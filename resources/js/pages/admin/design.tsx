@@ -577,7 +577,7 @@ function SeasonalCard({
                         className={cn(
                             'h-9 rounded-xl px-3 text-sm font-medium transition disabled:opacity-60',
                             value === id
-                                ? 'bg-primary text-primary-foreground'
+                                ? 'gc-on'
                                 : 'gc-solid-2 text-white/70 hover:bg-[var(--gc-l3)] hover:text-white',
                         )}
                     >

@@ -38,7 +38,7 @@ function Picks({
                             className={cn(
                                 'flex min-h-14 items-center gap-2.5 rounded-2xl p-2 text-left text-sm font-medium transition',
                                 on
-                                    ? 'bg-primary text-primary-foreground'
+                                    ? 'gc-on'
                                     : 'gc-solid-2 text-[var(--gc-text)] hover:bg-[var(--gc-l3)]',
                             )}
                         >

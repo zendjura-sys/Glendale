@@ -67,7 +67,7 @@ function MusicNav({ onUpload }: { onUpload: () => void }) {
                         className={cn(
                             'flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition',
                             on
-                                ? 'bg-sky-500 text-white'
+                                ? 'gc-on'
                                 : 'text-white/70 hover:bg-[var(--gc-l2)] hover:text-white',
                         )}
                     >

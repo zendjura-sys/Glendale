@@ -167,7 +167,7 @@ export function BotStats({ appId }: { appId: number }) {
                                 className={cn(
                                     'inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-medium transition',
                                     data.days === p
-                                        ? 'bg-white/10 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                     locked && 'cursor-not-allowed opacity-50',
                                 )}

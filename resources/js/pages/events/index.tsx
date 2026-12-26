@@ -100,7 +100,7 @@ export default function EventsIndex({
                         className={cn(
                             'h-9 shrink-0 rounded-lg px-3.5 text-sm font-medium transition',
                             kind === key
-                                ? 'bg-primary text-primary-foreground'
+                                ? 'gc-on'
                                 : 'gc-solid-2 text-white/60 hover:text-white',
                         )}
                     >

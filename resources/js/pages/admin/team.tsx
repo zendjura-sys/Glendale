@@ -120,7 +120,7 @@ function SectionPicker({
                         className={cn(
                             'h-8 rounded-lg px-2.5 text-xs transition',
                             on
-                                ? 'bg-sky-500/25 text-white'
+                                ? 'bg-sky-500/25'
                                 : 'gc-solid-2 text-white/55 hover:text-white',
                         )}
                     >

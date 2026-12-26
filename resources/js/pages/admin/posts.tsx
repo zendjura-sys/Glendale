@@ -102,7 +102,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                                 className={cn(
                                     'rounded-lg px-3.5 py-1.5 font-medium transition',
                                     filters.trashed === tab.value
-                                        ? 'bg-sky-500 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                 )}
                             >

@@ -46,7 +46,7 @@ export default function Lists({
                             className={cn(
                                 'shrink-0 rounded-chip px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition',
                                 tab === key
-                                    ? 'bg-primary text-white'
+                                    ? 'gc-on'
                                     : 'bg-white/[0.06] text-white/70 hover:text-white',
                             )}
                         >

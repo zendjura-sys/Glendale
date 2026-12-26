@@ -129,7 +129,7 @@ export default function AdminFamilies({
                             className={cn(
                                 'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition',
                                 filters.status === s
-                                    ? 'bg-sky-500 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >

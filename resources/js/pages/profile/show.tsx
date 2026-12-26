@@ -925,7 +925,7 @@ export default function ProfileShow({
                                     href={a.href}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.04] px-2.5 text-[11px] text-white/75 transition hover:text-white"
+                                    className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--gc-l2)] px-2.5 text-[11px] text-white/75 transition hover:text-white"
                                 >
                                     <Link2 className="size-3.5" />
                                     {a.label}
@@ -933,7 +933,7 @@ export default function ProfileShow({
                             ) : null,
                         )}
                         {profile.looking_for_group && (
-                            <span className="inline-flex h-7 shrink-0 items-center rounded-lg border border-white/[0.07] bg-white/[0.04] px-2.5 text-[11px] font-medium text-white">
+                            <span className="inline-flex h-7 shrink-0 items-center rounded-lg bg-[var(--gc-l2)] px-2.5 text-[11px] font-medium text-white">
                                 {tr('Шукаю групу')}
                             </span>
                         )}
@@ -950,7 +950,7 @@ export default function ProfileShow({
                         {profile.pin && (
                             <Link
                                 href={profile.pin.href}
-                                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.04] px-2.5 text-[11px] text-white/80"
+                                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--gc-l2)] px-2.5 text-[11px] text-white/80"
                             >
                                 <span className="text-white/40">
                                     {tr(profile.pin.hint)}
@@ -1040,7 +1040,7 @@ export default function ProfileShow({
                                 {pixelOn && (
                                     <Link
                                         href="/settings/pixel-avatar"
-                                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3 text-xs font-semibold text-white transition hover:bg-white/[0.10]"
+                                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--gc-l2)] px-3 text-xs font-semibold text-white transition hover:bg-[var(--gc-l3)]"
                                     >
                                         <Grid3x3 className="size-3.5" />
                                         {tr('Піксель-аватар')}
@@ -1049,7 +1049,7 @@ export default function ProfileShow({
                                 <Uploader
                                     field="cover"
                                     url="/me/cover"
-                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3 text-xs font-semibold text-white transition hover:bg-white/[0.10]"
+                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--gc-l2)] px-3 text-xs font-semibold text-white transition hover:bg-[var(--gc-l3)]"
                                 >
                                     <Camera className="size-3.5" />
                                     {tr('Змінити обкладинку')}
@@ -1059,7 +1059,7 @@ export default function ProfileShow({
                                         auth.user?.plus_until ?? 0,
                                     ).getTime() > Date.now() && (
                                         <>
-                                            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3 text-xs font-semibold text-white transition hover:bg-white/[0.10]">
+                                            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--gc-l2)] px-3 text-xs font-semibold text-white transition hover:bg-[var(--gc-l3)]">
                                                 <Video className="size-3.5" />
                                                 {profile.cover_video_url
                                                     ? tr('Інше відео')
@@ -1097,7 +1097,7 @@ export default function ProfileShow({
                                                             },
                                                         )
                                                     }
-                                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3 text-xs font-semibold text-white transition hover:bg-white/[0.10]"
+                                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--gc-l2)] px-3 text-xs font-semibold text-white transition hover:bg-[var(--gc-l3)]"
                                                 >
                                                     <X className="size-3.5" />
                                                     {tr('Прибрати відео')}
@@ -1251,7 +1251,7 @@ export default function ProfileShow({
                                                     (code) => (
                                                         <span
                                                             key={code}
-                                                            className="rounded-lg border border-white/[0.07] bg-white/[0.04] px-2 py-0.5 text-[11px] text-white/70"
+                                                            className="rounded-lg bg-[var(--gc-l2)] px-2 py-0.5 text-[11px] text-white/70"
                                                         >
                                                             {languageName(
                                                                 code,

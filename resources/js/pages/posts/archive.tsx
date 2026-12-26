@@ -114,7 +114,7 @@ export default function PostArchivePage({
                                 className={cn(
                                     'h-9 shrink-0 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition',
                                     days === value
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'text-white/60 hover:text-white',
                                 )}
                             >

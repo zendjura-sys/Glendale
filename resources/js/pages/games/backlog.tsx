@@ -168,9 +168,7 @@ export default function GameBacklog({ owner, mine, board, friends }: Props) {
                             onClick={() => setTab(s)}
                             className={cn(
                                 'flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition',
-                                tab === s
-                                    ? 'bg-white/10 text-white'
-                                    : 'text-white/55',
+                                tab === s ? 'gc-on' : 'text-white/55',
                             )}
                         >
                             <meta.icon className={cn('size-4', meta.tone)} />

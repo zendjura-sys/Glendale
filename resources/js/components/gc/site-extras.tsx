@@ -294,7 +294,7 @@ export function FeedbackDialog() {
                                 className={cn(
                                     'h-9 flex-1 rounded-lg text-sm font-medium transition',
                                     form.data.kind === kind.value
-                                        ? 'bg-white/10 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                 )}
                             >

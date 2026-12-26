@@ -459,7 +459,7 @@ export default function CardsAlbum({
                             className={cn(
                                 'rounded-xl px-4 py-2 font-display text-sm font-semibold',
                                 view === key
-                                    ? 'bg-primary text-white'
+                                    ? 'gc-on'
                                     : 'gc-solid text-white/70',
                             )}
                         >
@@ -553,7 +553,7 @@ export default function CardsAlbum({
                                         className={cn(
                                             'rounded-xl px-4 py-2 text-sm font-semibold',
                                             kind === k
-                                                ? 'bg-primary text-white'
+                                                ? 'gc-on'
                                                 : 'gc-solid text-white/70',
                                         )}
                                     >
@@ -570,7 +570,7 @@ export default function CardsAlbum({
                                 className={cn(
                                     'rounded-full px-3 py-1.5 text-sm',
                                     set === null
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'gc-solid text-white/70',
                                 )}
                             >
@@ -587,7 +587,7 @@ export default function CardsAlbum({
                                         className={cn(
                                             'rounded-full px-3 py-1.5 text-sm',
                                             set === s.name
-                                                ? 'bg-primary text-white'
+                                                ? 'gc-on'
                                                 : 'gc-solid text-white/70',
                                         )}
                                     >

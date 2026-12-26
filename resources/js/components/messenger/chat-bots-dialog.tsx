@@ -201,7 +201,7 @@ export function ChatBotsDialog({
                                         className={cn(
                                             'h-9 flex-1 rounded-lg text-sm font-medium transition',
                                             tab === value
-                                                ? 'bg-white/10 text-white'
+                                                ? 'gc-on'
                                                 : 'text-white/50 hover:text-white',
                                         )}
                                     >
@@ -463,7 +463,7 @@ export function ChatBotsDialog({
                                                 className={cn(
                                                     'h-8 flex-1 rounded-lg text-[13px] font-medium transition',
                                                     post.repeat === value
-                                                        ? 'bg-white/10 text-white'
+                                                        ? 'gc-on'
                                                         : 'text-white/50 hover:text-white',
                                                 )}
                                             >

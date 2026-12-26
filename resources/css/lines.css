@@ -1027,10 +1027,11 @@ html:root:root[data-skin='gamecon'][data-theme]
     box-shadow: var(--gc-card-shadow);
 }
 :root[data-skin='gamecon'] .gc-space-tabs a[aria-current='page'] {
-    background: var(--gc-l2);
+    background: var(--gc-text);
+    color: var(--gc-l1);
 }
 :root[data-skin='gamecon'] .gc-space-tabs a[aria-current='page'] svg {
-    color: var(--line);
+    color: inherit;
 }
 
 /* ---------- Кнопки: рівний колір без грані й тіні, натиск трохи стискає ---------- */

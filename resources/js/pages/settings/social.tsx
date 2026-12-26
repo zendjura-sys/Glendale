@@ -433,7 +433,7 @@ function ShowcaseCard({ initial }: { initial: Props['showcase'] }) {
                                                 className={cn(
                                                     'rounded-md px-2.5 py-1 text-xs transition-colors',
                                                     active
-                                                        ? 'bg-primary text-primary-foreground'
+                                                        ? 'gc-on'
                                                         : 'text-white/60 hover:text-white',
                                                 )}
                                             >
@@ -546,7 +546,7 @@ function GameAvatarCard({
                                 className={cn(
                                     'rounded-lg px-3 py-1.5 text-xs transition-colors',
                                     style === s
-                                        ? 'bg-primary text-primary-foreground'
+                                        ? 'gc-on'
                                         : 'bg-white/[0.05] text-white/70 hover:text-white',
                                 )}
                             >

@@ -111,7 +111,7 @@ function Segmented({
                     className={cn(
                         'flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 font-medium whitespace-nowrap transition',
                         value === option.key
-                            ? 'bg-sky-500 text-white'
+                            ? 'gc-on'
                             : 'text-white/70 hover:text-white',
                     )}
                 >

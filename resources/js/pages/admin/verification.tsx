@@ -73,7 +73,7 @@ export default function AdminVerification({
                         className={cn(
                             'inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-medium transition',
                             status === value
-                                ? 'bg-white/12 text-white'
+                                ? 'gc-on'
                                 : 'text-white/55 hover:text-white',
                         )}
                     >

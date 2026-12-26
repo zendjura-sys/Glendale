@@ -87,7 +87,7 @@ export default function GameNews({ items, next, games, mode, patches }: Props) {
                                 className={cn(
                                     'rounded-lg px-3 py-1.5 font-medium transition',
                                     patches === value
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                 )}
                             >

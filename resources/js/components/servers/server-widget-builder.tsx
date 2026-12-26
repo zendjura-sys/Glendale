@@ -83,7 +83,7 @@ export function ServerWidgetBuilder({ slug }: { slug: string }) {
                                                 className={cn(
                                                     'flex-1 rounded-xl px-3 py-2 text-sm',
                                                     theme === t
-                                                        ? 'bg-primary text-white'
+                                                        ? 'gc-on'
                                                         : 'bg-white/5 text-white/70',
                                                 )}
                                             >

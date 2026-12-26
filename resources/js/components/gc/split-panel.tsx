@@ -83,7 +83,7 @@ export function SplitPanel() {
                                 className={cn(
                                     'flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-medium transition',
                                     path === tab.path
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'text-white/65 hover:bg-[var(--gc-l3)] hover:text-white',
                                 )}
                             >

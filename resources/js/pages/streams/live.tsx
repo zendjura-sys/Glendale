@@ -46,9 +46,7 @@ export default function LiveNow({ streams, games, game }: Props) {
                             onClick={() => pick(null)}
                             className={cn(
                                 'rounded-full px-3 py-1.5 text-sm',
-                                !game
-                                    ? 'bg-primary text-white'
-                                    : 'gc-solid text-white/70',
+                                !game ? 'gc-on' : 'gc-solid text-white/70',
                             )}
                         >
                             {tr('Усі')}
@@ -61,7 +59,7 @@ export default function LiveNow({ streams, games, game }: Props) {
                                 className={cn(
                                     'rounded-full px-3 py-1.5 text-sm',
                                     game === g.name
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'gc-solid text-white/70',
                                 )}
                             >

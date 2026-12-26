@@ -639,7 +639,7 @@ export function Composer({
                             className={cn(
                                 'inline-flex min-h-8 items-center gap-1.5 rounded-chip px-3 text-xs transition',
                                 once
-                                    ? 'bg-primary text-white'
+                                    ? 'gc-on'
                                     : 'bg-white/[0.07] text-white/70 hover:text-white',
                             )}
                         >

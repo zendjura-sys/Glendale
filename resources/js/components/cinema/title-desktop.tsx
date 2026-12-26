@@ -226,7 +226,7 @@ export function TitleDesktop({
                                 className={cn(
                                     'shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition',
                                     active
-                                        ? 'bg-primary text-primary-foreground'
+                                        ? 'gc-on'
                                         : 'text-white/60 hover:bg-white/[0.06] hover:text-white',
                                 )}
                             >

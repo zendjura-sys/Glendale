@@ -228,12 +228,11 @@
 /* Налаштування в стилі iOS (layouts/settings/layout.tsx): плоска тонована група, рядки з тонкими лініями. */
 .gc-group {
     --gc-hairline: rgb(255 255 255 / 0.07);
-    border-radius: 12px;
-    background: rgb(255 255 255 / 0.04);
+    border-radius: 16px;
+    background: var(--gc-l1);
 }
 :root[data-theme='light'] .gc-group {
-    --gc-hairline: rgb(15 23 42 / 0.08);
-    background: rgb(255 255 255 / 0.72);
+    --gc-hairline: rgb(48 40 24 / 0.08);
 }
 .gc-group--danger {
     background: rgb(244 63 94 / 0.05);

@@ -215,7 +215,7 @@ function Seg({
                     className={cn(
                         'h-8 shrink-0 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition',
                         value === key
-                            ? 'bg-primary text-white'
+                            ? 'gc-on'
                             : 'text-white/60 hover:text-white',
                     )}
                 >

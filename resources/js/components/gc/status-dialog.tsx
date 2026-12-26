@@ -207,7 +207,7 @@ export function StatusDialog({
                                 className={cn(
                                     'h-8 rounded-lg px-3 text-xs font-semibold transition',
                                     duration === d.key
-                                        ? 'bg-white text-gc-ink'
+                                        ? 'gc-on'
                                         : 'gc-solid-2 text-white/75 hover:bg-white/10',
                                 )}
                             >
@@ -317,7 +317,7 @@ function PresencePicker({ current }: { current: string }) {
                         className={cn(
                             'flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition',
                             value === p.key
-                                ? 'bg-sky-500/20 text-white'
+                                ? 'bg-sky-500/20'
                                 : 'gc-solid-2 text-white/70 hover:text-white',
                         )}
                     >
@@ -351,7 +351,7 @@ function PresencePicker({ current }: { current: string }) {
                                 className={cn(
                                     'rounded-full px-3 py-1 text-xs transition',
                                     except === o.key
-                                        ? 'bg-sky-500/25 text-white'
+                                        ? 'bg-sky-500/25'
                                         : 'text-white/65 hover:text-white',
                                 )}
                             >

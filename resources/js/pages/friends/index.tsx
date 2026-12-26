@@ -202,7 +202,7 @@ export default function Friends({
                                         className={cn(
                                             'flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition',
                                             tab === item.key
-                                                ? 'nav-active text-white'
+                                                ? 'gc-on'
                                                 : 'text-[var(--gc-text-2)] hover:bg-[var(--gc-l3)] hover:text-white',
                                         )}
                                     >
@@ -226,7 +226,7 @@ export default function Friends({
                                 className="min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-white/35 focus:outline-none"
                             />
                         </label>
-                        <div className="hidden items-center gap-0.5 rounded-xl border border-white/[0.07] bg-white/[0.03] p-0.5 md:flex">
+                        <div className="hidden items-center gap-0.5 rounded-xl bg-[var(--gc-l2)] p-0.5 md:flex">
                             <button
                                 type="button"
                                 aria-label={tr('Список')}
@@ -234,7 +234,7 @@ export default function Friends({
                                 className={cn(
                                     'flex size-8 items-center justify-center rounded-lg transition',
                                     !useGrid
-                                        ? 'bg-white/[0.1] text-white'
+                                        ? 'gc-on'
                                         : 'text-white/45 hover:text-white',
                                 )}
                             >
@@ -247,7 +247,7 @@ export default function Friends({
                                 className={cn(
                                     'flex size-8 items-center justify-center rounded-lg transition',
                                     useGrid
-                                        ? 'bg-white/[0.1] text-white'
+                                        ? 'gc-on'
                                         : 'text-white/45 hover:text-white',
                                 )}
                             >

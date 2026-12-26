@@ -126,7 +126,7 @@ export function ChatBackgroundDialog({
                                 className={cn(
                                     'h-9 flex-1 rounded-lg text-sm font-medium transition',
                                     forAll === value
-                                        ? 'bg-white/10 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/50 hover:text-white',
                                 )}
                             >

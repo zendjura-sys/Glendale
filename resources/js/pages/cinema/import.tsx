@@ -156,7 +156,7 @@ export default function AnimeImport({ preview }: Props) {
                                 className={cn(
                                     'flex-1 rounded-xl px-3 py-2 text-sm font-semibold',
                                     source === s
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'bg-white/5 text-white/70',
                                 )}
                             >

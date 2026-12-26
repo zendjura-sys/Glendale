@@ -59,9 +59,7 @@ export default function Changelog({
                             onClick={() => setOn(tab.key)}
                             className={cn(
                                 'h-11 rounded-xl px-4 text-sm font-semibold',
-                                on === tab.key
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'gc-soft-btn',
+                                on === tab.key ? 'gc-on' : 'gc-soft-btn',
                             )}
                         >
                             {tab.label}

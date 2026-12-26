@@ -228,9 +228,7 @@ export function LiveTabs<T extends string = 'live' | 'recordings'>({
                     onClick={() => onChange(key)}
                     className={cn(
                         'h-9 rounded-lg px-4 text-sm',
-                        value === key
-                            ? 'bg-primary text-white'
-                            : 'text-white/60',
+                        value === key ? 'gc-on' : 'text-white/60',
                     )}
                 >
                     {label}

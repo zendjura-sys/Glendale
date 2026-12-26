@@ -299,7 +299,7 @@ export default function CharacterEdit({
                                         className={cn(
                                             'h-9 min-w-0 flex-1 truncate rounded-lg px-2 text-sm font-medium transition',
                                             form.data.status === option.value
-                                                ? 'bg-white/10 text-white'
+                                                ? 'gc-on'
                                                 : 'text-white/55 hover:text-white',
                                         )}
                                     >

@@ -119,7 +119,7 @@ export default function Links({ items, filters, sources, stats }: Props) {
                             className={cn(
                                 'rounded-lg px-3 py-1.5 font-medium transition',
                                 filters.tab === key
-                                    ? 'bg-sky-500 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >
@@ -137,7 +137,7 @@ export default function Links({ items, filters, sources, stats }: Props) {
                                 className={cn(
                                     'rounded-lg px-3 py-1.5 font-medium transition',
                                     filters.source === key
-                                        ? 'bg-sky-500 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                 )}
                             >

@@ -327,7 +327,7 @@ export default function AdminSystem({
                             className={cn(
                                 'h-9 rounded-xl px-3 text-sm',
                                 show === tab
-                                    ? 'bg-primary text-white'
+                                    ? 'gc-on'
                                     : 'gc-solid-2 text-white/70 hover:text-white',
                             )}
                         >

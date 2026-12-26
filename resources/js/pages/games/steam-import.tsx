@@ -153,7 +153,7 @@ export default function SteamImport({
                                                     className={cn(
                                                         'rounded-lg px-2 py-1 text-xs',
                                                         picked[m.id] === s
-                                                            ? 'bg-primary text-white'
+                                                            ? 'gc-on'
                                                             : 'bg-white/5 text-white/60',
                                                     )}
                                                 >

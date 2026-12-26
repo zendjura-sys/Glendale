@@ -170,7 +170,7 @@ export function Pagination({ data }: { data: Paginated<unknown> }) {
                             className={cn(
                                 'flex h-9 min-w-9 items-center justify-center rounded-xl px-2 transition',
                                 link.active
-                                    ? 'bg-sky-500 font-semibold text-white'
+                                    ? 'gc-on font-semibold'
                                     : 'gc-solid text-white/60 hover:text-white',
                             )}
                         >

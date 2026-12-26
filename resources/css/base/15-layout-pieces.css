@@ -135,7 +135,7 @@ iframe {
 :root:root[data-theme='light']
     .arctic-menu.arctic-menu[data-slot='dropdown-menu-content'] {
     background: rgb(255 255 255 / 0.5) !important;
-    color: #0d1b2e;
+    color: #181715;
 }
 .arctic-menu[data-state='open'] {
     animation: arctic-pop 0.34s cubic-bezier(0.2, 1.25, 0.4, 1) both !important;
@@ -191,13 +191,13 @@ iframe {
     background: rgb(255 255 255 / 0.3);
 }
 :root[data-theme='light'] .arctic-tile {
-    color: rgb(13 27 46 / 0.8);
+    color: rgb(24 23 21 / 0.8);
 }
 :root[data-theme='light'] .arctic-tile .arctic-bubble {
     background: rgb(0 0 0 / 0.05);
 }
 :root[data-theme='light'] .arctic-tile:is(:hover, :focus, [data-highlighted]) {
-    color: #0d1b2e;
+    color: #181715;
 }
 :root[data-theme='light']
     .arctic-tile:is(:hover, :focus, [data-highlighted])

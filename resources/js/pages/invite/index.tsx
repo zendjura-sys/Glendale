@@ -253,7 +253,7 @@ export default function Invite({
                                         className={cn(
                                             'rounded-lg px-3 py-1.5 font-medium transition',
                                             leaderboard.period === key
-                                                ? 'bg-sky-500 text-white'
+                                                ? 'gc-on'
                                                 : 'text-white/55 hover:text-white',
                                         )}
                                     >

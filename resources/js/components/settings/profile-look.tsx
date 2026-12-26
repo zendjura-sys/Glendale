@@ -119,7 +119,7 @@ export function HowSeen(props: SeenProps) {
                                             className={cn(
                                                 'min-h-11 rounded-control px-3 text-sm',
                                                 on
-                                                    ? 'bg-white text-gc-ink'
+                                                    ? 'gc-on'
                                                     : 'gc-solid-2 text-white/75',
                                             )}
                                         >
@@ -174,9 +174,7 @@ export function CloseFriends({
                             }
                             className={cn(
                                 'min-h-11 rounded-control px-3 text-sm',
-                                on
-                                    ? 'bg-white text-gc-ink'
-                                    : 'gc-solid-2 text-white/75',
+                                on ? 'gc-on' : 'gc-solid-2 text-white/75',
                             )}
                         >
                             {friend.first_name}

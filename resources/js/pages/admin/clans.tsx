@@ -93,7 +93,7 @@ export default function AdminClans({ clans, filters, types, stats }: Props) {
                                 className={cn(
                                     'rounded-lg px-3 py-1.5 font-medium transition',
                                     filters.type === key
-                                        ? 'bg-sky-500 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                 )}
                             >
@@ -116,7 +116,7 @@ export default function AdminClans({ clans, filters, types, stats }: Props) {
                             className={cn(
                                 'rounded-lg px-3 py-1.5 font-medium transition',
                                 filters.sort === key
-                                    ? 'bg-white/[0.12] text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >

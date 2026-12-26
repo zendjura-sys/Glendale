@@ -191,7 +191,7 @@ export default function Transparency({ quarters, report }: Props) {
                                 className={cn(
                                     'rounded-full px-3 py-1.5 text-sm',
                                     q.key === report.key
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'gc-solid text-white/70',
                                 )}
                             >

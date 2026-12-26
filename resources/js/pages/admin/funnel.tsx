@@ -43,7 +43,7 @@ export default function AdminFunnel({
                         className={cn(
                             'h-9 rounded-xl px-3 text-sm',
                             days === d
-                                ? 'bg-primary text-primary-foreground'
+                                ? 'gc-on'
                                 : 'gc-solid-2 text-white/70 hover:text-white',
                         )}
                     >

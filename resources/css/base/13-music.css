@@ -10,17 +10,17 @@
     --am-bg: #f3f8fc;
     --am-bg2: #e6eef7;
     --am-elevated: #ffffff;
-    --am-label: #0d1b2e;
-    --am-label2: rgb(13 27 46 / 0.6);
-    --am-label3: rgb(13 27 46 / 0.32);
-    --am-sep: rgb(13 27 46 / 0.12);
+    --am-label: #181715;
+    --am-label2: rgb(24 23 21 / 0.6);
+    --am-label3: rgb(24 23 21 / 0.32);
+    --am-sep: rgb(24 23 21 / 0.12);
     --am-fill: rgb(29 111 224 / 0.08);
     --am-fill2: rgb(29 111 224 / 0.14);
     --am-accent: var(--primary, #1d6fe0);
     --am-glass: rgb(255 255 255 / 0.72);
     --am-glass-rim: rgb(255 255 255 / 0.9);
     --am-glass-shadow:
-        0 8px 32px rgb(13 27 46 / 0.12), 0 1px 2px rgb(13 27 46 / 0.06);
+        0 8px 32px rgb(24 23 21 / 0.12), 0 1px 2px rgb(24 23 21 / 0.06);
     --am-tab-active: rgb(29 111 224 / 0.12);
     background: var(--am-bg);
     color: var(--am-label);
@@ -47,7 +47,7 @@ html[data-theme='dark'] .am {
 }
 /* Аватар і сповіщення сайту в шапці «Музики»: «білий» у світлій темі знову чорнильний, як у шапці сайту. */
 :root[data-theme='light'] .am .am-site-controls {
-    --color-white: #0d1b2e;
+    --color-white: #181715;
 }
 /* Діалоги з меню «⋯» (поділитися, відомості, текст) — поверх відкритого «Зараз грає». */
 body:has([data-now-playing]) [data-slot='dialog-overlay'],

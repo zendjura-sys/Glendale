@@ -675,11 +675,8 @@ function NavPanel({
                                                             reduce,
                                                             SNAP,
                                                         )}
-                                                        className="absolute inset-0 rounded-xl bg-primary/15"
-                                                    >
-                                                        {/* Світна смужка ліворуч, як у референсі. */}
-                                                        <span className="absolute top-2 bottom-2 -left-1 w-1 rounded-full bg-primary" />
-                                                    </m.span>
+                                                        className="absolute inset-0 rounded-xl bg-[var(--gc-own)]"
+                                                    />
                                                 )}
                                                 <Icon
                                                     className={cn(
@@ -819,7 +816,7 @@ function AdminContent({ children }: PropsWithChildren) {
                                                 className={cn(
                                                     'inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm whitespace-nowrap',
                                                     selected
-                                                        ? 'bg-primary font-semibold text-primary-foreground'
+                                                        ? 'gc-on font-semibold'
                                                         : 'gc-solid-2 hover:underline',
                                                 )}
                                             >

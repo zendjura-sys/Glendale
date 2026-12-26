@@ -296,15 +296,15 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                                                 reduce,
                                                                 SNAP,
                                                             )}
-                                                            className="absolute inset-0 rounded-lg bg-white/[0.07]"
+                                                            className="absolute inset-0 rounded-xl bg-[var(--gc-own)]"
                                                         />
                                                     )}
                                                     <span
                                                         className={cn(
                                                             'relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors',
                                                             active
-                                                                ? 'bg-primary text-primary-foreground'
-                                                                : 'bg-white/[0.05] text-white/50',
+                                                                ? 'text-[var(--gc-accent)]'
+                                                                : 'text-white/50',
                                                         )}
                                                     >
                                                         <Icon className="size-4" />

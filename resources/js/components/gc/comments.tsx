@@ -531,7 +531,7 @@ export function Comments({
                             className={cn(
                                 'rounded-chip px-2.5 py-1 font-medium',
                                 sort === key
-                                    ? 'bg-white/10 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/45 hover:text-white',
                             )}
                         >

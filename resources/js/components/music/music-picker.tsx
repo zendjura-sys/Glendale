@@ -107,7 +107,7 @@ export function MusicPicker({
                                 className={cn(
                                     'inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition',
                                     source === item.key
-                                        ? 'bg-white/10 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/50 hover:text-white',
                                 )}
                             >

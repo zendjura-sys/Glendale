@@ -36,7 +36,7 @@ export function ProfileSectionTabs({
             role="tablist"
             aria-label={tr('Розділи профілю')}
             className={cn(
-                'mt-4 grid gap-1 rounded-2xl border border-white/[0.07] bg-(--gc-l1) p-1',
+                'mt-4 grid gap-1 rounded-2xl bg-(--gc-l1) p-1',
                 wishlist ? 'grid-cols-3' : 'grid-cols-2',
             )}
         >
@@ -50,7 +50,7 @@ export function ProfileSectionTabs({
                     className={cn(
                         'relative flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition',
                         value === t.key
-                            ? 'text-white'
+                            ? 'text-[var(--gc-l1)]'
                             : 'text-white/55 hover:text-white',
                     )}
                 >
@@ -66,7 +66,7 @@ export function ProfileSectionTabs({
                                           damping: 34,
                                       }
                             }
-                            className="absolute inset-0 rounded-xl bg-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                            className="absolute inset-0 rounded-xl bg-[var(--gc-text)]"
                         />
                     )}
                     <t.icon className="relative size-4" />

@@ -161,7 +161,7 @@ export function Discussions({
                             className={cn(
                                 'rounded-full px-3 py-1 text-sm transition',
                                 sort === s
-                                    ? 'bg-white/15 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:bg-white/10',
                             )}
                         >
@@ -193,7 +193,7 @@ export function Discussions({
                                 className={cn(
                                     'rounded-full px-3 py-1 text-sm ring-1 transition',
                                     category === k
-                                        ? 'bg-white/15 text-white ring-white/25'
+                                        ? 'gc-on ring-transparent'
                                         : 'text-white/60 ring-white/10 hover:bg-white/10',
                                 )}
                             >

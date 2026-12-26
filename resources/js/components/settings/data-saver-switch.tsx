@@ -162,7 +162,7 @@ export function ColorVisionPicker() {
                         onClick={() => pick(m.id)}
                         className={
                             mode === m.id
-                                ? 'h-9 rounded-xl bg-primary px-3 text-sm font-medium text-white'
+                                ? 'gc-on h-9 rounded-xl px-3 text-sm font-medium'
                                 : 'h-9 rounded-xl bg-white/[0.06] px-3 text-sm text-white/70 hover:text-white'
                         }
                     >

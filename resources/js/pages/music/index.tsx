@@ -179,7 +179,7 @@ export default function MusicIndex({
                                 className={cn(
                                     'flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition',
                                     tab === item.key
-                                        ? 'nav-active text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:bg-[var(--gc-l3)] hover:text-white',
                                 )}
                             >

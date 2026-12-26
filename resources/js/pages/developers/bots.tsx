@@ -170,7 +170,7 @@ function Examples({ examples }: { examples: Example[] }) {
                         onClick={() => setKey(e.key)}
                         className={
                             e.key === current.key
-                                ? 'rounded-xl bg-primary px-3 py-2 text-sm font-medium text-primary-foreground'
+                                ? 'gc-on rounded-xl px-3 py-2 text-sm font-medium'
                                 : 'gc-soft-btn rounded-xl px-3 py-2 text-sm font-medium'
                         }
                     >
@@ -286,7 +286,7 @@ function Templates({ templates }: { templates: CodeTemplate[] }) {
                         onClick={() => setKey(t.key)}
                         className={
                             t.key === current.key
-                                ? 'rounded-lg bg-primary px-3 py-1 text-sm font-medium text-white'
+                                ? 'gc-on rounded-lg px-3 py-1 text-sm font-medium'
                                 : 'rounded-lg px-3 py-1 text-sm text-white/65 hover:bg-white/10 hover:text-white'
                         }
                     >

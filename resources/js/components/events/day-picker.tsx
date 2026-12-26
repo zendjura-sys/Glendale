@@ -42,9 +42,7 @@ export function DayStrip({ counts, day, onPick }: Props) {
                         onClick={() => onPick(day === key ? null : key)}
                         className={cn(
                             'flex h-16 w-12 shrink-0 flex-col items-center justify-center rounded-xl transition',
-                            day === key
-                                ? 'bg-primary text-primary-foreground'
-                                : 'gc-solid text-white',
+                            day === key ? 'gc-on' : 'gc-solid text-white',
                             count === 0 && day !== key && 'text-white/60',
                         )}
                     >
@@ -151,7 +149,7 @@ export function MonthGrid({ counts, day, onPick }: Props) {
                             className={cn(
                                 'relative flex aspect-square items-center justify-center rounded-lg text-sm transition',
                                 day === key
-                                    ? 'bg-primary font-semibold text-primary-foreground'
+                                    ? 'gc-on font-semibold'
                                     : count > 0
                                       ? 'bg-[var(--gc-l2)] font-semibold text-white hover:bg-[var(--gc-l3)]'
                                       : 'text-white/50',

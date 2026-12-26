@@ -81,7 +81,7 @@ export default function LanguageStrings({
                         className={cn(
                             'h-10 rounded-xl px-3 text-sm',
                             filters.filter === key
-                                ? 'bg-sky-500 text-white'
+                                ? 'gc-on'
                                 : 'gc-solid-2 text-white/60 hover:text-white',
                         )}
                     >

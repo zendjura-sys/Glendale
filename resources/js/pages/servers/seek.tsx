@@ -238,7 +238,7 @@ export default function ServerSeek({
                             className={cn(
                                 'h-8 rounded-full px-3 text-xs',
                                 kind === k
-                                    ? 'bg-white/15 font-semibold text-white'
+                                    ? 'gc-on font-semibold'
                                     : 'bg-white/5 text-white/60',
                             )}
                         >

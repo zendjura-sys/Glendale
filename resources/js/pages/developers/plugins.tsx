@@ -207,7 +207,7 @@ export default function DeveloperPlugins({ plugins, version }: Props) {
                                 className={cn(
                                     'shrink-0 rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition',
                                     filter === key
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'text-white/60 hover:text-white',
                                 )}
                             >

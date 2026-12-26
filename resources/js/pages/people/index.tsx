@@ -123,7 +123,7 @@ export default function People({ filters, saved, total, users }: Props) {
                                     className={cn(
                                         'rounded-lg px-3 text-sm font-medium transition',
                                         form.gender === option.value
-                                            ? 'bg-white/10 text-white'
+                                            ? 'gc-on'
                                             : 'text-white/50 hover:text-white',
                                     )}
                                 >
@@ -139,7 +139,7 @@ export default function People({ filters, saved, total, users }: Props) {
                             className={cn(
                                 'inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium whitespace-nowrap transition',
                                 form.online
-                                    ? 'nav-active text-white'
+                                    ? 'gc-on'
                                     : 'gc-solid-2 text-white/55 hover:text-white',
                             )}
                         >

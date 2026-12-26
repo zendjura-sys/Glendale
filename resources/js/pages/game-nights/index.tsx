@@ -260,7 +260,7 @@ export default function GameNightsIndex({
                                                 className={cn(
                                                     'inline-flex h-9 items-center gap-2 rounded-chip pr-3 pl-1 text-[13px] transition',
                                                     on
-                                                        ? 'bg-primary text-white'
+                                                        ? 'gc-on'
                                                         : 'gc-solid-2 text-white/75 hover:bg-white/[0.1]',
                                                 )}
                                             >

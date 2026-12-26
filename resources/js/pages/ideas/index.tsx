@@ -163,7 +163,7 @@ export default function IdeasIndex({
                             className={cn(
                                 'h-8 rounded-chip px-3 text-[13px] font-medium transition',
                                 sort === value
-                                    ? 'bg-white/12 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/50 hover:text-white',
                             )}
                         >
@@ -187,7 +187,7 @@ export default function IdeasIndex({
                             className={cn(
                                 'h-8 rounded-chip px-3 text-[13px] font-medium transition',
                                 status === value
-                                    ? 'bg-white/12 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/50 hover:text-white',
                             )}
                         >

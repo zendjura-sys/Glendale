@@ -760,7 +760,7 @@ function EffectPicker({
                         className={cn(
                             'flex flex-col items-stretch gap-2 rounded-2xl p-2.5 text-xs font-medium transition',
                             value === key
-                                ? 'border-indigo-400/60 bg-indigo-500/10 text-white'
+                                ? 'border-indigo-400/60 bg-indigo-500/10'
                                 : 'text-white/65 hover:border-white/25',
                         )}
                     >
@@ -935,7 +935,7 @@ function GiftForm({
                                 className={cn(
                                     'h-8 rounded-lg px-3 text-xs font-semibold',
                                     theme === t.value
-                                        ? 'bg-primary text-primary-foreground'
+                                        ? 'gc-on'
                                         : 'bg-white/[0.06] text-white/70',
                                 )}
                             >
@@ -954,7 +954,7 @@ function GiftForm({
                             className={cn(
                                 'h-8 rounded-lg px-3 text-xs font-semibold',
                                 !later
-                                    ? 'bg-primary text-primary-foreground'
+                                    ? 'gc-on'
                                     : 'bg-white/[0.06] text-white/70',
                             )}
                         >
@@ -967,7 +967,7 @@ function GiftForm({
                             className={cn(
                                 'h-8 rounded-lg px-3 text-xs font-semibold',
                                 later
-                                    ? 'bg-primary text-primary-foreground'
+                                    ? 'gc-on'
                                     : 'bg-white/[0.06] text-white/70',
                             )}
                         >

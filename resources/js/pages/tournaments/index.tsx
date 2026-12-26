@@ -40,7 +40,7 @@ export default function TournamentsIndex({ status, tournaments }: Props) {
                             className={cn(
                                 'rounded-control px-3.5 py-2 text-sm font-medium transition',
                                 status === key
-                                    ? 'bg-white/[0.1] text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >

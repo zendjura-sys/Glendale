@@ -331,7 +331,7 @@ export function BotPanel({
                                 className={cn(
                                     'flex items-center justify-center gap-2 rounded-lg px-3 py-2 transition',
                                     mode === key
-                                        ? 'bg-primary text-white'
+                                        ? 'gc-on'
                                         : 'text-white/60 hover:text-white',
                                 )}
                             >

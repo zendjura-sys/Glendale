@@ -68,7 +68,7 @@ export function VoteTops({
                             className={cn(
                                 'h-8 rounded-lg px-3 text-xs font-semibold transition',
                                 period === value
-                                    ? 'bg-white/10 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/50 hover:text-white',
                             )}
                         >

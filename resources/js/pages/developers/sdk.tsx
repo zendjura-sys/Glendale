@@ -519,9 +519,7 @@ function Action({
             aria-pressed={pressed}
             className={cn(
                 'inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm transition',
-                pressed
-                    ? 'bg-white/15 text-white'
-                    : 'gc-solid-2 text-white/75 hover:text-white',
+                pressed ? 'gc-on' : 'gc-solid-2 text-white/75 hover:text-white',
             )}
         >
             <Icon className="size-4" />

@@ -154,7 +154,7 @@ export default function Journal({
                                     className={cn(
                                         'flex h-9 items-center gap-2 rounded-xl px-3 text-sm transition',
                                         form.data.mood === mood
-                                            ? 'bg-primary text-white'
+                                            ? 'gc-on'
                                             : 'gc-solid-2 text-white/70 hover:text-white',
                                     )}
                                 >

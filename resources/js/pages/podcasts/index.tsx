@@ -219,7 +219,7 @@ export default function Podcasts({
                             className={cn(
                                 'h-8 rounded-chip px-3 text-[13px] font-medium transition',
                                 category === key
-                                    ? 'bg-white/12 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/50 hover:text-white',
                             )}
                         >

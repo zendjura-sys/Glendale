@@ -141,7 +141,7 @@ export default function Moments({
                                         className={cn(
                                             'inline-flex h-9 shrink-0 snap-start items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition',
                                             filters.tab === tab.value
-                                                ? 'bg-white/10 text-white'
+                                                ? 'gc-on'
                                                 : 'text-white/50 hover:text-white',
                                         )}
                                     >
@@ -273,7 +273,7 @@ export default function Moments({
                                 className={cn(
                                     'h-9 flex-1 rounded-lg text-sm font-medium',
                                     mode === key
-                                        ? 'bg-white/10 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/55 hover:text-white',
                                 )}
                             >

@@ -421,7 +421,7 @@ export default function Alerts(props: {
                                         className={cn(
                                             'inline-flex h-8 items-center gap-1.5 rounded-chip px-3 text-xs font-medium transition',
                                             on
-                                                ? 'bg-white/12 text-white'
+                                                ? 'gc-on'
                                                 : 'bg-white/4 text-white/40',
                                         )}
                                     >

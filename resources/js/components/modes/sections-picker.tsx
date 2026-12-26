@@ -153,7 +153,7 @@ export function SectionsPicker({
                         className={cn(
                             'h-9 rounded-full px-4 text-sm font-semibold transition-colors',
                             tab === key
-                                ? 'bg-primary text-white'
+                                ? 'gc-on'
                                 : 'text-white/65 hover:text-white',
                         )}
                     >

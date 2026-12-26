@@ -781,7 +781,7 @@ export default function AdminCinema({
                             className={cn(
                                 'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition',
                                 filters.filter === tab.key
-                                    ? 'bg-sky-500 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >

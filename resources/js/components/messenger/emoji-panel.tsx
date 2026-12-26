@@ -99,7 +99,7 @@ export function EmojiPanel({
                             className={cn(
                                 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition',
                                 tab === key
-                                    ? 'bg-white/10 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/45 hover:text-white',
                             )}
                         >

@@ -817,7 +817,7 @@ export function PredictionBar({
                 className={cn(
                     'flex h-9 flex-1 items-center justify-between gap-2 rounded-lg px-3 text-xs font-semibold transition disabled:cursor-default',
                     mine
-                        ? 'bg-sky-500 text-white'
+                        ? 'gc-on'
                         : 'bg-white/5 text-white/70 enabled:hover:bg-white/10',
                 )}
             >

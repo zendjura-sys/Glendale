@@ -813,7 +813,7 @@ function LayoutBoard({
                 className={cn(
                     'inline-flex h-7 cursor-grab items-center rounded-lg px-2.5 text-xs font-medium whitespace-nowrap ring-1 transition active:cursor-grabbing',
                     picked === key
-                        ? 'bg-primary text-white ring-primary'
+                        ? 'gc-on ring-transparent'
                         : 'bg-white/[0.08] text-white/85 ring-white/10 hover:bg-white/[0.12]',
                 )}
             >
@@ -1026,7 +1026,7 @@ export function Seg<T extends string>({
                     className={cn(
                         'flex-1 rounded-md px-2 py-1 text-xs transition',
                         value === key
-                            ? 'bg-white/15 text-white'
+                            ? 'gc-on'
                             : 'text-white/50 hover:text-white/80',
                     )}
                 >
@@ -1064,7 +1064,7 @@ export function Chips({
                             className={cn(
                                 'rounded-full px-3 py-1.5 text-xs transition',
                                 on
-                                    ? 'bg-white/15 text-white'
+                                    ? 'gc-on'
                                     : 'bg-white/[0.04] text-white/45 hover:text-white/70',
                             )}
                         >

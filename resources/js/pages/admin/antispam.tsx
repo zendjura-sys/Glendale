@@ -157,7 +157,7 @@ export default function AdminAntispam({
                                     className={cn(
                                         'h-9 flex-1 rounded-lg text-sm font-medium transition',
                                         linkForm.data.mode === value
-                                            ? 'bg-white/10 text-white'
+                                            ? 'gc-on'
                                             : 'text-white/50 hover:text-white',
                                     )}
                                 >

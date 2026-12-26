@@ -888,7 +888,7 @@ function RulesForm({ rules }: { rules: Rules }) {
                                 className={cn(
                                     'min-h-10 rounded-xl px-3 py-2 text-sm transition',
                                     form.data.badges.includes(key)
-                                        ? 'bg-primary text-primary-foreground'
+                                        ? 'gc-on'
                                         : 'text-(--gc-text-2) hover:text-(--gc-text)',
                                 )}
                             >

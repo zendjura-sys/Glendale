@@ -50,7 +50,7 @@ export function GiftToTabs({
                     className={cn(
                         'h-9 flex-1 rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition sm:flex-none',
                         value === key
-                            ? 'bg-primary text-primary-foreground'
+                            ? 'gc-on'
                             : 'text-(--gc-text-2) hover:text-(--gc-text)',
                     )}
                 >

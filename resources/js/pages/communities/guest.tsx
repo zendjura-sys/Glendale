@@ -179,7 +179,7 @@ export default function CommunityGuest({
                                         className={cn(
                                             'flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition',
                                             item.id === channel_id
-                                                ? 'bg-white/10 font-semibold text-white'
+                                                ? 'gc-on font-semibold'
                                                 : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
                                         )}
                                     >

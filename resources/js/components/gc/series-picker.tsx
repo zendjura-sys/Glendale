@@ -64,7 +64,7 @@ export function SeriesPicker({
                             className={cn(
                                 'inline-flex h-8 items-center gap-1.5 rounded-chip px-3 text-[13px] font-medium transition',
                                 current === s.id
-                                    ? 'bg-primary text-white'
+                                    ? 'gc-on'
                                     : 'bg-white/[0.07] text-white/75 hover:bg-white/[0.12]',
                             )}
                         >

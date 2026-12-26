@@ -145,7 +145,7 @@ export function ChatSharedDialog({
                                 className={cn(
                                     'inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition',
                                     kind === item.value
-                                        ? 'bg-white/10 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/50 hover:text-white',
                                 )}
                             >

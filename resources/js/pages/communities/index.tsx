@@ -190,7 +190,7 @@ export default function Communities({
                                     className={cn(
                                         'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition',
                                         tab === item.value
-                                            ? 'bg-white/10 text-white'
+                                            ? 'gc-on'
                                             : 'text-white/50 hover:text-white',
                                     )}
                                 >
@@ -229,7 +229,7 @@ export default function Communities({
                                     className={cn(
                                         'h-8 shrink-0 rounded-lg px-3 text-[13px] font-medium transition',
                                         filters.sort === item.value
-                                            ? 'bg-white/10 text-white'
+                                            ? 'gc-on'
                                             : 'text-white/50 hover:text-white',
                                     )}
                                 >
@@ -256,7 +256,7 @@ export default function Communities({
                                     className={cn(
                                         'shrink-0 rounded-control px-3.5 py-1.5 text-xs font-medium transition',
                                         active
-                                            ? 'border-transparent bg-sky-500 text-white'
+                                            ? 'gc-on border-transparent'
                                             : 'text-white/55 hover:border-white/20 hover:text-white',
                                     )}
                                 >

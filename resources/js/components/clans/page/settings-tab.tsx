@@ -215,7 +215,7 @@ export function SettingsTab({
                                 className={cn(
                                     'rounded-xl px-3 py-1.5 text-sm',
                                     form.data.join_mode === key
-                                        ? 'bg-sky-500 text-white'
+                                        ? 'gc-on'
                                         : 'gc-solid-2 text-white/65',
                                 )}
                             >

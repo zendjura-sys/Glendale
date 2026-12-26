@@ -257,7 +257,7 @@ export default function Awards(props: Props) {
                                     className={cn(
                                         'rounded-chip px-3 py-1 text-xs font-semibold transition',
                                         y === year
-                                            ? 'bg-primary text-white'
+                                            ? 'gc-on'
                                             : 'gc-solid-2 text-white/70 hover:text-white',
                                     )}
                                 >

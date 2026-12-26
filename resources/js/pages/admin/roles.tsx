@@ -402,7 +402,7 @@ function RoleForm({
                     className={cn(
                         'h-8 rounded-lg px-2.5 text-xs',
                         form.data.icon === ''
-                            ? 'bg-sky-500/25 text-white'
+                            ? 'bg-sky-500/25'
                             : 'gc-solid-2 text-white/55',
                     )}
                 >
@@ -422,7 +422,7 @@ function RoleForm({
                             className={cn(
                                 'grid size-9 place-items-center rounded-lg',
                                 form.data.icon === name
-                                    ? 'bg-sky-500/25 text-white'
+                                    ? 'bg-sky-500/25'
                                     : 'gc-solid-2 text-white/55 hover:text-white',
                             )}
                         >

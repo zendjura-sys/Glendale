@@ -245,9 +245,7 @@ function Chip({
             onClick={onClick}
             className={cn(
                 'h-7 max-w-full truncate rounded-lg px-2.5 text-xs font-semibold transition',
-                active
-                    ? 'bg-white text-gc-ink'
-                    : 'gc-solid-2 text-white/70 hover:bg-white/10',
+                active ? 'gc-on' : 'gc-solid-2 text-white/70 hover:bg-white/10',
             )}
         >
             {children}

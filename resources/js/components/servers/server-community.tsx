@@ -201,7 +201,7 @@ export function ServerCommunityPanel({ slug }: { slug: string }) {
                         className={cn(
                             'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm',
                             active === id
-                                ? 'bg-white/10 font-semibold text-white'
+                                ? 'gc-on font-semibold'
                                 : 'text-white/55 hover:text-white',
                         )}
                     >
@@ -340,7 +340,7 @@ function Petitions({ hub, send }: { hub: Hub; send: Send }) {
                             className={cn(
                                 'flex w-12 shrink-0 flex-col items-center rounded-lg py-1.5 text-xs tabular-nums',
                                 p.voted
-                                    ? 'bg-indigo-500/25 text-white'
+                                    ? 'bg-indigo-500/25'
                                     : 'bg-white/5 text-white/65 hover:bg-white/10',
                             )}
                         >

@@ -253,7 +253,7 @@ export default function TacticBoardPage({
                                 type="button"
                                 aria-pressed={tool === t}
                                 onClick={() => setTool(t)}
-                                className={`h-8 rounded-full px-3 text-sm ${tool === t ? 'bg-indigo-500/25 text-white ring-1 ring-indigo-400/70' : 'bg-white/[0.05] text-white/70 ring-1 ring-white/10'}`}
+                                className={`h-8 rounded-full px-3 text-sm ${tool === t ? 'bg-indigo-500/25 ring-1 ring-indigo-400/70' : 'bg-white/[0.05] text-white/70 ring-1 ring-white/10'}`}
                             >
                                 {tr(TOOL_LABELS[t] ?? t)}
                             </button>

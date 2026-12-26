@@ -79,7 +79,7 @@ function Segmented<T extends string | number | null>({
                     className={cn(
                         'rounded-lg px-3 py-1.5 font-medium transition',
                         value === key
-                            ? 'bg-sky-500 text-white'
+                            ? 'gc-on'
                             : 'text-white/55 hover:text-white',
                     )}
                 >

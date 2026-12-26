@@ -91,7 +91,7 @@ export function GuestBanDialog({
                             className={cn(
                                 'h-9 rounded-lg text-sm font-medium transition',
                                 days === value
-                                    ? 'bg-white/10 text-white'
+                                    ? 'gc-on'
                                     : 'text-white/50 hover:text-white',
                             )}
                         >

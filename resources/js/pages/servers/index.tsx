@@ -263,7 +263,7 @@ export default function Servers({
                                     className={cn(
                                         'inline-flex h-9 shrink-0 snap-start items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition',
                                         filters.platform === tab.value
-                                            ? 'bg-white/10 text-white'
+                                            ? 'gc-on'
                                             : 'text-white/50 hover:text-white',
                                     )}
                                 >
@@ -339,7 +339,7 @@ export default function Servers({
                                 className={cn(
                                     'inline-flex h-11 shrink-0 items-center rounded-xl px-4 text-sm font-semibold',
                                     filters.saved
-                                        ? 'bg-white text-black'
+                                        ? 'gc-on'
                                         : 'bg-white/10 text-white',
                                 )}
                             >

@@ -134,7 +134,7 @@
         [class~='bg-background'],
         [class~='bg-sidebar']
     ) {
-    --color-white: #0d1b2e;
+    --color-white: #181715;
 }
 /* Напівпрозорий градієнт — це лише підсвітка світлої картки (from-indigo-500/[0.16] тощо): текст на ньому — чорнилом. */
 :root[data-theme='light']
@@ -146,7 +146,7 @@
         [class*='from-'][class*='/20 '],
         [class*='from-'][class*='/25 ']
     ) {
-    --color-white: #0d1b2e;
+    --color-white: #181715;
 }
 /* Розгорнутий острів-меню — суцільний: стрічка під ним не просвічує. */
 .gc-island[data-open] {

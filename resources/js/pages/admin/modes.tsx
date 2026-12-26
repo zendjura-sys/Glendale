@@ -317,7 +317,7 @@ export default function AdminModes({
                                                 className={cn(
                                                     'flex size-10 items-center justify-center rounded-xl transition-colors',
                                                     mode.icon === key
-                                                        ? 'bg-primary text-primary-foreground ring-primary'
+                                                        ? 'gc-on ring-transparent'
                                                         : 'bg-black/25 text-white/70 hover:text-white',
                                                 )}
                                             >

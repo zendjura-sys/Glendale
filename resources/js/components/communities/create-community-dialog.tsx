@@ -167,7 +167,7 @@ export function CreateCommunityDialog({
                                         className={cn(
                                             'inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition',
                                             form.data.privacy === value
-                                                ? 'bg-white/10 text-white'
+                                                ? 'gc-on'
                                                 : 'text-white/50 hover:text-white',
                                         )}
                                     >

@@ -89,7 +89,7 @@ export default function MovieRoulette({
                                     className={cn(
                                         'h-9 rounded-xl px-3 text-sm transition',
                                         type === key
-                                            ? 'bg-primary text-white'
+                                            ? 'gc-on'
                                             : 'bg-white/[0.06] text-white/70 hover:text-white',
                                     )}
                                 >

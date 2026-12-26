@@ -41,7 +41,7 @@ export function GameLeaderboard({ data }: { data: LeaderboardData }) {
                                 className={cn(
                                     'h-8 rounded-lg px-3 text-[13px] font-medium transition',
                                     tab === value
-                                        ? 'bg-white/10 text-white'
+                                        ? 'gc-on'
                                         : 'text-white/50 hover:text-white',
                                 )}
                             >

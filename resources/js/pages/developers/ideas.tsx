@@ -273,7 +273,7 @@ export default function DeveloperIdeas({
                             className={cn(
                                 'rounded-lg px-3 py-1.5 font-medium transition',
                                 group === key
-                                    ? 'bg-primary text-white'
+                                    ? 'gc-on'
                                     : 'text-white/60 hover:text-white',
                             )}
                         >

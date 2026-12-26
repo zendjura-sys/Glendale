@@ -170,7 +170,7 @@ export function GameReviews({
                             className={cn(
                                 'h-8 rounded-lg px-2.5 text-xs',
                                 sort === s
-                                    ? 'bg-primary text-white'
+                                    ? 'gc-on'
                                     : 'gc-solid-2 text-white/65 hover:text-white',
                             )}
                         >

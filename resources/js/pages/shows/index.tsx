@@ -254,9 +254,7 @@ function TrendChip({
             aria-current={on ? 'true' : undefined}
             className={cn(
                 'inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition',
-                on
-                    ? 'bg-primary text-white'
-                    : 'gc-solid text-white/85 hover:text-white',
+                on ? 'gc-on' : 'gc-solid text-white/85 hover:text-white',
             )}
         >
             {live && (
@@ -551,9 +549,7 @@ function CreateShow({
                             aria-pressed={later === value}
                             className={cn(
                                 'h-9 rounded-lg px-3 text-sm',
-                                later === value
-                                    ? 'bg-primary text-white'
-                                    : 'text-white/60',
+                                later === value ? 'gc-on' : 'text-white/60',
                             )}
                         >
                             {label}

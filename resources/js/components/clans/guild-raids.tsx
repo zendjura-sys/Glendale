@@ -426,7 +426,7 @@ function RaidCard({
                                             className={cn(
                                                 'rounded-chip px-2.5 py-1 text-xs',
                                                 on
-                                                    ? 'bg-indigo-500/30 text-white'
+                                                    ? 'bg-indigo-500/30'
                                                     : 'bg-white/5 text-white/55',
                                             )}
                                         >

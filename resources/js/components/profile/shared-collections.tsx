@@ -167,7 +167,7 @@ export function SharedCollectionsPanel({
                                 className={cn(
                                     'shrink-0 rounded-lg px-3 py-1.5 text-xs',
                                     c.id === active
-                                        ? 'bg-white/[0.12] text-white'
+                                        ? 'gc-on'
                                         : 'bg-white/[0.04] text-white/60',
                                 )}
                             >
@@ -185,7 +185,7 @@ export function SharedCollectionsPanel({
                                     className={cn(
                                         'rounded-full px-2.5 py-0.5 text-[11px]',
                                         topic === t
-                                            ? 'bg-primary text-primary-foreground'
+                                            ? 'gc-on'
                                             : 'bg-white/[0.05] text-white/60',
                                     )}
                                 >

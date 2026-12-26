@@ -61,6 +61,49 @@ html:root:root:root[data-skin='gamecon'][data-theme]
     background: var(--gc-l2) !important;
 }
 
+/* ---------- Вибране: вкладка, перемикач, фільтр. Рядок списку — м’який --gc-own ---------- */
+html:root:root:root:root:root[data-skin][data-theme] .gc-on {
+    border-color: transparent !important;
+    background: var(--gc-text) !important;
+    color: var(--gc-l1) !important;
+    box-shadow: none !important;
+}
+html:root:root:root:root:root[data-skin][data-theme]
+    .gc-on
+    :not([class*='bg-red'], [class*='bg-rose']) {
+    color: inherit !important;
+}
+html:root:root:root:root:root[data-skin][data-theme]
+    .gc-on
+    > [class*='bg-white/'] {
+    background: transparent !important;
+    opacity: 0.75;
+}
+
+/* Тиха кнопка на картці: тон картки, а не сіра плівка. */
+html:root:root:root[data-skin='gamecon'][data-theme]
+    .gc-solid
+    :is(button, a):is(
+        [class~='bg-white/10'],
+        [class~='bg-white/[0.06]'],
+        [class~='bg-white/[0.07]'],
+        [class~='bg-white/[0.08]']
+    ):not([data-on-dark] *, .gc-solid-2 *, .am *) {
+    background: var(--gc-l2);
+}
+@media (hover: hover) {
+    html:root:root:root[data-skin='gamecon'][data-theme]
+        .gc-solid
+        :is(button, a):is(
+            [class~='bg-white/10'],
+            [class~='bg-white/[0.06]'],
+            [class~='bg-white/[0.07]'],
+            [class~='bg-white/[0.08]']
+        ):not([data-on-dark] *, .gc-solid-2 *, .am *):hover {
+        background: var(--gc-l3);
+    }
+}
+
 /* ---------- Лобі ---------- */
 .gc-progress {
     flex: 1;

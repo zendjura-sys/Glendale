@@ -234,7 +234,7 @@ export function JoinButton({
             <DropdownMenuTrigger
                 disabled={busy}
                 className={cn(
-                    'inline-flex items-center justify-center gap-2 rounded-xl bg-white/[0.07] font-semibold text-white transition outline-none hover:bg-white/[0.11]',
+                    'inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--gc-l2)] font-semibold text-white transition outline-none hover:bg-[var(--gc-l3)]',
                     height,
                     className,
                 )}

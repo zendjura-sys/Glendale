@@ -54,7 +54,7 @@ export default function BotCatalog({ bots, categories, filters }: Props) {
         cn(
             'rounded-full px-3 py-1.5 text-sm transition',
             active
-                ? 'bg-primary font-semibold text-white'
+                ? 'gc-on font-semibold'
                 : 'bg-white/[0.06] text-(color:--gc-text-secondary) hover:bg-white/[0.1] hover:text-(color:--gc-text-primary)',
         );
 

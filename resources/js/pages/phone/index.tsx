@@ -353,7 +353,7 @@ export default function PhonePage(props: Props) {
                                     className={cn(
                                         'h-10 rounded-xl text-sm font-medium transition',
                                         props.privacy === value
-                                            ? 'bg-primary text-primary-foreground'
+                                            ? 'gc-on'
                                             : 'gc-solid-2 text-white/70 hover:bg-[var(--gc-l3)]',
                                     )}
                                 >

@@ -254,7 +254,7 @@ export default function ClanLeague({
                                                 className={cn(
                                                     'inline-flex h-10 items-center gap-2 rounded-xl px-2 pr-3 text-sm',
                                                     c.id === clanId
-                                                        ? 'bg-sky-500 text-white'
+                                                        ? 'gc-on'
                                                         : 'gc-solid text-white/70',
                                                 )}
                                             >

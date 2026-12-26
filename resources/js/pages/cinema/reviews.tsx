@@ -44,7 +44,7 @@ export default function Reviews({
                             className={cn(
                                 'rounded-chip px-4 py-1.5 text-sm font-semibold transition',
                                 tab === key
-                                    ? 'bg-primary text-white'
+                                    ? 'gc-on'
                                     : 'bg-white/[0.06] text-white/70 hover:text-white',
                             )}
                         >

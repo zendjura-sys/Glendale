@@ -91,7 +91,7 @@ export default function AdminCommunityVerifications({
                         className={cn(
                             'inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium',
                             status === tab.id
-                                ? 'bg-indigo-500 text-white'
+                                ? 'gc-on'
                                 : 'bg-white/[0.05] text-white/70 hover:bg-white/[0.09]',
                         )}
                     >
