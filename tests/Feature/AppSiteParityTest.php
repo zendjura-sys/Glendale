@@ -1433,6 +1433,7 @@ class AppSiteParityTest extends TestCase
     {
         $token = $this->app_token(User::factory()->create());
         $this->withToken($token)->getJson('/api/v1/site/feed/activity')->assertOk()->assertJsonPath('items', []);
+        $this->withToken($token)->getJson('/api/v1/site/feed/fresh?tab=friends&after=0&hour=12')->assertOk()->assertJsonPath('count', 0);
     }
 
     public function test_app_reads_side_widgets_through_bridge(): void

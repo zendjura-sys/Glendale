@@ -16,6 +16,7 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\OncePerClientKey;
 use App\Http\Middleware\ParentalRestTime;
+use App\Http\Middleware\PreviewProfile;
 use App\Http\Middleware\RecordRequestHealth;
 use App\Http\Middleware\RequireDeveloper2fa;
 use App\Http\Middleware\RequireLeader2fa;
@@ -89,6 +90,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'module' => EnsureModuleEnabled::class,
+            // «Як мене бачать»: своя сторінка очима гостя, учасника чи друга.
+            'profile.preview' => PreviewProfile::class,
             // Нічна пауза батьківського контролю (№227).
             'parental' => ParentalRestTime::class,
             'family.section' => EnsureFamilySection::class,

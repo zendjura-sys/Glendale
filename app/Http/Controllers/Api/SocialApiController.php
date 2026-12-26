@@ -157,18 +157,19 @@ class SocialApiController extends ApiController
 
     public function profile(Request $request, User $user): JsonResponse
     {
-        $viewer = $this->user($request);
-        abort_if($user->isBanned() && ! $viewer->isStaff(), 404);
+        // Гостя застосунок не має, але власник може глянути на сторінку його очима (PreviewProfile).
+        $viewer = $request->user();
+        abort_if($user->isBanned() && ! $viewer?->isStaff(), 404);
         // Заморожену власником сторінку не видно й у застосунку — як на сайті (profile/frozen).
-        abort_if($user->isFrozen() && ! $viewer->is($user) && ! $viewer->isStaff(), 404, 'Сторінку заморожено.');
+        abort_if($user->isFrozen() && ! $viewer?->is($user) && ! $viewer?->isStaff(), 404, 'Сторінку заморожено.');
 
         $relation = $this->friendships->status($viewer, $user);
-        $open = $viewer->is($user) || ! $user->is_private || $relation === FriendshipService::FRIENDS || $viewer->isStaff();
+        $open = $viewer?->is($user) || ! $user->is_private || $relation === FriendshipService::FRIENDS || $viewer?->isStaff();
 
         $posts = Post::query()
             ->where('wall_type', $user->getMorphClass())
             ->where('wall_id', $user->id)
-            ->visibleTo($viewer, $this->friendships->friendIds($viewer))
+            ->visibleTo($viewer, $viewer ? $this->friendships->friendIds($viewer) : [])
             ->orderByDesc('is_pinned')
             ->orderByDesc('id')
             ->paginate(10);

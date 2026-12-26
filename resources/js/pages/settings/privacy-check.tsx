@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AppWindow,
     Eye,
@@ -23,7 +23,7 @@ import { toast } from 'sonner';
 import { SettingsCard } from '@/layouts/settings/layout';
 import { CloseFriends } from '@/components/settings/profile-look';
 import { PlayingSettingsCard } from '@/components/gc/playing';
-import { useFeature } from '@/lib/plugins';
+import { useFeature, usePlugin } from '@/lib/plugins';
 import type { UserCard } from '@/types';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
@@ -118,6 +118,8 @@ export default function PrivacyCheck({
     ...initial
 }: State & { friends: UserCard[]; closeFriends: number[] }) {
     const playingOn = useFeature('playing');
+    const previewOn = usePlugin('profile_preview');
+    const { auth } = usePage().props;
     const [state, setState] = useState<State>(initial);
     const [saving, setSaving] = useState<string | null>(null);
     const save = (field: string, value: boolean | string) => {
@@ -156,6 +158,15 @@ export default function PrivacyCheck({
                                   { n: state.tips },
                               )}
                     </p>
+                    {previewOn && auth.user && (
+                        <Link
+                            href={`/${auth.user.username}?as=guest`}
+                            className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-(--gc-l2) px-4 text-sm font-medium text-(--gc-text) hover:bg-(--gc-l3)"
+                        >
+                            <Eye aria-hidden className="size-4" />
+                            {tr('Як мене бачать')}
+                        </Link>
+                    )}
                 </header>
 
                 {state.groups.map((group) => (

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 | Група 10 «Профіль і соціальне» — однакові шляхи на сайті (routes/web.php) і в мосту
 | застосунку (/api/v1/site): файл підключається в обидві групи.
 */
-Route::get('u/{user:username}/social', [Social::class, 'show'])->middleware('throttle:120,1');
+Route::get('u/{user:username}/social', [Social::class, 'show'])->middleware(['throttle:120,1', 'profile.preview']);
 Route::get('u/{user:username}/timeline', [Social::class, 'timeline'])->middleware('throttle:60,1');
 Route::get('u/{user:username}/player-cards', [Social::class, 'userCards'])->middleware('throttle:60,1');
 Route::post('u/{user:username}/questions', [Social::class, 'ask'])->middleware('throttle:10,1');

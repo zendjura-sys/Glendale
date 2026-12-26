@@ -608,6 +608,18 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /** Кому «Невидимий» однаково показує онлайн: нікому, близьким друзям, сім’ї чи обом. */
     public const INVISIBLE_EXCEPT = ['nobody', 'close', 'family', 'close_family'];
 
+    /** Лише для «Як мене бачать»: чиїм другом є вигаданий глядач і чи він близький (App\Services\Profile\ProfilePreview). */
+    public ?int $previewOwnerId = null;
+
+    public bool $previewClose = false;
+
+    /** Чи є глядач у моєму списку близьких друзів. */
+    public function closeWith(User $viewer): bool
+    {
+        return ($viewer->previewClose && $viewer->previewOwnerId === $this->id)
+            || in_array($viewer->id, array_map('intval', (array) $this->pref('close_friends', [])), true);
+    }
+
     /** @var array<string, bool> хто бачить цю людину крізь «Невидимку» (кеш на час запиту) */
     private array $seesThrough = [];
 
@@ -638,7 +650,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     private function invisibleExceptionFor(User $viewer, string $except): bool
     {
         if (in_array($except, ['close', 'close_family'], true)
-            && in_array($viewer->id, array_map('intval', (array) $this->pref('close_friends', [])), true)) {
+            && $this->closeWith($viewer)) {
             return true;
         }
         if (in_array($except, ['family', 'close_family'], true)) {

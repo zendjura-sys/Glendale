@@ -670,13 +670,13 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::put('settings/stream-schedule', [SetupController::class, 'schedule'])->middleware('throttle:30,1')->name('stream-schedule.update');
     Route::get('memes/new', [SetupController::class, 'meme'])->name('memes.create');
     Route::get('games/{game}/achievements', [SetupController::class, 'game'])->middleware(['module:games', 'throttle:30,1'])->name('games.achievements');
-    Route::get('u/{user:username}/achievements', [SetupController::class, 'achievements'])->middleware('throttle:30,1')->name('profile.achievements');
+    Route::get('u/{user:username}/achievements', [SetupController::class, 'achievements'])->middleware(['throttle:30,1', 'profile.preview'])->name('profile.achievements');
     // Статистика матчів (Faceit/OpenDota) і вітрина інвентарю CS2.
     Route::middleware('module:games')->controller(GameStatsController::class)->group(function () {
-        Route::get('u/{user:username}/matches', 'matches')->middleware('throttle:30,1')->name('profile.matches');
+        Route::get('u/{user:username}/matches', 'matches')->middleware(['throttle:30,1', 'profile.preview'])->name('profile.matches');
         Route::get('u/{user:username}/matches/compare', 'compare')->middleware('throttle:20,1')->name('profile.matches.compare');
         Route::post('matches/share', 'share')->middleware('throttle:10,1')->name('matches.share');
-        Route::get('u/{user:username}/inventory', 'inventory')->middleware('throttle:30,1')->name('profile.inventory');
+        Route::get('u/{user:username}/inventory', 'inventory')->middleware(['throttle:30,1', 'profile.preview'])->name('profile.inventory');
         Route::put('settings/inventory', 'inventoryVisibility')->middleware('throttle:20,1')->name('inventory.visibility');
     });
     Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
@@ -2295,8 +2295,8 @@ Route::get('servers/{server}', [PublicPageController::class, 'server'])->middlew
 Route::get('clans/{clan}', [PublicPageController::class, 'clan'])->middleware('module:clans')->name('clans.show');
 Route::get('{user}/tab/{tab}', [ProfileController::class, 'tab'])
     ->where('user', '[A-Za-z][A-Za-z0-9_.]{1,30}[A-Za-z0-9]')->whereIn('tab', ['activity', 'wishlist'])
-    ->middleware('throttle:60,1')->name('profile.tab');
+    ->middleware(['throttle:60,1', 'profile.preview'])->name('profile.tab');
 Route::get('id{id}', [ProfileController::class, 'byId'])->whereNumber('id')->name('profile.id');
 Route::get('{user}', [ProfileController::class, 'show'])
     ->where('user', '[A-Za-z][A-Za-z0-9_.]{1,30}[A-Za-z0-9]')
-    ->name('profile.show');
+    ->middleware('profile.preview')->name('profile.show');

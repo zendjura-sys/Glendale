@@ -12,6 +12,7 @@ import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
+import 'profile_preview.dart';
 import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -25,13 +26,17 @@ import 'ui/big_text.dart';
 
 final _socialCache = <String, Future<Map<String, dynamic>>>{};
 
-Future<Map<String, dynamic>> loadProfileSocial(Api api, String username, {bool fresh = false}) {
-  if (fresh) _socialCache.remove(username);
-  return _socialCache.putIfAbsent(username, () async {
+/// «Як мене бачать» відкривають після зміни приватності — старі відповіді не годяться.
+void forgetPreviewSocial() => _socialCache.removeWhere((path, _) => path.contains('?as='));
+
+Future<Map<String, dynamic>> loadProfileSocial(BuildContext context, String username) {
+  final api = AppScope.read(context).session.api;
+  final path = PreviewAs.of(context, Api.site('/u/$username/social'));
+  return _socialCache.putIfAbsent(path, () async {
     try {
-      return mapOf(await api.get(Api.site('/u/$username/social')));
+      return mapOf(await api.get(path));
     } catch (e) {
-      _socialCache.remove(username);
+      _socialCache.remove(path);
       rethrow;
     }
   });
@@ -46,9 +51,8 @@ class ProfileSocialStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final api = AppScope.of(context).session.api;
     return FutureBuilder<Map<String, dynamic>>(
-      future: loadProfileSocial(api, username),
+      future: loadProfileSocial(context, username),
       builder: (context, snap) {
         final data = snap.data;
         if (data == null) return const SizedBox.shrink();
@@ -322,9 +326,8 @@ class _ProfileSocialBlocksState extends SafeState<ProfileSocialBlocks> {
 
   @override
   Widget build(BuildContext context) {
-    final api = AppScope.of(context).session.api;
     return FutureBuilder<Map<String, dynamic>>(
-      future: loadProfileSocial(api, widget.username),
+      future: loadProfileSocial(context, widget.username),
       builder: (context, snap) {
         final data = snap.data;
         if (data == null) return const SizedBox.shrink();

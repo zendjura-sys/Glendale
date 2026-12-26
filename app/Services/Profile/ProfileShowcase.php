@@ -60,7 +60,7 @@ class ProfileShowcase
             return $settings['blocks'];
         }
         $friend = $viewer !== null && $this->friendships->status($viewer, $user) === FriendshipService::FRIENDS;
-        $close = $viewer !== null && in_array($viewer->id, array_map('intval', (array) $user->pref('close_friends', [])), true);
+        $close = $viewer !== null && $user->closeWith($viewer);
 
         return array_values(array_filter($settings['blocks'], function (string $block) use ($settings, $friend, $close) {
             return match ($settings['privacy'][$block] ?? 'everyone') {

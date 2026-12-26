@@ -2,6 +2,7 @@ import { Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { RowSkeleton } from '@/components/gc/skeletons';
 import { Widget } from '@/components/gc/widget';
+import { asViewer, useProfilePreview } from '@/lib/profile-preview';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 
@@ -76,16 +77,21 @@ export function AchievementProgress({ data }: { data: AchievementGame }) {
 export function SteamAchievements({ username }: { username: string }) {
     const [games, setGames] = useState<AchievementGame[] | null>(null);
 
+    const preview = useProfilePreview();
+
     useEffect(() => {
         let alive = true;
-        api<{ games: AchievementGame[] }>('GET', `/u/${username}/achievements`)
+        api<{ games: AchievementGame[] }>(
+            'GET',
+            asViewer(`/u/${username}/achievements`, preview),
+        )
             .then((data) => alive && setGames(data.games))
             .catch(() => alive && setGames([]));
 
         return () => {
             alive = false;
         };
-    }, [username]);
+    }, [username, preview]);
 
     if (games !== null && games.length === 0) return null;
 

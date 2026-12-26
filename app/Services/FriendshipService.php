@@ -10,6 +10,7 @@ use App\Notifications\FriendRequestAccepted;
 use App\Notifications\FriendRequestReceived;
 use App\Services\Chat\MessageRequests;
 use App\Services\Friends\FriendMatches;
+use App\Services\Profile\ProfilePreview;
 use App\Support\TeenMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,10 @@ class FriendshipService
 
     public function between(User $a, User $b): ?Friendship
     {
+        if (ProfilePreview::isPreview($a) || ProfilePreview::isPreview($b)) {
+            return ProfilePreview::friendship($a, $b);
+        }
+
         return Friendship::query()
             ->where(fn (Builder $q) => $q->where('requester_id', $a->id)->where('addressee_id', $b->id))
             ->orWhere(fn (Builder $q) => $q->where('requester_id', $b->id)->where('addressee_id', $a->id))
@@ -167,6 +172,10 @@ class FriendshipService
      */
     public function friendIds(User $user): array
     {
+        if (ProfilePreview::isPreview($user)) {
+            return $user->previewOwnerId !== null ? [$user->previewOwnerId] : [];
+        }
+
         return $this->friendIdsCache[$user->id] ??= array_values(Friendship::query()
             ->where('status', Friendship::ACCEPTED)
             ->where(fn (Builder $q) => $q->where('requester_id', $user->id)->orWhere('addressee_id', $user->id))

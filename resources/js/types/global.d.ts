@@ -128,6 +128,8 @@ declare module '@inertiajs/core' {
                 }[];
             } | null;
             /** Режим «очима людини» (адміністратор переглядає сайт як ця людина). */
+            /** «Як мене бачать»: чиїми очима відкрито мою сторінку. */
+            profilePreview?: 'guest' | 'member' | 'friend' | 'close';
             viewAs?: { name: string; username: string } | null;
             /** Розділи адмінки, доручені модератору. */
             staffSections?: string[] | null;

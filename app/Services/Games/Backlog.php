@@ -53,7 +53,7 @@ class Backlog
             return true;
         }
 
-        return $viewer !== null && in_array($viewer->id, $this->friendships->friendIds($owner), true);
+        return $viewer !== null && $this->friendships->status($viewer, $owner) === FriendshipService::FRIENDS;
     }
 
     /**

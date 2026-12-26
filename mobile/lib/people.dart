@@ -42,6 +42,7 @@ import 'lookalike.dart';
 import 'i18n.dart';
 import 'profile_skins.dart';
 import 'clip_showcase.dart';
+import 'profile_preview.dart';
 import 'profile_social.dart';
 import 'extras.dart';
 import 'skeletons.dart';
@@ -857,7 +858,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends SafeState<ProfileScreen> {
-  bool allBlocks = false;
+  // У перегляді «Як мене бачать» кнопки не працюють, тож одразу показуємо всі блоки.
+  late bool allBlocks = PreviewAs.on(context);
   Map<String, dynamic>? page;
   Object? error;
   late PostPager pager;
@@ -880,7 +882,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      pager = PostPager((p) => AppScope.read(context).session.api.get('/api/v1/users/$name?page=$p'));
+      pager = PostPager((p) => AppScope.read(context).session.api.get(PreviewAs.of(context, '/api/v1/users/$name?page=$p')));
       _load();
     });
   }
@@ -890,7 +892,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.username != widget.username) {
       _session?.releasePageSkin(_owner);
-      pager = PostPager((p) => AppScope.read(context).session.api.get('/api/v1/users/$name?page=$p'));
+      pager = PostPager((p) => AppScope.read(context).session.api.get(PreviewAs.of(context, '/api/v1/users/$name?page=$p')));
       setState(() => page = null);
       _load();
     }
@@ -903,6 +905,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
     final generation = ++_generation;
     final api = session.api;
     final path = widget.username == null ? '/profile' : '/u/$name';
+    final address = PreviewAs.of(context, Api.site('/u/$name'));
     bool current() => mounted && generation == _generation && session.shellEpoch == epoch;
     void apply(Map<String, dynamic> data) {
       if (!current()) return;
@@ -920,10 +923,10 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
         }, onError: (_) {}),
       );
       // Спершу швидко — без повільних блоків (сетап, досягнення, Steam…), потім повна версія у фоні.
-      final profile = await api.get(Api.site('/u/$name'), headers: {'X-Bridge-Lite': '1'});
+      final profile = await api.get(address, headers: {'X-Bridge-Lite': '1'});
       if (!current()) return;
       apply(profile);
-      unawaited(api.get(Api.site('/u/$name')).then(apply, onError: (_) {}));
+      unawaited(api.get(address).then(apply, onError: (_) {}));
     } catch (e) {
       if (current()) setState(() => error = e);
     }
@@ -981,6 +984,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
           child: SheetActions(children: [
             action(LucideIcons.pencil, tr('Редагувати профіль'), '/profile/edit'),
+            if (session.pluginOn('profile_preview')) action(LucideIcons.eye, tr('Як мене бачать'), '/profile/preview'),
             action(LucideIcons.settings, tr('Налаштування'), '/settings'),
             if (!skin && !uploading) action(LucideIcons.camera, tr('Змінити обкладинку'), 'cover'),
             if (canVideo && !uploading) action(LucideIcons.video, hasVideo ? tr('Інше відео на обкладинку') : tr('Відеообкладинка'), 'video'),
@@ -1660,7 +1664,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
     final sorted = [...keys.where((key) => !empty.contains(key)), ...keys.where(empty.contains)];
     return [
       for (final key in allBlocks ? sorted : sorted.take(_firstBlocks)) ...built[key]!,
-      if (sorted.length > _firstBlocks) ...[
+      if (sorted.length > _firstBlocks && !PreviewAs.on(context)) ...[
         const SizedBox(height: 12),
         GhostButton(
           label: allBlocks ? tr('Згорнути') : tr('Показати більше про людину'),

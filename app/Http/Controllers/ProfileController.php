@@ -37,6 +37,7 @@ use App\Services\Presence\SteamPresence;
 use App\Services\Profile\Affiliations;
 use App\Services\Profile\ClipShowcase;
 use App\Services\Profile\MySetup;
+use App\Services\Profile\ProfilePreview;
 use App\Services\Profile\StreamSchedule;
 use App\Services\Profile\TieredBadges;
 use App\Services\Quests\SeasonPass;
@@ -97,7 +98,7 @@ class ProfileController extends Controller
         if ($user->isFrozen() && ! $viewer?->is($user) && ! $viewer?->isStaff()) {
             return Inertia::render('profile/frozen', ['name' => $user->name])->withViewData(['seoNoindex' => true]);
         }
-        if ($viewer && ! $viewer->is($user) && $user->pref('show_visitors')) {
+        if ($viewer && ! $viewer->is($user) && ! ProfilePreview::isPreview($viewer) && $user->pref('show_visitors')) {
             ProfileVisit::query()->updateOrCreate(
                 ['user_id' => $user->id, 'visitor_id' => $viewer->id],
                 ['visited_at' => now()],

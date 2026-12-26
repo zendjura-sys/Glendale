@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
 import 'i18n.dart';
+import 'profile_preview.dart';
 import 'state.dart';
 import 'skeletons.dart';
 import 'theme.dart';
@@ -436,7 +437,7 @@ class SteamShowcaseCard extends StatefulWidget {
 
 class _SteamShowcaseCardState extends SafeState<SteamShowcaseCard> {
   // Один запит на екран профілю, а не на кожну перебудову.
-  late final Future<Map<String, dynamic>> future = AppScope.read(context).session.api.get(Api.site('/u/${widget.username}/achievements'));
+  late final Future<Map<String, dynamic>> future = AppScope.read(context).session.api.get(PreviewAs.of(context, Api.site('/u/${widget.username}/achievements')));
 
   @override
   Widget build(BuildContext context) {

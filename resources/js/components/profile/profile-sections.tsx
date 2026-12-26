@@ -5,6 +5,7 @@ import { m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/gc/widget';
+import { asViewer, useProfilePreview } from '@/lib/profile-preview';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -477,13 +478,17 @@ export function ProfileSectionBody({
 }) {
     const [data, setData] = useState<Activity | Wishlist | null>(null);
     const [failed, setFailed] = useState(false);
+    const preview = useProfilePreview();
 
     useEffect(() => {
         let alive = true;
         // Скидаємо одразу, щоб не рендерити дані попередньої вкладки (wishlist→activity валив ErrorBoundary).
         setData(null);
         setFailed(false);
-        api<Activity | Wishlist>('GET', `/${username}/tab/${section}`)
+        api<Activity | Wishlist>(
+            'GET',
+            asViewer(`/${username}/tab/${section}`, preview),
+        )
             .then((d) => {
                 if (!alive) return;
                 if (
@@ -500,7 +505,7 @@ export function ProfileSectionBody({
         return () => {
             alive = false;
         };
-    }, [section, username]);
+    }, [section, username, preview]);
 
     if (failed) {
         return (

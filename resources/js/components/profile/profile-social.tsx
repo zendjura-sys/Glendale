@@ -22,6 +22,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { asViewer, useProfilePreview } from '@/lib/profile-preview';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -76,28 +77,30 @@ const cache = new Map<string, Promise<SocialData>>();
 /** Дані групи 10 для сторінки людини — один запит на дві частини сторінки. */
 function useProfileSocial(username: string) {
     const [data, setData] = useState<SocialData | null>(null);
+    const preview = useProfilePreview();
+    const url = asViewer(`/u/${username}/social`, preview);
     useEffect(() => {
         let alive = true;
-        if (!cache.has(username)) {
+        if (!cache.has(url)) {
             cache.set(
-                username,
-                api<SocialData>('GET', `/u/${username}/social`).catch(
-                    (error) => {
-                        cache.delete(username);
-                        throw error;
-                    },
-                ),
+                url,
+                api<SocialData>('GET', url).catch((error) => {
+                    cache.delete(url);
+                    throw error;
+                }),
             );
         }
         cache
-            .get(username)!
+            .get(url)!
             .then((d) => alive && setData(d))
             .catch(() => undefined);
 
         return () => {
             alive = false;
+            // Змінили приватність і дивимося знову — потрібне свіже.
+            if (preview) cache.delete(url);
         };
-    }, [username]);
+    }, [url, preview]);
 
     return data;
 }

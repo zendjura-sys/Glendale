@@ -530,7 +530,7 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::get('people', [SocialApiController::class, 'people'])->middleware('module:people');
-        Route::get('users/{user}', [SocialApiController::class, 'profile']);
+        Route::get('users/{user}', [SocialApiController::class, 'profile'])->middleware('profile.preview');
 
         Route::prefix('messages')->middleware('module:messages')->group(function () {
             Route::get('/', [ChatApiController::class, 'index']);
@@ -1043,12 +1043,12 @@ Route::prefix('v1')->group(function () {
             Route::put('settings/subscriptions/tiers', [AuthorSubscriptionController::class, 'saveTiers'])->middleware('throttle:20,1');
             Route::patch('author-subscriptions/{user}', [AuthorSubscriptionController::class, 'autoRenew']);
             Route::get('games/{game}/achievements', [SetupController::class, 'game'])->middleware(['module:games', 'throttle:30,1']);
-            Route::get('u/{user:username}/achievements', [SetupController::class, 'achievements'])->middleware('throttle:30,1');
+            Route::get('u/{user:username}/achievements', [SetupController::class, 'achievements'])->middleware(['throttle:30,1', 'profile.preview']);
             Route::middleware('module:games')->controller(GameStatsController::class)->group(function () {
-                Route::get('u/{user:username}/matches', 'matches')->middleware('throttle:30,1');
+                Route::get('u/{user:username}/matches', 'matches')->middleware(['throttle:30,1', 'profile.preview']);
                 Route::get('u/{user:username}/matches/compare', 'compare')->middleware('throttle:20,1');
                 Route::post('matches/share', 'share')->middleware('throttle:10,1');
-                Route::get('u/{user:username}/inventory', 'inventory')->middleware('throttle:30,1');
+                Route::get('u/{user:username}/inventory', 'inventory')->middleware(['throttle:30,1', 'profile.preview']);
                 Route::put('settings/inventory', 'inventoryVisibility')->middleware('throttle:20,1');
             });
             // «Телефон»: свій номер, набирач, дзвінки й повідомлення за номером, подарунки й передача.
@@ -1099,7 +1099,7 @@ Route::prefix('v1')->group(function () {
             });
 
             // Шапка профілю як на сайті: статистика, друзі, фото, аудіо, права (canPost, canMessage).
-            Route::get('u/{user}', [ProfileController::class, 'show']);
+            Route::get('u/{user}', [ProfileController::class, 'show'])->middleware('profile.preview');
             Route::get('u/{user}/card', [ProfileController::class, 'card']);
             Route::post('me/avatar', [ProfileController::class, 'updateAvatar']);
             Route::delete('me/avatar', [ProfileController::class, 'destroyAvatar']);

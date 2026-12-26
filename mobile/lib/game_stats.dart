@@ -5,6 +5,7 @@ import 'core/safe_state.dart';
 import 'api.dart';
 import 'core/widgets/notched_card.dart';
 import 'i18n.dart';
+import 'profile_preview.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -125,7 +126,7 @@ class MatchStatsCard extends StatefulWidget {
 }
 
 class _MatchStatsCardState extends SafeState<MatchStatsCard> {
-  late final Future<Map<String, dynamic>> future = AppScope.read(context).session.api.get(Api.site('/u/${widget.username}/matches'));
+  late final Future<Map<String, dynamic>> future = AppScope.read(context).session.api.get(PreviewAs.of(context, Api.site('/u/${widget.username}/matches')));
   Map<String, dynamic>? compare;
   bool comparing = false;
 
@@ -216,7 +217,7 @@ class _Cs2InventoryCardState extends SafeState<Cs2InventoryCard> {
   @override
   void initState() {
     super.initState();
-    AppScope.read(context).session.api.get(Api.site('/u/${widget.username}/inventory')).then((r) {
+    AppScope.read(context).session.api.get(PreviewAs.of(context, Api.site('/u/${widget.username}/inventory'))).then((r) {
       if (mounted) setState(() => data = r);
     }).catchError((Object _) {});
   }

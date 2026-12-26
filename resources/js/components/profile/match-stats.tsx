@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { RowSkeleton } from '@/components/gc/skeletons';
 import { Widget } from '@/components/gc/widget';
+import { asViewer, useProfilePreview } from '@/lib/profile-preview';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 
@@ -70,10 +71,11 @@ function money(value: number): string {
 /** Своя статистика (для лобі) — null, поки не завантажено або нема чого показати. */
 export function useMatchStats(username: string | null) {
     const [data, setData] = useState<MatchesResponse | null>(null);
+    const preview = useProfilePreview();
     useEffect(() => {
         if (!username) return;
         let alive = true;
-        api<MatchesResponse>('GET', `/u/${username}/matches`)
+        api<MatchesResponse>('GET', asViewer(`/u/${username}/matches`, preview))
             .then((d) => alive && setData(d))
             .catch(
                 () =>
@@ -83,7 +85,7 @@ export function useMatchStats(username: string | null) {
         return () => {
             alive = false;
         };
-    }, [username]);
+    }, [username, preview]);
 
     return data;
 }
@@ -94,12 +96,13 @@ export function useInventory(username: string | null) {
         hidden: boolean;
         own: boolean;
     } | null>(null);
+    const preview = useProfilePreview();
     useEffect(() => {
         if (!username) return;
         let alive = true;
         api<{ inventory: Inventory | null; hidden: boolean; own: boolean }>(
             'GET',
-            `/u/${username}/inventory`,
+            asViewer(`/u/${username}/inventory`, preview),
         )
             .then((d) => alive && setData(d))
             .catch(
@@ -111,7 +114,7 @@ export function useInventory(username: string | null) {
         return () => {
             alive = false;
         };
-    }, [username]);
+    }, [username, preview]);
 
     return [data, setData] as const;
 }

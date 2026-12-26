@@ -94,6 +94,10 @@ class _PrivacyCheckState extends SafeState<_PrivacyCheck> {
             ? tr('Тут видно, що про вас бачать інші. Зараз радити нічого, усе гаразд.')
             : tr('Тут видно, що про вас бачать інші. Порад зараз: {n}.', {'n': '$tips'}),
       ),
+      if (AppScope.of(context).session.pluginOn('profile_preview')) ...[
+        const SizedBox(height: 4),
+        GhostButton(label: tr('Як мене бачать'), icon: LucideIcons.eye, onPressed: () => context.push('/profile/preview?as=guest')),
+      ],
       for (final group in maps(state['groups'])) ...[
         SettingsGroupLabel(text(group['title']) ?? ''),
         Glass(

@@ -95,6 +95,7 @@ import 'offline.dart';
 import 'posts.dart' show CameraPostScreen, SeriesScreen;
 import 'prefs.dart';
 import 'privacy_check.dart';
+import 'profile_preview.dart';
 import 'start.dart';
 import 'playing.dart';
 import 'push.dart';
@@ -692,6 +693,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/settings/my-look', builder: (_, _) => const MyLookScreen()),
           GoRoute(path: '/settings/household', builder: (_, _) => const HouseholdScreen()),
           GoRoute(path: '/settings/parental', builder: (_, _) => const ParentalScreen()),
+          GoRoute(path: '/profile/preview', builder: (_, state) => ProfilePreviewScreen(kind: state.uri.queryParameters['as'] ?? 'member')),
           GoRoute(path: '/settings/privacy-check', builder: (_, _) => const PrivacyCheckScreen()),
           GoRoute(path: '/settings/security-check', builder: (_, _) => const SecurityCheckScreen()),
           GoRoute(path: '/recovery/vouch/:id', builder: (_, state) => RecoveryVouchScreen(id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0)),

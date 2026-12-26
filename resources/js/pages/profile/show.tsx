@@ -1,5 +1,7 @@
+import { ProfilePreviewFrame } from '@/components/profile/profile-preview';
+import { useProfilePreview } from '@/lib/profile-preview';
 import { formatText } from '@/components/gc/inline-format';
-import { Ticket, Ellipsis } from 'lucide-react';
+import { Ticket, Ellipsis, Eye } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -487,7 +489,9 @@ export default function ProfileShow({
     const [detailsOpen, setDetailsOpen] = useState(false);
     const reduce = useReducedMotion();
     // Профіль відкритий гостям і пошуковикам — замість дій лише запрошення приєднатися.
-    const guest = !auth.user;
+    const preview = useProfilePreview();
+    const previewOn = usePlugin('profile_preview');
+    const guest = !auth.user || preview === 'guest';
     // Кольори ефекту шапки: кольори сторінки, інакше колір ніку, інакше акцент сайту.
     const headerColors = profile.accent?.length
         ? profile.accent
@@ -520,7 +524,7 @@ export default function ProfileShow({
               : null);
 
     return (
-        <>
+        <ProfilePreviewFrame>
             <Head title={profile.name} />
 
             {/* Шапка профілю: чиста обкладинка, під нею — аватар, ім’я й дії. Тексту на фото немає. */}
@@ -614,6 +618,16 @@ export default function ProfileShow({
                                                 {tr('Редагувати профіль')}
                                             </Link>
                                         </DropdownMenuItem>
+                                        {previewOn && (
+                                            <DropdownMenuItem asChild>
+                                                <Link
+                                                    href={`/${profile.username}?as=member`}
+                                                >
+                                                    <Eye />
+                                                    {tr('Як мене бачать')}
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        )}
                                         <DropdownMenuItem asChild>
                                             <Link href="/settings/appearance">
                                                 <Settings />
@@ -1122,6 +1136,7 @@ export default function ProfileShow({
                     <div className="gc-ph-details">
                         <button
                             type="button"
+                            data-preview-ok
                             onClick={() => setDetailsOpen((v) => !v)}
                             aria-expanded={detailsOpen}
                             className="gc-ph-details__row"
@@ -1933,6 +1948,6 @@ export default function ProfileShow({
                     </div>
                 </>
             )}
-        </>
+        </ProfilePreviewFrame>
     );
 }
