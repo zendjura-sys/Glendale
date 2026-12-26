@@ -34,7 +34,7 @@ export function JoinSoundPicker() {
         <label className="flex items-center gap-2">
             <span className="flex-1">Мій звук входу</span>
             <select
-                className="rounded-lg bg-white/[0.07] px-2 py-1"
+                className="rounded-lg bg-ink/[0.07] px-2 py-1"
                 value={state.choice ?? ''}
                 onChange={(e) =>
                     void api<State>('PUT', '/api/v1/voice/join-sound', { choice: e.target.value || null })
@@ -51,7 +51,7 @@ export function JoinSoundPicker() {
                 {state.own && <option value="own">Свій звук</option>}
             </select>
             {url && (
-                <button type="button" aria-label="Прослухати" className="rounded-lg bg-white/[0.07] p-1.5 hover:bg-white/15" onClick={() => playSound(url)}>
+                <button type="button" aria-label="Прослухати" className="rounded-lg bg-ink/[0.07] p-1.5 hover:bg-ink/15" onClick={() => playSound(url)}>
                     <Play size={12} />
                 </button>
             )}

@@ -34,13 +34,13 @@ export function FamilyOverview({ slug, shell }: FamilyTabProps) {
                 <ol className="space-y-2">
                     {data.leaders.slice(0, 6).map((l) => (
                         <li key={l.id} className="flex items-center gap-2.5 text-sm">
-                            <span className="w-5 text-center text-white/65">{l.place}</span>
+                            <span className="w-5 text-center text-ink/65">{l.place}</span>
                             <Avatar user={{ name: l.display, avatar_url: l.avatar_url }} size={26} />
                             <span className="min-w-0 flex-1 truncate">{l.display}</span>
                             <span className="text-gc-accent">{l.points}</span>
                         </li>
                     ))}
-                    {data.leaders.length === 0 && <p className="text-sm text-white/65">Ще немає балів цього тижня.</p>}
+                    {data.leaders.length === 0 && <p className="text-sm text-ink/65">Ще немає балів цього тижня.</p>}
                 </ol>
             </Card>
             {data.goals.length > 0 && (
@@ -49,15 +49,15 @@ export function FamilyOverview({ slug, shell }: FamilyTabProps) {
                         <div key={g.type} className="mb-2">
                             <div className="flex text-sm">
                                 <span className="flex-1">{g.label}</span>
-                                <span className="text-white/65">
+                                <span className="text-ink/65">
                                     {g.progress}/{g.target}
                                 </span>
                             </div>
-                            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/10">
                                 <div className="h-full bg-gc-action" style={{ width: `${Math.min(100, (g.progress / Math.max(1, g.target)) * 100)}%` }} />
                             </div>
                             {(g.mine != null || (g.top?.length ?? 0) > 0) && (
-                                <p className="mt-1 text-xs text-white/65">
+                                <p className="mt-1 text-xs text-ink/65">
                                     {[g.mine != null ? `Ваш внесок: ${g.mine}` : null, g.top?.length ? `найбільше: ${g.top.map((t) => `${t.name} (${t.value})`).join(', ')}` : null].filter(Boolean).join(' · ')}
                                 </p>
                             )}
@@ -66,18 +66,18 @@ export function FamilyOverview({ slug, shell }: FamilyTabProps) {
                 </Card>
             )}
             <Card title="Найближчі події">
-                {data.events.length === 0 && <p className="text-sm text-white/65">Подій не заплановано.</p>}
+                {data.events.length === 0 && <p className="text-sm text-ink/65">Подій не заплановано.</p>}
                 {data.events.map((e) => (
                     <div key={e.id} className="flex py-1 text-sm">
                         <span className="min-w-0 flex-1 truncate">{e.title}</span>
-                        <span className="text-white/65">
+                        <span className="text-ink/65">
                             {e.type_label} · {when(e.starts_at)}
                         </span>
                     </div>
                 ))}
             </Card>
             <Card title="Мої операції">
-                {data.transactions.length === 0 && <p className="text-sm text-white/65">Операцій ще не було.</p>}
+                {data.transactions.length === 0 && <p className="text-sm text-ink/65">Операцій ще не було.</p>}
                 {data.transactions.map((t) => (
                     <div key={t.id} className="flex py-1 text-sm">
                         <span className="min-w-0 flex-1 truncate">{t.type_label ?? 'Операція'}{t.comment ? ` · ${t.comment}` : ''}</span>
@@ -113,7 +113,7 @@ export function FamilyOverview({ slug, shell }: FamilyTabProps) {
                             {a.actor ?? 'Система'} — {a.action_label}
                             {a.target ? `: ${a.target}` : ''}
                         </span>
-                        <span className="shrink-0 text-white/65">{when(a.created_at)}</span>
+                        <span className="shrink-0 text-ink/65">{when(a.created_at)}</span>
                     </div>
                 ))}
             </Card>
@@ -124,10 +124,10 @@ export function FamilyOverview({ slug, shell }: FamilyTabProps) {
 
 export function Stat({ label, value, hint, alert }: { label: string; value: string; hint?: string; alert?: boolean }) {
     return (
-        <div className="rounded-xl bg-white/[0.04] px-3 py-2.5">
+        <div className="rounded-xl bg-ink/[0.04] px-3 py-2.5">
             <div className={`text-base font-bold ${alert ? 'text-rose-300' : ''}`}>{value}</div>
-            <div className="text-xs text-white/65">{label}</div>
-            {hint && <div className="text-[11px] text-white/65">{hint}</div>}
+            <div className="text-xs text-ink/65">{label}</div>
+            {hint && <div className="text-[11px] text-ink/65">{hint}</div>}
         </div>
     );
 }

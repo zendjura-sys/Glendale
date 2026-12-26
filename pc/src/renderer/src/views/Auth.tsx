@@ -101,7 +101,7 @@ function PhoneSteps({ code, onPassword }: { code: string | null; onPassword: () 
             <ol className="pc-auth__steps">
                 <li>Відкрийте застосунок GameCon</li>
                 <li>
-                    Меню <span className="text-white/65">→</span> «Сканувати QR для входу»
+                    Меню <span className="text-ink/65">→</span> «Сканувати QR для входу»
                 </li>
                 <li className="is-last">
                     Оберіть на телефоні число
@@ -182,7 +182,7 @@ function PasswordForm({ onBack }: { onBack: () => void }) {
                                     className="!h-12 !pr-12 !text-[15px]"
                                 />
                             </Field>
-                            <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? 'Сховати пароль' : 'Показати пароль'} aria-pressed={shown} className="absolute right-1 bottom-1 grid size-10 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white">
+                            <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? 'Сховати пароль' : 'Показати пароль'} aria-pressed={shown} className="absolute right-1 bottom-1 grid size-10 place-items-center rounded-lg text-ink/70 hover:bg-ink/10 hover:text-ink">
                                 {shown ? <EyeOff size={18} /> : <Eye size={18} />}
                             </button>
                         </div>
@@ -200,7 +200,7 @@ function PasswordForm({ onBack }: { onBack: () => void }) {
                     </p>
                 )}
                 <div className="mt-1 flex gap-2.5">
-                    <button type="submit" disabled={busy} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gc-action text-[15px] font-semibold text-white transition hover:brightness-110 disabled:opacity-60">
+                    <button type="submit" disabled={busy} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gc-action text-[15px] font-semibold text-ink transition hover:brightness-110 disabled:opacity-60">
                         {busy && <Loader2 size={17} className="motion-safe:animate-spin" />}
                         {ticket ? 'Підтвердити' : 'Увійти'}
                     </button>
@@ -238,15 +238,15 @@ function QrPanel({ start, qr, status, error, begin }: ReturnType<typeof usePhone
             <div className="pc-auth__tile">
                 {qr && <img src={qr} alt="QR-код для входу" draggable={false} className={status === 'pending' ? '' : 'is-off'} />}
                 {over && (
-                    <button type="button" onClick={() => void begin()} className="no-drag absolute inset-0 m-auto flex h-12 w-44 items-center justify-center gap-2 rounded-xl bg-gc-action text-[15px] font-semibold text-white hover:brightness-110">
+                    <button type="button" onClick={() => void begin()} className="no-drag absolute inset-0 m-auto flex h-12 w-44 items-center justify-center gap-2 rounded-xl bg-gc-action text-[15px] font-semibold text-ink hover:brightness-110">
                         <RefreshCw size={17} /> Новий код
                     </button>
                 )}
             </div>
-            <p role="status" className="flex min-h-6 items-center justify-center gap-2.5 text-center text-[14px] text-white/85">
+            <p role="status" className="flex min-h-6 items-center justify-center gap-2.5 text-center text-[14px] text-ink/85">
                 {!over && <span className="pc-auth__pulse" />}
                 {text}
-                {status === 'pending' && left && <span aria-hidden className="text-white/65 tabular-nums">{left}</span>}
+                {status === 'pending' && left && <span aria-hidden className="text-ink/65 tabular-nums">{left}</span>}
             </p>
         </section>
     );

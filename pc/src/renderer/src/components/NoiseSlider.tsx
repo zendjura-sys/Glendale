@@ -72,7 +72,7 @@ export function NoiseSlider({
                 role="radiogroup"
                 aria-label={'Шумодав'}
                 onKeyDown={key}
-                className="relative grid grid-cols-4 rounded-xl bg-white/[0.06] p-1"
+                className="relative grid grid-cols-4 rounded-xl bg-ink/[0.06] p-1"
             >
                 <span
                     aria-hidden
@@ -103,8 +103,8 @@ export function NoiseSlider({
                             className={[
                                 'relative z-10 flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] transition-colors disabled:opacity-35',
                                 i === index
-                                    ? 'text-white'
-                                    : 'text-white/70 hover:text-white/80',
+                                    ? 'text-ink'
+                                    : 'text-ink/70 hover:text-ink/80',
                             ].join(' ')}
                         >
                             <Icon size={16} />
@@ -113,7 +113,7 @@ export function NoiseSlider({
                     );
                 })}
             </div>
-            <p className="text-[11px] text-white/65">{current.hint()}</p>
+            <p className="text-[11px] text-ink/65">{current.hint()}</p>
         </div>
     );
 }

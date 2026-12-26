@@ -69,11 +69,11 @@ export function MessengerModule({ header }: { header?: ReactNode }) {
                 <ul className="space-y-1">
                     {conversations.map((c) => (
                         <li key={c.id}>
-                            <button type="button" onClick={() => setOpen(c.id)} className="no-drag flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left hover:bg-white/5">
+                            <button type="button" onClick={() => setOpen(c.id)} className="no-drag flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left hover:bg-ink/5">
                                 <Avatar user={{ name: c.title, avatar_url: c.avatar_url ?? c.peer?.avatar_url }} size={34} dot={c.peer ? (c.peer.is_online ? 'online' : null) : null} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-semibold">{c.title}</span>
-                                    <span data-private className="block truncate text-xs text-white/65">
+                                    <span data-private className="block truncate text-xs text-ink/65">
                                         {c.last_message?.body ?? c.last_message?.preview ?? ''}
                                     </span>
                                 </span>
@@ -204,12 +204,12 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                     return (
                         <div key={m.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : ''}`}>
                             {!mine && <Avatar user={m.user} size={24} />}
-                            <div data-selectable className={`max-w-[78%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${mine ? 'bg-gc-accent/80 text-white' : 'bg-white/[0.07] text-white/90'}`}>
+                            <div data-selectable className={`max-w-[78%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${mine ? 'bg-gc-action text-white' : 'bg-ink/[0.07] text-ink/90'}`}>
                                 {m.bot && (
                                     <p className="text-[11px] font-semibold text-gc-accent">
                                         {m.bot.name} <span className="rounded bg-gc-accent/25 px-1 text-[11px]">бот</span>
                                         {m.interaction && (
-                                            <span className="font-normal text-white/65">
+                                            <span className="font-normal text-ink/65">
                                                 {' '}
                                                 · {m.interaction.user} /{m.interaction.name}
                                             </span>
@@ -220,13 +220,13 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                                 {m.body ?? (m.card ? null : m.preview)}
                                 {m.embeds && m.embeds.length > 0 && <BotEmbeds embeds={m.embeds} />}
                                 {m.components && m.components.length > 0 && <BotButtons messageId={m.id} rows={m.components} onDone={() => void reload()} />}
-                                {m.ephemeral && <p className="mt-0.5 text-[11px] text-white/65">Бачите лише ви</p>}
+                                {m.ephemeral && <p className="mt-0.5 text-[11px] text-ink/65">Бачите лише ви</p>}
                             </div>
                         </div>
                     );
                 })}
                 {messages.length === 0 && (data ? <Empty>Напишіть перше повідомлення.</Empty> : <Skeleton id="widget.chat" like="bubbles" />)}
-                {notice && <p className="text-center text-[11px] text-white/65">{notice}</p>}
+                {notice && <p className="text-center text-[11px] text-ink/65">{notice}</p>}
                 <div ref={bottom} />
             </div>
             <div className="relative">
@@ -234,7 +234,7 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                 {command && <BotCommandForm command={command} busy={sending} onSend={(values) => void runCommand(command, values)} onClose={() => setCommand(null)} />}
                 {!command && slash.length > 0 && <BotSlashMenu commands={slash} active={Math.min(active, slash.length - 1)} onPick={pick} onHover={setActive} />}
                 {menu && !picking && (
-                    <div className="absolute bottom-12 left-0 z-10 w-40 rounded-xl bg-gc-pop p-1 shadow-xl ring-1 ring-white/10">
+                    <div className="absolute bottom-12 left-0 z-10 w-40 rounded-xl bg-gc-pop p-1 shadow-xl ring-1 ring-ink/10">
                         {kinds.map((k) => (
                             <button
                                 key={k.kind}
@@ -243,14 +243,14 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                                     setMenu(false);
                                     setPicking(k.kind);
                                 }}
-                                className="no-drag block w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-white/5"
+                                className="no-drag block w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-ink/5"
                             >
                                 {k.label}
                             </button>
                         ))}
                     </div>
                 )}
-                <form onSubmit={(e) => void send(e)} className="mt-2 flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pr-1 pl-3 ring-1 ring-white/10 focus-within:ring-gc-accent/50">
+                <form onSubmit={(e) => void send(e)} className="mt-2 flex items-center gap-2 rounded-full bg-ink/[0.06] py-1 pr-1 pl-3 ring-1 ring-ink/10 focus-within:ring-gc-accent/50">
                     {kinds.length > 0 && (
                         <button
                             type="button"
@@ -259,7 +259,7 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                                 setPicking(null);
                                 setMenu((v) => !v);
                             }}
-                            className="no-drag -ml-1 grid h-7 w-7 place-items-center rounded-full text-white/70 hover:text-white"
+                            className="no-drag -ml-1 grid h-7 w-7 place-items-center rounded-full text-ink/70 hover:text-ink"
                         >
                             <Paperclip size={14} strokeWidth={1.8} />
                         </button>
@@ -273,13 +273,13 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                         onKeyDown={keys}
                         placeholder={commands.length > 0 ? 'Повідомлення або / для команд…' : 'Повідомлення…'}
                         maxLength={4000}
-                        className="no-drag min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/55"
+                        className="no-drag min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/55"
                     />
                     <button
                         type="submit"
                         disabled={sending || !text.trim()}
                         aria-label="Надіслати"
-                        className="no-drag grid h-8 w-8 place-items-center rounded-full bg-gc-accent/80 disabled:opacity-40"
+                        className="no-drag grid h-8 w-8 place-items-center rounded-full bg-gc-action text-white disabled:opacity-40"
                     >
                         <Send size={14} strokeWidth={1.8} />
                     </button>

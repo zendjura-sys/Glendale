@@ -123,12 +123,12 @@ export function FamilyHeroCard({ hero, treasury }: { hero: FamilyHero; treasury:
                     {stats.map(([label, value]) => (
                         <div key={label}>
                             <div className="text-xl font-bold leading-tight">{value}</div>
-                            <div className="text-[11px] text-white/65">{label}</div>
+                            <div className="text-[11px] text-ink/65">{label}</div>
                         </div>
                     ))}
                     <div className="ml-auto flex h-10 items-end gap-1" aria-label="Звіти по днях за тиждень">
                         {hero.days.map((v, i) => (
-                            <span key={i} className="w-2.5 rounded-sm bg-white/80" style={{ height: `${Math.max(8, (v / max) * 100)}%`, opacity: 0.35 + (0.65 * v) / max }} />
+                            <span key={i} className="w-2.5 rounded-sm bg-ink/80" style={{ height: `${Math.max(8, (v / max) * 100)}%`, opacity: 0.35 + (0.65 * v) / max }} />
                         ))}
                     </div>
                 </div>

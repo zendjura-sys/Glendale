@@ -35,7 +35,7 @@ export function Highlights({ id, initial }: { id: number; initial: Highlight[] }
                 <button
                     type="button"
                     disabled={busy}
-                    className="text-xs text-white/65 hover:text-white"
+                    className="text-xs text-ink/65 hover:text-ink"
                     onClick={() => {
                         setBusy(true);
                         void api<{ highlights: Highlight[] }>('POST', `/api/v1/site/livecast/${id}/highlights`)
@@ -46,9 +46,9 @@ export function Highlights({ id, initial }: { id: number; initial: Highlight[] }
                     {busy ? 'Шукаємо…' : 'Знайти ще раз'}
                 </button>
             </div>
-            {items.length === 0 && <p className="text-xs text-white/65">Яскравих сплесків не знайшли: чат і подарунки йшли рівно. Мітки глядачів у записі допоможуть.</p>}
+            {items.length === 0 && <p className="text-xs text-ink/65">Яскравих сплесків не знайшли: чат і подарунки йшли рівно. Мітки глядачів у записі допоможуть.</p>}
             {items.map((h) => (
-                <div key={h.index} className="flex items-center gap-2 rounded-xl bg-white/[0.04] px-3 py-1.5 text-sm">
+                <div key={h.index} className="flex items-center gap-2 rounded-xl bg-ink/[0.04] px-3 py-1.5 text-sm">
                     <span className="font-mono text-xs font-bold text-gc-accent">{stamp(h.at)}</span>
                     <span className="min-w-0 flex-1 truncate">{h.label}</span>
                     {h.can_cut && (
@@ -107,13 +107,13 @@ export function MomentMedia({ m, onChanged }: { m: MomentLike; onChanged: () => 
     return (
         <div className="mt-3 flex flex-wrap items-center gap-2">
             {m.vertical && (
-                <a href={m.vertical} download className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/5 px-3 text-xs ring-1 ring-white/10 hover:bg-white/10">
+                <a href={m.vertical} download className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ink/5 px-3 text-xs ring-1 ring-ink/10 hover:bg-ink/10">
                     <Download size={13} /> Вертикально 9:16
                 </a>
             )}
             {m.can_vertical &&
                 (status === 'processing' ? (
-                    <span className="text-xs text-white/65">Готуємо 9:16…</span>
+                    <span className="text-xs text-ink/65">Готуємо 9:16…</span>
                 ) : (
                     <>
                         <Button small onClick={() => make('crop')}>
@@ -149,9 +149,9 @@ export function MediaKitModal({ onClose }: { onClose: () => void }): React.JSX.E
         );
     }, []);
     const tile = (label: string, n: number): React.JSX.Element => (
-        <div key={label} className="rounded-xl bg-white/[0.04] px-3 py-2">
+        <div key={label} className="rounded-xl bg-ink/[0.04] px-3 py-2">
             <p className="text-lg font-bold">{n}</p>
-            <p className="text-xs text-white/65">{label}</p>
+            <p className="text-xs text-ink/65">{label}</p>
         </div>
     );
     return (
@@ -168,7 +168,7 @@ export function MediaKitModal({ onClose }: { onClose: () => void }): React.JSX.E
                                 onChange={(e) => void api<{ kit: Kit }>('PATCH', '/api/v1/site/media-kit', { public: e.target.checked }).then((r) => setKit(r.kit), (er: Error) => toast(er.message, 'error'))}
                             />
                             <span className="flex-1">Відкрити за посиланням</span>
-                            <span className="truncate text-xs text-white/65">{kit.public ? kit.url : 'Поки бачите лише ви.'}</span>
+                            <span className="truncate text-xs text-ink/65">{kit.public ? kit.url : 'Поки бачите лише ви.'}</span>
                         </label>
                         <div className="mt-3 flex gap-2">
                             {kit.public && (
@@ -181,14 +181,14 @@ export function MediaKitModal({ onClose }: { onClose: () => void }): React.JSX.E
                             </Button>
                         </div>
                     </Card>
-                    <p className="text-xs font-semibold text-white/65">Аудиторія</p>
+                    <p className="text-xs font-semibold text-ink/65">Аудиторія</p>
                     <div className="grid grid-cols-4 gap-2">
                         {tile('Пік глядачів', kit.audience.peak_viewers)}
                         {tile('У середньому за 30 днів', kit.audience.avg_viewers_30d)}
                         {tile('Глядачів у чаті', kit.audience.chatters)}
                         {tile('Друзі й підписники', kit.audience.friends + kit.audience.subscribers)}
                     </div>
-                    <p className="text-xs font-semibold text-white/65">Ефіри</p>
+                    <p className="text-xs font-semibold text-ink/65">Ефіри</p>
                     <div className="grid grid-cols-4 gap-2">
                         {tile('Ефірів усього', kit.streams.total)}
                         {tile('Годин в ефірі', kit.streams.hours)}
@@ -198,7 +198,7 @@ export function MediaKitModal({ onClose }: { onClose: () => void }): React.JSX.E
                     {kit.streams.categories.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                             {kit.streams.categories.map((c) => (
-                                <span key={c.name} className="rounded-lg bg-white/5 px-2 py-1 text-xs">
+                                <span key={c.name} className="rounded-lg bg-ink/5 px-2 py-1 text-xs">
                                     {c.name} · {c.streams}
                                 </span>
                             ))}
@@ -267,15 +267,15 @@ export function GameVote<M extends { id: number }>({
                     </span>
                 }
             >
-                <p className="mb-3 text-sm text-white/70">Оберіть гру й віддайте голос найкращому «Моменту» тижня. Щопонеділка переможець кожної гри отримує бейдж і місце в лобі в усіх.</p>
+                <p className="mb-3 text-sm text-ink/70">Оберіть гру й віддайте голос найкращому «Моменту» тижня. Щопонеділка переможець кожної гри отримує бейдж і місце в лобі в усіх.</p>
                 {games === null ? (
                     <Loading id="live.GameVote" like="covers" />
                 ) : games.length === 0 ? (
-                    <p className="text-sm text-white/65">Цього тижня ще немає кліпів з іграми</p>
+                    <p className="text-sm text-ink/65">Цього тижня ще немає кліпів з іграми</p>
                 ) : (
                     <div className="flex flex-wrap gap-1.5">
                         {games.map((g) => (
-                            <button key={g.slug} type="button" onClick={() => onPick(g.slug)} className="h-8 rounded-lg px-3 text-sm ring-1 ring-white/10 hover:bg-white/5">
+                            <button key={g.slug} type="button" onClick={() => onPick(g.slug)} className="h-8 rounded-lg px-3 text-sm ring-1 ring-ink/10 hover:bg-ink/5">
                                 {g.name} · {g.moments}
                             </button>
                         ))}
@@ -295,10 +295,10 @@ export function GameVote<M extends { id: number }>({
                     </span>
                 }
             >
-                <p className="text-sm text-white/70">Один голос на гру. Підсумок — у понеділок.</p>
+                <p className="text-sm text-ink/70">Один голос на гру. Підсумок — у понеділок.</p>
                 {b.winner && <p className="mt-2 text-xs text-amber-300">Минулого тижня: {b.winner.votes} голосів</p>}
             </Card>
-            {b.candidates.length === 0 && <p className="text-sm text-white/65">За цю гру поки немає кліпів тижня</p>}
+            {b.candidates.length === 0 && <p className="text-sm text-ink/65">За цю гру поки немає кліпів тижня</p>}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
                 {b.candidates.map((m) => (
                     <div key={m.id} className="space-y-1.5">

@@ -39,13 +39,13 @@ export function MovieNights({ onClose }: { onClose: () => void }) {
                             <Popcorn size={14} /> Новий кіновечір
                         </Button>
                     )}
-                    {page.data.nights.length === 0 && !creating && <p className="py-6 text-center text-sm text-white/65">Кіновечорів поки немає.</p>}
+                    {page.data.nights.length === 0 && !creating && <p className="py-6 text-center text-sm text-ink/65">Кіновечорів поки немає.</p>}
                     {page.data.nights.map((n) => (
-                        <div key={n.id} className="space-y-2 rounded-xl p-3 ring-1 ring-white/10">
+                        <div key={n.id} className="space-y-2 rounded-xl p-3 ring-1 ring-ink/10">
                             <div className="flex items-start gap-2">
                                 <div className="min-w-0 flex-1">
                                     <p className="font-semibold">{n.title}</p>
-                                    <p className="flex items-center gap-1 text-xs text-white/65">
+                                    <p className="flex items-center gap-1 text-xs text-ink/65">
                                         <CalendarClock size={12} /> {when(n.starts_at)} · Проголосували {n.voted} з {n.guests.length}
                                     </p>
                                 </div>
@@ -73,16 +73,16 @@ export function MovieNights({ onClose }: { onClose: () => void }) {
                                         type="button"
                                         disabled={n.status !== 'voting' || busy}
                                         onClick={() => void run('POST', `/cinema/nights/${n.id}/vote`, { movie_id: o.movie.id }, undefined, page.reload)}
-                                        className={`flex items-center gap-2 rounded-lg p-1.5 text-left ring-1 ${o.mine || n.winner?.id === o.movie.id ? 'bg-gc-accent/15 ring-gc-accent/50' : 'ring-white/10 hover:bg-white/5'}`}
+                                        className={`flex items-center gap-2 rounded-lg p-1.5 text-left ring-1 ${o.mine || n.winner?.id === o.movie.id ? 'bg-gc-accent/15 ring-gc-accent/50' : 'ring-ink/10 hover:bg-ink/5'}`}
                                     >
                                         <Cover src={o.movie.poster} className="h-14 w-10 shrink-0 rounded-md" />
                                         <span className="min-w-0 flex-1 truncate text-sm">{o.movie.title}</span>
-                                        <span className="text-xs text-white/65">{o.votes}</span>
+                                        <span className="text-xs text-ink/65">{o.votes}</span>
                                         {o.mine && <Check size={14} className="text-gc-accent" />}
                                     </button>
                                 ))}
                             </div>
-                            <p className="text-xs text-white/65">{n.guests.map((g) => `${g.name ?? g.username}${g.voted ? ' ✓' : ''}`).join(', ')}</p>
+                            <p className="text-xs text-ink/65">{n.guests.map((g) => `${g.name ?? g.username}${g.voted ? ' ✓' : ''}`).join(', ')}</p>
                         </div>
                     ))}
                 </div>
@@ -110,7 +110,7 @@ function CreateNight({ friends, onDone, onCancel }: { friends: Card[]; onDone: (
         return () => window.clearTimeout(timer);
     }, [query]);
     return (
-        <div className="space-y-3 rounded-xl p-3 ring-1 ring-white/10">
+        <div className="space-y-3 rounded-xl p-3 ring-1 ring-ink/10">
             <div className="grid grid-cols-2 gap-2">
                 <Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="Назва" />
                 <Input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
@@ -137,7 +137,7 @@ function CreateNight({ friends, onDone, onCancel }: { friends: Card[]; onDone: (
                                 key={f.id}
                                 type="button"
                                 onClick={() => (setMovies((l) => [...l, f]), setQuery(''))}
-                                className="block w-full rounded-lg px-2 py-1 text-left text-sm hover:bg-white/5"
+                                className="block w-full rounded-lg px-2 py-1 text-left text-sm hover:bg-ink/5"
                             >
                                 {f.title}
                                 {f.year ? ` · ${f.year}` : ''}
@@ -145,9 +145,9 @@ function CreateNight({ friends, onDone, onCancel }: { friends: Card[]; onDone: (
                         ))}
                 </div>
             )}
-            <p className="text-xs text-white/65">Кого кличемо</p>
+            <p className="text-xs text-ink/65">Кого кличемо</p>
             <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
-                {friends.length === 0 && <span className="text-sm text-white/65">Спершу додайте друзів.</span>}
+                {friends.length === 0 && <span className="text-sm text-ink/65">Спершу додайте друзів.</span>}
                 {friends.map((f) => {
                     const on = guests.includes(f.id);
                     return (
@@ -155,7 +155,7 @@ function CreateNight({ friends, onDone, onCancel }: { friends: Card[]; onDone: (
                             key={f.id}
                             type="button"
                             onClick={() => setGuests((l) => (on ? l.filter((x) => x !== f.id) : [...l, f.id]))}
-                            className={`rounded-full px-3 py-1 text-xs ring-1 ${on ? 'bg-gc-accent/15 ring-gc-accent/40' : 'text-white/65 ring-white/10'}`}
+                            className={`rounded-full px-3 py-1 text-xs ring-1 ${on ? 'bg-gc-accent/15 ring-gc-accent/40' : 'text-ink/65 ring-ink/10'}`}
                         >
                             {f.name ?? f.username}
                         </button>

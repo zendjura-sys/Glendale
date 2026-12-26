@@ -39,7 +39,7 @@ export function Discussions({ subject, compact = false, initialOpen }: { subject
         <Card
             title={
                 <span className="flex items-center gap-2">
-                    <MessageSquare size={16} className="text-gc-accent" /> Обговорення {list && <span className="text-white/65">{list.discussions.total}</span>}
+                    <MessageSquare size={16} className="text-gc-accent" /> Обговорення {list && <span className="text-ink/65">{list.discussions.total}</span>}
                 </span>
             }
             actions={
@@ -58,7 +58,7 @@ export function Discussions({ subject, compact = false, initialOpen }: { subject
             {!subject && list && (
                 <div className="mb-3 flex flex-wrap gap-1.5">
                     {[['', 'Усе'], ...Object.entries(list.categories)].map(([k, v]) => (
-                        <button key={k} type="button" onClick={() => (setCategory(k), setPage(1))} className={`h-8 rounded-full px-3.5 text-[13px] ring-1 transition ${category === k ? 'bg-gc-accent/15 text-white ring-gc-accent/50' : 'text-white/70 ring-white/10 hover:bg-white/5'}`}>
+                        <button key={k} type="button" onClick={() => (setCategory(k), setPage(1))} className={`h-8 rounded-full px-3.5 text-[13px] ring-1 transition ${category === k ? 'bg-gc-accent/15 text-ink ring-gc-accent/50' : 'text-ink/70 ring-ink/10 hover:bg-ink/5'}`}>
                             {v}
                         </button>
                     ))}
@@ -67,32 +67,32 @@ export function Discussions({ subject, compact = false, initialOpen }: { subject
             {creating && <NewTopic subject={subject} categories={list?.categories ?? {}} category={category} onDone={(id) => (setCreating(false), setOpen(id))} />}
             {!list && !failed && <Loading id="discussions.Discussions" like="rows" />}
             {!list && failed && (
-                <div className="grid justify-items-center gap-3 py-6 text-sm text-white/70">
+                <div className="grid justify-items-center gap-3 py-6 text-sm text-ink/70">
                     Не вдалося завантажити обговорення.
                     <Button small onClick={() => void load()}>
                         Спробувати ще раз
                     </Button>
                 </div>
             )}
-            {list?.discussions.data.length === 0 && <p className="py-6 text-center text-sm text-white/65">Тем ще немає — почніть першу.</p>}
-            <div className="divide-y divide-white/[0.06]">
+            {list?.discussions.data.length === 0 && <p className="py-6 text-center text-sm text-ink/65">Тем ще немає — почніть першу.</p>}
+            <div className="divide-y divide-ink/[0.06]">
                 {list?.discussions.data.slice(0, compact ? 5 : undefined).map((d) => (
-                    <button key={d.id} type="button" onClick={() => setOpen(d.id)} className="flex w-full items-start gap-3 rounded-lg px-1 py-3 text-left hover:bg-white/[0.03]">
+                    <button key={d.id} type="button" onClick={() => setOpen(d.id)} className="flex w-full items-start gap-3 rounded-lg px-1 py-3 text-left hover:bg-ink/[0.03]">
                         <Avatar user={d.user} size={36} />
                         <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5 font-medium">
                                 {d.is_pinned && <Pin size={13} className="text-amber-300" />}
-                                {d.is_locked && <Lock size={13} className="text-white/65" />}
+                                {d.is_locked && <Lock size={13} className="text-ink/65" />}
                                 <span className="truncate">{d.title}</span>
                                 {d.spoiler && <span className="rounded bg-rose-500/20 px-1.5 text-[11px] text-rose-200">спойлер</span>}
                             </span>
-                            {d.excerpt && !d.spoiler && <span className="line-clamp-1 text-sm text-white/70">{d.excerpt}</span>}
-                            <span className="text-xs text-white/65">
+                            {d.excerpt && !d.spoiler && <span className="line-clamp-1 text-sm text-ink/70">{d.excerpt}</span>}
+                            <span className="text-xs text-ink/65">
                                 {d.user?.name} · {!subject && `${d.category_label} · `}
                                 {when(d.last_reply_at ?? d.created_at)}
                             </span>
                         </span>
-                        <span className="flex shrink-0 items-center gap-3 text-xs text-white/65">
+                        <span className="flex shrink-0 items-center gap-3 text-xs text-ink/65">
                             <span className="flex items-center gap-1"><MessageSquare size={13} />{d.replies_count}</span>
                             <span className="flex items-center gap-1"><Heart size={13} />{d.likes_count}</span>
                         </span>
@@ -129,17 +129,17 @@ function NewTopic({ subject, categories, category, onDone }: { subject?: { type:
         setBusy(false);
     };
     return (
-        <div className="mb-4 space-y-2 rounded-xl bg-white/[0.04] p-3">
+        <div className="mb-4 space-y-2 rounded-xl bg-ink/[0.04] p-3">
             <Input value={title} maxLength={160} placeholder="Тема (від 4 символів)" onChange={(e) => setTitle(e.target.value)} />
             <TextArea value={body} maxLength={10000} placeholder="Що хочете обговорити?" onChange={(e) => setBody(e.target.value)} />
             <EmbedPicker category={cat} value={embeds} onChange={setEmbeds} />
             <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm text-white/70">Розділ</span>
+                <span className="text-sm text-ink/70">Розділ</span>
                 <Select value={cat} onChange={(e) => setCat(e.target.value)} className="!w-48">
                     {subject && <option value="">Автоматично</option>}
                     {Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </Select>
-                <label className="flex items-center gap-1.5 text-sm text-white/65"><input type="checkbox" className="accent-gc-accent" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} /> Спойлер</label>
+                <label className="flex items-center gap-1.5 text-sm text-ink/65"><input type="checkbox" className="accent-gc-accent" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} /> Спойлер</label>
                 <div className="flex-1" />
                 <Button tone="primary" disabled={busy || title.trim().length < 4} onClick={() => void submit()}>Створити</Button>
             </div>
@@ -180,14 +180,14 @@ function ThreadView({ id, onBack }: { id: number; onBack: () => void }) {
     };
     return (
         <Card>
-            <button type="button" onClick={onBack} className="mb-3 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-white/70 hover:bg-white/5 hover:text-white">
+            <button type="button" onClick={onBack} className="mb-3 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-ink/70 hover:bg-ink/5 hover:text-ink">
                 <ArrowLeft size={16} /> До тем
             </button>
             <div className="flex items-start gap-3">
                 <Avatar user={d.user} size={44} />
                 <div className="min-w-0 flex-1">
                     <h3 className="text-xl font-semibold">{d.title}</h3>
-                    <p className="text-xs text-white/65">
+                    <p className="text-xs text-ink/65">
                         {d.user?.name} · {when(d.created_at)} ·{' '}
                         {t.subject ? (
                             <button type="button" onClick={() => nav.go(t.subject!.href)} className="text-gc-accent hover:underline">
@@ -210,19 +210,19 @@ function ThreadView({ id, onBack }: { id: number; onBack: () => void }) {
                 )}
                 {d.can_edit && <Button small tone="danger" onClick={() => window.confirm('Видалити тему?') && void act('DELETE', `/${id}`, undefined, onBack)}><Trash2 size={14} /></Button>}
             </div>
-            {d.body && <p onClick={() => setShown({ ...shown, 0: true })} className={`mt-3 text-[14.5px] whitespace-pre-wrap text-white/85 ${d.spoiler && !shown[0] ? 'cursor-pointer blur-sm' : ''}`}>{d.body}</p>}
+            {d.body && <p onClick={() => setShown({ ...shown, 0: true })} className={`mt-3 text-[14.5px] whitespace-pre-wrap text-ink/85 ${d.spoiler && !shown[0] ? 'cursor-pointer blur-sm' : ''}`}>{d.body}</p>}
             <EmbedCards embeds={d.embeds} />
-            <div className="mt-4 space-y-3 border-t border-white/[0.06] pt-4">
-                {t.replies.data.length === 0 && <p className="text-sm text-white/65">Відповідей ще немає — будьте першим.</p>}
+            <div className="mt-4 space-y-3 border-t border-ink/[0.06] pt-4">
+                {t.replies.data.length === 0 && <p className="text-sm text-ink/65">Відповідей ще немає — будьте першим.</p>}
                 {t.replies.data.map((r) => (
                     <div key={r.id} className="flex gap-3">
                         <Avatar user={r.user} size={32} />
-                        <div className="min-w-0 flex-1 rounded-xl bg-white/[0.04] px-3 py-2">
-                            <p className="text-sm"><b>{r.user?.name}</b> <span className="text-xs text-white/65">{when(r.created_at)}</span></p>
-                            {r.parent && <p className="my-1 border-l-2 border-white/20 pl-2 text-xs text-white/65"><b>{r.parent.author}</b> {r.parent.body ?? 'видалена відповідь'}</p>}
-                            <p onClick={() => setShown({ ...shown, [r.id]: true })} className={`text-sm whitespace-pre-wrap text-white/80 ${r.spoiler && !shown[r.id] ? 'cursor-pointer blur-sm' : ''}`}>{r.body}</p>
+                        <div className="min-w-0 flex-1 rounded-xl bg-ink/[0.04] px-3 py-2">
+                            <p className="text-sm"><b>{r.user?.name}</b> <span className="text-xs text-ink/65">{when(r.created_at)}</span></p>
+                            {r.parent && <p className="my-1 border-l-2 border-ink/20 pl-2 text-xs text-ink/65"><b>{r.parent.author}</b> {r.parent.body ?? 'видалена відповідь'}</p>}
+                            <p onClick={() => setShown({ ...shown, [r.id]: true })} className={`text-sm whitespace-pre-wrap text-ink/80 ${r.spoiler && !shown[r.id] ? 'cursor-pointer blur-sm' : ''}`}>{r.body}</p>
                             <EmbedCards embeds={r.embeds} />
-                            <div className="mt-1 flex gap-3 text-xs text-white/65">
+                            <div className="mt-1 flex gap-3 text-xs text-ink/65">
                                 <button type="button" onClick={() => void act('POST', `/${id}/replies/${r.id}/like`)} className={`inline-flex items-center gap-1 ${r.liked ? 'text-rose-300' : ''}`}><Heart size={12} fill={r.liked ? 'currentColor' : 'none'} />{r.likes_count}</button>
                                 {!d.is_locked && <button type="button" onClick={() => setReply(r)}>Відповісти</button>}
                                 {r.can_delete && <button type="button" onClick={() => void act('DELETE', `/${id}/replies/${r.id}`)}>Видалити</button>}
@@ -232,10 +232,10 @@ function ThreadView({ id, onBack }: { id: number; onBack: () => void }) {
                 ))}
             </div>
             {d.is_locked ? (
-                <p className="mt-4 text-center text-sm text-white/65">Тему закрито.</p>
+                <p className="mt-4 text-center text-sm text-ink/65">Тему закрито.</p>
             ) : (
                 <div className="mt-4">
-                    {reply && <p className="mb-1 text-xs text-white/65">Відповідь для {reply.user?.name} <button type="button" onClick={() => setReply(null)}>✕</button></p>}
+                    {reply && <p className="mb-1 text-xs text-ink/65">Відповідь для {reply.user?.name} <button type="button" onClick={() => setReply(null)}>✕</button></p>}
                     {attach && <div className="mb-2"><EmbedPicker category={d.category} value={embeds} onChange={setEmbeds} /></div>}
                     <div className="flex gap-2">
                         <Button tone={attach ? 'primary' : 'ghost'} onClick={() => setAttach((v) => !v)}><Paperclip size={15} /></Button>
@@ -258,12 +258,12 @@ export function EmbedCards({ embeds }: { embeds?: Embed[] }) {
     return (
         <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
             {embeds.map((e) => (
-                <button key={`${e.type}-${e.id}`} type="button" onClick={() => nav.go(e.href)} className="flex items-center gap-3 rounded-xl bg-white/[0.05] p-2 text-left ring-1 ring-white/10 transition hover:ring-gc-accent/40">
+                <button key={`${e.type}-${e.id}`} type="button" onClick={() => nav.go(e.href)} className="flex items-center gap-3 rounded-xl bg-ink/[0.05] p-2 text-left ring-1 ring-ink/10 transition hover:ring-gc-accent/40">
                     <Cover src={e.cover} className={`shrink-0 rounded-lg ${e.type === 'movie' ? 'h-16 w-11' : 'h-12 w-12'}`} fallback={<Film size={18} />} />
                     <span className="min-w-0">
-                        <span className="block text-xs text-white/65">{e.label}</span>
+                        <span className="block text-xs text-ink/65">{e.label}</span>
                         <span className="block truncate text-sm font-semibold">{e.title}</span>
-                        {e.subtitle && <span className="block truncate text-xs text-white/65">{e.subtitle}</span>}
+                        {e.subtitle && <span className="block truncate text-xs text-ink/65">{e.subtitle}</span>}
                     </span>
                 </button>
             ))}
@@ -304,12 +304,12 @@ function EmbedPicker({ category, value, onChange }: { category: string; value: E
                     <div className="relative min-w-0 flex-1">
                         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Додати картку: почніть вводити назву" />
                         {items.length > 0 && (
-                            <div className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl bg-gc-pop p-1 shadow-2xl ring-1 ring-white/10">
+                            <div className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl bg-gc-pop p-1 shadow-2xl ring-1 ring-ink/10">
                                 {items.map((it) => (
-                                    <button key={it.id} type="button" onClick={() => (onChange([...value, it]), setQ(''), setItems([]))} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/10">
+                                    <button key={it.id} type="button" onClick={() => (onChange([...value, it]), setQ(''), setItems([]))} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-ink/10">
                                         <Cover src={it.cover} className="h-8 w-8 rounded" fallback={<Film size={12} />} />
                                         <span className="min-w-0 flex-1 truncate">{it.title}</span>
-                                        {it.subtitle && <span className="text-xs text-white/65">{it.subtitle}</span>}
+                                        {it.subtitle && <span className="text-xs text-ink/65">{it.subtitle}</span>}
                                     </button>
                                 ))}
                             </div>

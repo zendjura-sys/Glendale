@@ -37,12 +37,12 @@ export function useQuests() {
                             +{q.xp} XP
                         </button>
                     ) : (
-                        <span className="text-xs text-white/65">
+                        <span className="text-xs text-ink/65">
                             {q.progress}/{q.target}
                         </span>
                     )}
                 </div>
-                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/10">
+                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-ink/10">
                     <div className={`h-full rounded-full ${q.done ? 'bg-emerald-400' : 'bg-gc-action'}`} style={{ width: `${Math.min(100, (q.progress / Math.max(1, q.target)) * 100)}%` }} />
                 </div>
             </li>
@@ -58,13 +58,13 @@ export function QuestsModule({ header }: { header?: ReactNode }) {
             {!data && (error ? <Empty>{error}</Empty> : <Skeleton id="widget.quests" like="quests" />)}
             {data && (
                 <>
-                    <h3 className="mb-1 flex items-center gap-1.5 px-1 text-[13px] font-semibold text-white/70">
+                    <h3 className="mb-1 flex items-center gap-1.5 px-1 text-[13px] font-semibold text-ink/70">
                         <Target size={12} /> Сьогодні
                     </h3>
                     <ul>{list(daily, false)}</ul>
                     {weekly.length > 0 && (
                         <>
-                            <h3 className="mt-3 mb-1 flex items-center gap-1.5 px-1 text-[13px] font-semibold text-white/70">
+                            <h3 className="mt-3 mb-1 flex items-center gap-1.5 px-1 text-[13px] font-semibold text-ink/70">
                                 <Flame size={12} /> Виклики тижня
                             </h3>
                             <ul>{list(weekly, true)}</ul>

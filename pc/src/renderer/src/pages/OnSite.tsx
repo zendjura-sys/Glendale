@@ -27,12 +27,12 @@ export function OnSitePage({ path }: { path: string }) {
             <div data-no-skeleton className="grid min-h-0 flex-1 place-items-center p-8 text-center">
                 <div className="max-w-md">
                     <p className="text-lg font-semibold">Поки що лише на сайті</p>
-                    <p className="mt-2 text-sm text-white/70">У програмі для цього ще немає екрана. Відкриємо в браузері: акаунт і дані ті самі.</p>
+                    <p className="mt-2 text-sm text-ink/70">У програмі для цього ще немає екрана. Відкриємо в браузері: акаунт і дані ті самі.</p>
                     <a
                         href={`https://gamecon.online${path}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-gc-action px-4 text-sm font-semibold text-white hover:brightness-110"
+                        className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-gc-action px-4 text-sm font-semibold text-ink hover:brightness-110"
                     >
                         <ExternalLink size={16} /> Відкрити на сайті
                     </a>

@@ -125,9 +125,9 @@ export function CommandPalette() {
     };
     return (
         <div className="absolute inset-0 z-[60] flex items-start justify-center bg-black/45 pt-[12vh] backdrop-blur-sm" onClick={() => setOpen(false)}>
-            <div role="dialog" aria-label="Командний пошук" className="no-drag w-[560px] max-w-[92%] overflow-hidden rounded-2xl bg-gc-pop ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center gap-2.5 border-b border-white/10 px-4">
-                    <Search size={17} className="text-white/65" />
+            <div role="dialog" aria-label="Командний пошук" className="no-drag w-[560px] max-w-[92%] overflow-hidden rounded-2xl bg-gc-pop ring-1 ring-ink/10" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-2.5 border-b border-ink/10 px-4">
+                    <Search size={17} className="text-ink/65" />
                     <input
                         ref={input}
                         value={q}
@@ -157,29 +157,29 @@ export function CommandPalette() {
                         }}
                         placeholder="Люди, ігри, сім’ї, кіно чи дія…"
                         aria-label="Що шукаємо"
-                        className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-white/55"
+                        className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/55"
                     />
                     {shotOn && (
-                        <label title="Пошук за скриншотом: ШІ впізнає гру, сервер чи фільм (або вставте Ctrl+V)" className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-white/65 hover:bg-white/10 hover:text-white">
+                        <label title="Пошук за скриншотом: ШІ впізнає гру, сервер чи фільм (або вставте Ctrl+V)" className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-ink/65 hover:bg-ink/10 hover:text-ink">
                             <ImageUp size={16} />
                             <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && void byScreenshot(e.target.files[0])} />
                         </label>
                     )}
-                    <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[11px] text-white/65">Esc</kbd>
+                    <kbd className="rounded bg-ink/10 px-1.5 py-0.5 text-[11px] text-ink/65">Esc</kbd>
                 </div>
-                {shot && <p className="border-b border-white/10 px-4 py-2 text-xs text-white/70">{shot}</p>}
+                {shot && <p className="border-b border-ink/10 px-4 py-2 text-xs text-ink/70">{shot}</p>}
                 {ai ? (
                     <div className="max-h-[55vh] overflow-y-auto p-4 text-sm" aria-live="polite">
-                        <p className="mb-2 flex items-center gap-2 text-xs text-white/65">
+                        <p className="mb-2 flex items-center gap-2 text-xs text-ink/65">
                             <Bot size={14} className="text-gc-accent" /> ШІ-помічник GameCon · «{ai.q}»
                         </p>
                         {ai.busy ? (
-                            <p className="flex items-center gap-2 text-white/65">
+                            <p className="flex items-center gap-2 text-ink/65">
                                 <LoaderCircle size={15} className="animate-spin" /> Думаю…
                             </p>
                         ) : (
                             <>
-                                <p className="leading-relaxed whitespace-pre-line text-white/85">
+                                <p className="leading-relaxed whitespace-pre-line text-ink/85">
                                     {answerParts(ai.res?.answer ?? '').map((part, i) =>
                                         'href' in part ? (
                                             <button key={i} type="button" onClick={() => go(part.href)} className="text-gc-accent hover:underline">
@@ -192,12 +192,12 @@ export function CommandPalette() {
                                 </p>
                                 <div className="mt-3 flex flex-wrap gap-1.5">
                                     {(ai.res?.actions ?? []).map((a) => (
-                                        <button key={a.href} type="button" onClick={() => go(a.href)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-gc-accent/20 px-2.5 text-xs font-medium text-white hover:bg-gc-accent/30">
+                                        <button key={a.href} type="button" onClick={() => go(a.href)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-gc-accent/20 px-2.5 text-xs font-medium text-ink hover:bg-gc-accent/30">
                                             <Zap size={13} className="text-gc-accent" /> {a.label}
                                         </button>
                                     ))}
                                     {(ai.res?.sources ?? []).map((s) => (
-                                        <button key={s.url} type="button" onClick={() => go(s.url)} className="inline-flex h-8 items-center rounded-lg bg-white/[0.06] px-2.5 text-xs text-white/70 hover:text-white">
+                                        <button key={s.url} type="button" onClick={() => go(s.url)} className="inline-flex h-8 items-center rounded-lg bg-ink/[0.06] px-2.5 text-xs text-ink/70 hover:text-ink">
                                             {s.title}
                                         </button>
                                     ))}
@@ -207,19 +207,19 @@ export function CommandPalette() {
                     </div>
                 ) : (
                 <ul role="listbox" className="max-h-[50vh] overflow-y-auto p-1.5">
-                    {items.length === 0 && <li className="px-3 py-6 text-center text-sm text-white/65">{q.trim().length >= 2 ? 'Нічого не знайшли' : 'Почніть вводити'}</li>}
+                    {items.length === 0 && <li className="px-3 py-6 text-center text-sm text-ink/65">{q.trim().length >= 2 ? 'Нічого не знайшли' : 'Почніть вводити'}</li>}
                     {items.map((item, i) => (
                         <li key={item.id} role="option" aria-selected={i === active}>
                             <button
                                 type="button"
                                 onMouseEnter={() => setActive(i)}
                                 onClick={() => run(item)}
-                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm ${i === active ? 'bg-gc-accent/20 text-white' : 'text-white/75'}`}
+                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm ${i === active ? 'bg-gc-accent/20 text-ink' : 'text-ink/75'}`}
                             >
-                                {item.ai ? <Bot size={15} className="text-gc-accent" /> : item.action ? <Zap size={15} className="text-gc-accent" /> : <Search size={15} className="text-white/65" />}
+                                {item.ai ? <Bot size={15} className="text-gc-accent" /> : item.action ? <Zap size={15} className="text-gc-accent" /> : <Search size={15} className="text-ink/65" />}
                                 <span className="flex-1 truncate">{item.label}</span>
-                                <span className="text-xs text-white/65">{item.hint}</span>
-                                {i === active && <CornerDownLeft size={13} className="text-white/65" />}
+                                <span className="text-xs text-ink/65">{item.hint}</span>
+                                {i === active && <CornerDownLeft size={13} className="text-ink/65" />}
                             </button>
                         </li>
                     ))}

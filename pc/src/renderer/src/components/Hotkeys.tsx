@@ -70,7 +70,7 @@ export function HotkeyEditor() {
                                 setNote(null);
                                 setWaiting(waiting === id ? null : id);
                             }}
-                            className={`h-9 min-w-32 rounded-xl px-3 text-[13px] ${waiting === id ? 'bg-gc-accent font-medium text-black' : 'bg-white/[0.07] hover:bg-white/10'}`}
+                            className={`h-9 min-w-32 rounded-xl px-3 text-[13px] ${waiting === id ? 'bg-gc-accent font-medium text-gc-paper' : 'bg-ink/[0.07] hover:bg-ink/10'}`}
                         >
                             {waiting === id ? 'Натисніть клавіші' : key ? hotkeyText(key) : 'Вимкнено'}
                         </button>
@@ -95,9 +95,9 @@ export function HotkeyEditor() {
                 {note}
             </p>
             <div className="flex items-center justify-between gap-3 px-3 pt-2">
-                <p className="text-xs text-white/65">Працюють і в грі. Ctrl+K: пошук і дії у вікні GameCon.</p>
+                <p className="text-xs text-ink/65">Працюють і в грі. Ctrl+K: пошук і дії у вікні GameCon.</p>
                 {changed && (
-                    <button type="button" onClick={() => (setNote(null), void window.gamecon.hotkeys.reset().then(setState))} className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] hover:bg-white/5">
+                    <button type="button" onClick={() => (setNote(null), void window.gamecon.hotkeys.reset().then(setState))} className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] hover:bg-ink/5">
                         <RotateCcw size={14} /> Повернути типові
                     </button>
                 )}

@@ -81,7 +81,7 @@ const LANGS: Opt = {
 
 /** Чому оголошення підходить (гру видно й так). */
 const FIT: Record<string, string> = { language: 'спільна мова', time: 'ваш час', skill_near: 'ваш рівень', platform: 'та сама платформа' };
-const chip = 'inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-white/65';
+const chip = 'inline-flex items-center gap-1 rounded-md bg-ink/[0.06] px-1.5 py-0.5 text-[11px] text-ink/65';
 
 /** «Пошук паті»: дошка оголошень із фільтрами, створення паті й підбір тімейтів. */
 export function PartyBoard() {
@@ -199,16 +199,16 @@ export function PartyBoard() {
                                     <button
                                         type="button"
                                         onClick={() => setF({ ...f, mic: !f.mic })}
-                                        className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm ring-1 ${f.mic ? 'bg-gc-accent/15 text-gc-accent ring-gc-accent/50' : 'text-white/70 ring-white/10 hover:bg-white/5'}`}
+                                        className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm ring-1 ${f.mic ? 'bg-gc-accent/15 text-gc-accent ring-gc-accent/50' : 'text-ink/70 ring-ink/10 hover:bg-ink/5'}`}
                                     >
                                         <Mic size={14} /> З мікрофоном
                                     </button>
                                 </div>
                                 {d.parties.length === 0 ? (
-                                    <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
-                                        <Swords size={36} className="mb-3 text-white/65" />
+                                    <div className="grid place-items-center rounded-2xl border border-dashed border-ink/10 py-16 text-center">
+                                        <Swords size={36} className="mb-3 text-ink/65" />
                                         <p className="font-semibold">Зараз ніхто не шукає паті</p>
-                                        <p className="mt-1 max-w-sm text-sm text-white/65">Зберіть своє — його побачать гравці з тими ж іграми, а підбір тімейтів підкаже, кого покликати.</p>
+                                        <p className="mt-1 max-w-sm text-sm text-ink/65">Зберіть своє — його побачать гравці з тими ж іграми, а підбір тімейтів підкаже, кого покликати.</p>
                                         <div className="mt-4">
                                             <Button tone="primary" onClick={() => setCreate(true)}>
                                                 <Plus size={15} /> Зібрати паті
@@ -241,7 +241,7 @@ function Slots({ p }: { p: Party }) {
                 <Avatar key={m.id} user={m} size={26} />
             ))}
             {Array.from({ length: Math.max(0, p.slots - p.count) }, (_, i) => (
-                <span key={i} className="grid size-[26px] place-items-center rounded-full border border-dashed border-white/20 text-white/65">
+                <span key={i} className="grid size-[26px] place-items-center rounded-full border border-dashed border-ink/20 text-ink/65">
                     <Plus size={11} />
                 </span>
             ))}
@@ -254,18 +254,18 @@ function PartyCard({ p, onOpen }: { p: Party; onOpen: () => void }) {
         <button
             type="button"
             onClick={onOpen}
-            className={`flex flex-col overflow-hidden rounded-2xl bg-white/[0.04] text-left ring-1 transition hover:-translate-y-0.5 hover:bg-white/[0.06] ${p.bumped ? 'ring-amber-400/40' : 'ring-white/10'}`}
+            className={`flex flex-col overflow-hidden rounded-2xl bg-ink/[0.04] text-left ring-1 transition hover:-translate-y-0.5 hover:bg-ink/[0.06] ${p.bumped ? 'ring-amber-400/40' : 'ring-ink/10'}`}
         >
             <div className="flex items-center gap-3 p-3">
                 <Cover src={p.game?.cover ?? p.server?.icon} className="size-12 shrink-0 rounded-xl" fallback={<Swords size={18} />} />
                 <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{p.title}</p>
-                    <p className="truncate text-xs text-white/65">{[p.game?.name, p.server?.name].filter(Boolean).join(' · ') || 'Будь-яка гра'}</p>
+                    <p className="truncate text-xs text-ink/65">{[p.game?.name, p.server?.name].filter(Boolean).join(' · ') || 'Будь-яка гра'}</p>
                 </div>
                 {p.bumped && <Rocket size={15} className="text-amber-300" />}
             </div>
             {p.fit && <p className="px-3 text-xs font-semibold text-gc-accent">{['Вам підходить', ...p.fit.map((r) => FIT[r.type]).filter(Boolean)].join(' · ')}</p>}
-            {p.note && <p className="line-clamp-2 px-3 text-sm text-white/65">{p.note}</p>}
+            {p.note && <p className="line-clamp-2 px-3 text-sm text-ink/65">{p.note}</p>}
             <div className="flex flex-wrap gap-1 px-3 pt-2">
                 {p.platform_label && <span className={chip}>{p.platform_label}</span>}
                 {p.mic && (
@@ -288,7 +288,7 @@ function PartyCard({ p, onOpen }: { p: Party; onOpen: () => void }) {
             </div>
             <div className="mt-auto flex items-center gap-2 p-3 pt-3">
                 <Slots p={p} />
-                <span className="ml-auto text-xs text-white/65">
+                <span className="ml-auto text-xs text-ink/65">
                     {p.count}/{p.slots}
                     {p.starts_at ? ` · ${when(p.starts_at)}` : ' · зараз'}
                 </span>
@@ -414,7 +414,7 @@ function CreateParty({ options, onClose, onDone }: { options: Board['options']; 
                         <TextArea value={f.note} maxLength={500} onChange={(e) => setF({ ...f, note: e.target.value })} />
                     </Field>
                 </div>
-                <label className="flex items-center gap-2 text-sm text-white/70">
+                <label className="flex items-center gap-2 text-sm text-ink/70">
                     <input type="checkbox" checked={f.mic} onChange={(e) => setF({ ...f, mic: e.target.checked })} /> Потрібен мікрофон
                 </label>
             </div>
@@ -452,7 +452,7 @@ const REASON: Opt = {
 function MatchCard({ m, action }: { m: Suggestion; action?: React.ReactNode }) {
     const nav = useNav();
     return (
-        <div className="flex flex-col rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10">
+        <div className="flex flex-col rounded-2xl bg-ink/[0.04] p-3 ring-1 ring-ink/10">
             <div className="flex items-center gap-3">
                 <button type="button" onClick={() => m.user.username && nav.go(`/u/${m.user.username}`)}>
                     <Avatar user={m.user} size={42} />
@@ -462,11 +462,11 @@ function MatchCard({ m, action }: { m: Suggestion; action?: React.ReactNode }) {
                         {m.user.name}
                         {m.looking && <span className="rounded bg-emerald-400/15 px-1.5 text-[11px] text-emerald-300">шукає</span>}
                     </p>
-                    <p className="truncate text-xs text-white/65">{[m.skill && SKILLS[m.skill], m.mic && 'мікрофон', m.friend && 'друг'].filter(Boolean).join(' · ')}</p>
+                    <p className="truncate text-xs text-ink/65">{[m.skill && SKILLS[m.skill], m.mic && 'мікрофон', m.friend && 'друг'].filter(Boolean).join(' · ')}</p>
                 </div>
                 <span className="text-lg font-black text-gc-accent">{m.score}%</span>
             </div>
-            {m.note && <p className="mt-2 line-clamp-2 text-sm text-white/70">{m.note}</p>}
+            {m.note && <p className="mt-2 line-clamp-2 text-sm text-ink/70">{m.note}</p>}
             <div className="mt-2 flex flex-wrap gap-1">
                 {m.reasons.slice(0, 4).map((r, i) => (
                     <span key={i} className={chip}>
@@ -505,7 +505,7 @@ function Teammates() {
     const d = page.data;
     const p = form ?? d.profile;
     const toggle = (list: string[], v: string): string[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-    const pill = (on: boolean): string => `h-8 rounded-lg px-2.5 text-xs ring-1 ${on ? 'bg-gc-accent/15 text-gc-accent ring-gc-accent/50' : 'text-white/70 ring-white/10 hover:bg-white/5'}`;
+    const pill = (on: boolean): string => `h-8 rounded-lg px-2.5 text-xs ring-1 ${on ? 'bg-gc-accent/15 text-gc-accent ring-gc-accent/50' : 'text-ink/70 ring-ink/10 hover:bg-ink/5'}`;
     return (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
             <div className="min-w-0">
@@ -515,10 +515,10 @@ function Teammates() {
                     <StatTile label="Мої паті" value={d.parties.length} />
                 </div>
                 {d.matches.length === 0 ? (
-                    <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
-                        <Sparkles size={34} className="mb-3 text-white/65" />
+                    <div className="grid place-items-center rounded-2xl border border-dashed border-ink/10 py-16 text-center">
+                        <Sparkles size={34} className="mb-3 text-ink/65" />
                         <p className="font-semibold">Поки немає збігів</p>
-                        <p className="mt-1 max-w-sm text-sm text-white/65">Заповніть анкету праворуч: ігри, час і мову — ми підберемо людей, з якими буде комфортно грати.</p>
+                        <p className="mt-1 max-w-sm text-sm text-ink/65">Заповніть анкету праворуч: ігри, час і мову — ми підберемо людей, з якими буде комфортно грати.</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
@@ -558,10 +558,10 @@ function Teammates() {
             <aside className="space-y-4">
                 <Card>
                     <div className="flex items-center gap-3">
-                        <Radio size={18} className={d.profile.looking_until ? 'text-emerald-300' : 'text-white/65'} />
+                        <Radio size={18} className={d.profile.looking_until ? 'text-emerald-300' : 'text-ink/65'} />
                         <div className="flex-1">
                             <p className="font-semibold">{d.profile.looking_until ? 'Ви шукаєте гру' : 'Шукаю гру зараз'}</p>
-                            <p className="text-xs text-white/65">{d.profile.looking_until ? `до ${when(d.profile.looking_until)}` : 'Вас покажуть першим у підборі'}</p>
+                            <p className="text-xs text-ink/65">{d.profile.looking_until ? `до ${when(d.profile.looking_until)}` : 'Вас покажуть першим у підборі'}</p>
                         </div>
                         <Button
                             small
@@ -674,10 +674,10 @@ function Teammates() {
                         <Field label="Про себе">
                             <Input value={p.note ?? ''} maxLength={140} onChange={(e) => setForm({ ...p, note: e.target.value })} />
                         </Field>
-                        <label className="flex items-center gap-2 text-sm text-white/70">
+                        <label className="flex items-center gap-2 text-sm text-ink/70">
                             <input type="checkbox" checked={p.mic} onChange={(e) => setForm({ ...p, mic: e.target.checked })} /> Є мікрофон
                         </label>
-                        <label className="flex items-center gap-2 text-sm text-white/70">
+                        <label className="flex items-center gap-2 text-sm text-ink/70">
                             <input type="checkbox" checked={p.visible} onChange={(e) => setForm({ ...p, visible: e.target.checked })} /> Показувати мене в підборі
                         </label>
                         <Button
@@ -763,19 +763,19 @@ export function PartyPage({ id }: { id: number }) {
                                     key={m.id}
                                     type="button"
                                     onClick={() => m.username && nav.go(`/u/${m.username}`)}
-                                    className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] p-2.5 text-left ring-1 ring-white/10 hover:bg-white/[0.07]"
+                                    className="flex items-center gap-2.5 rounded-xl bg-ink/[0.04] p-2.5 text-left ring-1 ring-ink/10 hover:bg-ink/[0.07]"
                                 >
                                     <Avatar user={m} size={36} />
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm font-semibold">{m.name}</p>
-                                        <p className="truncate text-xs text-white/65">{m.host ? 'Збирає паті' : (m.role ?? 'Учасник')}</p>
+                                        <p className="truncate text-xs text-ink/65">{m.host ? 'Збирає паті' : (m.role ?? 'Учасник')}</p>
                                     </div>
                                     {m.host && <Crown size={14} className="text-amber-300" />}
                                 </button>
                             ))}
                             {Array.from({ length: Math.max(0, p.slots - p.count) }, (_, i) => (
-                                <div key={i} className="flex items-center gap-2.5 rounded-xl border border-dashed border-white/15 p-2.5 text-sm text-white/65">
-                                    <span className="grid size-9 place-items-center rounded-full bg-white/[0.04]">
+                                <div key={i} className="flex items-center gap-2.5 rounded-xl border border-dashed border-ink/15 p-2.5 text-sm text-ink/65">
+                                    <span className="grid size-9 place-items-center rounded-full bg-ink/[0.04]">
                                         <Plus size={14} />
                                     </span>
                                     {free[i] ? `Потрібен: ${free[i]}` : 'Вільне місце'}
@@ -804,7 +804,7 @@ export function PartyPage({ id }: { id: number }) {
                     </Card>
                     {p.note && (
                         <Card title="Подробиці">
-                            <p className="text-sm whitespace-pre-wrap text-white/75">{p.note}</p>
+                            <p className="text-sm whitespace-pre-wrap text-ink/75">{p.note}</p>
                         </Card>
                     )}
                     <PartyExtrasCard id={p.id} />
@@ -819,14 +819,14 @@ export function PartyPage({ id }: { id: number }) {
                         >
                             <div className="space-y-2">
                                 {p.time_poll.options.map((o) => (
-                                    <div key={o.id} className={`flex items-center gap-3 rounded-xl p-2.5 ring-1 ${o.picked ? 'bg-emerald-400/10 ring-emerald-400/40' : 'ring-white/10'}`}>
+                                    <div key={o.id} className={`flex items-center gap-3 rounded-xl p-2.5 ring-1 ${o.picked ? 'bg-emerald-400/10 ring-emerald-400/40' : 'ring-ink/10'}`}>
                                         <span className="flex-1 text-sm font-semibold">{when(o.starts_at)}</span>
                                         <div className="flex -space-x-2">
                                             {o.voters.map((v) => (
                                                 <Avatar key={v.id} user={v} size={22} />
                                             ))}
                                         </div>
-                                        <span className="w-6 text-right text-sm text-white/70">{o.votes}</span>
+                                        <span className="w-6 text-right text-sm text-ink/70">{o.votes}</span>
                                         {!p.time_poll!.decided && (
                                             <Button
                                                 small
@@ -871,7 +871,7 @@ export function PartyPage({ id }: { id: number }) {
                                     {x}
                                 </span>
                             ))}
-                            {!p.platform_label && !p.mic && !p.language_label && !p.style_label && !p.age_min && <span className="text-sm text-white/65">Без особливих вимог.</span>}
+                            {!p.platform_label && !p.mic && !p.language_label && !p.style_label && !p.age_min && <span className="text-sm text-ink/65">Без особливих вимог.</span>}
                         </div>
                     </Card>
                     {p.open && (p.mine || p.joined) && <InviteLink id={p.id} />}
@@ -927,25 +927,25 @@ function BoardAside({ onMatch }: { onMatch: () => void }) {
                     </Button>
                 }
             >
-                {top.length === 0 && <p className="text-sm text-white/65">Заповніть анкету в «Підборі тімейтів» — і тут зʼявляться люди під ваш стиль гри.</p>}
+                {top.length === 0 && <p className="text-sm text-ink/65">Заповніть анкету в «Підборі тімейтів» — і тут зʼявляться люди під ваш стиль гри.</p>}
                 {top.map((m) => (
                     <button
                         key={m.user.id}
                         type="button"
                         onClick={() => m.user.username && nav.go(`/u/${m.user.username}`)}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-white/5"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-ink/5"
                     >
                         <Avatar user={m.user} size={30} />
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm">{m.user.name}</span>
-                            <span className="block truncate text-[11px] text-white/65">{m.games.slice(0, 2).join(', ') || (m.skill ? SKILLS[m.skill] : '')}</span>
+                            <span className="block truncate text-[11px] text-ink/65">{m.games.slice(0, 2).join(', ') || (m.skill ? SKILLS[m.skill] : '')}</span>
                         </span>
                         <span className="text-sm font-bold text-gc-accent">{m.score}%</span>
                     </button>
                 ))}
             </Card>
             <Card title="Як зібрати команду швидше">
-                <ul className="space-y-2 text-sm text-white/70">
+                <ul className="space-y-2 text-sm text-ink/70">
                     <li>• Вкажіть гру й ролі — оголошення побачать ті, хто в неї грає.</li>
                     <li>• «Підняти» поверне паті нагору дошки.</li>
                     <li>• Коли склад зібрано, відкриється спільна голосова кімната.</li>
@@ -977,7 +977,7 @@ function InviteLink({ id }: { id: number }) {
                 </span>
             }
         >
-            <p className="mb-3 text-sm text-white/70">Друг відкриє посилання — і одразу опиниться в паті, навіть якщо ще не бачив оголошення.</p>
+            <p className="mb-3 text-sm text-ink/70">Друг відкриє посилання — і одразу опиниться в паті, навіть якщо ще не бачив оголошення.</p>
             {url && <Input readOnly value={url} onFocus={(e) => e.target.select()} className="mb-2 text-xs" />}
             <Button small tone="primary" onClick={() => void make()}>
                 <Copy size={14} /> {url ? 'Нове посилання' : 'Створити посилання'}
@@ -993,9 +993,9 @@ function MoreParties({ id, game }: { id: number; game: Party['game'] }) {
     const list = (page.data?.parties ?? []).filter((x) => x.id !== id).slice(0, 4);
     return (
         <section>
-            <h3 className="mb-2 text-sm font-semibold text-white/70">{game ? `Ще паті в ${game.name}` : 'Інші паті'}</h3>
+            <h3 className="mb-2 text-sm font-semibold text-ink/70">{game ? `Ще паті в ${game.name}` : 'Інші паті'}</h3>
             {list.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-white/10 p-5 text-sm text-white/65">
+                <div className="rounded-2xl border border-dashed border-ink/10 p-5 text-sm text-ink/65">
                     Поки що ваше паті тут єдине — його першим побачать гравці{game ? ` ${game.name}` : ''}.
                 </div>
             ) : (

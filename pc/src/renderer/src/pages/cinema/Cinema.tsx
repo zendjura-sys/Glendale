@@ -43,22 +43,22 @@ type Catalog = {
 export function Poster({ m, onOpen, width }: { m: MovieCard; onOpen: () => void; width?: number }) {
     return (
         <button type="button" onClick={onOpen} className="group text-left" style={width ? { width } : undefined}>
-            <div className="relative overflow-hidden rounded-xl ring-1 ring-white/10 transition group-hover:-translate-y-0.5 group-hover:ring-gc-accent/40">
+            <div className="relative overflow-hidden rounded-xl ring-1 ring-ink/10 transition group-hover:-translate-y-0.5 group-hover:ring-gc-accent/40">
                 <Cover src={m.poster} className="aspect-[2/3] w-full" fallback={<Clapperboard size={26} />} />
                 {m.rating ? (
                     <span className="absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300 backdrop-blur">
                         <Star size={10} fill="currentColor" /> {m.rating}
                     </span>
                 ) : null}
-                {m.age_rating && <span className="absolute top-1.5 right-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-white/80 backdrop-blur">{m.age_rating}</span>}
+                {m.age_rating && <span className="absolute top-1.5 right-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-ink/80 backdrop-blur">{m.age_rating}</span>}
                 {m.progress_pct ? (
-                    <span className="absolute inset-x-0 bottom-0 h-1 bg-white/15">
+                    <span className="absolute inset-x-0 bottom-0 h-1 bg-ink/15">
                         <span className="block h-full bg-gc-action" style={{ width: `${m.progress_pct}%` }} />
                     </span>
                 ) : null}
             </div>
             <p className="mt-1.5 truncate text-[13px] font-medium">{m.title}</p>
-            <p className="truncate text-[11px] text-white/65">
+            <p className="truncate text-[11px] text-ink/65">
                 {m.type_label}
                 {m.year ? ` · ${m.year}` : ''}
             </p>
@@ -103,7 +103,7 @@ export function CinemaList() {
                             <ListPlus size={14} /> Імпорт списків
                         </Button>
                         <form onSubmit={(e) => (e.preventDefault(), setQuery(q.trim()), setPage(1))} className="relative">
-                            <Search size={15} className="absolute top-3 left-3 text-white/65" />
+                            <Search size={15} className="absolute top-3 left-3 text-ink/65" />
                             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Назва фільму" className="!w-64 pl-9" />
                         </form>
                     </div>
@@ -271,19 +271,19 @@ export function MovieView({ slug }: { slug: string }) {
             <div className="relative">
                 <div className="absolute inset-0 overflow-hidden">
                     <Cover src={m.backdrop ?? m.poster} className="h-full w-full scale-110 opacity-40 blur-2xl" />
-                    <div className="absolute inset-0 bg-gradient-to-b from-[#262a45]/40 via-[#262a45]/70 to-[#262a45]" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-gc-base/40 via-gc-base/70 to-gc-base" />
                 </div>
                 <div className="relative">
                     <PageHeader title="" />
                     <div className="flex gap-6 px-5 pt-1 pb-5">
-                        <Cover src={m.poster} className="aspect-[2/3] w-44 shrink-0 rounded-2xl shadow-2xl ring-1 ring-white/15" fallback={<Clapperboard size={40} />} />
+                        <Cover src={m.poster} className="aspect-[2/3] w-44 shrink-0 rounded-2xl shadow-2xl ring-1 ring-ink/15" fallback={<Clapperboard size={40} />} />
                         <div className="min-w-0 flex-1 pt-2">
                             <h1 className="text-3xl font-black">{m.title}</h1>
-                            {m.title_original && <p className="text-sm text-white/65">{m.title_original}</p>}
-                            <p className="mt-2 text-sm text-white/65">
+                            {m.title_original && <p className="text-sm text-ink/65">{m.title_original}</p>}
+                            <p className="mt-2 text-sm text-ink/65">
                                 {[m.type_label, m.year, m.countries.join(', '), m.duration ? `${m.duration} хв` : null, m.age_rating, m.genres.join(', ')].filter(Boolean).join(' · ')}
                             </p>
-                            {m.tagline && <p className="mt-2 text-sm text-white/70 italic">«{m.tagline}»</p>}
+                            {m.tagline && <p className="mt-2 text-sm text-ink/70 italic">«{m.tagline}»</p>}
                             <div className="mt-4 flex flex-wrap items-center gap-2">
                                 <Select
                                     value={d.state.status ?? ''}
@@ -298,7 +298,7 @@ export function MovieView({ slug }: { slug: string }) {
                                     ))}
                                 </Select>
                                 {d.waiting && <WaitingButton slug={slug} state={d.waiting} onChange={page.reload} />}
-                                <div className="flex items-center gap-0.5 rounded-xl bg-white/[0.05] px-2 py-1 ring-1 ring-white/10">
+                                <div className="flex items-center gap-0.5 rounded-xl bg-ink/[0.05] px-2 py-1 ring-1 ring-ink/10">
                                     {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
                                         <button
                                             key={n}
@@ -315,7 +315,7 @@ export function MovieView({ slug }: { slug: string }) {
                                                     page.reload,
                                                 )
                                             }
-                                            className={`grid h-7 w-6 place-items-center text-sm ${d.state.rating && n <= d.state.rating ? 'text-amber-300' : 'text-white/65 hover:text-amber-200'}`}
+                                            className={`grid h-7 w-6 place-items-center text-sm ${d.state.rating && n <= d.state.rating ? 'text-amber-300' : 'text-ink/65 hover:text-amber-200'}`}
                                         >
                                             ★
                                         </button>
@@ -388,14 +388,14 @@ export function MovieView({ slug }: { slug: string }) {
                                                 episode: e,
                                             })
                                         }
-                                        className={`h-8 min-w-10 rounded-lg px-2 text-sm ring-1 ${pick?.episode === e ? 'bg-gc-accent/20 ring-gc-accent/60' : 'ring-white/10 hover:bg-white/5'}`}
+                                        className={`h-8 min-w-10 rounded-lg px-2 text-sm ring-1 ${pick?.episode === e ? 'bg-gc-accent/20 ring-gc-accent/60' : 'ring-ink/10 hover:bg-ink/5'}`}
                                     >
                                         {e}
                                     </button>
                                 ))}
                             </div>
                         )}
-                        <div className="aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-white/10">
+                        <div className="aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-ink/10">
                             <iframe
                                 ref={frame}
                                 key={`${current.key}-${pick?.season}-${pick?.episode}`}
@@ -410,7 +410,7 @@ export function MovieView({ slug }: { slug: string }) {
                     </Card>
                 ) : (
                     <Card>
-                        <p className="py-6 text-center text-sm text-white/65">Плеєр для цього тайтлу ще не додали.</p>
+                        <p className="py-6 text-center text-sm text-ink/65">Плеєр для цього тайтлу ще не додали.</p>
                     </Card>
                 )}
                 <Tabs
@@ -432,9 +432,9 @@ export function MovieView({ slug }: { slug: string }) {
                         <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-5 max-[1100px]:grid-cols-1">
                             <Card title="Опис">
                                 {m.description ? (
-                                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-white/75">{m.description}</p>
+                                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-ink/75">{m.description}</p>
                                 ) : (
-                                    <p className="text-sm text-white/65">Опису поки немає.</p>
+                                    <p className="text-sm text-ink/65">Опису поки немає.</p>
                                 )}
                             </Card>
                             <Card
@@ -444,13 +444,13 @@ export function MovieView({ slug }: { slug: string }) {
                                     </span>
                                 }
                             >
-                                {d.friends.users.length === 0 && <p className="text-sm text-white/65">Друзі ще не дивилися.</p>}
+                                {d.friends.users.length === 0 && <p className="text-sm text-ink/65">Друзі ще не дивилися.</p>}
                                 {d.friends.users.slice(0, 8).map((u) => (
                                     <button
                                         key={u.id}
                                         type="button"
                                         onClick={() => u.username && nav.go(`/u/${u.username}`)}
-                                        className="flex w-full items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-white/5"
+                                        className="flex w-full items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-ink/5"
                                     >
                                         <Avatar user={u} size={28} />
                                         <span className="flex-1 truncate text-sm">{u.name}</span>
@@ -508,14 +508,14 @@ function Comments({ slug, enabled }: { slug: string; enabled: boolean }) {
                     </Button>
                 </div>
             )}
-            {page.data.comments.length === 0 && <p className="text-sm text-white/65">Коментарів ще немає.</p>}
+            {page.data.comments.length === 0 && <p className="text-sm text-ink/65">Коментарів ще немає.</p>}
             <div className="space-y-3">
                 {page.data.comments.map((c) => (
                     <div key={c.id} className="flex gap-3">
                         <Avatar user={c.user} size={34} />
-                        <div className="min-w-0 flex-1 rounded-xl bg-white/[0.04] px-3 py-2 text-sm">
-                            <b>{c.user.name}</b> <span className="text-xs text-white/65">{when(c.created_at)}</span>
-                            <p onClick={() => setShown({ ...shown, [c.id]: true })} className={`whitespace-pre-wrap text-white/80 ${c.spoiler && !shown[c.id] ? 'cursor-pointer blur-sm' : ''}`}>
+                        <div className="min-w-0 flex-1 rounded-xl bg-ink/[0.04] px-3 py-2 text-sm">
+                            <b>{c.user.name}</b> <span className="text-xs text-ink/65">{when(c.created_at)}</span>
+                            <p onClick={() => setShown({ ...shown, [c.id]: true })} className={`whitespace-pre-wrap text-ink/80 ${c.spoiler && !shown[c.id] ? 'cursor-pointer blur-sm' : ''}`}>
                                 {c.body}
                             </p>
                         </div>
@@ -563,11 +563,11 @@ function Reviews({ slug }: { slug: string }) {
         <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-5 max-[1000px]:grid-cols-1">
             <div className="space-y-3">
                 {page.data.summary.count > 0 && (
-                    <p className="text-sm text-white/70">
+                    <p className="text-sm text-ink/70">
                         Середня оцінка <b className="text-amber-300">{page.data.summary.average}</b> · {page.data.summary.count} рецензій
                     </p>
                 )}
-                {list.length === 0 && <p className="py-8 text-center text-sm text-white/65">Рецензій ще немає.</p>}
+                {list.length === 0 && <p className="py-8 text-center text-sm text-ink/65">Рецензій ще немає.</p>}
                 {list.map((r) => (
                     <Card key={r.id}>
                         <div className="mb-2 flex items-center gap-3">
@@ -575,7 +575,7 @@ function Reviews({ slug }: { slug: string }) {
                             <span className="flex-1 text-sm font-semibold">{r.user.name}</span>
                             <span className="text-lg font-bold text-amber-300">{r.score}</span>
                         </div>
-                        <p className="text-sm whitespace-pre-wrap text-white/75">{r.body}</p>
+                        <p className="text-sm whitespace-pre-wrap text-ink/75">{r.body}</p>
                     </Card>
                 ))}
             </div>
@@ -590,7 +590,7 @@ function Reviews({ slug }: { slug: string }) {
                                 </option>
                             ))}
                         </Select>
-                        <label className="flex items-center gap-2 text-sm text-white/70">
+                        <label className="flex items-center gap-2 text-sm text-ink/70">
                             <input type="checkbox" checked={f.spoiler} onChange={(e) => setF({ ...f, spoiler: e.target.checked })} /> Є спойлери
                         </label>
                         <Button tone="primary" disabled={f.body.trim().length < 20} onClick={() => void submit()}>

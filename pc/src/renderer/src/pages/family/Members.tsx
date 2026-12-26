@@ -28,19 +28,19 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
             {canManage && applications.length > 0 && (
                 <Card title={`Заявки (${applications.length})`}>
                     {applications.map((a) => (
-                        <div key={a.id} className="flex items-start gap-3 border-b border-white/5 py-2.5 last:border-0">
+                        <div key={a.id} className="flex items-start gap-3 border-b border-ink/5 py-2.5 last:border-0">
                             <Avatar user={{ name: a.display, avatar_url: a.avatar_url }} size={34} />
                             <div className="min-w-0 flex-1 text-sm">
                                 <div className="font-semibold">
                                     {a.display}
                                 </div>
-                                {a.note && <p className="text-white/70">{a.note}</p>}
+                                {a.note && <p className="text-ink/70">{a.note}</p>}
                                 {a.answers.map((x, i) => (
-                                    <p key={i} className="text-xs text-white/65">
-                                        <b className="text-white/70">{x.question}</b> {x.answer}
+                                    <p key={i} className="text-xs text-ink/65">
+                                        <b className="text-ink/70">{x.question}</b> {x.answer}
                                     </p>
                                 ))}
-                                <p className="text-[11px] text-white/65">{when(a.applied_at)}</p>
+                                <p className="text-[11px] text-ink/65">{when(a.applied_at)}</p>
                             </div>
                             <Button small tone="ok" disabled={busy} onClick={() => void run('POST', `/f/${slug}/members/${a.id}/accept`, {}, `${a.display} у сім’ї!`, done)}>
                                 <UserCheck size={13} /> Прийняти
@@ -65,7 +65,7 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
                 actions={
                     <div className="flex items-center gap-2">
                         <div className="relative">
-                            <Search size={14} className="absolute top-2.5 left-2.5 text-white/65" />
+                            <Search size={14} className="absolute top-2.5 left-2.5 text-ink/65" />
                             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Нік, статик…" className="!w-52 pl-8" />
                         </div>
                         {shell.can['ranks.manage'] && (
@@ -76,7 +76,7 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
                     </div>
                 }
             >
-                <div className="divide-y divide-white/5">
+                <div className="divide-y divide-ink/5">
                     {list.map((m) => (
                         <div key={m.id} className="flex items-center gap-3 py-2 text-sm">
                             <Avatar user={{ name: m.display, avatar_url: m.avatar_url }} size={32} dot={m.is_online ? 'online' : null} />
@@ -84,20 +84,20 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
                                 <div className="truncate font-medium">
                                     {m.display} {m.is_owner && <span className="text-amber-300">★</span>}
                                 </div>
-                                <div className="truncate text-xs text-white/65">
+                                <div className="truncate text-xs text-ink/65">
                                     {m.rank} · {m.rank_title}
                                     {m.duties ? ` · ${m.duties}` : ''}
                                     {m.newbie && <span className="text-emerald-300"> · новачок {m.newbie.xp}/{m.newbie.need_xp} XP</span>}
                                     {(m.mentees ?? 0) > 0 && <span className="text-gc-accent"> · наставник{(m.mentees ?? 0) > 1 ? ` ×${m.mentees}` : ''}</span>}
                                 </div>
                             </div>
-                            {m.balance !== undefined && <span className="w-28 text-right text-white/70">{money(m.balance)}</span>}
+                            {m.balance !== undefined && <span className="w-28 text-right text-ink/70">{money(m.balance)}</span>}
                             {(m.warns ?? 0) > 0 && (
                                 <span className="text-xs text-rose-300">
                                     {m.warns}/{page.data!.warn_limit} варн
                                 </span>
                             )}
-                            <span className="w-28 text-right text-[11px] text-white/65">{m.is_online ? 'у мережі' : m.last_seen_at ? when(m.last_seen_at) : ''}</span>
+                            <span className="w-28 text-right text-[11px] text-ink/65">{m.is_online ? 'у мережі' : m.last_seen_at ? when(m.last_seen_at) : ''}</span>
                             {canManage && m.manageable && (
                                 <Button small onClick={() => setEdit(m)}>
                                     Керувати
@@ -147,7 +147,7 @@ function ManageMember({ slug, member, titles, isOwner, onClose, onDone }: { slug
                 <Button tone="primary" disabled={busy} onClick={() => void run('PATCH', path, { rank: Number(rank), duties: duties || null, rp_nickname: nick, static_id: staticId }, 'Збережено.', onDone)}>
                     Зберегти
                 </Button>
-                <div className="border-t border-white/10 pt-4">
+                <div className="border-t border-ink/10 pt-4">
                     <Field label="Виключити з сім’ї — причина">
                         <TextArea value={reason} onChange={(e) => setReason(e.target.value)} />
                     </Field>
@@ -189,7 +189,7 @@ function RanksEditor({ slug, page, titles, onClose, onDone }: { slug: string; pa
             <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                     <thead>
-                        <tr className="text-white/65">
+                        <tr className="text-ink/65">
                             <th className="py-1 text-left font-normal">Право</th>
                             {Array.from({ length: 9 }, (_, i) => (
                                 <th key={i} className="w-8 font-normal">
@@ -200,8 +200,8 @@ function RanksEditor({ slug, page, titles, onClose, onDone }: { slug: string; pa
                     </thead>
                     <tbody>
                         {Object.entries(perms).map(([key, label]) => (
-                            <tr key={key} className="border-t border-white/5">
-                                <td className="py-1.5 pr-2 text-white/75">{label}</td>
+                            <tr key={key} className="border-t border-ink/5">
+                                <td className="py-1.5 pr-2 text-ink/75">{label}</td>
                                 {Array.from({ length: 9 }, (_, i) => (
                                     <td key={i} className="text-center">
                                         <input type="checkbox" className="accent-gc-accent" checked={(matrix[key] ?? []).includes(i + 1)} onChange={() => toggle(key, i + 1)} />

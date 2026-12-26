@@ -299,19 +299,19 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                 )}
                 {engine.rtmp && <span className="rounded-full bg-gc-action px-2 py-0.5 text-[11px] font-bold">RTMP</span>}
                 {engine.recording && <span className="flex items-center gap-1 text-[11px] font-bold text-rose-300"><Circle size={9} fill="currentColor" /> REC{engine.recordPart > 1 ? ` · ч. ${engine.recordPart}` : ''}</span>}
-                {(engine.live || engine.rtmp) && <span className="font-mono text-xs text-white/70">{clock}</span>}
-                <span className="font-mono text-xs text-white/65">{engine.stats.fps} FPS · {config.output.width}×{config.output.height}</span>
+                {(engine.live || engine.rtmp) && <span className="font-mono text-xs text-ink/70">{clock}</span>}
+                <span className="font-mono text-xs text-ink/65">{engine.stats.fps} FPS · {config.output.width}×{config.output.height}</span>
                 <StatsButton engine={engine} />
                 <VirtualCamera canvas={engine.canvas} />
                 <div className="flex-1" />
                 <div className="flex h-full">
-                    <button type="button" className="grid h-full w-12 place-items-center text-white/70 hover:bg-white/10" onClick={() => void window.gamecon.window.minimize()} aria-label="Згорнути">
+                    <button type="button" className="grid h-full w-12 place-items-center text-ink/70 hover:bg-ink/10" onClick={() => void window.gamecon.window.minimize()} aria-label="Згорнути">
                         <Minus size={14} strokeWidth={1.5} />
                     </button>
-                    <button type="button" className="grid h-full w-12 place-items-center text-white/70 hover:bg-white/10" onClick={() => void window.gamecon.window.toggleMaximize()} aria-label="Розгорнути">
+                    <button type="button" className="grid h-full w-12 place-items-center text-ink/70 hover:bg-ink/10" onClick={() => void window.gamecon.window.toggleMaximize()} aria-label="Розгорнути">
                         <Square size={12} strokeWidth={1.5} />
                     </button>
-                    <button type="button" className="grid h-full w-12 place-items-center rounded-tr-[22px] text-white/70 hover:bg-[#c42b1c] hover:text-white" onClick={() => void window.gamecon.window.close()} aria-label="Закрити">
+                    <button type="button" className="grid h-full w-12 place-items-center rounded-tr-[22px] text-ink/70 hover:bg-[#c42b1c] hover:text-ink" onClick={() => void window.gamecon.window.close()} aria-label="Закрити">
                         <X size={15} strokeWidth={1.5} />
                     </button>
                 </div>
@@ -334,12 +334,12 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                                             commit();
                                         }
                                     }}
-                                    className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ${s.id === scene.id ? 'bg-gc-accent/15 text-white ring-1 ring-gc-accent/40' : s.id === config.active ? 'text-white ring-1 ring-rose-400/50' : 'text-white/70 hover:bg-white/5'}`}
+                                    className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ${s.id === scene.id ? 'bg-gc-accent/15 text-ink ring-1 ring-gc-accent/40' : s.id === config.active ? 'text-ink ring-1 ring-rose-400/50' : 'text-ink/70 hover:bg-ink/5'}`}
                                 >
                                     <SquareStack size={14} strokeWidth={1.5} />
                                     <span className="flex-1 truncate">{s.name}</span>
                                     {config.studioMode && s.id === config.active && <span className="rounded bg-rose-500/80 px-1 text-[11px] font-bold">ЕФІР</span>}
-                                    <span className="text-[11px] text-white/65">Ctrl+{i + 1}</span>
+                                    <span className="text-[11px] text-ink/65">Ctrl+{i + 1}</span>
                                 </button>
                             </li>
                         ))}
@@ -370,11 +370,11 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                             <Trash2 size={15} />
                         </IconButton>
                     </div>
-                    <label className="mt-4 flex items-center gap-2 text-xs text-white/70">
+                    <label className="mt-4 flex items-center gap-2 text-xs text-ink/70">
                         <input type="checkbox" checked={!!config.studioMode} onChange={(e) => (engine.setStudioMode(e.target.checked), commit())} className="accent-gc-accent" />
                         Режим студії
                     </label>
-                    <label className="mt-1 flex items-center gap-2 text-xs text-white/70" title="Другий вихід для Shorts, TikTok і Reels: свої місця джерел, окремий запис">
+                    <label className="mt-1 flex items-center gap-2 text-xs text-ink/70" title="Другий вихід для Shorts, TikTok і Reels: свої місця джерел, окремий запис">
                         <input
                             type="checkbox"
                             checked={!!config.vertical?.on}
@@ -388,7 +388,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                         Вихід 9:16 (вертикаль)
                     </label>
                     <label
-                        className="mt-1 flex items-center gap-2 text-xs text-white/70"
+                        className="mt-1 flex items-center gap-2 text-xs text-ink/70"
                         title={STUDIO_HOTKEYS.filter((h) => !h.action.startsWith('scene:') && !h.action.startsWith('source:')).map((h) => `${hotkeyLabel(h.accelerator)} — ${h.label}`).concat('Ctrl+Alt+1…9 — сцени', 'Ctrl+Alt+Shift+1…9 — показати/сховати джерело').join('\n')}
                     >
                         <input type="checkbox" checked={hotkeysOn} onChange={(e) => ((config.hotkeys = e.target.checked), commit())} className="accent-gc-accent" />
@@ -402,9 +402,9 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                             <ArrowRightLeft size={14} /> Перехід
                         </button>
                     )}
-                    <label className="mt-3 block text-xs text-white/65">
+                    <label className="mt-3 block text-xs text-ink/65">
                         Вид переходу
-                        <select value={config.transitionKind ?? 'fade'} onChange={(e) => ((config.transitionKind = e.target.value as TransitionKind), commit())} className="mt-1 w-full rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none">
+                        <select value={config.transitionKind ?? 'fade'} onChange={(e) => ((config.transitionKind = e.target.value as TransitionKind), commit())} className="mt-1 w-full rounded-lg bg-ink/5 px-2 py-1 text-sm text-ink outline-none">
                             {(Object.keys(TRANSITIONS) as TransitionKind[]).map((k) => (
                                 <option key={k} value={k}>
                                     {TRANSITIONS[k]}
@@ -412,7 +412,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                             ))}
                         </select>
                     </label>
-                    <label className="mt-3 block text-xs text-white/65">
+                    <label className="mt-3 block text-xs text-ink/65">
                         Тривалість: {config.transition} мс
                         <input type="range" min={0} max={1500} step={50} value={config.transition} onChange={(e) => ((config.transition = Number(e.target.value)), commit())} className="mt-1 w-full accent-gc-accent" />
                     </label>
@@ -455,10 +455,10 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                             {[...scene.sources].reverse().map((s) => {
                                 const Icon = KIND[s.kind].icon;
                                 return (
-                                    <li key={s.id} className={`flex items-center gap-1 rounded-lg px-2 py-1 ${s.id === selected ? 'bg-gc-accent/15 ring-1 ring-gc-accent/40' : 'hover:bg-white/5'}`}>
+                                    <li key={s.id} className={`flex items-center gap-1 rounded-lg px-2 py-1 ${s.id === selected ? 'bg-gc-accent/15 ring-1 ring-gc-accent/40' : 'hover:bg-ink/5'}`}>
                                         <button type="button" onClick={() => setSelected(s.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px]">
-                                            <Icon size={13} className="shrink-0 text-white/65" />
-                                            <span className={`truncate ${s.visible ? '' : 'text-white/65'}`}>{s.name}</span>
+                                            <Icon size={13} className="shrink-0 text-ink/65" />
+                                            <span className={`truncate ${s.visible ? '' : 'text-ink/65'}`}>{s.name}</span>
                                         </button>
                                         <IconButton label={s.visible ? 'Сховати' : 'Показати'} onClick={() => ((s.visible = !s.visible), commit())}>
                                             {s.visible ? <Eye size={13} /> : <EyeOff size={13} />}
@@ -472,9 +472,9 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                         </ul>
                     </NotchedCard>
                     {source && (
-                        <div className="min-h-0 overflow-y-auto rounded-2xl bg-gc-glass p-3 ring-1 ring-white/10">
+                        <div className="min-h-0 overflow-y-auto rounded-2xl bg-gc-glass p-3 ring-1 ring-ink/10">
                             <div className="mb-2 flex items-center gap-1">
-                                <input value={source.name} onChange={(e) => ((source.name = e.target.value), commit())} className="min-w-0 flex-1 rounded-lg bg-white/5 px-2 py-1 text-sm outline-none" />
+                                <input value={source.name} onChange={(e) => ((source.name = e.target.value), commit())} className="min-w-0 flex-1 rounded-lg bg-ink/5 px-2 py-1 text-sm outline-none" />
                                 <IconButton label="Вище" onClick={() => move(1)}>
                                     <ArrowUp size={13} />
                                 </IconButton>
@@ -502,7 +502,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
 
             {/* Мікшер і виходи. */}
             <div className="grid shrink-0 grid-cols-[1fr_1.4fr] gap-3 p-3">
-                <div className="rounded-2xl bg-gc-glass p-3 ring-1 ring-white/10">
+                <div className="rounded-2xl bg-gc-glass p-3 ring-1 ring-ink/10">
                     <ProgramPicker engine={engine} />
                     <Channel label="Мікрофон" icon={<Mic size={14} />} level={engine.level('mic')} channel={config.mic} onChange={() => (engine.applyAudio(), commit())} onRestart={() => void engine.startAudio()} mic />
                     {engine.programs.channels.size ? <ProgramChannels engine={engine} /> : <Channel label="Звук системи" icon={<Volume2 size={14} />} level={engine.level('desktop')} channel={config.desktop} onChange={() => (engine.applyAudio(), commit())} />}
@@ -526,7 +526,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
 
 function AddButton({ icon: Icon, label, onClick }: { icon: typeof Monitor; label: string; onClick: () => void }) {
     return (
-        <button type="button" onClick={onClick} className="flex flex-col items-center gap-1 rounded-lg py-1.5 text-[11px] text-white/65 ring-1 ring-white/5 hover:bg-white/5 hover:text-white">
+        <button type="button" onClick={onClick} className="flex flex-col items-center gap-1 rounded-lg py-1.5 text-[11px] text-ink/65 ring-1 ring-ink/5 hover:bg-ink/5 hover:text-ink">
             <Icon size={15} strokeWidth={1.5} />
             {label}
         </button>
@@ -625,11 +625,11 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
 
     const sg = source ? geom(source) : null;
     const editor = (
-            <div ref={box} onPointerDown={pick} className={`relative overflow-hidden rounded-xl bg-black ring-1 ring-white/10 ${vert ? 'h-full max-h-full' : 'w-full'}`} style={{ aspectRatio: `${width} / ${height}`, width: !vert && !studio && engine.config.vertical?.on ? `min(100cqw, calc(100cqh * ${width} / ${height}))` : undefined }}>
+            <div ref={box} onPointerDown={pick} className={`relative overflow-hidden rounded-xl bg-black ring-1 ring-ink/10 ${vert ? 'h-full max-h-full' : 'w-full'}`} style={{ aspectRatio: `${width} / ${height}`, width: !vert && !studio && engine.config.vertical?.on ? `min(100cqw, calc(100cqh * ${width} / ${height}))` : undefined }}>
                 {source && sg && !(vert && source.v?.hidden) && (
                     <div
                         onPointerDown={(e) => drag(e, 'move')}
-                        className={`absolute ring-2 ${source.locked ? 'ring-white/40' : 'cursor-move ring-gc-accent'}`}
+                        className={`absolute ring-2 ${source.locked ? 'ring-ink/40' : 'cursor-move ring-gc-accent'}`}
                         style={{ left: sg.x * scale, top: sg.y * scale, width: sg.w * scale, height: sg.h * scale, transform: source.rotation ? `rotate(${source.rotation}deg)` : undefined }}
                         title="Перетягніть · Ctrl — без прилипання · Alt + ручка — обрізати"
                     >
@@ -649,19 +649,19 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
     if (!studio) {
         if (!engine.config.vertical?.on) return <div className="flex min-h-0 items-center justify-center">{editor}</div>;
         const tab = (o: 'h' | 'v', text: string): ReactNode => (
-            <button type="button" onClick={() => setOrient(o)} className={`rounded-md px-2.5 py-1 text-xs font-semibold ${orient === o ? 'bg-white/10 text-white' : 'text-white/65 hover:text-white/80'}`}>
+            <button type="button" onClick={() => setOrient(o)} className={`rounded-md px-2.5 py-1 text-xs font-semibold ${orient === o ? 'bg-ink/10 text-ink' : 'text-ink/65 hover:text-ink/80'}`}>
                 {text}
             </button>
         );
         return (
             <div className="flex min-h-0 flex-col items-center gap-2">
-                <div className="flex shrink-0 gap-1 rounded-lg bg-white/[0.04] p-0.5 ring-1 ring-white/10">
+                <div className="flex shrink-0 gap-1 rounded-lg bg-ink/[0.04] p-0.5 ring-1 ring-ink/10">
                     {tab('h', '16:9 · основний')}
                     {tab('v', '9:16 · вертикаль')}
                 </div>
                 {/* Контейнер розміру: прев'ю 16:9 вписується й не налазить на перемикач. */}
                 <div className="flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">{editor}</div>
-                {vert && <p className="shrink-0 text-[11px] text-white/65">Вертикаль показує сцену в ефірі. Розташування тут не змінює основний вихід.</p>}
+                {vert && <p className="shrink-0 text-[11px] text-ink/65">Вертикаль показує сцену в ефірі. Розташування тут не змінює основний вихід.</p>}
             </div>
         );
     }
@@ -687,12 +687,12 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
         onChange();
     };
     const row = (label: string, control: ReactNode): ReactNode => (
-        <label className="mb-1.5 flex items-center gap-2 text-xs text-white/70">
+        <label className="mb-1.5 flex items-center gap-2 text-xs text-ink/70">
             <span className="w-20 shrink-0">{label}</span>
             {control}
         </label>
     );
-    const input = 'min-w-0 flex-1 rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none';
+    const input = 'min-w-0 flex-1 rounded-lg bg-ink/5 px-2 py-1 text-sm text-ink outline-none';
     return (
         <div>
             {source.kind === 'timer' && (
@@ -708,11 +708,11 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                     {(p.mode ?? 'down') === 'down' && row('Хвилин', <input type="number" min={0} max={600} step={0.5} className={input} value={(p.duration ?? 300) / 60} onChange={(e) => set({ duration: Math.max(0, Math.round(Number(e.target.value) * 60)) })} />)}
                     {(p.mode ?? 'down') !== 'clock' && (
                         <div className="mb-1.5 flex gap-1">
-                            <button type="button" onClick={() => set(toggleTimer(p, Date.now()))} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-white/5 py-1 text-xs hover:bg-white/10">
+                            <button type="button" onClick={() => set(toggleTimer(p, Date.now()))} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-ink/5 py-1 text-xs hover:bg-ink/10">
                                 {p.startedAt != null && p.pausedAt == null ? <Pause size={12} /> : <Play size={12} />}
                                 {p.startedAt == null ? 'Пуск' : p.pausedAt == null ? 'Пауза' : 'Далі'}
                             </button>
-                            <button type="button" onClick={() => set(resetTimer(p))} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-white/5 py-1 text-xs hover:bg-white/10">
+                            <button type="button" onClick={() => set(resetTimer(p))} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-ink/5 py-1 text-xs hover:bg-ink/10">
                                 <RotateCcw size={12} /> Скинути
                             </button>
                         </div>
@@ -723,11 +723,11 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
             {source.kind === 'counter' && (
                 <>
                     <div className="mb-1.5 flex gap-1">
-                        <button type="button" onClick={() => set({ value: (p.value ?? 0) - 1 })} className="flex-1 rounded-lg bg-white/5 py-1 text-sm hover:bg-white/10" aria-label="Мінус один">
+                        <button type="button" onClick={() => set({ value: (p.value ?? 0) - 1 })} className="flex-1 rounded-lg bg-ink/5 py-1 text-sm hover:bg-ink/10" aria-label="Мінус один">
                             −1
                         </button>
                         <span className="grid min-w-12 place-items-center font-mono text-sm tabular-nums">{p.value ?? 0}</span>
-                        <button type="button" onClick={() => set({ value: (p.value ?? 0) + 1 })} className="flex-1 rounded-lg bg-white/5 py-1 text-sm hover:bg-white/10" aria-label="Плюс один">
+                        <button type="button" onClick={() => set({ value: (p.value ?? 0) + 1 })} className="flex-1 rounded-lg bg-ink/5 py-1 text-sm hover:bg-ink/10" aria-label="Плюс один">
                             +1
                         </button>
                         <IconButton label="Скинути лічильник" onClick={() => set({ value: 0 })}>
@@ -751,19 +751,19 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                     {row('Тло', <input type="color" value={p.background ?? '#000000'} onChange={(e) => set({ background: e.target.value })} />)}
                 </>
             )}
-            {(source.kind === 'goals' || source.kind === 'poll') && <p className="mb-1.5 text-[11px] text-white/65">Живе джерело: оновлюється саме під час ефіру LiveCast.</p>}
+            {(source.kind === 'goals' || source.kind === 'poll') && <p className="mb-1.5 text-[11px] text-ink/65">Живе джерело: оновлюється саме під час ефіру LiveCast.</p>}
             {(source.kind === 'text' || source.kind === 'color' || source.kind === 'goals' || source.kind === 'poll') && row(source.kind === 'goals' || source.kind === 'poll' ? 'Акцент' : 'Колір', <input type="color" value={p.color ?? '#ffffff'} onChange={(e) => set({ color: e.target.value })} />)}
             {source.kind === 'media' && (
                 <>
-                    <ul className="mb-1.5 space-y-0.5 text-xs text-white/70">
+                    <ul className="mb-1.5 space-y-0.5 text-xs text-ink/70">
                         {(p.files ?? []).map((f, i) => (
-                            <li key={f.key} className="flex items-center gap-1.5 rounded-md bg-white/[0.03] px-1.5 py-1">
-                                <span className="w-4 text-white/65 tabular-nums">{i + 1}</span>
+                            <li key={f.key} className="flex items-center gap-1.5 rounded-md bg-ink/[0.03] px-1.5 py-1">
+                                <span className="w-4 text-ink/65 tabular-nums">{i + 1}</span>
                                 <span className="min-w-0 flex-1 truncate">{f.name}</span>
                                 <button
                                     type="button"
                                     aria-label="Прибрати з плейлиста"
-                                    className="text-white/65 hover:text-white"
+                                    className="text-ink/65 hover:text-ink"
                                     onClick={() => {
                                         void mediaStore.remove(f.key);
                                         set({ files: (p.files ?? []).filter((x) => x.key !== f.key) });
@@ -794,7 +794,7 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                             className="flex-1 accent-gc-accent"
                         />,
                     )}
-                    <p className="mb-1.5 text-[11px] text-white/65">Щоразу, як сцена виходить в ефір, медіа грає з початку. Звук іде в ефір.</p>
+                    <p className="mb-1.5 text-[11px] text-ink/65">Щоразу, як сцена виходить в ефір, медіа грає з початку. Звук іде в ефір.</p>
                 </>
             )}
             {source.kind === 'browser' && <BrowserProps engine={engine} source={source} set={set} />}
@@ -819,7 +819,7 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                                 ))}
                         </select>,
                     )}
-                    <p className="mb-1.5 text-[11px] text-white/65">Уся сцена в цій рамці — як група: змінили сцену, і вона оновилась тут.</p>
+                    <p className="mb-1.5 text-[11px] text-ink/65">Уся сцена в цій рамці — як група: змінили сцену, і вона оновилась тут.</p>
                 </>
             )}
             {['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(source.kind) &&
@@ -833,7 +833,7 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
             {source.kind === 'camera' && row('Дзеркало', <input type="checkbox" checked={!!p.mirror} onChange={(e) => set({ mirror: e.target.checked })} className="accent-gc-accent" />)}
             {['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(source.kind) && <FiltersPanel source={source} onChange={onChange} />}
             {engine.config.vertical?.on && (
-                <div className="mb-1.5 flex items-center gap-2 text-xs text-white/70">
+                <div className="mb-1.5 flex items-center gap-2 text-xs text-ink/70">
                     <label className="flex flex-1 items-center gap-2">
                         <input
                             type="checkbox"
@@ -847,14 +847,14 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                         Показувати у 9:16
                     </label>
                     {source.v && !source.v.hidden && (
-                        <button type="button" onClick={() => ((source.v = undefined), onChange())} className="text-white/65 hover:text-white">
+                        <button type="button" onClick={() => ((source.v = undefined), onChange())} className="text-ink/65 hover:text-ink">
                             Типове місце
                         </button>
                     )}
                 </div>
             )}
             <Transform engine={engine} source={source} onChange={onChange} />
-            <p className="mt-1 text-[11px] text-white/65">
+            <p className="mt-1 text-[11px] text-ink/65">
                 {source.w}×{source.h} у ({source.x}, {source.y}) · Shift — довільні пропорції · Ctrl — без прилипання · Alt + ручка — обрізати
             </p>
         </div>
@@ -874,13 +874,13 @@ function Transform({ engine, source, onChange }: { engine: StudioEngine; source:
         Object.assign(source, patch);
         onChange();
     };
-    const btn = 'grid h-7 min-w-7 place-items-center rounded-md bg-white/5 px-1.5 text-[11px] text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-40';
+    const btn = 'grid h-7 min-w-7 place-items-center rounded-md bg-ink/5 px-1.5 text-[11px] text-ink/70 hover:bg-ink/10 hover:text-ink disabled:opacity-40';
     return (
         <div className="mt-1 mb-1.5 space-y-1.5">
-            <label className="flex items-center gap-2 text-xs text-white/70">
+            <label className="flex items-center gap-2 text-xs text-ink/70">
                 <span className="w-20 shrink-0">Поворот</span>
                 <input type="range" min={-180} max={180} step={1} value={angle} onChange={(e) => rotate(Number(e.target.value))} className="min-w-0 flex-1 accent-gc-accent" />
-                <span className="w-9 text-right text-[11px] text-white/65 tabular-nums">{angle}°</span>
+                <span className="w-9 text-right text-[11px] text-ink/65 tabular-nums">{angle}°</span>
             </label>
             <div className="flex flex-wrap gap-1">
                 <button type="button" className={btn} title="Повернути на −90°" onClick={() => rotate(angle - 90)}>
@@ -932,22 +932,22 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
         update({ lut: { key, name: file.name.replace(/\.cube$/i, ''), strength: 1 } });
     };
     const slider = (label: string, value: number, min: number, max: number, step: number, apply: (v: number) => void, unit = ''): ReactNode => (
-        <label className="mb-1 flex items-center gap-2 text-xs text-white/70">
+        <label className="mb-1 flex items-center gap-2 text-xs text-ink/70">
             <span className="w-20 shrink-0">{label}</span>
             <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => apply(Number(e.target.value))} className="min-w-0 flex-1 accent-gc-accent" />
-            <span className="w-10 text-right text-[11px] text-white/65 tabular-nums">
+            <span className="w-10 text-right text-[11px] text-ink/65 tabular-nums">
                 {Math.round(value * (unit === '%' && max <= 1 ? 100 : 1))}
                 {unit}
             </span>
         </label>
     );
     return (
-        <details className="mt-1 mb-1.5 rounded-lg bg-white/[0.03] px-2 py-1.5" open={hasFilters(source.filters)}>
-            <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-white/75 select-none">
+        <details className="mt-1 mb-1.5 rounded-lg bg-ink/[0.03] px-2 py-1.5" open={hasFilters(source.filters)}>
+            <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink/75 select-none">
                 <SlidersHorizontal size={12} /> Фільтри {hasFilters(source.filters) && <span className="text-[11px] font-normal text-gc-accent">увімкнено</span>}
             </summary>
             <div className="mt-2">
-                <label className="mb-1 flex items-center gap-2 text-xs text-white/75">
+                <label className="mb-1 flex items-center gap-2 text-xs text-ink/75">
                     <input type="checkbox" checked={chroma.on} onChange={(e) => update({ chroma: { ...chroma, on: e.target.checked } })} className="accent-gc-accent" />
                     Хромакей (прибрати фон)
                     {chroma.on && <input type="color" value={chroma.color} onChange={(e) => update({ chroma: { ...chroma, color: e.target.value } })} className="ml-auto h-5 w-7" aria-label="Колір фону" />}
@@ -960,7 +960,7 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
                 )}
                 {['camera', 'media', 'image'].includes(source.kind) && (
                     <>
-                        <div className="mt-1.5 mb-1 text-[13px] font-semibold text-white/70">ШІ-фон без зеленого екрана</div>
+                        <div className="mt-1.5 mb-1 text-[13px] font-semibold text-ink/70">ШІ-фон без зеленого екрана</div>
                         <div className="mb-1 flex gap-1">
                             {(
                                 [
@@ -974,7 +974,7 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
                                     type="button"
                                     aria-pressed={(f.bg?.mode ?? 'off') === id}
                                     onClick={() => update({ bg: id === 'off' ? undefined : { mode: id, blur: f.bg?.blur ?? 14 } })}
-                                    className={`flex-1 rounded-md px-1.5 py-1 text-[11px] ring-1 ${(f.bg?.mode ?? 'off') === id ? 'bg-gc-accent/25 text-white ring-gc-accent/50' : 'text-white/70 ring-white/10 hover:bg-white/5'}`}
+                                    className={`flex-1 rounded-md px-1.5 py-1 text-[11px] ring-1 ${(f.bg?.mode ?? 'off') === id ? 'bg-gc-accent/25 text-ink ring-gc-accent/50' : 'text-ink/70 ring-ink/10 hover:bg-ink/5'}`}
                                 >
                                     {label}
                                 </button>
@@ -983,10 +983,10 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
                         {f.bg?.mode === 'blur' && slider('Сила', f.bg.blur, 2, 40, 1, (v) => update({ bg: { mode: 'blur', blur: v } }), 'px')}
                     </>
                 )}
-                <div className="mt-1.5 mb-1 text-[13px] font-semibold text-white/70">Колір</div>
+                <div className="mt-1.5 mb-1 text-[13px] font-semibold text-ink/70">Колір</div>
                 {f.lut ? (
                     <>
-                        <div className="mb-1 flex items-center gap-2 text-xs text-white/75">
+                        <div className="mb-1 flex items-center gap-2 text-xs text-ink/75">
                             <Palette size={12} className="shrink-0 text-gc-accent" />
                             <span className="min-w-0 flex-1 truncate" title={f.lut.name}>
                                 LUT: {f.lut.name}
@@ -998,7 +998,7 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
                                     void mediaStore.remove(f.lut!.key);
                                     update({ lut: undefined });
                                 }}
-                                className="text-white/65 hover:text-white"
+                                className="text-ink/65 hover:text-ink"
                             >
                                 <X size={12} />
                             </button>
@@ -1006,7 +1006,7 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
                         {slider('Сила LUT', f.lut.strength, 0, 1, 0.01, (v) => update({ lut: { ...f.lut!, strength: v } }), '%')}
                     </>
                 ) : (
-                    <label className="mb-1 flex cursor-pointer items-center gap-1.5 text-xs text-white/70 hover:text-white">
+                    <label className="mb-1 flex cursor-pointer items-center gap-1.5 text-xs text-ink/70 hover:text-ink">
                         <Palette size={12} /> Завантажити LUT (.cube)
                         <input type="file" accept=".cube" className="hidden" onChange={(e) => e.target.files?.[0] && void loadLut(e.target.files[0])} />
                     </label>
@@ -1018,7 +1018,7 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
                 {slider('Відтінок', f.hue ?? 0, -180, 180, 1, (v) => update({ hue: v }), '°')}
                 {slider('Розмиття', f.blur ?? 0, 0, 30, 1, (v) => update({ blur: v }), 'px')}
                 {slider('Прозорість', f.opacity ?? 1, 0, 1, 0.01, (v) => update({ opacity: v }), '%')}
-                <div className="mt-1.5 mb-1 text-[13px] font-semibold text-white/70">Маска</div>
+                <div className="mt-1.5 mb-1 text-[13px] font-semibold text-ink/70">Маска</div>
                 <div className="mb-1 flex gap-1">
                     {(
                         [
@@ -1032,19 +1032,19 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
                             type="button"
                             aria-pressed={mask.shape === id}
                             onClick={() => update({ mask: id === 'none' ? undefined : { ...mask, shape: id } })}
-                            className={`flex-1 rounded-md px-1.5 py-1 text-[11px] ring-1 ${mask.shape === id ? 'bg-gc-accent/25 text-white ring-gc-accent/50' : 'text-white/70 ring-white/10 hover:bg-white/5'}`}
+                            className={`flex-1 rounded-md px-1.5 py-1 text-[11px] ring-1 ${mask.shape === id ? 'bg-gc-accent/25 text-ink ring-gc-accent/50' : 'text-ink/70 ring-ink/10 hover:bg-ink/5'}`}
                         >
                             {label}
                         </button>
                     ))}
                 </div>
                 {mask.shape === 'rounded' && slider('Радіус', mask.radius, 0.02, 0.5, 0.01, (v) => update({ mask: { ...mask, radius: v } }), '%')}
-                <div className="mt-1.5 mb-1 text-[13px] font-semibold text-white/70">Обрізка країв</div>
+                <div className="mt-1.5 mb-1 text-[13px] font-semibold text-ink/70">Обрізка країв</div>
                 {(['l', 't', 'r', 'b'] as const).map((side) => (
                     <Fragment key={side}>{slider({ l: 'Ліворуч', t: 'Зверху', r: 'Праворуч', b: 'Знизу' }[side], crop[side], 0, 0.45, 0.01, (v) => update({ crop: { ...crop, [side]: v } }), '%')}</Fragment>
                 ))}
                 {hasFilters(source.filters) && (
-                    <button type="button" onClick={() => ((source.filters = undefined), onChange())} className="mt-1 flex items-center gap-1 text-xs text-white/65 hover:text-white">
+                    <button type="button" onClick={() => ((source.filters = undefined), onChange())} className="mt-1 flex items-center gap-1 text-xs text-ink/65 hover:text-ink">
                         <RotateCcw size={11} /> Скинути фільтри
                     </button>
                 )}
@@ -1058,10 +1058,10 @@ function Channel({ label, icon, level, channel, onChange, onRestart, mic = false
     const fxOn = fxActive(channel.fx);
     return (
         <div className="mb-2 flex items-center gap-2">
-            <span className="flex w-28 shrink-0 items-center gap-1.5 text-xs text-white/70">
+            <span className="flex w-28 shrink-0 items-center gap-1.5 text-xs text-ink/70">
                 {icon} {label}
             </span>
-            <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+            <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-ink/10">
                 <div className="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-400 via-yellow-300 to-rose-500 transition-[width] duration-100" style={{ width: `${channel.muted ? 0 : level * 100}%` }} />
             </div>
             <input type="range" min={0} max={2} step={0.05} value={channel.gain} onChange={(e) => ((channel.gain = Number(e.target.value)), onChange())} className="w-24 accent-gc-accent" aria-label={`Гучність: ${label}`} />
@@ -1096,26 +1096,26 @@ function AudioFxDialog({ label, channel, mic, onChange, onRestart, onClose }: { 
         onChange();
     };
     const slider = (name: string, value: number, min: number, max: number, step: number, apply: (v: number) => void, unit: string, disabled = false): ReactNode => (
-        <label className={`flex items-center gap-2 text-xs ${disabled ? 'text-white/65' : 'text-white/70'}`}>
+        <label className={`flex items-center gap-2 text-xs ${disabled ? 'text-ink/65' : 'text-ink/70'}`}>
             <span className="w-24 shrink-0">{name}</span>
             <input type="range" min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => apply(Number(e.target.value))} className="min-w-0 flex-1 accent-gc-accent" />
-            <span className="w-14 text-right text-[11px] text-white/65 tabular-nums">
+            <span className="w-14 text-right text-[11px] text-ink/65 tabular-nums">
                 {value > 0 && unit === 'дБ' && name !== 'Поріг' ? '+' : ''}
                 {value} {unit}
             </span>
         </label>
     );
-    const block = 'space-y-1.5 rounded-xl bg-white/[0.03] p-2.5 ring-1 ring-white/[0.06]';
+    const block = 'space-y-1.5 rounded-xl bg-ink/[0.03] p-2.5 ring-1 ring-ink/[0.06]';
     const toggle = (title: string, on: boolean, flip: (v: boolean) => void, hint?: string): ReactNode => (
         <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={on} onChange={(e) => flip(e.target.checked)} className="accent-gc-accent" />
             {title}
-            {hint && <span className="text-[11px] font-normal text-white/65">{hint}</span>}
+            {hint && <span className="text-[11px] font-normal text-ink/65">{hint}</span>}
         </label>
     );
     return (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
-            <div className="w-[520px] max-w-[94%] rounded-2xl bg-gc-pop p-4 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+            <div className="w-[520px] max-w-[94%] rounded-2xl bg-gc-pop p-4 ring-1 ring-ink/10" onClick={(e) => e.stopPropagation()}>
                 <div className="mb-3 flex items-center">
                     <h2 className="flex-1 font-semibold">Фільтри звуку · {label}</h2>
                     <IconButton label="Закрити" onClick={onClose}>
@@ -1139,7 +1139,7 @@ function AudioFxDialog({ label, channel, mic, onChange, onRestart, onClose }: { 
                                             type="button"
                                             aria-pressed={(fx.noiseLevel ?? 'standard') === id}
                                             onClick={() => (set({ noiseLevel: id }), onRestart?.())}
-                                            className={`rounded-md px-2 py-1 text-[11px] ring-1 ${(fx.noiseLevel ?? 'standard') === id ? 'bg-gc-accent/20 text-white ring-gc-accent/50' : 'text-white/70 ring-white/10 hover:bg-white/5'}`}
+                                            className={`rounded-md px-2 py-1 text-[11px] ring-1 ${(fx.noiseLevel ?? 'standard') === id ? 'bg-gc-accent/20 text-ink ring-gc-accent/50' : 'text-ink/70 ring-ink/10 hover:bg-ink/5'}`}
                                         >
                                             {label}
                                         </button>
@@ -1167,11 +1167,11 @@ function AudioFxDialog({ label, channel, mic, onChange, onRestart, onClose }: { 
                     <div className={block}>
                         <div className="text-sm font-medium">Затримка синхронізації</div>
                         {slider('Затримка', fx.delay ?? 0, 0, 1000, 10, (v) => set({ delay: v }), 'мс')}
-                        <p className="text-[11px] text-white/65">Якщо голос випереджає картинку з камери — додайте затримку.</p>
+                        <p className="text-[11px] text-ink/65">Якщо голос випереджає картинку з камери — додайте затримку.</p>
                     </div>
                 </div>
                 {fxActive(channel.fx) && (
-                    <button type="button" onClick={() => ((channel.fx = { noise: fx.noise, noiseLevel: fx.noiseLevel }), onChange())} className="mt-3 flex items-center gap-1 text-xs text-white/65 hover:text-white">
+                    <button type="button" onClick={() => ((channel.fx = { noise: fx.noise, noiseLevel: fx.noiseLevel }), onChange())} className="mt-3 flex items-center gap-1 text-xs text-ink/65 hover:text-ink">
                         <RotateCcw size={11} /> Скинути фільтри
                     </button>
                 )}
@@ -1199,11 +1199,11 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
         }, 10_000);
         return () => window.clearInterval(timer);
     }, [engine.broadcastId]);
-    const input = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-gc-accent/50';
+    const input = 'min-w-0 rounded-lg bg-ink/5 px-2 py-1.5 text-sm text-ink outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50';
     return (
-        <div className="grid grid-cols-3 gap-3 rounded-2xl bg-gc-glass p-3 ring-1 ring-white/10">
+        <div className="grid grid-cols-3 gap-3 rounded-2xl bg-gc-glass p-3 ring-1 ring-ink/10">
             <div className="flex flex-col gap-1.5">
-                <div className="text-[13px] font-semibold text-white/65">Ефір LiveCast</div>
+                <div className="text-[13px] font-semibold text-ink/65">Ефір LiveCast</div>
                 {engine.cohostOf ? (
                     <>
                         <p className="text-sm">Ви у спільному ефірі{viewers === null ? '' : ` · дивляться: ${viewers}`}</p>
@@ -1230,11 +1230,11 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                     <>
                         <input className={input} placeholder="Назва ефіру" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
                         <input className={input} placeholder="Гра чи тема (необовʼязково)" value={category} onChange={(e) => setCategory(e.target.value)} maxLength={60} />
-                        <label className="flex items-center gap-2 text-xs text-white/70" title="Ефір збережеться на сервері — у вкладці «Записи» LiveCast">
+                        <label className="flex items-center gap-2 text-xs text-ink/70" title="Ефір збережеться на сервері — у вкладці «Записи» LiveCast">
                             <input type="checkbox" checked={recordVod} onChange={(e) => setRecordVod(e.target.checked)} />
                             Записувати
                         </label>
-                        <button type="button" disabled={title.trim().length < 3} onClick={() => void run(() => engine.goLive(title.trim(), category.trim() || null, recordVod))} className="rounded-lg bg-gc-action py-1.5 text-sm font-semibold text-white disabled:opacity-40">
+                        <button type="button" disabled={title.trim().length < 3} onClick={() => void run(() => engine.goLive(title.trim(), category.trim() || null, recordVod))} className="rounded-lg bg-gc-action py-1.5 text-sm font-semibold text-ink disabled:opacity-40">
                             Вийти в ефір
                         </button>
                         <CostreamInvites onJoin={(id) => void run(() => engine.joinCostream(id))} />
@@ -1242,9 +1242,9 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                 )}
             </div>
             <div className="flex flex-col gap-1.5">
-                <div className="text-[13px] font-semibold text-white/65">Рестрім · Twitch, YouTube, Kick…</div>
+                <div className="text-[13px] font-semibold text-ink/65">Рестрім · Twitch, YouTube, Kick…</div>
                 <div className="flex min-h-[30px] flex-wrap items-center gap-1">
-                    {dests.length === 0 && <span className="text-xs text-white/65">Адрес ще немає.</span>}
+                    {dests.length === 0 && <span className="text-xs text-ink/65">Адрес ще немає.</span>}
                     {dests.map((d) => (
                         <button
                             key={d.id}
@@ -1252,7 +1252,7 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                             disabled={engine.rtmp}
                             title={d.enabled ? 'Вимкнути' : 'Увімкнути'}
                             onClick={() => ((d.enabled = !d.enabled), onChange())}
-                            className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-white/10 ${d.enabled ? 'text-white' : 'text-white/65 line-through'}`}
+                            className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-ink/10 ${d.enabled ? 'text-ink' : 'text-ink/65 line-through'}`}
                             style={{ background: d.enabled ? `${PLATFORM_COLORS[d.platform]}40` : undefined }}
                         >
                             {PLATFORM_NAMES[d.platform]}
@@ -1273,7 +1273,7 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                 {restream && <RestreamDialog dests={dests} onChange={onChange} onClose={() => setRestream(false)} />}
             </div>
             <div className="flex flex-col gap-1.5">
-                <div className="text-[13px] font-semibold text-white/65">Запис і якість</div>
+                <div className="text-[13px] font-semibold text-ink/65">Запис і якість</div>
                 <div className="flex gap-1.5">
                     <select
                         className={`${input} flex-1`}
@@ -1296,7 +1296,7 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                         <option value={60}>60 FPS</option>
                     </select>
                 </div>
-                <label className="flex items-center gap-2 text-xs whitespace-nowrap text-white/65">
+                <label className="flex items-center gap-2 text-xs whitespace-nowrap text-ink/65">
                     {out.bitrate} кбіт/с
                     <input type="range" min={1500} max={12000} step={500} value={out.bitrate} onChange={(e) => ((out.bitrate = Number(e.target.value)), onChange())} className="min-w-0 flex-1 accent-gc-accent" disabled={engine.live || engine.rtmp} aria-label="Бітрейт" />
                 </label>
@@ -1306,7 +1306,7 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                     <button
                         type="button"
                         onClick={() => void run(async () => (engine.recording ? setSaved(await engine.stopRecording()) : engine.startRecording()))}
-                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-sm font-semibold ring-1 ${engine.recording ? 'bg-rose-500/80 ring-rose-400' : 'ring-white/15 hover:bg-white/5'}`}
+                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-sm font-semibold ring-1 ${engine.recording ? 'bg-rose-500/80 ring-rose-400' : 'ring-ink/15 hover:bg-ink/5'}`}
                     >
                         <Circle size={10} fill="currentColor" className="text-rose-400" /> {engine.recording ? 'Зупинити запис' : 'Почати запис'}
                     </button>
@@ -1315,14 +1315,14 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                             type="button"
                             title={engine.recordingVertical ? 'Зупинити запис 9:16' : 'Записати вертикаль 9:16'}
                             onClick={() => void run(async () => (engine.recordingVertical ? setSaved(await engine.stopVerticalRecording()) : engine.startVerticalRecording()))}
-                            className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold ring-1 ${engine.recordingVertical ? 'bg-rose-500/80 ring-rose-400' : 'ring-white/15 hover:bg-white/5'}`}
+                            className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold ring-1 ${engine.recordingVertical ? 'bg-rose-500/80 ring-rose-400' : 'ring-ink/15 hover:bg-ink/5'}`}
                         >
                             <Smartphone size={13} /> 9:16
                         </button>
                     )}
                 </div>
                 <RecordingRow engine={engine} onChange={onChange} />
-                {engine.recordNote ? <p className="truncate text-[11px] text-white/65" title={engine.recordNote}>{engine.recordNote}</p> : saved && <p className="truncate text-[11px] text-white/65" title={saved}>Збережено: {saved}</p>}
+                {engine.recordNote ? <p className="truncate text-[11px] text-ink/65" title={engine.recordNote}>{engine.recordNote}</p> : saved && <p className="truncate text-[11px] text-ink/65" title={saved}>Збережено: {saved}</p>}
                 <ReplayRow engine={engine} onChange={onChange} run={run} />
             </div>
         </div>
@@ -1337,7 +1337,7 @@ function RecordingRow({ engine, onChange }: { engine: StudioEngine; onChange: ()
         onChange();
     };
     const busy = engine.recording;
-    const input = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-gc-accent/50';
+    const input = 'min-w-0 rounded-lg bg-ink/5 px-2 py-1.5 text-sm text-ink outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50';
     const format = RECORD_FORMATS.find((f) => f.id === rec.format);
     return (
         <>
@@ -1370,7 +1370,7 @@ function RecordingRow({ engine, onChange }: { engine: StudioEngine; onChange: ()
                     <FolderCog size={14} />
                 </IconButton>
             </div>
-            <label className="flex items-center gap-2 text-xs whitespace-nowrap text-white/70" title={`Для монтажу: мікс + ${TRACKS.map((t) => t.label.toLowerCase()).concat('обрані програми').join(', ')} — кожне окремою доріжкою`}>
+            <label className="flex items-center gap-2 text-xs whitespace-nowrap text-ink/70" title={`Для монтажу: мікс + ${TRACKS.map((t) => t.label.toLowerCase()).concat('обрані програми').join(', ')} — кожне окремою доріжкою`}>
                 <input type="checkbox" checked={rec.tracks} disabled={busy} onChange={(e) => set({ tracks: e.target.checked })} className="accent-gc-accent" />
                 Окремі доріжки звуку
             </label>
@@ -1399,7 +1399,7 @@ function EncoderRow({ engine, onChange }: { engine: StudioEngine; onChange: () =
         onChange();
     };
     const busy = engine.rtmp;
-    const input = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-gc-accent/50';
+    const input = 'min-w-0 rounded-lg bg-ink/5 px-2 py-1.5 text-sm text-ink outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50';
     const speedTest = async (): Promise<void> => {
         setTest('Міряємо…');
         const r = await window.gamecon.studio.speedTest();
@@ -1433,7 +1433,7 @@ function EncoderRow({ engine, onChange }: { engine: StudioEngine; onChange: () =
                     <Gauge size={14} />
                 </IconButton>
             </div>
-            {test && <p className="-mt-1 truncate text-[11px] text-white/65">Інтернет: {test}</p>}
+            {test && <p className="-mt-1 truncate text-[11px] text-ink/65">Інтернет: {test}</p>}
         </>
     );
 }
@@ -1443,7 +1443,7 @@ function ReplayRow({ engine, onChange, run }: { engine: StudioEngine; onChange: 
     return (
         <div className="flex flex-col gap-1">
             <div className="flex items-center gap-1.5">
-                <label className="flex flex-1 items-center gap-1.5 text-xs text-white/70" title="Студія весь час тримає останні секунди виходу в пам’яті">
+                <label className="flex flex-1 items-center gap-1.5 text-xs text-ink/70" title="Студія весь час тримає останні секунди виходу в пам’яті">
                     <input
                         type="checkbox"
                         checked={replay.on}
@@ -1456,7 +1456,7 @@ function ReplayRow({ engine, onChange, run }: { engine: StudioEngine; onChange: 
                     />
                     Буфер повтору
                 </label>
-                <select className="rounded-md bg-white/5 px-1.5 py-0.5 text-xs ring-1 ring-white/10" value={replay.seconds} onChange={(e) => ((replay.seconds = Number(e.target.value)), onChange())} aria-label="Тривалість повтору">
+                <select className="rounded-md bg-ink/5 px-1.5 py-0.5 text-xs ring-1 ring-ink/10" value={replay.seconds} onChange={(e) => ((replay.seconds = Number(e.target.value)), onChange())} aria-label="Тривалість повтору">
                     {REPLAY_CHOICES.map((s) => (
                         <option key={s} value={s}>
                             {s} с
@@ -1468,12 +1468,12 @@ function ReplayRow({ engine, onChange, run }: { engine: StudioEngine; onChange: 
                     disabled={!engine.replaying}
                     onClick={() => void run(() => engine.saveReplay())}
                     title={`Зберегти останні ${replay.seconds} с (${hotkeyLabel('CommandOrControl+Alt+B')})`}
-                    className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-white/15 hover:bg-white/5 disabled:opacity-40"
+                    className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-ink/15 hover:bg-ink/5 disabled:opacity-40"
                 >
                     <History size={12} /> Зберегти
                 </button>
             </div>
-            {engine.replayNote && <p className="truncate text-[11px] text-white/65">{engine.replayNote}</p>}
+            {engine.replayNote && <p className="truncate text-[11px] text-ink/65">{engine.replayNote}</p>}
         </div>
     );
 }
@@ -1486,7 +1486,7 @@ function CapturePicker({ kind, onPick, onClose }: { kind: 'screen' | 'window'; o
     }, [kind]);
     return (
         <div className="absolute inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
-            <div className="w-[760px] max-w-[92%] rounded-2xl bg-gc-pop p-4 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+            <div className="w-[760px] max-w-[92%] rounded-2xl bg-gc-pop p-4 ring-1 ring-ink/10" onClick={(e) => e.stopPropagation()}>
                 <div className="mb-3 flex items-center">
                     <h2 className="flex-1 font-semibold">{kind === 'screen' ? 'Оберіть екран' : 'Оберіть вікно'}</h2>
                     <IconButton label="Закрити" onClick={onClose}>
@@ -1494,9 +1494,9 @@ function CapturePicker({ kind, onPick, onClose }: { kind: 'screen' | 'window'; o
                     </IconButton>
                 </div>
                 <div className="grid max-h-[60vh] grid-cols-3 gap-3 overflow-y-auto">
-                    {sources === null && <p className="text-sm text-white/65">Шукаємо…</p>}
+                    {sources === null && <p className="text-sm text-ink/65">Шукаємо…</p>}
                     {sources?.map((s) => (
-                        <button key={s.id} type="button" onClick={() => onPick(s)} className="rounded-xl p-2 text-left ring-1 ring-white/10 hover:bg-white/5 hover:ring-gc-accent/50">
+                        <button key={s.id} type="button" onClick={() => onPick(s)} className="rounded-xl p-2 text-left ring-1 ring-ink/10 hover:bg-ink/5 hover:ring-gc-accent/50">
                             <img src={s.thumbnail} alt="" draggable={false} className="aspect-video w-full rounded-lg bg-black object-contain" />
                             <span className="mt-1.5 flex items-center gap-1.5 truncate text-xs">
                                 {s.icon && <img src={s.icon} alt="" className="h-4 w-4" />}
@@ -1525,7 +1525,7 @@ function LivePanel({ id, host, onRaid }: { id: number | null; host: boolean; onR
             {control && (
                 <div className="flex gap-1 text-xs">
                     {tabs.map(([k, label]) => (
-                        <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-lg px-2.5 py-1 ${tab === k ? 'bg-gc-accent/20 text-white ring-1 ring-gc-accent/40' : 'text-white/70 hover:bg-white/5'}`}>
+                        <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-lg px-2.5 py-1 ${tab === k ? 'bg-gc-accent/20 text-ink ring-1 ring-gc-accent/40' : 'text-ink/70 hover:bg-ink/5'}`}>
                             {label}
                         </button>
                     ))}
@@ -1591,24 +1591,24 @@ function LiveChat({ id }: { id: number | null }) {
         setBody('');
     };
     return (
-        <div className="flex min-h-0 flex-col rounded-2xl bg-gc-glass ring-1 ring-white/10">
+        <div className="flex min-h-0 flex-col rounded-2xl bg-gc-glass ring-1 ring-ink/10">
             <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2.5 pb-2 text-xs">
-                <span className="font-semibold tracking-wide text-white/65 uppercase">Спільний чат</span>
+                <span className="font-semibold tracking-wide text-ink/65 uppercase">Спільний чат</span>
                 {Object.values(statuses).map((st) => (
-                    <span key={st.platform} title={st.message ?? (st.state === 'live' ? 'Чат підключено' : 'Підключаємо…')} className={`rounded px-1 text-[11px] font-bold ${st.state === 'error' ? 'text-rose-300 line-through' : st.state === 'live' ? 'text-white' : 'text-white/65'}`} style={{ background: `${PLATFORM_COLORS[st.platform]}33` }}>
+                    <span key={st.platform} title={st.message ?? (st.state === 'live' ? 'Чат підключено' : 'Підключаємо…')} className={`rounded px-1 text-[11px] font-bold ${st.state === 'error' ? 'text-rose-300 line-through' : st.state === 'live' ? 'text-ink' : 'text-ink/65'}`} style={{ background: `${PLATFORM_COLORS[st.platform]}33` }}>
                         {PLATFORM_NAMES[st.platform]}
                     </span>
                 ))}
-                {id !== null && <span className="ml-auto text-white/65">👁 {stats.viewers} · ♥ {stats.likes}</span>}
+                {id !== null && <span className="ml-auto text-ink/65">👁 {stats.viewers} · ♥ {stats.likes}</span>}
             </div>
             <div ref={box} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 text-[13px]">
-                {lines.length === 0 && <p className="py-4 text-center text-xs text-white/65">Глядачі всіх платформ напишуть тут.</p>}
+                {lines.length === 0 && <p className="py-4 text-center text-xs text-ink/65">Глядачі всіх платформ напишуть тут.</p>}
                 {lines.map((m) => (
                     <p key={m.key} className={`break-words ${m.gift ? 'rounded-md bg-gc-accent/15 px-1.5 py-0.5' : ''}`}>
-                        <span className="mr-1 rounded px-1 align-[1px] text-[11px] font-bold text-white" style={{ background: PLATFORM_COLORS[m.platform] }} title={m.platform === 'gamecon' ? 'GameCon' : PLATFORM_NAMES[m.platform]}>
+                        <span className="mr-1 rounded px-1 align-[1px] text-[11px] font-bold text-ink" style={{ background: PLATFORM_COLORS[m.platform] }} title={m.platform === 'gamecon' ? 'GameCon' : PLATFORM_NAMES[m.platform]}>
                             {SHORT[m.platform]}
                         </span>
-                        <b style={{ color: m.color ?? '#7ea2ff' }}>{m.author}</b> <span className="text-white/80">{m.text}</span>
+                        <b style={{ color: m.color ?? '#7ea2ff' }}>{m.author}</b> <span className="text-ink/80">{m.text}</span>
                     </p>
                 ))}
             </div>
@@ -1620,7 +1620,7 @@ function LiveChat({ id }: { id: number | null }) {
                         void send();
                     }}
                 >
-                    <input value={body} maxLength={280} onChange={(e) => setBody(e.target.value)} placeholder="Відповісти глядачам GameCon…" className="min-w-0 flex-1 rounded-lg bg-white/5 px-2 py-1.5 text-sm outline-none ring-1 ring-white/10 focus:ring-gc-accent/50" />
+                    <input value={body} maxLength={280} onChange={(e) => setBody(e.target.value)} placeholder="Відповісти глядачам GameCon…" className="min-w-0 flex-1 rounded-lg bg-ink/5 px-2 py-1.5 text-sm outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50" />
                     <button type="submit" className="rounded-lg bg-gc-accent/20 px-2.5 text-sm ring-1 ring-gc-accent/40 hover:bg-gc-accent/30">→</button>
                 </form>
             )}
@@ -1632,24 +1632,24 @@ const CHAT_HINT: Partial<Record<Platform, string>> = { twitch: 'Канал Twitc
 
 /** Адреси рестріму: платформа, сервер (підставляється сам), ключ і звідки читати чат. */
 function RestreamDialog({ dests, onChange, onClose }: { dests: Destination[]; onChange: () => void; onClose: () => void }) {
-    const input = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-gc-accent/50';
+    const input = 'min-w-0 rounded-lg bg-ink/5 px-2 py-1.5 text-sm text-ink outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50';
     const add = (platform: Platform): void => {
         dests.push({ id: uid(), platform, server: DEFAULT_SERVERS[platform], key: '', enabled: true, chat: '' });
         onChange();
     };
     return (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
-            <div className="w-[720px] max-w-[94%] rounded-2xl bg-gc-pop p-4 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+            <div className="w-[720px] max-w-[94%] rounded-2xl bg-gc-pop p-4 ring-1 ring-ink/10" onClick={(e) => e.stopPropagation()}>
                 <div className="mb-1 flex items-center">
                     <h2 className="flex-1 font-semibold">Рестрім</h2>
                     <IconButton label="Закрити" onClick={onClose}>
                         <X size={16} />
                     </IconButton>
                 </div>
-                <p className="mb-3 text-xs text-white/65">Один ефір іде одразу на всі увімкнені адреси. Ключі зберігаються лише на цьому ПК; глядачі GameCon бачать тільки назви платформ.</p>
+                <p className="mb-3 text-xs text-ink/65">Один ефір іде одразу на всі увімкнені адреси. Ключі зберігаються лише на цьому ПК; глядачі GameCon бачать тільки назви платформ.</p>
                 <div className="max-h-[55vh] space-y-2 overflow-y-auto">
                     {dests.map((d) => (
-                        <div key={d.id} className="grid grid-cols-[110px_1fr_1fr_auto] items-center gap-1.5 rounded-xl bg-white/[0.03] p-2 ring-1 ring-white/[0.06]">
+                        <div key={d.id} className="grid grid-cols-[110px_1fr_1fr_auto] items-center gap-1.5 rounded-xl bg-ink/[0.03] p-2 ring-1 ring-ink/[0.06]">
                             <select
                                 className={input}
                                 value={d.platform}
@@ -1669,10 +1669,10 @@ function RestreamDialog({ dests, onChange, onClose }: { dests: Destination[]; on
                             <input className={input} placeholder="rtmp://сервер/app" value={d.server} onChange={(e) => ((d.server = e.target.value), onChange())} />
                             <input className={input} type="password" placeholder="Ключ трансляції" value={d.key} onChange={(e) => ((d.key = e.target.value), onChange())} />
                             <div className="flex items-center gap-1">
-                                <label className="flex items-center gap-1 text-xs text-white/70">
+                                <label className="flex items-center gap-1 text-xs text-ink/70">
                                     <input type="checkbox" checked={d.enabled} onChange={(e) => ((d.enabled = e.target.checked), onChange())} /> Увімк.
                                 </label>
-                                <label className="flex items-center gap-1 text-xs text-white/70" title="Слати сюди вертикальний вихід 9:16 (Shorts, TikTok) замість основного">
+                                <label className="flex items-center gap-1 text-xs text-ink/70" title="Слати сюди вертикальний вихід 9:16 (Shorts, TikTok) замість основного">
                                     <input type="checkbox" checked={!!d.vertical} onChange={(e) => ((d.vertical = e.target.checked || undefined), onChange())} /> 9:16
                                 </label>
                                 <IconButton
@@ -1691,7 +1691,7 @@ function RestreamDialog({ dests, onChange, onClose }: { dests: Destination[]; on
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                     {(['twitch', 'youtube', 'kick', 'facebook', 'custom'] as Platform[]).map((p) => (
-                        <button key={p} type="button" onClick={() => add(p)} className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm ring-1 ring-white/15 hover:bg-white/5">
+                        <button key={p} type="button" onClick={() => add(p)} className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm ring-1 ring-ink/15 hover:bg-ink/5">
                             <Plus size={13} /> {PLATFORM_NAMES[p]}
                         </button>
                     ))}
@@ -1743,7 +1743,7 @@ function RemotePanel({ engine }: { engine: StudioEngine }) {
     });
     return (
         <div className="mt-1">
-            <label className="flex items-center gap-2 text-xs text-white/70" title="Керуйте сценами, мікрофоном і записом з телефона в тій самій мережі">
+            <label className="flex items-center gap-2 text-xs text-ink/70" title="Керуйте сценами, мікрофоном і записом з телефона в тій самій мережі">
                 <input type="checkbox" checked={!!remote} onChange={(e) => void toggle(e.target.checked)} className="accent-gc-accent" />
                 Пульт стріму
                 {remote && (
@@ -1754,9 +1754,9 @@ function RemotePanel({ engine }: { engine: StudioEngine }) {
             </label>
             {note && <p className="mt-1 text-[11px] text-rose-300">{note}</p>}
             {remote && show && (
-                <div className="mt-1.5 flex items-start gap-2 rounded-lg bg-white/[0.04] p-2 ring-1 ring-white/10">
+                <div className="mt-1.5 flex items-start gap-2 rounded-lg bg-ink/[0.04] p-2 ring-1 ring-ink/10">
                     <img src={remote.qr} alt="QR-код пульта" className="h-24 w-24 shrink-0 rounded-md" />
-                    <p className="min-w-0 text-[11px] leading-snug text-white/65">
+                    <p className="min-w-0 text-[11px] leading-snug text-ink/65">
                         Скануйте телефоном у тій самій мережі Wi-Fi. Ключ у посиланні діє, поки пульт увімкнено.
                     </p>
                 </div>
@@ -1771,7 +1771,7 @@ function AutoSwitchPanel({ config, onChange }: { config: StudioConfig; onChange:
         config.autoSwitch = { ...auto, ...patch };
         onChange();
     };
-    const select = 'min-w-0 flex-1 rounded-md bg-white/5 px-1.5 py-1 text-xs text-white outline-none';
+    const select = 'min-w-0 flex-1 rounded-md bg-ink/5 px-1.5 py-1 text-xs text-ink outline-none';
     const scenes = (value: string, change: (id: string) => void, none?: string) => (
         <select className={select} value={value} onChange={(e) => change(e.target.value)}>
             {none && <option value="">{none}</option>}
@@ -1784,12 +1784,12 @@ function AutoSwitchPanel({ config, onChange }: { config: StudioConfig; onChange:
     );
     return (
         <div className="mt-1">
-            <label className="flex items-center gap-2 text-xs text-white/70" title="Сцена змінюється сама, коли гра виходить у фокус або згортається">
+            <label className="flex items-center gap-2 text-xs text-ink/70" title="Сцена змінюється сама, коли гра виходить у фокус або згортається">
                 <input type="checkbox" checked={auto.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="accent-gc-accent" />
                 Автоперемикання сцен
             </label>
             {auto.enabled && (
-                <div className="mt-1.5 space-y-1 text-[11px] text-white/65">
+                <div className="mt-1.5 space-y-1 text-[11px] text-ink/65">
                     <div className="flex items-center gap-1.5">
                         <span className="w-16 shrink-0">Гра</span>
                         {scenes(auto.game, (game) => set({ game }), 'не змінювати')}
@@ -1805,11 +1805,11 @@ function AutoSwitchPanel({ config, onChange }: { config: StudioConfig; onChange:
                                 placeholder="Назва гри"
                                 aria-label="Назва гри містить"
                                 onChange={(e) => set({ rules: auto.rules.map((x, j) => (j === i ? { ...x, match: e.target.value } : x)) })}
-                                className="min-w-0 flex-1 rounded-md bg-white/5 px-1.5 py-1 text-xs text-white outline-none"
+                                className="min-w-0 flex-1 rounded-md bg-ink/5 px-1.5 py-1 text-xs text-ink outline-none"
                             />
-                            <span className="text-white/65">→</span>
+                            <span className="text-ink/65">→</span>
                             {scenes(r.scene, (scene) => set({ rules: auto.rules.map((x, j) => (j === i ? { ...x, scene } : x)) }))}
-                            <button type="button" aria-label="Прибрати правило" onClick={() => set({ rules: auto.rules.filter((_, j) => j !== i) })} className="rounded p-1 text-white/65 hover:text-white">
+                            <button type="button" aria-label="Прибрати правило" onClick={() => set({ rules: auto.rules.filter((_, j) => j !== i) })} className="rounded p-1 text-ink/65 hover:text-ink">
                                 <X size={12} />
                             </button>
                         </div>
@@ -1827,7 +1827,7 @@ function AutoSwitchPanel({ config, onChange }: { config: StudioConfig; onChange:
 function SceneTransition({ engine, scene, onChange }: { engine: StudioEngine; scene: Scene; onChange: () => void }) {
     const config = engine.config;
     const usesStinger = config.transitionKind === 'stinger' || config.scenes.some((s) => s.transitionKind === 'stinger');
-    const select = 'mt-1 w-full rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none';
+    const select = 'mt-1 w-full rounded-lg bg-ink/5 px-2 py-1 text-sm text-ink outline-none';
     const pick = (file: File | undefined): void => {
         if (!file) return;
         void mediaStore.put('stinger', file).then(() => {
@@ -1838,11 +1838,11 @@ function SceneTransition({ engine, scene, onChange }: { engine: StudioEngine; sc
     };
     const length = engine.stingerLength;
     return (
-        <div className="mt-3 space-y-2 text-xs text-white/65">
+        <div className="mt-3 space-y-2 text-xs text-ink/65">
             {usesStinger && (
-                <div className="rounded-lg bg-white/[0.03] p-2">
+                <div className="rounded-lg bg-ink/[0.03] p-2">
                     <div className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-white/70">{config.stinger?.name ?? 'Відео не обрано'}</span>
+                        <span className="min-w-0 flex-1 truncate text-ink/70">{config.stinger?.name ?? 'Відео не обрано'}</span>
                         <label className="cursor-pointer text-gc-accent hover:underline">
                             {config.stinger ? 'Змінити' : 'Обрати відео'}
                             <input type="file" accept="video/webm,video/mp4,video/quicktime" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
@@ -1922,7 +1922,7 @@ function BrowserProps({ engine, source, set }: { engine: StudioEngine; source: S
         setUrl(p.url ?? '');
         setCss(p.css ?? '');
     }, [source.id, p.url, p.css]);
-    const field = 'min-w-0 rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none';
+    const field = 'min-w-0 rounded-lg bg-ink/5 px-2 py-1 text-sm text-ink outline-none';
     const { sections } = useMe();
     const base = engine.broadcastId ? `https://gamecon.online/embed/livecast/${engine.broadcastId}` : null;
     const presets = base
@@ -1936,7 +1936,7 @@ function BrowserProps({ engine, source, set }: { engine: StudioEngine; source: S
         : [];
     const apply = (): void => set({ url: url.trim(), css });
     return (
-        <div className="mb-1.5 space-y-1.5 text-xs text-white/70">
+        <div className="mb-1.5 space-y-1.5 text-xs text-ink/70">
             <form
                 className="flex gap-1"
                 onSubmit={(e) => {
@@ -1952,7 +1952,7 @@ function BrowserProps({ engine, source, set }: { engine: StudioEngine; source: S
             {presets.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                     {presets.map((x) => (
-                        <button key={x.url} type="button" onClick={() => (setUrl(x.url), set({ url: x.url }))} className="rounded-full bg-white/5 px-2 py-0.5 hover:bg-white/10">
+                        <button key={x.url} type="button" onClick={() => (setUrl(x.url), set({ url: x.url }))} className="rounded-full bg-ink/5 px-2 py-0.5 hover:bg-ink/10">
                             GameCon · {x.label}
                         </button>
                     ))}
@@ -2020,28 +2020,28 @@ function StatsButton({ engine }: { engine: StudioEngine }) {
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
-                className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs ${warnings.length ? 'text-amber-300' : 'text-white/65'} hover:bg-white/10`}
+                className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs ${warnings.length ? 'text-amber-300' : 'text-ink/65'} hover:bg-ink/10`}
             >
                 <Activity size={13} /> Статистика{warnings.length > 0 && ` · ${warnings.length}`}
             </button>
             {open && (
-                <div className="absolute top-full left-0 z-30 mt-1 w-80 rounded-xl bg-gc-pop p-3 text-xs ring-1 ring-white/10 backdrop-blur-xl">
+                <div className="absolute top-full left-0 z-30 mt-1 w-80 rounded-xl bg-gc-pop p-3 text-xs ring-1 ring-ink/10 backdrop-blur-xl">
                     <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
                         {rows.map(([k, v]) => (
                             <div key={k} className="contents">
-                                <dt className="text-white/65">{k}</dt>
+                                <dt className="text-ink/65">{k}</dt>
                                 <dd className="text-right font-mono tabular-nums">{v}</dd>
                             </div>
                         ))}
                     </dl>
                     {warnings.length > 0 ? (
-                        <ul className="mt-2 space-y-1 border-t border-white/10 pt-2 text-amber-200">
+                        <ul className="mt-2 space-y-1 border-t border-ink/10 pt-2 text-amber-200">
                             {warnings.map((w) => (
                                 <li key={w}>· {w}</li>
                             ))}
                         </ul>
                     ) : (
-                        <p className="mt-2 border-t border-white/10 pt-2 text-emerald-300">Усе стабільно.</p>
+                        <p className="mt-2 border-t border-ink/10 pt-2 text-emerald-300">Усе стабільно.</p>
                     )}
                 </div>
             )}
@@ -2056,7 +2056,7 @@ function ProfileRow({ engine, onChange }: { engine: StudioEngine; onChange: () =
     const current = list.find((c) => c.id === config.collection);
     if (!current || list.length < 2) return null;
     return (
-        <label className="flex items-center gap-2 text-xs text-white/70" title="Роздільність, FPS, бітрейт і кодувальник запам'ятаються для цієї колекції й увімкнуться, коли ви її оберете">
+        <label className="flex items-center gap-2 text-xs text-ink/70" title="Роздільність, FPS, бітрейт і кодувальник запам'ятаються для цієї колекції й увімкнуться, коли ви її оберете">
             <input
                 type="checkbox"
                 className="accent-gc-accent"
@@ -2102,7 +2102,7 @@ function Collections({ engine, onChange, onError }: { engine: StudioEngine; onCh
         };
         input.click();
     };
-    const control = 'grid h-7 w-7 shrink-0 place-items-center rounded-md text-white/70 hover:bg-white/10 hover:text-white';
+    const control = 'grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink/70 hover:bg-ink/10 hover:text-ink';
     // Майстер першого запуску відкривається сам; потім — кнопкою «Шаблони й теми».
     const [templates, setTemplates] = useState(config.setup === false);
     return (
@@ -2114,7 +2114,7 @@ function Collections({ engine, onChange, onError }: { engine: StudioEngine; onCh
                 disabled={busy}
                 title={busy ? 'Колекцію можна змінити після ефіру й запису' : undefined}
                 aria-label="Колекція сцен"
-                className="min-w-0 flex-1 rounded-md bg-white/5 px-1.5 py-1 text-xs text-white outline-none"
+                className="min-w-0 flex-1 rounded-md bg-ink/5 px-1.5 py-1 text-xs text-ink outline-none"
             >
                 {list.map((c) => (
                     <option key={c.id} value={c.id}>

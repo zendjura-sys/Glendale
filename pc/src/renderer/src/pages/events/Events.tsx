@@ -113,7 +113,7 @@ export function EventsPage() {
                                     key={k}
                                     type="button"
                                     onClick={() => setKind(k)}
-                                    className={`flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm ring-1 transition ${kind === k ? 'bg-white/10 text-white ring-white/25' : 'text-white/70 ring-white/10 hover:bg-white/5'}`}
+                                    className={`flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm ring-1 transition ${kind === k ? 'bg-ink/10 text-ink ring-ink/25' : 'text-ink/70 ring-ink/10 hover:bg-ink/5'}`}
                                 >
                                     {k && <span className={`size-2 rounded-full ${KIND_TONE[k]}`} />}
                                     {label}
@@ -128,16 +128,16 @@ export function EventsPage() {
                     )}
                     {tab === 'releases' && !releases.data && <Loading id="events.EventsPage.panels" like="panels" error={releases.error} />}
                     {shown.length === 0 && (tab === 'mine' || releases.data) && (
-                        <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
-                            <CalendarDays size={36} className="mb-3 text-white/65" />
+                        <div className="grid place-items-center rounded-2xl border border-dashed border-ink/10 py-16 text-center">
+                            <CalendarDays size={36} className="mb-3 text-ink/65" />
                             <p className="font-semibold">{day ? 'Цього дня подій немає' : 'Найближчим часом подій немає'}</p>
-                            <p className="mt-1 max-w-sm text-sm text-white/65">Події ваших сімей, кланів, улюблених серверів та ігор зʼявляться тут автоматично — разом із нагадуваннями.</p>
+                            <p className="mt-1 max-w-sm text-sm text-ink/65">Події ваших сімей, кланів, улюблених серверів та ігор зʼявляться тут автоматично — разом із нагадуваннями.</p>
                         </div>
                     )}
                     <Masonry min={380}>
                         {[...groups.entries()].map(([label, items]) => (
                             <section key={label} className="mb-5 break-inside-avoid">
-                                <h3 className="mb-2 text-[13px] font-semibold text-white/65">{label}</h3>
+                                <h3 className="mb-2 text-[13px] font-semibold text-ink/65">{label}</h3>
                                 <div className="space-y-3">
                                     {items.map((e) => (
                                         <EventCard
@@ -165,7 +165,7 @@ export function EventsPage() {
                             </span>
                         }
                     >
-                        <p className="mb-2 text-sm text-white/70">Нагадаємо про подію, на яку ви йдете, заздалегідь:</p>
+                        <p className="mb-2 text-sm text-ink/70">Нагадаємо про подію, на яку ви йдете, заздалегідь:</p>
                         <Select value={d.reminder_lead} onChange={(e) => void run('PUT', '/events/reminder', { lead: Number(e.target.value) }, 'Нагадування збережено.', page.reload)}>
                             {d.reminder_leads.map((m) => (
                                 <option key={m} value={m}>
@@ -176,7 +176,7 @@ export function EventsPage() {
                     </Card>
                     {d.feed_url && (
                         <Card title="Календар телефона">
-                            <p className="mb-3 text-sm text-white/70">Додайте посилання в Google чи Apple Календар — події підтягуватимуться самі.</p>
+                            <p className="mb-3 text-sm text-ink/70">Додайте посилання в Google чи Apple Календар — події підтягуватимуться самі.</p>
                             <div className="flex gap-2">
                                 <Button small onClick={() => void navigator.clipboard.writeText(d.feed_url!).then(() => toast('Посилання скопійовано.'))}>
                                     <Copy size={14} /> Копіювати
@@ -198,15 +198,15 @@ function EventCard({ e, onRsvp, onDelete }: { e: Ev; onRsvp: (going: boolean) =>
     const at = new Date(e.starts_at);
     const where = e.where.url.split('?')[0];
     return (
-        <div className="flex overflow-hidden rounded-2xl bg-white/[0.04] ring-1 ring-white/10">
+        <div className="flex overflow-hidden rounded-2xl bg-ink/[0.04] ring-1 ring-ink/10">
             <div className="relative w-24 shrink-0">
                 {e.image ? (
                     <Cover src={e.image} className="h-full w-full" />
                 ) : (
-                    <div className="grid h-full place-items-center bg-gradient-to-b from-white/[0.06] to-transparent text-center">
+                    <div className="grid h-full place-items-center bg-gradient-to-b from-ink/[0.06] to-transparent text-center">
                         <div>
                             <p className="text-2xl leading-none font-black">{at.getDate()}</p>
-                            <p className="text-[11px] text-white/65 uppercase">
+                            <p className="text-[11px] text-ink/65 uppercase">
                                 {at.toLocaleDateString('uk-UA', {
                                     month: 'short',
                                 })}
@@ -217,7 +217,7 @@ function EventCard({ e, onRsvp, onDelete }: { e: Ev; onRsvp: (going: boolean) =>
                 <span className={`absolute top-0 left-0 h-full w-1 ${KIND_TONE[e.kind]}`} />
             </div>
             <div className="min-w-0 flex-1 p-3">
-                <p className="text-[11px] text-white/65">
+                <p className="text-[11px] text-ink/65">
                     {e.all_day
                         ? 'Увесь день'
                         : at.toLocaleTimeString('uk-UA', {
@@ -232,18 +232,18 @@ function EventCard({ e, onRsvp, onDelete }: { e: Ev; onRsvp: (going: boolean) =>
                     type="button"
                     disabled={!hasPage(where)}
                     onClick={() => nav.go(e.where.url)}
-                    className="flex max-w-full items-center gap-1 truncate text-xs text-white/70 enabled:hover:text-gc-accent"
+                    className="flex max-w-full items-center gap-1 truncate text-xs text-ink/70 enabled:hover:text-gc-accent"
                 >
                     <MapPin size={11} /> {e.where.name}
                 </button>
-                {e.description && <p className="mt-1 line-clamp-2 text-xs text-white/65">{e.description}</p>}
+                {e.description && <p className="mt-1 line-clamp-2 text-xs text-ink/65">{e.description}</p>}
                 <div className="mt-2 flex items-center gap-1.5">
                     {!e.rsvp_url ? (
                         <button
                             type="button"
                             disabled={!hasPage(where)}
                             onClick={() => nav.go(e.where.url)}
-                            className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ring-1 ring-white/15 enabled:hover:bg-white/5 disabled:opacity-60"
+                            className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ring-1 ring-ink/15 enabled:hover:bg-ink/5 disabled:opacity-60"
                         >
                             Відкрити <ChevronRight size={13} />
                         </button>
@@ -251,21 +251,21 @@ function EventCard({ e, onRsvp, onDelete }: { e: Ev; onRsvp: (going: boolean) =>
                         <button
                             type="button"
                             onClick={() => onRsvp(e.status !== 'going')}
-                            className={`flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ring-1 ${e.status === 'going' ? 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/40' : 'ring-white/15 hover:bg-white/5'}`}
+                            className={`flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ring-1 ${e.status === 'going' ? 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/40' : 'ring-ink/15 hover:bg-ink/5'}`}
                         >
                             <Check size={13} /> {e.status === 'going' ? 'Я йду' : 'Піду'}
                         </button>
                     )}
                     {e.can_decline && e.status !== 'declined' && (
-                        <button type="button" onClick={() => onRsvp(false)} className="h-8 rounded-lg px-2.5 text-xs text-white/65 ring-1 ring-white/10 hover:bg-white/5">
+                        <button type="button" onClick={() => onRsvp(false)} className="h-8 rounded-lg px-2.5 text-xs text-ink/65 ring-1 ring-ink/10 hover:bg-ink/5">
                             Не піду
                         </button>
                     )}
-                    <span className="ml-auto flex items-center gap-1 text-xs text-white/65">
+                    <span className="ml-auto flex items-center gap-1 text-xs text-ink/65">
                         <Users size={12} /> {e.going_count}
                     </span>
                     {e.can_delete && (
-                        <button type="button" title="Видалити" onClick={onDelete} className="grid size-8 place-items-center rounded-lg text-white/65 hover:bg-rose-500/10 hover:text-rose-300">
+                        <button type="button" title="Видалити" onClick={onDelete} className="grid size-8 place-items-center rounded-lg text-ink/65 hover:bg-rose-500/10 hover:text-rose-300">
                             <Trash2 size={14} />
                         </button>
                     )}
@@ -289,14 +289,14 @@ function MonthGrid({ month, setMonth, byDay, day, setDay }: { month: Date; setMo
                         year: 'numeric',
                     })}
                 </p>
-                <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="grid size-8 place-items-center rounded-lg hover:bg-white/5">
+                <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="grid size-8 place-items-center rounded-lg hover:bg-ink/5">
                     <ChevronLeft size={16} />
                 </button>
-                <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="grid size-8 place-items-center rounded-lg hover:bg-white/5">
+                <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="grid size-8 place-items-center rounded-lg hover:bg-ink/5">
                     <ChevronRight size={16} />
                 </button>
             </div>
-            <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-white/65">
+            <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-ink/65">
                 {WEEK.map((w) => (
                     <span key={w}>{w}</span>
                 ))}
@@ -311,7 +311,7 @@ function MonthGrid({ month, setMonth, byDay, day, setDay }: { month: Date; setMo
                             key={k}
                             type="button"
                             onClick={() => setDay(day === k ? null : k)}
-                            className={`relative grid aspect-square place-items-center rounded-lg text-sm transition ${day === k ? 'bg-gc-accent/20 ring-1 ring-gc-accent/60' : k === today ? 'bg-white/10' : 'hover:bg-white/5'} ${items.length ? 'font-semibold' : 'text-white/70'}`}
+                            className={`relative grid aspect-square place-items-center rounded-lg text-sm transition ${day === k ? 'bg-gc-accent/20 ring-1 ring-gc-accent/60' : k === today ? 'bg-ink/10' : 'hover:bg-ink/5'} ${items.length ? 'font-semibold' : 'text-ink/70'}`}
                         >
                             {c.getDate()}
                             {items.length > 0 && (

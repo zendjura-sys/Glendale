@@ -6,7 +6,7 @@ import { addCollection } from './collections';
 import { type StudioEngine, uid } from './engine';
 import { buildTemplate, backgroundSvg, contrastOn, exportTheme, parseTheme, styleOf, TEMPLATE_STYLES, type Theme, THEME_MAX_BYTES } from './templates';
 
-const input = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-gc-accent/50';
+const input = 'min-w-0 rounded-lg bg-ink/5 px-2 py-1.5 text-sm text-ink outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50';
 
 const readImage = (accept = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml'): Promise<string | null> =>
     new Promise((resolve) => {
@@ -109,7 +109,7 @@ export function TemplatesDialog({ engine, firstRun, onChange, onClose }: { engin
 
     return (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm" onClick={close}>
-            <div className="w-[760px] max-w-[94%] rounded-2xl bg-gc-pop p-4 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+            <div className="w-[760px] max-w-[94%] rounded-2xl bg-gc-pop p-4 ring-1 ring-ink/10" onClick={(e) => e.stopPropagation()}>
                 <div className="mb-3 flex items-center gap-2">
                     <h2 className="flex-1 font-semibold">{firstRun ? (step === 'check' ? 'Перший запуск · 1/2 · інтернет і залізо' : 'Перший запуск · 2/2 · оформлення') : 'Шаблони сцен і теми'}</h2>
                     <IconButton label={firstRun ? 'Пропустити' : 'Закрити'} onClick={close}>
@@ -124,13 +124,13 @@ export function TemplatesDialog({ engine, firstRun, onChange, onClose }: { engin
                     <div className="space-y-3">
                         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                             {[...TEMPLATE_STYLES, ...themes].map((t) => (
-                                <div key={t.id} className={`group relative overflow-hidden rounded-xl ring-2 transition ${t.id === themeId ? 'ring-[color:var(--a)]' : 'ring-white/10 hover:ring-white/25'}`} style={{ ['--a' as string]: t.accent }}>
+                                <div key={t.id} className={`group relative overflow-hidden rounded-xl ring-2 transition ${t.id === themeId ? 'ring-[color:var(--a)]' : 'ring-ink/10 hover:ring-ink/25'}`} style={{ ['--a' as string]: t.accent }}>
                                     <button type="button" onClick={() => setThemeId(t.id)} className="block w-full text-left" aria-pressed={t.id === themeId}>
                                         <ThemePreview theme={t} />
                                         <span className="flex items-center gap-1.5 bg-black/40 px-2 py-1.5 text-xs font-medium">
                                             {t.id === themeId && <Check size={12} style={{ color: t.accent }} />}
                                             <span className="truncate">{t.name}</span>
-                                            {t.custom && <span className="ml-auto text-[11px] text-white/65">своя</span>}
+                                            {t.custom && <span className="ml-auto text-[11px] text-ink/65">своя</span>}
                                         </span>
                                     </button>
                                     {t.custom && (
@@ -150,26 +150,26 @@ export function TemplatesDialog({ engine, firstRun, onChange, onClose }: { engin
                             ))}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
-                            <button type="button" onClick={loadFile} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm ring-1 ring-white/15 hover:bg-white/5">
+                            <button type="button" onClick={loadFile} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm ring-1 ring-ink/15 hover:bg-ink/5">
                                 <Upload size={13} /> Завантажити тему
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setEditing({ ...theme, id: uid(), name: theme.custom ? `${theme.name} 2` : 'Моя тема', custom: true, images: { ...theme.images } })}
-                                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm ring-1 ring-white/15 hover:bg-white/5"
+                                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm ring-1 ring-ink/15 hover:bg-ink/5"
                             >
                                 <Palette size={13} /> Створити свою
                             </button>
-                            <span className="self-center text-[11px] text-white/65">Файл теми — .gctheme.json: кольори, шрифт і свої картинки фону, рамки камери й плашки.</span>
+                            <span className="self-center text-[11px] text-ink/65">Файл теми — .gctheme.json: кольори, шрифт і свої картинки фону, рамки камери й плашки.</span>
                         </div>
-                        <label className="flex items-center gap-2 text-sm text-white/70">
+                        <label className="flex items-center gap-2 text-sm text-ink/70">
                             Назва ефіру на плашці
                             <input className={`${input} flex-1`} value={title} maxLength={60} placeholder="напр. GTA V · RP-вечір" onChange={(e) => setTitle(e.target.value)} />
                         </label>
-                        <p className="text-[11px] text-white/65">Буде нова колекція зі сценами «Скоро почнемо» (з відліком 5:00), «Гра» (екран, камера в рамці, плашка), «Перерва» і «Кінець». Ваші сцени лишаться в попередній колекції.</p>
+                        <p className="text-[11px] text-ink/65">Буде нова колекція зі сценами «Скоро почнемо» (з відліком 5:00), «Гра» (екран, камера в рамці, плашка), «Перерва» і «Кінець». Ваші сцени лишаться в попередній колекції.</p>
                         {error && <p className="text-xs text-rose-300">{error}</p>}
                         <div className="flex justify-end gap-2">
-                            <button type="button" onClick={close} className="rounded-lg px-3 py-1.5 text-sm text-white/70 hover:bg-white/5">
+                            <button type="button" onClick={close} className="rounded-lg px-3 py-1.5 text-sm text-ink/70 hover:bg-ink/5">
                                 {firstRun ? 'Без шаблону' : 'Скасувати'}
                             </button>
                             <button type="button" disabled={busy} onClick={() => void create()} className="rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50" style={{ background: theme.accent, color: theme.onAccent ?? contrastOn(theme.accent) }}>
@@ -185,7 +185,7 @@ export function TemplatesDialog({ engine, firstRun, onChange, onClose }: { engin
 
 function MiniButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
     return (
-        <button type="button" title={label} aria-label={label} onClick={onClick} className="grid h-6 w-6 place-items-center rounded-md text-white/70 hover:bg-white/15 hover:text-white">
+        <button type="button" title={label} aria-label={label} onClick={onClick} className="grid h-6 w-6 place-items-center rounded-md text-ink/70 hover:bg-ink/15 hover:text-ink">
             {children}
         </button>
     );
@@ -200,7 +200,7 @@ function ThemePreview({ theme }: { theme: Theme }) {
             <span className="absolute right-[6%] bottom-[8%] block aspect-video w-[34%] rounded-md bg-black/50" style={{ boxShadow: `0 0 0 2px ${theme.accent}, 0 0 12px ${theme.accent}80` }} />
             <span className="absolute top-[8%] left-[4%] flex h-[14%] w-[44%] items-center gap-1 rounded-full bg-black/60 px-1">
                 <span className="aspect-square h-[70%] rounded-full" style={{ background: `linear-gradient(90deg, ${theme.accent}, ${theme.second})` }} />
-                <span className="h-[18%] flex-1 rounded-full bg-white/50" />
+                <span className="h-[18%] flex-1 rounded-full bg-ink/50" />
             </span>
         </span>
     );
@@ -210,7 +210,7 @@ function ThemePreview({ theme }: { theme: Theme }) {
 function ThemeEditor({ theme, onChange, onSave, onCancel }: { theme: Theme; onChange: (t: Theme) => void; onSave: () => void; onCancel: () => void }) {
     const set = (patch: Partial<Theme>): void => onChange({ ...theme, ...patch });
     const color = (label: string, value: string, apply: (v: string) => void): ReactNode => (
-        <label className="flex items-center gap-2 text-xs text-white/70">
+        <label className="flex items-center gap-2 text-xs text-ink/70">
             <input type="color" value={value} onChange={(e) => apply(e.target.value)} className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent" />
             {label}
         </label>
@@ -218,13 +218,13 @@ function ThemeEditor({ theme, onChange, onSave, onCancel }: { theme: Theme; onCh
     const image = (key: 'background' | 'frame' | 'plate', label: string, hint: string): ReactNode => {
         const src = theme.images?.[key];
         return (
-            <div className="flex items-center gap-2 rounded-xl bg-white/[0.03] p-2 ring-1 ring-white/[0.06]">
-                <span className="grid h-10 w-16 shrink-0 place-items-center overflow-hidden rounded-md bg-black/40 text-[11px] text-white/65">{src ? <img src={src} alt="" className="h-full w-full object-cover" /> : 'фірмова'}</span>
+            <div className="flex items-center gap-2 rounded-xl bg-ink/[0.03] p-2 ring-1 ring-ink/[0.06]">
+                <span className="grid h-10 w-16 shrink-0 place-items-center overflow-hidden rounded-md bg-black/40 text-[11px] text-ink/65">{src ? <img src={src} alt="" className="h-full w-full object-cover" /> : 'фірмова'}</span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-sm">{label}</span>
-                    <span className="block truncate text-[11px] text-white/65">{hint}</span>
+                    <span className="block truncate text-[11px] text-ink/65">{hint}</span>
                 </span>
-                <button type="button" className="rounded-lg px-2 py-1 text-xs ring-1 ring-white/15 hover:bg-white/5" onClick={() => void readImage().then((v) => v && set({ images: { ...theme.images, [key]: v } }))}>
+                <button type="button" className="rounded-lg px-2 py-1 text-xs ring-1 ring-ink/15 hover:bg-ink/5" onClick={() => void readImage().then((v) => v && set({ images: { ...theme.images, [key]: v } }))}>
                     {src ? 'Замінити' : 'Своя картинка'}
                 </button>
                 {src && (
@@ -238,7 +238,7 @@ function ThemeEditor({ theme, onChange, onSave, onCancel }: { theme: Theme; onCh
     return (
         <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
             <div className="min-w-0 space-y-2">
-                <span className="block overflow-hidden rounded-xl ring-1 ring-white/10">
+                <span className="block overflow-hidden rounded-xl ring-1 ring-ink/10">
                     <ThemePreview theme={theme} />
                 </span>
                 <input className={`${input} w-full`} value={theme.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} aria-label="Назва теми" />
@@ -246,7 +246,7 @@ function ThemeEditor({ theme, onChange, onSave, onCancel }: { theme: Theme; onCh
                 {color('Другий колір (відлік, підписи)', theme.second, (v) => set({ second: v }))}
                 {color('Фон — зверху', theme.bg[0], (v) => set({ bg: [v, theme.bg[1]] }))}
                 {color('Фон — знизу', theme.bg[1], (v) => set({ bg: [theme.bg[0], v] }))}
-                <label className="flex items-center gap-2 text-xs text-white/70">
+                <label className="flex items-center gap-2 text-xs text-ink/70">
                     Шрифт
                     <select className={`${input} flex-1`} value={theme.font ?? 'Segoe UI'} onChange={(e) => set({ font: e.target.value })}>
                         {['Segoe UI', 'Bahnschrift', 'Arial Black', 'Impact', 'Consolas', 'Georgia'].map((f) => (
@@ -261,9 +261,9 @@ function ThemeEditor({ theme, onChange, onSave, onCancel }: { theme: Theme; onCh
                 {image('background', 'Фон', '16:9, напр. 1920×1080 — «Скоро почнемо», «Перерва», «Кінець»')}
                 {image('frame', 'Рамка камери', 'PNG з прозорою серединою, 16:9')}
                 {image('plate', 'Плашка назви', 'PNG ~760×92, ліва частина — під лого')}
-                <p className="text-[11px] text-white/65">Тему можна зберегти у файл і поділитися з іншими стримерами — вони завантажать її кнопкою «Завантажити тему».</p>
+                <p className="text-[11px] text-ink/65">Тему можна зберегти у файл і поділитися з іншими стримерами — вони завантажать її кнопкою «Завантажити тему».</p>
                 <div className="mt-auto flex justify-end gap-2">
-                    <button type="button" onClick={onCancel} className="rounded-lg px-3 py-1.5 text-sm text-white/70 hover:bg-white/5">
+                    <button type="button" onClick={onCancel} className="rounded-lg px-3 py-1.5 text-sm text-ink/70 hover:bg-ink/5">
                         Скасувати
                     </button>
                     <button type="button" onClick={onSave} disabled={!theme.name.trim()} className="rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50" style={{ background: theme.accent, color: contrastOn(theme.accent) }}>
@@ -309,9 +309,9 @@ function CheckStep({ engine, onChange, onNext }: { engine: StudioEngine; onChang
         };
     }, [engine, onChange]);
     const row = (label: string, value: string): ReactNode => (
-        <div className="flex items-start gap-3 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
+        <div className="flex items-start gap-3 rounded-xl bg-ink/[0.03] p-3 ring-1 ring-ink/[0.06]">
             <Gauge size={16} className="mt-0.5 shrink-0 text-gc-accent" />
-            <span className="w-28 shrink-0 text-sm text-white/70">{label}</span>
+            <span className="w-28 shrink-0 text-sm text-ink/70">{label}</span>
             <span className="text-sm">{value}</span>
         </div>
     );
@@ -320,9 +320,9 @@ function CheckStep({ engine, onChange, onNext }: { engine: StudioEngine; onChang
             {row('Інтернет', net)}
             {row('Кодування', enc)}
             {row('Процесор', cpu)}
-            <p className="text-[11px] text-white/65">Усе це можна змінити пізніше в «Запис і якість».</p>
+            <p className="text-[11px] text-ink/65">Усе це можна змінити пізніше в «Запис і якість».</p>
             <div className="flex justify-end">
-                <button type="button" onClick={onNext} className="rounded-lg bg-gc-action px-3 py-1.5 text-sm font-semibold text-white">
+                <button type="button" onClick={onNext} className="rounded-lg bg-gc-action px-3 py-1.5 text-sm font-semibold text-ink">
                     Далі — оформлення
                 </button>
             </div>

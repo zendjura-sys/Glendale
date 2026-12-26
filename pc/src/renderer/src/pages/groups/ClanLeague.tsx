@@ -56,8 +56,8 @@ const STATUS: Record<LeagueMatch['status'], [string, string]> = {
     disputed: ['Спір', 'bg-rose-500/15 text-rose-200'],
     confirmed: ['Зіграно', 'bg-emerald-400/15 text-emerald-200'],
     resolved: ['Вирішено модератором', 'bg-emerald-400/15 text-emerald-200'],
-    declined: ['Відхилено', 'bg-white/5 text-white/65'],
-    cancelled: ['Скасовано', 'bg-white/5 text-white/65'],
+    declined: ['Відхилено', 'bg-ink/5 text-ink/65'],
+    cancelled: ['Скасовано', 'bg-ink/5 text-ink/65'],
 };
 
 const dates = (s: Season) => `${new Date(s.starts_at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })} — ${new Date(s.ends_at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}`;
@@ -65,16 +65,16 @@ const phase = (s: Season) => (s.status === 'finished' ? 'Завершено' : s
 
 function Delta({ v }: { v: number | null }) {
     if (v === null) return null;
-    return <span className={`text-[11px] font-semibold ${v > 0 ? 'text-emerald-300' : v < 0 ? 'text-rose-300' : 'text-white/65'}`}>{v > 0 ? `+${v}` : v}</span>;
+    return <span className={`text-[11px] font-semibold ${v > 0 ? 'text-emerald-300' : v < 0 ? 'text-rose-300' : 'text-ink/65'}`}>{v > 0 ? `+${v}` : v}</span>;
 }
 
 /** Таблиця сезону (ELO). */
 export function LeagueTable({ rows, highlight }: { rows: Row[]; highlight?: number }) {
     const nav = useNav();
-    if (rows.length === 0) return <p className="text-sm text-white/65">У сезоні ще немає кланів — подайте заявку першими.</p>;
+    if (rows.length === 0) return <p className="text-sm text-ink/65">У сезоні ще немає кланів — подайте заявку першими.</p>;
     return (
         <div>
-            <div className="flex gap-3 border-b border-white/5 pb-1.5 text-[11px] text-white/65">
+            <div className="flex gap-3 border-b border-ink/5 pb-1.5 text-[11px] text-ink/65">
                 <span className="w-7 text-center">#</span>
                 <span className="flex-1">Клан</span>
                 <span className="w-10 text-center">І</span>
@@ -82,14 +82,14 @@ export function LeagueTable({ rows, highlight }: { rows: Row[]; highlight?: numb
                 <span className="w-14 text-right">Рейтинг</span>
             </div>
             {rows.map((r) => (
-                <button key={r.clan.id} type="button" onClick={() => nav.go(`/clans/${r.clan.slug}`)} className={`flex w-full items-center gap-3 border-b border-white/5 py-2 text-left text-sm last:border-0 hover:bg-white/[0.03] ${highlight === r.clan.id ? 'bg-gc-accent/[0.07]' : ''}`}>
-                    <span className="grid w-7 place-items-center">{r.place <= 3 ? <Medal size={15} className={['text-amber-300', 'text-slate-300', 'text-orange-400'][r.place - 1]} /> : <span className="text-white/65">{r.place}</span>}</span>
+                <button key={r.clan.id} type="button" onClick={() => nav.go(`/clans/${r.clan.slug}`)} className={`flex w-full items-center gap-3 border-b border-ink/5 py-2 text-left text-sm last:border-0 hover:bg-ink/[0.03] ${highlight === r.clan.id ? 'bg-gc-accent/[0.07]' : ''}`}>
+                    <span className="grid w-7 place-items-center">{r.place <= 3 ? <Medal size={15} className={['text-amber-300', 'text-slate-300', 'text-orange-400'][r.place - 1]} /> : <span className="text-ink/65">{r.place}</span>}</span>
                     <span className="min-w-0 flex-1 truncate">
                         {r.clan.tag && <span className="text-gc-accent">[{r.clan.tag}] </span>}
                         {r.clan.name}
                     </span>
-                    <span className="w-10 text-center text-white/70">{r.played}</span>
-                    <span className="w-16 text-center text-white/70">
+                    <span className="w-10 text-center text-ink/70">{r.played}</span>
+                    <span className="w-16 text-center text-ink/70">
                         {r.wins}-{r.draws}-{r.losses}
                     </span>
                     <span className="w-14 text-right font-semibold">{r.rating}</span>
@@ -123,8 +123,8 @@ function LineupBlock({ base, lineup, members, manage, reload }: { base: string; 
     const ids = (role: 'main' | 'sub') => Object.entries(roles ?? {}).filter(([, v]) => v === role).map(([k]) => Number(k));
     const answer = (going: boolean) => void run('POST', `${base}/lineup/respond`, { going, note: note.trim() || null }, going ? 'Участь підтверджено.' : 'Відмову передано лідерам.', async () => (setNote(''), await reload()));
     return (
-        <div className="mt-2.5 border-t border-white/5 pt-2.5">
-            <div className="mb-1.5 flex items-center gap-2 text-[11px] text-white/65">
+        <div className="mt-2.5 border-t border-ink/5 pt-2.5">
+            <div className="mb-1.5 flex items-center gap-2 text-[11px] text-ink/65">
                 <Users size={13} />
                 <span className="flex-1">{lineup.main > 0 ? `Склад: підтвердили ${lineup.confirmed} з ${lineup.main} основних` : 'Склад на матч ще не обрано'}</span>
                 {manage && !roles && (
@@ -135,14 +135,14 @@ function LineupBlock({ base, lineup, members, manage, reload }: { base: string; 
             </div>
             {roles ? (
                 <div className="space-y-2">
-                    <p className="text-[11px] text-white/65">Натискайте на гравця: основа → заміна → прибрати.</p>
+                    <p className="text-[11px] text-ink/65">Натискайте на гравця: основа → заміна → прибрати.</p>
                     <div className="flex flex-wrap gap-1.5">
                         {members.map((mb) => (
                             <button
                                 key={mb.id}
                                 type="button"
                                 onClick={() => cycle(mb.id)}
-                                className={`h-8 rounded-lg px-2.5 text-xs font-semibold ${roles[mb.id] === 'main' ? 'bg-sky-500 text-white' : roles[mb.id] === 'sub' ? 'bg-violet-500/70 text-white' : 'bg-white/5 text-white/65 hover:bg-white/10'}`}
+                                className={`h-8 rounded-lg px-2.5 text-xs font-semibold ${roles[mb.id] === 'main' ? 'bg-sky-500 text-ink' : roles[mb.id] === 'sub' ? 'bg-violet-500/70 text-ink' : 'bg-ink/5 text-ink/65 hover:bg-ink/10'}`}
                             >
                                 {mb.name}
                                 {roles[mb.id] && <span className="ml-1 text-[11px] opacity-80">{roles[mb.id] === 'main' ? 'основа' : 'заміна'}</span>}
@@ -150,7 +150,7 @@ function LineupBlock({ base, lineup, members, manage, reload }: { base: string; 
                         ))}
                     </div>
                     <div className="flex items-center justify-end gap-2">
-                        <span className="mr-auto text-[11px] text-white/65">Основа: {ids('main').length}</span>
+                        <span className="mr-auto text-[11px] text-ink/65">Основа: {ids('main').length}</span>
                         <Button small onClick={() => setRoles(null)}>
                             Скасувати
                         </Button>
@@ -162,10 +162,10 @@ function LineupBlock({ base, lineup, members, manage, reload }: { base: string; 
             ) : (
                 <ul className="flex flex-wrap gap-x-3 gap-y-1">
                     {lineup.players.map((p) => (
-                        <li key={p.user.id} className="text-xs text-white/75">
+                        <li key={p.user.id} className="text-xs text-ink/75">
                             {p.user.name}
-                            {p.role === 'sub' && <span className="text-white/65"> · заміна</span>} <span className={LINEUP[p.status][1]}>{LINEUP[p.status][0]}</span>
-                            {p.note && <span className="text-white/65"> — {p.note}</span>}
+                            {p.role === 'sub' && <span className="text-ink/65"> · заміна</span>} <span className={LINEUP[p.status][1]}>{LINEUP[p.status][0]}</span>
+                            {p.note && <span className="text-ink/65"> — {p.note}</span>}
                         </li>
                     ))}
                 </ul>
@@ -195,7 +195,7 @@ function MatchRow({ m, clanId, slug, manage, members = [], faceit = false, reloa
     const act = (path: string, ok: string, body: Record<string, unknown> = {}) => void run('POST', `${base}${path}`, body, ok, async () => (setScore(null), setRoom(null), await reload()));
     const [label, tone] = STATUS[m.status];
     return (
-        <div className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
+        <div className="rounded-xl bg-ink/[0.03] p-3 ring-1 ring-ink/[0.06]">
             <div className="flex items-center gap-3">
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{m.home.display_name}</span>
@@ -210,7 +210,7 @@ function MatchRow({ m, clanId, slug, manage, members = [], faceit = false, reloa
                     <Delta v={m.away_delta} />
                 </span>
             </div>
-            {(m.scheduled_at || m.note) && <p className="mt-1.5 text-center text-xs text-white/65">{[m.scheduled_at ? when(m.scheduled_at) : null, m.note].filter(Boolean).join(' · ')}</p>}
+            {(m.scheduled_at || m.note) && <p className="mt-1.5 text-center text-xs text-ink/65">{[m.scheduled_at ? when(m.scheduled_at) : null, m.note].filter(Boolean).join(' · ')}</p>}
             {mine && (
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
                     {!isHome && m.status === 'challenged' && (
@@ -248,8 +248,8 @@ function MatchRow({ m, clanId, slug, manage, members = [], faceit = false, reloa
                             </Button>
                         </>
                     )}
-                    {m.status === 'reported' && m.reported_by_clan_id === clanId && <span className="text-xs text-white/65">Чекаємо підтвердження суперника</span>}
-                    {m.status === 'disputed' && <span className="text-xs text-white/65">Результат оскаржено — вирішить модератор</span>}
+                    {m.status === 'reported' && m.reported_by_clan_id === clanId && <span className="text-xs text-ink/65">Чекаємо підтвердження суперника</span>}
+                    {m.status === 'disputed' && <span className="text-xs text-ink/65">Результат оскаржено — вирішить модератор</span>}
                 </div>
             )}
             {m.lineup && slug && <LineupBlock base={base} lineup={m.lineup} members={members} manage={!!manage} reload={reload} />}
@@ -267,7 +267,7 @@ function MatchRow({ m, clanId, slug, manage, members = [], faceit = false, reloa
             {score && (
                 <div className="mt-2 flex items-center justify-center gap-2">
                     <Input type="number" min={0} max={999} value={score.h} onChange={(e) => setScore({ ...score, h: e.target.value })} className="!w-20 text-center" />
-                    <span className="text-white/65">:</span>
+                    <span className="text-ink/65">:</span>
                     <Input type="number" min={0} max={999} value={score.a} onChange={(e) => setScore({ ...score, a: e.target.value })} className="!w-20 text-center" />
                     <Button small tone="primary" disabled={busy || score.h === '' || score.a === ''} onClick={() => act('/report', 'Результат внесено — його має підтвердити суперник.', { home_score: Number(score.h), away_score: Number(score.a) })}>
                         Зберегти
@@ -312,16 +312,16 @@ export function ClanLeagueTab({ league, clanId, slug, reload }: { league: ClanLe
                     }
                 >
                     {entry ? (
-                        <p className="text-sm text-white/70">Рейтинг ELO: старт 1000, K = 32. Результат зараховується, коли його підтвердить суперник.</p>
+                        <p className="text-sm text-ink/70">Рейтинг ELO: старт 1000, K = 32. Результат зараховується, коли його підтвердить суперник.</p>
                     ) : league.can_join ? (
                         <div className="space-y-3">
-                            <p className="text-sm text-white/70">Подайте заявку — клан стартує з рейтингом 1000 і зможе викликати суперників.</p>
+                            <p className="text-sm text-ink/70">Подайте заявку — клан стартує з рейтингом 1000 і зможе викликати суперників.</p>
                             <Button tone="primary" disabled={busy} onClick={() => void run('POST', `/clans/${slug}/league/join`, {}, 'Клан у лізі! Стартовий рейтинг — 1000.', refresh)}>
                                 <Trophy size={15} /> Подати заявку в лігу
                             </Button>
                         </div>
                     ) : (
-                        <p className="text-sm text-white/70">{season.status === 'finished' ? 'Клан не брав участі в цьому сезоні.' : 'Клан ще не в лізі. Заявку подає лідер або офіцер.'}</p>
+                        <p className="text-sm text-ink/70">{season.status === 'finished' ? 'Клан не брав участі в цьому сезоні.' : 'Клан ще не в лізі. Заявку подає лідер або офіцер.'}</p>
                     )}
                 </Card>
                 <Card title={table.data?.season ? `Таблиця · ${table.data.season.title}` : 'Таблиця'}>{table.data ? <LeagueTable rows={table.data.table} highlight={clanId} /> : <Loading id="groups.LeagueTable" like="rows" error={table.error} />}</Card>
@@ -329,7 +329,7 @@ export function ClanLeagueTab({ league, clanId, slug, reload }: { league: ClanLe
             {entry && (
                 <Card title="Матчі клану">
                     {league.matches.length === 0 ? (
-                        <p className="text-sm text-white/65">Матчів ще не було.</p>
+                        <p className="text-sm text-ink/65">Матчів ще не було.</p>
                     ) : (
                         <div className="space-y-2">
                             {league.matches.map((m) => (
@@ -387,7 +387,7 @@ export function LeagueAside() {
     if (!page.data?.season) return null;
     return (
         <Card title={`Ліга кланів · ${phase(page.data.season)}`}>
-            <p className="mb-2 text-xs text-white/65">
+            <p className="mb-2 text-xs text-ink/65">
                 {page.data.season.title} · {dates(page.data.season)}
             </p>
             <LeagueTable rows={page.data.table.slice(0, 5)} />
@@ -402,9 +402,9 @@ function Predictions({ page, reload }: { page: LeaguePage; reload: () => Promise
     const p = page.predictions!;
     const open = page.matches.filter((m) => ['challenged', 'accepted'].includes(m.status)).slice(0, 3);
     return (
-        <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3">
-            <p className="text-xs font-semibold text-white/70">Хто переможе? Влучний прогноз — {p.points} XP</p>
-            {open.length === 0 && <p className="text-xs text-white/65">Відкритих матчів зараз немає.</p>}
+        <div className="mt-3 space-y-2 border-t border-ink/[0.06] pt-3">
+            <p className="text-xs font-semibold text-ink/70">Хто переможе? Влучний прогноз — {p.points} XP</p>
+            {open.length === 0 && <p className="text-xs text-ink/65">Відкритих матчів зараз немає.</p>}
             {open.map((m) => {
                 const v = p.matches[m.id] ?? { home: 0, away: 0, mine: null };
                 const total = v.home + v.away;
@@ -423,7 +423,7 @@ function Predictions({ page, reload }: { page: LeaguePage; reload: () => Promise
                                     type="button"
                                     disabled={busy}
                                     onClick={() => void run('POST', `/clans/league/matches/${m.id}/predict`, { clan_id: c.id }, 'Прогноз прийнято.', reload)}
-                                    className={`flex h-8 flex-1 items-center justify-between gap-1 rounded-lg px-2.5 text-xs font-semibold ${mine ? 'bg-[var(--accent)] text-white' : 'bg-white/[0.05] text-white/70 hover:bg-white/10'}`}
+                                    className={`flex h-8 flex-1 items-center justify-between gap-1 rounded-lg px-2.5 text-xs font-semibold ${mine ? 'bg-[var(--accent)] text-ink' : 'bg-ink/[0.05] text-ink/70 hover:bg-ink/10'}`}
                                 >
                                     <span className="truncate">
                                         {mine ? '✓ ' : ''}
@@ -438,10 +438,10 @@ function Predictions({ page, reload }: { page: LeaguePage; reload: () => Promise
             })}
             {p.leaders.length > 0 && (
                 <div className="pt-1">
-                    <p className="mb-1 text-xs font-semibold text-white/70">Прогнозисти сезону</p>
+                    <p className="mb-1 text-xs font-semibold text-ink/70">Прогнозисти сезону</p>
                     {p.leaders.slice(0, 3).map((r, i) => (
                         <div key={r.user.id} className="flex items-center gap-2 text-xs">
-                            <span className="w-4 text-white/65">{i + 1}</span>
+                            <span className="w-4 text-ink/65">{i + 1}</span>
                             <span className="flex-1 truncate">{r.user.name}</span>
                             <span className="font-semibold text-[var(--accent)] tabular-nums">{r.points} XP</span>
                         </div>
@@ -471,20 +471,20 @@ const rateTone = (v: number): string => (v >= 50 ? 'text-emerald-300' : 'text-ro
 export function ClanTeamStatsTab({ slug }: { slug: string }) {
     const page = useSite<TeamStats>(`/clans/${slug}/team-stats`);
     const { run } = useAction();
-    if (!page.data) return <p className="p-6 text-center text-sm text-white/65">{page.error ?? 'Збираємо матчі складу…'}</p>;
+    if (!page.data) return <p className="p-6 text-center text-sm text-ink/65">{page.error ?? 'Збираємо матчі складу…'}</p>;
     const d = page.data;
     const cs = d.game === 'cs2';
     const kd = cs ? 'K/D' : 'KDA';
     const rows = (list: { name: string; games: number; win_rate: number; kd: number }[], empty: string) =>
         list.length === 0 ? (
-            <p className="text-sm text-white/65">{empty}</p>
+            <p className="text-sm text-ink/65">{empty}</p>
         ) : (
             list.map((r) => (
-                <div key={r.name} className="flex items-center gap-3 border-t border-white/5 py-1.5 text-sm tabular-nums first:border-0">
+                <div key={r.name} className="flex items-center gap-3 border-t border-ink/5 py-1.5 text-sm tabular-nums first:border-0">
                     <span className="flex-1 truncate">{r.name}</span>
-                    <span className="w-14 text-right text-white/70">{r.games}</span>
+                    <span className="w-14 text-right text-ink/70">{r.games}</span>
                     <span className={`w-14 text-right font-semibold ${rateTone(r.win_rate)}`}>{r.win_rate}%</span>
-                    <span className="w-14 text-right text-white/70">{r.kd.toFixed(2)}</span>
+                    <span className="w-14 text-right text-ink/70">{r.kd.toFixed(2)}</span>
                 </div>
             ))
         );
@@ -512,10 +512,10 @@ export function ClanTeamStatsTab({ slug }: { slug: string }) {
             </Card>
             <Card title="Склад">
                 {d.players.map((p) => (
-                    <div key={p.member_id} className="flex items-center gap-3 border-t border-white/5 py-2 first:border-0">
+                    <div key={p.member_id} className="flex items-center gap-3 border-t border-ink/5 py-2 first:border-0">
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium">{p.user.name}</span>
-                            <span className="block truncate text-[11px] text-white/65">
+                            <span className="block truncate text-[11px] text-ink/65">
                                 {!p.steam ? 'Steam не підключено' : p.nickname === null ? 'немає даних' : cs ? `${p.nickname} · рівень ${p.level ?? 0} · ${p.elo ?? 0} ELO` : [p.nickname, p.rank].filter(Boolean).join(' · ')}
                             </span>
                         </span>
@@ -529,9 +529,9 @@ export function ClanTeamStatsTab({ slug }: { slug: string }) {
                                 ))}
                             </Select>
                         ) : (
-                            <span className="text-xs text-white/70">{p.role_label ?? '—'}</span>
+                            <span className="text-xs text-ink/70">{p.role_label ?? '—'}</span>
                         )}
-                        <span className="w-24 text-right text-xs tabular-nums text-white/70">
+                        <span className="w-24 text-right text-xs tabular-nums text-ink/70">
                             {p.games > 0 ? (
                                 <>
                                     <span className={rateTone(p.win_rate)}>{p.win_rate}%</span> · {kd} {p.kd.toFixed(2)}
@@ -596,24 +596,24 @@ export function GuildRaidsTab({ slug }: { slug: string }) {
                     )
                 }
             >
-                {open.length === 0 && <p className="text-sm text-white/65">{d.can_manage ? 'Рейдів поки немає — призначте перший.' : 'Офіцери ще не призначили рейд.'}</p>}
+                {open.length === 0 && <p className="text-sm text-ink/65">{d.can_manage ? 'Рейдів поки немає — призначте перший.' : 'Офіцери ще не призначили рейд.'}</p>}
                 {open.map((r) => (
-                    <div key={r.id} className="border-t border-white/5 py-3 first:border-0">
+                    <div key={r.id} className="border-t border-ink/5 py-3 first:border-0">
                         <p className="font-semibold">{r.title}</p>
-                        <p className="text-xs text-white/65">
+                        <p className="text-xs text-ink/65">
                             {when(r.starts_at)} · {r.dkp} DKP за участь
                         </p>
-                        {r.note && <p className="mt-1 text-sm text-white/65">{r.note}</p>}
+                        {r.note && <p className="mt-1 text-sm text-ink/65">{r.note}</p>}
                         {Object.entries(d.roles).map(([role, label]) => {
                             const s = r.roles[role];
                             if (!s || s.slots === 0) return null;
                             return (
                                 <div key={role} className="mt-2 flex items-start gap-2 text-sm">
                                     <span className="w-14 font-semibold">{label}</span>
-                                    <span className="w-12 tabular-nums text-white/70">
+                                    <span className="w-12 tabular-nums text-ink/70">
                                         {s.taken}/{s.slots}
                                     </span>
-                                    <span className="min-w-0 flex-1 text-white/70">
+                                    <span className="min-w-0 flex-1 text-ink/70">
                                         {r.signups
                                             .filter((x) => x.role === role)
                                             .map((x) => (x.slot === 'bench' ? `${x.user.name} (запас)` : x.user.name))
@@ -659,11 +659,11 @@ export function GuildRaidsTab({ slug }: { slug: string }) {
             </Card>
             <Card title="Таблиця DKP">
                 {d.dkp.length === 0 ? (
-                    <p className="text-sm text-white/65">Поки порожньо.</p>
+                    <p className="text-sm text-ink/65">Поки порожньо.</p>
                 ) : (
                     d.dkp.map((row, i) => (
-                        <div key={row.user.id} className="flex items-center gap-3 border-t border-white/5 py-1.5 text-sm first:border-0">
-                            <span className="w-5 text-right text-xs text-white/65">{i + 1}</span>
+                        <div key={row.user.id} className="flex items-center gap-3 border-t border-ink/5 py-1.5 text-sm first:border-0">
+                            <span className="w-5 text-right text-xs text-ink/65">{i + 1}</span>
                             <span className="flex-1 truncate">{row.user.name}</span>
                             <span className="font-semibold tabular-nums text-amber-200">{row.dkp}</span>
                         </div>
@@ -678,7 +678,7 @@ export function GuildRaidsTab({ slug }: { slug: string }) {
                                 {row.amount > 0 ? '+' : ''}
                                 {row.amount}
                             </span>
-                            <span className="flex-1 truncate text-white/70">
+                            <span className="flex-1 truncate text-ink/70">
                                 {row.user} · {row.reason}
                             </span>
                         </div>
@@ -725,7 +725,7 @@ export function GuildRaidsTab({ slug }: { slug: string }) {
                         {closing.signups.map((s) => {
                             const on = attended.includes(s.user.id);
                             return (
-                                <button key={s.user.id} type="button" onClick={() => setAttended((l) => (on ? l.filter((id) => id !== s.user.id) : [...l, s.user.id]))} className={`rounded-full px-3 py-1 text-xs ${on ? 'bg-gc-accent/30 text-white' : 'bg-white/5 text-white/70'}`}>
+                                <button key={s.user.id} type="button" onClick={() => setAttended((l) => (on ? l.filter((id) => id !== s.user.id) : [...l, s.user.id]))} className={`rounded-full px-3 py-1 text-xs ${on ? 'bg-gc-accent/30 text-ink' : 'bg-ink/5 text-ink/70'}`}>
                                     {s.user.name}
                                 </button>
                             );

@@ -19,10 +19,10 @@ export const PLATFORM_COLORS: Record<string, string> = { gamecon: '#8fa6ff', twi
 export function RestreamBadges({ items }: { items?: RestreamItem[] }): React.JSX.Element | null {
     if (!items?.length) return null;
     return (
-        <span className="flex flex-wrap items-center gap-1 text-[11px] text-white/65">
+        <span className="flex flex-wrap items-center gap-1 text-[11px] text-ink/65">
             Також на
             {items.map((r) => (
-                <span key={r.key} className="rounded-md px-1.5 py-0.5 font-semibold text-white ring-1 ring-white/10" style={{ background: `${PLATFORM_COLORS[r.key] ?? '#71717a'}33` }}>
+                <span key={r.key} className="rounded-md px-1.5 py-0.5 font-semibold text-ink ring-1 ring-ink/10" style={{ background: `${PLATFORM_COLORS[r.key] ?? '#71717a'}33` }}>
                     {r.name}
                 </span>
             ))}
@@ -57,7 +57,7 @@ export function applyCoLayout(container: HTMLElement, wrappers: Map<string, HTML
             w.className = 'absolute inset-0 overflow-hidden bg-black';
             w.style.cssText = '';
         } else {
-            w.className = 'absolute bottom-3 z-10 aspect-video w-44 cursor-pointer overflow-hidden rounded-xl bg-black ring-2 ring-white/20';
+            w.className = 'absolute bottom-3 z-10 aspect-video w-44 cursor-pointer overflow-hidden rounded-xl bg-black ring-2 ring-ink/20';
             w.style.cssText = `left:${12 + slot * 188}px`;
             slot++;
         }
@@ -73,13 +73,13 @@ export function CoStreamBox({ id, costream, onState }: { id: number; costream: C
     const full = costream.members.length >= costream.max;
     return (
         <>
-            <div className="flex items-center gap-2 pt-1 text-[13px] font-semibold text-white/65">
+            <div className="flex items-center gap-2 pt-1 text-[13px] font-semibold text-ink/65">
                 <Handshake size={12} /> Спільний ефір · {costream.live}/{costream.max}
                 <button
                     type="button"
                     title="Усі стримери сіткою"
                     onClick={() => void call('PATCH', '/costream/layout', { layout: 'grid' })}
-                    className={`ml-auto flex items-center gap-1 normal-case ${costream.layout === 'grid' ? 'text-gc-accent' : 'text-white/65 hover:text-white'}`}
+                    className={`ml-auto flex items-center gap-1 normal-case ${costream.layout === 'grid' ? 'text-gc-accent' : 'text-ink/65 hover:text-ink'}`}
                 >
                     <Grid2x2 size={12} /> Сітка
                 </button>
@@ -87,7 +87,7 @@ export function CoStreamBox({ id, costream, onState }: { id: number; costream: C
             {costream.members.map((m) => (
                 <div key={m.identity} className="flex items-center gap-2">
                     <Avatar user={m.user} size={22} />
-                    <span className={`flex-1 truncate ${m.status === 'live' ? '' : 'text-white/65'}`}>
+                    <span className={`flex-1 truncate ${m.status === 'live' ? '' : 'text-ink/65'}`}>
                         {m.user.name}
                         {m.host ? ' · ви' : m.status === 'invited' ? ' · чекаємо' : ''}
                     </span>
@@ -95,20 +95,20 @@ export function CoStreamBox({ id, costream, onState }: { id: number; costream: C
                         <button
                             type="button"
                             onClick={() => void call('PATCH', '/costream/layout', { layout: 'focus', focus: m.user.id })}
-                            className={`rounded-md px-1.5 text-[11px] ring-1 ${costream.layout === 'focus' && costream.focus === m.user.id ? 'bg-gc-accent/20 text-gc-accent ring-gc-accent/40' : 'text-white/70 ring-white/10 hover:text-white'}`}
+                            className={`rounded-md px-1.5 text-[11px] ring-1 ${costream.layout === 'focus' && costream.focus === m.user.id ? 'bg-gc-accent/20 text-gc-accent ring-gc-accent/40' : 'text-ink/70 ring-ink/10 hover:text-ink'}`}
                         >
                             У фокус
                         </button>
                     )}
                     {!m.host && (
-                        <button type="button" aria-label="Прибрати зі спільного ефіру" onClick={() => void call('DELETE', `/costream/${m.user.id}`)} className="text-white/65 hover:text-white">
+                        <button type="button" aria-label="Прибрати зі спільного ефіру" onClick={() => void call('DELETE', `/costream/${m.user.id}`)} className="text-ink/65 hover:text-ink">
                             <X size={14} />
                         </button>
                     )}
                 </div>
             ))}
             {full ? (
-                <p className="text-xs text-white/65">У спільному ефірі вже {costream.max} стримери.</p>
+                <p className="text-xs text-ink/65">У спільному ефірі вже {costream.max} стримери.</p>
             ) : friends === null ? (
                 <Button
                     small
@@ -123,7 +123,7 @@ export function CoStreamBox({ id, costream, onState }: { id: number; costream: C
                     Покликати друга в ефір
                 </Button>
             ) : friends.length === 0 ? (
-                <p className="text-xs text-white/65">Немає друзів, яких можна покликати.</p>
+                <p className="text-xs text-ink/65">Немає друзів, яких можна покликати.</p>
             ) : (
                 <div className="max-h-40 space-y-1 overflow-y-auto">
                     {friends.map((f) => (
@@ -184,7 +184,7 @@ export function CostreamInvites({ onJoin }: { onJoin: (id: number) => void }): R
                         type="button"
                         aria-label="Відхилити"
                         onClick={() => void api('DELETE', `/api/v1/site/livecast/${i.id}/costream`).then(() => setInvites((l) => l.filter((x) => x.id !== i.id)), () => undefined)}
-                        className="text-white/65 hover:text-white"
+                        className="text-ink/65 hover:text-ink"
                     >
                         <X size={13} />
                     </button>

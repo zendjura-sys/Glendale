@@ -154,7 +154,7 @@ export function DirectCall({
     const secs = started ? Math.floor((Date.now() - started) / 1000) : 0;
     const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     const btn = (on: boolean, danger = false): string =>
-        `grid size-12 place-items-center rounded-full transition ${danger ? 'bg-rose-500 hover:bg-rose-400' : on ? 'bg-white/15 hover:bg-white/25' : 'bg-white/5 text-white/65 ring-1 ring-white/15 hover:bg-white/10'}`;
+        `grid size-12 place-items-center rounded-full transition ${danger ? 'bg-rose-500 hover:bg-rose-400' : on ? 'bg-ink/15 hover:bg-ink/25' : 'bg-ink/5 text-ink/65 ring-1 ring-ink/15 hover:bg-ink/10'}`;
     return (
         <div className="absolute inset-0 z-30 flex flex-col bg-gc-pop backdrop-blur-xl">
             <div className="relative min-h-0 flex-1 p-4">
@@ -162,11 +162,11 @@ export function DirectCall({
                 {!videos && (
                     <div className="grid h-full place-items-center text-center">
                         <div>
-                            <div className={`mx-auto w-fit rounded-full p-1.5 transition ${peer && speaking.includes(peer.id) ? 'ring-4 ring-emerald-400/70' : 'ring-2 ring-white/10'}`}>
+                            <div className={`mx-auto w-fit rounded-full p-1.5 transition ${peer && speaking.includes(peer.id) ? 'ring-4 ring-emerald-400/70' : 'ring-2 ring-ink/10'}`}>
                                 <Avatar user={peer ?? { name: title }} size={112} />
                             </div>
                             <p className="mt-4 text-2xl font-bold">{title}</p>
-                            <p className="mt-1 text-sm text-white/70">{status === 'connecting' ? 'Підключаємося…' : others === 0 ? 'Дзвонимо…' : clock}</p>
+                            <p className="mt-1 text-sm text-ink/70">{status === 'connecting' ? 'Підключаємося…' : others === 0 ? 'Дзвонимо…' : clock}</p>
                         </div>
                     </div>
                 )}

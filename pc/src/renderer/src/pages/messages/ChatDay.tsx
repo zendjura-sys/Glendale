@@ -34,7 +34,7 @@ export function DayMark({ iso, onOpen }: { iso: string; onOpen: (date: string) =
                     input.current.max = dayValue(new Date());
                     input.current.showPicker();
                 }}
-                className="min-h-8 rounded-xl bg-white/[0.06] px-3 text-xs font-medium text-white/70 hover:text-white"
+                className="min-h-8 rounded-xl bg-ink/[0.06] px-3 text-xs font-medium text-ink/70 hover:text-ink"
             >
                 {dayName(iso)}
             </button>

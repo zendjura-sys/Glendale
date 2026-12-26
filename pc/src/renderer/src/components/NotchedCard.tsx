@@ -32,8 +32,8 @@ export function NotchedCard({
         <div className={`pc-card flex h-full min-h-0 flex-col ${className}`}>
             <div className={`flex shrink-0 items-center gap-2 px-4 pt-3.5 pb-2 ${dragHeader ? 'drag' : ''}`}>
                 <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-[15px] font-semibold text-white">{title}</h2>
-                    {subtitle && <div className="truncate text-xs text-white/65">{subtitle}</div>}
+                    <h2 className="truncate text-[15px] font-semibold text-ink">{title}</h2>
+                    {subtitle && <div className="truncate text-xs text-ink/65">{subtitle}</div>}
                 </div>
                 {header}
                 {badge && (
@@ -49,7 +49,7 @@ export function NotchedCard({
 
 /** Лічильник: таблетка з числом / підписом. */
 export function NotchBadge({ children, tone = 'cyan' }: { children: ReactNode; tone?: 'cyan' | 'violet' | 'muted' }) {
-    const tones = { cyan: 'bg-gc-action text-white', violet: 'bg-gc-action text-white', muted: 'bg-white/[0.08] text-white/70' };
+    const tones = { cyan: 'bg-gc-action text-ink', violet: 'bg-gc-action text-ink', muted: 'bg-ink/[0.08] text-ink/70' };
     return <span className={`grid h-full w-full place-items-center rounded-full text-xs font-semibold tabular-nums ${tones[tone]}`}>{children}</span>;
 }
 
@@ -63,7 +63,7 @@ export function NotchToggle({ on, onChange, label }: { on: boolean; onChange: (v
             aria-label={label}
             title={label}
             onClick={() => onChange(!on)}
-            className={`no-drag relative h-full w-full rounded-full ring-1 transition ${on ? 'bg-gc-action ring-transparent' : 'bg-white/10 ring-white/20'}`}
+            className={`no-drag relative h-full w-full rounded-full ring-1 transition ${on ? 'bg-gc-action ring-transparent' : 'bg-ink/10 ring-ink/20'}`}
         >
             <span
                 className={`absolute top-1/2 h-[18px] w-[18px] -translate-y-1/2 rounded-full transition-all ${on ? 'left-[calc(100%-22px)] bg-white' : 'left-1 bg-white/80'}`}

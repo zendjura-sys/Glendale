@@ -16,19 +16,19 @@ export function Avatar({ user, size = 36, dot }: { user: Partial<User> | null | 
                     {letter}
                 </span>
             )}
-            {dot && <span className={`absolute right-0 bottom-0 rounded-full ring-2 ring-gc-pop ${dot === 'online' ? 'bg-emerald-400' : 'bg-white/40'}`} style={{ width: dotSize, height: dotSize }} />}
+            {dot && <span className={`absolute right-0 bottom-0 rounded-full ring-2 ring-gc-pop ${dot === 'online' ? 'bg-emerald-400' : 'bg-ink/40'}`} style={{ width: dotSize, height: dotSize }} />}
         </span>
     );
 }
 
 export function IconButton({ label, onClick, children, active }: { label: string; onClick: () => void; children: ReactNode; active?: boolean }) {
     return (
-        <button type="button" aria-label={label} title={label} onClick={onClick} className={`no-drag grid h-9 w-9 place-items-center rounded-xl transition hover:bg-white/10 ${active ? 'text-gc-accent' : 'text-white/70 hover:text-white'}`}>
+        <button type="button" aria-label={label} title={label} onClick={onClick} className={`no-drag grid h-9 w-9 place-items-center rounded-xl transition hover:bg-ink/10 ${active ? 'text-gc-accent' : 'text-ink/70 hover:text-ink'}`}>
             {children}
         </button>
     );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-    return <div data-no-skeleton className="grid h-full min-h-24 place-items-center px-4 text-center text-sm text-white/65">{children}</div>;
+    return <div data-no-skeleton className="grid h-full min-h-24 place-items-center px-4 text-center text-sm text-ink/65">{children}</div>;
 }

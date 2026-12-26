@@ -2,7 +2,10 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { startTheme } from './lib/theme';
 import './styles/app.css';
+
+startTheme();
 
 // Анти-браузерні правила: без стандартного контекстного меню й перетягування картинок.
 window.addEventListener('contextmenu', (e) => {

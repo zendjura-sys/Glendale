@@ -99,27 +99,27 @@ export function VoiceModule({ header, owner }: { header?: ReactNode; /** Лиш�
                 </div>
             )}
             {groups === null && (error ? <Empty>{error}</Empty> : <Skeleton id="widget.voice" like="rooms" />)}
-            {groups && groups.length > 0 && groups.every((g) => !g.enabled) && <p className="mb-2 rounded-lg bg-white/[0.04] px-3 py-2 text-xs text-white/65">Голос на сервері ще не налаштовано — кімнати видно, зайти поки не можна.</p>}
+            {groups && groups.length > 0 && groups.every((g) => !g.enabled) && <p className="mb-2 rounded-lg bg-ink/[0.04] px-3 py-2 text-xs text-ink/65">Голос на сервері ще не налаштовано — кімнати видно, зайти поки не можна.</p>}
             {groups?.length === 0 && <Empty>Голосові кімнати є в сім’ях, кланах і спільнотах. Вступіть у групу — і заходьте поговорити.</Empty>}
             <div className="space-y-3">
                 {groups?.map((g) => (
                     <section key={`${g.type}:${g.id}`}>
-                        <h3 className="mb-1 truncate px-1 text-[13px] font-semibold text-white/70">{g.title}</h3>
+                        <h3 className="mb-1 truncate px-1 text-[13px] font-semibold text-ink/70">{g.title}</h3>
                         <ul className="space-y-1">
                             {g.rooms.map((r) => {
                                 const here = call?.room.id === r.id;
                                 return (
-                                    <li key={r.id} className={`rounded-xl px-2 py-1.5 ${here ? 'bg-white/[0.06] ring-1 ring-gc-accent/30' : 'hover:bg-white/[0.04]'}`}>
+                                    <li key={r.id} className={`rounded-xl px-2 py-1.5 ${here ? 'bg-ink/[0.06] ring-1 ring-gc-accent/30' : 'hover:bg-ink/[0.04]'}`}>
                                         <button type="button" disabled={r.locked || !g.enabled} onClick={() => join(g, r)} className="no-drag flex w-full items-center gap-2 text-left disabled:opacity-50">
-                                            {r.stage ? <Radio size={14} className="text-gc-accent" /> : <Mic size={14} className="text-white/65" />}
+                                            {r.stage ? <Radio size={14} className="text-gc-accent" /> : <Mic size={14} className="text-ink/65" />}
                                             <span className="min-w-0 flex-1 truncate text-sm">{r.name}</span>
-                                            {r.locked && <Lock size={12} className="text-white/65" />}
+                                            {r.locked && <Lock size={12} className="text-ink/65" />}
                                             {r.count > 0 && <span className="text-xs text-gc-accent">{r.count}</span>}
                                         </button>
                                         {r.participants.length > 0 && (
                                             <div className="mt-1 flex flex-wrap gap-1 pl-6">
                                                 {r.participants.slice(0, 8).map((p) => (
-                                                    <span key={p.id} title={p.name} className="flex items-center gap-1 rounded-full bg-white/[0.05] py-0.5 pr-2 pl-0.5 text-[11px] text-white/70">
+                                                    <span key={p.id} title={p.name} className="flex items-center gap-1 rounded-full bg-ink/[0.05] py-0.5 pr-2 pl-0.5 text-[11px] text-ink/70">
                                                         <Avatar user={p} size={16} />
                                                         <span className="max-w-20 truncate">{p.first_name ?? p.name}</span>
                                                         {p.muted && <MicOff size={10} className="text-rose-300" />}

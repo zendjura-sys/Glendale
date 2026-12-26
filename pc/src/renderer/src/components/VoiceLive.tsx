@@ -139,9 +139,9 @@ export function VoiceLivePanel({
             setError((e as Error).message);
         }
     };
-    const chip = 'flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-xs hover:bg-white/15';
+    const chip = 'flex items-center gap-1.5 rounded-lg bg-ink/[0.07] px-2.5 py-1.5 text-xs hover:bg-ink/15';
     return (
-        <div className="mx-3 mb-2 max-h-72 space-y-2 overflow-y-auto rounded-xl bg-white/[0.04] p-3 text-sm">
+        <div className="mx-3 mb-2 max-h-72 space-y-2 overflow-y-auto rounded-xl bg-ink/[0.04] p-3 text-sm">
             {live?.quiet && (
                 <p className="flex items-center gap-1.5 text-xs text-gc-accent">
                     <Radio size={13} /> Тиха кімната: лише рація
@@ -161,7 +161,7 @@ export function VoiceLivePanel({
             {sounds.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                     {sounds.map((s) => (
-                        <button key={s.id} type="button" title={s.name} className="rounded-lg bg-white/[0.06] px-2 py-1 text-xs hover:bg-white/15" onClick={() => void run(() => api('POST', `/api/v1/voice/live/${key}/sound`, { sound: String(s.id) }))}>
+                        <button key={s.id} type="button" title={s.name} className="rounded-lg bg-ink/[0.06] px-2 py-1 text-xs hover:bg-ink/15" onClick={() => void run(() => api('POST', `/api/v1/voice/live/${key}/sound`, { sound: String(s.id) }))}>
                             {s.emoji ?? '🔊'} {s.name}
                         </button>
                     ))}
@@ -169,14 +169,14 @@ export function VoiceLivePanel({
             )}
             {people.length > 0 && (
                 <div className="space-y-1">
-                    <p className="flex items-center gap-1 text-xs text-white/65">
+                    <p className="flex items-center gap-1 text-xs text-ink/65">
                         <SlidersHorizontal size={12} /> Гучність учасників
                     </p>
                     {people.map((p) => (
                         <label key={p.identity} className="flex items-center gap-2 text-xs">
                             <span className="w-24 truncate">{p.name}</span>
                             <input type="range" min={0} max={200} step={10} value={settings.volumes[p.identity.replace(/^u/, '')] ?? 100} onChange={(e) => onVolume(p.identity, Number(e.target.value))} className="flex-1" />
-                            <span className="w-9 text-right text-white/65">{settings.volumes[p.identity.replace(/^u/, '')] ?? 100}%</span>
+                            <span className="w-9 text-right text-ink/65">{settings.volumes[p.identity.replace(/^u/, '')] ?? 100}%</span>
                         </label>
                     ))}
                 </div>
@@ -186,7 +186,7 @@ export function VoiceLivePanel({
                     <input type="checkbox" checked={settings.ptt} onChange={(e) => onSettings({ ptt: e.target.checked })} /> Рація: говорити, поки затиснуто {settings.ptt_key} у вікні{talk && ` або ${talk} у грі`}
                 </label>
 <div className="grid gap-1 pt-1">
-                    <span className="text-white/70">Шумодав</span>
+                    <span className="text-ink/70">Шумодав</span>
                     <NoiseSlider value={settings.noise ? settings.noise_level : 'off'} deepReady={!!settings.deep_url} onChange={(v) => onSettings(v === 'off' ? { noise: false } : { noise: true, noise_level: v })} />
                 </div>
                 <label className="flex items-center gap-2">

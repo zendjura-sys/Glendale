@@ -65,7 +65,7 @@ export function FriendsPage() {
                 subtitle={`${counts.all ?? 0} друзів · ${counts.online ?? 0} онлайн`}
                 actions={
                     <form onSubmit={(e) => (e.preventDefault(), setQuery(q.trim()))} className="relative">
-                        <Search size={15} className="absolute top-3 left-3 text-white/65" />
+                        <Search size={15} className="absolute top-3 left-3 text-ink/65" />
                         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'find' ? 'Ім’я чи нік' : 'Пошук серед друзів'} className="!w-64 pl-9" />
                     </form>
                 }
@@ -84,25 +84,25 @@ export function FriendsPage() {
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
                 {people === null && <Loading id="social.FriendsPage" like="people" />}
                 {people?.length === 0 && (
-                    <p className="py-12 text-center text-sm text-white/65">{tab === 'requests' ? 'Нових заявок немає.' : tab === 'find' ? 'Введіть ім’я, щоб знайти людей.' : 'Тут поки порожньо.'}</p>
+                    <p className="py-12 text-center text-sm text-ink/65">{tab === 'requests' ? 'Нових заявок немає.' : tab === 'find' ? 'Введіть ім’я, щоб знайти людей.' : 'Тут поки порожньо.'}</p>
                 )}
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
                     {people?.map((u, i) => (
                         <Fragment key={u.id}>
                             {tab === 'all' && !query && u.zone && u.zone !== people[i - 1]?.zone && (
                                 <h2 className="col-span-full mt-1 flex items-baseline gap-2 text-sm font-semibold">
-                                    {ZONES[u.zone]} <span className="font-normal text-white/65">{count(u.zone)}</span>
+                                    {ZONES[u.zone]} <span className="font-normal text-ink/65">{count(u.zone)}</span>
                                 </h2>
                             )}
-                            <div className="flex flex-col rounded-2xl bg-white/[0.035] p-4 ring-1 ring-white/[0.07]">
+                            <div className="flex flex-col rounded-2xl bg-ink/[0.035] p-4 ring-1 ring-ink/[0.07]">
                                 <button type="button" onClick={() => u.username && nav.go(`/u/${u.username}`)} className="flex items-center gap-3 text-left">
                                     <Avatar user={u} size={52} dot={u.is_online ? 'online' : null} />
                                     <span className="min-w-0">
                                         <span className="block truncate font-semibold hover:underline">{u.name}</span>
-                                        <span className="block truncate text-xs text-white/65">
+                                        <span className="block truncate text-xs text-ink/65">
                                             {u.playing?.label ? `🎮 ${u.playing.label}` : (u.status ?? u.city ?? (u.username ? `@${u.username}` : ''))}
                                         </span>
-                                        {!!u.mutual && <span className="block text-[11px] text-white/65">{u.mutual} спільних друзів</span>}
+                                        {!!u.mutual && <span className="block text-[11px] text-ink/65">{u.mutual} спільних друзів</span>}
                                     </span>
                                 </button>
                                 <div className="mt-3 flex gap-2">

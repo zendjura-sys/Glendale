@@ -11,8 +11,8 @@ export function DockView() {
     const [settings] = useSettings();
     const ids = settings?.modules ?? [];
     return (
-        <div className="drag flex h-full items-center gap-1.5 rounded-full bg-gc-glass px-3 ring-1 ring-white/15">
-            <span className="mr-1 text-xs font-semibold text-white/70">Віджети</span>
+        <div className="drag flex h-full items-center gap-1.5 rounded-full bg-gc-glass px-3 ring-1 ring-ink/15">
+            <span className="mr-1 text-xs font-semibold text-ink/70">Віджети</span>
             {ids.map((id) => {
                 const m = moduleById(id);
                 if (!m) return null;

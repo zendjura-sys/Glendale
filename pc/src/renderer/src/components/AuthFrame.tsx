@@ -5,7 +5,7 @@ export function Heading({ title, children }: { title: string; children: ReactNod
     return (
         <header>
             <h1 className="text-[34px] leading-[1.12] font-bold tracking-[-0.02em] text-balance">{title}</h1>
-            <p className="mt-2.5 max-w-[27rem] text-[15px] leading-relaxed text-white/70">{children}</p>
+            <p className="mt-2.5 max-w-[27rem] text-[15px] leading-relaxed text-ink/70">{children}</p>
         </header>
     );
 }

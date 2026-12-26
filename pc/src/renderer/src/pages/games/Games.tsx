@@ -35,7 +35,7 @@ export function GamesList() {
             />
             <form onSubmit={(e) => (e.preventDefault(), setF({ ...f, q: q.trim(), page: 1 }))} className="flex flex-wrap gap-2 px-5 pb-3">
                 <div className="relative min-w-60 flex-1">
-                    <Search size={15} className="absolute top-3 left-3 text-white/65" />
+                    <Search size={15} className="absolute top-3 left-3 text-ink/65" />
                     <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Назва гри" className="pl-9" />
                 </div>
                 {data && (
@@ -60,14 +60,14 @@ export function GamesList() {
             </form>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
                 {!data && <Loading id="games.GamesList" like="games" />}
-                {data?.games.data.length === 0 && <p className="py-12 text-center text-sm text-white/65">Нічого не знайшли.</p>}
+                {data?.games.data.length === 0 && <p className="py-12 text-center text-sm text-ink/65">Нічого не знайшли.</p>}
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
                     {data?.games.data.map((g) => (
-                        <button key={g.id} type="button" onClick={() => nav.go(`/games/${g.slug}`)} className="group overflow-hidden rounded-2xl bg-white/[0.035] text-left ring-1 ring-white/[0.07] transition hover:-translate-y-0.5 hover:ring-gc-accent/40">
+                        <button key={g.id} type="button" onClick={() => nav.go(`/games/${g.slug}`)} className="group overflow-hidden rounded-2xl bg-ink/[0.035] text-left ring-1 ring-ink/[0.07] transition hover:-translate-y-0.5 hover:ring-gc-accent/40">
                             <Cover src={g.cover} className="aspect-[460/215] w-full" fallback={<Gamepad2 size={30} />} />
                             <div className="p-3">
                                 <p className="truncate font-semibold">{g.name}</p>
-                                <p className="flex items-center gap-2 truncate text-xs text-white/65">
+                                <p className="flex items-center gap-2 truncate text-xs text-ink/65">
                                     {g.category_label}
                                     {g.year ? ` · ${g.year}` : ''}
                                     {g.rating ? (
@@ -123,16 +123,16 @@ export function GamePage({ slug }: { slug: string }) {
         <div className="h-full overflow-y-auto">
             <div className="relative h-56 overflow-hidden">
                 <Cover src={g.cover} className="absolute inset-0 h-full w-full scale-110 opacity-50 blur-2xl" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#262a45] via-[#262a45]/60 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-gc-base via-gc-base/60 to-transparent" />
                 <div className="absolute top-4 right-5 left-5 flex justify-between">
-                    <button type="button" onClick={nav.back} aria-label="Назад" className="grid h-11 w-11 place-items-center rounded-xl bg-black/40 ring-1 ring-white/15 backdrop-blur hover:bg-black/60">←</button>
-                    <button type="button" onClick={nav.close} aria-label="Закрити" className="grid h-11 w-11 place-items-center rounded-xl bg-black/40 ring-1 ring-white/15 backdrop-blur hover:bg-black/60">✕</button>
+                    <button type="button" onClick={nav.back} aria-label="Назад" className="grid h-11 w-11 place-items-center rounded-xl bg-black/40 ring-1 ring-ink/15 backdrop-blur hover:bg-black/60">←</button>
+                    <button type="button" onClick={nav.close} aria-label="Закрити" className="grid h-11 w-11 place-items-center rounded-xl bg-black/40 ring-1 ring-ink/15 backdrop-blur hover:bg-black/60">✕</button>
                 </div>
                 <div className="absolute right-5 bottom-5 left-5 flex items-end gap-5">
-                    <Cover src={g.cover} className="h-28 w-60 shrink-0 rounded-xl shadow-2xl ring-1 ring-white/20" fallback={<Gamepad2 size={34} />} />
+                    <Cover src={g.cover} className="h-28 w-60 shrink-0 rounded-xl shadow-2xl ring-1 ring-ink/20" fallback={<Gamepad2 size={34} />} />
                     <div className="min-w-0 flex-1">
                         <h1 className="truncate text-3xl font-bold">{g.name}</h1>
-                        <p className="mt-1 text-sm text-white/70">
+                        <p className="mt-1 text-sm text-ink/70">
                             {[...new Set([g.category_label, g.year ? String(g.year) : null, ...g.genres.slice(0, 3), ...g.platforms.map((p) => (typeof p === 'string' ? p : p.label))].filter(Boolean))].join(' · ')}
                         </p>
                     </div>
@@ -173,7 +173,7 @@ export function GamePage({ slug }: { slug: string }) {
                             <Card title="Оцінити">
                                 <div className="grid grid-cols-10 gap-1">
                                     {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                                        <button key={n} type="button" onClick={() => void run('POST', `/games/${slug}/rating`, { score: n }, `Ваша оцінка: ${n}`, page.reload)} className={`grid h-9 place-items-center rounded-lg text-sm font-semibold ring-1 transition ${r.mine === n ? 'bg-amber-300/25 text-amber-200 ring-amber-300/60' : 'ring-white/10 hover:bg-white/10'}`}>
+                                        <button key={n} type="button" onClick={() => void run('POST', `/games/${slug}/rating`, { score: n }, `Ваша оцінка: ${n}`, page.reload)} className={`grid h-9 place-items-center rounded-lg text-sm font-semibold ring-1 transition ${r.mine === n ? 'bg-amber-300/25 text-amber-200 ring-amber-300/60' : 'ring-ink/10 hover:bg-ink/10'}`}>
                                             {n}
                                         </button>
                                     ))}
@@ -183,7 +183,7 @@ export function GamePage({ slug }: { slug: string }) {
                                 </label>
                                 {r.count > 0 && <div className="mt-3 flex h-16 items-end gap-1">
                                     {r.distribution.map((v, i) => (
-                                        <div key={i} title={`${i + 1}: ${v}`} className="flex-1 rounded-t bg-white/[0.07]" style={{ height: `${Math.max(4, (v / maxDist) * 100)}%`, opacity: v ? 1 : 0.25 }} />
+                                        <div key={i} title={`${i + 1}: ${v}`} className="flex-1 rounded-t bg-ink/[0.07]" style={{ height: `${Math.max(4, (v / maxDist) * 100)}%`, opacity: v ? 1 : 0.25 }} />
                                     ))}
                                 </div>}
                             </Card>
@@ -201,7 +201,7 @@ export function GamePage({ slug }: { slug: string }) {
                             <Card title="Жанри й режими">
                                 <div className="flex flex-wrap gap-1.5">
                                     {[...g.genres, ...g.modes, ...g.platforms.map((p) => (typeof p === 'string' ? p : p.label))].map((t, i) => (
-                                        <span key={i} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs text-white/70 ring-1 ring-white/[0.06]">
+                                        <span key={i} className="rounded-full bg-ink/[0.06] px-2.5 py-1 text-xs text-ink/70 ring-1 ring-ink/[0.06]">
                                             {t}
                                         </span>
                                     ))}
@@ -219,7 +219,7 @@ export function GamePage({ slug }: { slug: string }) {
                                             ['guides', 'Гайди'],
                                         ] as [TabId, string][]
                                     ).map(([k, v]) => (
-                                        <button key={k} type="button" onClick={() => setTab(k)} className="rounded-xl bg-white/[0.04] px-3 py-2.5 text-left text-sm ring-1 ring-white/[0.06] transition hover:ring-gc-accent/40">
+                                        <button key={k} type="button" onClick={() => setTab(k)} className="rounded-xl bg-ink/[0.04] px-3 py-2.5 text-left text-sm ring-1 ring-ink/[0.06] transition hover:ring-gc-accent/40">
                                             {v} →
                                         </button>
                                     ))}
@@ -240,8 +240,8 @@ export function GamePage({ slug }: { slug: string }) {
                                 <Card title="Про гру">
                                     {g.details.map((x) => (
                                         <div key={x.label} className="flex gap-3 py-1 text-sm">
-                                            <span className="w-32 shrink-0 text-white/65">{x.label}</span>
-                                            <span className="text-white/80">{x.value}</span>
+                                            <span className="w-32 shrink-0 text-ink/65">{x.label}</span>
+                                            <span className="text-ink/80">{x.value}</span>
                                         </div>
                                     ))}
                                 </Card>
@@ -249,10 +249,10 @@ export function GamePage({ slug }: { slug: string }) {
                             {d.clans.length > 0 && (
                                 <Card title="Клани в цій грі">
                                     {d.clans.map((c) => (
-                                        <button key={c.slug} type="button" onClick={() => nav.go(`/clans/${c.slug}`)} className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1.5 text-left hover:bg-white/5">
+                                        <button key={c.slug} type="button" onClick={() => nav.go(`/clans/${c.slug}`)} className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1.5 text-left hover:bg-ink/5">
                                             <Avatar user={{ name: c.name, avatar_url: c.logo_url }} size={30} />
                                             <span className="flex-1 truncate text-sm">{c.tag ? `[${c.tag}] ` : ''}{c.name}</span>
-                                            <span className="text-xs text-white/65">{c.members_count}</span>
+                                            <span className="text-xs text-ink/65">{c.members_count}</span>
                                         </button>
                                     ))}
                                 </Card>
@@ -262,7 +262,7 @@ export function GamePage({ slug }: { slug: string }) {
                                     {d.events.map((e) => (
                                         <div key={e.id} className="flex py-1 text-sm">
                                             <span className="flex-1 truncate">{e.title}</span>
-                                            <span className="text-white/65">{when(e.starts_at, false)}</span>
+                                            <span className="text-ink/65">{when(e.starts_at, false)}</span>
                                         </div>
                                     ))}
                                 </Card>
@@ -270,10 +270,10 @@ export function GamePage({ slug }: { slug: string }) {
                         </Masonry>
                         {d.similar.length > 0 && (
                             <div>
-                                <h3 className="mb-2 px-1 text-[13px] font-semibold text-white/65">Схожі ігри</h3>
+                                <h3 className="mb-2 px-1 text-[13px] font-semibold text-ink/65">Схожі ігри</h3>
                                 <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
                                     {d.similar.slice(0, 8).map((s) => (
-                                        <button key={s.id} type="button" onClick={() => nav.go(`/games/${s.slug}`)} className="overflow-hidden rounded-xl bg-white/[0.035] text-left ring-1 ring-white/[0.07] hover:ring-gc-accent/40">
+                                        <button key={s.id} type="button" onClick={() => nav.go(`/games/${s.slug}`)} className="overflow-hidden rounded-xl bg-ink/[0.035] text-left ring-1 ring-ink/[0.07] hover:ring-gc-accent/40">
                                             <Cover src={s.cover} className="aspect-[460/215] w-full" fallback={<Gamepad2 size={24} />} />
                                             <p className="truncate p-2.5 text-sm font-semibold">{s.name}</p>
                                         </button>
@@ -291,11 +291,11 @@ export function GamePage({ slug }: { slug: string }) {
                 {tab === 'qa' && <Questions slug={slug} />}
                 {tab === 'guides' && (
                     <div className="space-y-3">
-                        {d.guides.length === 0 && <p className="py-8 text-center text-sm text-white/65">Гайдів ще немає.</p>}
+                        {d.guides.length === 0 && <p className="py-8 text-center text-sm text-ink/65">Гайдів ще немає.</p>}
                         {d.guides.map((gd) => (
                             <Card key={gd.id} title={gd.title}>
-                                {gd.excerpt && <p className="text-sm text-white/65">{gd.excerpt}</p>}
-                                <p className="mt-1 text-xs text-white/65">{gd.author?.name}{gd.votes ? ` · ${gd.votes} корисно` : ''}</p>
+                                {gd.excerpt && <p className="text-sm text-ink/65">{gd.excerpt}</p>}
+                                <p className="mt-1 text-xs text-ink/65">{gd.author?.name}{gd.votes ? ` · ${gd.votes} корисно` : ''}</p>
                             </Card>
                         ))}
                     </div>
@@ -315,19 +315,19 @@ function Reviews({ slug }: { slug: string }) {
     return (
         <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-5 max-[1000px]:grid-cols-1">
             <div className="space-y-3">
-                {d.reviews.data.length === 0 && <p className="py-8 text-center text-sm text-white/65">Відгуків ще немає — будьте першим.</p>}
+                {d.reviews.data.length === 0 && <p className="py-8 text-center text-sm text-ink/65">Відгуків ще немає — будьте першим.</p>}
                 {d.reviews.data.map((rv) => (
                     <Card key={rv.id}>
                         <div className="mb-2 flex items-center gap-3">
                             <Avatar user={rv.user} size={34} />
                             <span className="flex-1">
                                 <span className="block text-sm font-semibold">{rv.user.name}</span>
-                                <span className="text-xs text-white/65">{when(rv.created_at)}{rv.hours ? ` · ${rv.hours} год у грі` : ''}</span>
+                                <span className="text-xs text-ink/65">{when(rv.created_at)}{rv.hours ? ` · ${rv.hours} год у грі` : ''}</span>
                             </span>
                             <span className={`rounded-full px-2.5 py-1 text-xs ${rv.recommended ? 'bg-emerald-400/15 text-emerald-200' : 'bg-rose-400/15 text-rose-200'}`}>{rv.recommended ? '👍 Раджу' : '👎 Не раджу'}</span>
                             <span className="text-lg font-bold text-amber-300">{rv.score}</span>
                         </div>
-                        <p className="text-sm whitespace-pre-wrap text-white/80">{rv.body}</p>
+                        <p className="text-sm whitespace-pre-wrap text-ink/80">{rv.body}</p>
                     </Card>
                 ))}
             </div>
@@ -380,12 +380,12 @@ function Prices({ slug }: { slug: string }) {
                 </div>
             </Card>
             <Card title="Де купити">
-                {d.deals.length === 0 && <p className="text-sm text-white/65">Пропозицій не знайшли.</p>}
+                {d.deals.length === 0 && <p className="text-sm text-ink/65">Пропозицій не знайшли.</p>}
                 {d.deals.map((x, i) => (
-                    <div key={i} className="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
+                    <div key={i} className="flex items-center gap-3 border-b border-ink/5 py-2 text-sm last:border-0">
                         <span className="flex-1">{x.store}</span>
                         {x.cut ? <span className="rounded bg-emerald-400/15 px-1.5 text-xs text-emerald-200">−{x.cut}%</span> : null}
-                        {x.old_price ? <span className="text-white/65 line-through">{money(x.old_price, '$')}</span> : null}
+                        {x.old_price ? <span className="text-ink/65 line-through">{money(x.old_price, '$')}</span> : null}
                         <span className="font-semibold">{money(x.price, '$')}</span>
                         <Button small onClick={() => window.open(x.url, '_blank')}>Купити <ExternalLink size={12} /></Button>
                     </div>
@@ -410,16 +410,16 @@ function PcCheck({ slug }: { slug: string }) {
                 <StatTile label="Рекомендовані" value={verdict(d.recommended)} />
                 <StatTile label="Мій ПК" value={d.configured ? `${d.pc.gpu ?? ''}` : 'Не вказано'} hint={d.configured ? `${d.pc.cpu ?? ''} · ${d.pc.ram ?? '?'} ГБ` : 'Вкажіть сетап у профілі'} />
             </div>
-            {d.summary && <Card><p className="text-sm text-white/75">{d.summary}</p></Card>}
+            {d.summary && <Card><p className="text-sm text-ink/75">{d.summary}</p></Card>}
             {d.fps && <FpsBlock fps={d.fps} />}
             <Masonry min={360}>
                 {(['minimum', 'recommended'] as const).map((k) => (
                     <Card key={k} title={k === 'minimum' ? 'Мінімальні вимоги' : 'Рекомендовані вимоги'}>
-                        {d.requirements[k].length === 0 && <p className="text-sm text-white/65">Невідомо.</p>}
+                        {d.requirements[k].length === 0 && <p className="text-sm text-ink/65">Невідомо.</p>}
                         {d.requirements[k].map((x) => (
                             <div key={x.label} className="flex gap-3 py-1 text-sm">
-                                <span className="w-28 shrink-0 text-white/65">{x.label}</span>
-                                <span className="text-white/80">{x.value}</span>
+                                <span className="w-28 shrink-0 text-ink/65">{x.label}</span>
+                                <span className="text-ink/80">{x.value}</span>
                             </div>
                         ))}
                     </Card>
@@ -432,7 +432,7 @@ function PcCheck({ slug }: { slug: string }) {
 /** «Скільки FPS у гравців»: середнє з ПК-програми в людей з таким самим і схожим залізом. */
 function FpsBlock({ fps }: { fps: Fps }) {
     if (fps.people === 0) {
-        return <Card title="Виміряний FPS · ПК-програма"><p className="text-sm text-white/70">Ще ніхто не грав у цю гру з ПК-програмою GameCon. Пограйте з нею — і тут зʼявиться ваш середній FPS.</p></Card>;
+        return <Card title="Виміряний FPS · ПК-програма"><p className="text-sm text-ink/70">Ще ніхто не грав у цю гру з ПК-програмою GameCon. Пограйте з нею — і тут зʼявиться ваш середній FPS.</p></Card>;
     }
     const tile = (label: string, a: FpsAvg | null, hint: string) => (
         <StatTile label={label} value={a ? `${a.fps} FPS` : '—'} hint={a ? `${a.low ? `1% low ${a.low} · ` : ''}${a.people} гравц.` : hint} />
@@ -447,9 +447,9 @@ function FpsBlock({ fps }: { fps: Fps }) {
                 <div className="mt-3 space-y-1 text-sm">
                     {fps.by_gpu.map((g) => (
                         <div key={g.gpu} className="flex gap-3">
-                            <span className="flex-1 truncate text-white/70">{g.gpu}</span>
+                            <span className="flex-1 truncate text-ink/70">{g.gpu}</span>
                             <span className="font-semibold">{g.fps} FPS</span>
-                            <span className="w-16 text-right text-white/65">{g.people} гр.</span>
+                            <span className="w-16 text-right text-ink/65">{g.people} гр.</span>
                         </div>
                     ))}
                 </div>
@@ -463,13 +463,13 @@ function News({ slug }: { slug: string }) {
     if (!page.data) return <Loading id="games.News" like="covers" error={page.error} />;
     return (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3">
-            {page.data.items.length === 0 && <p className="col-span-full py-8 text-center text-sm text-white/65">Новин немає.</p>}
+            {page.data.items.length === 0 && <p className="col-span-full py-8 text-center text-sm text-ink/65">Новин немає.</p>}
             {page.data.items.map((n, i) => (
                 <Card key={i}>
                     {n.image && <img src={n.image} alt="" className="mb-2 h-32 w-full rounded-xl object-cover" />}
                     <p className="font-semibold">{n.title}</p>
-                    {n.excerpt && <p className="mt-1 line-clamp-3 text-sm text-white/70">{n.excerpt}</p>}
-                    <div className="mt-2 flex items-center text-xs text-white/65">
+                    {n.excerpt && <p className="mt-1 line-clamp-3 text-sm text-ink/70">{n.excerpt}</p>}
+                    <div className="mt-2 flex items-center text-xs text-ink/65">
                         <span className="flex-1">{n.date ? when(n.date, false) : ''}</span>
                         <Button small onClick={() => window.open(n.url, '_blank')}>Читати <ExternalLink size={12} /></Button>
                     </div>
@@ -497,10 +497,10 @@ function Questions({ slug }: { slug: string }) {
             </Card>
             {page.data.questions.map((q) => (
                 <Card key={q.id} title={`${q.solved_answer_id ? '✅ ' : ''}${q.title}`}>
-                    {q.body && <p className="mb-2 text-sm text-white/70">{q.body}</p>}
-                    <p className="mb-3 text-xs text-white/65">{q.author.name} · {when(q.created_at)}</p>
+                    {q.body && <p className="mb-2 text-sm text-ink/70">{q.body}</p>}
+                    <p className="mb-3 text-xs text-ink/65">{q.author.name} · {when(q.created_at)}</p>
                     {q.answers.map((a) => (
-                        <div key={a.id} className={`mb-2 flex gap-2.5 rounded-xl px-3 py-2 text-sm ${q.solved_answer_id === a.id ? 'bg-emerald-400/10 ring-1 ring-emerald-400/30' : 'bg-white/[0.04]'}`}>
+                        <div key={a.id} className={`mb-2 flex gap-2.5 rounded-xl px-3 py-2 text-sm ${q.solved_answer_id === a.id ? 'bg-emerald-400/10 ring-1 ring-emerald-400/30' : 'bg-ink/[0.04]'}`}>
                             <Avatar user={a.author} size={28} />
                             <span className="flex-1"><b>{a.author.name}</b> {a.body}</span>
                             {q.own && !q.solved_answer_id && <Button small tone="ok" onClick={() => void run('POST', `/games/${slug}/questions/${q.id}/solve`, { answer_id: a.id }, 'Позначено рішенням.', page.reload)}>Рішення</Button>}

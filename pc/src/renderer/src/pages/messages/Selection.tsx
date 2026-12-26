@@ -69,11 +69,11 @@ export function SelectionBar({ conversationId, picked, me, manager, forwardOn, o
         }
     };
     return (
-        <div role="toolbar" aria-label="Позначені повідомлення" className="flex items-center gap-1 border-t border-white/5 p-3">
+        <div role="toolbar" aria-label="Позначені повідомлення" className="flex items-center gap-1 border-t border-ink/5 p-3">
             <BarButton label="Скасувати вибір" onClick={onClose}>
                 <X size={16} />
             </BarButton>
-            <p className="mr-auto px-2 text-sm text-white/75">Обрано: {picked.length}</p>
+            <p className="mr-auto px-2 text-sm text-ink/75">Обрано: {picked.length}</p>
             {forwardOn && (
                 <BarButton label="Переслати" text disabled={!sendable.length} onClick={() => setForwarding(true)}>
                     <Forward size={16} />
@@ -102,7 +102,7 @@ export function SelectionBar({ conversationId, picked, me, manager, forwardOn, o
 
 function BarButton({ label, text, disabled, onClick, children }: { label: string; text?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
     return (
-        <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-white/10 disabled:opacity-40">
+        <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-ink/10 disabled:opacity-40">
             {children}
             {text && label}
         </button>
@@ -128,10 +128,10 @@ function ForwardTo({ conversationId, ids, onClose, onDone }: { conversationId: n
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Пошук чату" autoFocus />
             <ul className="mt-3 max-h-96 overflow-y-auto">
                 {!shown && <Loading id="messages.Forward" like="rows" />}
-                {shown?.length === 0 && <li className="py-3 text-sm text-white/65">Немає інших чатів.</li>}
+                {shown?.length === 0 && <li className="py-3 text-sm text-ink/65">Немає інших чатів.</li>}
                 {shown?.map((c) => (
                     <li key={c.id}>
-                        <button type="button" onClick={() => send(c.id)} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm hover:bg-white/5">
+                        <button type="button" onClick={() => send(c.id)} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm hover:bg-ink/5">
                             {c.title}
                         </button>
                     </li>

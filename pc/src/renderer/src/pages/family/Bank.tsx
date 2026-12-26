@@ -73,7 +73,7 @@ export function FamilyBank({ slug, shell, reloadShell }: FamilyTabProps) {
                 {d.config.deposits.enabled && (
                     <Card title="Депозит">
                         <div className="space-y-2">
-                            <p className="text-xs text-white/65">
+                            <p className="text-xs text-ink/65">
                                 {d.config.deposits.daily_rate}% на день або {d.config.deposits.weekly_rate}% на тиждень · від {money(d.config.deposits.min_amount)}
                             </p>
                             <div className="grid grid-cols-3 gap-2">
@@ -88,10 +88,10 @@ export function FamilyBank({ slug, shell, reloadShell }: FamilyTabProps) {
                                 Відкрити депозит
                             </Button>
                             {d.deposits.map((x) => (
-                                <div key={x.id} className="flex items-center gap-2 border-t border-white/5 pt-2 text-sm">
+                                <div key={x.id} className="flex items-center gap-2 border-t border-ink/5 pt-2 text-sm">
                                     <span className="flex-1">
                                         {money(x.amount)} · {x.periods} {x.period === 'daily' ? 'дн.' : 'тиж.'} · {x.status}
-                                        <span className="text-white/65"> · {x.rate}% · нараховано {money(x.accrued)} · до {when(x.matures_at)}</span>
+                                        <span className="text-ink/65"> · {x.rate}% · нараховано {money(x.accrued)} · до {when(x.matures_at)}</span>
                                     </span>
                                     {x.status === 'active' && (
                                         <Button small tone="danger" disabled={busy} onClick={() => void run('POST', `/f/${slug}/bank/deposits/${x.id}/close`, {}, 'Депозит закрито.', done)}>
@@ -145,11 +145,11 @@ export function FamilyBank({ slug, shell, reloadShell }: FamilyTabProps) {
                         treasurer && c.status === 'pending' ? (
                             <CashoutRow key={c.id} slug={slug} cashout={c} onDone={done} />
                         ) : (
-                            <div key={c.id} className="flex gap-3 border-b border-white/5 py-2 text-sm last:border-0">
+                            <div key={c.id} className="flex gap-3 border-b border-ink/5 py-2 text-sm last:border-0">
                                 <span className="flex-1">
                                     {c.member.display} · {money(c.amount)} {c.note ? `· ${c.note}` : ''}
                                 </span>
-                                <span className="text-white/65">{c.status}</span>
+                                <span className="text-ink/65">{c.status}</span>
                                 {c.status === 'pending' && (
                                     <Button small tone="danger" disabled={busy} onClick={() => void run('POST', `/f/${slug}/bank/cashouts/${c.id}/cancel`, {}, 'Заявку скасовано.', done)}>
                                         Скасувати
@@ -161,19 +161,19 @@ export function FamilyBank({ slug, shell, reloadShell }: FamilyTabProps) {
                 </Card>
             )}
             <Card title="Рух коштів">
-                {d.ledger.data.length === 0 && <p className="text-sm text-white/65">Операцій ще не було.</p>}
-                <div className="divide-y divide-white/5">
+                {d.ledger.data.length === 0 && <p className="text-sm text-ink/65">Операцій ще не було.</p>}
+                <div className="divide-y divide-ink/5">
                     {d.ledger.data.map((t) => (
                         <div key={t.id} className="flex gap-3 py-2 text-sm">
-                            <span className="w-28 shrink-0 text-white/65">{when(t.created_at)}</span>
+                            <span className="w-28 shrink-0 text-ink/65">{when(t.created_at)}</span>
                             <span className="min-w-0 flex-1 truncate">
                                 {t.type_label}
                                 {t.member ? ` · ${t.member}` : ''}
                                 {t.comment ? ` · ${t.comment}` : ''}
-                                {t.actor ? <span className="text-white/65"> ({t.actor})</span> : null}
+                                {t.actor ? <span className="text-ink/65"> ({t.actor})</span> : null}
                             </span>
                             <span className={t.amount >= 0 ? 'text-emerald-300' : 'text-rose-300'}>{(t.amount >= 0 ? '+' : '') + money(t.amount)}</span>
-                            <span className="w-28 text-right text-white/65">{money(t.balance_after)}</span>
+                            <span className="w-28 text-right text-ink/65">{money(t.balance_after)}</span>
                         </div>
                     ))}
                 </div>

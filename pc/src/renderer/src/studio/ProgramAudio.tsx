@@ -34,7 +34,7 @@ export function ProgramPicker({ engine }: { engine: StudioEngine }) {
     }
     return (
         <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-white/65">Мікшер</span>
+            <span className="text-[13px] font-semibold text-ink/65">Мікшер</span>
             <button type="button" disabled={full || engine.tracksLocked || mixer.busy} onClick={() => void refresh()}
                 title={engine.tracksLocked ? 'Завершіть запис, щоб змінити доріжки' : 'До трьох каналів програм'}
                 className="flex items-center gap-1 rounded-lg bg-gc-accent/20 px-2 py-1 text-xs text-gc-accent disabled:opacity-40">
@@ -42,7 +42,7 @@ export function ProgramPicker({ engine }: { engine: StudioEngine }) {
             </button>
             {apps && (
                 <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm">
-                    <section role="dialog" aria-label="Звук програми" className="w-[440px] rounded-2xl bg-gc-pop p-5 shadow-2xl ring-1 ring-white/15">
+                    <section role="dialog" aria-label="Звук програми" className="w-[440px] rounded-2xl bg-gc-pop p-5 shadow-2xl ring-1 ring-ink/15">
                         <div className="flex items-center justify-between">
                             <h2 className="font-semibold">Звук програми</h2>
                             <div className="flex gap-1">
@@ -50,16 +50,16 @@ export function ProgramPicker({ engine }: { engine: StudioEngine }) {
                                 <IconButton label="Закрити" onClick={() => !mixer.busy && setApps(null)}><X size={16} /></IconButton>
                             </div>
                         </div>
-                        <p className="my-3 text-sm text-white/65">Оберіть до трьох програм. Їхні канали замінять загальний звук ПК у міксі. Для запису кожного окремо ввімкніть «Окремі доріжки звуку».</p>
+                        <p className="my-3 text-sm text-ink/65">Оберіть до трьох програм. Їхні канали замінять загальний звук ПК у міксі. Для запису кожного окремо ввімкніть «Окремі доріжки звуку».</p>
                         <div className="max-h-72 space-y-1 overflow-auto">
                             {apps.map((app) => {
                                 const added = mixer.channels.has(app.pid);
                                 return (
                                     <button type="button" key={app.pid} disabled={added || mixer.busy || engine.tracksLocked}
-                                        onClick={() => void add(app)} className="flex w-full items-center gap-3 rounded-xl bg-white/5 p-3 text-left text-sm hover:bg-gc-accent/20 disabled:opacity-45">
+                                        onClick={() => void add(app)} className="flex w-full items-center gap-3 rounded-xl bg-ink/5 p-3 text-left text-sm hover:bg-gc-accent/20 disabled:opacity-45">
                                         <AppWindow size={17} className="text-gc-accent" />
                                         <span className="flex-1 truncate">{app.name}</span>
-                                        <span className="text-xs text-white/70">{added ? 'Додано' : 'PID ' + app.pid}</span>
+                                        <span className="text-xs text-ink/70">{added ? 'Додано' : 'PID ' + app.pid}</span>
                                         {!added && <Plus size={15} />}
                                     </button>
                                 );
@@ -83,8 +83,8 @@ export function ProgramChannels({ engine }: { engine: StudioEngine }) {
                 const apply = () => { channel.apply(); engine.onChange(); };
                 return (
                     <div key={app.pid} className="mb-1 flex items-center gap-2">
-                        <span title={app.name + ' · PID ' + app.pid} className="w-28 truncate text-xs text-white/80">{ended ? name + ' · завершено' : name}</span>
-                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                        <span title={app.name + ' · PID ' + app.pid} className="w-28 truncate text-xs text-ink/80">{ended ? name + ' · завершено' : name}</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink/10">
                             <div className="h-full bg-gradient-to-r from-emerald-400 to-yellow-300" style={{ width: channel.level * 100 + '%' }} />
                         </div>
                         <input type="range" min={0} max={2} step={0.05} disabled={ended} value={settings.gain} aria-label={'Гучність: ' + name}
@@ -97,13 +97,13 @@ export function ProgramChannels({ engine }: { engine: StudioEngine }) {
                         </IconButton>
                         <button type="button" disabled={engine.tracksLocked} aria-label={'Видалити канал: ' + name}
                             title={engine.tracksLocked ? 'Завершіть запис, щоб змінити доріжки' : 'Видалити канал'}
-                            className="rounded-lg p-2 text-white/70 hover:bg-white/10 disabled:opacity-30" onClick={() => engine.programs.remove(app.pid)}>
+                            className="rounded-lg p-2 text-ink/70 hover:bg-ink/10 disabled:opacity-30" onClick={() => engine.programs.remove(app.pid)}>
                             <X size={14} />
                         </button>
                     </div>
                 );
             })}
-            <p className="text-[11px] text-white/70">Звук ПК призупинено. Видаліть усі програми, щоб повернути його.</p>
+            <p className="text-[11px] text-ink/70">Звук ПК призупинено. Видаліть усі програми, щоб повернути його.</p>
         </>
     );
 }

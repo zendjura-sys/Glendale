@@ -30,21 +30,21 @@ export function BotEmbeds({ embeds }: { embeds: BotEmbed[] }) {
                                 {e.title}
                             </a>
                         ) : (
-                            <p className="font-semibold text-white">{e.title}</p>
+                            <p className="font-semibold text-ink">{e.title}</p>
                         ))}
-                    {e.description && <p className="whitespace-pre-line text-white/75">{plain(e.description)}</p>}
+                    {e.description && <p className="whitespace-pre-line text-ink/75">{plain(e.description)}</p>}
                     {e.fields && e.fields.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                             {e.fields.map((f, j) => (
                                 <div key={j} className={f.inline ? 'min-w-24' : 'w-full'}>
-                                    <p className="text-[12px] font-semibold text-white">{f.name}</p>
-                                    <p className="text-white/70">{plain(f.value)}</p>
+                                    <p className="text-[12px] font-semibold text-ink">{f.name}</p>
+                                    <p className="text-ink/70">{plain(f.value)}</p>
                                 </div>
                             ))}
                         </div>
                     )}
                     {e.image?.url && <img src={e.image.url} alt="" className="mt-1.5 max-h-48 rounded" />}
-                    {e.footer?.text && <p className="mt-1 text-[11px] text-white/65">{e.footer.text}</p>}
+                    {e.footer?.text && <p className="mt-1 text-[11px] text-ink/65">{e.footer.text}</p>}
                 </div>
             ))}
         </>
@@ -79,7 +79,7 @@ export function BotButtons({ messageId, rows, onDone }: { messageId: number; row
                                     href={c.url}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="no-drag inline-flex items-center gap-1 rounded bg-[#4e5058] px-2.5 py-1 text-[12px] font-medium text-white"
+                                    className="no-drag inline-flex items-center gap-1 rounded bg-[#4e5058] px-2.5 py-1 text-[12px] font-medium text-ink"
                                 >
                                     {c.label}
                                     <ExternalLink size={11} />
@@ -90,7 +90,7 @@ export function BotButtons({ messageId, rows, onDone }: { messageId: number; row
                                     type="button"
                                     disabled={c.disabled || messageId <= 0 || busy !== null}
                                     onClick={() => void press(c.custom_id ?? '')}
-                                    className={`no-drag rounded px-2.5 py-1 text-[12px] font-medium text-white disabled:opacity-50 ${styles[c.style ?? 2] ?? 'bg-[#4e5058]'}`}
+                                    className={`no-drag rounded px-2.5 py-1 text-[12px] font-medium text-ink disabled:opacity-50 ${styles[c.style ?? 2] ?? 'bg-[#4e5058]'}`}
                                 >
                                     {busy === c.custom_id ? '…' : c.label}
                                 </button>

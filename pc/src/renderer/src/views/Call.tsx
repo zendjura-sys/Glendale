@@ -276,10 +276,10 @@ export function CallView() {
     return (
         <div className="flex h-full flex-col overflow-hidden rounded-[22px] pc-window">
             <header className="drag flex h-12 shrink-0 items-center gap-2 pr-1 pl-4">
-                <span className={`h-2 w-2 rounded-full ${status === 'live' ? 'bg-emerald-400' : status === 'connecting' ? 'bg-amber-300 motion-safe:animate-pulse' : 'bg-white/30'}`} />
+                <span className={`h-2 w-2 rounded-full ${status === 'live' ? 'bg-emerald-400' : status === 'connecting' ? 'bg-amber-300 motion-safe:animate-pulse' : 'bg-ink/30'}`} />
                 <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{target?.name ?? 'Голосова кімната'}</div>
-                    <div className="truncate text-[11px] text-white/65">{target ? `${target.owner.title}${state?.stage ? ' · сцена' : ''}` : 'Оберіть кімнату в модулі «Голосові кімнати»'}</div>
+                    <div className="truncate text-[11px] text-ink/65">{target ? `${target.owner.title}${state?.stage ? ' · сцена' : ''}` : 'Оберіть кімнату в модулі «Голосові кімнати»'}</div>
                 </div>
                 <IconButton label="Згорнути" onClick={() => void window.gamecon.window.minimize()}>
                     <Minus size={14} />
@@ -310,7 +310,7 @@ export function CallView() {
                     {people.map((p) => {
                         const talking = speaking.includes(p.id);
                         return (
-                            <li key={p.id} className="flex flex-col items-center gap-1.5 rounded-xl bg-white/[0.03] px-1 py-2.5">
+                            <li key={p.id} className="flex flex-col items-center gap-1.5 rounded-xl bg-ink/[0.03] px-1 py-2.5">
                                 <span className={`rounded-full p-0.5 transition ${talking ? 'shadow-[0_0_0_2px_#7ea2ff,0_0_16px_rgba(34,211,238,0.6)]' : ''}`}>
                                     <Avatar user={p} size={44} />
                                 </span>
@@ -326,7 +326,7 @@ export function CallView() {
             </div>
 
             {checking && (
-                <div className="mx-3 mb-2 rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
+                <div className="mx-3 mb-2 rounded-xl bg-ink/[0.04] p-3 ring-1 ring-ink/10">
                     <SoundCheck onPick={(choice) => void switchAudio(room.current, choice).catch(() => setError('Не вдалося перемкнути пристрій.'))} />
                 </div>
             )}
@@ -334,7 +334,7 @@ export function CallView() {
             {live?.captions_on && <CaptionsBar captions={captions} />}
             {panel && target && status === 'live' && <VoiceLivePanel roomId={target.id} live={live} settings={settings} people={remotes} onSettings={saveSettings} onVolume={setVolume} refresh={poll} />}
 
-            <footer className="flex shrink-0 items-center justify-center gap-2 border-t border-white/5 px-3 py-3">
+            <footer className="flex shrink-0 items-center justify-center gap-2 border-t border-ink/5 px-3 py-3">
                 <CallButton label={`${muted ? 'Увімкнути мікрофон' : 'Вимкнути мікрофон'}${muteKey ? ` (${muteKey})` : ''}`} danger={muted} onClick={() => void toggleMute()}>
                     {muted ? <MicOff size={18} /> : <Mic size={18} />}
                 </CallButton>
@@ -379,7 +379,7 @@ function CallButton({ label, onClick, children, danger, active }: { label: strin
             aria-label={label}
             title={label}
             onClick={onClick}
-            className={`grid h-11 w-11 place-items-center rounded-full ring-1 transition ${danger ? 'bg-rose-500/20 text-rose-200 ring-rose-400/50' : active ? 'bg-amber-400/20 text-amber-200 ring-amber-300/50' : 'bg-white/[0.06] text-white/80 ring-white/10 hover:bg-white/10'}`}
+            className={`grid h-11 w-11 place-items-center rounded-full ring-1 transition ${danger ? 'bg-rose-500/20 text-rose-200 ring-rose-400/50' : active ? 'bg-amber-400/20 text-amber-200 ring-amber-300/50' : 'bg-ink/[0.06] text-ink/80 ring-ink/10 hover:bg-ink/10'}`}
         >
             {children}
         </button>
@@ -400,15 +400,15 @@ function VideoTile({ tile, name, focused, onFocus }: { tile: Tile; name: string;
             type="button"
             onClick={onFocus}
             aria-label={focused ? 'Показати всіх' : `Розгорнути: ${name}`}
-            className="group relative aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-white/10"
+            className="group relative aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-ink/10"
         >
             <video ref={ref} autoPlay playsInline muted className={`h-full w-full ${tile.screen ? 'object-contain' : 'object-cover'}`} />
-            <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-white/90">
+            <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-ink/90">
                 {tile.screen && <MonitorUp size={11} />}
                 {name}
                 {tile.screen && <span className="ml-1 rounded bg-rose-500 px-1 text-[11px] font-bold">LIVE</span>}
             </span>
-            <Maximize2 size={14} className="absolute top-1.5 right-1.5 text-white/70 opacity-0 transition group-hover:opacity-100" />
+            <Maximize2 size={14} className="absolute top-1.5 right-1.5 text-ink/70 opacity-0 transition group-hover:opacity-100" />
         </button>
     );
 }

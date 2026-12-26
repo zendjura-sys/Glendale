@@ -50,7 +50,7 @@ function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
             <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-1 accent-gc-accent" />
             <span>
                 <span className="block text-sm">{label}</span>
-                {hint && <span className="block text-xs text-white/65">{hint}</span>}
+                {hint && <span className="block text-xs text-ink/65">{hint}</span>}
             </span>
         </label>
     );
@@ -121,7 +121,7 @@ export function PcPage() {
                     actions={
                         <div className="flex gap-2">
                             <div className="relative">
-                                <Search size={14} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-white/65" />
+                                <Search size={14} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-ink/65" />
                                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Пошук" className="!h-8 !w-44 !py-1 !pl-8" />
                             </div>
                             <Select value={launcher} onChange={(e) => setLauncher(e.target.value)} className="!h-8 !w-36 !py-1">
@@ -138,12 +138,12 @@ export function PcPage() {
                     {local === null && !page.data.library?.games.length ? (
                         <Loading id="pc.PcPage.actions" like="actions" />
                     ) : games.length === 0 ? (
-                        <p className="py-8 text-center text-sm text-white/65">Ігор не знайшли. Встановіть гру в Steam, Epic, Battle.net чи Riot — і натисніть «Оновити список».</p>
+                        <p className="py-8 text-center text-sm text-ink/65">Ігор не знайшли. Встановіть гру в Steam, Epic, Battle.net чи Riot — і натисніть «Оновити список».</p>
                     ) : (
-                        <ul className="divide-y divide-white/5">
+                        <ul className="divide-y divide-ink/5">
                             {games.map((g) => (
                                 <li key={`${g.launcher}:${g.key}`} className="flex items-center gap-3 py-2.5">
-                                    <Cover src={g.server?.game?.cover} className="size-11 shrink-0 rounded-xl" fallback={<Gamepad2 size={18} className="text-white/65" />} />
+                                    <Cover src={g.server?.game?.cover} className="size-11 shrink-0 rounded-xl" fallback={<Gamepad2 size={18} className="text-ink/65" />} />
                                     <div className="min-w-0 flex-1">
                                         <button
                                             type="button"
@@ -153,7 +153,7 @@ export function PcPage() {
                                         >
                                             {g.server?.game?.name ?? g.title}
                                         </button>
-                                        <p className="truncate text-xs text-white/65">
+                                        <p className="truncate text-xs text-ink/65">
                                             {LAUNCHERS[g.launcher] ?? g.launcher}
                                             {g.server && g.server.friends_own > 0 ? ` · є в ${g.server.friends_own} друзів` : ''}
                                         </p>
@@ -206,7 +206,7 @@ export function PcPage() {
                                 label="Легкий режим під час гри"
                                 hint="Сховане вікно GameCon закривається, перевірка повідомлень — рідше. Менше пам’яті й процесора для гри."
                             />
-                            {page.data.hud && <p className="mt-2 text-xs text-white/65">{hudKey && `Показники в куті гри: ${hudKey}. `}FPS показує Intel PresentMon (якщо встановлено), відеокарту — драйвер NVIDIA.</p>}
+                            {page.data.hud && <p className="mt-2 text-xs text-ink/65">{hudKey && `Показники в куті гри: ${hudKey}. `}FPS показує Intel PresentMon (якщо встановлено), відеокарту — драйвер NVIDIA.</p>}
                         </Card>
                     )}
 
@@ -214,7 +214,7 @@ export function PcPage() {
 
                     {settings && (
                         <Card title="Профілі ігор">
-                            <p className="mb-2 text-xs text-white/65">Що вмикати, коли починається гра. «Усі ігри» — типовий профіль; для окремої гри можна змінити.</p>
+                            <p className="mb-2 text-xs text-ink/65">Що вмикати, коли починається гра. «Усі ігри» — типовий профіль; для окремої гри можна змінити.</p>
                             <div className="mb-3 flex gap-2">
                                 <Select value={profileKey} onChange={(e) => setProfileKey(e.target.value)}>
                                     <option value="*">Усі ігри</option>
@@ -248,7 +248,7 @@ export function PcPage() {
                                         </option>
                                     ))}
                                 </Select>
-                                <label className="flex items-center gap-2 text-xs text-white/70">
+                                <label className="flex items-center gap-2 text-xs text-ink/70">
                                     Прозорість
                                     <input type="range" min={30} max={100} value={Math.round(profile.opacity * 100)} onChange={(e) => setProfile({ opacity: Number(e.target.value) / 100 })} className="flex-1 accent-gc-accent" />
                                 </label>
@@ -259,7 +259,7 @@ export function PcPage() {
                                         key={m}
                                         type="button"
                                         onClick={() => setProfile({ metrics: profile.metrics.includes(m) ? profile.metrics.filter((x) => x !== m) : [...profile.metrics, m] })}
-                                        className={`rounded-full px-3 py-1 text-xs ring-1 ${profile.metrics.includes(m) ? 'bg-gc-accent/15 text-gc-accent ring-gc-accent/40' : 'text-white/70 ring-white/10'}`}
+                                        className={`rounded-full px-3 py-1 text-xs ring-1 ${profile.metrics.includes(m) ? 'bg-gc-accent/15 text-gc-accent ring-gc-accent/40' : 'text-ink/70 ring-ink/10'}`}
                                     >
                                         {label}
                                     </button>
@@ -299,9 +299,9 @@ export function PcPage() {
                                         <span className="min-w-0 flex-1 truncate">{r.title}</span>
                                         <span className="tabular-nums">
                                             {r.avg_fps}
-                                            {r.low_fps ? <span className="text-white/65"> / {r.low_fps}</span> : null} FPS
+                                            {r.low_fps ? <span className="text-ink/65"> / {r.low_fps}</span> : null} FPS
                                         </span>
-                                        <span className="w-20 text-right text-xs text-white/65">{r.day}</span>
+                                        <span className="w-20 text-right text-xs text-ink/65">{r.day}</span>
                                     </li>
                                 ))}
                             </ul>

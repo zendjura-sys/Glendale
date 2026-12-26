@@ -87,7 +87,7 @@ export function NotificationsPage() {
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
                 <div className="mx-auto max-w-3xl space-y-1.5">
                     {list === null && <Loading id="social.NotificationsPage" like="rows" />}
-                    {shown.length === 0 && list !== null && <p className="py-12 text-center text-sm text-white/65">Поки тихо.</p>}
+                    {shown.length === 0 && list !== null && <p className="py-12 text-center text-sm text-ink/65">Поки тихо.</p>}
                     {shown.map((n) => {
                         const target = n.url && !n.url.startsWith('http') ? n.url : null;
                         const open = target !== null && target.startsWith('/');
@@ -97,13 +97,13 @@ export function NotificationsPage() {
                                     type="button"
                                     disabled={!open}
                                     onClick={() => target && nav.go(target)}
-                                    className={`flex w-full items-start gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition ${n.read ? 'bg-white/[0.02] ring-white/[0.05]' : 'bg-gc-accent/[0.07] ring-gc-accent/20'} ${open ? 'hover:bg-white/[0.06]' : 'cursor-default'}`}
+                                    className={`flex w-full items-start gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition ${n.read ? 'bg-ink/[0.02] ring-ink/[0.05]' : 'bg-gc-accent/[0.07] ring-gc-accent/20'} ${open ? 'hover:bg-ink/[0.06]' : 'cursor-default'}`}
                                 >
                                     <Avatar user={n.actor ?? { name: 'G' }} size={40} />
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-[14px] text-white/90">{n.text}</span>
-                                        {n.excerpt && <span className="mt-0.5 line-clamp-2 block text-[13px] text-white/65">{n.excerpt}</span>}
-                                        <span className="mt-1 block text-[11px] text-white/65">{when(n.created_at)}</span>
+                                        <span className="block text-[14px] text-ink/90">{n.text}</span>
+                                        {n.excerpt && <span className="mt-0.5 line-clamp-2 block text-[13px] text-ink/65">{n.excerpt}</span>}
+                                        <span className="mt-1 block text-[11px] text-ink/65">{when(n.created_at)}</span>
                                     </span>
                                     {n.priority && !n.read && <Star size={14} className="mt-1.5 shrink-0 text-amber-300" aria-label="Від близьких" />}
                                     {!n.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-gc-action" />}
@@ -159,7 +159,7 @@ function Actions({ actions, onDone }: { actions: Action[]; onDone: () => Promise
                         onChange={(e) => setText(e.target.value)}
                         placeholder="Ваша відповідь…"
                         aria-label="Ваша відповідь"
-                        className="min-w-0 flex-1 rounded-xl bg-white/5 px-3 py-2 text-sm text-white ring-1 ring-white/10 outline-none"
+                        className="min-w-0 flex-1 rounded-xl bg-ink/5 px-3 py-2 text-sm text-ink ring-1 ring-ink/10 outline-none"
                     />
                     <Button type="submit" tone="primary" disabled={!text.trim()}>
                         <Send size={14} />

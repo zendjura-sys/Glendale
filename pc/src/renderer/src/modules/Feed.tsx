@@ -25,22 +25,22 @@ export function FeedModule({ header }: { header?: ReactNode }) {
                 {posts.slice(0, 20).map((post) => {
                     const image = post.attachments?.find((a) => a.type === 'image');
                     return (
-                        <article key={post.id} className="rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/5">
+                        <article key={post.id} className="rounded-xl bg-ink/[0.04] p-3 ring-1 ring-ink/5">
                             <div className="flex items-center gap-2.5">
                                 <Avatar user={post.author} size={32} />
                                 <div className="min-w-0">
                                     <div className="truncate text-sm font-semibold">{post.author.name}</div>
-                                    <div className="text-[11px] text-white/65">{ago(post.created_at)}</div>
+                                    <div className="text-[11px] text-ink/65">{ago(post.created_at)}</div>
                                 </div>
                             </div>
                             {post.body && (
-                                <p data-selectable className="mt-2 line-clamp-4 text-[13px] leading-snug text-white/85">
+                                <p data-selectable className="mt-2 line-clamp-4 text-[13px] leading-snug text-ink/85">
                                     {post.body}
                                 </p>
                             )}
                             {image && <img src={image.url} alt="" draggable={false} className="mt-2 max-h-48 w-full rounded-lg object-cover" />}
-                            <div className="mt-2 flex gap-4 text-xs text-white/65">
-                                <button type="button" onClick={() => void like(post)} className={`no-drag flex items-center gap-1.5 hover:text-white ${post.liked ? 'text-gc-accent' : ''}`}>
+                            <div className="mt-2 flex gap-4 text-xs text-ink/65">
+                                <button type="button" onClick={() => void like(post)} className={`no-drag flex items-center gap-1.5 hover:text-ink ${post.liked ? 'text-gc-accent' : ''}`}>
                                     <Heart size={14} strokeWidth={1.6} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes_count}
                                 </button>
                                 <span className="flex items-center gap-1.5">

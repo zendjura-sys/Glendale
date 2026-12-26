@@ -56,7 +56,7 @@ export function IntroView({ onDone }: { onDone: () => void }) {
                         <h2 id="intro-step" ref={card} tabIndex={-1} className="text-[20px] font-bold outline-none">
                             {step === 'sound' ? 'Чи добре вас чути?' : step === 'keys' ? 'Керуйте, не виходячи з гри' : 'Відкривати разом із комп’ютером?'}
                         </h2>
-                        <div key={step} className="mt-2 flex-1 text-[14.5px] leading-relaxed text-white/75">
+                        <div key={step} className="mt-2 flex-1 text-[14.5px] leading-relaxed text-ink/75">
                             {step === 'sound' ? <SoundStep /> : step === 'keys' ? <KeysStep keys={keys} /> : <StartStep />}
                         </div>
                         <div className="mt-5 flex gap-2.5">
@@ -65,7 +65,7 @@ export function IntroView({ onDone }: { onDone: () => void }) {
                                     <ArrowLeft size={17} /> Назад
                                 </button>
                             )}
-                            <button type="button" onClick={() => (last ? onDone() : setAt(at + 1))} className="h-12 flex-1 rounded-xl bg-gc-action text-[15px] font-semibold text-white transition hover:brightness-110">
+                            <button type="button" onClick={() => (last ? onDone() : setAt(at + 1))} className="h-12 flex-1 rounded-xl bg-gc-action text-[15px] font-semibold text-ink transition hover:brightness-110">
                                 {last ? 'Готово' : 'Далі'}
                             </button>
                         </div>
@@ -104,12 +104,12 @@ function KeysStep({ keys }: { keys: { id: string; label: string; keys: string }[
     return (
         <>
             <p>Ці клавіші діють і тоді, коли на екрані гра.</p>
-            <dl className="mt-3 divide-y divide-white/[0.07]">
+            <dl className="mt-3 divide-y divide-ink/[0.07]">
                 {keys.map((k) => (
                     <div key={k.id} className="flex min-h-12 items-center justify-between gap-4">
-                        <dt className="text-white/90">{k.label}</dt>
+                        <dt className="text-ink/90">{k.label}</dt>
                         <dd>
-                            <kbd className="rounded-lg bg-white/10 px-2.5 py-1.5 font-sans text-[13px] font-semibold whitespace-nowrap text-white">{k.keys}</kbd>
+                            <kbd className="rounded-lg bg-ink/10 px-2.5 py-1.5 font-sans text-[13px] font-semibold whitespace-nowrap text-ink">{k.keys}</kbd>
                         </dd>
                     </div>
                 ))}
@@ -124,7 +124,7 @@ function StartStep(): ReactNode {
     return (
         <>
             <p>GameCon тихо чекатиме {tray}: ви не пропустите дзвінок чи повідомлення.</p>
-            <label className="mt-4 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl bg-white/[0.06] px-4 text-[15px] text-white hover:bg-white/10">
+            <label className="mt-4 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl bg-ink/[0.06] px-4 text-[15px] text-ink hover:bg-ink/10">
                 <input type="checkbox" checked={settings?.launchAtLogin ?? false} onChange={(e) => void save({ launchAtLogin: e.target.checked })} className="size-[18px] accent-gc-accent" />
                 Запускати разом із комп’ютером
             </label>

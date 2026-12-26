@@ -41,7 +41,7 @@ export function FamiliesList() {
                                         key={f.id}
                                         type="button"
                                         onClick={() => nav.go(`/families/${f.slug}`)}
-                                        className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-3 text-left ring-1 ring-white/5 hover:bg-white/[0.07]"
+                                        className="flex items-center gap-3 rounded-xl bg-ink/[0.04] p-3 text-left ring-1 ring-ink/5 hover:bg-ink/[0.07]"
                                     >
                                         <Avatar user={{ name: f.name, avatar_url: f.logo_url }} size={42} />
                                         <span className="min-w-0">
@@ -49,7 +49,7 @@ export function FamiliesList() {
                                                 {f.tag ? `[${f.tag}] ` : ''}
                                                 {f.name}
                                             </span>
-                                            <span className="block truncate text-xs text-white/65">{f.membership?.status === 'pending' ? 'Заявка на розгляді' : f.membership?.rank_title}</span>
+                                            <span className="block truncate text-xs text-ink/65">{f.membership?.status === 'pending' ? 'Заявка на розгляді' : f.membership?.rank_title}</span>
                                         </span>
                                     </button>
                                 ))}
@@ -66,14 +66,14 @@ export function FamiliesList() {
                                 }}
                                 className="relative"
                             >
-                                <Search size={14} className="absolute top-2.5 left-2.5 text-white/65" />
+                                <Search size={14} className="absolute top-2.5 left-2.5 text-ink/65" />
                                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Назва чи тег" className="!w-60 pl-8" />
                             </form>
                         }
                     >
                         <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
                             {page.data?.families.data.map((f) => (
-                                <div key={f.id} className="flex flex-col gap-2 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/5">
+                                <div key={f.id} className="flex flex-col gap-2 rounded-xl bg-ink/[0.03] p-3 ring-1 ring-ink/5">
                                     <div className="flex items-center gap-3">
                                         <Avatar user={{ name: f.name, avatar_url: f.logo_url }} size={38} />
                                         <span className="min-w-0 flex-1">
@@ -82,12 +82,12 @@ export function FamiliesList() {
                                                 {f.name}
                                                 {f.is_recruiting && <span className="rounded bg-emerald-400/15 px-1.5 text-[11px] font-medium text-emerald-300">набір</span>}
                                             </span>
-                                            <span className="block truncate text-xs text-white/65">
+                                            <span className="block truncate text-xs text-ink/65">
                                                 {f.server?.name} · {f.members_count} учасників
                                             </span>
                                         </span>
                                     </div>
-                                    {f.description && <p className="line-clamp-2 text-xs text-white/70">{f.description}</p>}
+                                    {f.description && <p className="line-clamp-2 text-xs text-ink/70">{f.description}</p>}
                                     <div className="flex gap-2">
                                         <Button small onClick={() => nav.go(`/families/${f.slug}`)}>
                                             Відкрити
@@ -124,7 +124,7 @@ export function FamiliesList() {
                                         key={f.id}
                                         type="button"
                                         onClick={() => nav.go(`/families/${f.slug}`)}
-                                        className="flex w-full items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-white/5"
+                                        className="flex w-full items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-ink/5"
                                     >
                                         <Avatar user={{ name: f.name, avatar_url: f.logo_url }} size={30} />
                                         <span className="min-w-0 flex-1">
@@ -132,7 +132,7 @@ export function FamiliesList() {
                                                 {f.tag ? `[${f.tag}] ` : ''}
                                                 {f.name}
                                             </span>
-                                            <span className="block truncate text-[11px] text-white/65">
+                                            <span className="block truncate text-[11px] text-ink/65">
                                                 {f.server?.name ?? ''} · {f.members_count} учасн.
                                             </span>
                                         </span>
@@ -141,7 +141,7 @@ export function FamiliesList() {
                         </Card>
                     )}
                     <Card title="Як вступити">
-                        <ol className="list-decimal space-y-2 pl-4 text-sm text-white/70">
+                        <ol className="list-decimal space-y-2 pl-4 text-sm text-ink/70">
                             <li>Знайдіть сім’ю на своєму сервері — позначка «набір» означає, що заявки відкриті.</li>
                             <li>Вкажіть нік у грі й статик, за потреби пройдіть тест зі статуту.</li>
                             <li>Після схвалення відкриються звіти, банк, події й голосова кімната сім’ї.</li>
@@ -185,7 +185,7 @@ function ApplyModal({ family, onClose, onDone }: { family: Card; onClose: () => 
                             <div key={i} className="mb-2">
                                 <p className="text-sm">{q.q}</p>
                                 {q.options.map((o, j) => (
-                                    <label key={j} className="flex items-center gap-2 text-sm text-white/75">
+                                    <label key={j} className="flex items-center gap-2 text-sm text-ink/75">
                                         <input type="radio" className="accent-gc-accent" name={`a${i}`} checked={answers[i] === j} onChange={() => setAnswers({ ...answers, [i]: j })} /> {o}
                                     </label>
                                 ))}

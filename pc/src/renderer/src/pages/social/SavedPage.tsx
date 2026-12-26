@@ -21,7 +21,7 @@ export function SavedPage() {
                 <div className="mx-auto max-w-3xl space-y-3">
                     {!data && <Loading error={error} id="social.SavedPage" like="posts" />}
                     {data && items.length === 0 && (
-                        <div className="py-16 text-center text-sm text-white/70">
+                        <div className="py-16 text-center text-sm text-ink/70">
                             <Bookmark size={26} className="mx-auto mb-3" />
                             Тут поки порожньо. Натисніть закладку під записом. Фільми, ігри й сервери із сайту теж з’являться тут.
                         </div>
@@ -30,11 +30,11 @@ export function SavedPage() {
                         i.kind === 'post' ? (
                             <PostCard key={`p${i.post.id}`} post={i.post} />
                         ) : (
-                            <button key={i.href} type="button" onClick={() => nav.go(i.href)} className="pc-card flex w-full items-center gap-3.5 p-3 text-left hover:bg-white/[0.11]">
+                            <button key={i.href} type="button" onClick={() => nav.go(i.href)} className="pc-card flex w-full items-center gap-3.5 p-3 text-left hover:bg-ink/[0.11]">
                                 <Cover src={i.image} className="h-14 w-14 shrink-0 rounded-xl" fallback={<Bookmark size={18} />} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate font-semibold">{i.title}</span>
-                                    <span className="block truncate text-xs text-white/70">{i.hint ?? KINDS[i.kind]}</span>
+                                    <span className="block truncate text-xs text-ink/70">{i.hint ?? KINDS[i.kind]}</span>
                                 </span>
                             </button>
                         ),

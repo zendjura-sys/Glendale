@@ -26,7 +26,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
                 {toasts.map((t) => (
                     <div
                         key={t.id}
-                        className="flex max-w-[440px] items-center gap-2.5 rounded-full border border-white/[0.12] bg-gc-pop py-2 pr-4 pl-3.5 text-[13.5px] font-medium text-[#f3f4f6] shadow-[0_10px_28px_-16px_rgba(0,0,0,0.55)] motion-safe:animate-[gc-pop_.2s_ease-out]"
+                        className="flex max-w-[440px] items-center gap-2.5 rounded-full border border-ink/[0.12] bg-gc-pop py-2 pr-4 pl-3.5 text-[13.5px] font-medium text-[#f3f4f6] shadow-[0_10px_28px_-16px_rgba(0,0,0,0.55)] motion-safe:animate-[gc-pop_.2s_ease-out]"
                     >
                         <span
                             className={`size-2 shrink-0 rounded-full ${t.tone === 'ok' ? 'bg-[#10b981] shadow-[0_0_0_4px_rgba(16,185,129,0.18)]' : 'bg-[#f43f5e] shadow-[0_0_0_4px_rgba(244,63,94,0.18)]'}`}
@@ -95,14 +95,14 @@ export function PageHeader({ title, subtitle, image, actions }: { title: ReactNo
                 onClick={nav.back}
                 aria-label="Назад"
                 title="Назад (Esc)"
-                className="grid h-11 w-11 place-items-center rounded-xl text-white/75 ring-1 ring-white/10 hover:bg-white/10"
+                className="grid h-11 w-11 place-items-center rounded-xl text-ink/75 ring-1 ring-ink/10 hover:bg-ink/10"
             >
                 <ArrowLeft size={19} />
             </button>
             {image}
             <div className="min-w-0 flex-1">
                 <h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>
-                {subtitle && <div className="truncate text-xs text-white/65">{subtitle}</div>}
+                {subtitle && <div className="truncate text-xs text-ink/65">{subtitle}</div>}
             </div>
             {actions}
             <button
@@ -110,7 +110,7 @@ export function PageHeader({ title, subtitle, image, actions }: { title: ReactNo
                 onClick={nav.close}
                 aria-label="Закрити"
                 title="До модулів"
-                className="grid h-11 w-11 place-items-center rounded-xl text-white/70 ring-1 ring-white/10 hover:bg-white/10"
+                className="grid h-11 w-11 place-items-center rounded-xl text-ink/70 ring-1 ring-ink/10 hover:bg-ink/10"
             >
                 <X size={18} />
             </button>
@@ -126,7 +126,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
                     key={t.id}
                     type="button"
                     onClick={() => onChange(t.id)}
-                    className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-[14px] font-medium transition ${t.id === value ? 'bg-white/[0.16] text-white' : 'text-white/70 hover:bg-white/[0.08] hover:text-white'}`}
+                    className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-[14px] font-medium transition ${t.id === value ? 'bg-ink/[0.16] text-ink' : 'text-ink/70 hover:bg-ink/[0.08] hover:text-ink'}`}
                 >
                     {t.label}
                     {!!t.badge && <span className="rounded-full bg-gc-action px-1.5 text-[11px] font-bold tabular-nums">{t.badge}</span>}
@@ -141,7 +141,7 @@ export function Card({ title, actions, children, className = '' }: { title?: Rea
         <section className={`break-inside-avoid pc-card p-4 ${className}`}>
             {(title || actions) && (
                 <div className="mb-3 flex items-center gap-2">
-                    <h2 className="flex-1 text-sm font-semibold text-white/85">{title}</h2>
+                    <h2 className="flex-1 text-sm font-semibold text-ink/85">{title}</h2>
                     {actions}
                 </div>
             )}
@@ -169,8 +169,8 @@ export function Button({
     title?: string;
 }) {
     const tones = {
-        primary: 'bg-gc-action text-white font-semibold hover:brightness-110',
-        ghost: 'bg-white/[0.08] ring-1 ring-white/10 hover:bg-white/[0.14]',
+        primary: 'bg-gc-action text-ink font-semibold hover:brightness-110',
+        ghost: 'bg-ink/[0.08] ring-1 ring-ink/10 hover:bg-ink/[0.14]',
         danger: 'bg-rose-500/20 text-rose-200 ring-1 ring-rose-400/40 hover:bg-rose-500/30',
         ok: 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40 hover:bg-emerald-500/30',
     };
@@ -188,13 +188,13 @@ export function Button({
     );
 }
 
-const fieldClass = 'w-full rounded-xl bg-white/[0.07] px-3 py-2.5 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/55 focus:ring-2 focus:ring-gc-accent';
+const fieldClass = 'w-full rounded-xl bg-ink/[0.07] px-3 py-2.5 text-sm text-ink outline-none ring-1 ring-ink/10 placeholder:text-ink/55 focus:ring-2 focus:ring-gc-accent';
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
     return (
         <label className="block">
-            <span className="mb-1 block text-xs text-white/70">{label}</span>
+            <span className="mb-1 block text-xs text-ink/70">{label}</span>
             {children}
-            {hint && <span className="mt-1 block text-[11px] text-white/65">{hint}</span>}
+            {hint && <span className="mt-1 block text-[11px] text-ink/65">{hint}</span>}
         </label>
     );
 }
@@ -205,10 +205,10 @@ export const Select = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => <sel
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
     return (
         <div className="absolute inset-0 z-50 grid place-items-center bg-black/55 backdrop-blur-sm" onMouseDown={onClose}>
-            <div className={`max-h-[88%] w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-2xl bg-gc-pop p-5 ring-1 ring-white/10`} onMouseDown={(e) => e.stopPropagation()}>
+            <div className={`max-h-[88%] w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-2xl bg-gc-pop p-5 ring-1 ring-ink/10`} onMouseDown={(e) => e.stopPropagation()}>
                 <div className="mb-4 flex items-center">
                     <h2 className="flex-1 text-base font-semibold">{title}</h2>
-                    <button type="button" onClick={onClose} aria-label="Закрити" className="grid h-8 w-8 place-items-center rounded-lg text-white/70 hover:bg-white/10">
+                    <button type="button" onClick={onClose} aria-label="Закрити" className="grid h-8 w-8 place-items-center rounded-lg text-ink/70 hover:bg-ink/10">
                         <X size={16} />
                     </button>
                 </div>
@@ -228,10 +228,10 @@ export function Loading({ error, id, like }: { error?: string | null; id: string
     return (
         <div data-no-skeleton className="grid h-60 place-items-center text-center">
             <div>
-                <p className="mb-4 max-w-md text-sm text-white/70">
+                <p className="mb-4 max-w-md text-sm text-ink/70">
                     {/could not be found|not found|No query results/i.test(error) ? 'Цю сторінку не знайдено — можливо, її видалили або посилання застаріло.' : error}
                 </p>
-                <button type="button" onClick={nav.back} className="inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm text-white/80 ring-1 ring-white/15 hover:bg-white/10">
+                <button type="button" onClick={nav.back} className="inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm text-ink/80 ring-1 ring-ink/15 hover:bg-ink/10">
                     <ArrowLeft size={15} /> Назад
                 </button>
             </div>
@@ -257,7 +257,7 @@ export function PrivateImage({ src, className, onClick }: { src: string; classNa
     return data ? (
         <img src={data} alt="" draggable={false} onClick={() => onClick?.(data)} className={`${className ?? ''} ${onClick ? 'cursor-zoom-in' : ''}`} />
     ) : (
-        <div aria-hidden className={`${className ?? ''} rounded-xl bg-white/[0.09] motion-safe:animate-pulse`} />
+        <div aria-hidden className={`${className ?? ''} rounded-xl bg-ink/[0.09] motion-safe:animate-pulse`} />
     );
 }
 
@@ -273,10 +273,10 @@ export function Masonry({ children, min = 320 }: { children: ReactNode; min?: nu
 /** Компактна плитка-показник (баланс, варни…). */
 export function StatTile({ label, value, hint, alert, accent }: { label: string; value: ReactNode; hint?: string; alert?: boolean; accent?: boolean }) {
     return (
-        <div className={`rounded-xl px-3.5 py-3 ring-1 ${accent ? 'bg-gc-accent/[0.07] ring-gc-accent/20' : 'bg-white/[0.04] ring-white/[0.06]'}`}>
+        <div className={`rounded-xl px-3.5 py-3 ring-1 ${accent ? 'bg-gc-accent/[0.07] ring-gc-accent/20' : 'bg-ink/[0.04] ring-ink/[0.06]'}`}>
             <div className={`text-lg leading-tight font-bold ${alert ? 'text-rose-300' : ''}`}>{value}</div>
-            <div className="mt-0.5 text-xs text-white/65">{label}</div>
-            {hint && <div className="text-[11px] text-white/65">{hint}</div>}
+            <div className="mt-0.5 text-xs text-ink/65">{label}</div>
+            {hint && <div className="text-[11px] text-ink/65">{hint}</div>}
         </div>
     );
 }
@@ -307,7 +307,7 @@ export async function downloadFile(src: string, name: string): Promise<void> {
 /** Обкладинка з запасним варіантом: не завантажилась — градієнт з іконкою, а не «бита» картинка. */
 export function Cover({ src, className, fallback }: { src: string | null | undefined; className?: string; fallback?: ReactNode }) {
     const [broken, setBroken] = useState(false);
-    if (!src || broken) return <div className={`grid place-items-center bg-white/[0.07] text-white/65 ${className ?? ''}`}>{fallback}</div>;
+    if (!src || broken) return <div className={`grid place-items-center bg-ink/[0.07] text-ink/65 ${className ?? ''}`}>{fallback}</div>;
     return <img src={src} alt="" draggable={false} onError={() => setBroken(true)} className={`object-cover ${className ?? ''}`} />;
 }
 
@@ -336,19 +336,19 @@ function HiddenSectionCard({ section }: { section: HiddenSection }) {
             <div className="max-w-md">
                 <EyeOff className="mx-auto mb-3 text-gc-accent" size={26} />
                 <p className="text-base font-semibold">Розділ «{section.name}» схований вашим режимом</p>
-                {section.description && <p className="mt-1 text-sm text-white/70">{section.description}</p>}
-                <p className="mt-2 text-xs text-white/65">Додайте його — він з’явиться поверх вашого режиму. Прибрати можна будь-коли в налаштуваннях.</p>
+                {section.description && <p className="mt-1 text-sm text-ink/70">{section.description}</p>}
+                <p className="mt-2 text-xs text-ink/65">Додайте його — він з’явиться поверх вашого режиму. Прибрати можна будь-коли в налаштуваннях.</p>
                 {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
                 <div className="mt-4 flex justify-center gap-2">
                     <button
                         type="button"
                         disabled={busy}
                         onClick={() => void add()}
-                        className="inline-flex h-9 items-center gap-2 rounded-full bg-gc-action px-4 text-sm font-semibold text-white disabled:opacity-50"
+                        className="inline-flex h-9 items-center gap-2 rounded-full bg-gc-action px-4 text-sm font-semibold text-ink disabled:opacity-50"
                     >
                         <Plus size={15} /> {busy ? 'Додаю…' : `Додати «${section.name}»`}
                     </button>
-                    <button type="button" onClick={nav.back} className="inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm text-white/70 ring-1 ring-white/15 hover:bg-white/10">
+                    <button type="button" onClick={nav.back} className="inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm text-ink/70 ring-1 ring-ink/15 hover:bg-ink/10">
                         <ArrowLeft size={15} /> Назад
                     </button>
                 </div>

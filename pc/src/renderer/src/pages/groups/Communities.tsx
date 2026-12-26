@@ -31,7 +31,7 @@ export function CommunitiesList() {
                 subtitle="Групи й паблики за інтересами"
                 actions={
                     <form onSubmit={(e) => (e.preventDefault(), setQuery(q.trim()), setTab('discover'))} className="relative">
-                        <Search size={15} className="absolute top-3 left-3 text-white/65" />
+                        <Search size={15} className="absolute top-3 left-3 text-ink/65" />
                         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Знайти спільноту" className="!w-64 pl-9" />
                     </form>
                 }
@@ -49,20 +49,20 @@ export function CommunitiesList() {
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
                 {tab === 'season' && <CommunitySeason />}
                 {tab !== 'season' && !data && <Loading id="groups.CommunitiesList" like="covers" error={error} />}
-                {tab !== 'season' && data?.communities.data.length === 0 && <p className="py-12 text-center text-sm text-white/65">Тут поки порожньо.</p>}
+                {tab !== 'season' && data?.communities.data.length === 0 && <p className="py-12 text-center text-sm text-ink/65">Тут поки порожньо.</p>}
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
                     {tab !== 'season' && data?.communities.data.map((c) => (
-                        <button key={c.id} type="button" onClick={() => nav.go(`/c/${c.slug}`)} className="overflow-hidden rounded-2xl bg-white/[0.035] text-left ring-1 ring-white/[0.07] transition hover:bg-white/[0.06]">
-                            <div className="h-20 bg-white/[0.07]">{c.cover_url && <img src={c.cover_url} alt="" className="h-full w-full object-cover" />}</div>
+                        <button key={c.id} type="button" onClick={() => nav.go(`/c/${c.slug}`)} className="overflow-hidden rounded-2xl bg-ink/[0.035] text-left ring-1 ring-ink/[0.07] transition hover:bg-ink/[0.06]">
+                            <div className="h-20 bg-ink/[0.07]">{c.cover_url && <img src={c.cover_url} alt="" className="h-full w-full object-cover" />}</div>
                             <div className="-mt-7 flex items-end gap-3 px-3.5 pb-3.5">
-                                <span className="rounded-full ring-4 ring-[#12151f]">
+                                <span className="rounded-full ring-4 ring-[var(--pc-auth)]">
                                     <Avatar user={{ name: c.name, avatar_url: c.avatar_url }} size={52} />
                                 </span>
                                 <span className="min-w-0 flex-1 pt-8">
                                     <span className="block truncate font-semibold">
                                         {c.name} {c.is_verified && <span className="text-gc-accent">✓</span>}
                                     </span>
-                                    <span className="block truncate text-xs text-white/65">
+                                    <span className="block truncate text-xs text-ink/65">
                                         {c.category_label} · {c.members_count} учасників
                                     </span>
                                 </span>
@@ -175,7 +175,7 @@ export function CommunityPage({ slug }: { slug: string }) {
                             {d.can.post && (
                                 <div>
                                     {d.can.post_as_community && (
-                                        <label className="mb-2 flex items-center gap-2 text-sm text-white/70">
+                                        <label className="mb-2 flex items-center gap-2 text-sm text-ink/70">
                                             <input type="checkbox" className="accent-gc-accent" checked={asCommunity} onChange={(e) => setAs(e.target.checked)} /> Від імені спільноти
                                         </label>
                                     )}
@@ -201,29 +201,29 @@ export function CommunityPage({ slug }: { slug: string }) {
                                     </div>
                                 </Card>
                             )}
-                            {!d.can.view && <p className="py-10 text-center text-sm text-white/65">Закрита спільнота — записи бачать лише учасники.</p>}
+                            {!d.can.view && <p className="py-10 text-center text-sm text-ink/65">Закрита спільнота — записи бачать лише учасники.</p>}
                             {d.posts.data.map((p) => (
                                 <PostCard key={p.id} post={p} onDeleted={() => void page.reload()} />
                             ))}
                         </div>
                         <aside className="space-y-4 max-[1100px]:hidden">
                             <Card title="Про спільноту">
-                                {c.status && <p className="mb-2 text-sm text-white/80">{c.status}</p>}
-                                {c.description && <p className="text-sm whitespace-pre-wrap text-white/70">{c.description}</p>}
+                                {c.status && <p className="mb-2 text-sm text-ink/80">{c.status}</p>}
+                                {c.description && <p className="text-sm whitespace-pre-wrap text-ink/70">{c.description}</p>}
                                 <div className="mt-3 grid grid-cols-2 gap-2">
                                     <StatTile label="Учасників" value={d.stats.members} />
                                     <StatTile label="Записів" value={d.stats.posts} />
                                     {d.stats.friends > 0 && <StatTile label="Друзів тут" value={d.stats.friends} />}
                                 </div>
-                                {c.city && <p className="mt-2 text-xs text-white/65">📍 {c.city}</p>}
+                                {c.city && <p className="mt-2 text-xs text-ink/65">📍 {c.city}</p>}
                             </Card>
                             {d.managers.length > 0 && (
                                 <Card title="Керують">
                                     {d.managers.map((m) => (
-                                        <button key={m.id} type="button" onClick={() => m.username && nav.go(`/u/${m.username}`)} className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1.5 text-left hover:bg-white/5">
+                                        <button key={m.id} type="button" onClick={() => m.username && nav.go(`/u/${m.username}`)} className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1.5 text-left hover:bg-ink/5">
                                             <Avatar user={m} size={30} />
                                             <span className="flex-1 truncate text-sm">{m.name}</span>
-                                            <span className="text-[11px] text-white/65">{ROLE[m.role] ?? m.role}</span>
+                                            <span className="text-[11px] text-ink/65">{ROLE[m.role] ?? m.role}</span>
                                         </button>
                                     ))}
                                 </Card>
@@ -273,17 +273,17 @@ function CommunityMembers({ slug, manage }: { slug: string; manage: boolean }) {
             </div>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
                 {d.members.data.map((m) => (
-                    <div key={m.id} className="flex items-center gap-3 rounded-2xl bg-white/[0.035] p-3 ring-1 ring-white/[0.07]">
+                    <div key={m.id} className="flex items-center gap-3 rounded-2xl bg-ink/[0.035] p-3 ring-1 ring-ink/[0.07]">
                         <button type="button" onClick={() => m.username && nav.go(`/u/${m.username}`)}>
                             <Avatar user={m} size={42} dot={m.is_online ? 'online' : null} />
                         </button>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">{m.name}</span>
-                            <span className="block truncate text-xs text-white/65">
+                            <span className="block truncate text-xs text-ink/65">
                                 {ROLE[m.role] ?? m.role} · з {when(m.joined_at, false)}
                             </span>
                             {m.answers?.map((a, i) => (
-                                <span key={i} className="block truncate text-[11px] text-white/65">
+                                <span key={i} className="block truncate text-[11px] text-ink/65">
                                     {a}
                                 </span>
                             ))}
@@ -355,17 +355,17 @@ function CommunityEvents({ slug }: { slug: string }) {
                     <TextArea className="mt-2" value={f.description} placeholder="Опис" maxLength={2000} onChange={(e) => setF({ ...f, description: e.target.value })} />
                 </Card>
             )}
-            {d.upcoming.length === 0 && <p className="py-8 text-center text-sm text-white/65">Найближчих подій немає.</p>}
+            {d.upcoming.length === 0 && <p className="py-8 text-center text-sm text-ink/65">Найближчих подій немає.</p>}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3">
                 {d.upcoming.map((e) => (
                     <Card key={e.id}>
                         <p className="font-semibold">{e.title}</p>
-                        <p className="text-sm text-white/70">
+                        <p className="text-sm text-ink/70">
                             {when(e.starts_at)}
                             {e.place ? ` · ${e.place}` : ''} · йдуть {e.going}
                         </p>
-                        {e.description && <p className="mt-1 text-sm text-white/65">{e.description}</p>}
-                        {e.kind === 'meetup' && e.address && <p className="mt-1 text-sm text-white/70">📍 {e.address}</p>}
+                        {e.description && <p className="mt-1 text-sm text-ink/65">{e.description}</p>}
+                        {e.kind === 'meetup' && e.address && <p className="mt-1 text-sm text-ink/70">📍 {e.address}</p>}
                         {e.kind === 'meetup' ? (
                             <div className="mt-3">
                                 <Button small tone="primary" onClick={() => setMeetup(meetup === e.id ? null : e.id)}>
@@ -417,16 +417,16 @@ function MeetupPanel({ slug, event, onChange }: { slug: string; event: number; o
         await onChange();
     };
     return (
-        <div className="mt-3 space-y-3 rounded-xl border border-white/10 p-3">
-            <p className="text-sm text-white/70">{d.event.capacity ? `Зареєстровано ${d.event.going} з ${d.event.capacity}` : `Зареєстровано: ${d.event.going}`}{d.can_manage && d.event.checked_in > 0 ? ` · прийшли: ${d.event.checked_in}` : ''}</p>
+        <div className="mt-3 space-y-3 rounded-xl border border-ink/10 p-3">
+            <p className="text-sm text-ink/70">{d.event.capacity ? `Зареєстровано ${d.event.going} з ${d.event.capacity}` : `Зареєстровано: ${d.event.going}`}{d.can_manage && d.event.checked_in > 0 ? ` · прийшли: ${d.event.checked_in}` : ''}</p>
             {ticket ? (
                 <div className="flex items-center gap-4">
                     {qr && <img src={qr} alt="QR-квиток на зустріч" className="h-36 w-36 rounded-lg bg-white" />}
                     <div className="space-y-1">
                         <p className="text-sm font-semibold">{ticket.checked_in ? 'Ви вже на місці ✓' : 'Ваш квиток'}</p>
                         <p className="font-mono text-lg tracking-[0.2em]">{ticket.code}</p>
-                        <p className="text-xs text-white/65">Покажіть QR або код організатору на вході.</p>
-                        {!ticket.checked_in && !d.event.past && <button type="button" className="text-xs text-white/65 hover:text-red-300" onClick={() => void run('DELETE', `${base}/register`, undefined, 'Реєстрацію скасовано.', reload)}>Скасувати реєстрацію</button>}
+                        <p className="text-xs text-ink/65">Покажіть QR або код організатору на вході.</p>
+                        {!ticket.checked_in && !d.event.past && <button type="button" className="text-xs text-ink/65 hover:text-red-300" onClick={() => void run('DELETE', `${base}/register`, undefined, 'Реєстрацію скасовано.', reload)}>Скасувати реєстрацію</button>}
                     </div>
                 </div>
             ) : (
@@ -472,7 +472,7 @@ function CommunityAma({ slug }: { slug: string }) {
     const base = `/c/${slug}/ama`;
     return (
         <div className="space-y-4">
-            {d.amas.length === 0 && <p className="text-sm text-white/65">Зараз AMA немає.</p>}
+            {d.amas.length === 0 && <p className="text-sm text-ink/65">Зараз AMA немає.</p>}
             {d.amas.map((ama) => (
                 <Card
                     key={ama.id}
@@ -486,7 +486,7 @@ function CommunityAma({ slug }: { slug: string }) {
                         )
                     }
                 >
-                    <p className="mb-3 text-xs text-white/65">
+                    <p className="mb-3 text-xs text-ink/65">
                         {ama.host.name} · <span className={ama.status === 'live' ? 'text-gc-accent' : ''}>{AMA_STATUS[ama.status]}</span>
                     </p>
                     {ama.status !== 'done' && (
@@ -503,25 +503,25 @@ function CommunityAma({ slug }: { slug: string }) {
                             </Button>
                         </div>
                     )}
-                    {ama.questions.length === 0 && <p className="text-sm text-white/65">Питань ще немає — будьте першими.</p>}
+                    {ama.questions.length === 0 && <p className="text-sm text-ink/65">Питань ще немає — будьте першими.</p>}
                     <div className="space-y-2">
                         {ama.questions.map((q) => (
-                            <div key={q.id} className={`flex gap-3 rounded-xl border p-3 ${q.pinned ? 'border-gc-accent/40' : 'border-white/10'}`}>
+                            <div key={q.id} className={`flex gap-3 rounded-xl border p-3 ${q.pinned ? 'border-gc-accent/40' : 'border-ink/10'}`}>
                                 <button
                                     type="button"
                                     aria-pressed={q.voted}
                                     disabled={busy || ama.status === 'done'}
                                     onClick={() => void run('POST', `${base}/${ama.id}/questions/${q.id}/vote`, {}, undefined, page.reload)}
-                                    className={`flex w-10 shrink-0 flex-col items-center rounded-lg py-1 text-xs ${q.voted ? 'bg-gc-accent/15 text-gc-accent' : 'text-white/65 hover:text-white'}`}
+                                    className={`flex w-10 shrink-0 flex-col items-center rounded-lg py-1 text-xs ${q.voted ? 'bg-gc-accent/15 text-gc-accent' : 'text-ink/65 hover:text-ink'}`}
                                 >
                                     <ChevronUp size={16} />
                                     {q.votes}
                                 </button>
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm">{q.body}</p>
-                                    <p className="text-xs text-white/65">{q.user.name}</p>
+                                    <p className="text-xs text-ink/65">{q.user.name}</p>
                                     {q.answer && (
-                                        <div className="mt-2 rounded-lg bg-white/5 p-2 text-sm whitespace-pre-line">
+                                        <div className="mt-2 rounded-lg bg-ink/5 p-2 text-sm whitespace-pre-line">
                                             <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-gc-accent">
                                                 <Pin size={12} /> Відповідь {ama.host.name}
                                             </span>
@@ -544,7 +544,7 @@ function CommunityAma({ slug }: { slug: string }) {
                                         {q.can_delete && (
                                             <button
                                                 type="button"
-                                                className="text-white/65 hover:text-red-300"
+                                                className="text-ink/65 hover:text-red-300"
                                                 onClick={() => void run('DELETE', `${base}/${ama.id}/questions/${q.id}`, undefined, 'Прибрано.', page.reload)}
                                             >
                                                 Прибрати
@@ -600,9 +600,9 @@ function CommunityWiki({ slug }: { slug: string }) {
     return (
         <div className="grid grid-cols-[240px_1fr] gap-4">
             <Card title="Сторінки" actions={d.can_edit && <Button small onClick={() => setEdit({ slug: null, title: '', body: '' })}>+ Нова</Button>}>
-                {d.pages.length === 0 && <p className="text-sm text-white/65">Порожньо.</p>}
+                {d.pages.length === 0 && <p className="text-sm text-ink/65">Порожньо.</p>}
                 {d.pages.map((p) => (
-                    <button key={p.slug} type="button" onClick={() => setCurrent(p.slug)} className={`block w-full truncate rounded-lg px-2 py-1.5 text-left text-sm ${p.slug === d.page?.slug ? 'bg-white/10' : 'hover:bg-white/5'}`}>
+                    <button key={p.slug} type="button" onClick={() => setCurrent(p.slug)} className={`block w-full truncate rounded-lg px-2 py-1.5 text-left text-sm ${p.slug === d.page?.slug ? 'bg-ink/10' : 'hover:bg-ink/5'}`}>
                         {p.title}
                     </button>
                 ))}
@@ -622,7 +622,7 @@ function CommunityWiki({ slug }: { slug: string }) {
                 ) : d.page ? (
                     <Markdown text={d.page.body ?? ''} />
                 ) : (
-                    <p className="text-sm text-white/65">Оберіть сторінку ліворуч.</p>
+                    <p className="text-sm text-ink/65">Оберіть сторінку ліворуч.</p>
                 )}
             </Card>
         </div>

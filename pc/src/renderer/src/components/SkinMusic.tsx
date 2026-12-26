@@ -32,9 +32,9 @@ export function SkinMusic({ track }: { track: SkinTrack }) {
             onClick={toggle}
             aria-pressed={playing}
             aria-label={playing ? 'Пауза: музика скіна' : 'Грати музику скіна'}
-            className="mt-1.5 inline-flex max-w-[18rem] items-center gap-2 rounded-full bg-black/35 py-1 pr-3 pl-1 text-xs ring-1 ring-white/15 hover:bg-black/50"
+            className="mt-1.5 inline-flex max-w-[18rem] items-center gap-2 rounded-full bg-black/35 py-1 pr-3 pl-1 text-xs ring-1 ring-ink/15 hover:bg-black/50"
         >
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-white/15">{playing ? <Pause size={13} /> : <Play size={13} />}</span>
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-ink/15">{playing ? <Pause size={13} /> : <Play size={13} />}</span>
             <Music2 size={13} />
             <span className="truncate">{track.title || 'Музика скіна'}</span>
         </button>

@@ -47,7 +47,7 @@ function StrangerPhotoGate({ veiled, children }: { veiled: boolean; children: Re
     const [shown, setShown] = useState(false);
     if (!veiled || shown) return <>{children}</>;
     return (
-        <button type="button" onClick={() => setShown(true)} className="my-1 rounded-xl bg-white/[0.08] px-4 py-6 text-sm text-white/80">
+        <button type="button" onClick={() => setShown(true)} className="my-1 rounded-xl bg-ink/[0.08] px-4 py-6 text-sm text-ink/80">
             Фото від людини, яка вам не друг. <b className="underline">Показати</b>
         </button>
     );
@@ -67,8 +67,8 @@ function RequestBar({ id, name, onAccepted, onGone }: { id: number; name: string
         );
     };
     return (
-        <section aria-label="Запит на листування" className="mx-3 mb-2 rounded-2xl bg-white/[0.06] p-3">
-            <p className="text-sm text-white/80">{name} хоче написати вам. Поки ви не відповісте й не приймете, людина не дізнається, що ви це бачили.</p>
+        <section aria-label="Запит на листування" className="mx-3 mb-2 rounded-2xl bg-ink/[0.06] p-3">
+            <p className="text-sm text-ink/80">{name} хоче написати вам. Поки ви не відповісте й не приймете, людина не дізнається, що ви це бачили.</p>
             <div className="mt-2.5 flex flex-wrap gap-2">
                 <Button tone="primary" onClick={() => act('POST', '', 'Запит прийнято')}>
                     <Check size={16} /> Прийняти
@@ -122,37 +122,37 @@ export function MessagesPage({ initial, answer, move, message }: { initial?: num
         <div className="flex h-full flex-col">
             <PageHeader title="Повідомлення" subtitle="Особисті й групові чати" />
             <div className="grid min-h-0 flex-1 grid-cols-[320px_1fr] gap-4 px-5 pb-5">
-                <aside className="flex min-h-0 flex-col rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.07]">
+                <aside className="flex min-h-0 flex-col rounded-2xl bg-ink/[0.03] ring-1 ring-ink/[0.07]">
                     <div className="flex gap-2 p-3">
                         <div className="relative flex-1">
-                            <Search size={15} className="absolute top-3 left-3 text-white/65" />
+                            <Search size={15} className="absolute top-3 left-3 text-ink/65" />
                             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Пошук чатів" className="pl-9" />
                         </div>
-                        <button type="button" onClick={() => setCreating(true)} aria-label="Новий чат" title="Новий чат" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 ring-white/10 hover:bg-white/10">
+                        <button type="button" onClick={() => setCreating(true)} aria-label="Новий чат" title="Новий чат" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 ring-ink/10 hover:bg-ink/10">
                             <MessageSquarePlus size={18} />
                         </button>
                     </div>
                     {requests.length > 0 && (
-                        <button type="button" aria-pressed={showRequests} onClick={() => setAsked(!showRequests)} className="mx-2 mb-1 flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-left text-sm font-medium hover:bg-white/[0.05]">
-                            {showRequests ? <ArrowLeft size={17} className="text-white/70" /> : <MailQuestion size={17} className="text-white/70" />}
+                        <button type="button" aria-pressed={showRequests} onClick={() => setAsked(!showRequests)} className="mx-2 mb-1 flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-left text-sm font-medium hover:bg-ink/[0.05]">
+                            {showRequests ? <ArrowLeft size={17} className="text-ink/70" /> : <MailQuestion size={17} className="text-ink/70" />}
                             <span className="min-w-0 flex-1 truncate">{showRequests ? 'До всіх чатів' : 'Запити на листування'}</span>
-                            {!showRequests && <span className="text-white/65 tabular-nums">{requests.length}</span>}
+                            {!showRequests && <span className="text-ink/65 tabular-nums">{requests.length}</span>}
                         </button>
                     )}
                     <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
                         {list === null && <Loading id="messages.MessagesPage" like="chats" />}
                         {shown.map((c) => (
                             <li key={c.id}>
-                                <button type="button" onClick={() => setOpen(c.id)} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${open === c.id ? 'bg-white/10 ring-1 ring-gc-accent/30' : 'hover:bg-white/[0.05]'}`}>
+                                <button type="button" onClick={() => setOpen(c.id)} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${open === c.id ? 'bg-ink/10 ring-1 ring-gc-accent/30' : 'hover:bg-ink/[0.05]'}`}>
                                     <Avatar user={{ name: c.title, avatar_url: c.avatar_url ?? c.peer?.avatar_url }} size={42} dot={c.peer?.is_online ? 'online' : null} />
                                     <span className="min-w-0 flex-1">
                                         <span className="flex items-center gap-1.5">
                                             <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{c.title}</span>
-                                            {c.is_muted && <BellOff size={12} className="text-white/65" />}
-                                            <span className="text-[11px] text-white/65">{c.last_message?.created_at ? when(c.last_message.created_at) : ''}</span>
+                                            {c.is_muted && <BellOff size={12} className="text-ink/65" />}
+                                            <span className="text-[11px] text-ink/65">{c.last_message?.created_at ? when(c.last_message.created_at) : ''}</span>
                                         </span>
                                         <span className="flex items-center gap-2">
-                                            <span data-private className="min-w-0 flex-1 truncate text-[13px] text-white/65">
+                                            <span data-private className="min-w-0 flex-1 truncate text-[13px] text-ink/65">
                                                 {c.last_message?.is_own ? 'Ви: ' : ''}
                                                 {c.last_message?.preview ?? c.last_message?.body ?? ''}
                                             </span>
@@ -164,8 +164,8 @@ export function MessagesPage({ initial, answer, move, message }: { initial?: num
                         ))}
                     </ul>
                 </aside>
-                <section className="relative min-h-0 rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.07]">
-                    {open ? <Chat key={open} id={open} onGone={() => (setOpen(null), void load())} onChanged={load} onDetach={() => setOpen(null)} answer={open === initial ? answer : undefined} move={move} message={open === initial ? message : undefined} /> : <div className="grid h-full place-items-center text-sm text-white/65">Оберіть чат ліворуч</div>}
+                <section className="relative min-h-0 rounded-2xl bg-ink/[0.03] ring-1 ring-ink/[0.07]">
+                    {open ? <Chat key={open} id={open} onGone={() => (setOpen(null), void load())} onChanged={load} onDetach={() => setOpen(null)} answer={open === initial ? answer : undefined} move={move} message={open === initial ? message : undefined} /> : <div className="grid h-full place-items-center text-sm text-ink/65">Оберіть чат ліворуч</div>}
                 </section>
             </div>
             {creating && (
@@ -505,11 +505,11 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
     const wide = 'hidden @[620px]:inline';
     return (
         <div className="@container relative flex h-full flex-col" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
-            <header className="flex items-center gap-3 border-b border-white/5 px-4 py-3">
+            <header className="flex items-center gap-3 border-b border-ink/5 px-4 py-3">
                 <Avatar user={{ name: c.title, avatar_url: c.avatar_url ?? c.peer?.avatar_url }} size={40} dot={c.peer?.is_online ? 'online' : null} />
                 <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{c.title}</div>
-                    <div className="truncate text-xs text-white/65">{c.peer ? (c.peer.is_online ? 'у мережі' : 'не в мережі') : `${c.members_count} учасників`}</div>
+                    <div className="truncate text-xs text-ink/65">{c.peer ? (c.peer.is_online ? 'у мережі' : 'не в мережі') : `${c.members_count} учасників`}</div>
                 </div>
                 {call && !inCall && !call.invited?.includes(me?.id ?? -1) ? (
                     <Button small tone="primary" onClick={() => setInCall({ mode: 'join', callId: call.id })}>
@@ -552,7 +552,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
             )}
             {inCall && <DirectCall conversationId={id} callId={inCall.callId} mode={inCall.mode} video={inCall.video} move={inCall.move} plan={inCall.plan} title={c.title} peer={c.peer} onEnd={() => (setInCall(null), void refreshCall(), void load())} />}
             {c.pins.length > 0 && (
-                <div className="flex items-center gap-2 border-b border-white/5 bg-gc-accent/[0.06] px-4 py-2 text-sm">
+                <div className="flex items-center gap-2 border-b border-ink/5 bg-gc-accent/[0.06] px-4 py-2 text-sm">
                     <Pin size={14} className="text-gc-accent" />
                     <span className="truncate">{c.pins[c.pins.length - 1].body ?? c.pins[c.pins.length - 1].preview}</span>
                 </div>
@@ -591,7 +591,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                         </div>
                     );
                     const day = newDay(m.created_at, grouped[i - 1]?.created_at) && <DayMark iso={m.created_at} onOpen={(date) => void openDay(date)} />;
-                    if (m.type === 'system') return <Fragment key={m.id}>{day}{line}<p data-row={m.id} className="py-2 text-center text-xs text-white/65">{m.body ?? m.preview}</p></Fragment>;
+                    if (m.type === 'system') return <Fragment key={m.id}>{day}{line}<p data-row={m.id} className="py-2 text-center text-xs text-ink/65">{m.body ?? m.preview}</p></Fragment>;
                     const mine = m.user?.id === me?.id;
                     const head = !!line || !!day || grouped[i - 1]?.user?.id !== m.user?.id;
                     return (
@@ -612,15 +612,15 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                             className={`group relative ${picked ? 'cursor-pointer pl-9 select-none' : ''} ${picked?.includes(m.id) || flash === m.id ? 'rounded-xl bg-[#2f5df0]/15' : ''} flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${head ? 'pt-2' : ''}`}>
                             {picked && canPick(m) && (
                                 <button type="button" role="checkbox" aria-checked={picked.includes(m.id)} aria-label={`Обрати: ${m.body?.slice(0, 60) || 'повідомлення'}`} className="absolute inset-y-0 left-0 flex w-9 items-center justify-center">
-                                    {picked.includes(m.id) ? <CircleCheck size={20} className="text-gc-accent" /> : <span className="h-[18px] w-[18px] rounded-full border-2 border-white/40" />}
+                                    {picked.includes(m.id) ? <CircleCheck size={20} className="text-gc-accent" /> : <span className="h-[18px] w-[18px] rounded-full border-2 border-ink/40" />}
                                 </button>
                             )}
                             <span className="w-8 shrink-0">{!mine && head && <Avatar user={m.user} size={32} />}</span>
                             <div className={`flex max-w-[68%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
                                 {!mine && head && c.type !== 'direct' && <span className="mb-0.5 px-1 text-xs text-gc-accent">{m.user?.name}</span>}
-                                <div className={`rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${m.sticker ? 'bg-transparent p-0' : mine ? 'bg-white/[0.07]' : 'bg-white/[0.08]'}`}>
+                                <div className={`rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${m.sticker ? 'bg-transparent p-0' : mine ? 'bg-ink/[0.07]' : 'bg-ink/[0.08]'}`}>
                                     {m.reply_to && (
-                                        <button type="button" disabled={m.reply_to.deleted} onClick={() => m.reply_to && void jump(m.reply_to.id)} className="mb-1.5 block w-full border-l-2 border-white/40 pl-2 text-left text-xs text-white/70 enabled:hover:text-white">
+                                        <button type="button" disabled={m.reply_to.deleted} onClick={() => m.reply_to && void jump(m.reply_to.id)} className="mb-1.5 block w-full border-l-2 border-ink/40 pl-2 text-left text-xs text-ink/70 enabled:hover:text-ink">
                                             <b>{m.reply_to.author}</b> {m.reply_to.deleted ? 'видалене повідомлення' : (m.reply_to.body ?? m.reply_to.preview)}
                                         </button>
                                     )}
@@ -651,9 +651,9 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                                                 <FileText size={18} />
                                                 <span className="min-w-0">
                                                     <span className="block truncate text-sm">{a.name}</span>
-                                                    <span className="text-[11px] text-white/65">{size(a.size)}</span>
+                                                    <span className="text-[11px] text-ink/65">{size(a.size)}</span>
                                                 </span>
-                                                <Download size={15} className="text-white/70" />
+                                                <Download size={15} className="text-ink/70" />
                                             </button>
                                         ) : null,
                                     )}
@@ -665,8 +665,8 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                                             </p>
                                         </ScamGate>
                                     )}
-                                    {!m.body && !m.sticker && !m.card && m.attachments.length === 0 && <p className="text-white/70">{m.preview}</p>}
-                                    <span className="mt-0.5 block text-right text-[11px] text-white/65">
+                                    {!m.body && !m.sticker && !m.card && m.attachments.length === 0 && <p className="text-ink/70">{m.preview}</p>}
+                                    <span className="mt-0.5 block text-right text-[11px] text-ink/65">
                                         {m.quiet && <BellOff size={11} role="img" aria-label="Надіслано без звуку" className="mr-1 inline align-[-1px]" />}
                                         {m.edited_at ? 'змінено · ' : ''}
                                         {new Date(m.created_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}
@@ -675,7 +675,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                                 {m.reactions.length > 0 && (
                                     <div className="mt-1 flex gap-1">
                                         {m.reactions.map((r) => (
-                                            <button key={r.emoji} type="button" onClick={() => void react(m, r.emoji)} className={`rounded-full px-2 py-0.5 text-xs ring-1 ${r.user_ids.includes(me?.id ?? -1) ? 'bg-gc-accent/15 ring-gc-accent/50' : 'bg-white/[0.05] ring-white/10'}`}>
+                                            <button key={r.emoji} type="button" onClick={() => void react(m, r.emoji)} className={`rounded-full px-2 py-0.5 text-xs ring-1 ${r.user_ids.includes(me?.id ?? -1) ? 'bg-gc-accent/15 ring-gc-accent/50' : 'bg-ink/[0.05] ring-ink/10'}`}>
                                                 {r.emoji} {r.count}
                                             </button>
                                         ))}
@@ -719,7 +719,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
             </div>
             {past && (
                 <div className="relative">
-                    <button type="button" onClick={toLast} className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 h-9 items-center gap-1.5 rounded-xl bg-[#2f5df0] px-4 text-xs font-semibold text-[#fff]">
+                    <button type="button" onClick={toLast} className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 h-9 items-center gap-1.5 rounded-xl bg-[#2f5df0] px-4 text-xs font-semibold text-white">
                         <ArrowDown size={14} />
                         До останніх{below > 0 && ` · ${below}`}
                     </button>
@@ -734,7 +734,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                             scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
                             trail();
                         }}
-                        className="absolute right-4 bottom-3 z-10 flex h-9 items-center gap-1.5 rounded-xl bg-[#2f5df0] px-4 text-xs font-semibold text-[#fff]"
+                        className="absolute right-4 bottom-3 z-10 flex h-9 items-center gap-1.5 rounded-xl bg-[#2f5df0] px-4 text-xs font-semibold text-white"
                     >
                         <ArrowDown size={14} />
                         Нових: {below}
@@ -759,12 +759,12 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                 />
             )}
             {picked ? null : c.can_write ? (
-                <div className="border-t border-white/5 p-3">
+                <div className="border-t border-ink/5 p-3">
                     {(reply || editing) && (
-                        <div className="mb-2 flex items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2 text-sm">
+                        <div className="mb-2 flex items-center gap-2 rounded-xl bg-ink/[0.05] px-3 py-2 text-sm">
                             {editing ? <Pencil size={14} className="text-gc-accent" /> : <CornerUpLeft size={14} className="text-gc-accent" />}
-                            <span className="min-w-0 flex-1 truncate text-white/70">{editing ? 'Редагування' : `Відповідь ${reply?.user?.name ?? ''}: ${reply?.body ?? reply?.preview ?? ''}`}</span>
-                            <button type="button" aria-label="Скасувати" onClick={() => (setReply(null), setEditing(null), editing && setText(''))} className="text-white/65 hover:text-white">
+                            <span className="min-w-0 flex-1 truncate text-ink/70">{editing ? 'Редагування' : `Відповідь ${reply?.user?.name ?? ''}: ${reply?.body ?? reply?.preview ?? ''}`}</span>
+                            <button type="button" aria-label="Скасувати" onClick={() => (setReply(null), setEditing(null), editing && setText(''))} className="text-ink/65 hover:text-ink">
                                 <X size={15} />
                             </button>
                         </div>
@@ -772,14 +772,14 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                     {files.length > 0 && (
                         <div className="mb-2 flex flex-wrap gap-2">
                             {files.map((f, i) => (
-                                <span key={i} className="relative flex items-center gap-2 rounded-xl bg-white/[0.05] p-1.5 pr-7 text-xs">
+                                <span key={i} className="relative flex items-center gap-2 rounded-xl bg-ink/[0.05] p-1.5 pr-7 text-xs">
                                     {f.type.startsWith('image/') ? <img src={URL.createObjectURL(f)} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <FileText size={18} />}
                                     <span className="max-w-32 truncate">{f.name}</span>
-                                    <button type="button" aria-label="Прибрати" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} className="absolute top-1 right-1 text-white/65 hover:text-white">
+                                    <button type="button" aria-label="Прибрати" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} className="absolute top-1 right-1 text-ink/65 hover:text-ink">
                                         <X size={13} />
                                     </button>
                                     {canEdit && f.type.startsWith('image/') && (
-                                        <button type="button" aria-label="Редагувати скриншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setShotEdit(i)} className="absolute right-1 bottom-1 text-white/65 hover:text-white">
+                                        <button type="button" aria-label="Редагувати скриншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setShotEdit(i)} className="absolute right-1 bottom-1 text-ink/65 hover:text-ink">
                                             <PenLine size={13} />
                                         </button>
                                     )}
@@ -798,15 +798,15 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                         />
                     )}
                     {showStickers && stickers && (
-                        <div className="mb-2 max-h-56 overflow-y-auto rounded-xl bg-white/[0.04] p-2">
+                        <div className="mb-2 max-h-56 overflow-y-auto rounded-xl bg-ink/[0.04] p-2">
                             {stickers.packs
                                 .filter((p) => !p.locked)
                                 .map((p) => (
                                     <div key={p.id} className="mb-2">
-                                        <p className="mb-1 text-xs text-white/65">{p.name}</p>
+                                        <p className="mb-1 text-xs text-ink/65">{p.name}</p>
                                         <div className="flex flex-wrap gap-1">
                                             {p.stickers.map((s) => (
-                                                <button key={s.id} type="button" onClick={() => (setShowStickers(false), void send({ sticker_id: s.id }))} className="rounded-lg p-1 hover:bg-white/10">
+                                                <button key={s.id} type="button" onClick={() => (setShowStickers(false), void send({ sticker_id: s.id }))} className="rounded-lg p-1 hover:bg-ink/10">
                                                     <img src={s.url} alt={s.emoji} className="h-12 w-12 object-contain" />
                                                 </button>
                                             ))}
@@ -828,7 +828,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                             />
                         )}
                         {cardMenu && !cardKind && (
-                            <div className="absolute bottom-2 left-12 z-10 w-40 rounded-xl bg-gc-pop p-1 shadow-xl ring-1 ring-white/10">
+                            <div className="absolute bottom-2 left-12 z-10 w-40 rounded-xl bg-gc-pop p-1 shadow-xl ring-1 ring-ink/10">
                                 {cardKinds.map((k) => (
                                     <button
                                         key={k.kind}
@@ -837,7 +837,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                                             setCardMenu(false);
                                             setCardKind(k.kind);
                                         }}
-                                        className="block w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-white/5"
+                                        className="block w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-ink/5"
                                     >
                                         {k.label}
                                     </button>
@@ -872,12 +872,12 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                             }}
                             rows={Math.min(6, Math.max(1, text.split('\n').length))}
                             placeholder="Повідомлення…"
-                            className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl bg-white/[0.06] px-4 py-2.5 text-[14px] outline-none ring-1 ring-white/10 placeholder:text-white/55 focus:ring-gc-accent/50"
+                            className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl bg-ink/[0.06] px-4 py-2.5 text-[14px] outline-none ring-1 ring-ink/10 placeholder:text-ink/55 focus:ring-gc-accent/50"
                         />
                         {sendMenu && (
                             <>
                                 <button type="button" aria-label="Закрити меню" className="fixed inset-0 z-30 cursor-default" onClick={() => setSendMenu(false)} />
-                                <button type="button" autoFocus onClick={() => void send({ quiet: '1' })} onKeyDown={(e) => e.key === 'Escape' && setSendMenu(false)} className="absolute right-0 bottom-14 z-40 flex items-center gap-2.5 rounded-xl bg-gc-pop px-3.5 py-2.5 text-sm text-white shadow-xl ring-1 ring-white/10 hover:bg-white/10">
+                                <button type="button" autoFocus onClick={() => void send({ quiet: '1' })} onKeyDown={(e) => e.key === 'Escape' && setSendMenu(false)} className="absolute right-0 bottom-14 z-40 flex items-center gap-2.5 rounded-xl bg-gc-pop px-3.5 py-2.5 text-sm text-ink shadow-xl ring-1 ring-ink/10 hover:bg-ink/10">
                                     <BellOff size={16} /> Надіслати без звуку
                                 </button>
                             </>
@@ -885,13 +885,13 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
                         <button type="button" disabled={sending} onClick={() => void send()} onContextMenu={(e) => {
                                 e.preventDefault();
                                 if (!editing && plugins?.quiet_messages !== false && (text.trim() || files.length)) setSendMenu(true);
-                            }} aria-label="Надіслати" title={editing || plugins?.quiet_messages === false ? 'Надіслати' : 'Надіслати · правий клік — без звуку'} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gc-action text-white disabled:opacity-40">
+                            }} aria-label="Надіслати" title={editing || plugins?.quiet_messages === false ? 'Надіслати' : 'Надіслати · правий клік — без звуку'} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gc-action text-ink disabled:opacity-40">
                             {editing ? <Check size={19} /> : <SendHorizontal size={19} />}
                         </button>
                     </div>
                 </div>
             ) : (
-                <p className="border-t border-white/5 p-4 text-center text-sm text-white/65">У цьому чаті писати не можна.</p>
+                <p className="border-t border-ink/5 p-4 text-center text-sm text-ink/65">У цьому чаті писати не можна.</p>
             )}
             {planning && <CallPlanDialog conversationId={id} message={planning.message} onClose={() => setPlanning(null)} onSaved={() => void load()} />}
             {searching && <ChatSearch conversationId={id} onClose={() => setSearching(false)} />}
@@ -907,7 +907,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move, message }:
 
 function MsgAction({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
     return (
-        <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-8 w-8 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white">
+        <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-8 w-8 place-items-center rounded-lg text-ink/70 hover:bg-ink/10 hover:text-ink">
             {children}
         </button>
     );
@@ -915,7 +915,7 @@ function MsgAction({ label, onClick, children }: { label: string; onClick: () =>
 
 function ComposerButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
     return (
-        <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/65 ring-1 ring-white/10 hover:bg-white/10 hover:text-white">
+        <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink/65 ring-1 ring-ink/10 hover:bg-ink/10 hover:text-ink">
             {children}
         </button>
     );
@@ -929,7 +929,7 @@ function Reacts({ onPick }: { onPick: (emoji: string) => void }) {
                 <Smile size={15} />
             </MsgAction>
             {open && (
-                <span className="absolute bottom-9 left-1/2 z-20 flex -translate-x-1/2 gap-0.5 rounded-full bg-gc-pop px-1.5 py-1 shadow-xl ring-1 ring-white/10">
+                <span className="absolute bottom-9 left-1/2 z-20 flex -translate-x-1/2 gap-0.5 rounded-full bg-gc-pop px-1.5 py-1 shadow-xl ring-1 ring-ink/10">
                     {EMOJI.map((e) => (
                         <button key={e} type="button" onClick={() => (setOpen(false), onPick(e))} className="rounded-full px-1 text-lg hover:scale-125">
                             {e}
@@ -961,7 +961,7 @@ function NewChat({ onClose, onOpen }: { onClose: () => void; onOpen: (id: number
                     ?.filter((u) => !q || u.name.toLowerCase().includes(q.toLowerCase()))
                     .map((u) => (
                         <li key={u.id}>
-                            <button type="button" onClick={() => void start(u)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5">
+                            <button type="button" onClick={() => void start(u)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-ink/5">
                                 <Avatar user={u} size={36} dot={u.is_online ? 'online' : null} />
                                 <span className="text-sm">{u.name}</span>
                             </button>
@@ -978,7 +978,7 @@ function SmartAudio({ src }: { src: string }) {
     useEffect(() => {
         if (!src.startsWith('http')) void window.gamecon.blob(src.startsWith('/api/') ? src : `/api/v1${src}`).then(setUrl);
     }, [src]);
-    return url ? <audio controls src={url} className="my-1 h-9" /> : <span className="text-xs text-white/65">Голосове…</span>;
+    return url ? <audio controls src={url} className="my-1 h-9" /> : <span className="text-xs text-ink/65">Голосове…</span>;
 }
 
 /** Повідомлення, схоже на шахрайство: розмите з поясненням, відкривається на вимогу. */
@@ -993,7 +993,7 @@ function ScamGate({ warning, children }: { warning: string | null; children: Rea
             <div aria-hidden className="pointer-events-none blur-sm select-none">
                 {children}
             </div>
-            <button type="button" onClick={() => setShown(true)} className="text-xs text-white/70 underline hover:text-white">
+            <button type="button" onClick={() => setShown(true)} className="text-xs text-ink/70 underline hover:text-ink">
                 Однаково показати
             </button>
         </div>

@@ -30,16 +30,16 @@ export function CameraPicker({ room }: { room: Room | null }) {
     return (
         <div className="relative">
             <button type="button" title="Обрати камеру" aria-expanded={!!devices} disabled={busy || !room}
-                className="rounded-full p-1 text-white/70 hover:bg-white/10" onClick={() => void choose()}>
+                className="rounded-full p-1 text-ink/70 hover:bg-ink/10" onClick={() => void choose()}>
                 <ChevronUp size={16} />
             </button>
             {(devices || error) && <>
                 <button type="button" className="fixed inset-0 z-40" aria-label="Закрити вибір камери"
                     onClick={() => { setDevices(null); setError(''); }} />
-                <div className="absolute bottom-full left-1/2 z-50 mb-3 max-h-56 w-56 -translate-x-1/2 overflow-auto rounded-xl bg-zinc-900 p-2 text-sm shadow-xl ring-1 ring-white/10">
+                <div className="absolute bottom-full left-1/2 z-50 mb-3 max-h-56 w-56 -translate-x-1/2 overflow-auto rounded-xl bg-gc-pop p-2 text-sm shadow-xl ring-1 ring-ink/10">
                     {devices?.map((device, i) => (
                         <button key={device.deviceId} type="button" disabled={busy}
-                            className="block w-full truncate rounded-lg px-3 py-2 text-left hover:bg-white/10 aria-pressed:text-gc-accent"
+                            className="block w-full truncate rounded-lg px-3 py-2 text-left hover:bg-ink/10 aria-pressed:text-gc-accent"
                             aria-pressed={room?.getActiveDevice('videoinput') === device.deviceId}
                             onClick={() => void choose(device.deviceId)}>
                             {device.label || 'Камера ' + (i + 1)}

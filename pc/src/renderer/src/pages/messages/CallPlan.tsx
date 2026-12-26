@@ -43,16 +43,16 @@ export function CallPlanDialog({ conversationId, message, onClose, onSaved }: { 
     };
     return (
         <Modal title={message ? 'Змінити дзвінок' : 'Запланувати дзвінок'} onClose={onClose}>
-            <p className="mb-4 text-sm text-white/70">{message ? 'Якщо зміните час, учасники відповідатимуть заново.' : 'Нагадаємо за 10 хвилин тим, хто буде. Усім одразу не дзвонимо.'}</p>
+            <p className="mb-4 text-sm text-ink/70">{message ? 'Якщо зміните час, учасники відповідатимуть заново.' : 'Нагадаємо за 10 хвилин тим, хто буде. Усім одразу не дзвонимо.'}</p>
             {events.length > 0 && (
                 <div className="mb-4">
-                    <p className="mb-1 text-xs text-white/70">Уже є подія? Прив’яжіть дзвінок до неї</p>
+                    <p className="mb-1 text-xs text-ink/70">Уже є подія? Прив’яжіть дзвінок до неї</p>
                     {events.map((event) => (
-                        <button key={event.key} type="button" disabled={busy} onClick={() => void save({ event: event.key })} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left hover:bg-white/[0.06]">
-                            <CalendarDays size={18} className="shrink-0 text-white/65" />
+                        <button key={event.key} type="button" disabled={busy} onClick={() => void save({ event: event.key })} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left hover:bg-ink/[0.06]">
+                            <CalendarDays size={18} className="shrink-0 text-ink/65" />
                             <span className="min-w-0">
                                 <span className="block truncate text-sm">{event.title}</span>
-                                <span className="block text-xs text-white/65">{planTime(event.starts_at)}</span>
+                                <span className="block text-xs text-ink/65">{planTime(event.starts_at)}</span>
                             </span>
                         </button>
                     ))}
@@ -96,17 +96,17 @@ export function CallPlanCard({ conversationId, message, me, canManage, inCall, o
     };
     return (
         <div className="w-72 max-w-full">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-white/70">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-ink/70">
                 <CalendarClock size={14} />
                 {phase === 'cancelled' ? 'Дзвінок скасовано' : phase === 'past' ? 'Дзвінок минув' : 'Запланований дзвінок'}
             </p>
-            <p className={`mt-1 font-semibold break-words ${phase === 'cancelled' ? 'text-white/65 line-through' : ''}`}>{message.body}</p>
-            <p className="text-sm text-white/80">
+            <p className={`mt-1 font-semibold break-words ${phase === 'cancelled' ? 'text-ink/65 line-through' : ''}`}>{message.body}</p>
+            <p className="text-sm text-ink/80">
                 {planTime(plan.starts_at)}
                 {plan.from_event && ' · подія групи'}
             </p>
             {phase !== 'cancelled' && plan.going_ids.length > 0 && (
-                <div className="mt-2 flex items-center gap-2 text-xs text-white/70">
+                <div className="mt-2 flex items-center gap-2 text-xs text-ink/70">
                     <span className="flex -space-x-1.5">
                         {plan.going.map((user) => (
                             <Avatar key={user.id} user={user} size={22} />
@@ -116,7 +116,7 @@ export function CallPlanCard({ conversationId, message, me, canManage, inCall, o
                 </div>
             )}
             {phase === 'open' && (
-                <button type="button" disabled={inCall} onClick={onEnter} className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#2f5df0] text-sm font-semibold text-[#fff] disabled:opacity-60">
+                <button type="button" disabled={inCall} onClick={onEnter} className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#2f5df0] text-sm font-semibold text-white disabled:opacity-60">
                     <Phone size={16} /> {inCall ? 'Ви в дзвінку' : 'Увійти'}
                 </button>
             )}
@@ -126,7 +126,7 @@ export function CallPlanCard({ conversationId, message, me, canManage, inCall, o
                         { going: true, label: 'Буду', Icon: Check },
                         { going: false, label: 'Не зможу', Icon: X },
                     ].map(({ going, label, Icon }) => (
-                        <button key={label} type="button" disabled={busy} aria-pressed={mine === going} onClick={() => send('POST', { going: mine === going ? null : going })} className={`flex h-10 items-center justify-center gap-1.5 rounded-xl text-sm hover:bg-white/[0.14] ${mine === going ? 'bg-white/[0.18] font-semibold' : 'bg-white/[0.08] font-medium'}`}>
+                        <button key={label} type="button" disabled={busy} aria-pressed={mine === going} onClick={() => send('POST', { going: mine === going ? null : going })} className={`flex h-10 items-center justify-center gap-1.5 rounded-xl text-sm hover:bg-ink/[0.14] ${mine === going ? 'bg-ink/[0.18] font-semibold' : 'bg-ink/[0.08] font-medium'}`}>
                             {mine === going && <Icon size={16} />}
                             {label}
                         </button>
@@ -134,13 +134,13 @@ export function CallPlanCard({ conversationId, message, me, canManage, inCall, o
                 </div>
             )}
             {live && canManage && (
-                <div className="mt-1 flex justify-end gap-1 text-xs font-medium text-white/75">
+                <div className="mt-1 flex justify-end gap-1 text-xs font-medium text-ink/75">
                     {!plan.from_event && (
-                        <button type="button" onClick={onEdit} className="flex h-9 items-center gap-1 rounded-lg px-2 hover:bg-white/[0.08] hover:text-white">
+                        <button type="button" onClick={onEdit} className="flex h-9 items-center gap-1 rounded-lg px-2 hover:bg-ink/[0.08] hover:text-ink">
                             <Pencil size={14} /> Змінити
                         </button>
                     )}
-                    <button type="button" disabled={busy} onClick={() => send('DELETE')} className="flex h-9 items-center gap-1 rounded-lg px-2 hover:bg-white/[0.08] hover:text-white">
+                    <button type="button" disabled={busy} onClick={() => send('DELETE')} className="flex h-9 items-center gap-1 rounded-lg px-2 hover:bg-ink/[0.08] hover:text-ink">
                         <X size={14} /> Скасувати дзвінок
                     </button>
                 </div>

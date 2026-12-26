@@ -43,8 +43,8 @@ export function SoundCheck({ onPick }: { onPick?: (choice: AudioChoice) => void 
     if (problem)
         return (
             <div className="space-y-3">
-                <p role="alert" className="flex gap-3 rounded-xl bg-white/5 p-3.5 text-sm">
-                    <MicOff size={18} className="mt-0.5 shrink-0 text-white/65" />
+                <p role="alert" className="flex gap-3 rounded-xl bg-ink/5 p-3.5 text-sm">
+                    <MicOff size={18} className="mt-0.5 shrink-0 text-ink/65" />
                     {PROBLEMS[problem]}
                 </p>
                 {problem !== 'unsupported' && <Button tone="primary" onClick={check.retry}>Спробувати ще раз</Button>}
@@ -55,8 +55,8 @@ export function SoundCheck({ onPick }: { onPick?: (choice: AudioChoice) => void 
         <div className="space-y-4">
             <Devices label="Мікрофон" devices={check.mics} value={check.choice.mic} onPick={(mic) => check.pick({ mic })} />
             <div className="flex items-center gap-3">
-                <Mic size={18} className="shrink-0 text-white/65" />
-                <div role="meter" aria-label="Гучність мікрофона" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(check.level * 100)} className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                <Mic size={18} className="shrink-0 text-ink/65" />
+                <div role="meter" aria-label="Гучність мікрофона" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(check.level * 100)} className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink/10">
                     <div className="h-full origin-left rounded-full bg-[#3ecf8e]" style={{ transform: `scaleX(${check.level})` }} />
                 </div>
             </div>
@@ -71,7 +71,7 @@ export function SoundCheck({ onPick }: { onPick?: (choice: AudioChoice) => void 
                         <Play size={15} /> Записати й послухати себе
                     </Button>
                 )}
-                <p aria-live="polite" className="text-sm text-white/70">
+                <p aria-live="polite" className="text-sm text-ink/70">
                     {phase === 'recording' && `Говоріть, записуємо ${SAMPLE_MS / 1000} с…`}
                     {phase === 'playing' && 'Так вас чують інші'}
                 </p>
@@ -96,7 +96,7 @@ export function SoundCheckButton() {
 export function SoundCheckModal({ onClose, onPick }: { onClose: () => void; onPick?: (choice: AudioChoice) => void }) {
     return (
         <Modal title="Перевірити звук" onClose={onClose}>
-            <p className="mb-4 text-sm text-white/70">Скажіть щось: смужка має рухатись. Запис чуєте лише ви, він ніде не зберігається.</p>
+            <p className="mb-4 text-sm text-ink/70">Скажіть щось: смужка має рухатись. Запис чуєте лише ви, він ніде не зберігається.</p>
             <SoundCheck onPick={onPick} />
         </Modal>
     );

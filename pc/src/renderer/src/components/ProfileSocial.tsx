@@ -29,10 +29,10 @@ export const RARITY: Record<PlayerCard['rarity'], { label: string; ring: string 
 export function StatusChip({ item, onOpen }: { item: StatusItem; onOpen?: (href: string) => void }) {
     const Icon = KIND_ICON[item.kind] ?? Sparkles;
     return (
-        <span className={`inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ring-1 ${item.kind === 'live' ? 'bg-rose-500/15 ring-rose-400/30' : 'bg-white/[0.05] ring-white/10'}`}>
-            <Icon size={13} className="shrink-0 text-white/70" />
-            <span className="shrink-0 text-white/65">{item.sub}</span>
-            <span className="truncate text-white/90">{item.label}</span>
+        <span className={`inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ring-1 ${item.kind === 'live' ? 'bg-rose-500/15 ring-rose-400/30' : 'bg-ink/[0.05] ring-ink/10'}`}>
+            <Icon size={13} className="shrink-0 text-ink/70" />
+            <span className="shrink-0 text-ink/65">{item.sub}</span>
+            <span className="truncate text-ink/90">{item.label}</span>
             {item.action && onOpen && (
                 <button type="button" onClick={() => onOpen(item.action!.href)} className="no-drag ml-1 shrink-0 rounded-md bg-gc-action px-1.5 py-0.5 text-[11px] font-semibold hover:brightness-110">
                     {item.action.label}
@@ -62,7 +62,7 @@ export function VoiceChip({ url, seconds }: { url: string; seconds: number }) {
     return (
         <button type="button" onClick={toggle} aria-label="Голосовий статус" className="no-drag inline-flex items-center gap-1.5 rounded-lg bg-gc-accent/15 px-2.5 py-1 text-xs ring-1 ring-gc-accent/30 hover:bg-gc-accent/25">
             {playing ? <Pause size={13} /> : <Play size={13} />}
-            <Mic size={13} className="text-white/70" />
+            <Mic size={13} className="text-ink/70" />
             Голосовий статус · {seconds} с
         </button>
     );
@@ -71,7 +71,7 @@ export function VoiceChip({ url, seconds }: { url: string; seconds: number }) {
 export function CardTile({ card }: { card: PlayerCard }) {
     const r = RARITY[card.rarity] ?? RARITY.common;
     return (
-        <div title={`${r.label} · ${card.player.name}`} className={`relative aspect-[3/4] overflow-hidden rounded-xl bg-gradient-to-b ${r.ring} ring-1 ring-white/10`}>
+        <div title={`${r.label} · ${card.player.name}`} className={`relative aspect-[3/4] overflow-hidden rounded-xl bg-gradient-to-b ${r.ring} ring-1 ring-ink/10`}>
             {card.player.avatar_url && <img src={card.player.avatar_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />}
             <span className="absolute top-1 left-1 rounded bg-black/50 px-1 text-[11px] font-bold">{card.level}</span>
             {(card.count ?? 1) > 1 && <span className="absolute top-1 right-1 rounded bg-black/50 px-1 text-[11px] font-bold">×{card.count}</span>}
@@ -128,16 +128,16 @@ export function ProfileSocialSummary({ username, onOpen }: { username: string; o
             )}
             {data.cards && (
                 <div>
-                    <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-white/70">
+                    <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-ink/70">
                         <Layers size={13} /> <span className="flex-1">Картки гравців</span>
                         {quota > 0 && (
-                            <button type="button" onClick={() => void pull()} className="no-drag rounded-md bg-gc-accent/80 px-2 py-0.5 text-[11px] font-semibold text-white">
+                            <button type="button" onClick={() => void pull()} className="no-drag rounded-md bg-gc-action text-white px-2 py-0.5 text-[11px] font-semibold">
                                 Відкрити картку ({quota})
                             </button>
                         )}
                     </div>
                     {data.cards.length === 0 ? (
-                        <p className="text-xs text-white/65">Картки друзів і топ-гравців випадають за активність: записи й коментарі.</p>
+                        <p className="text-xs text-ink/65">Картки друзів і топ-гравців випадають за активність: записи й коментарі.</p>
                     ) : (
                         <div className="grid grid-cols-6 gap-1.5">
                             {data.cards.slice(0, 6).map((c) => (
@@ -149,9 +149,9 @@ export function ProfileSocialSummary({ username, onOpen }: { username: string; o
             )}
             {inbox.length > 0 && (
                 <div className="space-y-1.5">
-                    <div className="text-xs font-semibold text-white/70">Анонімні питання · {inbox.length}</div>
+                    <div className="text-xs font-semibold text-ink/70">Анонімні питання · {inbox.length}</div>
                     {inbox.slice(0, 3).map((q) => (
-                        <div key={q.id} className="rounded-xl bg-white/[0.04] p-2.5 ring-1 ring-white/5">
+                        <div key={q.id} className="rounded-xl bg-ink/[0.04] p-2.5 ring-1 ring-ink/5">
                             <p className="mb-1.5 text-[13px]">{q.body}</p>
                             <div className="flex gap-1.5">
                                 <input
@@ -159,9 +159,9 @@ export function ProfileSocialSummary({ username, onOpen }: { username: string; o
                                     onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
                                     placeholder="Відповідь піде карткою у стрічку"
                                     aria-label="Відповідь"
-                                    className="no-drag min-w-0 flex-1 rounded-lg bg-white/5 px-2 py-1 text-xs ring-1 ring-white/10 outline-none"
+                                    className="no-drag min-w-0 flex-1 rounded-lg bg-ink/5 px-2 py-1 text-xs ring-1 ring-ink/10 outline-none"
                                 />
-                                <button type="button" onClick={() => void answer(q.id)} className="no-drag rounded-lg bg-gc-accent/80 px-2 text-xs font-semibold">
+                                <button type="button" onClick={() => void answer(q.id)} className="no-drag rounded-lg bg-gc-action text-white px-2 text-xs font-semibold">
                                     Відповісти
                                 </button>
                             </div>
@@ -256,11 +256,11 @@ export function SocialSettings() {
 
     return (
         <div className="space-y-3">
-            <div className="flex items-center gap-2.5 rounded-xl px-3 py-2 ring-1 ring-white/5">
-                <Mic size={15} className="text-white/70" />
+            <div className="flex items-center gap-2.5 rounded-xl px-3 py-2 ring-1 ring-ink/5">
+                <Mic size={15} className="text-ink/70" />
                 <span className="min-w-0 flex-1 text-sm">
                     Голосовий статус
-                    <span className="block text-xs text-white/65">{data.voice ? `${data.voice.seconds} с · замість тексту у профілі` : 'До 10 секунд голосом.'}</span>
+                    <span className="block text-xs text-ink/65">{data.voice ? `${data.voice.seconds} с · замість тексту у профілі` : 'До 10 секунд голосом.'}</span>
                 </span>
                 {data.voice && !recording && <VoiceChip url={data.voice.url} seconds={data.voice.seconds} />}
                 {data.voice && !recording && (
@@ -268,19 +268,19 @@ export function SocialSettings() {
                         type="button"
                         aria-label="Видалити"
                         onClick={() => void api('DELETE', '/api/v1/site/profile/voice-status').then(() => setData({ ...data, voice: null }))}
-                        className="grid h-7 w-7 place-items-center rounded-lg text-white/65 hover:bg-white/10"
+                        className="grid h-7 w-7 place-items-center rounded-lg text-ink/65 hover:bg-ink/10"
                     >
                         <Trash2 size={14} />
                     </button>
                 )}
-                <button type="button" onClick={() => void record()} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold ${recording ? 'bg-rose-500/80' : 'bg-gc-accent/80'}`}>
+                <button type="button" onClick={() => void record()} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold ${recording ? 'bg-rose-500/80' : 'bg-gc-action text-white'}`}>
                     {recording ? <Square size={12} /> : <Mic size={12} />}
                     {recording ? 'Стоп' : data.voice ? 'Перезаписати' : 'Записати'}
                 </button>
             </div>
             <div className="space-y-1">
                 {toggles.map(([key, field, label, value]) => (
-                    <label key={key} className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-1.5 hover:bg-white/5">
+                    <label key={key} className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-1.5 hover:bg-ink/5">
                         <input type="checkbox" checked={value} onChange={(e) => pref(key, field, e.target.checked)} className="accent-gc-accent" />
                         <span className="text-sm">{label}</span>
                     </label>
@@ -288,14 +288,14 @@ export function SocialSettings() {
             </div>
             {showcase && (
                 <div>
-                    <p className="mb-1.5 px-3 text-xs text-white/65">
+                    <p className="mb-1.5 px-3 text-xs text-ink/65">
                         Вітрина: від {showcase.min} до {showcase.max} блоків, для кожного — хто бачить.
                     </p>
                     <div className="grid grid-cols-2 gap-1.5">
                         {showcase.available.map((key) => {
                             const on = showcase.blocks.includes(key);
                             return (
-                                <div key={key} className="flex items-center gap-2 rounded-xl px-3 py-1.5 ring-1 ring-white/5">
+                                <div key={key} className="flex items-center gap-2 rounded-xl px-3 py-1.5 ring-1 ring-ink/5">
                                     <input
                                         type="checkbox"
                                         aria-label={BLOCKS[key] ?? key}
@@ -310,7 +310,7 @@ export function SocialSettings() {
                                             aria-label="Хто бачить"
                                             value={showcase.privacy[key] ?? 'everyone'}
                                             onChange={(e) => setBlocks(showcase.blocks, { ...showcase.privacy, [key]: e.target.value })}
-                                            className="rounded-md bg-white/5 px-1 py-0.5 text-xs ring-1 ring-white/10"
+                                            className="rounded-md bg-ink/5 px-1 py-0.5 text-xs ring-1 ring-ink/10"
                                         >
                                             {Object.entries(WHO).map(([v, l]) => (
                                                 <option key={v} value={v}>
@@ -327,31 +327,31 @@ export function SocialSettings() {
                         type="button"
                         disabled={showcase.blocks.length < showcase.min}
                         onClick={saveShowcase}
-                        className="mt-2 rounded-lg bg-gc-accent/80 px-3 py-1 text-xs font-semibold disabled:opacity-40"
+                        className="mt-2 rounded-lg bg-gc-action text-white px-3 py-1 text-xs font-semibold disabled:opacity-40"
                     >
                         Зберегти вітрину
                     </button>
                 </div>
             )}
             {data.badge && (
-                <div className="rounded-xl px-3 py-2 ring-1 ring-white/5">
+                <div className="rounded-xl px-3 py-2 ring-1 ring-ink/5">
                     <div className="mb-1 text-sm">Значок для Discord і Steam</div>
-                    <p className="mb-2 text-xs text-white/65">
+                    <p className="mb-2 text-xs text-ink/65">
                         Рівень {data.badge.level}
                         {data.badge.season ? ` · сезон ${data.badge.season}` : ''}
                         {data.badge.founder ? ' · засновник' : ''}. Посилання оновлюється саме.
                     </p>
                     <div className="flex flex-wrap gap-1.5">
-                        <button type="button" onClick={() => copy(data.badge!.image)} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ring-1 ring-white/15 hover:bg-white/5">
+                        <button type="button" onClick={() => copy(data.badge!.image)} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ring-1 ring-ink/15 hover:bg-ink/5">
                             <Copy size={12} /> Посилання на значок
                         </button>
-                        <button type="button" onClick={() => copy(`[![GameCon](${data.badge!.image})](${data.badge!.url})`)} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ring-1 ring-white/15 hover:bg-white/5">
+                        <button type="button" onClick={() => copy(`[![GameCon](${data.badge!.image})](${data.badge!.url})`)} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ring-1 ring-ink/15 hover:bg-ink/5">
                             <Copy size={12} /> Для Steam (Markdown)
                         </button>
                     </div>
                 </div>
             )}
-            {saved && <p className="px-3 text-xs text-white/65">{saved}</p>}
+            {saved && <p className="px-3 text-xs text-ink/65">{saved}</p>}
         </div>
     );
 }
@@ -368,15 +368,15 @@ export function SharedCollectionsMini({ scope, id, onOpen }: { scope: 'party' | 
     }, [scope, id]);
     if (!list || list.length === 0) return null;
     return (
-        <div className="rounded-xl bg-white/[0.04] px-3 py-2.5 ring-1 ring-white/5">
-            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-white/70">
+        <div className="rounded-xl bg-ink/[0.04] px-3 py-2.5 ring-1 ring-ink/5">
+            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink/70">
                 <BookMarked size={13} /> Спільні добірки
             </div>
             {list.slice(0, 3).map((c) => (
                 <div key={c.id} className="mb-1">
                     <div className="text-sm">{c.title}</div>
                     {c.items.slice(0, 3).map((i) => (
-                        <button key={i.id} type="button" onClick={() => i.url && onOpen(i.url)} className="no-drag block w-full truncate text-left text-xs text-white/70 hover:text-white">
+                        <button key={i.id} type="button" onClick={() => i.url && onOpen(i.url)} className="no-drag block w-full truncate text-left text-xs text-ink/70 hover:text-ink">
                             {i.topic ? `${i.topic} · ` : ''}
                             {i.title}
                         </button>

@@ -70,7 +70,7 @@ export function FamilySettings({ slug, reloadShell }: FamilyTabProps) {
                     <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" className="accent-gc-accent" checked={p.is_recruiting} onChange={(e) => setProfile({ ...p, is_recruiting: e.target.checked })} /> Відкритий набір
                     </label>
-                    <label className="text-sm text-white/70">
+                    <label className="text-sm text-ink/70">
                         Лого: <input type="file" accept="image/*" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} className="text-xs" />
                     </label>
                     <div className="flex-1" />
@@ -99,14 +99,14 @@ export function FamilySettings({ slug, reloadShell }: FamilyTabProps) {
                                     </label>
                                 ) : k === 'escalation' ? (
                                     <Field key={k} label="На ліміті варнів">
-                                        <select value={String(v)} onChange={(e) => set(g.key, k, e.target.value)} className="w-full rounded-lg bg-white/[0.05] px-3 py-2 text-sm ring-1 ring-white/10 [&>option]:bg-gc-pop">
+                                        <select value={String(v)} onChange={(e) => set(g.key, k, e.target.value)} className="w-full rounded-lg bg-ink/[0.05] px-3 py-2 text-sm ring-1 ring-ink/10 [&>option]:bg-gc-pop">
                                             <option value="demote">Понизити в ранзі</option>
                                             <option value="kick">Виключити</option>
                                         </select>
                                     </Field>
                                 ) : (
                                     <label key={k} className="flex items-center gap-2 text-sm">
-                                        <span className="flex-1 text-white/70">{LABELS[k] ?? k}</span>
+                                        <span className="flex-1 text-ink/70">{LABELS[k] ?? k}</span>
                                         <Input type="number" step="any" value={String(v)} onChange={(e) => set(g.key, k, Number(e.target.value))} className="!w-28" />
                                     </label>
                                 ),
@@ -122,7 +122,7 @@ export function FamilySettings({ slug, reloadShell }: FamilyTabProps) {
             </div>
             {page.data.digest?.text && (
                 <Card title="Тижневий підсумок (так він виглядатиме)">
-                    <pre className="font-sans text-sm whitespace-pre-wrap text-white/75">{page.data.digest.text}</pre>
+                    <pre className="font-sans text-sm whitespace-pre-wrap text-ink/75">{page.data.digest.text}</pre>
                 </Card>
             )}
         </div>

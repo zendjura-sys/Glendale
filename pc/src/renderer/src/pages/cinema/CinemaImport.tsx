@@ -73,17 +73,17 @@ export function CinemaImport({ onClose }: { onClose: () => void }) {
                             key={s.id}
                             type="button"
                             onClick={() => (setSource(s.id), setFile(null), setPreview(null))}
-                            className={`rounded-xl px-3 py-2 text-sm font-semibold ${source === s.id ? 'bg-[var(--primary)] text-white' : 'bg-white/5 text-white/70'}`}
+                            className={`rounded-xl px-3 py-2 text-sm font-semibold ${source === s.id ? 'bg-[var(--primary)] text-ink' : 'bg-ink/5 text-ink/70'}`}
                         >
                             {s.label}
                         </button>
                     ))}
                 </div>
-                <p className="text-xs text-white/65">{meta.hint}</p>
+                <p className="text-xs text-ink/65">{meta.hint}</p>
                 {source === 'shikimori' ? (
                     <Input value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Нік на Shikimori" />
                 ) : (
-                    <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-3 text-sm text-white/70 hover:bg-white/5">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-ink/20 px-4 py-3 text-sm text-ink/70 hover:bg-ink/5">
                         <FileUp size={16} />
                         {file?.name ?? 'Обрати файл експорту'}
                         <input type="file" accept={meta.accept} className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
@@ -94,12 +94,12 @@ export function CinemaImport({ onClose }: { onClose: () => void }) {
                 </Button>
                 {preview && (
                     <div className="space-y-2">
-                        <p className="text-sm text-white/70">
+                        <p className="text-sm text-ink/70">
                             Знайдено в каталозі: {preview.matched.length} з {preview.total}
                         </p>
                         <div className="max-h-72 space-y-1 overflow-y-auto">
                             {preview.matched.map((r) => (
-                                <label key={r.movie_id} className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-white/5">
+                                <label key={r.movie_id} className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-ink/5">
                                     <input
                                         type="checkbox"
                                         disabled={!!r.current}
@@ -112,7 +112,7 @@ export function CinemaImport({ onClose }: { onClose: () => void }) {
                                         }}
                                     />
                                     <span className="flex-1 truncate">{r.title}</span>
-                                    <span className="text-xs text-white/65">{r.current ? 'Уже у ваших списках' : (STATUS[r.status] ?? r.status)}</span>
+                                    <span className="text-xs text-ink/65">{r.current ? 'Уже у ваших списках' : (STATUS[r.status] ?? r.status)}</span>
                                 </label>
                             ))}
                         </div>

@@ -18,7 +18,7 @@ export function CommunityTabs({ groups, cards, open, onOpen, children }: { group
     const current = visible.find((g) => open && g.items.includes(open)) ?? visible[0];
     return (
         <div>
-            <div role="tablist" className="inline-flex rounded-2xl bg-gc-pop p-1 ring-1 ring-white/[0.08]">
+            <div role="tablist" className="inline-flex rounded-2xl bg-gc-pop p-1 ring-1 ring-ink/[0.08]">
                 {visible.map((g) => (
                     <button
                         key={g.id}
@@ -26,7 +26,7 @@ export function CommunityTabs({ groups, cards, open, onOpen, children }: { group
                         type="button"
                         aria-selected={g.id === current.id}
                         onClick={() => onOpen(g.items[0] ?? null)}
-                        className={`no-drag rounded-xl px-4 py-1.5 text-sm font-medium transition-colors ${g.id === current.id ? 'bg-gc-action text-white' : 'text-white/70 hover:bg-white/[0.06] hover:text-white'}`}
+                        className={`no-drag rounded-xl px-4 py-1.5 text-sm font-medium transition-colors ${g.id === current.id ? 'bg-gc-action text-ink' : 'text-ink/70 hover:bg-ink/[0.06] hover:text-ink'}`}
                     >
                         {g.label}
                     </button>
@@ -42,11 +42,11 @@ export function CommunityTabs({ groups, cards, open, onOpen, children }: { group
                                 key={id}
                                 type="button"
                                 onClick={() => onOpen(id)}
-                                className={`no-drag inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] ring-1 transition-colors ${on ? 'bg-gc-accent/15 text-white ring-gc-accent/45' : 'text-white/70 ring-white/[0.08] hover:bg-white/[0.05]'}`}
+                                className={`no-drag inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] ring-1 transition-colors ${on ? 'bg-gc-accent/15 text-ink ring-gc-accent/45' : 'text-ink/70 ring-ink/[0.08] hover:bg-ink/[0.05]'}`}
                             >
-                                <c.icon size={14} strokeWidth={1.75} className={on ? 'text-gc-accent' : 'text-white/65'} />
+                                <c.icon size={14} strokeWidth={1.75} className={on ? 'text-gc-accent' : 'text-ink/65'} />
                                 {c.label}
-                                {c.hot && c.value && <span className="rounded-full bg-[#f43f5e] px-1.5 text-[10.5px] font-bold text-white tabular-nums">{c.value}</span>}
+                                {c.hot && c.value && <span className="rounded-full bg-[#f43f5e] px-1.5 text-[10.5px] font-bold text-ink tabular-nums">{c.value}</span>}
                             </button>
                         );
                     })}
@@ -95,16 +95,16 @@ export function VerificationCard({ type, id }: { type: 'family' | 'clan' | 'guil
         setBusy(false);
     };
     return (
-        <div className="mb-3 flex items-center gap-3 rounded-[22px] bg-gc-pop px-4 py-3 ring-1 ring-white/[0.08]">
-            <BadgeCheck size={18} className={data.verified ? 'text-gc-accent' : 'text-white/65'} />
+        <div className="mb-3 flex items-center gap-3 rounded-[22px] bg-gc-pop px-4 py-3 ring-1 ring-ink/[0.08]">
+            <BadgeCheck size={18} className={data.verified ? 'text-gc-accent' : 'text-ink/65'} />
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{data.verified ? 'Верифіковано' : pending ? 'Заявку на значок надіслано' : 'Значок верифікації'}</p>
-                <p className="truncate text-xs text-white/65">
+                <p className="truncate text-xs text-ink/65">
                     {data.verified ? data.kind_label : pending ? data.request?.kind_label : data.request?.status === 'rejected' ? `Відхилено: ${data.request.review_note ?? ''}` : 'Необов’язково: для стримерів, офіційних і кіберкоманд. З GameCon+ — одразу.'}
                 </p>
             </div>
             {pending && (
-                <span className="inline-flex h-[30px] items-center gap-1.5 rounded-full bg-gc-pop px-3 text-xs ring-1 ring-white/[0.08]">
+                <span className="inline-flex h-[30px] items-center gap-1.5 rounded-full bg-gc-pop px-3 text-xs ring-1 ring-ink/[0.08]">
                     <span className="size-1.5 rounded-full bg-[#f59e0b]" /> На розгляді
                 </span>
             )}
@@ -115,14 +115,14 @@ export function VerificationCard({ type, id }: { type: 'family' | 'clan' | 'guil
             )}
             {open && (
                 <Modal title="Значок верифікації" onClose={() => setOpen(false)}>
-                    <p className="mb-3 text-sm text-white/70">Спільнота вже працює повністю — значок лише показує, що її підтверджено.</p>
+                    <p className="mb-3 text-sm text-ink/70">Спільнота вже працює повністю — значок лише показує, що її підтверджено.</p>
                     <div className="space-y-1.5">
                         {kinds.map(([k, v]) => (
-                            <button key={k} type="button" onClick={() => setKind(k)} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 ${chosen === k ? 'bg-gc-accent/15 ring-gc-accent/50' : 'ring-white/[0.08] hover:bg-white/[0.04]'}`}>
+                            <button key={k} type="button" onClick={() => setKind(k)} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 ${chosen === k ? 'bg-gc-accent/15 ring-gc-accent/50' : 'ring-ink/[0.08] hover:bg-ink/[0.04]'}`}>
                                 {k === 'plus' ? <Sparkles size={16} className="text-gc-accent" /> : <BadgeCheck size={16} className="text-gc-accent" />}
                                 <span className="flex-1">
                                     <span className="block text-sm font-medium">{v.label}</span>
-                                    <span className="block text-xs text-white/65">{v.hint}</span>
+                                    <span className="block text-xs text-ink/65">{v.hint}</span>
                                 </span>
                                 {chosen === k && <Check size={16} className="text-gc-accent" />}
                             </button>
@@ -183,11 +183,11 @@ export function PartnerCard() {
         setBusy(false);
     };
     return (
-        <div className="flex items-center gap-3 rounded-[22px] bg-gc-pop px-4 py-3 ring-1 ring-white/[0.08]">
-            <Sparkles size={18} className={active.length ? 'text-gc-accent' : 'text-white/65'} />
+        <div className="flex items-center gap-3 rounded-[22px] bg-gc-pop px-4 py-3 ring-1 ring-ink/[0.08]">
+            <Sparkles size={18} className={active.length ? 'text-gc-accent' : 'text-ink/65'} />
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{active.length ? active.map((g) => g.program_label).join(' · ') : 'Партнерська програма'}</p>
-                <p className="truncate text-xs text-white/65">
+                <p className="truncate text-xs text-ink/65">
                     {data.perks.length ? data.perks.map((p) => p.label).join(' · ') : data.pending ? 'Заявка на розгляді — відповідь прийде в сповіщення.' : 'Для авторів, стрімерів, лідерів спільнот і розробників: платні функції безкоштовно.'}
                 </p>
             </div>
@@ -198,13 +198,13 @@ export function PartnerCard() {
             )}
             {open && (
                 <Modal title="Партнерська програма" onClose={() => setOpen(false)}>
-                    <p className="mb-3 text-sm text-white/70">Програма відкриває свої платні функції безкоштовно. Кожну заявку розглядає адміністрація.</p>
+                    <p className="mb-3 text-sm text-ink/70">Програма відкриває свої платні функції безкоштовно. Кожну заявку розглядає адміністрація.</p>
                     <div className="space-y-1.5">
                         {data.programs.map((p) => (
-                            <button key={p.key} type="button" onClick={() => setProgram(p.key)} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 ${chosen === p.key ? 'bg-gc-accent/15 ring-gc-accent/50' : 'ring-white/[0.08] hover:bg-white/[0.04]'}`}>
+                            <button key={p.key} type="button" onClick={() => setProgram(p.key)} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 ${chosen === p.key ? 'bg-gc-accent/15 ring-gc-accent/50' : 'ring-ink/[0.08] hover:bg-ink/[0.04]'}`}>
                                 <span className="flex-1">
                                     <span className="block text-sm font-medium">{p.label}</span>
-                                    <span className="block text-xs text-white/65">{p.hint}</span>
+                                    <span className="block text-xs text-ink/65">{p.hint}</span>
                                 </span>
                                 {chosen === p.key && <Check size={16} className="text-gc-accent" />}
                             </button>
@@ -260,17 +260,17 @@ export function PackPlus({ title, pack, input = {}, onBought, mark }: { mark?: S
     };
     const until = pack.until ? new Date(pack.until).toLocaleDateString('uk-UA') : null;
     return (
-        <div className="rounded-[22px] bg-gc-pop p-5 ring-1 ring-white/[0.08]">
+        <div className="rounded-[22px] bg-gc-pop p-5 ring-1 ring-ink/[0.08]">
             <div className="flex items-center gap-3">
                 {mark ? <SubscriptionMark kind={mark} detail className="size-8" /> : <Sparkles size={20} className="text-gc-accent" />}
                 <div>
                     <p className="text-lg font-bold">{title}</p>
-                    <p className="text-xs text-white/65">
+                    <p className="text-xs text-ink/65">
                         {active ? (pack.by_partner ? 'Діє за партнерською програмою' : until ? `Діє до ${until}` : 'Діє') : `${pack.price} ₴ за ${pack.days} днів · plata by mono`}
                     </p>
                 </div>
             </div>
-            <ul className="mt-3 space-y-1.5 text-sm text-white/80">
+            <ul className="mt-3 space-y-1.5 text-sm text-ink/80">
                 {pack.features.map((f) => (
                     <li key={f} className="flex gap-2">
                         <Check size={16} className="mt-0.5 shrink-0 text-gc-accent" />
@@ -278,15 +278,15 @@ export function PackPlus({ title, pack, input = {}, onBought, mark }: { mark?: S
                     </li>
                 ))}
             </ul>
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-white/[0.08] pt-3">
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-ink/[0.08] pt-3">
                 {!active && pack.enabled && (
-                    <label className="flex items-start gap-2 text-xs text-white/70">
+                    <label className="flex items-start gap-2 text-xs text-ink/70">
                         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
                         {gender === 'female' ? 'Згодна з умовами та правилами використання GameCon.' : gender === 'male' ? 'Згоден з умовами та правилами використання GameCon.' : 'Погоджуюся з умовами та правилами використання GameCon.'}
                     </label>
                 )}
                 {active ? (
-                    <button type="button" disabled className="h-10 cursor-default rounded-xl bg-white/10 px-4 text-sm font-semibold text-white/65">
+                    <button type="button" disabled className="h-10 cursor-default rounded-xl bg-ink/10 px-4 text-sm font-semibold text-ink/65">
                         Активно
                     </button>
                 ) : (

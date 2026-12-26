@@ -4,12 +4,12 @@ import { capture, keyOf, recall, remember, type Shape } from '@/lib/skeleton-mem
 /* Скелетони повторюють будову екрана: спершу запасний вигляд за видом, далі запам'ятовані форми справжнього. */
 
 /** Рядок тексту, кнопка чи картинка. Заливка суцільна, рух (лише прозорість) задає обгортка. */
-const Bit = ({ className }: { className: string }) => <span className={`block shrink-0 rounded-md bg-white/[0.09] ${className}`} />;
+const Bit = ({ className }: { className: string }) => <span className={`block shrink-0 rounded-md bg-ink/[0.09] ${className}`} />;
 const times = (n: number, render: (i: number) => ReactNode): ReactNode[] => Array.from({ length: n }, (_, i) => render(i));
 const WIDTHS = ['w-3/5', 'w-2/5', 'w-1/2', 'w-1/3'];
 
 const Panel = ({ children, title = true, className = '' }: { children: ReactNode; title?: boolean; className?: string }) => (
-    <div className={`break-inside-avoid rounded-2xl bg-white/[0.035] p-4 ring-1 ring-white/[0.07] ${className}`}>
+    <div className={`break-inside-avoid rounded-2xl bg-ink/[0.035] p-4 ring-1 ring-ink/[0.07] ${className}`}>
         {title && <Bit className="mb-4 h-3.5 w-36" />}
         {children}
     </div>
@@ -27,7 +27,7 @@ const Row = ({ i = 0, size = 'size-9', round = true, action = false }: { i?: num
 const Rows = ({ n = 6, ...row }: { n?: number; size?: string; round?: boolean; action?: boolean }) => <>{times(n, (i) => <Row key={i} i={i} {...row} />)}</>;
 const Lines = ({ n = 3 }: { n?: number }) => <div className="space-y-2.5">{times(n, (i) => <Bit key={i} className={`h-3 ${i === n - 1 ? 'w-2/5' : 'w-11/12'}`} />)}</div>;
 const Stat = () => (
-    <div className="rounded-xl bg-white/[0.04] px-3.5 py-3 ring-1 ring-white/[0.06]">
+    <div className="rounded-xl bg-ink/[0.04] px-3.5 py-3 ring-1 ring-ink/[0.06]">
         <Bit className="h-4 w-16" />
         <Bit className="mt-2.5 h-2.5 w-24 max-w-full" />
     </div>
@@ -53,7 +53,7 @@ const Columns = ({ n = 4 }: { n?: number }) => (
 );
 /** Картка каталогу: обкладинка, назва, підпис. */
 const Tile = ({ ratio, i, avatar = false }: { ratio: string; i: number; avatar?: boolean }) => (
-    <div className="overflow-hidden rounded-2xl bg-white/[0.035] ring-1 ring-white/[0.07]">
+    <div className="overflow-hidden rounded-2xl bg-ink/[0.035] ring-1 ring-ink/[0.07]">
         <Bit className={`w-full rounded-none! ${ratio}`} />
         <div className="p-3">{avatar ? <Row i={i} size="size-8" /> : <Lines n={2} />}</div>
     </div>
@@ -90,7 +90,7 @@ const Header = ({ image = false }: { image?: boolean }) => (
     </div>
 );
 const TabRow = () => (
-    <div className="flex gap-1.5 overflow-hidden border-b border-white/5 px-5 pb-3">
+    <div className="flex gap-1.5 overflow-hidden border-b border-ink/5 px-5 pb-3">
         {times(5, (i) => (
             <Bit key={i} className="h-10 w-24 rounded-xl!" />
         ))}
@@ -144,7 +144,7 @@ const LOOKS = {
     notes: () => (
         <div className="space-y-2">
             {times(4, (i) => (
-                <div key={i} className="rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/5">
+                <div key={i} className="rounded-xl bg-ink/[0.04] p-3 ring-1 ring-ink/5">
                     <Row i={i} size="size-8" />
                     <div className="mt-2">
                         <Lines n={2} />
@@ -492,7 +492,7 @@ const LOOKS = {
 export type SkeletonLike = keyof typeof LOOKS;
 export const SKELETON_LIKES = Object.keys(LOOKS) as SkeletonLike[];
 
-const KIND = ['bg-white/[0.035] ring-1 ring-white/[0.07] ring-inset', 'bg-white/[0.04]', 'bg-white/[0.09] motion-safe:animate-pulse'];
+const KIND = ['bg-ink/[0.035] ring-1 ring-ink/[0.07] ring-inset', 'bg-ink/[0.04]', 'bg-ink/[0.09] motion-safe:animate-pulse'];
 
 /** Після показу вмісту дочекатися картинок і появи, щоб не зняти проміжний стан. */
 const SETTLE = 900;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { GameProfile, Metrics } from '../../../preload';
 
 const tone = (v: number | null, warn: number, bad: number, higherIsBetter = false): string => {
-    if (v === null) return 'text-white/65';
+    if (v === null) return 'text-ink/65';
     const x = higherIsBetter ? -v : v;
     return x >= (higherIsBetter ? -bad : bad) ? 'text-rose-400' : x >= (higherIsBetter ? -warn : warn) ? 'text-amber-300' : 'text-emerald-300';
 };
@@ -28,10 +28,10 @@ export function HudView() {
     if (show.has('ram')) rows.push(['RAM', m ? `${m.ram}%` : '—', tone(m?.ram ?? null, 80, 92)]);
     return (
         <div className="pointer-events-none h-full w-full p-1">
-            <div className="inline-grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 rounded-xl bg-black/65 px-3 py-2 font-mono text-[13px] leading-tight shadow-lg ring-1 ring-white/10">
+            <div className="inline-grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 rounded-xl bg-black/65 px-3 py-2 font-mono text-[13px] leading-tight shadow-lg ring-1 ring-ink/10">
                 {rows.map(([label, value, cls]) => (
                     <div key={label} className="contents">
-                        <span className="text-white/70">{label}</span>
+                        <span className="text-ink/70">{label}</span>
                         <span className={`text-right font-semibold tabular-nums ${cls}`}>{value}</span>
                     </div>
                 ))}

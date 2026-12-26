@@ -216,7 +216,7 @@ export function ScreenshotEditor({
     return (
         <Modal title="Редактор скриншота" onClose={onClose} wide>
             <div className="space-y-3">
-                <p className="text-sm text-white/70">Розмийте чи замалюйте ніки й особисте, додайте стрілки чи підпис, обріжте зайве.</p>
+                <p className="text-sm text-ink/70">Розмийте чи замалюйте ніки й особисте, додайте стрілки чи підпис, обріжте зайве.</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                     {tools.map((t) => (
                         <button
@@ -225,21 +225,21 @@ export function ScreenshotEditor({
                             onClick={() => setTool(t.key)}
                             aria-pressed={tool === t.key}
                             className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm transition ${tool === t.key
-                                    ? 'bg-gc-action text-white'
-                                    : 'bg-white/[0.06] text-white/75 hover:bg-white/10'}`}
+                                    ? 'bg-gc-action text-ink'
+                                    : 'bg-ink/[0.06] text-ink/75 hover:bg-ink/10'}`}
                         >
                             <t.icon className="size-4" />
                             {t.label}
                         </button>
                     ))}
-                    <span className="mx-1 h-6 w-px bg-white/10" />
+                    <span className="mx-1 h-6 w-px bg-ink/10" />
                     {COLORS.map((c) => (
                         <button
                             key={c}
                             type="button"
                             onClick={() => setColor(c)}
                             aria-label={`Колір ${c}`}
-                            className={`size-6 rounded-full ring-2 transition ${color === c ? 'ring-white' : 'ring-transparent'}`}
+                            className={`size-6 rounded-full ring-2 transition ${color === c ? 'ring-ink' : 'ring-transparent'}`}
                             style={{ background: c }}
                         />
                     ))}
@@ -251,7 +251,7 @@ export function ScreenshotEditor({
                                 : setMarks((m) => m.slice(0, -1))
                         }
                         disabled={!crop && marks.length === 0}
-                        className="bg-white/[0.06] ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm text-white/75 disabled:opacity-40"
+                        className="bg-ink/[0.06] ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm text-ink/75 disabled:opacity-40"
                     >
                         <Undo2 className="size-4" />
                         {'Скасувати'}
@@ -283,11 +283,11 @@ export function ScreenshotEditor({
                                 }
                                 maxLength={80}
                                 placeholder={'Підпис на скриншоті'}
-                                className="h-10 flex-1 rounded-xl bg-black/70 px-3 text-sm text-white ring-1 ring-white/20 outline-none"
+                                className="h-10 flex-1 rounded-xl bg-black/70 px-3 text-sm text-ink ring-1 ring-ink/20 outline-none"
                             />
                             <button
                                 type="submit"
-                                className="h-10 rounded-xl bg-white px-4 text-sm font-medium text-black"
+                                className="h-10 rounded-xl bg-ink px-4 text-sm font-medium text-gc-paper"
                             >
                                 {'Додати'}
                             </button>
@@ -298,7 +298,7 @@ export function ScreenshotEditor({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="bg-white/[0.06] h-10 rounded-xl px-4 text-sm"
+                        className="bg-ink/[0.06] h-10 rounded-xl px-4 text-sm"
                     >
                         {'Закрити'}
                     </button>
@@ -306,7 +306,7 @@ export function ScreenshotEditor({
                         type="button"
                         onClick={save}
                         disabled={!image}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gc-action px-4 text-sm font-medium text-white"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gc-action px-4 text-sm font-medium text-ink"
                     >
                         <Check className="size-4" />
                         {'Готово'}

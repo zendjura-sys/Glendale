@@ -70,29 +70,29 @@ export function SiteEventCard() {
             .finally(() => setBusy(false));
     };
     return (
-        <section className="overflow-hidden rounded-2xl ring-1 ring-white/10">
-            <div className="flex items-center gap-3 px-4 py-3 text-white" style={{ backgroundImage: `linear-gradient(120deg, ${(EVENT_THEMES[event.theme] ?? EVENT_THEMES.none).join(', ')})` }}>
+        <section className="overflow-hidden rounded-2xl ring-1 ring-ink/10">
+            <div className="flex items-center gap-3 px-4 py-3 text-ink" style={{ backgroundImage: `linear-gradient(120deg, ${(EVENT_THEMES[event.theme] ?? EVENT_THEMES.none).join(', ')})` }}>
                 <PartyPopper size={18} />
                 <span className="flex-1 truncate text-sm font-semibold">{event.title}</span>
-                <span className="text-xs text-white/80">Ще {daysLeft(event.ends_at)} дн.</span>
+                <span className="text-xs text-ink/80">Ще {daysLeft(event.ends_at)} дн.</span>
             </div>
             <div className="space-y-2 bg-gc-pop p-4">
                 {event.tasks.map((t) => (
                     <div key={t.metric}>
-                        <div className="flex justify-between text-xs text-white/70">
+                        <div className="flex justify-between text-xs text-ink/70">
                             <span>{metricName(t.metric)}</span>
                             <span>
                                 {t.done} / {t.target}
                             </span>
                         </div>
-                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/10">
                             <div className="h-full rounded-full bg-gc-action" style={{ width: `${Math.min(100, (t.done / Math.max(1, t.target)) * 100)}%` }} />
                         </div>
                     </div>
                 ))}
                 <div className="flex items-center gap-2 pt-1">
                     <Gift size={15} className="text-gc-accent" />
-                    <span className="flex-1 truncate text-xs text-white/70">
+                    <span className="flex-1 truncate text-xs text-ink/70">
                         {event.reward.map((r) => r.name).join(', ')}
                         {event.badge_until && ` · до ${new Date(event.badge_until).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' })}`}
                     </span>
@@ -100,7 +100,7 @@ export function SiteEventCard() {
                         type="button"
                         disabled={!event.complete || event.claimed || busy}
                         onClick={claim}
-                        className="rounded-lg bg-gc-action px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+                        className="rounded-lg bg-gc-action px-3 py-1.5 text-xs font-medium text-ink disabled:opacity-40"
                     >
                         {event.claimed ? 'Отримано' : 'Забрати'}
                     </button>

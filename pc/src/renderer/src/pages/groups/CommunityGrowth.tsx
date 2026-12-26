@@ -54,7 +54,7 @@ export function CommunityGrowth({ slug }: { slug: string }) {
                 {r.onboarding && (
                     <div className="mb-3 rounded-xl bg-gc-accent/[0.08] p-3 text-sm">
                         <b>Ласкаво просимо! Оберіть свої ролі</b>
-                        <p className="text-white/70">Так інші швидше знайдуть вас, а ви — своїх.</p>
+                        <p className="text-ink/70">Так інші швидше знайдуть вас, а ви — своїх.</p>
                     </div>
                 )}
                 <div className="flex flex-wrap gap-2">
@@ -66,7 +66,7 @@ export function CommunityGrowth({ slug }: { slug: string }) {
                                 type="button"
                                 disabled={!picking}
                                 onClick={() => setPick(on ? chosen.filter((x) => x !== role.id) : [...chosen, role.id])}
-                                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1 ${on ? 'bg-gc-accent/15 ring-gc-accent/40' : 'ring-white/10 text-white/70'}`}
+                                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1 ${on ? 'bg-gc-accent/15 ring-gc-accent/40' : 'ring-ink/10 text-ink/70'}`}
                             >
                                 <Dot color={role.color} />
                                 {role.name}
@@ -95,13 +95,13 @@ export function CommunityGrowth({ slug }: { slug: string }) {
                     )}
                 </div>
                 {manage && (
-                    <div className="mt-4 space-y-2 border-t border-white/[0.07] pt-3">
+                    <div className="mt-4 space-y-2 border-t border-ink/[0.07] pt-3">
                         {r.roles.map((role) => (
                             <div key={role.id} className="flex items-center gap-2 text-sm">
                                 <Dot color={role.color} />
                                 <span className="flex-1">
                                     {role.name}{' '}
-                                    <span className="text-xs text-white/65">
+                                    <span className="text-xs text-ink/65">
                                         {role.members} · {role.self_assign ? 'на вибір' : 'видає керівник'}
                                         {role.from_discord ? ' · Discord' : ''}
                                     </span>
@@ -110,7 +110,7 @@ export function CommunityGrowth({ slug }: { slug: string }) {
                                     type="button"
                                     title="Видалити роль"
                                     onClick={() => void run('DELETE', `/c/${slug}/roles/${role.id}`, undefined, 'Роль видалено.', reloadAll)}
-                                    className="text-white/65 hover:text-rose-300"
+                                    className="text-ink/65 hover:text-rose-300"
                                 >
                                     <Trash2 size={15} />
                                 </button>
@@ -138,7 +138,7 @@ export function CommunityGrowth({ slug }: { slug: string }) {
                             <StatTile key={key} label={label} value={insights.data?.numbers[key] ?? 0} />
                         ))}
                     </div>
-                    <p className="mt-3 mb-1 text-xs text-white/65">Вступили за 14 днів</p>
+                    <p className="mt-3 mb-1 text-xs text-ink/65">Вступили за 14 днів</p>
                     <div className="flex h-14 items-end gap-1">
                         {insights.data.joins.map((j) => (
                             <div
@@ -185,7 +185,7 @@ export function CommunityGrowth({ slug }: { slug: string }) {
                                     type="button"
                                     title="Розірвати партнерство"
                                     onClick={() => void run('DELETE', `/c/${slug}/partners/${x.id}`, undefined, undefined, reloadAll)}
-                                    className="text-white/65 hover:text-rose-300"
+                                    className="text-ink/65 hover:text-rose-300"
                                 >
                                     <Trash2 size={15} />
                                 </button>
@@ -193,17 +193,17 @@ export function CommunityGrowth({ slug }: { slug: string }) {
                         </div>
                     ))}
                     {p.outgoing.map((x) => (
-                        <p key={x.id} className="text-xs text-white/65">
+                        <p key={x.id} className="text-xs text-ink/65">
                             Чекаємо відповіді: {x.community.name}
                         </p>
                     ))}
                     {p.events.length > 0 && (
-                        <div className="mt-3 space-y-1 border-t border-white/[0.07] pt-2">
-                            <p className="text-xs text-white/65">Анонси партнерів</p>
+                        <div className="mt-3 space-y-1 border-t border-ink/[0.07] pt-2">
+                            <p className="text-xs text-ink/65">Анонси партнерів</p>
                             {p.events.map((e) => (
-                                <button key={e.id} type="button" onClick={() => nav.go(`/c/${e.community.slug}`)} className="block w-full rounded-lg px-2 py-1 text-left hover:bg-white/[0.05]">
+                                <button key={e.id} type="button" onClick={() => nav.go(`/c/${e.community.slug}`)} className="block w-full rounded-lg px-2 py-1 text-left hover:bg-ink/[0.05]">
                                     <span className="text-sm">{e.title}</span>
-                                    <span className="block text-xs text-white/65">
+                                    <span className="block text-xs text-ink/65">
                                         {e.community.name} · {new Date(e.starts_at).toLocaleString('uk-UA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                                     </span>
                                 </button>
@@ -234,7 +234,7 @@ export function CommunitySeason() {
     const page = useSite<{ board: { community: Mini; count: number; rank: number }[]; winners: { community: Mini; count: number; rank: number }[] }>('/community-season');
     if (!page.data) return <Loading id="groups.CommunitySeason" like="listPanels" error={page.error} />;
     const row = (x: { community: Mini; count: number; rank: number }): React.ReactNode => (
-        <button key={x.community.id} type="button" onClick={() => nav.go(`/c/${x.community.slug}`)} className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-white/[0.05]">
+        <button key={x.community.id} type="button" onClick={() => nav.go(`/c/${x.community.slug}`)} className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-ink/[0.05]">
             <span className="w-6 text-center font-bold">{x.rank}</span>
             <span className="flex-1">{x.community.name}</span>
             <span className="text-sm font-semibold text-emerald-300">+{x.count}</span>
@@ -243,7 +243,7 @@ export function CommunitySeason() {
     return (
         <div className="grid gap-4 lg:grid-cols-2">
             <Card title="Цей місяць">
-                {page.data.board.length ? page.data.board.map(row) : <p className="text-sm text-white/65">Поки порожньо — запрошуйте друзів, активні новачки потрапляють у таблицю.</p>}
+                {page.data.board.length ? page.data.board.map(row) : <p className="text-sm text-ink/65">Поки порожньо — запрошуйте друзів, активні новачки потрапляють у таблицю.</p>}
             </Card>
             {page.data.winners.length > 0 && <Card title="🏆 Призери минулого місяця">{page.data.winners.map(row)}</Card>}
         </div>

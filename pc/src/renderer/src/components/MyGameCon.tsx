@@ -86,7 +86,7 @@ export function MyGameCon() {
         };
     }, [state, value]);
 
-    if (!state || !value) return message ? <p data-no-skeleton className="text-xs text-white/65">{message}</p> : <Skeleton id="settings.MyGameCon" like="panels" />;
+    if (!state || !value) return message ? <p data-no-skeleton className="text-xs text-ink/65">{message}</p> : <Skeleton id="settings.MyGameCon" like="panels" />;
 
     const direct = state.goals.filter((g) => value.goals.includes(g.id)).flatMap((g) => g.modules);
     const auto = value.mode === 'custom' ? base.modules.filter((m) => !direct.includes(m)) : [];
@@ -121,7 +121,7 @@ export function MyGameCon() {
 
     return (
         <div className="space-y-3">
-            <div role="tablist" className="inline-flex rounded-full bg-white/[0.06] p-1">
+            <div role="tablist" className="inline-flex rounded-full bg-ink/[0.06] p-1">
                 {(
                     [
                         ['presets', 'Готові режими'],
@@ -137,7 +137,7 @@ export function MyGameCon() {
                             setTab(key);
                             if (key === 'custom' && value.goals.length > 0) setValue({ ...value, mode: 'custom' });
                         }}
-                        className={`h-8 rounded-full px-3.5 text-sm font-semibold ${tab === key ? 'bg-gc-action text-white' : 'text-white/70 hover:text-white'}`}
+                        className={`h-8 rounded-full px-3.5 text-sm font-semibold ${tab === key ? 'bg-gc-action text-ink' : 'text-ink/70 hover:text-ink'}`}
                     >
                         {label}
                     </button>
@@ -152,7 +152,7 @@ export function MyGameCon() {
                 </div>
             ) : (
                 <>
-                    <p className="text-xs text-white/65">Для чого вам GameCon? Оберіть одне чи кілька — потрібне до них додасться саме.</p>
+                    <p className="text-xs text-ink/65">Для чого вам GameCon? Оберіть одне чи кілька — потрібне до них додасться саме.</p>
                     <div className="grid grid-cols-2 gap-1.5">
                         {state.goals.map((g) => (
                             <Option
@@ -165,18 +165,18 @@ export function MyGameCon() {
                         ))}
                     </div>
                     {auto.length > 0 && (
-                        <p className="flex items-center gap-1.5 text-xs text-white/65">
+                        <p className="flex items-center gap-1.5 text-xs text-ink/65">
                             <Sparkles size={13} className="text-gc-accent" /> Додано автоматично: {auto.map((m) => state.module_names[m] ?? m).join(', ')}
                         </p>
                     )}
                 </>
             )}
 
-            <details className="group rounded-xl bg-white/[0.04] p-3">
+            <details className="group rounded-xl bg-ink/[0.04] p-3">
                 <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold">
                     <Plus size={15} className="text-gc-accent transition-transform group-open:rotate-45" /> Додаткові функції
                     {value.extra.length > 0 && <span className="rounded-full bg-gc-accent/20 px-2 text-xs text-gc-accent tabular-nums">{value.extra.length}</span>}
-                    <span className="ml-auto text-xs font-normal text-white/65">разом з обраним режимом</span>
+                    <span className="ml-auto text-xs font-normal text-ink/65">разом з обраним режимом</span>
                 </summary>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {options.map((o) => {
@@ -190,7 +190,7 @@ export function MyGameCon() {
                                 title={o.included ? 'Уже є в обраному режимі' : undefined}
                                 onClick={() => setValue({ ...value, extra: toggle(value.extra, o.key) })}
                                 className={`inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs ring-1 ${
-                                    o.included ? 'cursor-default text-white/65 ring-white/10' : on ? 'bg-gc-accent/20 text-white ring-gc-accent' : 'text-white/70 ring-white/15 hover:text-white'
+                                    o.included ? 'cursor-default text-ink/65 ring-ink/10' : on ? 'bg-gc-accent/20 text-ink ring-gc-accent' : 'text-ink/70 ring-ink/15 hover:text-ink'
                                 }`}
                             >
                                 {on && <Check size={12} />}
@@ -202,10 +202,10 @@ export function MyGameCon() {
             </details>
 
             <div className="flex items-center gap-3">
-                <button type="button" disabled={!canApply} onClick={() => void apply()} className="h-9 rounded-full bg-gc-action px-4 text-sm font-semibold text-white disabled:opacity-40">
+                <button type="button" disabled={!canApply} onClick={() => void apply()} className="h-9 rounded-full bg-gc-action px-4 text-sm font-semibold text-ink disabled:opacity-40">
                     {busy ? 'Зберігаю…' : 'Застосувати'}
                 </button>
-                {message && <span className="text-xs text-white/65">{message}</span>}
+                {message && <span className="text-xs text-ink/65">{message}</span>}
             </div>
         </div>
     );
@@ -217,11 +217,11 @@ function Option({ on, title, subtitle, onClick }: { on: boolean; title: string; 
             type="button"
             aria-pressed={on}
             onClick={onClick}
-            className={`flex items-start gap-2 rounded-xl p-2.5 text-left ring-1 ${on ? 'bg-gc-accent/15 ring-gc-accent' : 'ring-white/5 hover:bg-white/5'}`}
+            className={`flex items-start gap-2 rounded-xl p-2.5 text-left ring-1 ${on ? 'bg-gc-accent/15 ring-gc-accent' : 'ring-ink/5 hover:bg-ink/5'}`}
         >
             <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{title}</span>
-                {subtitle && <span className="block text-[11px] leading-snug text-white/65">{subtitle}</span>}
+                {subtitle && <span className="block text-[11px] leading-snug text-ink/65">{subtitle}</span>}
             </span>
             {on && <Check size={15} className="mt-0.5 shrink-0 text-gc-accent" />}
         </button>
@@ -261,7 +261,7 @@ export function MoreInGameCon({ compact = false }: { compact?: boolean }) {
     };
 
     return (
-        <div className={compact ? '' : 'rounded-xl bg-white/[0.04] p-3'}>
+        <div className={compact ? '' : 'rounded-xl bg-ink/[0.04] p-3'}>
             <h4 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
                 <Sparkles size={14} className="text-gc-accent" /> Ще в GameCon
             </h4>
@@ -270,7 +270,7 @@ export function MoreInGameCon({ compact = false }: { compact?: boolean }) {
                     <div key={item.key} className="flex items-center gap-2">
                         <span className="min-w-0 flex-1">
                             <span className="block text-sm">{item.name}</span>
-                            {item.description && <span className="block truncate text-[11px] text-white/65">{item.description}</span>}
+                            {item.description && <span className="block truncate text-[11px] text-ink/65">{item.description}</span>}
                         </span>
                         <button
                             type="button"
@@ -324,7 +324,7 @@ export function ModeSwitchPanel({ onDone }: { onDone?: () => void }): React.JSX.
         <div className="space-y-2">
             <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold">Режим</h3>
-                {source && <span className="truncate text-xs text-white/65">{source}</span>}
+                {source && <span className="truncate text-xs text-ink/65">{source}</span>}
                 {s.source === 'manual' && (
                     <button type="button" disabled={busy} onClick={() => void run('DELETE')} className="ml-auto text-xs text-gc-accent hover:underline">
                         За правилами
@@ -342,11 +342,11 @@ export function ModeSwitchPanel({ onDone }: { onDone?: () => void }): React.JSX.
                         disabled={busy}
                         aria-pressed={active}
                         onClick={() => (active ? onDone?.() : void run('POST', m.id))}
-                        className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left ring-1 ${active ? 'bg-gc-accent/15 ring-gc-accent/40' : 'ring-white/5 hover:bg-white/5'}`}
+                        className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left ring-1 ${active ? 'bg-gc-accent/15 ring-gc-accent/40' : 'ring-ink/5 hover:bg-ink/5'}`}
                     >
                         <span className="min-w-0 flex-1">
                             <span className="block text-sm font-medium">{m.name}</span>
-                            <span className="block text-[11px] text-white/65">
+                            <span className="block text-[11px] text-ink/65">
                                 {[active ? `Зараз · розділів: ${m.modules}` : change.length ? change.join(' · ') : 'Ті самі розділи', ...extra].join(' · ')}
                             </span>
                         </span>
@@ -391,7 +391,7 @@ export function ModeContext(): React.JSX.Element | null {
     const modes = [...state.presets.map((p) => ({ id: p.id, name: p.name })), ...(state.choice.mode === 'custom' ? [{ id: 'custom', name: 'Мій GameCon' }] : [])];
     const pick = (id: string): string => (modes.some((m) => m.id === id) ? id : (modes[0]?.id ?? ''));
     const dirty = JSON.stringify(rules) !== JSON.stringify(state.rules);
-    const select = 'rounded-lg bg-white/5 px-2 py-1 text-xs ring-1 ring-white/10 outline-none';
+    const select = 'rounded-lg bg-ink/5 px-2 py-1 text-xs ring-1 ring-ink/10 outline-none';
     const set = (i: number, patch: Partial<Rule>): void => setRules(rules.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
     return (
@@ -401,12 +401,12 @@ export function ModeContext(): React.JSX.Element | null {
                     <Sparkles size={15} className="mt-0.5 text-amber-300" />
                     <div className="min-w-0 flex-1">
                         <p className="font-medium">Схоже, вам більше підійде режим «{state.hint.name}»</p>
-                        <p className="text-xs text-white/65">У ньому вже є: {state.hint.covers.join(', ')}</p>
+                        <p className="text-xs text-ink/65">У ньому вже є: {state.hint.covers.join(', ')}</p>
                         <div className="mt-1.5 flex gap-3 text-xs">
                             <button type="button" className="text-gc-accent hover:underline" onClick={() => void send('POST', '/switch', { mode: state.hint!.mode })}>
                                 Перейти на «{state.hint.name}»
                             </button>
-                            <button type="button" className="text-white/65 hover:text-white" onClick={() => void send('POST', '/hint/dismiss', {})}>
+                            <button type="button" className="text-ink/65 hover:text-ink" onClick={() => void send('POST', '/hint/dismiss', {})}>
                                 Не зараз
                             </button>
                         </div>
@@ -415,10 +415,10 @@ export function ModeContext(): React.JSX.Element | null {
             )}
             <div>
                 <h3 className="text-sm font-semibold">Режим за обставинами</h3>
-                <p className="text-xs text-white/65">Перше правило, що підходить, вмикає свій режим. «У грі» — коли програма бачить гру. Вручну з доку — на 3 години.</p>
+                <p className="text-xs text-ink/65">Перше правило, що підходить, вмикає свій режим. «У грі» — коли програма бачить гру. Вручну з доку — на 3 години.</p>
             </div>
             {rules.map((r, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-1.5 rounded-xl p-2 ring-1 ring-white/5">
+                <div key={i} className="flex flex-wrap items-center gap-1.5 rounded-xl p-2 ring-1 ring-ink/5">
                     <select className={select} value={r.when} onChange={(e) => set(i, { when: e.target.value as Rule['when'] })}>
                         <option value="game">Коли я в грі</option>
                         <option value="time">У години</option>
@@ -435,7 +435,7 @@ export function ModeContext(): React.JSX.Element | null {
                                         type="button"
                                         aria-pressed={on}
                                         onClick={() => set(i, { days: on ? r.days.filter((x) => x !== k + 1) : [...r.days, k + 1].sort() })}
-                                        className={`h-6 w-6 rounded-md text-[11px] ${on ? 'bg-gc-accent/25 text-white' : 'bg-white/5 text-white/65'}`}
+                                        className={`h-6 w-6 rounded-md text-[11px] ${on ? 'bg-gc-accent/25 text-ink' : 'bg-ink/5 text-ink/65'}`}
                                     >
                                         {d}
                                     </button>
@@ -443,7 +443,7 @@ export function ModeContext(): React.JSX.Element | null {
                             })}
                         </>
                     )}
-                    <span className="text-white/65">→</span>
+                    <span className="text-ink/65">→</span>
                     <select className={select} value={pick(r.mode)} onChange={(e) => set(i, { mode: e.target.value })}>
                         {modes.map((m) => (
                             <option key={m.id} value={m.id}>
@@ -451,7 +451,7 @@ export function ModeContext(): React.JSX.Element | null {
                             </option>
                         ))}
                     </select>
-                    <button type="button" aria-label="Прибрати правило" className="ml-auto text-xs text-white/65 hover:text-white" onClick={() => setRules(rules.filter((_, j) => j !== i))}>
+                    <button type="button" aria-label="Прибрати правило" className="ml-auto text-xs text-ink/65 hover:text-ink" onClick={() => setRules(rules.filter((_, j) => j !== i))}>
                         Прибрати
                     </button>
                 </div>
@@ -477,7 +477,7 @@ export function ModeContext(): React.JSX.Element | null {
                 <h3 className="text-sm font-semibold">Свій режим для пристрою</h3>
                 <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                     {Object.entries(state.devices).map(([key, name]) => (
-                        <label key={key} className="flex flex-col gap-1 rounded-xl p-2 text-xs ring-1 ring-white/5">
+                        <label key={key} className="flex flex-col gap-1 rounded-xl p-2 text-xs ring-1 ring-ink/5">
                             {name}
                             <select className={select} value={state.device_modes[key] ?? ''} onChange={(e) => void send('PUT', '/devices', { ...state.device_modes, [key]: e.target.value || null })}>
                                 <option value="">Як усюди</option>

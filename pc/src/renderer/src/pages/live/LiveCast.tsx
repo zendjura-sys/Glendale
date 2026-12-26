@@ -55,10 +55,10 @@ export function LiveCastList() {
                     {tab === 'recordings' && <RecordingsGrid kind="livecast" />}
                     {tab === 'live' && !d && <Loading id="live.LiveCastList" like="covers" error={page.error} />}
                     {tab === 'live' && d && d.live.length === 0 && (
-                        <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
-                            <Radio size={36} className="mb-3 text-white/65" />
+                        <div className="grid place-items-center rounded-2xl border border-dashed border-ink/10 py-16 text-center">
+                            <Radio size={36} className="mb-3 text-ink/65" />
                             <p className="font-semibold">Зараз ніхто не в ефірі</p>
-                            <p className="mt-1 max-w-sm text-sm text-white/65">Станьте першим: Студія GameCon покаже гру, камеру й чат — як OBS, але без налаштувань.</p>
+                            <p className="mt-1 max-w-sm text-sm text-ink/65">Станьте першим: Студія GameCon покаже гру, камеру й чат — як OBS, але без налаштувань.</p>
                             <div className="mt-4">
                                 <Button tone="primary" onClick={() => void window.gamecon.studio.open()}>
                                     <Clapperboard size={15} /> Відкрити Студію
@@ -72,12 +72,12 @@ export function LiveCastList() {
                                 key={b.id}
                                 type="button"
                                 onClick={() => nav.go(`/livecast/${b.id}`)}
-                                className="group overflow-hidden rounded-2xl bg-white/[0.04] text-left ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:ring-rose-400/40"
+                                className="group overflow-hidden rounded-2xl bg-ink/[0.04] text-left ring-1 ring-ink/10 transition hover:-translate-y-0.5 hover:ring-rose-400/40"
                             >
                                 <div className="relative grid aspect-video place-items-center bg-gradient-to-br from-rose-500/20 via-gc-accent/15 to-black">
                                     {b.host && <Avatar user={b.host} size={64} />}
                                     <span className="absolute top-2 left-2 flex items-center gap-1 rounded-md bg-rose-500 px-1.5 py-0.5 text-[11px] font-bold">
-                                        <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" /> LIVE
+                                        <span className="size-1.5 rounded-full bg-ink motion-safe:animate-pulse" /> LIVE
                                     </span>
                                     <span className="absolute top-2 right-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] backdrop-blur">
                                         <Eye size={11} /> {b.viewers}
@@ -86,7 +86,7 @@ export function LiveCastList() {
                                 </div>
                                 <div className="p-3">
                                     <p className="truncate font-semibold">{b.title}</p>
-                                    <p className="truncate text-xs text-white/65">
+                                    <p className="truncate text-xs text-ink/65">
                                         {[b.host?.name, ...(b.cohosts ?? []).map((c) => c.name)].filter(Boolean).join(' × ')}
                                         {b.category ? ` · ${b.category}` : ''}
                                     </p>
@@ -103,9 +103,9 @@ export function LiveCastList() {
                     <Card title="Подарунки стрімерам">
                         <div className="grid grid-cols-4 gap-2 text-center">
                             {d?.gifts.map((g) => (
-                                <div key={g.key} className="rounded-xl bg-white/[0.04] py-2 ring-1 ring-white/[0.06]">
+                                <div key={g.key} className="rounded-xl bg-ink/[0.04] py-2 ring-1 ring-ink/[0.06]">
                                     <p className="text-2xl">{g.emoji}</p>
-                                    <p className="truncate text-[11px] text-white/65">{g.label}</p>
+                                    <p className="truncate text-[11px] text-ink/65">{g.label}</p>
                                 </div>
                             ))}
                         </div>
@@ -113,7 +113,7 @@ export function LiveCastList() {
                     <ScheduleCard />
                     <MediaKitButton />
                     <Card title="Як стрімити">
-                        <ul className="space-y-2 text-sm text-white/70">
+                        <ul className="space-y-2 text-sm text-ink/70">
                             <li>• Відкрийте Студію й оберіть джерело: гра, екран чи камера.</li>
                             <li>• Додайте назву й посилання на донати — Donatik, Donatello чи банку.</li>
                             <li>• Чат і подарунки глядачів бачите просто в Студії.</li>
@@ -168,7 +168,7 @@ export function LiveCastView({ id }: { id: number }) {
                 w = document.createElement('div');
                 w.onclick = () => setPick((p) => (p === key ? null : key));
                 const label = document.createElement('span');
-                label.className = 'pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-white';
+                label.className = 'pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-ink';
                 label.textContent = participant.name || '';
                 w.appendChild(label);
                 wrappers.current.set(key, w);
@@ -269,10 +269,10 @@ export function LiveCastView({ id }: { id: number }) {
             />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-4 p-4 max-[1100px]:grid-cols-1">
                 <div className="flex min-h-0 min-w-0 flex-col gap-3">
-                    <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-black ring-1 ring-white/10">
+                    <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-black ring-1 ring-ink/10">
                         <div ref={video} className="h-full w-full" />
                         {!hasVideo && (
-                            <div className="absolute inset-0 grid place-items-center text-center text-white/65">
+                            <div className="absolute inset-0 grid place-items-center text-center text-ink/65">
                                 <div>
                                     {b.host && <Avatar user={b.host} size={72} />}
                                     <p className="mt-3 text-sm">{b.status !== 'live' ? 'Ефір завершено' : net === 'lost' ? 'Інтернет зник — повертаємось…' : 'Чекаємо на відео стримера…'}</p>
@@ -281,7 +281,7 @@ export function LiveCastView({ id }: { id: number }) {
                         )}
                         {b.status === 'live' && (
                             <span className="absolute top-3 left-3 flex items-center gap-1 rounded-md bg-rose-500 px-2 py-0.5 text-xs font-bold">
-                                <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" /> LIVE
+                                <span className="size-1.5 rounded-full bg-ink motion-safe:animate-pulse" /> LIVE
                             </span>
                         )}
                         {hasVideo && net !== 'ok' && (
@@ -312,7 +312,7 @@ export function LiveCastView({ id }: { id: number }) {
                         </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="flex items-center gap-1 text-sm text-white/70">
+                        <span className="flex items-center gap-1 text-sm text-ink/70">
                             <Eye size={14} /> {b.viewers} дивляться
                         </span>
                         <RestreamBadges items={b.restream} />
@@ -331,7 +331,7 @@ export function LiveCastView({ id }: { id: number }) {
                                     type="button"
                                     title={g.label}
                                     onClick={() => void post('gifts', { gift: g.key })}
-                                    className="grid size-9 place-items-center rounded-lg text-xl ring-1 ring-white/10 transition hover:scale-110 hover:bg-white/10"
+                                    className="grid size-9 place-items-center rounded-lg text-xl ring-1 ring-ink/10 transition hover:scale-110 hover:bg-ink/10"
                                 >
                                     {g.emoji}
                                 </button>
@@ -351,21 +351,21 @@ export function LiveCastView({ id }: { id: number }) {
                     </div>
                     <ViewerExtras id={id} state={state} onState={(s) => setState(s as State)} />
                 </div>
-                <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-white/[0.03] ring-1 ring-white/10">
-                    <p className="border-b border-white/10 px-4 py-3 text-sm font-semibold">Чат ефіру</p>
+                <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-ink/[0.03] ring-1 ring-ink/10">
+                    <p className="border-b border-ink/10 px-4 py-3 text-sm font-semibold">Чат ефіру</p>
                     <div ref={chat} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
-                        {state.messages.length === 0 && <p className="py-6 text-center text-sm text-white/65">Привітайте стрімера першим 👋</p>}
+                        {state.messages.length === 0 && <p className="py-6 text-center text-sm text-ink/65">Привітайте стрімера першим 👋</p>}
                         {state.messages.map((m) => (
                             <div key={m.id} className={`flex gap-2 text-sm ${m.gift ? 'rounded-lg bg-gc-accent/10 p-1.5' : ''} ${m.kind === 'event' ? 'rounded-lg bg-gc-accent/10 p-1.5 font-semibold' : ''}`}>
                                 {m.user && <Avatar user={m.user} size={22} />}
-                                <p className="min-w-0 break-words text-white/80">
-                                    {m.kind !== 'event' && <b className="text-white">{m.user?.name}</b>} {m.gift ? `${m.gift.emoji} дарує «${m.gift.label}»` : m.body}
+                                <p className="min-w-0 break-words text-ink/80">
+                                    {m.kind !== 'event' && <b className="text-ink">{m.user?.name}</b>} {m.gift ? `${m.gift.emoji} дарує «${m.gift.label}»` : m.body}
                                 </p>
                             </div>
                         ))}
                     </div>
                     <form
-                        className="flex gap-2 border-t border-white/10 p-3"
+                        className="flex gap-2 border-t border-ink/10 p-3"
                         onSubmit={(e) => {
                             e.preventDefault();
                             if (body.trim()) void post('messages', { body }).then(() => setBody(''));
@@ -376,7 +376,7 @@ export function LiveCastView({ id }: { id: number }) {
                             maxLength={280}
                             onChange={(e) => setBody(e.target.value)}
                             placeholder="Повідомлення…"
-                            className="h-10 min-w-0 flex-1 rounded-xl bg-white/[0.05] px-3 text-sm ring-1 ring-white/10 outline-none focus:ring-gc-accent/40"
+                            className="h-10 min-w-0 flex-1 rounded-xl bg-ink/[0.05] px-3 text-sm ring-1 ring-ink/10 outline-none focus:ring-gc-accent/40"
                         />
                         <Button type="submit" tone="primary" disabled={!body.trim()}>
                             <Send size={14} />

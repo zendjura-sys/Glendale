@@ -84,7 +84,7 @@ export function FeedPage() {
                     <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-center *:pointer-events-auto *:h-10 *:shrink-0 *:shadow-xl">
                         <Button tone="primary" onClick={() => void showFresh()}>
                             <ArrowUp size={16} />
-                            <span role="status">{fresh > 99 ? 'Понад 99 нових записів' : `${fresh} ${FRESH[new Intl.PluralRules('uk').select(fresh)] ?? 'нових записів'}`}</span>
+                            {fresh > 99 ? 'Понад 99 нових записів' : `${fresh} ${FRESH[new Intl.PluralRules('uk').select(fresh)] ?? 'нових записів'}`}
                         </Button>
                     </div>
                 )}
@@ -94,7 +94,7 @@ export function FeedPage() {
                         <SiteEventCard />
                         <Composer onPosted={() => void load(1)} />
                         {posts === null && <Loading id="social.FeedPage" like="posts" />}
-                        {posts?.length === 0 && <p className="py-10 text-center text-sm text-white/65">Тут поки тихо. Додайте друзів чи підпишіться на спільноти.</p>}
+                        {posts?.length === 0 && <p className="py-10 text-center text-sm text-ink/65">Тут поки тихо. Додайте друзів чи підпишіться на спільноти.</p>}
                         {posts?.map((p) => (
                             <PostCard key={p.id} post={p} onDeleted={() => setPosts((x) => x?.filter((y) => y.id !== p.id) ?? null)} />
                         ))}
@@ -124,12 +124,12 @@ export function FeedPage() {
                                         key={u.id}
                                         type="button"
                                         onClick={() => u.username && nav.go(`/u/${u.username}`)}
-                                        className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1.5 text-left hover:bg-white/5"
+                                        className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1.5 text-left hover:bg-ink/5"
                                     >
                                         <Avatar user={u} size={34} />
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate text-sm">{u.name}</span>
-                                            {u.mutual ? <span className="text-xs text-white/65">{u.mutual} спільних друзів</span> : null}
+                                            {u.mutual ? <span className="text-xs text-ink/65">{u.mutual} спільних друзів</span> : null}
                                         </span>
                                     </button>
                                 ))}
@@ -162,7 +162,7 @@ function QuickActions() {
                     key={i.id}
                     type="button"
                     onClick={() => nav.go(i.to)}
-                    className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/[0.04] py-3 text-xs text-white/70 ring-1 ring-white/10 transition hover:bg-white/[0.08] hover:text-white"
+                    className="flex flex-col items-center gap-1.5 rounded-2xl bg-ink/[0.04] py-3 text-xs text-ink/70 ring-1 ring-ink/10 transition hover:bg-ink/[0.08] hover:text-ink"
                 >
                     <AnimatedLucideIcon icon={i.icon} size={18} className="text-gc-accent" />
                     {i.label}
@@ -203,14 +203,14 @@ function UpcomingEvents() {
                 {list.map((e) => {
                     const d = new Date(e.starts_at);
                     return (
-                        <button key={e.key} type="button" onClick={() => nav.go('/events')} className="flex w-full items-center gap-3 rounded-lg p-1 text-left hover:bg-white/5">
-                            <span className="grid w-11 shrink-0 place-items-center rounded-lg bg-white/[0.06] py-1 leading-tight">
+                        <button key={e.key} type="button" onClick={() => nav.go('/events')} className="flex w-full items-center gap-3 rounded-lg p-1 text-left hover:bg-ink/5">
+                            <span className="grid w-11 shrink-0 place-items-center rounded-lg bg-ink/[0.06] py-1 leading-tight">
                                 <b className="text-base">{d.getDate()}</b>
-                                <span className="text-[11px] text-white/65 uppercase">{d.toLocaleDateString('uk-UA', { month: 'short' })}</span>
+                                <span className="text-[11px] text-ink/65 uppercase">{d.toLocaleDateString('uk-UA', { month: 'short' })}</span>
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-medium">{e.title}</span>
-                                <span className="block truncate text-[11px] text-white/65">
+                                <span className="block truncate text-[11px] text-ink/65">
                                     {d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })} · {e.where.name}
                                 </span>
                             </span>
@@ -252,11 +252,11 @@ function HotTopics() {
         >
             <div className="space-y-1">
                 {list.map((t, i) => (
-                    <button key={t.id} type="button" onClick={() => nav.go(`/discussions/${t.id}`)} className="flex w-full items-start gap-2.5 rounded-lg p-1.5 text-left hover:bg-white/5">
-                        <span className="w-4 shrink-0 text-sm font-bold text-white/65">{i + 1}</span>
+                    <button key={t.id} type="button" onClick={() => nav.go(`/discussions/${t.id}`)} className="flex w-full items-start gap-2.5 rounded-lg p-1.5 text-left hover:bg-ink/5">
+                        <span className="w-4 shrink-0 text-sm font-bold text-ink/65">{i + 1}</span>
                         <span className="min-w-0 flex-1">
                             <span className="line-clamp-2 text-sm">{t.title}</span>
-                            <span className="text-[11px] text-white/65">
+                            <span className="text-[11px] text-ink/65">
                                 {t.category_label} · {t.replies_count} відп.
                             </span>
                         </span>
@@ -270,17 +270,17 @@ function HotTopics() {
 /** Нічна стрічка (23:00–06:00): лише друзі й сім’я, без автоплею, темніше й порада відпочити. */
 function NightFeedCard({ onOff }: { onOff: () => void }) {
     return (
-        <div className="flex items-start gap-3 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
+        <div className="flex items-start gap-3 rounded-2xl bg-ink/[0.04] p-4 ring-1 ring-ink/10">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gc-accent/15 text-gc-accent">
                 <Moon size={20} />
             </span>
             <div className="min-w-0 flex-1">
                 <p className="font-semibold">Нічна стрічка</p>
-                <p className="mt-0.5 text-sm text-white/70">Уже пізно — лишили тільки друзів і сім’ю, відео самі не грають. Завтра тут буде все. Може, час відпочити?</p>
+                <p className="mt-0.5 text-sm text-ink/70">Уже пізно — лишили тільки друзів і сім’ю, відео самі не грають. Завтра тут буде все. Може, час відпочити?</p>
                 <button
                     type="button"
                     onClick={() => void api('PATCH', '/api/v1/site/settings/night-feed', { night_feed: false }).then(onOff)}
-                    className="mt-2 text-xs text-white/65 hover:text-white hover:underline"
+                    className="mt-2 text-xs text-ink/65 hover:text-ink hover:underline"
                 >
                     Вимкнути нічний режим
                 </button>

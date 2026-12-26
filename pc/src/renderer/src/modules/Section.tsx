@@ -64,13 +64,13 @@ export function SectionModule({ title, subtitle, endpoint, webPath, header }: { 
             <ul className="space-y-1">
                 {rows.slice(0, 40).map((r) => (
                     <li key={r.id}>
-                        <button type="button" onClick={() => open(r.href)} className="no-drag group flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-white/5">
+                        <button type="button" onClick={() => open(r.href)} className="no-drag group flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-ink/5">
                             {r.image ? <img src={r.image} alt="" draggable={false} className="h-9 w-9 shrink-0 rounded-lg object-cover" /> : <Avatar user={{ name: r.title }} size={36} />}
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-semibold">{r.title}</span>
-                                {r.subtitle && <span className="block truncate text-xs text-white/65">{r.subtitle}</span>}
+                                {r.subtitle && <span className="block truncate text-xs text-ink/65">{r.subtitle}</span>}
                             </span>
-                            <ExternalLink size={13} className="shrink-0 text-white/0 group-hover:text-white/65" />
+                            <ExternalLink size={13} className="shrink-0 text-ink/0 group-hover:text-ink/65" />
                         </button>
                     </li>
                 ))}

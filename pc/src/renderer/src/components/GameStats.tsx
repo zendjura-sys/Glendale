@@ -16,8 +16,8 @@ const money = (v: number): string => `${Math.round(v).toLocaleString('uk-UA')} �
 
 function Tile({ label, value }: { label: string; value: string | number }) {
     return (
-        <div className="min-w-0 rounded-xl bg-white/5 px-2.5 py-2">
-            <div className="truncate text-[11px] text-white/65">{label}</div>
+        <div className="min-w-0 rounded-xl bg-ink/5 px-2.5 py-2">
+            <div className="truncate text-[11px] text-ink/65">{label}</div>
             <div className="truncate text-sm font-semibold tabular-nums">{value}</div>
         </div>
     );
@@ -34,7 +34,7 @@ function GameBlock({ s, canShare }: { s: Stats; canShare: boolean }) {
         <div className="space-y-2">
             <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">{LABEL[s.game]}</span>
-                <a href={s.url} target="_blank" rel="noreferrer" className="min-w-0 truncate text-xs text-white/65 hover:text-white">
+                <a href={s.url} target="_blank" rel="noreferrer" className="min-w-0 truncate text-xs text-ink/65 hover:text-ink">
                     {s.nickname}
                 </a>
                 {s.level ? <span className="ml-auto rounded-full bg-orange-500/20 px-2 py-0.5 text-xs font-bold text-orange-300">Рівень {s.level}</span> : s.rank ? <span className="ml-auto rounded-full bg-sky-500/20 px-2 py-0.5 text-xs font-bold text-sky-300">{s.rank}</span> : null}
@@ -50,15 +50,15 @@ function GameBlock({ s, canShare }: { s: Stats; canShare: boolean }) {
                         <span className={m.win ? 'text-xs text-emerald-400' : 'text-xs text-rose-400'} title={m.win ? 'Перемога' : 'Поразка'}>
                             {m.win ? '▲' : '▼'}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-white/80">
+                        <span className="min-w-0 flex-1 truncate text-ink/80">
                             {m.map ?? m.hero ?? 'Матч'}
-                            {m.score && <span className="ml-1.5 text-white/65">{m.score}</span>}
+                            {m.score && <span className="ml-1.5 text-ink/65">{m.score}</span>}
                         </span>
-                        <span className="text-xs text-white/70 tabular-nums">
+                        <span className="text-xs text-ink/70 tabular-nums">
                             {m.kills}/{m.deaths}/{m.assists}
                         </span>
                         {canShare && (
-                            <button type="button" title="Поділитися матчем" aria-label="Поділитися матчем" onClick={() => share(m)} className="rounded-lg p-1 text-white/65 hover:bg-white/10 hover:text-white">
+                            <button type="button" title="Поділитися матчем" aria-label="Поділитися матчем" onClick={() => share(m)} className="rounded-lg p-1 text-ink/65 hover:bg-ink/10 hover:text-ink">
                                 <Share2 size={14} />
                             </button>
                         )}
@@ -75,9 +75,9 @@ function Row({ label, me, them }: { label: string; me?: number | null; them?: nu
     const b = them ?? 0;
     return (
         <div className="grid grid-cols-[1fr_auto_1fr] gap-2 text-sm tabular-nums">
-            <span className={a > b ? 'text-right font-semibold text-emerald-400' : 'text-right text-white/80'}>{me ?? '—'}</span>
-            <span className="text-xs text-white/65">{label}</span>
-            <span className={b > a ? 'font-semibold text-emerald-400' : 'text-white/80'}>{them ?? '—'}</span>
+            <span className={a > b ? 'text-right font-semibold text-emerald-400' : 'text-right text-ink/80'}>{me ?? '—'}</span>
+            <span className="text-xs text-ink/65">{label}</span>
+            <span className={b > a ? 'font-semibold text-emerald-400' : 'text-ink/80'}>{them ?? '—'}</span>
         </div>
     );
 }
@@ -99,8 +99,8 @@ export function MatchStatsCard({ username, mine }: { username: string; mine: boo
                 {data.dota && <GameBlock s={data.dota} canShare={mine} />}
                 {!mine &&
                     (cmp ? (
-                        <div className="space-y-2 rounded-xl border border-white/10 p-3">
-                            <div className="grid grid-cols-[1fr_auto_1fr] gap-2 text-xs text-white/65">
+                        <div className="space-y-2 rounded-xl border border-ink/10 p-3">
+                            <div className="grid grid-cols-[1fr_auto_1fr] gap-2 text-xs text-ink/65">
                                 <span className="text-right">Я</span>
                                 <span />
                                 <span>@{username}</span>
@@ -108,7 +108,7 @@ export function MatchStatsCard({ username, mine }: { username: string; mine: boo
                             {(['cs2', 'dota'] as const).map((g) =>
                                 cmp.me[g] || cmp.them[g] ? (
                                     <div key={g} className="space-y-1">
-                                        <div className="text-center text-xs font-semibold text-white/70">{LABEL[g]}</div>
+                                        <div className="text-center text-xs font-semibold text-ink/70">{LABEL[g]}</div>
                                         <Row label="ELO" me={cmp.me[g]?.elo} them={cmp.them[g]?.elo} />
                                         <Row label="Перемоги, %" me={cmp.me[g]?.win_rate} them={cmp.them[g]?.win_rate} />
                                         <Row label="K/D" me={cmp.me[g]?.kd} them={cmp.them[g]?.kd} />
@@ -144,26 +144,26 @@ export function Cs2InventoryCard({ username }: { username: string }) {
             title="Інвентар CS2"
             actions={
                 data.own ? (
-                    <button type="button" onClick={toggle} title={data.hidden ? 'Показувати вітрину' : 'Сховати вітрину'} aria-label={data.hidden ? 'Показувати вітрину' : 'Сховати вітрину'} className="rounded-lg p-1 text-white/70 hover:bg-white/10 hover:text-white">
+                    <button type="button" onClick={toggle} title={data.hidden ? 'Показувати вітрину' : 'Сховати вітрину'} aria-label={data.hidden ? 'Показувати вітрину' : 'Сховати вітрину'} className="rounded-lg p-1 text-ink/70 hover:bg-ink/10 hover:text-ink">
                         {data.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                 ) : undefined
             }
         >
             {!inv ? (
-                <p className="text-sm text-white/70">Інвентар порожній або закритий у Steam. Відкрийте його в налаштуваннях приватності Steam.</p>
+                <p className="text-sm text-ink/70">Інвентар порожній або закритий у Steam. Відкрийте його в налаштуваннях приватності Steam.</p>
             ) : (
                 <div className="space-y-3">
                     <div className="flex items-baseline gap-2">
                         <span className="text-lg font-bold tabular-nums">{inv.total !== null ? money(inv.total) : '—'}</span>
-                        <span className="text-xs text-white/65">{inv.count} предметів</span>
+                        <span className="text-xs text-ink/65">{inv.count} предметів</span>
                         {data.hidden && <span className="ml-auto text-xs text-amber-300">Сховано від інших</span>}
                     </div>
                     <div className="grid grid-cols-3 gap-1.5">
                         {inv.items.map((it) => (
-                            <a key={it.name} href={it.url} target="_blank" rel="noreferrer" title={[it.name, it.rarity].filter(Boolean).join(' · ')} className="relative flex min-w-0 flex-col items-center gap-1 rounded-xl bg-white/5 p-1.5 hover:bg-white/10" style={{ boxShadow: it.color ? `inset 0 -2px 0 ${it.color}` : undefined }}>
-                                {it.image ? <img src={it.image} alt={it.name} loading="lazy" className="aspect-[4/3] w-full object-contain" /> : <Package size={22} className="my-3 text-white/65" />}
-                                <span className="w-full truncate text-center text-[11px] text-white/80">{it.name}</span>
+                            <a key={it.name} href={it.url} target="_blank" rel="noreferrer" title={[it.name, it.rarity].filter(Boolean).join(' · ')} className="relative flex min-w-0 flex-col items-center gap-1 rounded-xl bg-ink/5 p-1.5 hover:bg-ink/10" style={{ boxShadow: it.color ? `inset 0 -2px 0 ${it.color}` : undefined }}>
+                                {it.image ? <img src={it.image} alt={it.name} loading="lazy" className="aspect-[4/3] w-full object-contain" /> : <Package size={22} className="my-3 text-ink/65" />}
+                                <span className="w-full truncate text-center text-[11px] text-ink/80">{it.name}</span>
                                 <span className="text-[11px] font-semibold tabular-nums">{it.price !== null ? money(it.price) : '—'}</span>
                                 {it.count > 1 && <span className="absolute top-1 right-1 rounded bg-black/60 px-1 text-[11px]">×{it.count}</span>}
                             </a>

@@ -56,7 +56,7 @@ export function IncomingCalls() {
                     <MonitorSmartphone size={20} className="shrink-0" />
                     <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold">Ви в дзвінку {other.device_label}</p>
-                        <p className="truncate text-xs text-white/70">{other.title}</p>
+                        <p className="truncate text-xs text-ink/70">{other.title}</p>
                     </div>
                     <Button
                         small
@@ -68,7 +68,7 @@ export function IncomingCalls() {
                     >
                         Перейти сюди
                     </Button>
-                    <button type="button" title="Сховати" onClick={() => setDismissed((d) => [...d, other.id])} className="grid size-8 place-items-center rounded-full hover:bg-white/10">
+                    <button type="button" title="Сховати" onClick={() => setDismissed((d) => [...d, other.id])} className="grid size-8 place-items-center rounded-full hover:bg-ink/10">
                         <X size={16} />
                     </button>
                 </div>
@@ -81,7 +81,7 @@ export function IncomingCalls() {
                     </span>
                     <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{c.caller?.name ?? 'Хтось'}</p>
-                        <p className="truncate text-xs text-white/70">{c.group ? `дзвонить у «${c.title ?? 'групу'}»` : 'дзвонить вам…'}</p>
+                        <p className="truncate text-xs text-ink/70">{c.group ? `дзвонить у «${c.title ?? 'групу'}»` : 'дзвонить вам…'}</p>
                     </div>
                     <button
                         type="button"

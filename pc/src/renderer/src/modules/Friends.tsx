@@ -27,7 +27,7 @@ export function FriendsModule({ header }: { header?: ReactNode }) {
                             <Avatar user={f} size={32} dot="online" />
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-semibold">{f.name}</span>
-                                <span className={`flex items-center gap-1 truncate text-xs ${game ? 'text-gc-accent' : 'text-white/65'}`}>
+                                <span className={`flex items-center gap-1 truncate text-xs ${game ? 'text-gc-accent' : 'text-ink/65'}`}>
                                     {game && <Gamepad2 size={12} strokeWidth={1.6} />}
                                     {game ?? 'В мережі'}
                                 </span>
@@ -36,9 +36,9 @@ export function FriendsModule({ header }: { header?: ReactNode }) {
                     );
                 })}
             </ul>
-            <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2.5 ring-1 ring-white/5">
-                <Radio size={16} strokeWidth={1.6} className={cast.data?.live ? 'text-rose-400' : 'text-white/65'} />
-                <span className="min-w-0 flex-1 text-xs text-white/70">
+            <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-ink/[0.04] px-3 py-2.5 ring-1 ring-ink/5">
+                <Radio size={16} strokeWidth={1.6} className={cast.data?.live ? 'text-rose-400' : 'text-ink/65'} />
+                <span className="min-w-0 flex-1 text-xs text-ink/70">
                     {cast.data?.live ? `GameCast: ${cast.data.live} в ефірі · ${cast.data.listeners} слухають` : 'GameCast: зараз тихо'}
                 </span>
             </div>

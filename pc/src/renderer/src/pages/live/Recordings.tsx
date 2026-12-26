@@ -69,10 +69,10 @@ export function RecordingsGrid({ kind, user }: { kind?: 'livecast' | 'show'; use
     if (!page.data) return <Loading id="live.RecordingsGrid" like="covers" error={page.error} />;
     if (page.data.recordings.length === 0) {
         return (
-            <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
-                <Clapperboard size={36} className="mb-3 text-white/65" />
+            <div className="grid place-items-center rounded-2xl border border-dashed border-ink/10 py-16 text-center">
+                <Clapperboard size={36} className="mb-3 text-ink/65" />
                 <p className="font-semibold">Записів поки немає</p>
-                <p className="mt-1 max-w-sm text-sm text-white/65">Ведучі вмикають «Записувати ефір» на старті — записи з’являться тут після завершення.</p>
+                <p className="mt-1 max-w-sm text-sm text-ink/65">Ведучі вмикають «Записувати ефір» на старті — записи з’являться тут після завершення.</p>
             </div>
         );
     }
@@ -85,16 +85,16 @@ export function RecordingsGrid({ kind, user }: { kind?: 'livecast' | 'show'; use
                         key={r.id}
                         type="button"
                         onClick={() => nav.go(`/recordings/${r.id}`)}
-                        className="group overflow-hidden rounded-2xl bg-white/[0.04] text-left ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:ring-gc-accent/40"
+                        className="group overflow-hidden rounded-2xl bg-ink/[0.04] text-left ring-1 ring-ink/10 transition hover:-translate-y-0.5 hover:ring-gc-accent/40"
                     >
                         <div className="relative grid aspect-video place-items-center bg-gradient-to-br from-gc-accent/20 via-gc-accent/10 to-black">
-                            <Icon size={36} className="text-white/70" />
+                            <Icon size={36} className="text-ink/70" />
                             <span className="absolute top-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-bold">{r.kind === 'show' ? 'GameCast' : 'LiveCast'}</span>
                             {r.duration !== null && <span className="absolute right-2 bottom-2 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[11px]">{clock(r.duration)}</span>}
                         </div>
                         <div className="p-3">
                             <p className="truncate font-semibold">{r.title}</p>
-                            <p className="truncate text-xs text-white/65">
+                            <p className="truncate text-xs text-ink/65">
                                 {r.host?.name}
                                 {r.status === 'ready' ? ` · ${r.views} переглядів` : ` · ${STATUS[r.status]}`}
                             </p>
@@ -202,10 +202,10 @@ export function RecordingView({ id, at }: { id: number; at?: number }) {
             />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0 space-y-4">
-                    <div className="overflow-hidden rounded-2xl bg-black ring-1 ring-white/10">
+                    <div className="overflow-hidden rounded-2xl bg-black ring-1 ring-ink/10">
                         {!page.media ? (
-                            <div className="grid place-items-center gap-2 p-12 text-center text-white/70">
-                                <Clapperboard size={32} className="text-white/65" />
+                            <div className="grid place-items-center gap-2 p-12 text-center text-ink/70">
+                                <Clapperboard size={32} className="text-ink/65" />
                                 {r.status === 'failed' ? (r.error ?? 'Запис не вдався.') : 'Запис ще обробляється — зайдіть за кілька хвилин.'}
                             </div>
                         ) : r.audio_only ? (
@@ -235,7 +235,7 @@ export function RecordingView({ id, at }: { id: number; at?: number }) {
                     </div>
                     {cut && (
                         <Card title="Вирізати момент" actions={<button type="button" aria-label="Закрити" onClick={() => setCut(null)}><X size={15} /></button>}>
-                            <p className="mb-3 text-sm text-white/70">
+                            <p className="mb-3 text-sm text-ink/70">
                                 {page.can_cut ? `Кліп до ${page.max_clip} секунд з’явиться в Моментах після обробки.` : 'Для звукового запису — посилання, що відкриває запис на цій секунді.'}
                             </p>
                             <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -255,7 +255,7 @@ export function RecordingView({ id, at }: { id: number; at?: number }) {
                             </div>
                             <div className="mt-3 flex gap-2">
                                 <input
-                                    className="min-w-0 flex-1 rounded-lg bg-white/5 px-3 py-2 text-sm outline-none ring-1 ring-white/10 focus:ring-gc-accent/50"
+                                    className="min-w-0 flex-1 rounded-lg bg-ink/5 px-3 py-2 text-sm outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50"
                                     placeholder="Назва моменту"
                                     maxLength={140}
                                     value={cut.title}
@@ -270,19 +270,19 @@ export function RecordingView({ id, at }: { id: number; at?: number }) {
                 </div>
                 <aside>
                     <Card title={<span className="flex items-center gap-2"><Bookmark size={14} /> Таймкоди</span>}>
-                        {page.marks.length === 0 && <p className="text-sm text-white/65">Міток ще немає. Поставте першу — на поточній секунді плеєра.</p>}
+                        {page.marks.length === 0 && <p className="text-sm text-ink/65">Міток ще немає. Поставте першу — на поточній секунді плеєра.</p>}
                         <ul className="space-y-1">
                             {page.marks.map((m) => (
-                                <li key={m.id} className="flex items-center gap-2 rounded-lg p-1 hover:bg-white/[0.04]">
+                                <li key={m.id} className="flex items-center gap-2 rounded-lg p-1 hover:bg-ink/[0.04]">
                                     <button type="button" onClick={() => seek(m.at)} className="rounded-md bg-gc-accent/15 px-2 py-0.5 font-mono text-xs text-gc-accent">
                                         {clock(m.at)}
                                     </button>
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-sm">{m.label}</span>
-                                        <span className="block truncate text-[11px] text-white/65">{m.host ? 'Ведучий' : m.user?.name}</span>
+                                        <span className="block truncate text-[11px] text-ink/65">{m.host ? 'Ведучий' : m.user?.name}</span>
                                     </span>
                                     {m.can_delete && (
-                                        <button type="button" aria-label="Прибрати мітку" onClick={() => void removeMark(m.id)} className="text-white/65 hover:text-white">
+                                        <button type="button" aria-label="Прибрати мітку" onClick={() => void removeMark(m.id)} className="text-ink/65 hover:text-ink">
                                             <X size={14} />
                                         </button>
                                     )}
@@ -291,9 +291,9 @@ export function RecordingView({ id, at }: { id: number; at?: number }) {
                         </ul>
                         {page.can_mark && page.media && (
                             <div className="mt-3 flex gap-2">
-                                <span className="rounded-lg bg-white/5 px-2 py-2 font-mono text-xs text-white/70">{clock(now)}</span>
+                                <span className="rounded-lg bg-ink/5 px-2 py-2 font-mono text-xs text-ink/70">{clock(now)}</span>
                                 <input
-                                    className="min-w-0 flex-1 rounded-lg bg-white/5 px-3 py-2 text-sm outline-none ring-1 ring-white/10 focus:ring-gc-accent/50"
+                                    className="min-w-0 flex-1 rounded-lg bg-ink/5 px-3 py-2 text-sm outline-none ring-1 ring-ink/10 focus:ring-gc-accent/50"
                                     placeholder="Що тут відбувається?"
                                     maxLength={80}
                                     value={label}

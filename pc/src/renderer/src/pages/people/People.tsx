@@ -60,7 +60,7 @@ export function PeoplePage() {
         setPage(1);
     };
     const users = data?.users.data ?? [];
-    const pill = (on: boolean): string => `h-10 rounded-xl px-3.5 text-sm ring-1 transition ${on ? 'bg-white/10 text-white ring-white/25' : 'text-white/70 ring-white/10 hover:bg-white/5'}`;
+    const pill = (on: boolean): string => `h-10 rounded-xl px-3.5 text-sm ring-1 transition ${on ? 'bg-ink/10 text-ink ring-ink/25' : 'text-ink/70 ring-ink/10 hover:bg-ink/5'}`;
     return (
         <div className="flex h-full flex-col">
             <PageHeader title="Пошук людей" subtitle={data ? `Знайдено ${data.users.total}` : 'Знайдіть друзів і тімейтів'} />
@@ -74,11 +74,11 @@ export function PeoplePage() {
                         className="mb-4 flex flex-wrap gap-2"
                     >
                         <div className="relative min-w-60 flex-1">
-                            <Search size={15} className="absolute top-3 left-3 text-white/65" />
+                            <Search size={15} className="absolute top-3 left-3 text-ink/65" />
                             <Input value={f.q} placeholder="Ім’я або нік" onChange={(e) => setF({ ...f, q: e.target.value })} className="pl-9" />
                         </div>
                         <div className="relative w-48">
-                            <MapPin size={15} className="absolute top-3 left-3 text-white/65" />
+                            <MapPin size={15} className="absolute top-3 left-3 text-ink/65" />
                             <Input value={f.city} placeholder="Місто" onChange={(e) => setF({ ...f, city: e.target.value })} className="pl-9" />
                         </div>
                         <Button type="submit" tone="primary">
@@ -101,26 +101,26 @@ export function PeoplePage() {
                     </div>
                     {!data && <Loading id="people.PeoplePage" like="people" error={error} />}
                     {data && users.length === 0 && (
-                        <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
-                            <Users size={34} className="mb-3 text-white/65" />
+                        <div className="grid place-items-center rounded-2xl border border-dashed border-ink/10 py-16 text-center">
+                            <Users size={34} className="mb-3 text-ink/65" />
                             <p className="font-semibold">Нікого не знайдено</p>
-                            <p className="mt-1 text-sm text-white/65">Спробуйте інше ім’я чи місто або приберіть фільтри.</p>
+                            <p className="mt-1 text-sm text-ink/65">Спробуйте інше ім’я чи місто або приберіть фільтри.</p>
                         </div>
                     )}
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
                         {users.map((u) => (
-                            <div key={u.id} className="flex flex-col rounded-2xl bg-white/[0.04] p-3.5 ring-1 ring-white/10">
+                            <div key={u.id} className="flex flex-col rounded-2xl bg-ink/[0.04] p-3.5 ring-1 ring-ink/10">
                                 <button type="button" onClick={() => u.username && nav.go(`/u/${u.username}`)} className="flex items-center gap-3 text-left">
                                     <Avatar user={u} size={48} />
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate font-semibold">{u.name}</span>
-                                        <span className="block truncate text-xs text-white/65">
+                                        <span className="block truncate text-xs text-ink/65">
                                             {u.is_online ? <span className="text-emerald-300">онлайн</span> : `@${u.username}`}
                                             {u.city ? ` · ${u.city}` : ''}
                                         </span>
                                     </span>
                                 </button>
-                                {u.status && <p className="mt-2 line-clamp-2 text-sm text-white/70">{u.status}</p>}
+                                {u.status && <p className="mt-2 line-clamp-2 text-sm text-ink/70">{u.status}</p>}
                                 {u.mutual > 0 && <p className="mt-1 text-xs text-gc-accent">{u.mutual} спільних друзів</p>}
                                 <div className="mt-auto flex gap-2 pt-3">
                                     {u.relation === 'friends' && (
@@ -189,7 +189,7 @@ export function PeoplePage() {
                     )}
                     {partyOn && (
                         <Card title="Порада">
-                            <p className="text-sm text-white/70">Шукаєте команду під конкретну гру? Спробуйте «Підбір тімейтів» у «Пошуку паті» — там враховуються ігри, час і мова.</p>
+                            <p className="text-sm text-ink/70">Шукаєте команду під конкретну гру? Спробуйте «Підбір тімейтів» у «Пошуку паті» — там враховуються ігри, час і мова.</p>
                             <div className="mt-3">
                                 <Button small onClick={() => nav.go('/party')}>
                                     Відкрити підбір

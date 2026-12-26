@@ -80,7 +80,7 @@ export function DraftReportPage({ family }: { family: string | null }) {
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
             {mine.length === 0 ? (
                 <Card>
-                    <p className="py-6 text-center text-sm text-white/70">Чернетки звітів є в учасників сім’ї. Вступіть до сім’ї, і кадри з гри можна буде складати сюди.</p>
+                    <p className="py-6 text-center text-sm text-ink/70">Чернетки звітів є в учасників сім’ї. Вступіть до сім’ї, і кадри з гри можна буде складати сюди.</p>
                 </Card>
             ) : (
                 <div className="grid items-start gap-4 xl:grid-cols-[1.4fr_1fr]">
@@ -93,27 +93,27 @@ export function DraftReportPage({ family }: { family: string | null }) {
                         }
                     >
                         {frames.length === 0 ? (
-                            <p className="py-10 text-center text-sm text-white/70">Кадрів ще немає. Натисніть {shotKey ? `${shotKey} у грі або ` : ''}«Зробити кадр»: вікно GameCon сховається на мить.</p>
+                            <p className="py-10 text-center text-sm text-ink/70">Кадрів ще немає. Натисніть {shotKey ? `${shotKey} у грі або ` : ''}«Зробити кадр»: вікно GameCon сховається на мить.</p>
                         ) : (
                             <ul className="grid grid-cols-2 gap-3">
                                 {frames.map((f) => {
                                     const on = !off.includes(f.id);
                                     return (
-                                        <li key={f.id} className={`overflow-hidden rounded-2xl bg-white/[0.04] ring-1 ${on ? 'ring-gc-accent' : 'opacity-60 ring-white/10'}`}>
+                                        <li key={f.id} className={`overflow-hidden rounded-2xl bg-ink/[0.04] ring-1 ${on ? 'ring-gc-accent' : 'opacity-60 ring-ink/10'}`}>
                                             <button type="button" aria-pressed={on} aria-label={on ? 'Не додавати кадр' : 'Додати кадр'} onClick={() => setOff((x) => (on ? [...x, f.id] : x.filter((i) => i !== f.id)))} className="relative block w-full">
                                                 <img src={f.url} alt="" className="aspect-video w-full object-cover" />
                                                 {on && (
-                                                    <span className="absolute top-2 left-2 grid size-6 place-items-center rounded-lg bg-gc-action text-white">
+                                                    <span className="absolute top-2 left-2 grid size-6 place-items-center rounded-lg bg-gc-action text-ink">
                                                         <Check size={14} />
                                                     </span>
                                                 )}
                                             </button>
-                                            <div className="flex items-center gap-1 p-2 text-xs text-white/70">
+                                            <div className="flex items-center gap-1 p-2 text-xs text-ink/70">
                                                 <span className="min-w-0 flex-1 truncate">{f.edited ? 'Змінено' : (f.game ?? 'Екран')}</span>
-                                                <button type="button" onClick={() => setEditing(f)} className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-white/85 hover:bg-white/10">
+                                                <button type="button" onClick={() => setEditing(f)} className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-ink/85 hover:bg-ink/10">
                                                     <Pencil size={13} /> Обрізати, замалювати
                                                 </button>
-                                                <button type="button" aria-label="Прибрати кадр" onClick={() => void remove([f.id])} className="grid size-8 place-items-center rounded-xl hover:bg-white/10 hover:text-rose-300">
+                                                <button type="button" aria-label="Прибрати кадр" onClick={() => void remove([f.id])} className="grid size-8 place-items-center rounded-xl hover:bg-ink/10 hover:text-rose-300">
                                                     <Trash2 size={14} />
                                                 </button>
                                             </div>
@@ -183,7 +183,7 @@ export function DraftReportPage({ family }: { family: string | null }) {
                                         <Button tone="primary" disabled={busy || picked.length === 0 || picked.length > room} onClick={() => void save()}>
                                             <ImagePlus size={15} /> Зберегти чернетку
                                         </Button>
-                                        <p className="text-xs text-white/70">Чернетку бачите лише ви: тут, на сайті й у застосунку. Щоб подати звіт, відкрийте чернетку й натисніть «Надіслати».</p>
+                                        <p className="text-xs text-ink/70">Чернетку бачите лише ви: тут, на сайті й у застосунку. Щоб подати звіт, відкрийте чернетку й натисніть «Надіслати».</p>
                                     </>
                                 )}
                             </div>
@@ -227,13 +227,13 @@ export function DraftReportPage({ family }: { family: string | null }) {
 export function DraftRow({ slug, draft: d, onDone, onOpen }: { slug: string; draft: Draft; onDone: () => Promise<void>; onOpen?: () => void }) {
     const { run, busy } = useAction();
     return (
-        <li className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5 ring-1 ring-white/[0.07]">
-            {d.shots[0] ? <PrivateImage src={d.shots[0].url} className="h-12 w-20 shrink-0 rounded-xl object-cover" /> : <span className="h-12 w-20 shrink-0 rounded-xl bg-white/[0.06]" />}
+        <li className="flex items-center gap-3 rounded-2xl bg-ink/[0.04] p-2.5 ring-1 ring-ink/[0.07]">
+            {d.shots[0] ? <PrivateImage src={d.shots[0].url} className="h-12 w-20 shrink-0 rounded-xl object-cover" /> : <span className="h-12 w-20 shrink-0 rounded-xl bg-ink/[0.06]" />}
             <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-medium">
                     {d.type_label} · {when(d.event_date, false)}
                 </p>
-                <p className="truncate text-xs text-white/70">
+                <p className="truncate text-xs text-ink/70">
                     Кадрів: {d.shots.length} · {d.description ?? d.game ?? 'без опису'}
                 </p>
             </div>
@@ -247,7 +247,7 @@ export function DraftRow({ slug, draft: d, onDone, onOpen }: { slug: string; dra
                 aria-label="Видалити чернетку"
                 disabled={busy}
                 onClick={() => window.confirm('Видалити чернетку разом із кадрами?') && void run('DELETE', `/f/${slug}/reports/drafts/${d.id}`, undefined, 'Чернетку видалено.', onDone)}
-                className="grid size-9 place-items-center rounded-xl text-white/65 hover:bg-white/10 hover:text-rose-300"
+                className="grid size-9 place-items-center rounded-xl text-ink/65 hover:bg-ink/10 hover:text-rose-300"
             >
                 <Trash2 size={15} />
             </button>

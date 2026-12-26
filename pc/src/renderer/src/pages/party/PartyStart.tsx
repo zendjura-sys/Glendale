@@ -46,11 +46,11 @@ export function PartyStart({ start, onLater }: { start: PartyStartState; onLater
             nav.go(r.href);
         });
     const stop = (): Promise<void> => run(async () => setState(await api<PlayNow>('DELETE', '/api/v1/site/party/play-now')));
-    const row = 'flex items-center gap-3 rounded-xl bg-white/[0.05] px-3 py-2';
+    const row = 'flex items-center gap-3 rounded-xl bg-ink/[0.05] px-3 py-2';
     return (
-        <section className="mb-5 rounded-2xl bg-white/[0.035] p-4 ring-1 ring-white/[0.07]">
+        <section className="mb-5 rounded-2xl bg-ink/[0.035] p-4 ring-1 ring-ink/[0.07]">
             <h2 className="text-base font-semibold">З ким граємо?</h2>
-            <p className="mt-0.5 text-sm text-white/65">Оберіть гру й друзів. Без друзів — знайдемо гравців за хвилину.</p>
+            <p className="mt-0.5 text-sm text-ink/65">Оберіть гру й друзів. Без друзів — знайдемо гравців за хвилину.</p>
             <div className="mt-3 space-y-2">
                 {s?.party && (
                     <div className={row}>
@@ -69,7 +69,7 @@ export function PartyStart({ start, onLater }: { start: PartyStartState; onLater
                         <div key={p.id} className={row}>
                             <p className="min-w-0 flex-1 truncate text-sm">
                                 <span className="font-semibold">{p.title}</span>{' '}
-                                <span className="text-white/65">
+                                <span className="text-ink/65">
                                     · {p.mine ? 'ваше паті' : 'ви в цьому паті'} · {p.count}/{p.slots}
                                 </span>
                             </p>
@@ -80,7 +80,7 @@ export function PartyStart({ start, onLater }: { start: PartyStartState; onLater
                     ))}
             </div>
             <p className="mt-4 mb-2 text-sm font-semibold">Друзі в мережі</p>
-            {start.friends.length === 0 && <p className="text-sm text-white/65">Зараз нікого немає. Знайдемо інших гравців.</p>}
+            {start.friends.length === 0 && <p className="text-sm text-ink/65">Зараз нікого немає. Знайдемо інших гравців.</p>}
             <div className="flex flex-wrap gap-2">
                 {start.friends.map((f) => {
                     const on = picked.includes(f.id);
@@ -90,7 +90,7 @@ export function PartyStart({ start, onLater }: { start: PartyStartState; onLater
                             type="button"
                             aria-pressed={on}
                             onClick={() => setPicked(on ? picked.filter((id) => id !== f.id) : [...picked, f.id].slice(0, 19))}
-                            className={`flex h-12 items-center gap-2 rounded-xl px-2.5 text-left ring-1 ${on ? 'bg-gc-accent/15 ring-gc-accent/50' : 'bg-white/[0.04] ring-white/10 hover:bg-white/[0.08]'}`}
+                            className={`flex h-12 items-center gap-2 rounded-xl px-2.5 text-left ring-1 ${on ? 'bg-gc-accent/15 ring-gc-accent/50' : 'bg-ink/[0.04] ring-ink/10 hover:bg-ink/[0.08]'}`}
                         >
                             <Avatar user={f} size={30} dot="online" />
                             <span className="min-w-0">

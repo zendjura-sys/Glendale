@@ -94,7 +94,7 @@ export function FamilyReports({ slug, reloadShell }: FamilyTabProps) {
             </div>
             {!!page.data.drafts?.length && (
                 <Card title={`Чернетки · ${page.data.drafts.length}`}>
-                    <p className="mb-2 text-xs text-white/70">Їх бачите лише ви. Звітом чернетка стане, коли ви її надішлете.</p>
+                    <p className="mb-2 text-xs text-ink/70">Їх бачите лише ви. Звітом чернетка стане, коли ви її надішлете.</p>
                     <ul className="space-y-2">
                         {page.data.drafts.map((d) => (
                             <DraftRow key={d.id} slug={slug} draft={d} onDone={page.reload} onOpen={() => setDraft(d)} />
@@ -102,7 +102,7 @@ export function FamilyReports({ slug, reloadShell }: FamilyTabProps) {
                     </ul>
                 </Card>
             )}
-            {reports.data.length === 0 && <p className="py-10 text-center text-sm text-white/65">Звітів ще немає. Здайте перший — за бізвар, контракт чи інвестицію.</p>}
+            {reports.data.length === 0 && <p className="py-10 text-center text-sm text-ink/65">Звітів ще немає. Здайте перший — за бізвар, контракт чи інвестицію.</p>}
             <div className="space-y-2">
                 {reports.data.map((r) => (
                     <Card key={r.id}>
@@ -113,12 +113,12 @@ export function FamilyReports({ slug, reloadShell }: FamilyTabProps) {
                                         #{r.id} {r.type_label}
                                     </span>
                                     <span className={`rounded-full px-2 py-0.5 text-[11px] ${STATUS[r.status]?.cls}`}>{STATUS[r.status]?.label}</span>
-                                    <span className="text-white/65">за {when(r.event_date, false)}</span>
-                                    {r.for_friend && r.beneficiary && <span className="text-white/65">за {r.beneficiary.display}</span>}
+                                    <span className="text-ink/65">за {when(r.event_date, false)}</span>
+                                    {r.for_friend && r.beneficiary && <span className="text-ink/65">за {r.beneficiary.display}</span>}
                                 </div>
-                                <p className="mt-1 text-sm text-white/70">{details(r)}</p>
-                                {r.description && <p className="mt-1 text-sm text-white/70">{r.description}</p>}
-                                {r.review_comment && <p className="mt-1 text-xs text-white/65">Коментар перевіряючого: {r.review_comment}</p>}
+                                <p className="mt-1 text-sm text-ink/70">{details(r)}</p>
+                                {r.description && <p className="mt-1 text-sm text-ink/70">{r.description}</p>}
+                                {r.review_comment && <p className="mt-1 text-xs text-ink/65">Коментар перевіряючого: {r.review_comment}</p>}
                             </div>
                             {r.reward !== null && r.status === 'approved' && <span className="text-sm font-semibold text-emerald-300">+{money(r.reward)}</span>}
                         </div>
@@ -261,7 +261,7 @@ function NewReport({ slug, config, roster, draft, onClose, onDone }: { slug: str
                                         key={h}
                                         type="button"
                                         onClick={() => setHours((x) => (x.includes(h) ? x.filter((y) => y !== h) : [...x, h]))}
-                                        className={`rounded-lg px-2.5 py-1 text-xs ring-1 ${hours.includes(h) ? 'bg-gc-accent/20 ring-gc-accent/60' : 'ring-white/10 hover:bg-white/5'}`}
+                                        className={`rounded-lg px-2.5 py-1 text-xs ring-1 ${hours.includes(h) ? 'bg-gc-accent/20 ring-gc-accent/60' : 'ring-ink/10 hover:bg-ink/5'}`}
                                     >
                                         {String(h).padStart(2, '0')}:00
                                     </button>
@@ -312,13 +312,13 @@ function NewReport({ slug, config, roster, draft, onClose, onDone }: { slug: str
                                 </button>
                             </span>
                         ))}
-                        <button type="button" onClick={pick} className="grid h-16 w-24 place-items-center rounded-lg text-white/65 ring-1 ring-white/15 ring-dashed hover:bg-white/5">
+                        <button type="button" onClick={pick} className="grid h-16 w-24 place-items-center rounded-lg text-ink/65 ring-1 ring-ink/15 ring-dashed hover:bg-ink/5">
                             <ImagePlus size={18} />
                         </button>
                     </div>
                     {shots.some((s) => !files.some((f) => f.name === s.name)) && (
                         <div className="mt-2">
-                            <div className="mb-1 text-xs text-white/65">Скріни з гри — натисніть, щоб додати</div>
+                            <div className="mb-1 text-xs text-ink/65">Скріни з гри — натисніть, щоб додати</div>
                             <div className="flex flex-wrap gap-2">
                                 {shots
                                     .filter((s) => !files.some((f) => f.name === s.name))
@@ -328,7 +328,7 @@ function NewReport({ slug, config, roster, draft, onClose, onDone }: { slug: str
                                             type="button"
                                             onClick={() => addShot(s)}
                                             aria-label="Додати скриншот з гри"
-                                            className="overflow-hidden rounded-lg ring-1 ring-white/10 hover:ring-white/40"
+                                            className="overflow-hidden rounded-lg ring-1 ring-ink/10 hover:ring-ink/40"
                                         >
                                             <img src={URL.createObjectURL(s)} alt="" className="h-14 w-24 object-cover" />
                                         </button>
@@ -378,10 +378,10 @@ export function FamilyQueue({ slug, shell, reloadShell }: FamilyTabProps) {
                         )
                     }
                 >
-                    {reports.length === 0 && <p className="text-sm text-white/65">Черга порожня.</p>}
+                    {reports.length === 0 && <p className="text-sm text-ink/65">Черга порожня.</p>}
                     <div className="space-y-3">
                         {reports.map((r) => (
-                            <div key={r.id} className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/5">
+                            <div key={r.id} className="rounded-xl bg-ink/[0.03] p-3 ring-1 ring-ink/5">
                                 <div className="flex items-start gap-3">
                                     <input
                                         type="checkbox"
@@ -396,15 +396,15 @@ export function FamilyQueue({ slug, shell, reloadShell }: FamilyTabProps) {
                                             <span className="font-semibold">
                                                 #{r.id} {r.type_label}
                                             </span>
-                                            <span className="text-white/70">{r.submitter?.display}</span>
-                                            {r.for_friend && <span className="text-white/65">за {r.beneficiary?.display}</span>}
-                                            <span className="text-white/65">{when(r.event_date, false)}</span>
+                                            <span className="text-ink/70">{r.submitter?.display}</span>
+                                            {r.for_friend && <span className="text-ink/65">за {r.beneficiary?.display}</span>}
+                                            <span className="text-ink/65">{when(r.event_date, false)}</span>
                                             {r.deadline && <span className="text-amber-300/80">до {when(r.deadline)}</span>}
                                         </div>
-                                        <p className="text-white/70">{details(r)}</p>
-                                        {r.description && <p className="text-white/70">{r.description}</p>}
+                                        <p className="text-ink/70">{details(r)}</p>
+                                        {r.description && <p className="text-ink/70">{r.description}</p>}
                                         {r.history && (
-                                            <p className="text-[11px] text-white/65">
+                                            <p className="text-[11px] text-ink/65">
                                                 Раніше: схвалено {r.history.approved}, відхилено {r.history.rejected}
                                             </p>
                                         )}
@@ -433,7 +433,7 @@ export function FamilyQueue({ slug, shell, reloadShell }: FamilyTabProps) {
             )}
             {shell.can['treasury.manage'] && (
                 <Card title={`Заявки на виведення (${cashouts.length})`}>
-                    {cashouts.length === 0 && <p className="text-sm text-white/65">Заявок немає.</p>}
+                    {cashouts.length === 0 && <p className="text-sm text-ink/65">Заявок немає.</p>}
                     {cashouts.map((c) => (
                         <CashoutRow key={c.id} slug={slug} cashout={c} onDone={done} />
                     ))}
@@ -461,10 +461,10 @@ export function CashoutRow({ slug, cashout: c, onDone }: { slug: string; cashout
         else void run('POST', `/f/${slug}/bank/cashouts/${c.id}/pay`, { comment }, 'Виплату підтверджено.', onDone);
     };
     return (
-        <div className="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
+        <div className="flex items-center gap-3 border-b border-ink/5 py-2 text-sm last:border-0">
             <span className="min-w-0 flex-1">
                 <span className="font-semibold">{c.member.display}</span> просить <span className="text-gc-accent">{money(c.amount)}</span>
-                <span className="block text-xs text-white/65">
+                <span className="block text-xs text-ink/65">
                     баланс {money(c.member.balance)} · {when(c.created_at)} {c.note ? `· ${c.note}` : ''}
                 </span>
             </span>

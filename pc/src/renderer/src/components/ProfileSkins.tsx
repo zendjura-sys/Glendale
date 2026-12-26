@@ -47,14 +47,14 @@ export function ProfileSkinPicker() {
     ] as const;
     return (
         <div>
-            <p className="mb-2 text-xs text-white/65">Кольори сторінки, візерунок і живий банер. Ваш рівень: {data.level}</p>
+            <p className="mb-2 text-xs text-ink/65">Кольори сторінки, візерунок і живий банер. Ваш рівень: {data.level}</p>
             <div role="radiogroup" aria-label="Скін профілю" className="grid grid-cols-4 gap-1.5">
                 <button
                     type="button"
                     role="radio"
                     aria-checked={data.selected === null}
                     onClick={() => pick(null)}
-                    className={`h-20 rounded-xl px-2.5 py-2 text-left text-xs ring-1 ${data.selected === null ? 'bg-gc-accent/20 ring-gc-accent/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
+                    className={`h-20 rounded-xl px-2.5 py-2 text-left text-xs ring-1 ${data.selected === null ? 'bg-gc-accent/20 ring-gc-accent/40' : 'text-ink/65 ring-ink/5 hover:bg-ink/5'}`}
                 >
                     Без скіна
                 </button>
@@ -68,7 +68,7 @@ export function ProfileSkinPicker() {
                         title={s.locked ? skinLockHint(s) : undefined}
                         onClick={() => !s.locked && pick(s.id)}
                         style={{ backgroundImage: `linear-gradient(135deg, ${s.colors.join(', ')})` }}
-                        className={`relative flex h-20 flex-col justify-end overflow-hidden rounded-xl px-2.5 py-2 text-left text-xs font-medium ring-1 ${data.selected === s.id ? 'ring-2 ring-white' : 'ring-white/5'} ${s.locked ? 'cursor-not-allowed' : ''}`}
+                        className={`relative flex h-20 flex-col justify-end overflow-hidden rounded-xl px-2.5 py-2 text-left text-xs font-medium ring-1 ${data.selected === s.id ? 'ring-2 ring-ink' : 'ring-ink/5'} ${s.locked ? 'cursor-not-allowed' : ''}`}
                     >
                         {s.thumb && <img src={s.thumb} alt="" loading="lazy" draggable={false} className="absolute inset-0 h-full w-full object-cover" />}
                         <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
@@ -77,7 +77,7 @@ export function ProfileSkinPicker() {
                             {s.name}
                             {s.track !== null ? ' ♪' : ''}
                         </span>
-                        {s.locked && <span className="relative text-[11px] text-white/80">{skinLockHint(s)}</span>}
+                        {s.locked && <span className="relative text-[11px] text-ink/80">{skinLockHint(s)}</span>}
                     </button>
                 ))}
             </div>

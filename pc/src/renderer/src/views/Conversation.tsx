@@ -13,7 +13,7 @@ export function ConversationView({ id }: { id: number }) {
     return (
         <div className="pc-window flex h-full flex-col overflow-hidden rounded-[22px]">
             <div className="drag relative z-10 flex h-11 shrink-0 items-center gap-0.5 pr-1.5 pl-4">
-                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white/75">GameCon</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink/75">GameCon</span>
                 <button type="button" aria-label={pin} title={pin} aria-pressed={pinned} onClick={() => void window.gamecon.conversation.pin(!pinned).then(setPinned)} className="pc-winbtn">
                     {pinned ? <Pin size={15} strokeWidth={1.75} className="fill-current" /> : <PinOff size={15} strokeWidth={1.75} />}
                 </button>

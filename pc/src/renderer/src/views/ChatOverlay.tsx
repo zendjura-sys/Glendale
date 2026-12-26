@@ -25,14 +25,14 @@ export function ChatOverlayView() {
             {lines.map((l) => {
                 const Icon = ICONS[l.kind];
                 return (
-                    <div key={l.id} className="flex max-w-full gap-2.5 rounded-xl bg-gc-pop px-3 py-2 text-[13px] leading-snug text-white ring-1 ring-white/15 motion-safe:animate-[gc-pop_.2s_ease-out]">
+                    <div key={l.id} className="flex max-w-full gap-2.5 rounded-xl bg-gc-pop px-3 py-2 text-[13px] leading-snug text-ink ring-1 ring-ink/15 motion-safe:animate-[gc-pop_.2s_ease-out]">
                         <Icon size={15} className="mt-0.5 shrink-0 text-gc-accent" />
                         <div className="min-w-0">
                             <div className="truncate font-semibold">
                                 {l.from}
-                                {l.where && <span className="font-normal text-white/70"> · {l.where}</span>}
+                                {l.where && <span className="font-normal text-ink/70"> · {l.where}</span>}
                             </div>
-                            <div className="line-clamp-2 break-words text-white/85">{l.text}</div>
+                            <div className="line-clamp-2 break-words text-ink/85">{l.text}</div>
                         </div>
                     </div>
                 );
@@ -86,10 +86,10 @@ export function QuickReplyView() {
     };
 
     return (
-        <div className="flex h-full flex-col gap-2.5 rounded-[20px] bg-gc-pop p-4 text-white ring-1 ring-white/15">
+        <div className="flex h-full flex-col gap-2.5 rounded-[20px] bg-gc-pop p-4 text-ink ring-1 ring-ink/15">
             <p className="text-sm font-semibold">Швидка відповідь</p>
             {targets === null ? null : targets.length === 0 ? (
-                <p className="flex-1 text-sm text-white/65">Поки нема кому відповідати: тут з’являться чати, що написали вам під час цієї гри. У режимі стримера список порожній.</p>
+                <p className="flex-1 text-sm text-ink/65">Поки нема кому відповідати: тут з’являться чати, що написали вам під час цієї гри. У режимі стримера список порожній.</p>
             ) : (
                 <>
                     <div className="flex gap-1.5 overflow-x-auto" role="radiogroup" aria-label="Кому">
@@ -101,7 +101,7 @@ export function QuickReplyView() {
                                 aria-checked={to === t.conversation_id}
                                 tabIndex={-1}
                                 onClick={() => setTo(t.conversation_id)}
-                                className={`h-8 max-w-44 shrink-0 truncate rounded-xl px-3 text-[13px] font-medium ${to === t.conversation_id ? 'bg-gc-action text-white' : 'bg-white/[0.07] text-white/75 hover:bg-white/10'}`}
+                                className={`h-8 max-w-44 shrink-0 truncate rounded-xl px-3 text-[13px] font-medium ${to === t.conversation_id ? 'bg-gc-action text-ink' : 'bg-ink/[0.07] text-ink/75 hover:bg-ink/10'}`}
                             >
                                 {t.title ?? t.author}
                             </button>
@@ -126,7 +126,7 @@ export function QuickReplyView() {
                                 e.preventDefault();
                                 next(e.shiftKey ? -1 : 1);
                             }}
-                            className="h-11 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-3 text-sm ring-1 ring-white/10 outline-none focus:ring-gc-accent"
+                            className="h-11 min-w-0 flex-1 rounded-xl bg-ink/[0.07] px-3 text-sm ring-1 ring-ink/10 outline-none focus:ring-gc-accent"
                         />
                         <button type="submit" disabled={busy || !text.trim()} aria-label="Надіслати" className="grid size-11 place-items-center rounded-xl bg-gc-action disabled:opacity-40">
                             <Send size={17} />
@@ -135,7 +135,7 @@ export function QuickReplyView() {
                 </>
             )}
             {error && <p className="truncate text-xs text-rose-300">{error}</p>}
-            <p className="mt-auto text-xs text-white/65">Enter: надіслати · Tab: інший чат · Esc: назад у гру</p>
+            <p className="mt-auto text-xs text-ink/65">Enter: надіслати · Tab: інший чат · Esc: назад у гру</p>
         </div>
     );
 }

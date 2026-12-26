@@ -31,7 +31,7 @@ function ReleaseNotes({ release }: { release: Release }) {
     const [broken, setBroken] = useState<string[]>([]);
     return (
         <section aria-labelledby={`r-${release.id}`}>
-            <p className="text-xs text-white/70">{new Date(`${release.date}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+            <p className="text-xs text-ink/70">{new Date(`${release.date}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
             <h2 id={`r-${release.id}`} className="text-lg font-semibold">
                 {release.title || 'Оновлення'}
             </h2>
@@ -43,15 +43,15 @@ function ReleaseNotes({ release }: { release: Release }) {
                         )}
                         <div className="p-3.5">
                             <h3 className="font-semibold">{c.title}</h3>
-                            <p className="mt-1 text-sm leading-relaxed text-white/80">{c.text}</p>
+                            <p className="mt-1 text-sm leading-relaxed text-ink/80">{c.text}</p>
                         </div>
                     </div>
                 ))}
             </div>
             {release.more.length > 0 && (
-                <ul className="pc-card mt-3 divide-y divide-white/10 px-4">
+                <ul className="pc-card mt-3 divide-y divide-ink/10 px-4">
                     {release.more.map((m) => (
-                        <li key={m.text} className="py-3 text-sm leading-relaxed text-white/85">
+                        <li key={m.text} className="py-3 text-sm leading-relaxed text-ink/85">
                             {m.text}
                         </li>
                     ))}

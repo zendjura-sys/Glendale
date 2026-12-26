@@ -45,7 +45,185 @@
     --color-gc-accent: #a3bbff;
     --color-gc-glass: rgb(43 47 74 / 0.92);
     --color-gc-pop: #2b2f4a;
+    /* Чорнило: білий у темній темі, майже чорний у світлій. Класи text-ink/65, bg-ink/10, ring-ink/10 —
+       замість text-white…; справжній white лишається тільки на картинках і кольорових кнопках. */
+    --color-ink: #fff;
+    --color-gc-paper: #000;
+    /* Тло сторінки, у яке розчиняються обкладинки. */
+    --color-gc-base: #262a45;
     --font-sans: 'Geologica', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+}
+/* ── Теми. Темна — типова; світлу вмикає <html data-theme="light"> (lib/theme.ts). ── */
+:root {
+    --pc-text: #f4f6fc;
+    --pc-panel: rgb(52 56 86 / 0.62);
+    --pc-card: rgb(255 255 255 / 0.075);
+    --pc-card-edge: rgb(255 255 255 / 0.11);
+    --pc-window:
+        radial-gradient(46% 58% at 90% 24%, #42387a, transparent),
+        radial-gradient(40% 46% at 62% 4%, #244e6a, transparent),
+        radial-gradient(34% 52% at 8% 50%, #254969, transparent),
+        radial-gradient(44% 48% at 24% 96%, #3d3470, transparent),
+        radial-gradient(36% 40% at 70% 78%, #254969, transparent),
+        #20263d;
+    --pc-pill: #fff;
+    --pc-pill-text: #1a2040;
+    --pc-auth: #12151e;
+    --pc-auth-card: #1d212d;
+}
+:root[data-theme='light'] {
+    color-scheme: light;
+    --pc-window:
+        radial-gradient(46% 58% at 90% 24%, #e2dcf7, transparent),
+        radial-gradient(40% 46% at 62% 4%, #d8e8f3, transparent),
+        radial-gradient(34% 52% at 8% 50%, #dae7f2, transparent),
+        radial-gradient(44% 48% at 24% 96%, #e3def5, transparent),
+        #eceef5;
+    --pc-pill: #1a2040;
+    --pc-pill-text: #fff;
+    --pc-auth: #eef0f6;
+    --pc-auth-card: #fff;
+}
+/* Світлі поверхні. Вікно поверх затемнення теж світле, хоч саме затемнення — темне. */
+:root[data-theme='light'],
+:root[data-theme='light'] :is(.bg-gc-pop, .bg-gc-glass, .pc-panel, .pc-family-card__body) {
+    --pc-text: #14161c;
+    --color-ink: #14161c;
+    --color-gc-paper: #fff;
+    --color-gc-accent: #2447c4;
+    --color-gc-glass: rgb(255 255 255 / 0.94);
+    --color-gc-pop: #fff;
+    --color-gc-base: #eceef5;
+    --pc-panel: rgb(255 255 255 / 0.78);
+    --pc-card: rgb(255 255 255 / 0.72);
+    --pc-card-edge: rgb(20 22 28 / 0.09);
+    --color-amber-100: oklch(47.3% 0.137 46.201);
+    --color-amber-200: oklch(47.3% 0.137 46.201);
+    --color-amber-300: oklch(47.3% 0.137 46.201);
+    --color-yellow-100: oklch(47.6% 0.114 61.907);
+    --color-yellow-200: oklch(47.6% 0.114 61.907);
+    --color-yellow-300: oklch(47.6% 0.114 61.907);
+    --color-orange-100: oklch(47% 0.157 37.304);
+    --color-orange-200: oklch(47% 0.157 37.304);
+    --color-orange-300: oklch(47% 0.157 37.304);
+    --color-emerald-100: oklch(43.2% 0.095 166.913);
+    --color-emerald-200: oklch(43.2% 0.095 166.913);
+    --color-emerald-300: oklch(43.2% 0.095 166.913);
+    --color-green-100: oklch(44.8% 0.119 151.328);
+    --color-green-200: oklch(44.8% 0.119 151.328);
+    --color-green-300: oklch(44.8% 0.119 151.328);
+    --color-rose-100: oklch(51.4% 0.222 16.935);
+    --color-rose-200: oklch(51.4% 0.222 16.935);
+    --color-rose-300: oklch(51.4% 0.222 16.935);
+    --color-red-100: oklch(50.5% 0.213 27.518);
+    --color-red-200: oklch(50.5% 0.213 27.518);
+    --color-red-300: oklch(50.5% 0.213 27.518);
+    --color-sky-100: oklch(50% 0.134 242.749);
+    --color-sky-200: oklch(50% 0.134 242.749);
+    --color-sky-300: oklch(50% 0.134 242.749);
+    --color-violet-100: oklch(49.1% 0.27 292.581);
+    --color-violet-200: oklch(49.1% 0.27 292.581);
+    --color-violet-300: oklch(49.1% 0.27 292.581);
+    --color-slate-100: oklch(37.2% 0.044 257.287);
+    --color-slate-200: oklch(37.2% 0.044 257.287);
+    --color-slate-300: oklch(37.2% 0.044 257.287);
+    --color-cyan-200: oklch(45% 0.085 224.283);
+    --color-cyan-300: oklch(45% 0.085 224.283);
+    --color-fuchsia-200: oklch(45.2% 0.211 324.591);
+    --color-fuchsia-300: oklch(45.2% 0.211 324.591);
+}
+/* Темні острівці у світлій темі: кольорові кнопки, підписи на картинках, відео. Усередині — кольори темної. */
+:root[data-theme='light'] :is(
+    .pc-dark, .pc-family-hero, .pc-family-card:not(.pc-family-card--open), .pc-family-card__banner, .pc-close,
+    .bg-gc-action, .bg-black, .bg-black\/35, .bg-black\/40, .bg-black\/45, .bg-black\/50, .bg-black\/55, .bg-black\/60,
+    .bg-black\/65, .bg-black\/70, .bg-black\/85, .bg-black\/90, :has(> [class*='from-black/']:not([class*='gc-base'])),
+    .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-emerald-500, .bg-emerald-600, .bg-violet-500, .bg-orange-500,
+    [class*='bg-[#'], [style*='gradient']
+) {
+    --pc-text: #f4f6fc;
+    --color-ink: #fff;
+    --color-gc-paper: #000;
+    --color-gc-accent: #a3bbff;
+    --color-gc-glass: rgb(43 47 74 / 0.92);
+    --color-gc-pop: #2b2f4a;
+    --color-gc-base: #262a45;
+    --pc-panel: rgb(52 56 86 / 0.62);
+    --pc-card: rgb(255 255 255 / 0.075);
+    --pc-card-edge: rgb(255 255 255 / 0.11);
+    --color-amber-100: oklch(96.2% 0.059 95.617);
+    --color-amber-200: oklch(92.4% 0.12 95.746);
+    --color-amber-300: oklch(87.9% 0.169 91.605);
+    --color-yellow-100: oklch(97.3% 0.071 103.193);
+    --color-yellow-200: oklch(94.5% 0.129 101.54);
+    --color-yellow-300: oklch(90.5% 0.182 98.111);
+    --color-orange-100: oklch(95.4% 0.038 75.164);
+    --color-orange-200: oklch(90.1% 0.076 70.697);
+    --color-orange-300: oklch(83.7% 0.128 66.29);
+    --color-emerald-100: oklch(95% 0.052 163.051);
+    --color-emerald-200: oklch(90.5% 0.093 164.15);
+    --color-emerald-300: oklch(84.5% 0.143 164.978);
+    --color-green-100: oklch(96.2% 0.044 156.743);
+    --color-green-200: oklch(92.5% 0.084 155.995);
+    --color-green-300: oklch(87.1% 0.15 154.449);
+    --color-rose-100: oklch(94.1% 0.03 12.58);
+    --color-rose-200: oklch(89.2% 0.058 10.001);
+    --color-rose-300: oklch(81% 0.117 11.638);
+    --color-red-100: oklch(93.6% 0.032 17.717);
+    --color-red-200: oklch(88.5% 0.062 18.334);
+    --color-red-300: oklch(80.8% 0.114 19.571);
+    --color-sky-100: oklch(95.1% 0.026 236.824);
+    --color-sky-200: oklch(90.1% 0.058 230.902);
+    --color-sky-300: oklch(82.8% 0.111 230.318);
+    --color-violet-100: oklch(94.3% 0.029 294.588);
+    --color-violet-200: oklch(89.4% 0.057 293.283);
+    --color-violet-300: oklch(81.1% 0.111 293.571);
+    --color-slate-100: oklch(96.8% 0.007 247.896);
+    --color-slate-200: oklch(92.9% 0.013 255.508);
+    --color-slate-300: oklch(86.9% 0.022 252.894);
+    --color-cyan-200: oklch(91.7% 0.08 205.041);
+    --color-cyan-300: oklch(86.5% 0.127 207.078);
+    --color-fuchsia-200: oklch(90.3% 0.076 319.62);
+    --color-fuchsia-300: oklch(83.3% 0.145 321.434);
+}
+@layer base {
+    :root[data-theme='light'] :is(.bg-gc-pop, .bg-gc-glass, .pc-panel, .pc-family-card__body, .pc-dark, .pc-family-hero, .pc-family-card:not(.pc-family-card--open), .pc-family-card__banner, .pc-close, .bg-gc-action, .bg-black, .bg-black\/35, .bg-black\/40, .bg-black\/45, .bg-black\/50, .bg-black\/55, .bg-black\/60, .bg-black\/65, .bg-black\/70, .bg-black\/85, .bg-black\/90, :has(> [class*='from-black/']:not([class*='gc-base'])), .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-emerald-500, .bg-emerald-600, .bg-violet-500, .bg-orange-500, [class*='bg-[#'], [style*='gradient']) {
+        color: var(--pc-text);
+    }
+}
+/* Тьмяні підписи: на світлому потрібне щільніше чорнило. */
+:root[data-theme='light'] .text-ink\/55 {
+    color: color-mix(in srgb, var(--color-ink) 68%, transparent);
+}
+:root[data-theme='light'] .text-ink\/65 {
+    color: color-mix(in srgb, var(--color-ink) 72%, transparent);
+}
+/* Картка просто на тлі сторінки — біла, як .pc-card; плашки всередині карток лишаються сіруватими. */
+:root[data-theme='light']
+    :is(.rounded-2xl, .rounded-3xl):is(.bg-ink\/\[0\.03\], .bg-ink\/\[0\.035\], .bg-ink\/\[0\.04\], .bg-ink\/\[0\.06\], .bg-ink\/\[0\.07\]):not(
+        .pc-card *,
+        .pc-panel *,
+        .bg-gc-pop *,
+        .bg-gc-glass *,
+        [class*='bg-ink/'] *,
+        :hover
+    ) {
+    background: var(--pc-card);
+}
+:root[data-theme='light'] :is(.bg-black\/20, .bg-black\/25, .bg-black\/30) {
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+/* Картка без картинки: підпис на ній білий, тож тло темне. */
+:root[data-theme='light'] .pc-family-card:not(.pc-family-card--open) {
+    background: #262a45;
+}
+:root[data-theme='light'] .text-rose-400 {
+    color: var(--color-rose-300);
+}
+:root[data-theme='light'] .text-emerald-400 {
+    color: var(--color-emerald-300);
+}
+:root[data-theme='light'] .text-orange-400 {
+    color: var(--color-orange-300);
 }
 html,
 body,
@@ -53,7 +231,7 @@ body,
     height: 100%;
     margin: 0;
     background: transparent;
-    color: #f4f6fc;
+    color: var(--pc-text);
     font-family: var(--font-sans);
     font-feature-settings: 'tnum' 0;
     /* Інтерфейс — не сторінка: текст не виділяється, крім постів, повідомлень і полів. */
@@ -79,23 +257,17 @@ textarea,
 
 /* ── Вікно: перелив і скляні панелі, як на сайті (resources/css/shell.css) ── */
 .pc-window {
-    background:
-        radial-gradient(46% 58% at 90% 24%, #42387a, transparent),
-        radial-gradient(40% 46% at 62% 4%, #244e6a, transparent),
-        radial-gradient(34% 52% at 8% 50%, #254969, transparent),
-        radial-gradient(44% 48% at 24% 96%, #3d3470, transparent),
-        radial-gradient(36% 40% at 70% 78%, #254969, transparent),
-        #20263d;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    background: var(--pc-window);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 10%, transparent);
 }
 .pc-panel {
-    background: rgb(52 56 86 / 0.62);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+    background: var(--pc-panel);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 13%, transparent);
 }
 .pc-card {
     border-radius: 20px;
-    background: rgb(255 255 255 / 0.075);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.11);
+    background: var(--pc-card);
+    box-shadow: inset 0 0 0 1px var(--pc-card-edge);
 }
 /* Віджет стоїть на робочому столі, а не на нашому тлі, тож він щільний. */
 .pc-widget .pc-card {
@@ -159,10 +331,10 @@ textarea,
     transition-delay: 0.12s;
 }
 .pc-rail__item:hover::before {
-    background: rgb(255 255 255 / 0.08);
+    background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 .pc-rail__item[aria-current='page']::before {
-    background: rgb(255 255 255 / 0.16);
+    background: color-mix(in srgb, var(--color-ink) 16%, transparent);
 }
 .pc-rail__item:focus-visible {
     outline: 2px solid var(--color-gc-accent);
@@ -202,11 +374,11 @@ textarea,
     white-space: nowrap;
 }
 .pc-pill:hover {
-    background: rgb(255 255 255 / 0.08);
+    background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 .pc-pill[aria-current='page'] {
-    color: #1a2040;
-    background: #fff;
+    color: var(--pc-pill-text);
+    background: var(--pc-pill);
 }
 /* Кнопки вікна Windows тримаються правого краю шапки. */
 .pc-winbtn {
@@ -215,13 +387,14 @@ textarea,
     width: 42px;
     height: 36px;
     border-radius: 11px;
-    color: rgb(255 255 255 / 0.75);
+    color: color-mix(in srgb, var(--color-ink) 75%, transparent);
 }
 .pc-winbtn:hover {
-    color: #fff;
-    background: rgb(255 255 255 / 0.12);
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-ink) 12%, transparent);
 }
 .pc-winbtn--close:hover {
+    color: #fff;
     background: #c42b1c;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -238,7 +411,7 @@ textarea,
     scrollbar-color: transparent transparent;
 }
 *:hover {
-    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+    scrollbar-color: color-mix(in srgb, var(--color-ink) 18%, transparent) transparent;
 }
 
 /* ── Сім’я: обкладинка й розділи — бенто з карток-картинок (як на сайті) ── */
@@ -503,6 +676,18 @@ html[data-cvd='tritanopia'] {
     --color-yellow-400: #f472b6;
     --color-emerald-400: #34d399;
 }
+html[data-theme='light']:is([data-cvd='protanopia'], [data-cvd='deuteranopia']) {
+    --color-emerald-100: #1d4ed8;
+    --color-emerald-200: #1d4ed8;
+    --color-emerald-300: #1d4ed8;
+    --color-green-300: #1d4ed8;
+    --color-rose-300: #9a3412;
+    --color-red-300: #9a3412;
+}
+html[data-theme='light'][data-cvd='tritanopia'] {
+    --color-sky-300: #115e59;
+    --color-amber-300: #9d174d;
+}
 /* Статус на аватарі значком: «неактивний» — півмісяць, «не турбувати» — риска, онлайн — суцільне коло. */
 html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopia']) .gc-presence {
     display: grid;
@@ -572,7 +757,7 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
     position: absolute;
     inset: -48px 0 0;
     z-index: 0;
-    background: #12151e;
+    background: var(--pc-auth);
     content: '';
 }
 .pc-auth > * {
@@ -634,7 +819,7 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
     height: 20px;
     border: 5px solid var(--color-gc-accent);
     border-radius: 50%;
-    background: #12151e;
+    background: var(--pc-auth);
     transform: translateY(-50%);
     content: '';
 }
@@ -665,7 +850,7 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
     background: var(--color-gc-accent);
 }
 .pc-auth__steps li.is-next {
-    color: rgb(255 255 255 / 0.65);
+    color: color-mix(in srgb, var(--color-ink) 65%, transparent);
 }
 .pc-auth__steps li[aria-current] {
     font-weight: 600;
@@ -678,9 +863,9 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
     min-height: 400px;
     padding: 26px 26px 22px;
     border-radius: 28px;
-    background: #1d212d;
+    background: var(--pc-auth-card);
     box-shadow:
-        inset 0 0 0 1px rgb(255 255 255 / 0.09),
+        inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 9%, transparent),
         0 30px 60px -34px rgb(0 0 0 / 0.8);
 }
 .pc-auth__second {
@@ -692,14 +877,14 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
     margin-top: 10px;
     padding: 0 18px;
     border-radius: 12px;
-    background: rgb(255 255 255 / 0.09);
-    color: rgb(255 255 255 / 0.9);
+    background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+    color: color-mix(in srgb, var(--color-ink) 90%, transparent);
     font-size: 14.5px;
     font-weight: 500;
 }
 .pc-auth__second:hover {
-    background: rgb(255 255 255 / 0.15);
-    color: #fff;
+    background: color-mix(in srgb, var(--color-ink) 15%, transparent);
+    color: var(--color-ink);
 }
 .pc-auth__qr {
     position: relative;
@@ -707,9 +892,9 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
     gap: 16px;
     padding: 22px 22px 18px;
     border-radius: 28px;
-    background: #1d212d;
+    background: var(--pc-auth-card);
     box-shadow:
-        inset 0 0 0 1px rgb(255 255 255 / 0.09),
+        inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 9%, transparent),
         0 30px 60px -34px rgb(0 0 0 / 0.8);
 }
 .pc-auth__tile {
@@ -748,7 +933,7 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
 }
 .pc-auth__foot {
     font-size: 13.5px;
-    color: rgb(255 255 255 / 0.7);
+    color: color-mix(in srgb, var(--color-ink) 70%, transparent);
     width: 100%;
     max-width: 1080px;
     margin: 0 auto;

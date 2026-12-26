@@ -31,8 +31,8 @@ function Grid({ photos, onOpen }: { photos: Thumb[]; onOpen: (id: number) => voi
     return (
         <Masonry min={220}>
             {photos.map((p) => (
-                <button key={p.id} type="button" onClick={() => onOpen(p.id)} className="group relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-xl ring-1 ring-white/10">
-                    <div className="w-full bg-white/[0.04]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : '4 / 3' }}>
+                <button key={p.id} type="button" onClick={() => onOpen(p.id)} className="group relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-xl ring-1 ring-ink/10">
+                    <div className="w-full bg-ink/[0.04]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : '4 / 3' }}>
                         <SmartImage src={p.url} className={`h-full w-full object-cover ${p.is_sensitive ? 'blur-xl' : ''}`} />
                     </div>
                     <span className="absolute inset-x-0 bottom-0 flex gap-3 bg-gradient-to-t from-black/70 to-transparent p-2 text-xs opacity-0 transition group-hover:opacity-100">
@@ -99,7 +99,7 @@ function PhotoSortActions({ reload }: { reload: () => Promise<unknown> }) {
     };
     return (
         <>
-            <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-2 text-sm font-semibold hover:bg-white/10 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+            <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-ink/[0.06] px-3 py-2 text-sm font-semibold hover:bg-ink/10 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
                 <Upload size={15} /> {busy === 'upload' ? 'Завантажуємо…' : 'Завантажити фото'}
                 <input type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files && void upload([...e.target.files])} />
             </label>
@@ -108,19 +108,19 @@ function PhotoSortActions({ reload }: { reload: () => Promise<unknown> }) {
             </Button>
             {suggestions.length > 0 && (
                 <Modal title="Перемістити зі своїх альбомів?" onClose={() => setSuggestions([])}>
-                    <p className="mb-3 text-sm text-white/70">Свої альбоми ШІ не чіпає. Позначте фото, які варто перенести до запропонованих альбомів.</p>
+                    <p className="mb-3 text-sm text-ink/70">Свої альбоми ШІ не чіпає. Позначте фото, які варто перенести до запропонованих альбомів.</p>
                     <ul className="max-h-80 space-y-2 overflow-y-auto">
                         {suggestions.map((x) => (
                             <li key={x.photo_id}>
-                                <label className="flex cursor-pointer items-center gap-3 rounded-xl p-1.5 hover:bg-white/5">
+                                <label className="flex cursor-pointer items-center gap-3 rounded-xl p-1.5 hover:bg-ink/5">
                                     <input
                                         type="checkbox"
                                         checked={picked.includes(x.photo_id)}
                                         onChange={(e) => setPicked((p) => (e.target.checked ? [...p, x.photo_id] : p.filter((id) => id !== x.photo_id)))}
                                     />
                                     <img src={x.thumb} alt="" className="size-12 rounded-lg object-cover" />
-                                    <span className="text-sm text-white/80">
-                                        {x.from} → <b className="text-white">{x.to}</b>
+                                    <span className="text-sm text-ink/80">
+                                        {x.from} → <b className="text-ink">{x.to}</b>
                                     </span>
                                 </label>
                             </li>
@@ -189,7 +189,7 @@ function PhotoInsightsActions({ duplicates, map, reload }: { duplicates: boolean
             )}
             {groups && (
                 <Modal title="Дублікати й схожі фото" onClose={() => setGroups(null)}>
-                    <p className="mb-3 text-sm text-white/70">Позначено найкраще фото в кожній групі. Нічого не видаляємо без вас — приберіть зайві самі.</p>
+                    <p className="mb-3 text-sm text-ink/70">Позначено найкраще фото в кожній групі. Нічого не видаляємо без вас — приберіть зайві самі.</p>
                     <div className="max-h-[60vh] space-y-3 overflow-y-auto">
                         {groups.map((g) => (
                             <div key={g.best} className="flex flex-wrap gap-2">
@@ -212,11 +212,11 @@ function PhotoInsightsActions({ duplicates, map, reload }: { duplicates: boolean
             )}
             {places && (
                 <Modal title="Карта спогадів" onClose={() => setPlaces(null)}>
-                    <p className="mb-3 text-sm text-white/70">Лише для вас: місце й дата беруться з фото, які ви завантажили.</p>
-                    {places.length === 0 && <p className="text-sm text-white/65">Поки немає фото з місцем. Увімкніть геомітки в камері телефона.</p>}
+                    <p className="mb-3 text-sm text-ink/70">Лише для вас: місце й дата беруться з фото, які ви завантажили.</p>
+                    {places.length === 0 && <p className="text-sm text-ink/65">Поки немає фото з місцем. Увімкніть геомітки в камері телефона.</p>}
                     <ul className="max-h-[60vh] space-y-3 overflow-y-auto">
                         {places.map((p) => (
-                            <li key={`${p.lat},${p.lng}`} className="rounded-xl bg-white/[0.04] p-2.5">
+                            <li key={`${p.lat},${p.lng}`} className="rounded-xl bg-ink/[0.04] p-2.5">
                                 <div className="mb-2 flex items-center justify-between gap-2 text-sm">
                                     <b>
                                         {p.count} фото{p.from ? ` · ${p.from === p.to ? p.from : `${p.from} — ${p.to}`}` : ''}
@@ -269,14 +269,14 @@ export function PhotosPage({ username }: { username: string | null }) {
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
                 <h2 className="mb-3 text-lg font-bold">Альбоми</h2>
                 {d.albums.length === 0 ? (
-                    <p className="mb-6 text-sm text-white/65">Альбомів ще немає.</p>
+                    <p className="mb-6 text-sm text-ink/65">Альбомів ще немає.</p>
                 ) : (
                     <div className="mb-7 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
                         {d.albums.map((a) => {
                             const P = PRIVACY[a.privacy];
                             return (
                                 <button key={a.id} type="button" onClick={() => nav.go(`/albums/${a.id}`)} className="group text-left">
-                                    <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/10 transition group-hover:-translate-y-0.5 group-hover:ring-white/25">
+                                    <div className="relative overflow-hidden rounded-2xl ring-1 ring-ink/10 transition group-hover:-translate-y-0.5 group-hover:ring-ink/25">
                                         <Cover src={a.cover_url} className="aspect-[4/3] w-full" fallback={<Images size={30} />} />
                                         <span className="absolute top-2 right-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] backdrop-blur">
                                             <P.icon size={10} /> {P.label}
@@ -284,7 +284,7 @@ export function PhotosPage({ username }: { username: string | null }) {
                                         <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold backdrop-blur">{a.photos_count} фото</span>
                                     </div>
                                     <p className="mt-2 truncate font-semibold">{a.title}</p>
-                                    <p className="truncate text-xs text-white/65">{a.description ?? `оновлено ${when(a.updated_at, false)}`}</p>
+                                    <p className="truncate text-xs text-ink/65">{a.description ?? `оновлено ${when(a.updated_at, false)}`}</p>
                                 </button>
                             );
                         })}
@@ -292,10 +292,10 @@ export function PhotosPage({ username }: { username: string | null }) {
                 )}
                 <h2 className="mb-3 text-lg font-bold">Усі фото</h2>
                 {d.photos.data.length === 0 ? (
-                    <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-14 text-center">
-                        <ImagePlus size={34} className="mb-3 text-white/65" />
+                    <div className="grid place-items-center rounded-2xl border border-dashed border-ink/10 py-14 text-center">
+                        <ImagePlus size={34} className="mb-3 text-ink/65" />
                         <p className="font-semibold">Фото ще немає</p>
-                        <p className="mt-1 max-w-sm text-sm text-white/65">Створіть альбом — «Мій сетап», «Скріни з гри» чи «Зустріч сім’ї» — і завантажте до 30 фото за раз.</p>
+                        <p className="mt-1 max-w-sm text-sm text-ink/65">Створіть альбом — «Мій сетап», «Скріни з гри» чи «Зустріч сім’ї» — і завантажте до 30 фото за раз.</p>
                     </div>
                 ) : (
                     <Grid photos={d.photos.data} onOpen={setOpen} />
@@ -341,7 +341,7 @@ function AlbumForm({ album, onClose, onDone }: { album?: Album; onClose: () => v
                         ))}
                     </Select>
                 </Field>
-                <label className="flex items-center gap-2 text-sm text-white/70">
+                <label className="flex items-center gap-2 text-sm text-ink/70">
                     <input type="checkbox" checked={f.comments_enabled} onChange={(e) => setF({ ...f, comments_enabled: e.target.checked })} /> Дозволити коментарі
                 </label>
                 <div className="flex justify-end">
@@ -403,7 +403,7 @@ export function AlbumPage({ id }: { id: number }) {
                 actions={
                     <div className="flex gap-2">
                         {can.upload && (
-                            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gc-action px-4 text-sm font-semibold text-white">
+                            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gc-action px-4 text-sm font-semibold text-ink">
                                 <Upload size={15} /> {uploading ? `Завантажуємо ${uploading}…` : 'Додати фото'}
                                 <input
                                     type="file"
@@ -431,10 +431,10 @@ export function AlbumPage({ id }: { id: number }) {
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_280px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0">
                     {photos.data.length === 0 ? (
-                        <div className="grid place-items-center rounded-2xl border border-dashed border-white/15 py-20 text-center">
-                            <ImagePlus size={36} className="mb-3 text-white/65" />
+                        <div className="grid place-items-center rounded-2xl border border-dashed border-ink/15 py-20 text-center">
+                            <ImagePlus size={36} className="mb-3 text-ink/65" />
                             <p className="font-semibold">Альбом порожній</p>
-                            <p className="mt-1 text-sm text-white/65">{can.upload ? `Перетягніть сюди фото або натисніть «Додати фото» — до ${limits.upload} за раз.` : 'Тут поки нічого немає.'}</p>
+                            <p className="mt-1 text-sm text-ink/65">{can.upload ? `Перетягніть сюди фото або натисніть «Додати фото» — до ${limits.upload} за раз.` : 'Тут поки нічого немає.'}</p>
                         </div>
                     ) : (
                         <Grid photos={photos.data} onOpen={setOpen} />
@@ -454,8 +454,8 @@ export function AlbumPage({ id }: { id: number }) {
                 <aside className="space-y-4">
                     <Card>
                         <Cover src={a.cover_url} className="mb-3 aspect-[4/3] w-full rounded-xl" fallback={<Images size={28} />} />
-                        {a.description && <p className="mb-2 text-sm text-white/65">{a.description}</p>}
-                        <p className="text-xs text-white/65">Оновлено {when(a.updated_at)}</p>
+                        {a.description && <p className="mb-2 text-sm text-ink/65">{a.description}</p>}
+                        <p className="text-xs text-ink/65">Оновлено {when(a.updated_at)}</p>
                     </Card>
                     <div className="grid grid-cols-2 gap-2">
                         <StatTile label="Фото" value={a.photos_count} accent />
@@ -533,7 +533,7 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
                     <button
                         type="button"
                         onClick={() => setCur(p.prev_id!)}
-                        className="absolute top-1/2 left-4 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+                        className="absolute top-1/2 left-4 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-ink/10 hover:bg-ink/20"
                     >
                         <ChevronLeft size={22} />
                     </button>
@@ -542,20 +542,20 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
                     <button
                         type="button"
                         onClick={() => setCur(p.next_id!)}
-                        className="absolute top-1/2 right-4 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+                        className="absolute top-1/2 right-4 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-ink/10 hover:bg-ink/20"
                     >
                         <ChevronRight size={22} />
                     </button>
                 )}
             </div>
-            <aside className="flex min-h-0 flex-col border-l border-white/10 bg-gc-pop" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center gap-3 border-b border-white/10 p-4">
+            <aside className="flex min-h-0 flex-col border-l border-ink/10 bg-gc-pop" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-3 border-b border-ink/10 p-4">
                     {p?.user && <Avatar user={p.user} size={36} />}
                     <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{p?.user?.name ?? p?.album.owner.name}</p>
-                        <p className="truncate text-xs text-white/65">{p ? `${p.album.title} · ${p.position}/${p.album.photos_count} · ${when(p.created_at)}` : ''}</p>
+                        <p className="truncate text-xs text-ink/65">{p ? `${p.album.title} · ${p.position}/${p.album.photos_count} · ${when(p.created_at)}` : ''}</p>
                     </div>
-                    <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-lg hover:bg-white/10">
+                    <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-lg hover:bg-ink/10">
                         <X size={18} />
                     </button>
                 </div>
@@ -574,7 +574,7 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
                                 </div>
                             </div>
                         ) : (
-                            p.caption && <p className="text-sm whitespace-pre-wrap text-white/80">{p.caption}</p>
+                            p.caption && <p className="text-sm whitespace-pre-wrap text-ink/80">{p.caption}</p>
                         )}
                         <div className="flex flex-wrap gap-2">
                             <Button small tone={p.liked ? 'primary' : 'ghost'} onClick={() => void act('POST', `/photos/${p.id}/like`)}>
@@ -609,10 +609,10 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
                         </div>
                         {p.tags.length > 0 && (
                             <div>
-                                <p className="mb-1.5 text-xs text-white/65">На фото</p>
+                                <p className="mb-1.5 text-xs text-ink/65">На фото</p>
                                 <div className="flex flex-wrap gap-1.5">
                                     {p.tags.map((u) => (
-                                        <span key={u.id} className="flex items-center gap-1.5 rounded-full bg-white/[0.06] py-0.5 pr-2.5 pl-0.5 text-xs">
+                                        <span key={u.id} className="flex items-center gap-1.5 rounded-full bg-ink/[0.06] py-0.5 pr-2.5 pl-0.5 text-xs">
                                             <Avatar user={u} size={20} /> {u.name}
                                         </span>
                                     ))}
@@ -620,25 +620,25 @@ function Lightbox({ id, onClose, onChanged }: { id: number; onClose: () => void;
                             </div>
                         )}
                         <div>
-                            <p className="mb-2 text-xs text-white/65">Коментарі · {p.comments_count}</p>
+                            <p className="mb-2 text-xs text-ink/65">Коментарі · {p.comments_count}</p>
                             <div className="space-y-2.5">
                                 {d.comments.map((c) => (
                                     <div key={c.id} className="flex gap-2">
                                         <Avatar user={c.user} size={28} />
-                                        <div className="min-w-0 flex-1 rounded-xl bg-white/[0.05] px-3 py-1.5 text-sm">
-                                            <b className="text-xs">{c.user.name}</b> <span className="text-[11px] text-white/65">{when(c.created_at)}</span>
-                                            <p className="whitespace-pre-wrap text-white/80">{c.body}</p>
+                                        <div className="min-w-0 flex-1 rounded-xl bg-ink/[0.05] px-3 py-1.5 text-sm">
+                                            <b className="text-xs">{c.user.name}</b> <span className="text-[11px] text-ink/65">{when(c.created_at)}</span>
+                                            <p className="whitespace-pre-wrap text-ink/80">{c.body}</p>
                                         </div>
                                     </div>
                                 ))}
-                                {d.comments.length === 0 && <p className="text-sm text-white/65">Будьте першим, хто прокоментує.</p>}
+                                {d.comments.length === 0 && <p className="text-sm text-ink/65">Будьте першим, хто прокоментує.</p>}
                             </div>
                         </div>
                     </div>
                 )}
                 {p?.can.comment && (
                     <form
-                        className="flex gap-2 border-t border-white/10 p-3"
+                        className="flex gap-2 border-t border-ink/10 p-3"
                         onSubmit={(e) => {
                             e.preventDefault();
                             if (body.trim()) void act('POST', `/photos/${p.id}/comments`, { body }).then(() => setBody(''));

@@ -24,7 +24,7 @@ export function ActivityModule({ header }: { header?: ReactNode }) {
            
             header={header}
             badge={
-                <button type="button" onClick={() => void readAll()} title="Прочитати все" className={`no-drag grid h-full w-full place-items-center rounded-full ring-1 ${unread ? 'bg-gc-accent/20 text-gc-accent ring-gc-accent/50' : 'bg-white/5 text-white/65 ring-white/15'}`}>
+                <button type="button" onClick={() => void readAll()} title="Прочитати все" className={`no-drag grid h-full w-full place-items-center rounded-full ring-1 ${unread ? 'bg-gc-accent/20 text-gc-accent ring-gc-accent/50' : 'bg-ink/5 text-ink/65 ring-ink/15'}`}>
                     {unread ? <BellRing size={15} strokeWidth={1.6} /> : <Bell size={15} strokeWidth={1.6} />}
                 </button>
             }
@@ -33,13 +33,13 @@ export function ActivityModule({ header }: { header?: ReactNode }) {
             {rows.length > 0 ? null : error || data ? <Empty>{error ?? 'Нових подій немає.'}</Empty> : <Skeleton id="widget.activity" like="rows" />}
             <ul className="space-y-1">
                 {rows.slice(0, 30).map((n) => (
-                    <li key={n.id} className={`flex items-start gap-2.5 rounded-xl px-2 py-1.5 ${n.read_at ? '' : 'bg-white/[0.04]'}`}>
+                    <li key={n.id} className={`flex items-start gap-2.5 rounded-xl px-2 py-1.5 ${n.read_at ? '' : 'bg-ink/[0.04]'}`}>
                         <Avatar user={n.actor ?? { name: 'G' }} size={28} />
                         <span className="min-w-0 flex-1">
-                            <span data-selectable className="block text-[13px] leading-snug text-white/85">
+                            <span data-selectable className="block text-[13px] leading-snug text-ink/85">
                                 {n.text}
                             </span>
-                            {n.created_at && <span className="text-[11px] text-white/65">{ago(n.created_at)}</span>}
+                            {n.created_at && <span className="text-[11px] text-ink/65">{ago(n.created_at)}</span>}
                         </span>
                     </li>
                 ))}

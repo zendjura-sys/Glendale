@@ -26,27 +26,27 @@ export function FamilyEvents({ slug, shell }: FamilyTabProps) {
                     </Button>
                 </div>
             )}
-            {page.data.events.length === 0 && <p className="py-10 text-center text-sm text-white/65">Подій поки немає.</p>}
+            {page.data.events.length === 0 && <p className="py-10 text-center text-sm text-ink/65">Подій поки немає.</p>}
             {page.data.events.map((e) => (
                 <Card key={e.id}>
                     <div className="flex items-start gap-4">
                         <div className="w-16 shrink-0 rounded-xl bg-gc-accent/15 py-2 text-center">
                             <div className="text-lg font-bold">{new Date(e.starts_at).getDate()}</div>
-                            <div className="text-[11px] text-white/70">{new Date(e.starts_at).toLocaleString('uk-UA', { month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+                            <div className="text-[11px] text-ink/70">{new Date(e.starts_at).toLocaleString('uk-UA', { month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
                         </div>
                         <div className="min-w-0 flex-1 text-sm">
                             <div className="flex flex-wrap gap-2">
                                 <span className="font-semibold">{e.title}</span>
-                                <span className="text-white/65">{e.type_label}</span>
-                                {e.status !== 'planned' && <span className="text-white/65">· {e.status === 'done' ? 'завершено' : e.status}</span>}
+                                <span className="text-ink/65">{e.type_label}</span>
+                                {e.status !== 'planned' && <span className="text-ink/65">· {e.status === 'done' ? 'завершено' : e.status}</span>}
                             </div>
-                            {e.description && <p className="mt-1 text-white/70">{e.description}</p>}
-                            <p className="mt-1 text-xs text-white/65">
+                            {e.description && <p className="mt-1 text-ink/70">{e.description}</p>}
+                            <p className="mt-1 text-xs text-ink/65">
                                 {e.points} балів{e.reward ? ` · ${money(e.reward)}` : ''} · йдуть {e.going.length}
                                 {e.capacity ? ` з ${e.capacity}` : ''}
                                 {e.waitlist_count ? ` · у черзі ${e.waitlist_count}` : ''} · не підуть {e.declined_count}
                             </p>
-                            {e.going.length > 0 && <p className="mt-1 truncate text-xs text-white/70">{e.going.map((g) => g.display).join(', ')}</p>}
+                            {e.going.length > 0 && <p className="mt-1 truncate text-xs text-ink/70">{e.going.map((g) => g.display).join(', ')}</p>}
                         </div>
                         <div className="flex shrink-0 flex-col gap-1.5">
                             {e.status === 'planned' && (
@@ -76,7 +76,7 @@ export function FamilyEvents({ slug, shell }: FamilyTabProps) {
                                             Закрити
                                         </Button>
                                     )}
-                                    {manage && e.checkin_code && <span className="text-center text-[11px] text-white/65">код {e.checkin_code}</span>}
+                                    {manage && e.checkin_code && <span className="text-center text-[11px] text-ink/65">код {e.checkin_code}</span>}
                                 </>
                             )}
                         </div>
@@ -155,10 +155,10 @@ function CloseEvent({ slug, event, roster, onClose, onDone }: { slug: string; ev
     const [attended, setAttended] = useState<number[]>(event.going.map((g) => g.id));
     return (
         <Modal title={`Закрити «${event.title}»`} onClose={onClose}>
-            <p className="mb-2 text-sm text-white/70">Відмітьте, хто був — їм нарахуються бали й винагорода.</p>
+            <p className="mb-2 text-sm text-ink/70">Відмітьте, хто був — їм нарахуються бали й винагорода.</p>
             <div className="grid max-h-80 grid-cols-2 gap-1 overflow-y-auto">
                 {roster.map((m) => (
-                    <label key={m.id} className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-white/5">
+                    <label key={m.id} className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-ink/5">
                         <input type="checkbox" className="accent-gc-accent" checked={attended.includes(m.id)} onChange={(e) => setAttended((a) => (e.target.checked ? [...a, m.id] : a.filter((x) => x !== m.id)))} />
                         {m.display}
                     </label>
@@ -204,7 +204,7 @@ export function FamilyRating({ slug }: FamilyTabProps) {
             }
         >
             <table className="w-full text-sm">
-                <thead className="text-xs text-white/65">
+                <thead className="text-xs text-ink/65">
                     <tr>
                         <th className="w-8 py-1 text-left font-normal">#</th>
                         <th className="text-left font-normal">Учасник</th>
@@ -218,8 +218,8 @@ export function FamilyRating({ slug }: FamilyTabProps) {
                 </thead>
                 <tbody>
                     {d.leaderboard.map((r) => (
-                        <tr key={r.id} className="border-t border-white/5">
-                            <td className={`py-2 ${r.place <= 3 ? 'text-amber-300' : 'text-white/65'}`}>{r.place}</td>
+                        <tr key={r.id} className="border-t border-ink/5">
+                            <td className={`py-2 ${r.place <= 3 ? 'text-amber-300' : 'text-ink/65'}`}>{r.place}</td>
                             <td>
                                 <span className="flex items-center gap-2">
                                     <Avatar user={{ name: r.display, avatar_url: r.avatar_url }} size={24} />
@@ -256,7 +256,7 @@ export function FamilyDiscipline({ slug, shell }: FamilyTabProps) {
     const d = page.data;
     return (
         <div className="space-y-4">
-            <p className="text-sm text-white/70">
+            <p className="text-sm text-ink/70">
                 Мої варни: <b className={d.my_warns ? 'text-rose-300' : ''}>{d.my_warns}</b> з {d.config.warn_limit} · варн згорає через {d.config.warn_days} дн. · на ліміті — {d.config.escalation === 'kick' ? 'виключення' : 'пониження в ранзі'}
             </p>
             {issuer && (
@@ -314,14 +314,14 @@ export function FamilyDiscipline({ slug, shell }: FamilyTabProps) {
                     )
                 }
             >
-                {d.punishments.length === 0 && <p className="text-sm text-white/65">Стягнень немає 👌</p>}
+                {d.punishments.length === 0 && <p className="text-sm text-ink/65">Стягнень немає 👌</p>}
                 {d.punishments.map((p) => (
-                    <div key={p.id} className={`flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0 ${p.active ? '' : 'opacity-50'}`}>
+                    <div key={p.id} className={`flex items-center gap-3 border-b border-ink/5 py-2 text-sm last:border-0 ${p.active ? '' : 'opacity-50'}`}>
                         <span className="w-24 shrink-0 font-semibold">{p.type_label}</span>
                         <span className="min-w-0 flex-1">
                             {p.member} — {p.reason}
                             {p.amount ? ` · ${money(p.amount)}` : ''}
-                            <span className="block text-xs text-white/65">
+                            <span className="block text-xs text-ink/65">
                                 {p.is_auto ? 'автоматично' : p.issuer} · {when(p.created_at)}
                                 {p.expires_at ? ` · до ${when(p.expires_at)}` : ''}
                                 {p.revoked_at ? ` · знято: ${p.revoke_reason ?? ''}` : ''}
@@ -373,12 +373,12 @@ export function FamilyWarehouse({ slug, shell }: FamilyTabProps) {
                 if (!items.length) return null;
                 return (
                     <Card key={cat} title={label}>
-                        <div className="divide-y divide-white/5">
+                        <div className="divide-y divide-ink/5">
                             {items.map((i) => (
                                 <div key={i.id} className="flex items-center gap-3 py-2 text-sm">
                                     <span className="min-w-0 flex-1">
                                         {i.name}
-                                        {i.hourly_quota ? <span className="text-xs text-white/65"> · квота {i.hourly_quota}/год</span> : null}
+                                        {i.hourly_quota ? <span className="text-xs text-ink/65"> · квота {i.hourly_quota}/год</span> : null}
                                     </span>
                                     <span className={`w-28 text-right font-semibold ${i.low ? 'text-amber-300' : ''}`}>
                                         {i.quantity} {i.unit ?? ''}
@@ -404,11 +404,11 @@ export function FamilyWarehouse({ slug, shell }: FamilyTabProps) {
                 <Card title="Журнал складу">
                     {d.logs.map((l) => (
                         <div key={l.id} className={`flex gap-3 py-1.5 text-sm ${l.is_suspicious ? 'text-amber-200' : ''}`}>
-                            <span className="w-28 shrink-0 text-white/65">{when(l.created_at)}</span>
+                            <span className="w-28 shrink-0 text-ink/65">{when(l.created_at)}</span>
                             <span className="min-w-0 flex-1 truncate">
                                 {l.member} — {l.action_label} {l.quantity} {l.unit ?? ''} «{l.item}»{l.comment ? ` · ${l.comment}` : ''}
                             </span>
-                            <span className="text-white/65">залишок {l.quantity_after}</span>
+                            <span className="text-ink/65">залишок {l.quantity_after}</span>
                         </div>
                     ))}
                 </Card>

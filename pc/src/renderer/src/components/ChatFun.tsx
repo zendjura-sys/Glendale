@@ -65,20 +65,20 @@ export function GameCard({ conversationId, messageId, game: initial, me }: { con
                             type="button"
                             disabled={busy || !!game.winner || cell !== '-' || !mark || game.turn !== mark}
                             onClick={() => void move({ cell: i })}
-                            className="grid aspect-square place-items-center rounded-lg bg-white/10 text-xl font-extrabold enabled:hover:bg-white/20"
+                            className="grid aspect-square place-items-center rounded-lg bg-ink/10 text-xl font-extrabold enabled:hover:bg-ink/20"
                         >
                             <span className={cell === 'x' ? 'text-gc-accent' : 'text-rose-300'}>{cell === '-' ? '' : cell.toUpperCase()}</span>
                         </button>
                     ))}
                 </div>
-                <p className="mt-1 text-xs text-white/70">{status}</p>
+                <p className="mt-1 text-xs text-ink/70">{status}</p>
             </div>
         );
     }
     const mine = game.answers?.find((a) => a.user_id === me);
     return (
         <div className="w-64">
-            <p className="text-xs font-semibold text-white/70">{game.kind === 'guess' ? 'Вгадай гру' : 'Вікторина'}</p>
+            <p className="text-xs font-semibold text-ink/70">{game.kind === 'guess' ? 'Вгадай гру' : 'Вікторина'}</p>
             {game.image && <img src={game.image} alt="" className="my-1.5 h-28 w-full rounded-lg object-cover" />}
             <p className="mb-1.5 font-medium">{game.question}</p>
             {game.options?.map((o, i) => (
@@ -87,12 +87,12 @@ export function GameCard({ conversationId, messageId, game: initial, me }: { con
                     type="button"
                     disabled={busy || game.done || !!mine}
                     onClick={() => void move({ option: i })}
-                    className={`mb-1 block w-full rounded-lg px-2.5 py-1.5 text-left text-sm ${game.done && game.answer === i ? 'bg-emerald-500/30' : mine?.option === i ? 'bg-white/20' : 'bg-white/10 enabled:hover:bg-white/15'}`}
+                    className={`mb-1 block w-full rounded-lg px-2.5 py-1.5 text-left text-sm ${game.done && game.answer === i ? 'bg-emerald-500/30' : mine?.option === i ? 'bg-ink/20' : 'bg-ink/10 enabled:hover:bg-ink/15'}`}
                 >
                     {o}
                 </button>
             ))}
-            {game.done && <p className="text-xs text-white/70">{game.winner_name ? `Переміг ${game.winner_name}` : 'Ніхто не вгадав'}</p>}
+            {game.done && <p className="text-xs text-ink/70">{game.winner_name ? `Переміг ${game.winner_name}` : 'Ніхто не вгадав'}</p>}
         </div>
     );
 }
@@ -117,7 +117,7 @@ export function StreakFlame({ conversationId }: { conversationId: number }) {
     }, [conversationId]);
     if (!s || s.count < 1) return null;
     return (
-        <span title={s.at_risk ? 'Напишіть сьогодні, щоб не втратити серію' : `Серія: ${s.count} дн. поспіль (рекорд ${s.best})`} className={`flex items-center gap-0.5 text-sm font-extrabold ${s.at_risk ? 'text-white/65' : 'text-orange-400'}`}>
+        <span title={s.at_risk ? 'Напишіть сьогодні, щоб не втратити серію' : `Серія: ${s.count} дн. поспіль (рекорд ${s.best})`} className={`flex items-center gap-0.5 text-sm font-extrabold ${s.at_risk ? 'text-ink/65' : 'text-orange-400'}`}>
             <Flame size={16} /> {s.count}
         </span>
     );
@@ -137,7 +137,7 @@ export function SmartReplies({ conversationId, lastId, onPick }: { conversationI
     return (
         <div className="mb-2 flex flex-wrap gap-1.5">
             {replies.map((r) => (
-                <button key={r} type="button" onClick={() => (setReplies([]), onPick(r))} className="flex items-center gap-1 rounded-full bg-white/[0.07] px-3 py-1 text-xs hover:bg-white/15">
+                <button key={r} type="button" onClick={() => (setReplies([]), onPick(r))} className="flex items-center gap-1 rounded-full bg-ink/[0.07] px-3 py-1 text-xs hover:bg-ink/15">
                     <Sparkles size={12} className="text-gc-accent" /> {r}
                 </button>
             ))}
@@ -158,20 +158,20 @@ export function ChatSearch({ conversationId, onClose }: { conversationId: number
     }, [q, conversationId]);
     return (
         <Modal title="Пошук у чаті" onClose={onClose}>
-            <label className="flex items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-2">
-                <Search size={15} className="text-white/65" />
+            <label className="flex items-center gap-2 rounded-xl bg-ink/[0.06] px-3 py-2">
+                <Search size={15} className="text-ink/65" />
                 <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Слово з повідомлення чи голосового" className="flex-1 bg-transparent text-sm outline-none" />
             </label>
             <div className="mt-2 max-h-80 space-y-1 overflow-y-auto">
                 {found.map((m) => (
-                    <div key={m.id} className="rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
+                    <div key={m.id} className="rounded-lg bg-ink/[0.04] px-3 py-2 text-sm">
                         <p className="line-clamp-2">{m.body ?? (m.attachments.some((a) => a.type === 'voice') ? 'Голосове' : '')}</p>
-                        <p className="text-[11px] text-white/65">
+                        <p className="text-[11px] text-ink/65">
                             {m.user?.name} · {new Date(m.created_at).toLocaleString('uk-UA')}
                         </p>
                     </div>
                 ))}
-                {q.trim().length >= 2 && found.length === 0 && <p className="p-3 text-center text-sm text-white/65">Нічого не знайдено</p>}
+                {q.trim().length >= 2 && found.length === 0 && <p className="p-3 text-center text-sm text-ink/65">Нічого не знайдено</p>}
             </div>
         </Modal>
     );
@@ -188,7 +188,7 @@ function Bingo({ game, me, busy, onMove }: { game: ChatGame; me: number; busy: b
     return (
         <div className="w-60">
             <p className="font-semibold">Бінго вечора</p>
-            <p className="mb-2 text-xs text-white/70">
+            <p className="mb-2 text-xs text-ink/70">
                 {game.done ? `🏆 ${(game.winners ?? []).map((w) => w.name).join(', ')}` : `У грі: ${Object.keys(game.boards ?? {}).length} · сталося: ${phrases.filter((_, i) => ready(i)).length} з ${phrases.length}`}
             </p>
             {(board || !game.done) && (
@@ -204,7 +204,7 @@ function Bingo({ game, me, busy, onMove }: { game: ChatGame; me: number; busy: b
             )}
             {open && board && (
                 <Modal title="Бінго вечора" onClose={() => setOpen(false)}>
-                    <p className="mb-3 text-sm text-white/70">{game.done ? 'Гру завершено.' : 'Сталося — натисніть клітинку. Коли підтвердить ще хтось, вона зарахується. Чотири в ряд — перемога.'}</p>
+                    <p className="mb-3 text-sm text-ink/70">{game.done ? 'Гру завершено.' : 'Сталося — натисніть клітинку. Коли підтвердить ще хтось, вона зарахується. Чотири в ряд — перемога.'}</p>
                     <div className="grid grid-cols-4 gap-1.5">
                         {board.map((phrase, cell) => (
                             <button
@@ -213,7 +213,7 @@ function Bingo({ game, me, busy, onMove }: { game: ChatGame; me: number; busy: b
                                 disabled={busy || game.done || ready(phrase)}
                                 aria-pressed={ready(phrase) || marks(phrase).includes(me)}
                                 onClick={() => void onMove({ cell: phrase })}
-                                className={`flex aspect-square flex-col items-center justify-center rounded-lg p-1 text-center text-xs leading-tight [overflow-wrap:anywhere] ${game.lines?.[me]?.includes(cell) ? 'bg-gc-accent text-white' : ready(phrase) ? 'bg-white text-black' : 'bg-white/10 enabled:hover:bg-white/20'}`}
+                                className={`flex aspect-square flex-col items-center justify-center rounded-lg p-1 text-center text-xs leading-tight [overflow-wrap:anywhere] ${game.lines?.[me]?.includes(cell) ? 'bg-gc-action text-white' : ready(phrase) ? 'bg-white text-black' : 'bg-ink/10 enabled:hover:bg-ink/20'}`}
                             >
                                 {phrases[phrase]}
                                 {!ready(phrase) && marks(phrase).length > 0 && <span className="mt-1 text-[10px] font-semibold">{marks(phrase).includes(me) ? 'чекає ще 1' : 'сталося?'}</span>}

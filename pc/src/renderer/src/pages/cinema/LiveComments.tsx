@@ -72,30 +72,30 @@ export function LiveComments({ frame, slug, season, episode }: { frame: RefObjec
                 now.map((i) => {
                     const hidden = i.spoiler && !revealed.includes(i.id);
                     return (
-                        <div key={i.id} className="flex items-start gap-2 rounded-lg bg-white/[0.05] px-2.5 py-1.5 text-sm">
+                        <div key={i.id} className="flex items-start gap-2 rounded-lg bg-ink/[0.05] px-2.5 py-1.5 text-sm">
                             <span className="shrink-0 font-semibold">{i.user.name ?? i.user.username}</span>
                             <button
                                 type="button"
                                 disabled={!hidden}
                                 onClick={() => setRevealed((r) => [...r, i.id])}
                                 title={hidden ? 'Спойлер — натисніть, щоб показати' : undefined}
-                                className={`min-w-0 flex-1 text-left text-white/75 ${hidden ? 'blur-sm select-none' : ''}`}
+                                className={`min-w-0 flex-1 text-left text-ink/75 ${hidden ? 'blur-sm select-none' : ''}`}
                             >
                                 {i.body}
                             </button>
-                            <span className="text-xs text-white/65 tabular-nums">{clock(i.at)}</span>
+                            <span className="text-xs text-ink/65 tabular-nums">{clock(i.at)}</span>
                         </div>
                     );
                 })}
             <div className="flex flex-wrap items-center gap-2 text-sm">
-                <label className="inline-flex items-center gap-2 text-white/70">
+                <label className="inline-flex items-center gap-2 text-ink/70">
                     <input type="checkbox" checked={enabled} onChange={(e) => (setEnabled(e.target.checked), localStorage.setItem(KEY, e.target.checked ? '1' : '0'))} />
                     <MessageSquareText size={14} /> Живі коментарі
                 </label>
                 {enabled && (
                     <form className="flex min-w-60 flex-1 items-center gap-2" onSubmit={(e) => (e.preventDefault(), void send())}>
                         <Input value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder={`Реакція на ${clock(time)}`} className="flex-1" />
-                        <label className="inline-flex items-center gap-1 text-xs text-white/70">
+                        <label className="inline-flex items-center gap-1 text-xs text-ink/70">
                             <input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} /> Спойлер
                         </label>
                         <Button type="submit" small disabled={!text.trim()}>

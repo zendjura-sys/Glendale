@@ -23,7 +23,7 @@ export function UpdateNotice() {
     }, []);
     if (!at || !noticeOn(at)) return null;
     return (
-        <p role="status" className="pointer-events-none fixed top-14 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-[#1d1d22] px-4 py-2.5 text-sm text-white">
+        <p role="status" className="pointer-events-none fixed top-14 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-[#1d1d22] px-4 py-2.5 text-sm text-ink">
             <RefreshCw className="size-4 shrink-0" />
             О {new Date(at * 1000).toLocaleTimeString('uk', { hour: 'numeric', minute: '2-digit' })} сайт оновиться: перерва кілька секунд. Збережіть, що пишете.
         </p>

@@ -7,6 +7,7 @@ import { Avatar, IconButton } from '@/components/ui';
 import { ToastHost } from '@/components/kit';
 import { IncomingCalls } from '@/components/IncomingCalls';
 import { UpdateNotice } from '@/components/UpdateNotice';
+import { PageGuard } from '@/components/PageGuard';
 import { PlayerBar } from '@/components/PlayerBar';
 import { HomeCarousels } from '@/components/HomeCarousels';
 import { useSettings } from '@/lib/layout';
@@ -49,16 +50,16 @@ export function UnifiedView() {
                 <button
                     type="button"
                     onClick={() => window.dispatchEvent(new Event(PALETTE_OPEN))}
-                    className="no-drag flex h-9 max-w-80 min-w-40 flex-1 items-center gap-2.5 rounded-xl bg-white/[0.08] px-3 text-left text-[13.5px] text-white/75 hover:bg-white/[0.13]"
+                    className="no-drag flex h-9 max-w-80 min-w-40 flex-1 items-center gap-2.5 rounded-xl bg-ink/[0.08] px-3 text-left text-[13.5px] text-ink/75 hover:bg-ink/[0.13]"
                 >
                     <Search size={16} className="shrink-0" />
                     <span className="flex-1 truncate">Пошук або дія</span>
-                    <kbd className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[11px] text-white/70">Ctrl K</kbd>
+                    <kbd className="shrink-0 rounded-md bg-ink/10 px-1.5 py-0.5 font-sans text-[11px] text-ink/70">Ctrl K</kbd>
                 </button>
                 <div className="flex-1" />
                 <UpdateBadge />
                 {quick.length > 0 && (
-                    <nav aria-label="Швидкі кнопки" className="no-drag flex items-center rounded-full bg-white/[0.08] p-0.5">
+                    <nav aria-label="Швидкі кнопки" className="no-drag flex items-center rounded-full bg-ink/[0.08] p-0.5">
                         {quick.map((m) => (
                             <button key={m.id} type="button" onClick={() => open(m)} aria-current={isOpen(m) ? 'page' : undefined} className="pc-pill">
                                 <AnimatedLucideIcon icon={m.icon} size={17} />
@@ -67,13 +68,13 @@ export function UnifiedView() {
                         ))}
                     </nav>
                 )}
-                <button type="button" aria-label="Сповіщення" title="Сповіщення" onClick={() => nav.go('/notifications')} className="pc-winbtn no-drag bg-white/[0.08]">
+                <button type="button" aria-label="Сповіщення" title="Сповіщення" onClick={() => nav.go('/notifications')} className="pc-winbtn no-drag bg-ink/[0.08]">
                     <Bell size={17} strokeWidth={1.75} />
                 </button>
-                <button type="button" aria-label="Перейти в режим віджетів" title="Режим віджетів: кожен блок окремим вікном на робочому столі" onClick={() => void window.gamecon.layout.setMode('widgets')} className="pc-winbtn no-drag bg-white/[0.08]">
+                <button type="button" aria-label="Перейти в режим віджетів" title="Режим віджетів: кожен блок окремим вікном на робочому столі" onClick={() => void window.gamecon.layout.setMode('widgets')} className="pc-winbtn no-drag bg-ink/[0.08]">
                     <PictureInPicture2 size={17} strokeWidth={1.75} />
                 </button>
-                <span aria-hidden className="h-6 w-px bg-white/15" />
+                <span aria-hidden className="h-6 w-px bg-ink/15" />
                 <div className="no-drag -ml-1 flex">
                     <button type="button" className="pc-winbtn" onClick={() => void window.gamecon.window.minimize()} aria-label="Згорнути">
                         <Minus size={15} strokeWidth={1.75} />
@@ -121,7 +122,11 @@ export function UnifiedView() {
                 {/* Сторінка розділу (повністю в програмі) — поверх сітки модулів. */}
                 {page && (
                     <div className="relative mr-3 mb-3 min-h-0 flex-1 overflow-hidden rounded-[20px]">
-                        <ToastHost>{page}</ToastHost>
+                        <ToastHost>
+                            <PageGuard key={nav.path} onBack={nav.back}>
+                                {page}
+                            </PageGuard>
+                        </ToastHost>
                     </div>
                 )}
                 {/* Bento-сітка модулів. */}
@@ -129,7 +134,7 @@ export function UnifiedView() {
                     {/* Угорі головної — каруселі кіно, ігор і музики. */}
                     <HomeCarousels />
                     {modules.length === 0 ? (
-                        <button type="button" onClick={() => setPanel(true)} className="mx-auto mt-24 flex items-center gap-2 rounded-xl px-4 py-3 text-white/70 ring-1 ring-white/10 hover:bg-white/5">
+                        <button type="button" onClick={() => setPanel(true)} className="mx-auto mt-24 flex items-center gap-2 rounded-xl px-4 py-3 text-ink/70 ring-1 ring-ink/10 hover:bg-ink/5">
                             <LayoutGrid size={16} /> Оберіть модулі в налаштуваннях
                         </button>
                     ) : (
@@ -169,7 +174,7 @@ export function UnifiedView() {
             <ColorVisionSync />
             {modeOpen && (
                 <div className="absolute inset-0 z-50 grid place-items-center bg-black/50 backdrop-blur-sm" onClick={() => setModeOpen(false)}>
-                    <div className="no-drag max-h-[85%] w-[420px] max-w-[92%] overflow-y-auto rounded-2xl bg-gc-pop p-4 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+                    <div className="no-drag max-h-[85%] w-[420px] max-w-[92%] overflow-y-auto rounded-2xl bg-gc-pop p-4 ring-1 ring-ink/10" onClick={(e) => e.stopPropagation()}>
                         <ModeSwitchPanel onDone={() => setModeOpen(false)} />
                     </div>
                 </div>
@@ -211,7 +216,7 @@ function UpdateBadge() {
     if (state.phase === 'downloading') {
         const pct = Math.round(state.progress * 100);
         return (
-            <span className="flex items-center gap-1.5 text-xs text-white/65" role="status" aria-live="polite" title={`Завантажуємо оновлення${state.version ? ` ${state.version}` : ''}`}>
+            <span className="flex items-center gap-1.5 text-xs text-ink/65" role="status" aria-live="polite" title={`Завантажуємо оновлення${state.version ? ` ${state.version}` : ''}`}>
                 <svg viewBox="0 0 20 20" className="size-4 -rotate-90" aria-hidden>
                     <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2.5" />
                     <circle cx="10" cy="10" r="8" fill="none" stroke="#3ba55d" strokeWidth="2.5" strokeDasharray={`${(pct / 100) * 50.3} 50.3`} strokeLinecap="round" />
@@ -225,7 +230,7 @@ function UpdateBadge() {
             type="button"
             onClick={() => void window.gamecon.update.install()}
             title={`Нова версія${state.version ? ` ${state.version}` : ''} готова — встановиться й сама, коли згорнете програму`}
-            className="no-drag flex h-7 items-center gap-1.5 rounded-lg bg-[#3ba55d] px-2.5 text-xs font-semibold text-white hover:bg-[#2d8b4c]"
+            className="no-drag flex h-7 items-center gap-1.5 rounded-lg bg-[#3ba55d] px-2.5 text-xs font-semibold text-ink hover:bg-[#2d8b4c]"
         >
             <Download size={14} strokeWidth={2} /> Перезапустити
         </button>
