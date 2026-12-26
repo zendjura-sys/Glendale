@@ -824,8 +824,14 @@ export function useNowBlocks({
                     <span className="gc-now-tile__title line-clamp-2">
                         {dailyTask(dailyNext.key).label}
                     </span>
-                    <span className="gc-now-tile__cta mt-auto">
+                    <span className="mt-auto flex items-center gap-3 pt-2 text-sm font-semibold tabular-nums">
                         {dailyNext.progress} / {dailyNext.target}
+                        <progress
+                            className="gc-progress"
+                            value={dailyNext.progress}
+                            max={dailyNext.target}
+                            aria-label={dailyTask(dailyNext.key).label}
+                        />
                     </span>
                 </Link>
             ),

@@ -86,6 +86,26 @@ class FamilyReportDraftsTest extends TestCase
         Storage::disk('local')->assertMissing($paths);
     }
 
+    public function test_summary_counts_my_month_and_pays_only_the_beneficiary(): void
+    {
+        $leader = $this->family->members()->where('user_id', $this->leader->id)->sole();
+        $me = $this->family->members()->where('user_id', $this->soldier->id)->sole();
+        $add = function (FamilyMember $from, FamilyMember $to, string $status, int $reward, int $daysAgo = 0): void {
+            $report = $this->family->reports()->create(['type' => 'other', 'submitter_id' => $from->id, 'beneficiary_id' => $to->id, 'event_date' => now()->toDateString(), 'data' => [], 'status' => $status, 'reward' => $reward]);
+            $report->forceFill(['created_at' => now()->subDays($daysAgo)])->saveQuietly();
+        };
+        $add($me, $me, 'approved', 500);
+        $add($leader, $me, 'approved', 300);
+        $add($me, $leader, 'approved', 900); // за друга: гроші не мої
+        $add($me, $me, 'approved', 700, 31); // давно
+        $add($me, $me, 'pending', 100);
+        $add($me, $me, 'rejected', 100);
+        $add($leader, $leader, 'approved', 5000);
+
+        $this->actingAs($this->soldier)->get(route('families.reports', $this->family))
+            ->assertInertia(fn (Assert $page) => $page->where('summary', ['pending' => 1, 'approved' => 3, 'rejected' => 1, 'earned' => 800]));
+    }
+
     public function test_nobody_else_sees_or_changes_the_draft(): void
     {
         $this->actingAs($this->soldier)->post(route('families.reports.drafts.store', $this->family), ['type' => 'other', 'proofs' => [$this->shot(1)]])->assertRedirect();

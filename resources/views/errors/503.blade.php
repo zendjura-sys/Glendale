@@ -8,8 +8,8 @@
     <meta name="robots" content="noindex">
     <title>GameCon оновлюється</title>
     <style>
-        :root { color-scheme: dark light; --bg: #0d121c; --slot: #202838; --ink: #f1f4fa; --mute: #a6b0c6; --action: #2f5df0; }
-        @media (prefers-color-scheme: light) { :root { --bg: #edf0f6; --slot: #dbe2ee; --ink: #131a28; --mute: #55607a; } }
+        :root { color-scheme: dark light; --bg: #0c0d10; --slot: #1d2027; --ink: #f3f4f6; --mute: #a9afbd; --action: #2f5df0; }
+        @media (prefers-color-scheme: light) { :root { --bg: #f3f1ec; --slot: #e3dfd5; --ink: #181715; --mute: #55514b; } }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); color: var(--ink); font-family: Geologica, system-ui, -apple-system, "Segoe UI", sans-serif; }
         main { width: 100%; max-width: 440px; }

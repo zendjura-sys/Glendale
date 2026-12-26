@@ -15,7 +15,7 @@ import {
     Play,
     UserRound,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
@@ -54,8 +54,11 @@ function playNextVoice(box: HTMLElement | null): void {
 export function VoicePlayer({
     attachment,
     own,
+    meta,
     transcribeUrl,
 }: {
+    /** Час і галочки: стоять у рядку з тривалістю. */
+    meta?: ReactNode;
     attachment: ChatAttachment;
     own: boolean;
     /** Адреса розшифровки (плагін voice_transcripts); без неї кнопки «Текст» немає. */
@@ -198,7 +201,7 @@ export function VoicePlayer({
     return (
         <div
             ref={box}
-            className="flex w-[min(280px,62vw)] items-center gap-2.5 py-0.5"
+            className="flex w-[min(270px,62vw)] items-center gap-2.5"
         >
             <button
                 type="button"
@@ -206,7 +209,7 @@ export function VoicePlayer({
                 onClick={toggle}
                 className={cn(
                     'flex size-10 shrink-0 items-center justify-center rounded-full transition hover:scale-105',
-                    own ? 'bg-white text-[#1d6fe0]' : 'bg-sky-500 text-white',
+                    'bg-(--gc-text) text-(--gc-l1)',
                 )}
                 aria-label={isPlaying ? tr('Пауза') : tr('Відтворити')}
             >
@@ -226,7 +229,7 @@ export function VoicePlayer({
                     aria-valuenow={Math.round(progress * 100)}
                     onPointerDown={seek}
                     onKeyDown={seekByKey}
-                    className="flex h-7 cursor-pointer items-center gap-[2px]"
+                    className="flex h-6 cursor-pointer items-center gap-[2px]"
                 >
                     {bars.map((value, index) => {
                         const active = index / bars.length < progress;
@@ -236,13 +239,9 @@ export function VoicePlayer({
                                 key={index}
                                 className={cn(
                                     'w-[3px] min-w-[2px] flex-1 rounded-full transition-colors',
-                                    own
-                                        ? active
-                                            ? 'bg-white'
-                                            : 'bg-white/40'
-                                        : active
-                                          ? 'bg-sky-400'
-                                          : 'bg-white/25',
+                                    active
+                                        ? 'bg-(--gc-accent)'
+                                        : 'bg-(--gc-wave)',
                                 )}
                                 style={{
                                     height: `${Math.max(12, value)}%`,
@@ -253,7 +252,7 @@ export function VoicePlayer({
                 </div>
                 <div
                     className={cn(
-                        'mt-0.5 flex items-center gap-2 text-xs',
+                        'flex flex-wrap items-center gap-x-1.5 text-xs',
                         own ? 'text-white/75' : 'text-white/45',
                     )}
                 >
@@ -268,9 +267,7 @@ export function VoicePlayer({
                         aria-label={tr('Швидкість: {n}×', { n: speed })}
                         className={cn(
                             'min-h-6 min-w-7 rounded-md px-1.5 text-xs font-bold transition',
-                            own
-                                ? 'bg-white/15 hover:bg-white/25'
-                                : 'bg-white/[0.07] hover:bg-white/15',
+                            'bg-(--gc-quote) hover:bg-(--gc-l3)',
                         )}
                     >
                         {speed}×
@@ -283,15 +280,14 @@ export function VoicePlayer({
                             aria-expanded={showText}
                             className={cn(
                                 'inline-flex min-h-6 items-center gap-1 rounded-md px-1.5 text-xs font-semibold transition disabled:opacity-60',
-                                own
-                                    ? 'bg-white/15 hover:bg-white/25'
-                                    : 'bg-white/[0.07] hover:bg-white/15',
+                                'bg-(--gc-quote) hover:bg-(--gc-l3)',
                             )}
                         >
                             <Captions className="size-3.5" />
                             {transcribing ? tr('Розпізнаємо…') : tr('Текст')}
                         </button>
                     )}
+                    {meta && <span className="ml-auto">{meta}</span>}
                 </div>
                 {showText && transcript !== null && (
                     <p
@@ -455,9 +451,7 @@ export function ContactAttachment({
                     href={`/${contact.username}`}
                     className={cn(
                         'flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition',
-                        own
-                            ? 'bg-white/15 hover:bg-white/25'
-                            : 'gc-solid-2 hover:bg-white/10',
+                        'bg-(--gc-quote) hover:bg-(--gc-l3)',
                     )}
                 >
                     <UserRound className="size-3.5" /> {tr('Профіль')}

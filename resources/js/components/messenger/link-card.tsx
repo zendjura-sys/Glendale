@@ -39,8 +39,8 @@ export function LinkCard({ card, own }: { card: Card; own: boolean }) {
             className={cn(
                 'mb-1.5 flex w-[min(300px,100%)] gap-3 rounded-2xl border p-2.5',
                 own
-                    ? 'border-white/15 bg-white/10'
-                    : 'border-[var(--gc-hairline)] bg-black/20',
+                    ? 'border-transparent bg-(--gc-quote)'
+                    : 'border-transparent bg-(--gc-quote)',
             )}
         >
             {card.image ? (

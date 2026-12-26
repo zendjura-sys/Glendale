@@ -7,7 +7,7 @@
       "page": {
         "role": "neutral",
         "displayName": "Полотно",
-        "canonical": "#0d121c",
+        "canonical": "#0c0d10",
         "tonalRamp": [
           "oklch(15% 0.010 264)",
           "oklch(27% 0.015 264)",
@@ -22,7 +22,7 @@
       "surface": {
         "role": "neutral",
         "displayName": "Картка",
-        "canonical": "#161c29",
+        "canonical": "#15171c",
         "tonalRamp": [
           "oklch(15% 0.012 265)",
           "oklch(27% 0.019 265)",
@@ -37,7 +37,7 @@
       "slot": {
         "role": "neutral",
         "displayName": "Слот",
-        "canonical": "#202838",
+        "canonical": "#1d2027",
         "tonalRamp": [
           "oklch(15% 0.014 264)",
           "oklch(27% 0.022 264)",
@@ -52,7 +52,7 @@
       "raised": {
         "role": "neutral",
         "displayName": "Підйом",
-        "canonical": "#2b3448",
+        "canonical": "#282c36",
         "tonalRamp": [
           "oklch(15% 0.017 266)",
           "oklch(27% 0.026 266)",
@@ -67,7 +67,7 @@
       "ink": {
         "role": "neutral",
         "displayName": "Текст",
-        "canonical": "#f1f4fa",
+        "canonical": "#f3f4f6",
         "tonalRamp": [
           "oklch(15% 0.004 265)",
           "oklch(27% 0.006 265)",
@@ -82,7 +82,7 @@
       "mute": {
         "role": "neutral",
         "displayName": "Тихий текст",
-        "canonical": "#a6b0c6",
+        "canonical": "#a9afbd",
         "tonalRamp": [
           "oklch(15% 0.015 266)",
           "oklch(27% 0.023 266)",
@@ -127,7 +127,7 @@
       "paper": {
         "role": "neutral",
         "displayName": "Полотно, світла тема",
-        "canonical": "#edf0f6",
+        "canonical": "#f3f1ec",
         "tonalRamp": [
           "oklch(15% 0.004 265)",
           "oklch(27% 0.006 265)",
@@ -157,7 +157,7 @@
       "paper-slot": {
         "role": "neutral",
         "displayName": "Слот, світла тема",
-        "canonical": "#f2f5fa",
+        "canonical": "#f1eee7",
         "tonalRamp": [
           "oklch(15% 0.003 261)",
           "oklch(27% 0.005 261)",
@@ -172,7 +172,7 @@
       "paper-raised": {
         "role": "neutral",
         "displayName": "Підйом, світла тема",
-        "canonical": "#e2e8f2",
+        "canonical": "#e3dfd5",
         "tonalRamp": [
           "oklch(15% 0.007 261)",
           "oklch(27% 0.011 261)",
@@ -483,21 +483,21 @@
       "refersTo": "button-primary",
       "description": "Головна дія, синя в усіх розділах. Світліший верх, темніший низ, натиск опускає на піксель.",
       "html": "<button class=\"ds-btn-primary\">Створити</button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:12px;background:linear-gradient(175deg,color-mix(in oklab,var(--gc-accent-strong,#2f5df0) 91%,white),var(--gc-accent-strong,#2f5df0) 88%);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.28),inset 0 -2px 1px rgb(0 20 90/.28),0 1px 2px rgb(5 12 40/.35);font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer;transition:filter .15s ease,background-color .15s ease,box-shadow .15s ease,transform .1s ease}.ds-btn-primary:not(:disabled):hover{filter:brightness(.92)}.ds-btn-primary:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgb(0 10 60/.3)}.ds-btn-primary:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}.ds-btn-primary:disabled{background:var(--gc-l3,#2b3448);color:var(--gc-text-2,#a6b0c6);box-shadow:none;cursor:not-allowed}"
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:12px;background:var(--gc-accent-strong,#2f5df0);color:#fff;font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer;transition:filter .15s ease,background-color .15s ease,box-shadow .15s ease,transform .1s ease}.ds-btn-primary:not(:disabled):hover{filter:brightness(.92)}.ds-btn-primary:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgb(0 10 60/.3)}.ds-btn-primary:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}.ds-btn-primary:disabled{background:var(--gc-l3,#282c36);color:var(--gc-text-2,#a9afbd);box-shadow:none;cursor:not-allowed}"
     },
     {
       "name": "Quiet Button",
       "kind": "button",
       "description": "Друга дія поруч із головною: тон слота.",
       "html": "<button class=\"ds-btn-quiet\">Що показувати</button>",
-      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:12px;background:var(--gc-l2,#202838);color:var(--gc-text,#f1f4fa);box-shadow:inset 0 0 0 1px var(--gc-hairline,rgb(166 182 220/.1)),inset 0 1px 0 var(--gc-edge-light,rgb(255 255 255/.1)),inset 0 -2px 1px var(--gc-edge-dark,rgb(0 0 0/.24)),0 1px 2px rgb(5 12 40/.12);font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer;transition:filter .15s ease,background-color .15s ease,box-shadow .15s ease,transform .1s ease}.ds-btn-quiet:not(:disabled):hover{background:var(--gc-l3,#2b3448)}.ds-btn-quiet:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgb(0 10 60/.3)}.ds-btn-quiet:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}.ds-btn-quiet:disabled{background:var(--gc-l3,#2b3448);color:var(--gc-text-2,#a6b0c6);box-shadow:none;cursor:not-allowed}"
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:12px;background:var(--gc-l2,#1d2027);color:var(--gc-text,#f3f4f6);font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer;transition:filter .15s ease,background-color .15s ease,box-shadow .15s ease,transform .1s ease}.ds-btn-quiet:not(:disabled):hover{background:var(--gc-l3,#282c36)}.ds-btn-quiet:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgb(0 10 60/.3)}.ds-btn-quiet:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}.ds-btn-quiet:disabled{background:var(--gc-l3,#282c36);color:var(--gc-text-2,#a9afbd);box-shadow:none;cursor:not-allowed}"
     },
     {
       "name": "Disabled Button",
       "kind": "button",
       "description": "Недоступна дія: рівна сіра, підпис читається.",
       "html": "<button class=\"ds-btn-off\" disabled>Створити</button>",
-      "css": ".ds-btn-off{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:12px;background:linear-gradient(175deg,color-mix(in oklab,var(--gc-accent-strong,#2f5df0) 91%,white),var(--gc-accent-strong,#2f5df0) 88%);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.28),inset 0 -2px 1px rgb(0 20 90/.28),0 1px 2px rgb(5 12 40/.35);font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer;transition:filter .15s ease,background-color .15s ease,box-shadow .15s ease,transform .1s ease}.ds-btn-off:not(:disabled):hover{filter:brightness(.92)}.ds-btn-off:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgb(0 10 60/.3)}.ds-btn-off:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}.ds-btn-off:disabled{background:var(--gc-l3,#2b3448);color:var(--gc-text-2,#a6b0c6);box-shadow:none;cursor:not-allowed}"
+      "css": ".ds-btn-off{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:12px;background:linear-gradient(175deg,color-mix(in oklab,var(--gc-accent-strong,#2f5df0) 91%,white),var(--gc-accent-strong,#2f5df0) 88%);color:#fff;font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer;transition:filter .15s ease,background-color .15s ease,box-shadow .15s ease,transform .1s ease}.ds-btn-off:not(:disabled):hover{filter:brightness(.92)}.ds-btn-off:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgb(0 10 60/.3)}.ds-btn-off:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}.ds-btn-off:disabled{background:var(--gc-l3,#282c36);color:var(--gc-text-2,#a9afbd);box-shadow:none;cursor:not-allowed}"
     },
     {
       "name": "Card",
@@ -505,7 +505,7 @@
       "refersTo": "card",
       "description": "Рівна картка розділу. Мітка з кольором лінії лежить усередині, зверху.",
       "html": "<article class=\"ds-card\" ><div class=\"ds-card-line\"><span class=\"ds-card-bullet\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.500 7.500-7.660 8.950a1 1 0 0 1-.670-.010C7.500 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.500-1.200 6.240-2.720a1.170 1.170 0 0 1 1.520 0C14.510 3.810 17 5 19 5a1 1 0 0 1 1 1z\"/></svg></span>Клан</div><h3 class=\"ds-card-title\">Про клан</h3><p class=\"ds-card-text\">Граємо щовечора, збираємось о восьмій.</p></article>",
-      "css": ".ds-card{padding:20px;border-radius:20px;background:var(--gc-l1,#161c29);color:var(--gc-text,#f1f4fa);box-shadow:var(--gc-card-shadow,none);font-family:Geologica,system-ui,sans-serif}.ds-card-line{display:flex;align-items:center;gap:8px;color:var(--gc-text-2,#a6b0c6);font-size:13.5px;font-weight:600}.ds-card-bullet{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:9999px;background:var(--line-club,#ff8f66);color:var(--line-on,#0d121c)}.ds-card-title{margin:12px 0 4px;font-size:15.5px;font-weight:700}.ds-card-text{margin:0;font-size:14px;line-height:1.5;color:var(--gc-text-2,#a6b0c6)}"
+      "css": ".ds-card{padding:20px;border-radius:20px;background:var(--gc-l1,#15171c);color:var(--gc-text,#f3f4f6);box-shadow:var(--gc-card-shadow,none);font-family:Geologica,system-ui,sans-serif}.ds-card-line{display:flex;align-items:center;gap:8px;color:var(--gc-text-2,#a9afbd);font-size:13.5px;font-weight:600}.ds-card-bullet{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:9999px;background:var(--line-club,#ff8f66);color:var(--line-on,#0c0d10)}.ds-card-title{margin:12px 0 4px;font-size:15.5px;font-weight:700}.ds-card-text{margin:0;font-size:14px;line-height:1.5;color:var(--gc-text-2,#a9afbd)}"
     },
     {
       "name": "Field",
@@ -513,14 +513,14 @@
       "refersTo": "field",
       "description": "Поле вводу. У фокусі рамка стає синьою.",
       "html": "<label class=\"ds-field-label\">Назва<input class=\"ds-field\" placeholder=\"Наприклад, Вовки\"></label>",
-      "css": ".ds-field-label{display:grid;gap:8px;color:var(--gc-text,#f1f4fa);font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif}.ds-field{box-sizing:border-box;width:100%;height:44px;padding:0 14px;border:1px solid transparent;border-radius:12px;background:var(--gc-input,#202838);color:var(--gc-text,#f1f4fa);font-size:15px;font-weight:400;font-family:Geologica,system-ui,sans-serif;outline:none;transition:border-color .2s}.ds-field::placeholder{color:var(--gc-text-3,#8c97ae)}.ds-field:hover{border-color:var(--gc-hairline-strong,rgb(166 182 220/.18))}.ds-field:focus-visible,.ds-field:active{border-color:var(--gc-accent,#7ea2ff)}"
+      "css": ".ds-field-label{display:grid;gap:8px;color:var(--gc-text,#f3f4f6);font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif}.ds-field{box-sizing:border-box;width:100%;height:44px;padding:0 14px;border:1px solid transparent;border-radius:12px;background:var(--gc-input,#1d2027);color:var(--gc-text,#f3f4f6);font-size:15px;font-weight:400;font-family:Geologica,system-ui,sans-serif;outline:none;transition:border-color .2s}.ds-field::placeholder{color:var(--gc-text-3,#8c97ae)}.ds-field:hover{border-color:var(--gc-hairline-strong,rgb(166 182 220/.18))}.ds-field:focus-visible,.ds-field:active{border-color:var(--gc-accent,#7ea2ff)}"
     },
     {
       "name": "Section Tabs",
       "kind": "nav",
       "description": "Вкладки розділу. Знак поточної бере колір лінії.",
       "html": "<nav class=\"ds-tabs\" aria-label=\"Розділ\"><a class=\"ds-tab\" href=\"#\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.500 7.500-7.660 8.950a1 1 0 0 1-.670-.010C7.500 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.500-1.200 6.240-2.720a1.170 1.170 0 0 1 1.520 0C14.510 3.810 17 5 19 5a1 1 0 0 1 1 1z\"/></svg>Сім’ї</a><a class=\"ds-tab\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg>Спільноти</a></nav>",
-      "css": ".ds-tabs{display:flex;gap:6px;max-width:100%;overflow:auto;padding:6px;border-radius:18px;background:var(--gc-l1,#161c29);font-family:Geologica,system-ui,sans-serif}.ds-tab{display:flex;flex:none;align-items:center;gap:8px;padding:10px 15px;border-radius:13px;color:var(--gc-text-2,#a6b0c6);font-size:14px;font-weight:600;text-decoration:none}.ds-tab:hover{color:var(--gc-text,#f1f4fa)}.ds-tab:active{background:var(--gc-l3,#2b3448)}.ds-tab:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:-3px}.ds-tab[aria-current]{background:var(--gc-l2,#202838);color:var(--gc-text,#f1f4fa)}.ds-tab[aria-current] svg{color:var(--line-club,#ff8f66)}"
+      "css": ".ds-tabs{display:flex;gap:6px;max-width:100%;overflow:auto;padding:6px;border-radius:18px;background:var(--gc-l1,#15171c);font-family:Geologica,system-ui,sans-serif}.ds-tab{display:flex;flex:none;align-items:center;gap:8px;padding:10px 15px;border-radius:13px;color:var(--gc-text-2,#a9afbd);font-size:14px;font-weight:600;text-decoration:none}.ds-tab:hover{color:var(--gc-text,#f3f4f6)}.ds-tab:active{background:var(--gc-l3,#282c36)}.ds-tab:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:-3px}.ds-tab[aria-current]{background:var(--gc-l2,#1d2027);color:var(--gc-text,#f3f4f6)}.ds-tab[aria-current] svg{color:var(--line-club,#ff8f66)}"
     },
     {
       "name": "Dock",
@@ -528,21 +528,21 @@
       "refersTo": "dock",
       "description": "Плаваючий док унизу. Поточний розділ підсвічено кольором його лінії.",
       "html": "<nav class=\"ds-dock\" aria-label=\"Головне меню\"><a class=\"ds-dock-item\" href=\"#\" aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>Головна</a><a class=\"ds-dock-item\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/></svg>Чати</a><a class=\"ds-dock-item\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg>Друзі</a><a class=\"ds-dock-item\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16\"/><path d=\"M4 12h16\"/><path d=\"M4 18h16\"/></svg>Меню</a></nav>",
-      "css": ".ds-dock{display:flex;gap:2px;box-sizing:border-box;max-width:366px;height:64px;padding:6px;border-radius:20px;background:var(--gc-island,#161c29);box-shadow:0 0 0 1px var(--gc-hairline,rgb(166 182 220/.1)),var(--gc-float-shadow,0 16px 40px -12px rgb(3 6 14/.7));font-family:Geologica,system-ui,sans-serif}.ds-dock-item{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;color:var(--gc-text-2,#a6b0c6);font-size:11px;font-weight:600;text-decoration:none;transition:background-color .18s cubic-bezier(.2,.8,.2,1),color .18s cubic-bezier(.2,.8,.2,1)}.ds-dock-item:hover{color:var(--gc-text,#f1f4fa)}.ds-dock-item:active{background:var(--gc-l2,#202838)}.ds-dock-item:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:-3px}.ds-dock-item[aria-current]{color:var(--gc-text,#f1f4fa);background:color-mix(in oklab,var(--line-home,#7ea2ff) 16%,transparent)}.ds-dock-item[aria-current] svg{color:var(--line-home,#7ea2ff)}"
+      "css": ".ds-dock{display:flex;gap:2px;box-sizing:border-box;max-width:366px;height:64px;padding:6px;border-radius:20px;background:var(--gc-island,#15171c);box-shadow:0 0 0 1px var(--gc-hairline,rgb(166 182 220/.1)),var(--gc-float-shadow,0 16px 40px -12px rgb(3 6 14/.7));font-family:Geologica,system-ui,sans-serif}.ds-dock-item{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;color:var(--gc-text-2,#a9afbd);font-size:11px;font-weight:600;text-decoration:none;transition:background-color .18s cubic-bezier(.2,.8,.2,1),color .18s cubic-bezier(.2,.8,.2,1)}.ds-dock-item:hover{color:var(--gc-text,#f3f4f6)}.ds-dock-item:active{background:var(--gc-l2,#1d2027)}.ds-dock-item:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:-3px}.ds-dock-item[aria-current]{color:var(--gc-text,#f3f4f6);background:color-mix(in oklab,var(--line-home,#7ea2ff) 16%,transparent)}.ds-dock-item[aria-current] svg{color:var(--line-home,#7ea2ff)}"
     },
     {
       "name": "Dock Chip",
       "kind": "chip",
       "description": "Жива кнопка за обставинами: з’являється біля дока, коли є що зробити.",
       "html": "<button class=\"ds-chip\">Нагорода за серію</button>",
-      "css": ".ds-chip{height:34px;padding:0 14px;border:0;border-radius:12px;background:var(--gc-l2,#202838);color:var(--gc-text,#f1f4fa);font-size:13px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer}.ds-chip:hover{background:var(--gc-l3,#2b3448)}.ds-chip:active{transform:translateY(1px)}.ds-chip:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}"
+      "css": ".ds-chip{height:34px;padding:0 14px;border:0;border-radius:12px;background:var(--gc-l2,#1d2027);color:var(--gc-text,#f3f4f6);font-size:13px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer}.ds-chip:hover{background:var(--gc-l3,#282c36)}.ds-chip:active{transform:translateY(1px)}.ds-chip:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}"
     },
     {
       "name": "CTA Banner",
       "kind": "custom",
       "description": "Тихий банер із закликом усередині розділу (`CtaBanner`, tone=\"quiet\").",
       "html": "<section class=\"ds-cta\"><h2 class=\"ds-cta-title\">Збери свою сім’ю</h2><p class=\"ds-cta-text\">Запроси друзів, розподіли ролі й ведіть спільний банк.</p><button class=\"ds-cta-btn\">Створити сім’ю</button></section>",
-      "css": ".ds-cta{padding:clamp(22px,3.2vw,40px);border-radius:24px;background:var(--gc-l1,#161c29);color:var(--gc-text,#f1f4fa);box-shadow:var(--gc-card-shadow,none);font-family:Geologica,system-ui,sans-serif}.ds-cta-title{max-width:22ch;margin:0;font-size:clamp(1.35rem,2.2vw,1.85rem);font-weight:700;line-height:1.15;letter-spacing:-.015em}.ds-cta-text{max-width:52ch;margin:10px 0 22px;font-size:14px;line-height:1.55;color:var(--gc-text-2,#a6b0c6)}.ds-cta-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:12px;background:linear-gradient(175deg,color-mix(in oklab,var(--gc-accent-strong,#2f5df0) 91%,white),var(--gc-accent-strong,#2f5df0) 88%);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.28),inset 0 -2px 1px rgb(0 20 90/.28),0 1px 2px rgb(5 12 40/.35);font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer;transition:filter .15s ease,background-color .15s ease,box-shadow .15s ease,transform .1s ease}.ds-cta-btn:not(:disabled):hover{filter:brightness(.92)}.ds-cta-btn:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgb(0 10 60/.3)}.ds-cta-btn:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}.ds-cta-btn:disabled{background:var(--gc-l3,#2b3448);color:var(--gc-text-2,#a6b0c6);box-shadow:none;cursor:not-allowed}"
+      "css": ".ds-cta{padding:clamp(22px,3.2vw,40px);border-radius:24px;background:var(--gc-l1,#15171c);color:var(--gc-text,#f3f4f6);box-shadow:var(--gc-card-shadow,none);font-family:Geologica,system-ui,sans-serif}.ds-cta-title{max-width:22ch;margin:0;font-size:clamp(1.35rem,2.2vw,1.85rem);font-weight:700;line-height:1.15;letter-spacing:-.015em}.ds-cta-text{max-width:52ch;margin:10px 0 22px;font-size:14px;line-height:1.55;color:var(--gc-text-2,#a9afbd)}.ds-cta-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:12px;background:linear-gradient(175deg,color-mix(in oklab,var(--gc-accent-strong,#2f5df0) 91%,white),var(--gc-accent-strong,#2f5df0) 88%);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.28),inset 0 -2px 1px rgb(0 20 90/.28),0 1px 2px rgb(5 12 40/.35);font-size:14px;font-weight:600;font-family:Geologica,system-ui,sans-serif;cursor:pointer;transition:filter .15s ease,background-color .15s ease,box-shadow .15s ease,transform .1s ease}.ds-cta-btn:not(:disabled):hover{filter:brightness(.92)}.ds-cta-btn:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgb(0 10 60/.3)}.ds-cta-btn:focus-visible{outline:3px solid var(--gc-accent,#7ea2ff);outline-offset:3px}.ds-cta-btn:disabled{background:var(--gc-l3,#282c36);color:var(--gc-text-2,#a9afbd);box-shadow:none;cursor:not-allowed}"
     }
   ],
   "narrative": {
@@ -591,7 +591,7 @@
     ],
     "donts": [
       "Don't структура ВК: ліве меню з іконками, три колонки, таббар VKUI, сірі «блоки-стіни».",
-      "Don't градієнтний текст, глоу, декоративне скло на картках.",
+      "Don't градієнтний текст, глоу, скло й розмиття на сайті.",
       "Don't надписи капслоком над заголовками, емодзі як іконки.",
       "Don't колір лінії на кнопках дії; фіолетовий як колір проєкту.",
       "Don't паралакс, «плаваючі» фони, анімації на скрол.",

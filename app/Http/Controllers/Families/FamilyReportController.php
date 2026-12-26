@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Families;
 
 use App\Models\Family;
 use App\Models\FamilyCashout;
+use App\Models\FamilyMember;
 use App\Models\FamilyReport;
 use App\Models\FamilyReportProof;
 use App\Services\Families\ReportDrafts;
@@ -51,6 +52,7 @@ class FamilyReportController extends FamilyBaseController
         return $this->page($family, $member, 'families/reports', 'reports', [
             'reports' => Inertia::scroll(fn () => $list),
             'status' => $status,
+            'summary' => $this->summary($family, $member),
             'config' => [
                 'types' => FamilyReport::TYPES,
                 'tiers' => FamilyReport::TIERS,
@@ -69,6 +71,29 @@ class FamilyReportController extends FamilyBaseController
             // null — чернетки вимкнено.
             'drafts' => app(Plugins::class)->on('family_report_drafts') ? app(ReportDrafts::class)->forMember($family, $member) : null,
         ]);
+    }
+
+    /**
+     * Мої звіти за 30 днів: скільки в якому стані й скільки зароблено.
+     *
+     * @return array{pending: int, approved: int, rejected: int, earned: int}
+     */
+    private function summary(Family $family, FamilyMember $member): array
+    {
+        $mine = FamilyReport::query()->where('family_id', $family->id)->where('created_at', '>=', now()->subDays(30));
+        $counts = (clone $mine)
+            ->where(fn ($q) => $q->where('beneficiary_id', $member->id)->orWhere('submitter_id', $member->id))
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'pending' => (int) $counts->get('pending', 0),
+            'approved' => (int) $counts->get('approved', 0),
+            'rejected' => (int) $counts->get('rejected', 0),
+            // Гроші йдуть отримувачу, тож звіти «за друга» сюди не входять.
+            'earned' => (int) (clone $mine)->where('beneficiary_id', $member->id)->where('status', 'approved')->sum('reward'),
+        ];
     }
 
     /** Зберегти поточну форму як особистий шаблон (до 10; та сама назва — замінює). */

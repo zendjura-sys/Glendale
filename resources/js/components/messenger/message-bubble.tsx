@@ -130,7 +130,7 @@ function Images({
                 type="button"
                 onClick={() => onOpen(0)}
                 aria-label={tr('Відкрити фото')}
-                className="block overflow-hidden rounded-[14px]"
+                className="block overflow-hidden rounded-2xl"
                 style={{
                     width: `min(320px, 62vw, ${Math.round(360 * ratio)}px)`,
                     aspectRatio: String(ratio),
@@ -151,7 +151,7 @@ function Images({
     return (
         <div
             className={cn(
-                'grid w-[min(320px,62vw)] gap-1 overflow-hidden rounded-[14px]',
+                'grid w-[min(320px,62vw)] gap-1 overflow-hidden rounded-2xl',
                 items.length === 2 || items.length === 4
                     ? 'grid-cols-2'
                     : 'grid-cols-3',
@@ -298,7 +298,7 @@ export function MessageBubble({
                     <CheckCheck
                         role="img"
                         aria-label={tr('Прочитано')}
-                        className="size-3.5 text-[#8fe3ff]"
+                        className="size-3.5 text-(--gc-accent)"
                     />
                 ) : (
                     <Check
@@ -390,18 +390,17 @@ export function MessageBubble({
                 <div
                     role="presentation"
                     onDoubleClick={quickReact}
-                    data-on-dark={own && !bare ? '' : undefined}
                     className={cn(
-                        'relative min-w-0 transition-shadow duration-500',
+                        'relative max-w-full min-w-0 transition-shadow duration-500',
                         bare
                             ? ''
                             : onlyImages
-                              ? 'overflow-hidden rounded-[14px]'
+                              ? 'overflow-hidden rounded-2xl'
                               : cn(
-                                    'rounded-[14px] px-3.5 py-2',
+                                    'rounded-2xl px-3.5 py-2',
                                     own
-                                        ? 'gc-bubble-out bg-primary text-white'
-                                        : 'gc-bubble-in gc-solid-2 text-white/90 backdrop-blur-xl',
+                                        ? 'gc-bubble-out text-white/95'
+                                        : 'gc-bubble-in text-white/90',
                                     own
                                         ? groupEnd
                                             ? 'rounded-br-md'
@@ -415,7 +414,7 @@ export function MessageBubble({
                                             : 'rounded-tl-md'),
                                 ),
                         hasImages && !onlyImages && 'pt-1.5 pr-1.5 pl-1.5',
-                        voice && 'py-2 pr-3 pl-2',
+                        voice && 'py-1.5 pr-3 pl-2',
                         pending === 'sending' && 'opacity-80',
                         highlighted && 'ring-2',
                     )}
@@ -520,18 +519,11 @@ export function MessageBubble({
                             }
                             className={cn(
                                 'mb-1.5 block w-full min-w-0 rounded-lg border-l-2 py-1 pr-2 pl-2 text-left text-[13px] transition',
-                                own
-                                    ? 'bg-white/15 hover:bg-white/20'
-                                    : 'bg-sky-500/10 hover:bg-sky-500/15',
+                                'border-(--gc-accent) bg-(--gc-quote) hover:bg-(--gc-l3)',
                                 hasImages && 'mx-0.5 mt-0.5 w-[calc(100%-4px)]',
                             )}
                         >
-                            <span
-                                className={cn(
-                                    'block truncate font-semibold',
-                                    own ? 'text-white' : 'text-sky-400',
-                                )}
-                            >
+                            <span className="block truncate font-semibold text-(--gc-text)">
                                 {message.reply_to.author ?? tr('Повідомлення')}
                             </span>
                             <span className="block truncate opacity-75">
@@ -617,6 +609,7 @@ export function MessageBubble({
                         <VoicePlayer
                             attachment={voice}
                             own={own}
+                            meta={message.body ? undefined : meta}
                             transcribeUrl={
                                 transcriptsOn
                                     ? `/messages/${message.conversation_id}/messages/${message.id}/transcribe`
@@ -646,10 +639,13 @@ export function MessageBubble({
                         <LinkCard card={message.card} own={own} />
                     )}
 
-                    {!onlyImages && (
+                    {!onlyImages && !(voice && !message.body) && (
                         <div
                             className={cn(
-                                'text-[14.5px] leading-[1.45]',
+                                'text-[14.5px]',
+                                message.body
+                                    ? 'leading-[1.45]'
+                                    : 'leading-none',
                                 hasImages && 'px-2 pt-1.5 pb-1.5',
                             )}
                         >
@@ -803,10 +799,10 @@ export function MessageBubble({
                                 }
                                 aria-pressed={r.emoji === mine}
                                 className={cn(
-                                    'inline-flex h-7 items-center gap-1 rounded-full px-2 text-sm transition',
+                                    'inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-sm transition',
                                     r.emoji === mine
-                                        ? 'bg-primary/25 ring-primary/60'
-                                        : 'bg-white/[0.07] hover:bg-white/[0.12]',
+                                        ? 'bg-(--gc-own) font-semibold text-(--gc-accent)'
+                                        : 'bg-(--gc-l2) hover:bg-(--gc-l3)',
                                 )}
                             >
                                 <span>{r.emoji}</span>
@@ -841,7 +837,7 @@ export function MessageBubble({
             {!pending && !message.ephemeral && (
                 <div
                     className={cn(
-                        'gc-float-menu pointer-events-none mb-1 flex shrink-0 items-center gap-0.5 rounded-xl bg-[var(--gc-l2)] p-0.5 opacity-0 backdrop-blur transition group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
+                        'gc-float-menu pointer-events-none mb-1 flex shrink-0 items-center gap-0.5 rounded-xl bg-[var(--gc-l3)] p-0.5 opacity-0 transition group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
                         own && 'flex-row-reverse',
                         toolsOpen && 'pointer-events-auto opacity-100',
                         // На телефоні панель не займає місця в рядку, а з’являється над повідомленням по тапу.

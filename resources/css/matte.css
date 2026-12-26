@@ -1,0 +1,89 @@
+/*
+ * Матові елементи (DESIGN.md v7): чат, лобі, звіти сім’ї. Тонів чотири: тло → l1 → l2 → l3.
+ * Вибране — м’який синій (--gc-own) або повний контраст (чорнило/білий) у перемикачах; дія — синя.
+ */
+html:root:root:root[data-skin='gamecon'][data-theme] {
+    /* Своє повідомлення, відкритий рядок, вибраний тип. */
+    --gc-own: color-mix(in oklab, var(--gc-accent-strong) 30%, #1d2027);
+    /* Цитата чи кнопка всередині бульбашки: видно на обох її кольорах. */
+    --gc-quote: rgb(255 255 255 / 0.09);
+    --gc-wave: rgb(255 255 255 / 0.28);
+}
+html:root:root:root[data-skin='gamecon'][data-theme='light'] {
+    --gc-own: color-mix(in oklab, var(--gc-accent-strong) 15%, #ffffff);
+    --gc-quote: rgb(48 40 24 / 0.08);
+    --gc-wave: rgb(48 40 24 / 0.28);
+}
+
+/* ---------- Чат ---------- */
+html:root:root:root[data-skin='gamecon'][data-theme] .gc-bubble-out {
+    background: var(--gc-own) !important;
+    color: var(--gc-text) !important;
+}
+.gc-chat-bar {
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--gc-l2);
+}
+html:root.gc-vk[data-theme] .gc-chat-bar textarea {
+    background: transparent !important;
+    outline: none !important;
+}
+.gc-chat-bar:focus-within {
+    outline: 2px solid color-mix(in oklab, var(--gc-accent) 45%, transparent);
+}
+
+/* ---------- Кнопки, поля, помічник: без обводок і тіней ---------- */
+html:root:root:root[data-skin='gamecon'][data-theme]
+    :is(.gc-ghost-btn, .gc-soft-btn, .gc-primary-btn, .gc-ready-toggle) {
+    border-color: transparent;
+    box-shadow: none;
+}
+html:root:root:root:root[data-skin='gamecon'][data-theme]
+    .ios-header-search.ios-header-search {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+.gc-ai-helper {
+    border-radius: 16px;
+    background: var(--gc-l2);
+    box-shadow: none;
+}
+.gc-ai-input {
+    background: var(--gc-l1);
+    box-shadow: none;
+}
+
+/* Плитка-показник усередині картки: на рівень вище, інакше вона зливається з карткою. */
+html:root:root:root[data-skin='gamecon'][data-theme]
+    :is(.gc-solid, .gc-family-card)
+    .gc-metric {
+    background: var(--gc-l2) !important;
+}
+
+/* ---------- Лобі ---------- */
+.gc-progress {
+    flex: 1;
+    height: 6px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--gc-l3);
+    appearance: none;
+}
+.gc-progress::-webkit-progress-bar {
+    background: var(--gc-l3);
+}
+.gc-progress::-webkit-progress-value {
+    border-radius: 9999px;
+    background: var(--gc-accent-strong);
+}
+.gc-progress::-moz-progress-bar {
+    border-radius: 9999px;
+    background: var(--gc-accent-strong);
+}
+
+/* Поки сторінка вантажиться, тло вже матове: без старого світіння. */
+html:root:root:root[data-skin='gamecon'][data-theme] {
+    background-image: none;
+}

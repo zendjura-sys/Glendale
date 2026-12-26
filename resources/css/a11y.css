@@ -3,22 +3,6 @@
  * Підписи й ролі — у компонентах. Перевірка: tests/e2e/a11y.spec.mjs і scripts/a11y-scan.mjs.
  */
 
-/* ---------- Бульбашка власного повідомлення: вторинний текст на синьому ---------- */
-html:root:root
-    .gc-bubble-out
-    :is(.text-white\/60, .text-white\/65, .text-white\/70, .text-white\/75) {
-    color: rgb(255 255 255 / 0.92) !important;
-}
-html:root:root .gc-bubble-out .bg-white\/15 {
-    background-color: rgb(0 0 0 / 0.18) !important;
-}
-html:root:root .gc-bubble-out .bg-white\/15:hover {
-    background-color: rgb(0 0 0 / 0.26) !important;
-}
-html:root:root .gc-bubble-out .opacity-75 {
-    opacity: 0.92;
-}
-
 /* ---------- Плаваюча панель (меню скріпки): суцільна, з тінню, як решта меню ---------- */
 .gc-float-panel {
     background: var(--popover);

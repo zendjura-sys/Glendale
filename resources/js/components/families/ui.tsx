@@ -93,9 +93,9 @@ export function Metric({
 }) {
     return (
         // Плитка-показник: підпис, велике число в тоні, підказка нижче («+$1.4M за тиждень»).
-        <div className="gc-solid relative overflow-hidden rounded-2xl px-3 py-3">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-white/60">
-                <span className="min-w-0 truncate">{label}</span>
+        <div className="gc-metric gc-solid relative overflow-hidden rounded-2xl px-4 py-3">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-white/60">
+                <span className="min-w-0">{label}</span>
                 {Icon && <Icon className={cn('size-3.5 shrink-0', tone)} />}
             </div>
             <div
@@ -117,9 +117,9 @@ export function Metric({
 
 const rankTones = [
     'bg-[var(--gc-l2)] text-[var(--gc-text-2)]',
-    'bg-[var(--gc-active)] text-[var(--gc-accent)]',
-    'bg-[color-mix(in_oklab,var(--gc-accent-strong)_32%,var(--gc-l2))] text-[var(--gc-text)]',
-    'bg-[color-mix(in_oklab,var(--gc-accent-strong)_55%,var(--gc-l2))] text-white',
+    'bg-[var(--gc-active)] text-[var(--gc-text)]',
+    'bg-[var(--gc-active)] text-[var(--gc-text)]',
+    'bg-[var(--gc-own)] text-[var(--gc-text)]',
 ];
 
 export function RankBadge({
@@ -167,7 +167,7 @@ export function Segmented<T extends string>({
     return (
         <div
             className={cn(
-                'gc-solid relative flex max-w-full [scrollbar-width:none] overflow-x-auto rounded-xl p-1 text-sm',
+                'gc-solid-2 relative flex max-w-full [scrollbar-width:none] overflow-x-auto rounded-xl p-1 text-sm',
                 className,
             )}
         >
@@ -180,16 +180,15 @@ export function Segmented<T extends string>({
                         onClick={() => onChange(o.value)}
                         className={cn(
                             'relative inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors',
-                            // Білий на синьому в обох темах: text-white у світлій темі темний.
                             on
-                                ? 'text-[#fff]'
+                                ? 'text-[var(--gc-l1)]'
                                 : 'text-white/60 hover:text-white',
                         )}
                     >
                         {on && (
                             <m.span
                                 layoutId={`seg-${layoutId}`}
-                                className="absolute inset-0 rounded-lg bg-[var(--gc-accent-strong)]"
+                                className="absolute inset-0 rounded-lg bg-[var(--gc-text)]"
                                 transition={
                                     reduce
                                         ? { duration: 0 }
@@ -205,7 +204,7 @@ export function Segmented<T extends string>({
                         )}
                         <span className="relative">{o.label}</span>
                         {!!o.badge && (
-                            <span className="relative rounded-full bg-red-500 px-1.5 text-[11px] leading-4 text-white">
+                            <span className="relative rounded-full bg-red-600 px-1.5 text-[11px] leading-4 text-white">
                                 {o.badge}
                             </span>
                         )}

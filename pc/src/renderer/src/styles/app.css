@@ -77,7 +77,7 @@ textarea,
     -webkit-app-region: no-drag;
 }
 
-/* ── Вікно: перелив і скляні панелі, як на сайті (resources/css/glass-shell.css) ── */
+/* ── Вікно: перелив і скляні панелі, як на сайті (resources/css/shell.css) ── */
 .pc-window {
     background:
         radial-gradient(46% 58% at 90% 24%, #42387a, transparent),

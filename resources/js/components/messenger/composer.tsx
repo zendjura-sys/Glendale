@@ -480,12 +480,12 @@ export function Composer({
     const hasDraft =
         body.trim().length > 0 || hasAttachments || Boolean(editing);
     const roundBtn =
-        'flex size-[42px] shrink-0 items-center justify-center rounded-full border border-white/[0.10] bg-white/[0.06] text-white/75 transition hover:bg-white/[0.11] active:scale-95 disabled:opacity-40';
+        'flex size-10 shrink-0 items-center justify-center rounded-xl text-white/70 transition hover:bg-[var(--gc-l3)] hover:text-white active:scale-95 disabled:opacity-40';
 
     return (
         <div
             className={cn(
-                'relative border-t border-white/[0.08] bg-[var(--gc-l1)] px-3 pt-2 sm:px-3',
+                'relative bg-[var(--gc-l1)] px-3 pt-2 sm:px-4',
                 bottomPad,
             )}
             onDragOver={(event) => event.preventDefault()}
@@ -833,7 +833,7 @@ export function Composer({
             />
 
             {voice.recording ? (
-                <div className="flex animate-in items-center gap-2 fade-in">
+                <div className="gc-chat-bar flex animate-in items-center gap-1 fade-in">
                     <button
                         type="button"
                         onClick={voice.cancel}
@@ -843,7 +843,7 @@ export function Composer({
                     >
                         <Trash2 className="size-5" />
                     </button>
-                    <div className="flex h-[42px] min-w-0 flex-1 items-center gap-3 rounded-[22px] border border-white/[0.12] bg-[var(--gc-l2)] px-4">
+                    <div className="flex h-10 min-w-0 flex-1 items-center gap-3 px-2">
                         <span className="relative flex size-2.5 shrink-0">
                             <span className="absolute inset-0 animate-ping rounded-full bg-red-500/70" />
                             <span className="relative size-2.5 rounded-full bg-red-500" />
@@ -864,14 +864,14 @@ export function Composer({
                     <button
                         type="button"
                         onClick={sendRecording}
-                        className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-[var(--gc-text)] text-[var(--gc-l1)] shadow-md transition active:scale-90"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--gc-text)] text-[var(--gc-l1)] transition active:scale-90"
                         aria-label={tr('Надіслати голосове')}
                     >
                         <SendHorizonal className="size-5" />
                     </button>
                 </div>
             ) : (
-                <div className="flex items-end gap-2">
+                <div className="gc-chat-bar flex items-end gap-1">
                     {/* 1. Вкладення */}
                     {!editing && (
                         <div ref={attachRef} className="relative">
@@ -880,7 +880,8 @@ export function Composer({
                                 onClick={() => setAttachOpen((v) => !v)}
                                 className={cn(
                                     roundBtn,
-                                    attachOpen && 'bg-white/[0.12] text-white',
+                                    attachOpen &&
+                                        'bg-[var(--gc-l3)] text-white',
                                 )}
                                 aria-expanded={attachOpen}
                                 aria-label={tr('Прикріпити')}
@@ -1010,7 +1011,7 @@ export function Composer({
                     )}
 
                     {/* 2. Єдина капсула тексту — без подвійної блакитної рамки */}
-                    <div className="relative flex min-h-[42px] min-w-0 flex-1 items-end gap-1.5 rounded-[22px] border border-white/[0.12] bg-[var(--gc-l2)] px-3.5 py-1.5 transition-all focus-within:border-white/[0.24]">
+                    <div className="relative flex min-h-10 min-w-0 flex-1 items-end gap-1.5 px-1.5 py-1.5">
                         <SlashMenu
                             commands={slashList}
                             active={Math.min(
@@ -1333,10 +1334,10 @@ export function Composer({
                                 }}
                                 disabled={!canSubmit}
                                 className={cn(
-                                    'flex size-[42px] shrink-0 items-center justify-center rounded-full transition-all duration-200 select-none [-webkit-touch-callout:none] active:scale-90',
+                                    'flex size-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200 select-none [-webkit-touch-callout:none] active:scale-90',
                                     canSubmit
-                                        ? 'bg-[var(--gc-text)] text-[var(--gc-l1)] shadow-md'
-                                        : 'border border-white/[0.10] bg-white/[0.06] text-white/35',
+                                        ? 'bg-[var(--gc-text)] text-[var(--gc-l1)]'
+                                        : 'bg-[var(--gc-l3)] text-white/35',
                                 )}
                                 aria-label={
                                     editing ? tr('Зберегти') : tr('Надіслати')

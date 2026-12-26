@@ -8,18 +8,18 @@ skills:
     - design-taste-frontend
     - frontend-design
 colors:
-    page: "#0d121c"
-    surface: "#161c29"
-    slot: "#202838"
-    raised: "#2b3448"
-    ink: "#f1f4fa"
-    mute: "#a6b0c6"
+    page: "#0c0d10"
+    surface: "#15171c"
+    slot: "#1d2027"
+    raised: "#282c36"
+    ink: "#f3f4f6"
+    mute: "#a9afbd"
     action: "#2f5df0"
     action-text: "#7ea2ff"
-    paper: "#edf0f6"
+    paper: "#f3f1ec"
     paper-card: "#ffffff"
-    paper-slot: "#f2f5fa"
-    paper-raised: "#e2e8f2"
+    paper-slot: "#f1eee7"
+    paper-raised: "#e3dfd5"
     line-home: "#7ea2ff"
     line-talk: "#3cc6d6"
     line-club: "#ff8f66"
@@ -162,7 +162,7 @@ Geologica (OFL, `resources/fonts/geologica`) для всього тексту: �
 
 ### Don't:
 - **Don't** структура ВК: ліве меню з іконками, три колонки, таббар VKUI, сірі «блоки-стіни».
-- **Don't** градієнтний текст, глоу, декоративне скло на картках.
+- **Don't** градієнтний текст, глоу, скло й розмиття на сайті.
 - **Don't** надписи капслоком над заголовками, емодзі як іконки.
 - **Don't** колір лінії на кнопках дії; фіолетовий як колір проєкту.
 - **Don't** паралакс, «плаваючі» фони, анімації на скрол.

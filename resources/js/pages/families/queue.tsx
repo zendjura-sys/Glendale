@@ -279,7 +279,7 @@ export default function FamilyQueue(props: Props) {
                                             className={cn(
                                                 'flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 transition',
                                                 i === index
-                                                    ? 'bg-gc-indigo/15'
+                                                    ? 'bg-[var(--gc-own)]'
                                                     : 'hover:bg-[var(--gc-l3)]',
                                             )}
                                         >
@@ -313,7 +313,7 @@ export default function FamilyQueue(props: Props) {
                                                 }
                                                 className="min-w-0 flex-1 text-left"
                                             >
-                                                <span className="block truncate font-mono text-xs text-white">
+                                                <span className="block truncate text-[13px] font-semibold text-white">
                                                     {r.beneficiary.display}
                                                 </span>
                                                 <span className="block truncate text-xs text-white/45">
@@ -399,7 +399,7 @@ export default function FamilyQueue(props: Props) {
                                     className="gc-solid-2 flex flex-wrap items-center gap-3 rounded-2xl p-3"
                                 >
                                     <div className="min-w-0 flex-1">
-                                        <div className="font-mono text-sm text-white">
+                                        <div className="text-sm font-semibold text-white">
                                             {c.member.display}
                                         </div>
                                         <div className="text-xs text-white/40">
@@ -514,7 +514,7 @@ function ReportDetail({
 
             <div className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                 <Info label={tr('Отримувач')}>
-                    <span className="font-mono text-white">
+                    <span className="font-semibold text-white">
                         {report.beneficiary.display}
                     </span>{' '}
                     <RankBadge
@@ -523,7 +523,7 @@ function ReportDetail({
                     />
                 </Info>
                 <Info label={tr('Подав')}>
-                    <span className="font-mono text-white">
+                    <span className="font-semibold text-white">
                         {report.submitter.display}
                     </span>
                     {report.for_friend && (

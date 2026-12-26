@@ -157,9 +157,9 @@ export function ConversationList({
                                 href={`/messages/${conversation.id}`}
                                 preserveScroll
                                 className={cn(
-                                    'group flex items-center gap-3 rounded-2xl px-2.5 py-2.5 transition',
+                                    'group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition',
                                     active
-                                        ? 'nav-active'
+                                        ? 'bg-(--gc-own)'
                                         : 'hover:bg-[var(--gc-l3)]',
                                 )}
                             >
@@ -209,7 +209,7 @@ export function ConversationList({
                                                 </span>
                                             )}
                                             {typingName ? (
-                                                <span className="text-[#8fd8ff]">
+                                                <span className="text-(--gc-accent)">
                                                     {conversation.type ===
                                                     'group'
                                                         ? tr(

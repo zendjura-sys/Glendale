@@ -236,7 +236,7 @@ export function ChatMenu({
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
-                className="flex size-11 items-center justify-center rounded-xl text-white/60 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white focus-visible:ring-2 focus-visible:ring-sky-400 data-[state=open]:bg-[var(--gc-l3)] data-[state=open]:text-white"
+                className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white focus-visible:ring-2 focus-visible:ring-sky-400 data-[state=open]:bg-[var(--gc-l3)] data-[state=open]:text-white"
                 aria-label={tr('Ще')}
                 title={tr('Ще')}
             >

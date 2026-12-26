@@ -13,7 +13,7 @@ import {
     X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { FieldError, inputClass } from '@/components/servers/server-form';
 import { toMinor, uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -156,16 +156,34 @@ export function ReportForm({
                 : [...data.hours, h].sort((a, b) => a - b),
         );
 
+    const room = config.max_proofs - shots.length;
     const addFiles = (files: FileList | null) => {
-        if (!files) return;
-        setData(
-            'proofs',
-            [...data.proofs, ...Array.from(files)].slice(
-                0,
-                config.max_proofs - shots.length,
-            ),
+        const images = Array.from(files ?? []).filter((f) =>
+            ['image/png', 'image/jpeg', 'image/webp'].includes(f.type),
         );
+        if (images.length === 0) return;
+        setData((d) => ({
+            ...d,
+            proofs: [...d.proofs, ...images].slice(0, room),
+        }));
     };
+    const rootRef = useRef<HTMLDivElement>(null);
+    const [over, setOver] = useState(false);
+    const onPaste = useEffectEvent((event: ClipboardEvent) => {
+        const root = rootRef.current;
+        const files = event.clipboardData?.files;
+        // Форма буває схована (телефон) або під вікном: скриншот бере лише та, що видна зверху.
+        const top = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+        if (!root?.offsetParent || !files?.length) return;
+        if (top && !top.contains(root)) return;
+        event.preventDefault();
+        addFiles(files);
+    });
+    useEffect(() => {
+        document.addEventListener('paste', onPaste);
+
+        return () => document.removeEventListener('paste', onPaste);
+    }, []);
 
     const submit = () =>
         form.post(action, {
@@ -242,7 +260,7 @@ export function ReportForm({
     };
 
     return (
-        <div className="space-y-4">
+        <div ref={rootRef} className="space-y-4">
             {templates.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                     <span className="mr-1 text-xs text-white/45">
@@ -322,7 +340,7 @@ export function ReportForm({
                             className={cn(
                                 'flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-30',
                                 data.type === type
-                                    ? 'bg-amber-300/10 text-amber-400'
+                                    ? 'bg-[var(--gc-own)] text-[var(--gc-accent)]'
                                     : 'gc-solid-2 text-white/60 hover:text-white',
                             )}
                         >
@@ -349,7 +367,7 @@ export function ReportForm({
                             className={cn(
                                 'flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-medium transition',
                                 data.for === value
-                                    ? 'bg-white/10 text-white'
+                                    ? 'bg-[var(--gc-text)] text-[var(--gc-l1)]'
                                     : 'text-white/50 hover:text-white',
                             )}
                         >
@@ -453,9 +471,9 @@ export function ReportForm({
                                     type="button"
                                     onClick={() => toggleHour(h)}
                                     className={cn(
-                                        'h-9 w-12 rounded-lg font-mono text-sm transition',
+                                        'h-9 w-14 rounded-lg text-sm tabular-nums transition',
                                         data.hours.includes(h)
-                                            ? 'bg-amber-300/20 text-amber-400'
+                                            ? 'bg-[var(--gc-own)] font-semibold text-[var(--gc-accent)]'
                                             : 'gc-solid-2 text-white/55 hover:text-white',
                                     )}
                                 >
@@ -479,7 +497,7 @@ export function ReportForm({
                                 className={cn(
                                     'rounded-2xl px-2 py-2.5 text-center transition',
                                     data.tier === tier
-                                        ? 'bg-gc-indigo/15 text-white'
+                                        ? 'bg-[var(--gc-own)] text-white'
                                         : 'gc-solid-2 text-white/55 hover:text-white',
                                 )}
                             >
@@ -584,7 +602,41 @@ export function ReportForm({
                         {shots.length + data.proofs.length}/{config.max_proofs}
                     </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                {data.proofs.length < room && (
+                    <button
+                        type="button"
+                        onClick={() => fileRef.current?.click()}
+                        onDragOver={(e) => {
+                            e.preventDefault();
+                            setOver(true);
+                        }}
+                        onDragLeave={() => setOver(false)}
+                        onDrop={(e) => {
+                            e.preventDefault();
+                            setOver(false);
+                            addFiles(e.dataTransfer.files);
+                        }}
+                        className={cn(
+                            'flex w-full items-center gap-3 rounded-2xl p-3 text-left transition',
+                            over
+                                ? 'bg-[var(--gc-own)]'
+                                : 'bg-[var(--gc-l2)] hover:bg-[var(--gc-l3)]',
+                        )}
+                    >
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--gc-l3)] text-[var(--gc-accent)]">
+                            <ImagePlus className="size-5" />
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-white">
+                                {tr('Додати скріншоти')}
+                            </span>
+                            <span className="hidden text-xs text-white/60 [@media(hover:hover)]:block">
+                                {tr('Перетягніть сюди або вставте: Ctrl+V')}
+                            </span>
+                        </span>
+                    </button>
+                )}
+                <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
                     {shots.map((shot) => (
                         <div
                             key={shot.id}
@@ -641,15 +693,6 @@ export function ReportForm({
                             </button>
                         </div>
                     ))}
-                    {shots.length + data.proofs.length < config.max_proofs && (
-                        <button
-                            type="button"
-                            onClick={() => fileRef.current?.click()}
-                            className="flex size-20 flex-col items-center justify-center gap-1 rounded-xl text-xs text-white/45 transition hover:border-white/30 hover:text-white"
-                        >
-                            <ImagePlus className="size-5" /> {tr('Додати')}
-                        </button>
-                    )}
                 </div>
                 <input
                     ref={fileRef}
@@ -778,7 +821,7 @@ function Stepper({
                 <button
                     type="button"
                     onClick={() => set(value - 1)}
-                    className="gc-solid-2 size-10 rounded-xl text-lg text-white/70 hover:bg-white/10"
+                    className="size-10 rounded-xl bg-[var(--gc-l3)] text-lg text-white/80 hover:text-white"
                 >
                     −
                 </button>
@@ -793,7 +836,7 @@ function Stepper({
                 <button
                     type="button"
                     onClick={() => set(value + 1)}
-                    className="gc-solid-2 size-10 rounded-xl text-lg text-white/70 hover:bg-white/10"
+                    className="size-10 rounded-xl bg-[var(--gc-l3)] text-lg text-white/80 hover:text-white"
                 >
                     +
                 </button>

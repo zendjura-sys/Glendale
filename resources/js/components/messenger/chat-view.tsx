@@ -1041,12 +1041,12 @@ export function ChatView({
     return (
         <ChatRolesProvider value={active.mention_roles ?? NO_ROLES}>
             <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-                <header className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
+                <header className="flex items-center gap-1 px-2 py-2 sm:gap-2 sm:px-4">
                     {channel ? (
                         <button
                             type="button"
                             onClick={channel.onBack}
-                            className="flex size-9 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
+                            className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
                             aria-label={tr('Канали')}
                         >
                             <ChevronLeft className="size-5" />
@@ -1054,7 +1054,7 @@ export function ChatView({
                     ) : (
                         <Link
                             href={backHref}
-                            className="flex size-9 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
+                            className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
                             aria-label={tr('Назад')}
                         >
                             <ChevronLeft className="size-5" />
@@ -1124,7 +1124,7 @@ export function ChatView({
                                       })
                             }
                             className={cn(
-                                'flex size-9 items-center justify-center rounded-xl transition',
+                                'flex h-11 w-10 shrink-0 items-center justify-center rounded-xl transition',
                                 inThisCall
                                     ? 'bg-red-500 text-white hover:bg-red-500/85'
                                     : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
@@ -1154,7 +1154,7 @@ export function ChatView({
                     <button
                         type="button"
                         onClick={() => setSearchOpen(true)}
-                        className="flex size-11 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                        className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
                         aria-label={tr('Пошук у чаті')}
                         title={tr('Пошук у чаті')}
                     >
@@ -1182,7 +1182,7 @@ export function ChatView({
                         <button
                             type="button"
                             onClick={channel.onRolePick}
-                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                            className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
                             aria-label={tr('Ролі за реакцією')}
                             title={tr('Ролі за реакцією')}
                         >
@@ -1193,7 +1193,7 @@ export function ChatView({
                         <button
                             type="button"
                             onClick={channel.onSettings}
-                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                            className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
                             aria-label={tr('Налаштування каналу')}
                             title={tr('Налаштування каналу')}
                         >
@@ -1204,7 +1204,7 @@ export function ChatView({
                         <button
                             type="button"
                             onClick={onOpenInfo}
-                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                            className="hidden h-11 w-10 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white sm:flex"
                             aria-label={tr('Інформація про бесіду')}
                             title={tr('Інформація про бесіду')}
                         >
@@ -1712,7 +1712,7 @@ export function ChatView({
 function DaySeparator({ iso }: { iso: string }) {
     return (
         <div className="sticky top-1 z-10 flex justify-center py-2">
-            <span className="gc-float-menu rounded-chip bg-[var(--gc-l2)] px-3 py-1 text-xs font-medium text-white/60 backdrop-blur-xl">
+            <span className="gc-float-menu rounded-chip bg-[var(--gc-l2)] px-3 py-1 text-xs font-medium text-white/60">
                 {dayLabel(iso)}
             </span>
         </div>

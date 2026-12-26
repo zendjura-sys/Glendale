@@ -1,8 +1,6 @@
 /*
- * Скляна оболонка сайту для ПК і планшета (від 768px), DESIGN.md v6.
- * Угорі плаваюча панель, ліворуч рейка розділів, за ними м'яке кольорове тло. Картки напівпрозорі, але без
- * власного розмиття: тло й так розмите, тож вигляд той самий, а відеокарта не працює на кожну картку.
- * Справжнє розмиття мають лише шапка й рейка, бо під ними рухається вміст. Телефон лишається з lines.css.
+ * Оболонка сайту для ПК і планшета (від 768px), DESIGN.md v7: угорі плаваюча панель, ліворуч рейка розділів.
+ * Усе матове: глибину дає лише тон (тло → картка → слот → підйом), без розмиття, тіней та обводок.
  */
 
 .gc-rail,
@@ -37,54 +35,36 @@
         --gc-work-h: calc(100dvh - var(--shell-top) - var(--shell-gap));
 
         --shell-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-        --shell-glass: rgb(52 56 86 / 0.62);
-        --shell-edge: rgb(255 255 255 / 0.13);
-        --shell-ink: #f4f6fc;
-        --shell-ink-2: #c6cde2;
-        --shell-hover: rgb(255 255 255 / 0.08);
-        --shell-active: rgb(255 255 255 / 0.16);
-        --shell-dense: #2b2f4a;
-        --shell-key: #ffffff;
-        --shell-key-ink: #1a2040;
+        --shell-glass: #15171c;
+        --shell-edge: transparent;
+        --shell-ink: #f3f4f6;
+        --shell-ink-2: #a9afbd;
+        --shell-hover: #1d2027;
+        --shell-active: #282c36;
+        --shell-dense: #1d2027;
+        --shell-key: #f3f4f6;
+        --shell-key-ink: #0e1014;
 
-        --mesh-base: #20263d;
-        --mesh-violet: #42387a;
-        --mesh-blue: #254969;
-        --mesh-teal: #244e6a;
-        --mesh-plum: #3d3470;
+        --mesh-base: #0c0d10;
     }
     html:root:root:root[data-skin='gamecon'][data-theme='light'] {
-        --shell-glass: rgb(255 255 255 / 0.66);
-        --shell-edge: rgb(255 255 255 / 0.9);
-        --shell-ink: #121827;
-        --shell-ink-2: #46516a;
-        --shell-hover: rgb(30 48 92 / 0.06);
-        --shell-active: rgb(30 48 92 / 0.11);
-        --shell-dense: #f7f9fd;
-        --shell-key: #1a2040;
+        --shell-glass: #ffffff;
+        --shell-ink: #181715;
+        --shell-ink-2: #55514b;
+        --shell-hover: #f1eee7;
+        --shell-active: #e3dfd5;
+        --shell-dense: #ffffff;
+        --shell-key: #181715;
         --shell-key-ink: #ffffff;
 
-        --mesh-base: #e7ecf6;
-        --mesh-violet: #d3cbf1;
-        --mesh-blue: #c3dbf0;
-        --mesh-teal: #bfe3ea;
-        --mesh-plum: #dccff0;
+        --mesh-base: #f3f1ec;
     }
-    /* Палітра чи свій акцент учасника підфарбовують тло. */
+    /* Палітра чи свій акцент учасника ледь підфарбовують тло. */
     html:root:root:root[data-skin='gamecon'][data-theme]:is(
             [data-accent],
             :not([data-palette='aurora'])
         ) {
-        --mesh-violet: color-mix(
-            in oklab,
-            var(--gc-accent) 34%,
-            var(--mesh-base)
-        );
-        --mesh-plum: color-mix(
-            in oklab,
-            var(--gc-accent) 24%,
-            var(--mesh-base)
-        );
+        --mesh-base: color-mix(in oklab, var(--gc-accent) 6%, var(--gc-page));
     }
     @media (min-width: 1180px) {
         html:root:root:root[data-skin='gamecon'][data-theme] {
@@ -112,44 +92,14 @@
     }
     html:root:root[data-skin='gamecon'][data-theme]
         :is(.gc-aurora, .gc-admin__mesh) {
-        background:
-            radial-gradient(
-                46% 58% at 90% 24%,
-                var(--mesh-violet),
-                transparent
-            ),
-            radial-gradient(40% 46% at 62% 4%, var(--mesh-teal), transparent),
-            radial-gradient(34% 52% at 8% 50%, var(--mesh-blue), transparent),
-            radial-gradient(44% 48% at 24% 96%, var(--mesh-plum), transparent),
-            radial-gradient(36% 40% at 70% 78%, var(--mesh-blue), transparent),
-            var(--mesh-base);
+        background: var(--mesh-base);
     }
 
     /* ---------- Картки сторінок ---------- */
     html:root:root:root[data-theme]
         :is(.gc-vk-page > .gc-lobby-shell, .gc-admin) {
-        --gc-l1: rgb(255 255 255 / 0.075);
-        --gc-l2: rgb(255 255 255 / 0.065);
-        --gc-l3: rgb(255 255 255 / 0.15);
-        --gc-input: rgb(9 12 28 / 0.26);
         --gc-floating: var(--gc-l1);
-        --gc-surface-card: var(--gc-l1);
-        --gc-surface-slot: var(--gc-l2);
-        --card: var(--gc-l1);
-        --secondary: var(--gc-l2);
-        --muted: var(--gc-l2);
-        --accent: var(--gc-l3);
-        --input: rgb(255 255 255 / 0.18);
-        --border: rgb(255 255 255 / 0.12);
-        --gc-text-2: #cdd4e7;
-        --gc-text-3: #bfc7dc;
-        --gc-text-secondary: #cdd4e7;
-        --muted-foreground: #cdd4e7;
-        --gc-hairline: rgb(255 255 255 / 0.12);
-        --gc-hairline-strong: rgb(255 255 255 / 0.2);
-        --gc-border-subtle: rgb(255 255 255 / 0.12);
-        --gc-accent: var(--user-accent, #a9c0ff);
-        --gc-card-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.11);
+        --gc-accent: var(--user-accent, #7ea2ff);
     }
     html:root:root:root[data-theme] .gc-vk-page > .gc-lobby-shell {
         max-width: none;
@@ -159,32 +109,7 @@
     }
     html:root:root:root[data-theme='light']
         :is(.gc-vk-page > .gc-lobby-shell, .gc-admin) {
-        --gc-l1: rgb(255 255 255 / 0.72);
-        --gc-l2: rgb(255 255 255 / 0.7);
-        --gc-l3: rgb(30 48 92 / 0.1);
-        --gc-input: rgb(255 255 255 / 0.8);
-        --input: rgb(30 48 92 / 0.18);
-        --border: rgb(30 48 92 / 0.12);
-        --gc-text-2: #46516a;
-        --gc-text-3: #55607a;
-        --gc-text-secondary: #46516a;
-        --muted-foreground: #46516a;
-        --gc-hairline: rgb(30 48 92 / 0.11);
-        --gc-hairline-strong: rgb(30 48 92 / 0.2);
-        --gc-border-subtle: rgb(30 48 92 / 0.1);
         --gc-accent: var(--user-accent, #2350dd);
-        --gc-card-shadow:
-            inset 0 0 0 1px rgb(255 255 255 / 0.85),
-            0 1px 2px rgb(30 48 92 / 0.06);
-    }
-    /* Живий фон (дюни, відео, своє фото) строкатий: там картки щільніші, щоб текст читався. */
-    html:root:root:root[data-theme]
-        .gc-vk-page:has(> .site-bg)
-        > .gc-lobby-shell {
-        --gc-l1: rgb(28 32 52 / 0.88);
-    }
-    html[data-theme='light'] .gc-vk-page:has(> .site-bg) > .gc-lobby-shell {
-        --gc-l1: rgb(255 255 255 / 0.92);
     }
     /* Те, що лежить поверх вмісту (липкі смуги, меню, вікна), щільне: крізь нього не видно тексту. */
     :is(.gc-lobby-shell, .gc-admin)
@@ -245,11 +170,6 @@
     html:root:root:root[data-skin='gamecon'][data-theme]
         :is(.gc-lobby-top__bar, .gc-rail) {
         background: var(--shell-glass);
-        box-shadow:
-            inset 0 0 0 1px var(--shell-edge),
-            0 18px 40px -24px rgb(6 9 24 / 0.55);
-        -webkit-backdrop-filter: blur(26px) saturate(1.35);
-        backdrop-filter: blur(26px) saturate(1.35);
     }
     .gc-lobby-top .gc-wordmark {
         gap: 11px;
@@ -287,7 +207,7 @@
         background: var(--shell-hover) !important;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
-        box-shadow: inset 0 0 0 1px var(--shell-edge) !important;
+        box-shadow: none !important;
         color: var(--shell-ink);
     }
     .gc-lobby-top__end {
@@ -302,7 +222,6 @@
         border-radius: 9999px !important;
         color: var(--shell-ink);
         background: var(--shell-hover);
-        box-shadow: inset 0 0 0 1px var(--shell-edge);
     }
     html:root:root:root[data-skin='gamecon'][data-theme]
         .gc-lobby-top
@@ -318,7 +237,6 @@
         padding: 4px;
         border-radius: 9999px;
         background: var(--shell-hover);
-        box-shadow: inset 0 0 0 1px var(--shell-edge);
     }
     .gc-quick__item {
         position: relative;
@@ -395,7 +313,6 @@
         white-space: nowrap;
         color: var(--shell-ink);
         background: var(--shell-hover);
-        box-shadow: inset 0 0 0 1px var(--shell-edge);
         transition: background-color 0.18s var(--shell-ease);
     }
     .gc-getapp:hover {
@@ -522,7 +439,7 @@
         flex-direction: column;
         gap: 2px;
         padding-top: 8px;
-        box-shadow: inset 0 1px 0 var(--shell-edge);
+        box-shadow: inset 0 1px 0 var(--gc-hairline);
     }
     /* Рядок завжди має повну ширину: рейка лише відкриває назви, значки стоять на місці. */
     .gc-rail__item {
@@ -712,8 +629,8 @@
         border-radius: 18px !important;
         background: var(--shell-dense) !important;
         box-shadow:
-            inset 0 0 0 1px var(--shell-edge),
-            0 24px 48px -20px rgb(6 9 24 / 0.6) !important;
+            0 0 0 1px var(--gc-hairline),
+            0 24px 48px -24px rgb(0 0 0 / 0.45) !important;
     }
 
     /* ---------- Плеєр і розмова: посередині сторінки, а не екрана ---------- */
@@ -774,26 +691,32 @@
     .gc-nearby__list {
         display: flex;
         flex: 1 1 auto;
-        gap: 12px 28px;
-        min-width: 0;
-        height: 66px;
-        padding: 10px 0 0 6px;
-        overflow: hidden;
         flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0;
+        height: 60px;
+        padding-top: 8px;
+        overflow: hidden;
     }
     .gc-nearby__item {
         display: flex;
         align-items: center;
-        gap: 12px;
-        height: 56px;
+        gap: 10px;
+        height: 52px;
         max-width: 230px;
+        padding: 0 18px 0 5px;
+        border-radius: 9999px;
+        background: var(--gc-l2);
+        transition: background-color 0.18s var(--shell-ease);
+    }
+    .gc-nearby__item:hover {
+        background: var(--gc-l3);
     }
     .gc-nearby__ring {
         display: grid;
         flex: none;
-        padding: 3px;
+        padding: 2px;
         border-radius: 9999px;
-        box-shadow: inset 0 0 0 2px var(--line);
     }
     .gc-nearby__name,
     .gc-nearby__text {
@@ -825,7 +748,6 @@
         font-size: 14.5px;
         font-weight: 600;
         background: var(--gc-l2);
-        box-shadow: inset 0 0 0 1px var(--gc-hairline-strong);
         transition: background-color 0.18s var(--shell-ease);
     }
     .gc-soft-btn:hover {
@@ -873,13 +795,5 @@
     .gc-rail__item::before,
     .gc-vk-page > .gc-lobby-shell {
         transition: none !important;
-    }
-}
-@media (min-width: 768px) and (prefers-reduced-transparency: reduce) {
-    html:root:root:root[data-skin='gamecon'][data-theme='dark'] {
-        --shell-glass: #2c304c;
-    }
-    html:root:root:root[data-skin='gamecon'][data-theme='light'] {
-        --shell-glass: #f7f9fd;
     }
 }

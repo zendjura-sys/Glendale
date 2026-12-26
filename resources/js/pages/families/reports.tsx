@@ -1,7 +1,13 @@
 import { router } from '@inertiajs/react';
 import { InfiniteScroll } from '@/components/families/section-embed';
 import { ListSkeleton } from '@/components/gc/skeletons';
-import { FilePlus2, FileText } from 'lucide-react';
+import {
+    CheckCircle2,
+    Clock3,
+    FilePlus2,
+    FileText,
+    Wallet,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FamilyShell } from '@/components/families/family-shell';
 import { ReportRow } from '@/components/families/report-card';
@@ -9,11 +15,13 @@ import { ReportDrafts } from '@/components/families/report-drafts';
 import { ReportForm } from '@/components/families/report-form';
 import {
     Empty,
+    Metric,
     Modal,
     Panel,
     Segmented,
     btnPrimary,
 } from '@/components/families/ui';
+import { uah } from '@/lib/money';
 import type {
     FamilyReportItem,
     FamilyShellProps,
@@ -30,6 +38,13 @@ type Tier = 'light' | 'medium' | 'heavy';
 type Props = FamilyShellProps & {
     reports: Paginated<FamilyReportItem>;
     status: 'pending' | 'approved' | 'rejected' | null;
+    /** Мої звіти за 30 днів. */
+    summary?: {
+        pending: number;
+        approved: number;
+        rejected: number;
+        earned: number;
+    };
     config: ReportConfig;
     usage: Record<string, Record<Tier, number>>;
     roster: RosterEntry[];
@@ -38,7 +53,8 @@ type Props = FamilyShellProps & {
 };
 
 export default function FamilyReports(props: Props) {
-    const { family, me, reports, status, config, usage, roster } = props;
+    const { family, me, reports, status, config, usage, roster, summary } =
+        props;
     const drafts = props.drafts ?? [];
     const [sheet, setSheet] = useState(false);
     const [draftId, setDraftId] = useState<number | null>(null);
@@ -89,6 +105,34 @@ export default function FamilyReports(props: Props) {
                 </button>
 
                 <div className="min-w-0 space-y-4">
+                    {summary && (
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            <Metric
+                                label={tr('На перевірці')}
+                                value={summary.pending}
+                                icon={Clock3}
+                            />
+                            <Metric
+                                label={tr('Схвалено за 30 днів')}
+                                value={summary.approved}
+                                hint={
+                                    summary.rejected > 0
+                                        ? tr('Відхилено: {n}', {
+                                              n: summary.rejected,
+                                          })
+                                        : undefined
+                                }
+                                icon={CheckCircle2}
+                            />
+                            <div className="max-sm:col-span-2">
+                                <Metric
+                                    label={tr('Зароблено за 30 днів')}
+                                    value={uah(summary.earned)}
+                                    icon={Wallet}
+                                />
+                            </div>
+                        </div>
+                    )}
                     {drafts.length > 0 && (
                         <ReportDrafts
                             action={action}
@@ -144,7 +188,7 @@ export default function FamilyReports(props: Props) {
                                     />
                                 }
                                 preserveUrl
-                                className="space-y-2"
+                                className="space-y-1"
                             >
                                 {reports.data.map((r) => (
                                     <ReportRow

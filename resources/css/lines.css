@@ -1,5 +1,6 @@
 /*
  * GameCon «Лінії» (DESIGN.md v5). Останній шар стилів сайту.
+ * Поверхні матові (DESIGN.md v7): тон замість скла, тіней та обводок. Темна — графіт, світла — тепла.
  * Ідея з метро: шість ліній, шість кольорів, і завжди видно, де ти. Колір лінії показує розділ,
  * дія (кнопка) завжди синя. Поверхні суцільні, глибина тоном; тінь мають лише плаваючі панелі.
  * Потрійний :root потрібен, щоб перекрити старі правила html:root.gc-vk[data-theme] без !important.
@@ -77,36 +78,36 @@ html:root:root:root[data-skin='gamecon'][data-theme] {
     --vkui--font_family_fallbacks: system-ui, sans-serif;
     --gc-shell-max: 1240px;
 
-    --background: #0d121c;
-    --card: #161c29;
-    --popover: #202838;
-    --secondary: #202838;
-    --muted: #202838;
-    --accent: #2b3448;
-    --foreground: #f1f4fa;
-    --card-foreground: #f1f4fa;
-    --popover-foreground: #f1f4fa;
-    --muted-foreground: #a6b0c6;
-    --border: rgb(166 182 220 / 0.12);
-    --input: rgb(166 182 220 / 0.16);
+    --background: #0c0d10;
+    --card: #15171c;
+    --popover: #1d2027;
+    --secondary: #1d2027;
+    --muted: #1d2027;
+    --accent: #282c36;
+    --foreground: #f3f4f6;
+    --card-foreground: #f3f4f6;
+    --popover-foreground: #f3f4f6;
+    --muted-foreground: #a9afbd;
+    --border: rgb(200 208 226 / 0.12);
+    --input: rgb(200 208 226 / 0.16);
 
-    --gc-bg-root: #0d121c;
-    --gc-surface-card: #161c29;
-    --gc-surface-slot: #202838;
-    --gc-text-primary: #f1f4fa;
-    --gc-text-secondary: #a6b0c6;
-    --gc-border-subtle: rgb(166 182 220 / 0.1);
-    --gc-page: #0d121c;
-    --gc-l1: #161c29;
-    --gc-l2: #202838;
-    --gc-l3: #2b3448;
-    --gc-input: #202838;
-    --gc-text: #f1f4fa;
-    --gc-text-2: #a6b0c6;
-    --gc-text-3: #8c97ae;
-    --gc-ink-2: #d3daea;
-    --gc-hairline: rgb(166 182 220 / 0.1);
-    --gc-hairline-strong: rgb(166 182 220 / 0.18);
+    --gc-bg-root: #0c0d10;
+    --gc-surface-card: #15171c;
+    --gc-surface-slot: #1d2027;
+    --gc-text-primary: #f3f4f6;
+    --gc-text-secondary: #a9afbd;
+    --gc-border-subtle: rgb(200 208 226 / 0.1);
+    --gc-page: #0c0d10;
+    --gc-l1: #15171c;
+    --gc-l2: #1d2027;
+    --gc-l3: #282c36;
+    --gc-input: #1d2027;
+    --gc-text: #f3f4f6;
+    --gc-text-2: #a9afbd;
+    --gc-text-3: #9096a5;
+    --gc-ink-2: #d6d9e0;
+    --gc-hairline: rgb(200 208 226 / 0.1);
+    --gc-hairline-strong: rgb(200 208 226 / 0.18);
     --gc-accent: var(--user-accent, #7ea2ff);
     --gc-accent-strong: var(--user-accent, #2f5df0);
     --gc-accent-soft: color-mix(in oklab, var(--gc-accent) 16%, transparent);
@@ -115,11 +116,11 @@ html:root:root:root[data-skin='gamecon'][data-theme] {
     --gc-live: #4fce8c;
     --gc-warning: #f3c04b;
     --gc-alert: #d92f4a;
-    --gc-glass-bg: rgb(22 28 41 / 0.92);
-    --gc-float-shadow: 0 16px 40px -12px rgb(3 6 14 / 0.7);
+    --gc-glass-bg: #15171c;
+    --gc-float-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.6);
     --gc-card-shadow: 0 0 0 1px transparent;
-    --gc-bar: rgb(13 18 28 / 0.94);
-    --gc-island: #161c29;
+    --gc-bar: #0c0d10;
+    --gc-island: #15171c;
 
     --primary: var(--gc-accent-strong);
     --ring: var(--gc-accent);
@@ -162,50 +163,50 @@ html:root:root:root[data-skin='gamecon'][data-theme] {
     --line-play: #4fce8c;
     --line-media: #f58ac4;
     --line-event: #f3c04b;
-    --line-on: #0d121c;
+    --line-on: #0c0d10;
     --line: var(--line-home);
 }
 html:root:root:root[data-skin='gamecon'][data-theme='light'] {
-    --background: #edf0f6;
+    --background: #f3f1ec;
     --card: #ffffff;
     --popover: #ffffff;
-    --secondary: #f2f5fa;
-    --muted: #f2f5fa;
-    --accent: #e2e8f2;
-    --foreground: #121827;
-    --card-foreground: #121827;
-    --popover-foreground: #121827;
-    --muted-foreground: #525d74;
-    --border: rgb(30 48 92 / 0.1);
-    --input: rgb(30 48 92 / 0.14);
+    --secondary: #f1eee7;
+    --muted: #f1eee7;
+    --accent: #e3dfd5;
+    --foreground: #181715;
+    --card-foreground: #181715;
+    --popover-foreground: #181715;
+    --muted-foreground: #55514b;
+    --border: rgb(48 40 24 / 0.1);
+    --input: rgb(48 40 24 / 0.14);
 
-    --gc-bg-root: #edf0f6;
+    --gc-bg-root: #f3f1ec;
     --gc-surface-card: #ffffff;
-    --gc-surface-slot: #f2f5fa;
-    --gc-text-primary: #121827;
-    --gc-text-secondary: #525d74;
-    --gc-border-subtle: rgb(30 48 92 / 0.08);
-    --gc-page: #edf0f6;
+    --gc-surface-slot: #f1eee7;
+    --gc-text-primary: #181715;
+    --gc-text-secondary: #55514b;
+    --gc-border-subtle: rgb(48 40 24 / 0.08);
+    --gc-page: #f3f1ec;
     --gc-l1: #ffffff;
-    --gc-l2: #f2f5fa;
-    --gc-l3: #e2e8f2;
-    --gc-input: #f2f5fa;
-    --gc-text: #121827;
-    --gc-text-2: #525d74;
-    --gc-text-3: #626d84;
-    --gc-ink-2: #2f3a50;
-    --gc-hairline: rgb(30 48 92 / 0.08);
-    --gc-hairline-strong: rgb(30 48 92 / 0.16);
+    --gc-l2: #f1eee7;
+    --gc-l3: #e3dfd5;
+    --gc-input: #f1eee7;
+    --gc-text: #181715;
+    --gc-text-2: #55514b;
+    --gc-text-3: #66615a;
+    --gc-ink-2: #33302b;
+    --gc-hairline: rgb(48 40 24 / 0.08);
+    --gc-hairline-strong: rgb(48 40 24 / 0.16);
     --gc-accent: var(--user-accent, #2350dd);
     --gc-accent-strong: var(--user-accent, #2b59ea);
     --gc-success: #0f7546;
     --gc-live: #0f7546;
     --gc-warning: #855a00;
     --gc-alert: #cf2740;
-    --gc-glass-bg: rgb(255 255 255 / 0.95);
-    --gc-float-shadow: 0 16px 40px -14px rgb(30 48 92 / 0.28);
-    --gc-card-shadow: 0 1px 2px rgb(30 48 92 / 0.05);
-    --gc-bar: rgb(237 240 246 / 0.95);
+    --gc-glass-bg: #ffffff;
+    --gc-float-shadow: 0 16px 40px -14px rgb(48 40 24 / 0.28);
+    --gc-card-shadow: 0 0 0 1px transparent;
+    --gc-bar: #f3f1ec;
     --gc-island: #ffffff;
 
     --line-home: #2350dd;
@@ -776,7 +777,7 @@ html:root:root:root[data-skin='gamecon'][data-theme] .ios-header-search {
 
 /* ---------- Мініатюри тем: справжні кольори сайту ---------- */
 html:root[data-theme] :is(.skin-thumb--gamecon, .theme-thumb--dark) {
-    background: #0d121c;
+    background: #0c0d10;
 }
 html:root[data-theme]
     :is(
@@ -793,7 +794,7 @@ html:root[data-theme]
     box-shadow: none;
 }
 html:root[data-theme] .theme-thumb--light {
-    background: #edf0f6;
+    background: #f3f1ec;
 }
 html:root[data-theme] .theme-thumb--light .theme-thumb__card {
     border: 0;
@@ -1032,7 +1033,7 @@ html:root:root[data-skin='gamecon'][data-theme]
     color: var(--line);
 }
 
-/* ---------- Кнопки з гранню: світліший верх, темніший низ, натиск опускає на піксель ---------- */
+/* ---------- Кнопки: рівний колір без грані й тіні, натиск трохи стискає ---------- */
 html:root:root:root:root:root[data-skin='gamecon'][data-theme]
     :is(
         .btn-glow,
@@ -1042,19 +1043,10 @@ html:root:root:root:root:root[data-skin='gamecon'][data-theme]
         .gc-home-cta:not(.gc-home-cta--ghost),
         .sheen-pill--primary
     ):not(.am *) {
-    --edge: var(--gc-accent-strong);
-    background: linear-gradient(
-        175deg,
-        color-mix(in oklab, var(--edge) 91%, white),
-        var(--edge) 88%
-    ) !important;
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.28),
-        inset 0 -2px 1px rgb(0 20 90 / 0.28),
-        0 1px 2px rgb(5 12 40 / 0.35) !important;
+    background: var(--gc-accent-strong) !important;
+    box-shadow: none !important;
     transition:
         filter 0.15s ease,
-        box-shadow 0.15s ease,
         transform 0.1s ease;
 }
 html:root:root:root:root:root[data-skin='gamecon'][data-theme]
@@ -1067,23 +1059,10 @@ html:root:root:root:root:root[data-skin='gamecon'][data-theme]
     border-color: transparent;
     background: var(--gc-l2);
     color: var(--gc-text);
-    box-shadow:
-        inset 0 0 0 1px var(--gc-hairline),
-        inset 0 1px 0 var(--gc-edge-light),
-        inset 0 -2px 1px var(--gc-edge-dark),
-        0 1px 2px rgb(5 12 40 / 0.12);
+    box-shadow: none;
     transition:
         background-color 0.15s ease,
-        box-shadow 0.15s ease,
         transform 0.1s ease;
-}
-:root {
-    --gc-edge-light: rgb(255 255 255 / 0.1);
-    --gc-edge-dark: rgb(0 0 0 / 0.24);
-}
-:root[data-theme='light'] {
-    --gc-edge-light: #fff;
-    --gc-edge-dark: rgb(27 35 85 / 0.09);
 }
 @media (hover: hover) {
     html:root:root:root:root:root[data-skin='gamecon'][data-theme]
@@ -1112,8 +1091,7 @@ html:root:root:root:root:root[data-skin='gamecon'][data-theme]
         .gc-home-cta,
         .sheen-pill--primary
     ):not(:disabled, .am *):active {
-    transform: translateY(1px);
-    box-shadow: inset 0 2px 3px rgb(0 10 60 / 0.3) !important;
+    transform: scale(0.98);
 }
 /* Вимкнена кнопка: рівна сіра, без грані, підпис читається. */
 html:root:root:root:root:root[data-skin='gamecon'][data-theme]
@@ -1192,20 +1170,10 @@ html:root:root:root:root:root[data-skin='gamecon'][data-theme]
 .gc-steps [data-state='done'] .gc-steps__dot {
     background: var(--gc-l1);
     color: var(--line-play);
-    box-shadow:
-        inset 0 0 0 1px var(--gc-hairline),
-        inset 0 -1px 1px var(--gc-edge-dark);
 }
 .gc-steps [data-state='now'] .gc-steps__dot {
-    background: linear-gradient(
-        160deg,
-        color-mix(in oklab, var(--gc-accent-strong) 91%, white),
-        var(--gc-accent-strong) 88%
-    );
+    background: var(--gc-accent-strong);
     color: #fff;
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.28),
-        inset 0 -2px 1px rgb(0 20 90 / 0.28);
 }
 @media (max-width: 639px) {
     .gc-steps {
@@ -1333,9 +1301,6 @@ html:root:root:root:root:root[data-skin='gamecon'][data-theme]
     .gc-home-cta {
     background: #fff !important;
     color: #14256b;
-    box-shadow:
-        inset 0 -2px 1px rgb(27 35 85 / 0.14),
-        0 1px 2px rgb(5 12 40 / 0.35) !important;
 }
 html:root:root:root:root:root[data-skin='gamecon'][data-theme]
     .gc-cta[data-tone='solid']

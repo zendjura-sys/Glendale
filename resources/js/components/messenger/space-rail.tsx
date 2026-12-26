@@ -63,7 +63,7 @@ function RailButton({
                 </span>
                 <span className="sr-only">{label}</span>
                 {unread > 0 && (
-                    <span className="absolute -right-1 -bottom-1 min-w-5 rounded-full border-[3px] border-[var(--gc-l1,#131313)] bg-red-500 px-1 text-center text-[10px] leading-[14px] font-bold text-white">
+                    <span className="absolute -right-1 -bottom-1 min-w-5 rounded-full border-[3px] border-[var(--gc-l1,#131313)] bg-red-600 px-1 text-center text-[10px] leading-[14px] font-bold text-white">
                         {unread > 99 ? '99+' : unread}
                     </span>
                 )}
@@ -103,7 +103,7 @@ function SpaceIcon({ item, active }: { item: RailItem; active: boolean }) {
                 'flex size-12 items-center justify-center text-sm font-bold transition-all',
                 active
                     ? 'rounded-2xl bg-[var(--gc-accent-strong)] text-[#fff]'
-                    : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-primary group-hover:text-white',
+                    : 'rounded-[24px] bg-(--gc-l3) text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-primary group-hover:text-white',
             )}
         >
             {initials}
@@ -127,7 +127,7 @@ export function SpaceRail({
         <nav
             aria-label={tr('Простори')}
             className={cn(
-                'flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-[var(--gc-hairline)] bg-(--gc-l2) py-3',
+                'flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto bg-(--gc-l2) py-3',
                 !showList && 'max-md:hidden',
             )}
         >
@@ -142,7 +142,7 @@ export function SpaceRail({
                         'flex size-12 items-center justify-center transition-all',
                         !space
                             ? 'rounded-2xl bg-[var(--gc-accent-strong)] text-[#fff]'
-                            : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-primary group-hover:text-white',
+                            : 'rounded-[24px] bg-(--gc-l3) text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-primary group-hover:text-white',
                     )}
                 >
                     <MessageCircle className="size-6" />
@@ -167,7 +167,7 @@ export function SpaceRail({
                     active={false}
                     unread={0}
                 >
-                    <span className="flex size-12 items-center justify-center rounded-[24px] bg-white/[0.06] text-emerald-400 transition-all group-hover:rounded-2xl group-hover:bg-emerald-500 group-hover:text-white">
+                    <span className="flex size-12 items-center justify-center rounded-[24px] bg-(--gc-l3) text-emerald-400 transition-all group-hover:rounded-2xl group-hover:bg-emerald-500 group-hover:text-white">
                         <Compass className="size-6" />
                     </span>
                 </RailButton>
