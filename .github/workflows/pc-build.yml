@@ -75,9 +75,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Пробна версія для Linux: збирається лише вручну, на сайт не викладається.
-  linux-trial:
-    if: github.repository == 'zendjura-sys/Glendale' && github.event_name == 'workflow_dispatch'
+  # Linux і Mac виходять разом із Windows: одна версія для всіх. Після збірки програму запускаємо —
+  # «зібралося» ще не означає «відкривається» (scripts/smoke.mjs, знімок вікна — в артефакті).
+  linux:
+    if: github.repository == 'zendjura-sys/Glendale'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -92,6 +93,15 @@ jobs:
           cache-dependency-path: pc/package-lock.json
       - run: npm ci
       - run: npm run dist:linux
+      - name: Програма відкривається
+        run: xvfb-run -a node scripts/smoke.mjs dist/linux-unpacked/gamecon-pc --no-sandbox
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-linux
+          path: pc/dist/smoke.png
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: GameCon-Linux
@@ -99,11 +109,12 @@ jobs:
             pc/dist/*.AppImage
             pc/dist/*.deb
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
-  # Пробна версія для Mac: без підпису Apple перший запуск лише через «Відкрити» в контекстному меню.
-  mac-trial:
-    if: github.repository == 'zendjura-sys/Glendale' && github.event_name == 'workflow_dispatch'
+  # Mac на Apple Silicon. Сертифіката Apple немає: підпис локальний (ad-hoc), тож перше відкриття людина
+  # підтверджує в Параметрах системи — кроки є на сторінці «Застосунок».
+  mac:
+    if: github.repository == 'zendjura-sys/Glendale'
     runs-on: macos-latest
     timeout-minutes: 30
     defaults:
@@ -120,11 +131,20 @@ jobs:
       - run: npm run dist:mac
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Підпис цілий
+        run: codesign --verify --deep --strict --verbose=2 dist/mac-arm64/GameCon.app
+      - name: Програма відкривається
+        run: node scripts/smoke.mjs dist/mac-arm64/GameCon.app/Contents/MacOS/GameCon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-mac
+          path: pc/dist/smoke.png
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: GameCon-Mac
-          path: |
-            pc/dist/*.dmg
-            pc/dist/*.zip
+          path: pc/dist/*.dmg
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

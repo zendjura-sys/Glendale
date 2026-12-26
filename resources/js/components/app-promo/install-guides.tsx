@@ -81,7 +81,7 @@ const GUIDES: Guide[] = [
         ],
         note: () =>
             tr(
-                'Підходить для Mac з Apple Silicon (M1–M4) та Intel, macOS 11 і новіше.',
+                'Потрібен Mac з Apple Silicon (M1 і новіший). Нова версія — так само перетягніть значок у «Програми» із заміною.',
             ),
     },
     {
