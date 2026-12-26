@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { api, ApiError } from '@/lib/api';
 import { LOCALE, tr } from '@/lib/i18n';
-import type { ChatMessage } from '@/types/messenger';
+import type { ChatGame, ChatMessage } from '@/types/messenger';
 
 type Streak = { count: number; best: number; today: boolean; at_risk: boolean };
 
@@ -277,13 +277,14 @@ export function ChatSearchDialog({
 /** Почати міні-гру в чаті. */
 export async function startChatGame(
     conversationId: number,
-    kind: 'trivia' | 'guess' | 'tictac',
+    kind: ChatGame['kind'],
+    extra: { set?: string; phrases?: string[] } = {},
 ): Promise<ChatMessage | null> {
     try {
         const res = await api<{ message: ChatMessage }>(
             'POST',
             `/messages/${conversationId}/games`,
-            { kind },
+            { kind, ...extra },
         );
 
         return res.message;

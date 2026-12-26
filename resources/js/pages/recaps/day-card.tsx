@@ -105,7 +105,7 @@ export default function DayCardPage(props: Props) {
                             width={1080}
                             height={1920}
                             alt={tr('Картка дня')}
-                            className="mx-auto aspect-[9/16] w-full max-w-[320px] rounded-2xl bg-[var(--gc-l2)] object-cover"
+                            className="mx-auto aspect-[9/16] w-full max-w-[240px] rounded-2xl bg-[var(--gc-l2)] object-cover sm:max-w-[320px]"
                         />
                         <div className="space-y-5">
                             <fieldset>
@@ -202,7 +202,7 @@ export default function DayCardPage(props: Props) {
                                     'На картці лише те, що видно у вашому профілі всім.',
                                 )}{' '}
                                 <Link
-                                    href="/settings/privacy"
+                                    href="/settings/privacy-check"
                                     className="text-[var(--gc-accent)] hover:underline"
                                 >
                                     {tr('Приватність')}

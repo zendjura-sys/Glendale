@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Services\Chat\ChatBingo;
 use App\Services\Chat\ChatGames;
 use App\Services\Chat\ChatSearch;
 use App\Services\Chat\ChatStreaks;
@@ -23,8 +24,14 @@ class ChatFunController extends Controller
     public function game(Request $request, Conversation $conversation, ChatGames $games): JsonResponse
     {
         $this->participant($conversation, $request);
-        $data = $request->validate(['kind' => ['required', 'string', 'in:'.implode(',', ChatGames::KINDS)]]);
-        $message = $games->start($conversation, $request->user(), $data['kind']);
+        $data = $request->validate([
+            'kind' => ['required', 'string', 'in:'.implode(',', ChatGames::KINDS)],
+            'set' => ['nullable', 'string', 'max:20'],
+            'phrases' => ['nullable', 'array', 'max:40'],
+            'phrases.*' => ['nullable', 'string', 'max:200'],
+        ]);
+        $phrases = array_values(array_map(strval(...), $data['phrases'] ?? []));
+        $message = $games->start($conversation, $request->user(), $data['kind'], (string) ($data['set'] ?? ''), $phrases);
 
         return response()->json(['message' => $this->presenter->message($this->presenter->load($message))], 201);
     }
@@ -33,7 +40,7 @@ class ChatFunController extends Controller
     {
         $this->participant($conversation, $request);
         abort_unless($message->conversation_id === $conversation->id, 404);
-        $data = $request->validate(['option' => ['nullable', 'integer', 'min:0', 'max:9'], 'cell' => ['nullable', 'integer', 'min:0', 'max:8']]);
+        $data = $request->validate(['option' => ['nullable', 'integer', 'min:0', 'max:9'], 'cell' => ['nullable', 'integer', 'min:0', 'max:'.(ChatBingo::MAX - 1)]]);
 
         return response()->json($games->move($message, $request->user(), $data['option'] ?? null, $data['cell'] ?? null));
     }

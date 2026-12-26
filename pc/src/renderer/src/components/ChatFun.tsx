@@ -6,7 +6,12 @@ import { api } from '@/lib/api';
 /** Група 9 у чатах ПК-програми: міні-ігри, вогник серії, швидкі відповіді ШІ, пошук з голосовими. */
 
 export type ChatGame = {
-    kind: 'trivia' | 'guess' | 'tictac';
+    kind: 'trivia' | 'guess' | 'tictac' | 'bingo';
+    phrases?: string[];
+    boards?: Record<number, number[]>;
+    marks?: Record<number, number[]>;
+    lines?: Record<number, number[]>;
+    winners?: { id: number; name: string }[];
     question?: string;
     image?: string | null;
     options?: string[];
@@ -45,6 +50,7 @@ export function GameCard({ conversationId, messageId, game: initial, me }: { con
         }
     };
 
+    if (game.kind === 'bingo') return <Bingo game={game} me={me} busy={busy} onMove={move} />;
     if (game.kind === 'tictac') {
         const board = (game.board ?? '---------').split('');
         const mark = game.x === me ? 'x' : game.o === me ? 'o' : game.o == null ? 'o' : null;
@@ -171,11 +177,68 @@ export function ChatSearch({ conversationId, onClose }: { conversationId: number
     );
 }
 
+/** Бінго вечора: у бульбашці — підсумок, поле 4×4 — у вікні. Клітинку зараховано, коли підтвердили двоє. */
+function Bingo({ game, me, busy, onMove }: { game: ChatGame; me: number; busy: boolean; onMove: (body: { cell?: number }) => Promise<void> }) {
+    const [open, setOpen] = useState(false);
+    const phrases = game.phrases ?? [];
+    const board = game.boards?.[me];
+    const marks = (i: number): number[] => game.marks?.[i] ?? [];
+    const ready = (i: number): boolean => marks(i).length >= 2;
+    const waiting = game.done ? [] : phrases.map((_, i) => i).filter((i) => marks(i).length > 0 && !ready(i) && !marks(i).includes(me));
+    return (
+        <div className="w-60">
+            <p className="font-semibold">Бінго вечора</p>
+            <p className="mb-2 text-xs text-white/70">
+                {game.done ? `🏆 ${(game.winners ?? []).map((w) => w.name).join(', ')}` : `У грі: ${Object.keys(game.boards ?? {}).length} · сталося: ${phrases.filter((_, i) => ready(i)).length} з ${phrases.length}`}
+            </p>
+            {(board || !game.done) && (
+                <Button
+                    disabled={busy}
+                    onClick={() => {
+                        setOpen(true);
+                        if (!board) void onMove({});
+                    }}
+                >
+                    {!board ? 'Взяти картку' : waiting.length > 0 ? `Поле · підтвердіть ${waiting.length}` : 'Відкрити поле'}
+                </Button>
+            )}
+            {open && board && (
+                <Modal title="Бінго вечора" onClose={() => setOpen(false)}>
+                    <p className="mb-3 text-sm text-white/70">{game.done ? 'Гру завершено.' : 'Сталося — натисніть клітинку. Коли підтвердить ще хтось, вона зарахується. Чотири в ряд — перемога.'}</p>
+                    <div className="grid grid-cols-4 gap-1.5">
+                        {board.map((phrase, cell) => (
+                            <button
+                                key={cell}
+                                type="button"
+                                disabled={busy || game.done || ready(phrase)}
+                                aria-pressed={ready(phrase) || marks(phrase).includes(me)}
+                                onClick={() => void onMove({ cell: phrase })}
+                                className={`flex aspect-square flex-col items-center justify-center rounded-lg p-1 text-center text-xs leading-tight [overflow-wrap:anywhere] ${game.lines?.[me]?.includes(cell) ? 'bg-gc-accent text-white' : ready(phrase) ? 'bg-white text-black' : 'bg-white/10 enabled:hover:bg-white/20'}`}
+                            >
+                                {phrases[phrase]}
+                                {!ready(phrase) && marks(phrase).length > 0 && <span className="mt-1 text-[10px] font-semibold">{marks(phrase).includes(me) ? 'чекає ще 1' : 'сталося?'}</span>}
+                            </button>
+                        ))}
+                    </div>
+                    {waiting.map((i) => (
+                        <div key={i} className="mt-2 flex items-center gap-3 text-sm">
+                            <span className="min-w-0 flex-1">{phrases[i]}</span>
+                            <Button disabled={busy} onClick={() => void onMove({ cell: i })}>
+                                Так, було
+                            </Button>
+                        </div>
+                    ))}
+                </Modal>
+            )}
+        </div>
+    );
+}
+
 export function GamePicker({ conversationId, onSent, onClose }: { conversationId: number; onSent: () => void; onClose: () => void }) {
     const toast = useToast();
-    const start = async (kind: ChatGame['kind']): Promise<void> => {
+    const start = async (kind: ChatGame['kind'], set?: string): Promise<void> => {
         try {
-            await api('POST', site(`/messages/${conversationId}/games`), { kind });
+            await api('POST', site(`/messages/${conversationId}/games`), { kind, set });
             onSent();
             onClose();
         } catch (e) {
@@ -188,6 +251,9 @@ export function GamePicker({ conversationId, onSent, onClose }: { conversationId
                 <Button onClick={() => void start('trivia')}>Вікторина</Button>
                 <Button onClick={() => void start('guess')}>Вгадай гру</Button>
                 <Button onClick={() => void start('tictac')}>Хрестики-нулики</Button>
+                <Button onClick={() => void start('bingo', 'friends')}>Бінго: друзі</Button>
+                <Button onClick={() => void start('bingo', 'family')}>Бінго: сім’я чи клан</Button>
+                <Button onClick={() => void start('bingo', 'stream')}>Бінго: ефір</Button>
             </div>
         </Modal>
     );

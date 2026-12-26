@@ -47,7 +47,7 @@ export type StickerItem = {
 
 /** Міні-гра в чаті (стан — на сервері). */
 export type ChatGame = {
-    kind: 'trivia' | 'guess' | 'tictac';
+    kind: 'trivia' | 'guess' | 'tictac' | 'bingo';
     by: number;
     question?: string;
     image?: string | null;
@@ -59,6 +59,12 @@ export type ChatGame = {
         option: number;
         right: boolean;
     }[];
+    /** Бінго: фрази, поля гравців (номери фраз), хто що підтвердив. */
+    phrases?: string[];
+    boards?: Record<number, number[]>;
+    marks?: Record<number, number[]>;
+    lines?: Record<number, number[]>;
+    winners?: { id: number; name: string }[];
     winner?: number | string | null;
     winner_name?: string | null;
     done?: boolean;

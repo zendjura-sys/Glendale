@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'chat_bingo.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -31,12 +32,40 @@ class _ChatGameCardState extends SafeState<ChatGameCard> {
 
   Map<String, dynamic> get game => local ?? mapOf(widget.message['game']);
 
+  /// Відкрите поле бінго: хід суперника має з’явитися на ньому одразу.
+  late final live = ValueNotifier(game);
+
+  @override
+  void didUpdateWidget(ChatGameCard old) {
+    super.didUpdateWidget(old);
+    // Новіший стан із чату важливіший за відповідь на власний хід.
+    if (!identical(old.message['game'], widget.message['game'])) local = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) live.value = game;
+    });
+  }
+
+  @override
+  void dispose() {
+    live.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openBingo() async {
+    final me = AppScope.read(context).session.myId;
+    if (!BingoGame(game, me).joined) await _move(const {});
+    if (!mounted || !BingoGame(game, me).joined) return;
+    live.value = game;
+    await showGcSheet<void>(context, title: tr('Бінго вечора'), builder: (_) => BingoBoard(game: live, onMark: (phrase) => _move({'cell': phrase})));
+  }
+
   Future<void> _move(Map<String, dynamic> body) async {
     setState(() => busy = true);
     try {
       final res = await AppScope.read(context).session.api.post(Api.site('/messages/${widget.conversationId}/messages/${widget.message['id']}/game'), body);
       if (!mounted) return;
       setState(() => local = mapOf(res['game']));
+      live.value = game;
       if (res['won'] == true) toast(context, intOf(res['xp']) > 0 ? '${tr('Перемога!')} +${res['xp']} XP' : tr('Перемога!'));
     } catch (e) {
       if (mounted) toast(context, e);
@@ -50,6 +79,7 @@ class _ChatGameCardState extends SafeState<ChatGameCard> {
     final g = game;
     final me = AppScope.of(context).session.myId;
     final color = widget.own ? Colors.white : ink;
+    if (g['kind'] == 'bingo') return BingoBubble(game: BingoGame(g, me), color: color, busy: busy, onOpen: _openBingo);
     if (g['kind'] == 'tictac') {
       final board = '${g['board'] ?? '---------'}'.split('');
       final winner = g['winner'];
@@ -351,12 +381,15 @@ Future<void> startChatGame(BuildContext context, int conversationId, void Functi
         SheetAction(icon: LucideIcons.circleHelp, label: tr('Вікторина'), onTap: () => Navigator.pop(sheet, 'trivia')),
         SheetAction(icon: LucideIcons.gamepad2, label: tr('Вгадай гру'), onTap: () => Navigator.pop(sheet, 'guess')),
         SheetAction(icon: LucideIcons.grid3x3, label: tr('Хрестики-нулики'), onTap: () => Navigator.pop(sheet, 'tictac')),
+        SheetAction(icon: LucideIcons.partyPopper, label: tr('Бінго вечора'), onTap: () => Navigator.pop(sheet, 'bingo')),
       ]),
     ),
   );
   if (kind == null || !context.mounted) return;
+  final extra = kind == 'bingo' ? await pickBingo(context) : const <String, dynamic>{};
+  if (extra == null || !context.mounted) return;
   try {
-    final res = await AppScope.read(context).session.api.post(Api.site('/messages/$conversationId/games'), {'kind': kind});
+    final res = await AppScope.read(context).session.api.post(Api.site('/messages/$conversationId/games'), {'kind': kind, ...extra});
     onSent(mapOf(res['message']));
   } catch (e) {
     if (context.mounted) toast(context, e);

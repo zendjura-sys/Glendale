@@ -29,7 +29,7 @@ Map<String, dynamic> _user(int id, String name) => {'id': id, 'username': 'u$id'
 Map<String, dynamic> _game(String slug, String name) => {'slug': slug, 'name': name, 'category_label': 'ПК', 'cover': null};
 const _c = {'slug': 'khab', 'name': 'Кіберхаб'};
 
-Map<String, dynamic> _respond(Uri url) {
+Map<String, dynamic> _respond(Uri url, [String body = '']) {
   final p = url.path;
   if (p.endsWith('/site/games/cs2')) {
     return {
@@ -150,7 +150,9 @@ Map<String, dynamic> _respond(Uri url) {
       'verification': {'verified': false, 'kinds': {'identity': 'Особа'}, 'requirements': [{'label': 'Пошта підтверджена', 'ok': true}, {'label': 'Увімкнено двоетапний вхід', 'ok': false}], 'request': null},
     };
   }
-  return {'free': ['NeoRunner', 'GlitchCore']};
+  // Ніки випадкові, тож вільні — кожен другий із запитаних: обидва написи є в кожному прогоні.
+  final names = body.isEmpty ? const [] : (jsonDecode(body) as Map)['names'] as List? ?? const [];
+  return {'free': [for (var i = 0; i < names.length; i += 2) names[i]]};
 }
 
 void main() {
@@ -249,7 +251,7 @@ void main() {
             });
           }
           await tester.pumpWidget(const SizedBox());
-        }, () => MockClient((request) async => http.Response(jsonEncode(_respond(request.url)), 200, headers: {'content-type': 'application/json; charset=utf-8'})));
+        }, () => MockClient((request) async => http.Response(jsonEncode(_respond(request.url, request.body)), 200, headers: {'content-type': 'application/json; charset=utf-8'})));
       });
     }
   }

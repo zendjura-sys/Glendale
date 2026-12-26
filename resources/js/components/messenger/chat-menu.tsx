@@ -44,7 +44,7 @@ type Props = {
     onShared: () => void;
     onBackground: () => void;
     onNote: () => void;
-    onGame: (kind: 'trivia' | 'guess' | 'tictac') => void;
+    onGame: (kind: 'trivia' | 'guess' | 'tictac' | 'bingo') => void;
     /** Немає — дія недоступна. */
     onSummary?: () => void;
     onBots?: () => void;
@@ -221,6 +221,9 @@ export function ChatMenu({
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => onGame('tictac')}>
                         {tr('Хрестики-нулики')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onGame('bingo')}>
+                        {tr('Бінго вечора')}
                     </DropdownMenuItem>
                 </DropdownMenuSubContent>
             </DropdownMenuSub>

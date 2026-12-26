@@ -4,11 +4,12 @@ import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { BingoCard } from './chat-bingo';
 import type { ChatGame, ChatMessage } from '@/types/messenger';
 
 type MoveResult = { game: ChatGame; won: boolean; xp: number };
 
-/** Міні-гра в бульбашці чату: вікторина, «вгадай гру», хрестики-нулики. */
+/** Міні-гра в бульбашці чату: вікторина, «вгадай гру», хрестики-нулики, бінго. */
 export function GameCard({
     message,
     onChange,
@@ -88,6 +89,9 @@ export function GameCard({
             </div>
         );
     }
+
+    if (game.kind === 'bingo')
+        return <BingoCard game={game} me={me} busy={busy} onMove={move} />;
 
     const answered = game.answers?.some((a) => a.user_id === me) ?? false;
 

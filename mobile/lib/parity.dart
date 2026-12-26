@@ -1279,7 +1279,7 @@ class _NicknamesScreenState extends SafeState<NicknamesScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(n, style: body(15.5, weight: FontWeight.w600)),
-              subtitle: free == null ? null : Text(free!.contains(n.toLowerCase()) ? tr('Адреса вільна') : tr('Уже зайнято'), style: body(12, color: free!.contains(n.toLowerCase()) ? green : dangerSoft)),
+              subtitle: free == null ? null : Text(free!.contains(n.toLowerCase()) ? tr('Адреса вільна') : tr('Уже зайнято'), style: body(12, color: free!.contains(n.toLowerCase()) ? greenSoft : (palette.isLight ? danger : dangerSoft))),
               trailing: IconButton(
                 tooltip: tr('Копіювати'),
                 icon: Icon(LucideIcons.copy, color: muted, size: 18),

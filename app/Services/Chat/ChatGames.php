@@ -13,12 +13,12 @@ use App\Support\Plugins\Plugins;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Міні-ігри в чатах: ігрова вікторина, «вгадай гру за картинкою», хрестики-нулики.
+ * Міні-ігри в чатах: ігрова вікторина, «вгадай гру за картинкою», хрестики-нулики, бінго вечора.
  * Перемога дає XP сезону (до 5 перемог на день). Стан гри — у meta.game повідомлення.
  */
 class ChatGames
 {
-    public const KINDS = ['trivia', 'guess', 'tictac'];
+    public const KINDS = ['trivia', 'guess', 'tictac', 'bingo'];
 
     public const WIN_XP = 10;
 
@@ -29,9 +29,11 @@ class ChatGames
     public function __construct(
         private readonly Messenger $messenger,
         private readonly Plugins $plugins,
+        private readonly ChatBingo $bingo,
     ) {}
 
-    public function start(Conversation $conversation, User $user, string $kind): Message
+    /** @param  list<string>  $phrases  свої фрази для бінго */
+    public function start(Conversation $conversation, User $user, string $kind, string $set = '', array $phrases = []): Message
     {
         $this->plugins->ensure('chat_games');
         $this->messenger->assertCanSend($conversation, $user);
@@ -40,6 +42,9 @@ class ChatGames
             return $this->messenger->sendGame($conversation, $user, 'Хрестики-нулики', [
                 'kind' => 'tictac', 'board' => str_repeat('-', 9), 'x' => $user->id, 'x_name' => $user->name, 'o' => null, 'o_name' => null, 'turn' => 'x', 'winner' => null, 'by' => $user->id,
             ]);
+        }
+        if ($kind === 'bingo') {
+            return $this->messenger->sendGame($conversation, $user, 'Бінго вечора', $this->bingo->start($user, $set, $phrases));
         }
         $q = app(DailyTrivia::class)->random($kind === 'guess' ? ['cover'] : ['year', 'genre', 'platform']);
         abort_if($q === null, 422, 'Поки що мало ігор у каталозі для вікторини.');
@@ -51,7 +56,8 @@ class ChatGames
     }
 
     /**
-     * Хід: `option` — відповідь у вікторині, `cell` — клітинка 0–8 у хрестиках-нуликах.
+     * Хід: `option` — відповідь у вікторині, `cell` — клітинка 0–8 у хрестиках-нуликах чи номер фрази в бінго
+     * (без неї — взяти картку).
      *
      * @return array{game: array<string, mixed>, won: bool, xp: int}
      */
@@ -65,12 +71,37 @@ class ChatGames
             $message = Message::query()->lockForUpdate()->findOrFail($message->id);
             /** @var array<string, mixed> $game */
             $game = $message->meta['game'];
+            if ($game['kind'] === 'bingo') {
+                return $this->bingoMove($message, $game, $user, $cell);
+            }
             $won = $game['kind'] === 'tictac' ? $this->tictac($game, $user, $cell) : $this->answer($game, $user, $option);
             $this->messenger->updateGame($message, $game);
             $xp = $won ? $this->reward($user, $message) : 0;
 
             return ['game' => self::present($game), 'won' => $won, 'xp' => $xp];
         });
+    }
+
+    /**
+     * Перемогти може й не той, хто ходив, тож XP — кожному переможцю, а в чат — окремий рядок:
+     * картка гри за вечір могла піти далеко вгору.
+     *
+     * @param  array<string, mixed>  $game
+     * @return array{game: array<string, mixed>, won: bool, xp: int}
+     */
+    private function bingoMove(Message $message, array $game, User $user, ?int $phrase): array
+    {
+        $ids = $this->bingo->move($game, $user, $phrase);
+        $this->messenger->updateGame($message, $game);
+        $xp = [];
+        foreach (User::query()->whereIn('id', $ids)->get() as $winner) {
+            $xp[$winner->id] = $this->reward($winner, $message);
+        }
+        if ($ids !== []) {
+            $this->messenger->announce($message->conversation, 'Бінго! Переможці: '.implode(', ', array_column($game['winners'], 'name')).' 🏆');
+        }
+
+        return ['game' => self::present($game), 'won' => isset($xp[$user->id]), 'xp' => $xp[$user->id] ?? 0];
     }
 
     /** @param  array<string, mixed>  $game */
@@ -148,6 +179,9 @@ class ChatGames
      */
     public static function present(array $game): array
     {
+        if (($game['kind'] ?? '') === 'bingo') {
+            return ChatBingo::present($game);
+        }
         if (($game['kind'] ?? '') !== 'tictac' && ! ($game['done'] ?? false)) {
             unset($game['answer']);
         }

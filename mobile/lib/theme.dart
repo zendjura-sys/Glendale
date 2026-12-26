@@ -130,6 +130,9 @@ Color get green => cvdGood(palette.isLight ? const Color(0xFF047857) : const Col
 Color get danger => cvdBad(const Color(0xFFF43F5E));
 const dangerSoft = Color(0xFFFFA0B1);
 
+/// «Добре» дрібним текстом на склі: у темній темі звичайний зелений на світлій плямі фону блідне.
+Color get greenSoft => palette.isLight ? green : Color.lerp(green, Colors.white, .55)!;
+
 /// Скляна поверхня (`.glass` стилю «GameCon»): матове скло без рамки.
 Color get card => palette.card;
 Color get cardTop => palette.cardTop;

@@ -52,6 +52,7 @@ import type {
     Attachment,
     ChatAttachment,
     ChatHistory,
+    ChatGame,
     ChatMessage,
     ConversationDetails,
     ConversationSummary,
@@ -72,6 +73,7 @@ import {
     StreakFlame,
     startChatGame,
 } from './chat-fun';
+import { BingoStart } from './chat-bingo';
 import { ChatBotsDialog } from './chat-bots-dialog';
 import { GuestBanDialog } from './guest-ban-dialog';
 import { ChatSharedDialog } from './chat-shared-dialog';
@@ -803,9 +805,19 @@ export function ChatView({
         lastPeer && lastPeer.user?.id !== me.id && lastPeer.type === 'text'
             ? lastPeer
             : null;
-    const playGame = async (kind: 'trivia' | 'guess' | 'tictac') => {
-        const message = await startChatGame(active.id, kind);
-        if (message) appendIncoming(message);
+    const [bingoOpen, setBingoOpen] = useState(false);
+    const playGame = async (
+        kind: ChatGame['kind'],
+        extra: { set?: string; phrases?: string[] } = {},
+    ) => {
+        // Для бінго спершу обирають фрази.
+        if (kind === 'bingo' && !extra.set && !extra.phrases)
+            return setBingoOpen(true);
+        const message = await startChatGame(active.id, kind, extra);
+        if (message) {
+            appendIncoming(message);
+            setBingoOpen(false);
+        }
     };
     const [pins, setPins] = useState<ChatPin[]>(active.pins ?? []);
     useEffect(() => setPins(active.pins ?? []), [active.id, active.pins]);
@@ -1583,6 +1595,12 @@ export function ChatView({
                     open={searchOpen}
                     onOpenChange={setSearchOpen}
                 />
+                {bingoOpen && (
+                    <BingoStart
+                        onStart={(extra) => void playGame('bingo', extra)}
+                        onClose={() => setBingoOpen(false)}
+                    />
+                )}
                 <Composer
                     pollConversationId={isGroup ? active.id : null}
                     onPollCreated={appendIncoming}
