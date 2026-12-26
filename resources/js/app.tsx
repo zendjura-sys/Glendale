@@ -261,6 +261,7 @@ void createInertiaApp({
             case name === 'links/show':
             case name === 'start/mode':
             case name === 'start/phone':
+            case name === 'admin/ui-sample':
             case name.startsWith('legal/'):
                 return null;
             case name.startsWith('auth/'):

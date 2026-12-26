@@ -27,6 +27,7 @@ import 'app_login.dart';
 import 'audio.dart';
 import 'full_player.dart' show showFullPlayer, fullPlayerOpen;
 import 'auth_screen.dart';
+import 'call_pip.dart';
 import 'chat.dart';
 import 'chat_bots.dart';
 import 'hub.dart';
@@ -1000,7 +1001,7 @@ class GameConApp extends StatelessWidget {
             return MediaQuery(
               // Захист від гігантського системного шрифту Android + щільніша типографіка.
               data: mq.copyWith(textScaler: TextScaler.linear(simple ? 1.0 : 0.88), disableAnimations: simple || still || mq.disableAnimations),
-              child: app,
+              child: overlay ? app : CallPipFrame(child: app),
             );
           },
         );

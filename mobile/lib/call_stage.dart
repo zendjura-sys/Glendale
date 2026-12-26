@@ -95,6 +95,28 @@ class CallStage extends StatelessWidget {
   }
 }
 
+/// Те саме відео на все віконце «картинка в картинці»: без підписів, екран — цілком, без обрізання.
+class PipVideo extends StatelessWidget {
+  const PipVideo({required this.tile, super.key});
+  final CallVideoTile? tile;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = tile;
+    return ColoredBox(
+      color: const Color(0xFF12141A),
+      child: shown == null
+          ? const Center(child: Icon(LucideIcons.videoOff, color: Colors.white70))
+          : VideoTrackRenderer(
+              key: ValueKey(shown.id),
+              shown.track,
+              fit: shown.screen ? VideoViewFit.contain : VideoViewFit.cover,
+              mirrorMode: shown.local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+            ),
+    );
+  }
+}
+
 class _Tile extends StatelessWidget {
   const _Tile({required this.tile, required this.large});
   final CallVideoTile tile;

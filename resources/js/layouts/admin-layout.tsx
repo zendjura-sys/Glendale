@@ -21,6 +21,7 @@ import {
     ChevronLeft,
     ChevronDown,
     Smartphone,
+    SwatchBook,
     Menu,
     Search,
     X,
@@ -398,6 +399,11 @@ function groups(): { title: string; description: string; items: Item[] }[] {
                 { label: tr('Модулі'), href: '/admin/modules', icon: Blocks },
                 { label: tr('Плагіни'), href: '/admin/plugins', icon: Puzzle },
                 { label: tr('Дизайн'), href: '/admin/design', icon: Palette },
+                {
+                    label: tr('Зразок вигляду'),
+                    href: '/admin/ui',
+                    icon: SwatchBook,
+                },
                 {
                     label: tr('Мови'),
                     href: '/admin/languages',

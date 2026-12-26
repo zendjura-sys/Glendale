@@ -37,6 +37,8 @@ class E2eSeeder extends Seeder
 
         $me = $make('e2e', 'Тест', 'Гравець');
         $friend = $make('olena.e2e', 'Олена', 'Коваленко');
+        // Лише для сторінки-зразка /admin/ui (a11y.spec.mjs).
+        $make('admin.e2e', 'Марк', 'Шевченко')->forceFill(['role' => User::ROLE_ADMIN])->save();
         // Вікно «Отримайте свій номер» і тур новачка вже закриті — не перекривають сторінки в тестах.
         $me->mergePref(['phone_prompt' => false, 'tour_done' => true]);
         $friend->mergePref(['phone_prompt' => false]);

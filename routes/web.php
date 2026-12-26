@@ -220,6 +220,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Inertia\Inertia;
 
 // Мова інтерфейсу: ручний вибір і словник сайту.
 Route::post('locale', [LocaleController::class, 'update'])->middleware('throttle:30,1')->name('locale.update');
@@ -749,7 +750,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,10')->name('feedback.store');
     Route::post('thanks', [ThanksController::class, 'store'])->middleware('throttle:60,1')->name('thanks.store');
     // «Увійти через GameCon» для серверів — документація (OAuth серверів і застосунків розробників — один /oauth/authorize).
-    Route::get('developers/servers', fn () => Inertia\Inertia::render('developers/oauth', ['scopes' => ServerOAuth::SCOPES, 'base' => url('/')]))->name('developers.servers');
+    Route::get('developers/servers', fn () => Inertia::render('developers/oauth', ['scopes' => ServerOAuth::SCOPES, 'base' => url('/')]))->name('developers.servers');
     Route::get('push/web/key', [WebPushController::class, 'key'])->name('web-push.key');
     Route::post('push/web', [WebPushController::class, 'store'])->middleware('throttle:20,1')->name('web-push.store');
     Route::delete('push/web', [WebPushController::class, 'destroy'])->name('web-push.destroy');
@@ -2186,6 +2187,10 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::delete('banners/{banner}', [Admin\PromoBannerController::class, 'destroy'])->whereNumber('banner')->name('banners.destroy');
         Route::get('vitals', [Admin\VitalsController::class, 'index'])->name('vitals.index');
         Route::get('usage', Admin\FeatureUsesController::class)->name('usage');
+        // Живий зразок компонентів сайту: сторінка й рамка з однією темою.
+        Route::inertia('ui', 'admin/ui')->name('ui');
+        Route::get('ui/{theme}', fn (string $theme) => Inertia::render('admin/ui-sample')->withViewData('forcedTheme', $theme))
+            ->whereIn('theme', ['light', 'dark'])->name('ui.sample');
         Route::get('app-errors', [Admin\AppErrorsController::class, 'index'])->name('app-errors.index');
         Route::put('app-errors/{fingerprint}', [Admin\AppErrorsController::class, 'resolve'])->name('app-errors.resolve');
         // Відгуки Google Play: перегляд і відповідь від імені GameCon.

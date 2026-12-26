@@ -38,11 +38,36 @@ class HostActivity : AudioServiceActivity() {
     private val updates = AppUpdates()
     private val shareIn by lazy { ShareIn(applicationContext) }
     private var voiceNear: VoiceNear? = null
+    private var callPip: CallPip? = null
+
+    /** Відкриваємо щось самі (вибір фото, дозвіл) — це не «людина пішла», віконце дзвінка не потрібне. */
+    private var launching = false
 
     override fun onDestroy() {
         passkeys.cancel()
         voiceNear?.stop()
+        callPip?.stopListening()
         super.onDestroy()
+    }
+
+    override fun startActivityForResult(intent: android.content.Intent, requestCode: Int, options: Bundle?) {
+        launching = true
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        launching = false
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!launching) callPip?.onLeave()
+    }
+
+    override fun onPictureInPictureModeChanged(inside: Boolean, config: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(inside, config)
+        callPip?.onChanged(inside)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -50,6 +75,14 @@ class HostActivity : AudioServiceActivity() {
         shareIn.attach(MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/share"))
         // SHA-1 підпису встановленого застосунку — для діагностики входу через Google (DEVELOPER_ERROR).
         val voiceEvents = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/voice")
+        // Віконце відеодзвінка: Flutter каже, коли воно доречне, сюди повертаються кнопки.
+        val pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/pip")
+        val pip = CallPip(this, pipChannel).also { callPip = it }
+        pipChannel.setMethodCallHandler { call, result ->
+            if (call.method != "update") return@setMethodCallHandler result.notImplemented()
+            pip.update(call.arguments<Map<String, Any?>>() ?: emptyMap())
+            result.success(null)
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/app").setMethodCallHandler { call, result ->
             when (call.method) {
                 "passkeyAvailable" -> result.success(passkeys.available)

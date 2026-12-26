@@ -14,6 +14,7 @@ const HREF = {
     'geo-restrictions': '/admin/geo/restrictions',
     'music-featured': '/admin/music/featured',
     'music-radio': '/admin/music/radio',
+    'ui-sample': null,
     'cinema-edit': null,
     'language-strings': null,
 };

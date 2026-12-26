@@ -66,6 +66,17 @@ for (const theme of ['light', 'dark']) {
     });
 }
 
+test('зразок компонентів /admin/ui — обидві теми без порушень', async ({ browser }) => {
+    const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+    await page.addInitScript(() => sessionStorage.setItem('gc_splash_seen', '1'));
+    await page.goto('/login');
+    await page.fill('input[name=email]', 'admin.e2e@gamecon.test');
+    await page.fill('input[name=password]', 'e2e-password');
+    await page.press('input[name=password]', 'Enter');
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
+    for (const theme of ['light', 'dark']) expect(await violations(page, `/admin/ui/${theme}`)).toEqual([]);
+});
+
 test('перший Tab веде до вмісту', async ({ page }) => {
     await page.goto('/feed');
     await expect(page.locator('#main-content')).not.toBeEmpty();
