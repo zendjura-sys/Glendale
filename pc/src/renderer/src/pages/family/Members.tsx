@@ -6,7 +6,7 @@ import type { FamilyTabProps } from './FamilyPage';
 import type { Member } from './types';
 
 type Application = Member & { note: string | null; applied_at: string; answers: { question: string; answer: string }[] };
-type MembersPage = { members: Member[]; applications: Application[]; permissions: Record<string, string>; voice_rooms: Record<string, string>; matrix: Record<string, number[]>; warn_limit: number };
+type MembersPage = { members: Member[]; applications: Application[]; permissions: Record<string, string>; voice_rooms: Record<string, string>; matrix: Record<string, number[]>; warn_limit: number; decline_replies?: { ready: string[]; own: string[] } | null };
 
 /** Склад: учасники (ранг, обов’язки, ніки, виключення, передача сім’ї), заявки й права рангів. */
 export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
@@ -14,6 +14,7 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
     const { run, busy } = useAction();
     const [q, setQ] = useState('');
     const [edit, setEdit] = useState<Member | null>(null);
+    const [declining, setDeclining] = useState<Application | null>(null);
     const [ranks, setRanks] = useState(false);
     if (!page.data) return <Loading id="family.FamilyMembers" like="panel" error={page.error} />;
     const done = async (): Promise<void> => {
@@ -25,6 +26,18 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
     const list = members.filter((m) => !q || `${m.display} ${m.static_id ?? ''} ${m.username ?? ''}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.rank - a.rank);
     return (
         <div className="space-y-5">
+            {declining && (
+                <DeclineModal
+                    name={declining.display}
+                    replies={[...(page.data.decline_replies?.own ?? []), ...(page.data.decline_replies?.ready ?? [])]}
+                    busy={busy}
+                    onClose={() => setDeclining(null)}
+                    onDecline={(reason, days) => {
+                        setDeclining(null);
+                        void run('POST', `/f/${slug}/members/${declining.id}/decline`, { reason: reason || null, days }, 'Заявку відхилено.', done);
+                    }}
+                />
+            )}
             {canManage && applications.length > 0 && (
                 <Card title={`Заявки (${applications.length})`}>
                     {applications.map((a) => (
@@ -49,10 +62,7 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
                                 small
                                 tone="danger"
                                 disabled={busy}
-                                onClick={() => {
-                                    const reason = window.prompt('Причина відмови (необов’язково)') ?? undefined;
-                                    void run('POST', `/f/${slug}/members/${a.id}/decline`, { reason: reason || null }, 'Заявку відхилено.', done);
-                                }}
+                                onClick={() => setDeclining(a)}
                             >
                                 <UserX size={13} /> Відхилити
                             </Button>
@@ -216,6 +226,42 @@ function RanksEditor({ slug, page, titles, onClose, onDone }: { slug: string; pa
                 <Button onClick={onClose}>Скасувати</Button>
                 <Button tone="primary" disabled={busy} onClick={() => void run('PUT', `/f/${slug}/ranks`, { titles: names, matrix }, 'Ранги й права збережено.', onDone)}>
                     Зберегти
+                </Button>
+            </div>
+        </Modal>
+    );
+}
+
+/** Відмова в заявці: готова відповідь або своя, і коли можна знову. Хто відмовив, кандидат не бачить. */
+function DeclineModal({ name, replies, busy, onClose, onDecline }: { name: string; replies: string[]; busy: boolean; onClose: () => void; onDecline: (reason: string, days: number) => void }) {
+    const [reason, setReason] = useState('');
+    const [days, setDays] = useState(0);
+    const chip = (on: boolean): string => `rounded-xl px-3 py-1.5 text-left text-[13px] ${on ? 'bg-gc-action text-white' : 'bg-ink/[0.07] hover:bg-ink/10'}`;
+    return (
+        <Modal title={`Відхилити заявку: ${name}`} onClose={onClose}>
+            <p className="mb-4 text-sm text-ink/70">Кандидат отримає причину й строк у сповіщенні. Хто саме відмовив, він не побачить.</p>
+            <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Готові відповіді">
+                {replies.map((r) => (
+                    <button key={r} type="button" aria-pressed={reason === r} onClick={() => setReason(r)} className={chip(reason === r)}>
+                        {r}
+                    </button>
+                ))}
+            </div>
+            <Field label="Причина (необов’язково)">
+                <TextArea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={3} />
+            </Field>
+            <p className="mt-3 mb-1.5 text-xs text-ink/70">Подати заявку знову можна</p>
+            <div className="flex flex-wrap gap-1.5">
+                {[0, 3, 7, 14, 30].map((n) => (
+                    <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)} className={chip(days === n)}>
+                        {n === 0 ? 'Одразу' : `Через ${n} дн.`}
+                    </button>
+                ))}
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+                <Button onClick={onClose}>Скасувати</Button>
+                <Button tone="danger" disabled={busy} onClick={() => onDecline(reason.trim(), days)}>
+                    Відхилити
                 </Button>
             </div>
         </Modal>

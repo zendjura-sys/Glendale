@@ -1334,6 +1334,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::post('invite-link', [InviteLinkController::class, 'clan'])->middleware('throttle:20,1')->name('invite-link');
             Route::post('leave', [ClanController::class, 'leave'])->name('leave');
             Route::post('members/{member}', [ClanController::class, 'member'])->whereNumber('member')->name('members.update');
+            Route::put('decline-replies', [ClanController::class, 'declineReplies'])->name('decline-replies');
             Route::post('members/{member}/nudge', [ClanController::class, 'nudge'])->whereNumber('member')->middleware('throttle:20,1')->name('members.nudge');
             Route::post('settings', [ClanController::class, 'update'])->name('update');
             Route::put('settings/jar', [ClanController::class, 'jar'])->name('jar');
@@ -1686,6 +1687,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::whereNumber('member')->group(function () {
                 Route::post('members/{member}/accept', [Families\FamilyMemberController::class, 'accept'])->name('members.accept');
                 Route::post('members/{member}/decline', [Families\FamilyMemberController::class, 'decline'])->name('members.decline');
+                Route::put('decline-replies', [Families\FamilyMemberController::class, 'declineReplies'])->name('members.decline-replies');
                 Route::patch('members/{member}', [Families\FamilyMemberController::class, 'update'])->name('members.update');
                 Route::post('members/{member}/kick', [Families\FamilyMemberController::class, 'kick'])->name('members.kick');
                 Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer'])->middleware('leader.2fa')->name('members.transfer');

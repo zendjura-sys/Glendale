@@ -3,8 +3,11 @@ import type { AbsencePanelData } from '@/components/gc/absence';
 import { formatText } from '@/components/gc/inline-format';
 
 import { router } from '@inertiajs/react';
+import { useState } from 'react';
 import { BellRing, Crown, UserPlus, Users } from 'lucide-react';
 
+import { DeclineDialog } from '@/components/gc/decline-dialog';
+import type { DeclineReplies } from '@/components/gc/decline-dialog';
 import { UserAvatar } from '@/components/gc/user-avatar';
 
 import { tr } from '@/lib/i18n';
@@ -17,6 +20,7 @@ export function MembersTab({
     me,
     members,
     applications,
+    declineReplies,
     rankTitles,
     clanId,
     absence,
@@ -27,14 +31,27 @@ export function MembersTab({
     me: Props['me'];
     members: Member[];
     applications: Member[];
+    declineReplies: DeclineReplies | null;
     rankTitles: Record<number, string>;
 }) {
     const manage = !!me?.can['members.manage'];
     const act = (m: Member, action: string, rank?: number) =>
         post(`${base}/members/${m.id}`, { action, ...(rank ? { rank } : {}) });
 
+    const [declining, setDeclining] = useState<Member | null>(null);
+
     return (
         <>
+            {declining && declineReplies && (
+                <DeclineDialog
+                    name={declining.user?.name ?? ''}
+                    url={`${base}/members/${declining.id}`}
+                    repliesUrl={`${base}/decline-replies`}
+                    replies={declineReplies}
+                    extra={{ action: 'decline' }}
+                    onClose={() => setDeclining(null)}
+                />
+            )}
             {absence && (
                 <AbsencePanel
                     key={absence.max_days}
@@ -80,7 +97,7 @@ export function MembersTab({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => act(m, 'decline')}
+                                onClick={() => setDeclining(m)}
                                 className={ghost}
                             >
                                 {tr('Відхилити')}

@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Card, Field, Input, Loading, Modal, Select, TextArea, money, useAction, useSite, when } from '@/components/kit';
+import { askText, Button, Card, Field, Input, Loading, Modal, Select, TextArea, money, useAction, useSite, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import type { FamilyTabProps } from './FamilyPage';
 import type { Member, Roster } from './types';
@@ -63,8 +63,8 @@ export function FamilyEvents({ slug, shell }: FamilyTabProps) {
                                     {e.checkin_open && (
                                         <Button
                                             small
-                                            onClick={() => {
-                                                const code = window.prompt('Код відмітки з події');
+                                            onClick={async () => {
+                                                const code = await askText('Код відмітки з події');
                                                 if (code) void run('POST', `/f/${slug}/events/${e.id}/checkin`, { code }, 'Вас відмічено.', reload);
                                             }}
                                         >
@@ -331,8 +331,8 @@ export function FamilyDiscipline({ slug, shell }: FamilyTabProps) {
                             <Button
                                 small
                                 disabled={busy}
-                                onClick={() => {
-                                    const reason = window.prompt('Чому знімаєте?');
+                                onClick={async () => {
+                                    const reason = await askText('Чому знімаєте?');
                                     if (reason && reason.length >= 3) void run('POST', `/f/${slug}/discipline/${p.id}/revoke`, { reason }, 'Стягнення знято.', page.reload);
                                 }}
                             >

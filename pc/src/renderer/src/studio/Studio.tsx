@@ -71,6 +71,7 @@ import { PRESETS, recommendBitrate } from '../../../main/encoders';
 import { RECORD_FORMATS, recordingOf, SPLIT_CHOICES, TRACKS } from '../../../main/record-pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 import { useEscape } from '@/lib/escape';
+import { askText } from '@/components/kit';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     screen: { label: 'Екран', icon: Monitor },
@@ -328,8 +329,8 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                                 <button
                                     type="button"
                                     onClick={() => engine.pickScene(s.id)}
-                                    onDoubleClick={() => {
-                                        const name = window.prompt('Назва сцени', s.name);
+                                    onDoubleClick={async () => {
+                                        const name = await askText('Назва сцени', s.name);
                                         if (name?.trim()) {
                                             s.name = name.trim();
                                             commit();
@@ -2131,8 +2132,8 @@ function Collections({ engine, onChange, onError }: { engine: StudioEngine; onCh
                 className={control}
                 title="Нова колекція"
                 aria-label="Нова колекція"
-                onClick={() => {
-                    const name = window.prompt('Назва колекції (напр. CS2 чи GTA RP)', '');
+                onClick={async () => {
+                    const name = await askText('Назва колекції', '', 'Наприклад: CS2 чи GTA RP');
                     if (name === null) return;
                     const scene = { id: uid(), name: 'Гра', sources: [] };
                     addCollection(config, name, [scene], scene.id, uid);

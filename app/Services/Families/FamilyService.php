@@ -6,6 +6,7 @@ use App\Models\Family;
 use App\Models\FamilyCashout;
 use App\Models\FamilyMember;
 use App\Models\User;
+use App\Support\Declines;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -90,6 +91,10 @@ class FamilyService
             throw ValidationException::withMessages(['family' => 'Після виключення подати заявку можна через 7 днів.']);
         }
 
+        if (! $invited && $existing?->status === FamilyMember::STATUS_DECLINED) {
+            Declines::ensureCanRetry($existing, 'family');
+        }
+
         $this->ensureIdentityFree($family, $data['rp_nickname'], $data['static_id'], $existing);
 
         // Тест за статутом: без проходження заявку не подати (запрошеним — не потрібно).
@@ -115,6 +120,7 @@ class FamilyService
                 'rank' => 1,
                 'duties' => null,
                 'left_at' => null,
+                ...Declines::CLEAR,
             ])->save();
 
             $this->audit->log($family, 'MEMBER_APPLY', null, $member, ['nickname' => $member->rp_nickname, 'static_id' => $member->static_id], $user);
@@ -151,15 +157,15 @@ class FamilyService
         $this->notifier->refresh($family, 'members');
     }
 
-    public function decline(Family $family, FamilyMember $actor, FamilyMember $applicant, ?string $reason): void
+    public function decline(Family $family, FamilyMember $actor, FamilyMember $applicant, ?string $reason, int $days = 0): void
     {
         if ($applicant->status !== FamilyMember::STATUS_PENDING) {
             throw ValidationException::withMessages(['member' => 'Заявку вже розглянуто.']);
         }
 
-        $applicant->update(['status' => FamilyMember::STATUS_DECLINED, 'left_at' => now()]);
-        $this->audit->log($family, 'MEMBER_DECLINE', $actor, $applicant, ['reason' => $reason]);
-        $this->notifier->members($applicant, $family, 'declined', "Заявку до [{$family->tag}] {$family->name} відхилено".($reason ? ": {$reason}" : ''), route('families.show', $family, absolute: false));
+        $applicant->update(['status' => FamilyMember::STATUS_DECLINED, 'left_at' => now(), ...Declines::fields($reason, $days)]);
+        $this->audit->log($family, 'MEMBER_DECLINE', $actor, $applicant, ['reason' => $applicant->decline_reason, 'days' => $days]);
+        $this->notifier->members($applicant, $family, 'declined', Declines::text("[{$family->tag}] {$family->name}", $applicant), route('families.show', $family, absolute: false));
         $this->notifier->refresh($family, 'members');
     }
 

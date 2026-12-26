@@ -3,7 +3,7 @@ import { CommunityGrowth, CommunitySeason } from '@/pages/groups/CommunityGrowth
 import { BookOpen, CalendarDays, Tags, ChevronUp, LogOut, MessageCircleQuestion, MessagesSquare, Pin, Ticket, Plus, ScrollText, Search, Settings, UsersRound } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
-import { Button, Card, Field, Input, Loading, Masonry, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, when } from '@/components/kit';
+import { askText, Button, Card, Field, Input, Loading, Masonry, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, when } from '@/components/kit';
 import { Composer, type Post, PostCard } from '@/components/Post';
 import { Avatar } from '@/components/ui';
 import { type User, useLive } from '@/lib/api';
@@ -103,7 +103,14 @@ export function CommunityPage({ slug }: { slug: string }) {
     const join = async (): Promise<void> => {
         if (c.rules_accept && c.rules_text && !window.confirm(`Правила спільноти:\n\n${c.rules_text}\n\nПриймаєте?`)) return;
         let answers: string[] | undefined;
-        if (c.join_questions?.length) answers = c.join_questions.map((q) => window.prompt(q) ?? '');
+        if (c.join_questions?.length) {
+            answers = [];
+            for (const q of c.join_questions) {
+                const answer = await askText(q);
+                if (answer === null) return;
+                answers.push(answer);
+            }
+        }
         await run('POST', `/api/v1/communities/${c.slug}/join`, answers ? { answers } : {}, c.privacy === 'closed' ? 'Заявку надіслано.' : 'Ви в спільноті!', page.reload);
     };
     // Розділи — ті самі картки-картинки, що в сім’ї й клані; записи — під ними, коли нічого не розкрито.
@@ -533,8 +540,8 @@ function CommunityAma({ slug }: { slug: string }) {
                                             <button
                                                 type="button"
                                                 className="text-gc-accent"
-                                                onClick={() => {
-                                                    const answer = window.prompt('Відповідь', q.answer ?? '');
+                                                onClick={async () => {
+                                                    const answer = await askText('Відповідь', q.answer ?? '');
                                                     if (answer?.trim()) void run('POST', `${base}/${ama.id}/questions/${q.id}/answer`, { answer }, 'Відповідь закріплено.', page.reload);
                                                 }}
                                             >

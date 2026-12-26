@@ -10,7 +10,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'alerts.dart' show AlertPlacePickerPage;
 import 'api.dart';
+import 'decline_sheet.dart';
 import 'families.dart';
+import 'family_leave.dart';
 import 'live_cards.dart';
 import 'posts.dart';
 import 'theme.dart';
@@ -1128,9 +1130,9 @@ class _MembersTabState extends SafeState<MembersTab> {
             icon: LucideIcons.logOut,
             color: dangerSoft,
             onPressed: () async {
-              if (await confirm(context, tr('Вийти з сім’ї?'), text: tr('Баланс залишиться в сім’ї. Повернутися можна лише через нову заявку.'), action: tr('Покинути'), danger: true) && context.mounted) {
-                if (await attempt(context, () => ctx.api.post(ctx.path('leave'))) && context.mounted) context.go('/families');
-              }
+              final reason = await askLeave(context, mapOf(ctx.data['leave_options']));
+              if (reason == null || !context.mounted) return;
+              if (await attempt(context, () => ctx.api.post(ctx.path('leave'), {if (reason.isNotEmpty) 'reason': reason})) && context.mounted) context.go('/families');
             },
           ),
       ] else ...[
@@ -1142,6 +1144,14 @@ class _MembersTabState extends SafeState<MembersTab> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 MemberTile(member: a, subtitle: tr('заявка {v}', {'v': ago(a['applied_at'])})),
                 if (text(a['note']) != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('«${a['note']}»', style: body(13, color: soft))),
+                for (final qa in maps(a['answers']))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${qa['question']}', style: body(12, color: muted)),
+                      Text('${qa['answer']}', style: body(13.5)),
+                    ]),
+                  ),
                 Row(children: [
                   Expanded(
                     child: GhostButton(
@@ -1149,8 +1159,8 @@ class _MembersTabState extends SafeState<MembersTab> {
                       compact: true,
                       color: dangerSoft,
                       onPressed: () async {
-                        final reason = await askText(context, tr('Відхилити заявку?'), hint: tr('Причина (необов’язково)'), action: tr('Відхилити'));
-                        if (reason != null && context.mounted) await ctx.act(context, () => ctx.api.post(ctx.path('members/${a['id']}/decline'), {'reason': reason}), keep: const {'tab': 'applications'});
+                        final answer = await askDecline(context, name: text(a['display']) ?? '', replies: mapOf(ctx.data['decline_replies']), repliesPath: ctx.path('decline-replies'));
+                        if (answer != null && context.mounted) await ctx.act(context, () => ctx.api.post(ctx.path('members/${a['id']}/decline'), answer), keep: const {'tab': 'applications'});
                       },
                     ),
                   ),

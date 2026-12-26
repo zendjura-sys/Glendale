@@ -38,6 +38,8 @@ import {
     btnSuccess,
 } from '@/components/families/ui';
 import { selectClass } from '@/components/gc/admin';
+import { DeclineDialog } from '@/components/gc/decline-dialog';
+import type { DeclineReplies } from '@/components/gc/decline-dialog';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { Field, inputClass } from '@/components/servers/server-form';
 import { lastSeen, timeAgo } from '@/lib/format';
@@ -79,6 +81,7 @@ type Props = FamilyShellProps & {
     matrix: Record<string, number[]>;
     voice_rooms: Record<string, string>;
     warn_limit: number;
+    decline_replies: DeclineReplies | null;
     absence?: AbsencePanelData | null;
 };
 
@@ -101,6 +104,7 @@ export default function FamilyMembers(props: Props) {
         members.find((x) => x.id === id)?.display;
     const [q, setQ] = useState('');
     const [editing, setEditing] = useState<Member | null>(null);
+    const [declining, setDeclining] = useState<Application | null>(null);
     const [ranksOpen, setRanksOpen] = useState(false);
 
     const filtered = useMemo(
@@ -122,6 +126,15 @@ export default function FamilyMembers(props: Props) {
 
     return (
         <FamilyShell {...props} title={tr('Учасники')}>
+            {declining && props.decline_replies && (
+                <DeclineDialog
+                    name={declining.display}
+                    url={`${base}/members/${declining.id}/decline`}
+                    repliesUrl={`${base}/decline-replies`}
+                    replies={props.decline_replies}
+                    onClose={() => setDeclining(null)}
+                />
+            )}
             <div className="flex min-w-0 flex-wrap items-center gap-2">
                 {can['members.manage'] && (
                     <Segmented
@@ -246,22 +259,7 @@ export default function FamilyMembers(props: Props) {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                const reason = prompt(
-                                                    tr(
-                                                        'Причина відмови (необов’язково)',
-                                                    ),
-                                                );
-                                                if (reason !== null) {
-                                                    router.post(
-                                                        `${base}/members/${a.id}/decline`,
-                                                        { reason },
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    );
-                                                }
-                                            }}
+                                            onClick={() => setDeclining(a)}
                                             className={cn(
                                                 btnDanger,
                                                 'h-9 w-full sm:w-auto',

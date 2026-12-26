@@ -1,3 +1,4 @@
+import type { Declined, DeclineReplies } from '@/components/gc/decline-dialog';
 import type { AbsencePanelData, AbsenceState } from '@/components/gc/absence';
 import type { DonationJar } from '@/components/gc/donation-jar';
 import type { LeadershipState } from '@/components/leader/leadership-card';
@@ -71,6 +72,9 @@ export type Props = {
     donation?: DonationJar | null;
     jar?: { url: string | null; note: string | null } | null;
     application: { applied_at: string } | null;
+    /** Відмова в попередній заявці: причина й коли можна знову. */
+    declined: Declined | null;
+    decline_replies: DeclineReplies | null;
     features: Record<string, { label: string; text: string }>;
     can_staff_delete?: boolean;
     join_modes: Record<string, string>;

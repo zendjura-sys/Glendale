@@ -1,3 +1,5 @@
+import { LeaveFamily, LeaveReasonsCard } from '@/components/families/leave';
+import type { LeaveSummary } from '@/components/families/leave';
 import { LeadershipCard } from '@/components/leader/leadership-card';
 import type { LeadershipState } from '@/components/leader/leadership-card';
 import { thumb } from '@/lib/thumb';
@@ -8,7 +10,7 @@ import { FamilyWelcomeCard } from '@/components/families/welcome-card';
 import type { FamilyWelcome } from '@/components/families/welcome-card';
 import { NewbieCard } from '@/components/families/newbie-card';
 import type { NewbieProgress } from '@/components/families/newbie-card';
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import {
     BarChart3,
     CalendarDays,
@@ -60,6 +62,9 @@ import { SharedCollectionsPanel } from '@/components/profile/shared-collections'
 import type { WeeklyGoal } from '@/components/families/weekly-goals';
 
 type Props = FamilyShellProps & {
+    /** Чому йдуть: варіанти під час виходу й підсумок лідерові. */
+    leave_options: Record<string, string>;
+    leave_reasons: LeaveSummary | null;
     leadership?: LeadershipState | null;
     onboarding?: OnboardingCardData | null;
     welcome?: FamilyWelcome | null;
@@ -578,22 +583,13 @@ export default function FamilyOverview(props: Props) {
                     />
                 )}
                 {!props.can.owner && (
-                    <button
-                        type="button"
-                        onClick={() =>
-                            confirm(
-                                tr(
-                                    'Вийти з сім’ї? Баланс залишиться в історії, але вивести його вже не вийде.',
-                                ),
-                            ) && router.post(`${base}/leave`)
-                        }
-                        className="ml-auto text-xs text-[var(--gc-text-2)] transition hover:text-red-400"
-                    >
-                        {tr('Вийти з сім’ї')}
-                    </button>
+                    <LeaveFamily base={base} options={props.leave_options} />
                 )}
             </div>
             <div className="mx-auto mt-4 w-full max-w-5xl space-y-4">
+                {props.leave_reasons && (
+                    <LeaveReasonsCard data={props.leave_reasons} />
+                )}
                 <GroupPlaylists scope="family" id={family.id} />
                 <SharedCollectionsPanel scope="family" id={family.id} />
                 <Discussions subject={{ type: 'family', id: family.id }} />

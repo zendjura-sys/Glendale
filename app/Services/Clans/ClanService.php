@@ -12,10 +12,12 @@ use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Game;
 use App\Models\User;
+use App\Notifications\ClanApplicationNotice;
 use App\Services\ImageStorage;
 use App\Services\Leadership\Groups;
 use App\Services\Messenger;
 use App\Services\Partners\Packs;
+use App\Support\Declines;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -133,6 +135,9 @@ class ClanService
         if (! $invited && ($clan->join_mode === Clan::JOIN_CLOSED || ! $clan->is_recruiting)) {
             throw ValidationException::withMessages(['clan' => 'Набір у клан зараз закрито.']);
         }
+        if (! $invited) {
+            Declines::ensureCanRetry($existing, 'clan');
+        }
         $cap = Packs::limit('clan_members', Packs::clan($clan));
         if (ClanMember::query()->where('clan_id', $clan->id)->where('status', ClanMember::STATUS_ACTIVE)->count() >= $cap) {
             throw ValidationException::withMessages(['clan' => $cap >= Packs::limit('clan_members', true) ? 'У клані вже максимум учасників.' : 'У клані вже '.$cap.' учасників — більше з «Клан+».']);
@@ -162,6 +167,7 @@ class ClanService
             'nickname' => $nickname,
             'answers' => $clean === [] ? null : $clean,
             'joined_at' => $open ? now() : null,
+            ...Declines::CLEAR,
         ])->save();
 
         if ($open) {
@@ -182,12 +188,13 @@ class ClanService
         }
     }
 
-    public function decline(Clan $clan, ClanMember $actor, ClanMember $member): void
+    public function decline(Clan $clan, ClanMember $actor, ClanMember $member, ?string $reason = null, int $days = 0): void
     {
         $this->authorize($actor, $clan, 'members.manage');
         abort_unless($member->clan_id === $clan->id && $member->status === ClanMember::STATUS_PENDING, 404);
-        $member->update(['status' => ClanMember::STATUS_LEFT]);
-        $this->log($clan, $actor->user, 'decline', 'Заявку '.($member->user->name ?? '').' відхилено');
+        $member->update(['status' => ClanMember::STATUS_LEFT, ...Declines::fields($reason, $days)]);
+        $this->log($clan, $actor->user, 'decline', 'Заявку '.($member->user->name ?? '').' відхилено'.($member->decline_reason ? ': '.$member->decline_reason : ''));
+        $member->user?->notify(new ClanApplicationNotice(Declines::text($clan->display_name, $member), $clan->display_name, '/clans/'.$clan->slug));
     }
 
     public function kick(Clan $clan, ClanMember $actor, ClanMember $member): void

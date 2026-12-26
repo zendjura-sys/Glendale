@@ -22,4 +22,10 @@ describe('Тема програми', () => {
             .filter((f) => /\b(text|bg|ring|border|divide|placeholder)-white\/(?!0\b)/.test(readFileSync(join(root, f), 'utf8').replaceAll("'left-1 bg-white/80'", '')));
         expect(bad).toEqual([]);
     });
+
+    it('без prompt(): у програмі його немає, питаємо askText', () => {
+        const root = join(__dirname, '../src/renderer/src');
+        const bad = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx') && /window\.prompt\(|(?<![\w.])prompt\(/.test(readFileSync(join(root, f), 'utf8')));
+        expect(bad).toEqual([]);
+    });
 });

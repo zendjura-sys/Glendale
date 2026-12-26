@@ -1489,6 +1489,7 @@ Route::prefix('v1')->group(function () {
                     Route::post('allies/{alliance}/accept', [ClanController::class, 'acceptAlly'])->whereNumber('alliance');
                     Route::post('members/{member}/nudge', [ClanController::class, 'nudge'])->whereNumber('member')->middleware('throttle:20,1');
                     Route::post('members/{member}', [ClanController::class, 'member'])->whereNumber('member');
+                    Route::put('decline-replies', [ClanController::class, 'declineReplies']);
                     Route::post('settings', [ClanController::class, 'update']);
                     Route::post('ai/rules', [ClanController::class, 'aiRules'])->middleware('throttle:10,1');
                     Route::post('ai/ranks', [ClanController::class, 'aiRanks'])->middleware('throttle:10,1');
@@ -2014,6 +2015,7 @@ Route::prefix('v1')->group(function () {
                         Route::put('ranks', [Families\FamilyMemberController::class, 'ranks']);
                         Route::post('members/{member}/accept', [Families\FamilyMemberController::class, 'accept']);
                         Route::post('members/{member}/decline', [Families\FamilyMemberController::class, 'decline']);
+                        Route::put('decline-replies', [Families\FamilyMemberController::class, 'declineReplies']);
                         Route::patch('members/{member}', [Families\FamilyMemberController::class, 'update']);
                         Route::post('members/{member}/kick', [Families\FamilyMemberController::class, 'kick']);
                         Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer'])->middleware('leader.2fa');

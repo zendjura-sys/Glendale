@@ -22,6 +22,8 @@ import { JoinGuide } from '@/components/leader/join-guide';
 import { EmptyState } from '@/components/gc/widget';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { ServerIcon } from '@/components/servers/server-icon';
+import { DeclinedNote } from '@/components/gc/decline-dialog';
+import type { Declined } from '@/components/gc/decline-dialog';
 import { Field, inputClass } from '@/components/servers/server-form';
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -39,6 +41,7 @@ type Props = {
         status: 'pending' | 'active' | 'left' | 'kicked' | 'declined';
         display: string;
         left_at: string | null;
+        decline?: Declined | null;
     } | null;
     /** Закрита сім’я: лише назва, сервер і стан набору. */
     minimal: boolean;
@@ -251,6 +254,9 @@ export default function FamilyPublic({
                                     {tr('Відкликати заявку')}
                                 </button>
                             </div>
+                        ) : application?.decline &&
+                          (!canApply || application.decline.retry_at) ? (
+                            <DeclinedNote data={application.decline} />
                         ) : canApply ? (
                             <div className="space-y-3">
                                 <h2 className="flex items-center gap-2 font-display font-semibold text-white">
@@ -258,11 +264,14 @@ export default function FamilyPublic({
                                     {tr('Вступити до сім’ї')}
                                 </h2>
                                 {application?.status === 'declined' && (
-                                    <p className="rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-400">
-                                        {tr(
-                                            'Попередню заявку відхилено — можна подати знову.',
-                                        )}
-                                    </p>
+                                    <DeclinedNote
+                                        data={
+                                            application.decline ?? {
+                                                reason: null,
+                                                retry_at: null,
+                                            }
+                                        }
+                                    />
                                 )}
                                 <Field
                                     label={tr('RP-нік')}

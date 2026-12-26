@@ -36,6 +36,7 @@ use Illuminate\Support\Str;
  * @property string $join_mode
  * @property bool $is_recruiting
  * @property list<string>|null $questions
+ * @property list<string>|null $decline_replies
  * @property string $currency
  * @property int $treasury
  * @property int|null $absence_days
@@ -46,7 +47,7 @@ use Illuminate\Support\Str;
  * @property-read string|null $logo_url
  * @property-read string $display_name
  */
-#[Fillable(['slug', 'type', 'name', 'tag', 'game_id', 'owner_id', 'description', 'rules', 'logo_path', 'features', 'rank_titles', 'permissions', 'settings', 'join_mode', 'is_recruiting', 'currency', 'questions', 'verified_at', 'verification_kind', 'plus_until'])]
+#[Fillable(['slug', 'type', 'name', 'tag', 'game_id', 'owner_id', 'description', 'rules', 'logo_path', 'features', 'rank_titles', 'permissions', 'settings', 'join_mode', 'is_recruiting', 'currency', 'questions', 'verified_at', 'verification_kind', 'plus_until', 'decline_replies'])]
 class Clan extends Model
 {
     use FreesUniqueOnDelete;
@@ -132,6 +133,7 @@ class Clan extends Model
             'permissions' => 'array',
             'settings' => 'array',
             'questions' => 'array',
+            'decline_replies' => 'array',
             'is_recruiting' => 'boolean',
             'treasury' => 'integer',
             'verified_at' => 'datetime',

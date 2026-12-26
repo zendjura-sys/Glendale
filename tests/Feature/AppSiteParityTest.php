@@ -151,6 +151,8 @@ class AppSiteParityTest extends TestCase
     {
         $routes = collect(Route::getRoutes()->getRoutes())->map(fn (RoutingRoute $r) => $r->methods()[0].' '.$r->uri());
         foreach ([
+            'PUT api/v1/site/f/{family}/decline-replies',
+            'PUT api/v1/site/clans/{clan}/decline-replies',
             'GET api/v1/site/f/{family}/rally',
             'POST api/v1/site/f/{family}/rally',
             'POST api/v1/site/f/{family}/rally/{rally}/reply',

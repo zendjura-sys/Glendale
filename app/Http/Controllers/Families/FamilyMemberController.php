@@ -11,9 +11,11 @@ use App\Notifications\ComeBackNudge;
 use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyService;
+use App\Services\Families\LeaveReasons;
 use App\Services\Leadership\Absences;
 use App\Services\Leadership\Leadership;
 use App\Services\Voice\VoiceRooms;
+use App\Support\Declines;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -72,6 +74,8 @@ class FamilyMemberController extends FamilyBaseController
                         'answers' => collect($family->applicationQuestions())->map(fn (array $q) => ['question' => $q['text'], 'answer' => $m->answers[$q['id']] ?? null])
                             ->filter(fn (array $a) => $a['answer'] !== null)->values()])
                 : [],
+            'decline_replies' => $can['members.manage'] ? Declines::replies($family) : null,
+            'leave_options' => LeaveReasons::REASONS,
             'permissions' => Family::PERMISSIONS,
             'voice_rooms' => $access['labels'],
             'matrix' => [...$family->permissionMatrix(), ...$access['matrix']],
@@ -126,8 +130,19 @@ class FamilyMemberController extends FamilyBaseController
     public function decline(Request $request, Family $family, FamilyMember $member, FamilyService $families): RedirectResponse
     {
         $actor = $this->member($request, $family, 'members.manage', write: true);
-        $families->decline($family, $actor, $member, $request->validate(['reason' => ['nullable', 'string', 'max:300']])['reason'] ?? null);
+        abort_unless($member->family_id === $family->id, 404);
+        $data = $request->validate(Declines::rules());
+        $families->decline($family, $actor, $member, $data['reason'] ?? null, (int) ($data['days'] ?? 0));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Заявку відхилено.']);
+
+        return back();
+    }
+
+    /** Готові відповіді на відмову: до 10 своїх. */
+    public function declineReplies(Request $request, Family $family): RedirectResponse
+    {
+        $this->member($request, $family, 'members.manage', write: true);
+        Declines::save($family, $request->validate(['replies' => ['present', 'array', 'max:'.Declines::MAX_OWN], 'replies.*' => ['required', 'string', 'max:300']])['replies']);
 
         return back();
     }

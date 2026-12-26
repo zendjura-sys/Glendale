@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'ui/menu.dart';
 import 'api.dart';
+import 'decline_sheet.dart';
 import 'chat_bots.dart';
 import 'community_shell.dart';
 import 'profile_social.dart';
@@ -605,7 +606,7 @@ class _ClanScreenState extends SafeState<ClanScreen> {
                   ? GhostButton(label: tr('Ви стежите · {n}', {'n': '${mapOf(d['follow'])['count']}'}), icon: LucideIcons.bellOff, expand: false, compact: true, onPressed: _follow)
                   : GhostButton(label: tr('Стежити'), icon: LucideIcons.bell, expand: false, compact: true, onPressed: _follow),
             if (clan['conversation_id'] != null) GhostButton(label: tr('Чат'), icon: LucideIcons.messageCircle, expand: false, compact: true, onPressed: _chat),
-            if (d['application'] == null && clan['is_recruiting'] == true)
+            if (d['application'] == null && clan['is_recruiting'] == true && text(mapOf(d['declined'])['retry_at']) == null)
               PrimaryButton(
                 label: clan['join_mode'] == 'open' ? tr('Вступити') : tr('Подати заявку'),
                 icon: LucideIcons.userPlus,
@@ -641,6 +642,7 @@ class _ClanScreenState extends SafeState<ClanScreen> {
         const SizedBox(height: 12),
         if (current == 'overview' || liveTab != null) ...[
           LeadershipCard(state: d['leadership'], onChanged: _load),
+          if (d['declined'] is Map) Padding(padding: const EdgeInsets.only(bottom: 12), child: Glass(child: DeclinedNote(data: mapOf(d['declined'])))),
           if (me == null && d['application'] == null) JoinGuide(kind: 'clan', mode: clan['is_recruiting'] == true ? '${clan['join_mode']}' : 'closed'),
           ..._overview(d, clan, me, has),
           const SizedBox(height: 10),
@@ -1063,7 +1065,10 @@ class _ClanScreenState extends SafeState<ClanScreen> {
             for (final m in applications)
               person(m, [
                 IconButton(tooltip: tr('Прийняти'), icon: NeonIcon(LucideIcons.check, color: green), onPressed: () => act(m, 'accept')),
-                IconButton(tooltip: tr('Відхилити'), icon: NeonIcon(LucideIcons.x, color: dangerSoft), onPressed: () => act(m, 'decline')),
+                IconButton(tooltip: tr('Відхилити'), icon: NeonIcon(LucideIcons.x, color: dangerSoft), onPressed: () async {
+                  final answer = await askDecline(context, name: text(mapOf(m['user'])['name']) ?? '', replies: mapOf(d['decline_replies']), repliesPath: Api.site('$base/decline-replies'));
+                  if (answer != null) await _act('/members/${m['id']}', {'action': 'decline', ...answer});
+                }),
               ]),
           ]),
         ),

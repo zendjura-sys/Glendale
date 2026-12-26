@@ -20,12 +20,14 @@ use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyRating;
 use App\Services\Families\FamilyService;
 use App\Services\Families\FamilyTemplates;
+use App\Services\Families\LeaveReasons;
 use App\Services\Families\MemberStats;
 use App\Services\Families\WeeklyGoals;
 use App\Services\ImageStorage;
 use App\Services\InviteLinks;
 use App\Services\Leadership\Leadership;
 use App\Services\Search\SmartSearch;
+use App\Support\Declines;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
@@ -178,6 +180,9 @@ class FamilyController extends FamilyBaseController
             'goals' => app(WeeklyGoals::class)->progress($family, $member),
             // Завдання дня: три спільні цілі й серія днів.
             'daily' => app(FamilyDaily::class)->board($family, $member),
+            // Чому йдуть: варіанти питання під час виходу; підсумок — лише лідерові й від п’яти відповідей.
+            'leave_options' => LeaveReasons::REASONS,
+            'leave_reasons' => $can['owner'] ? app(LeaveReasons::class)->summary($family) : null,
             // Випробувальний термін глядача (лише поки триває).
             'probation' => app(FamilyNewbies::class)->probation($family, $member),
             'events' => FamilyEvent::query()->where('family_id', $family->id)
@@ -316,10 +321,14 @@ class FamilyController extends FamilyBaseController
         return back();
     }
 
-    public function leave(Request $request, Family $family, FamilyService $families): RedirectResponse
+    public function leave(Request $request, Family $family, FamilyService $families, LeaveReasons $reasons): RedirectResponse
     {
         $member = $this->member($request, $family);
+        $reason = $request->validate(['reason' => ['nullable', 'string', Rule::in(array_keys(LeaveReasons::REASONS))]])['reason'] ?? null;
         $families->leave($family, $member);
+        if ($reason !== null) {
+            $reasons->add($family, $reason);
+        }
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Ви покинули сім’ю.']);
 
         return to_route('families.index');
@@ -363,6 +372,7 @@ class FamilyController extends FamilyBaseController
                 'status' => $application->status,
                 'display' => $application->displayName(),
                 'left_at' => $application->left_at?->toIso8601String(),
+                'decline' => $application->status === FamilyMember::STATUS_DECLINED ? Declines::card($application) : null,
             ] : null,
         ]);
     }

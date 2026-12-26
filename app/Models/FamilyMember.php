@@ -29,11 +29,14 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $onboarded_at
  * @property Carbon|null $joined_at
  * @property Carbon|null $left_at
+ * @property string|null $decline_reason
+ * @property Carbon|null $declined_at
+ * @property Carbon|null $retry_at
  * @property Carbon $created_at
  * @property-read Family $family
  * @property-read User $user
  */
-#[Fillable(['family_id', 'user_id', 'rp_nickname', 'static_id', 'rank', 'duties', 'status', 'application_note', 'joined_at', 'left_at', 'answers', 'onboarding_done', 'onboarded_at', 'mentor_id', 'graduated_at', 'report_templates', 'probation_until', 'probation_noticed_at'])]
+#[Fillable(['family_id', 'user_id', 'rp_nickname', 'static_id', 'rank', 'duties', 'status', 'application_note', 'joined_at', 'left_at', 'answers', 'onboarding_done', 'onboarded_at', 'mentor_id', 'graduated_at', 'report_templates', 'probation_until', 'probation_noticed_at', 'decline_reason', 'declined_at', 'retry_at'])]
 class FamilyMember extends Model
 {
     public const STATUS_PENDING = 'pending';
@@ -82,6 +85,8 @@ class FamilyMember extends Model
             'probation_until' => 'datetime',
             'probation_noticed_at' => 'datetime',
             'report_templates' => 'array',
+            'declined_at' => 'datetime',
+            'retry_at' => 'datetime',
         ];
     }
 

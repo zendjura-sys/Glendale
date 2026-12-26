@@ -2,6 +2,7 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { AskHost } from '@/components/kit';
 import { startTheme } from './lib/theme';
 import './styles/app.css';
 
@@ -18,6 +19,6 @@ window.addEventListener('dragstart', (e) => {
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
-        <LazyMotion features={domAnimation}><App /></LazyMotion>
+        <LazyMotion features={domAnimation}><App /><AskHost /></LazyMotion>
     </StrictMode>,
 );

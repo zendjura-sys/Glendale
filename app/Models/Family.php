@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $verified_at
  * @property int $treasury
  * @property array<string, mixed>|null $settings
+ * @property list<string>|null $decline_replies
  * @property array<int|string, string>|null $rank_titles
  * @property array<string, list<int>>|null $permissions
  * @property array<string, string|null>|null $webhooks
@@ -52,7 +53,7 @@ use Illuminate\Support\Facades\Storage;
 #[Hidden(['donation_jar', 'donation_note'])]
 #[Fillable([
     'server_id', 'owner_id', 'slug', 'name', 'tag', 'description', 'status', 'status_reason', 'verified_at', 'verification_kind',
-    'settings', 'rank_titles', 'permissions', 'webhooks', 'is_recruiting', 'season_started_at', 'questions', 'onboarding',
+    'settings', 'rank_titles', 'permissions', 'webhooks', 'is_recruiting', 'season_started_at', 'questions', 'onboarding', 'decline_replies',
 ])]
 class Family extends Model
 {
@@ -243,6 +244,7 @@ class Family extends Model
             'settings' => 'array',
             'questions' => 'array',
             'onboarding' => 'array',
+            'decline_replies' => 'array',
             'rank_titles' => 'array',
             'permissions' => 'array',
             'webhooks' => 'encrypted:array',

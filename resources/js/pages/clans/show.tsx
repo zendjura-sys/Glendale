@@ -1,3 +1,4 @@
+import { DeclinedNote } from '@/components/gc/decline-dialog';
 import { DonationJarCard, DonationJarForm } from '@/components/gc/donation-jar';
 import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import { formatText } from '@/components/gc/inline-format';
@@ -484,6 +485,7 @@ export default function ClanShow(props: Props) {
                     me={me}
                     members={members}
                     applications={applications}
+                    declineReplies={props.decline_replies}
                     rankTitles={clan.rank_titles}
                 />
             )}
@@ -742,6 +744,7 @@ export default function ClanShow(props: Props) {
                     )}
                     {!me &&
                     !application &&
+                    !props.declined?.retry_at &&
                     clan.is_recruiting &&
                     clan.questions.length > 0 &&
                     clan.join_mode !== 'open' ? (
@@ -749,6 +752,7 @@ export default function ClanShow(props: Props) {
                     ) : (
                         !me &&
                         !application &&
+                        !props.declined?.retry_at &&
                         clan.is_recruiting && (
                             <button
                                 type="button"
@@ -809,6 +813,11 @@ export default function ClanShow(props: Props) {
             </div>
 
             <LeadershipCard state={props.leadership} />
+            {props.declined && (
+                <div className="mb-4">
+                    <DeclinedNote data={props.declined} />
+                </div>
+            )}
             {!me && !application && (
                 <JoinGuide
                     kind="clan"

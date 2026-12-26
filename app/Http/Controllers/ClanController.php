@@ -28,6 +28,7 @@ use App\Services\Leadership\Absences;
 use App\Services\Leadership\Leadership;
 use App\Services\Partners\Packs;
 use App\Services\Search\SmartSearch;
+use App\Support\Declines;
 use App\Support\Plugins\Plugins;
 use App\Support\UserTime;
 use Illuminate\Database\Eloquent\Builder;
@@ -199,6 +200,8 @@ class ClanController extends Controller
             'team_stats' => $member && app(ClanTeamStats::class)->available($clan),
             'raids' => $member && app(GuildRaids::class)->available($clan),
             'application' => $application ? ['applied_at' => $application->created_at->toIso8601String()] : null,
+            'declined' => $me === null && $application === null ? Declines::card(ClanMember::query()->where('clan_id', $clan->id)->where('user_id', $user->id)->where('status', ClanMember::STATUS_LEFT)->first()) : null,
+            'decline_replies' => $can['members.manage'] ? Declines::replies($clan) : null,
             'features' => Clan::FEATURES,
             'join_modes' => Clan::JOIN_MODES,
             'absence' => $member ? $absences->panel($clan, $user) : null,
@@ -289,17 +292,27 @@ class ClanController extends Controller
         $data = $request->validate([
             'action' => ['required', Rule::in(['accept', 'decline', 'kick', 'rank', 'transfer'])],
             'rank' => ['required_if:action,rank', 'integer', 'min:1', 'max:'.(Clan::LEADER_RANK - 1)],
+            ...Declines::rules(),
         ]);
 
         match ($data['action']) {
             'accept' => $this->clans->accept($clan, $actor, $member),
-            'decline' => $this->clans->decline($clan, $actor, $member),
+            'decline' => $this->clans->decline($clan, $actor, $member, $data['reason'] ?? null, (int) ($data['days'] ?? 0)),
             'kick' => $this->clans->kick($clan, $actor, $member),
             'rank' => $this->clans->setRank($clan, $actor, $member, (int) $data['rank']),
             default => app(Leadership::class)->offer($clan, $request->user(), User::query()->findOrFail($member->user_id)),
         };
 
         return $this->done($data['action'] === 'transfer' ? 'Пропозицію надіслано. Лідер зміниться, щойно людина погодиться.' : 'Збережено.');
+    }
+
+    /** Готові відповіді на відмову: до 10 своїх. */
+    public function declineReplies(Request $request, Clan $clan): RedirectResponse
+    {
+        $this->clans->authorize($this->me($request, $clan), $clan, 'members.manage');
+        Declines::save($clan, $request->validate(['replies' => ['present', 'array', 'max:'.Declines::MAX_OWN], 'replies.*' => ['required', 'string', 'max:300']])['replies']);
+
+        return back();
     }
 
     /** Видалити клан чи гільдію: засновник або персонал сайту, з підтвердженням адресою. */

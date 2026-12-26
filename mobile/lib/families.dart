@@ -20,6 +20,8 @@ import 'collage.dart';
 import 'community_shell.dart';
 import 'family_chat_card.dart';
 import 'family_extras.dart';
+import 'decline_sheet.dart';
+import 'family_leave.dart';
 import 'family_map.dart';
 import 'family_rally.dart';
 import 'family_cards.dart';
@@ -1043,6 +1045,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
           const SizedBox(height: 10),
           GroupPlaylistsCard(scope: 'family', id: intOf(family['id'])),
           SharedCollectionsCard(scope: 'family', id: intOf(family['id'])),
+          if (data?['leave_reasons'] is Map) Padding(padding: const EdgeInsets.only(top: 10), child: LeaveReasonsCard(data: mapOf(data!['leave_reasons']))),
         ] else ...[
           if (group == 'base' && intOf(family['owner_id']) == AppScope.read(context).session.myId)
             CommunityVerificationCard(type: 'family', id: intOf(family['id'])),
@@ -1197,6 +1200,7 @@ class FamilyPublic extends StatelessWidget {
     final leaders = maps(data['leaders']);
     final application = data['application'] is Map ? mapOf(data['application']) : null;
     final status = text(application?['status']);
+    final decline = application?['decline'] is Map ? mapOf(application!['decline']) : null;
     return ScreenScroll(
       belowHeader: true,
       onRefresh: onChanged,
@@ -1233,10 +1237,12 @@ class FamilyPublic extends StatelessWidget {
             ] else if (family['status'] == 'suspended')
               Text(tr('Сім’ю призупинено.'), style: body(13.5, color: muted))
             else if (family['is_recruiting'] == true) ...[
-              if (status == 'declined' || status == 'kicked' || status == 'left') Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(status == 'declined' ? tr('Попередню заявку відхилено.') : tr('Ви вже були в цій сім’ї.'), style: body(12.5, color: muted))),
-              PrimaryButton(label: tr('Подати заявку'), icon: LucideIcons.userRoundCheck, onPressed: () => _apply(context)),
-            ] else
+              if (decline != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: DeclinedNote(data: decline)) else if (status == 'declined' || status == 'kicked' || status == 'left') Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(status == 'declined' ? tr('Попередню заявку відхилено.') : tr('Ви вже були в цій сім’ї.'), style: body(12.5, color: muted))),
+              if (text(decline?['retry_at']) == null) PrimaryButton(label: tr('Подати заявку'), icon: LucideIcons.userRoundCheck, onPressed: () => _apply(context)),
+            ] else ...[
+              if (decline != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: DeclinedNote(data: decline)),
               Text(tr('Набір зараз закрито.'), style: body(13.5, color: muted)),
+            ],
           ]),
         ),
         if (leaders.isNotEmpty) ...[

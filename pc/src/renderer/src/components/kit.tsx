@@ -358,3 +358,51 @@ function HiddenSectionCard({ section }: { section: HiddenSection }) {
         </div>
     );
 }
+
+type Ask = { title: string; value: string; hint?: string; resolve: (text: string | null) => void };
+let showAsk: ((ask: Ask) => void) | null = null;
+
+/** Запитати рядок тексту. Замість window.prompt: у програмі його немає. null — людина передумала. */
+export const askText = (title: string, value = '', hint?: string): Promise<string | null> =>
+    new Promise((resolve) => (showAsk ? showAsk({ title, value, hint, resolve }) : resolve(null)));
+
+/** Місце для вікна askText — одне на вікно програми. */
+export function AskHost() {
+    const [ask, setAsk] = useState<Ask | null>(null);
+    useEffect(() => {
+        showAsk = (next) =>
+            setAsk((prev) => {
+                prev?.resolve(null);
+                return next;
+            });
+        return () => {
+            showAsk = null;
+        };
+    }, []);
+    if (!ask) return null;
+    const done = (text: string | null): void => {
+        ask.resolve(text);
+        setAsk(null);
+    };
+    return (
+        <div className="no-drag fixed inset-0 z-[120]">
+        <Modal title={ask.title} onClose={() => done(null)}>
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    done(ask.value.trim());
+                }}
+                className="space-y-4"
+            >
+                <Input autoFocus aria-label={ask.title} value={ask.value} placeholder={ask.hint} onChange={(e) => setAsk({ ...ask, value: e.target.value })} />
+                <div className="flex justify-end gap-2">
+                    <Button onClick={() => done(null)}>Скасувати</Button>
+                    <Button type="submit" tone="primary">
+                        Готово
+                    </Button>
+                </div>
+            </form>
+        </Modal>
+        </div>
+    );
+}

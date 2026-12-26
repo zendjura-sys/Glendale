@@ -87,6 +87,7 @@ class NotifyPrefs
         'family_' => 'families',
         'clan_league' => 'clans',
         'clan_scrim' => 'clans',
+        'clan_application' => 'clans',
         'friend_playing' => 'feature:playing',
         'stream_live' => 'feature:live',
         'livecast_' => 'feature:live',
