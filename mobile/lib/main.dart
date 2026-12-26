@@ -9,6 +9,7 @@ import 'package:app_links/app_links.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'start_speed.dart';
 import 'data_saver.dart';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -169,6 +170,7 @@ void overlayMain() {
 }
 
 Future<void> main() async {
+  final clock = Stopwatch()..start();
   WidgetsFlutterBinding.ensureInitialized();
   if (isMobile) await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final prefs = await SharedPreferences.getInstance();
@@ -191,12 +193,21 @@ Future<void> main() async {
   ).install();
   // Збій одного блоку не має лишати на екрані сіру пляму без пояснень.
   if (!kDebugMode) ErrorWidget.builder = (_) => const BrokenBlock();
+  // Замір запуску — лише 1 з 10 і лише якщо людина не вимкнула статистику.
+  final speed = !kDebugMode && StartSpeed.wanted(prefs)
+      ? (StartSpeed(version: whatsNewVersion, platform: isAndroid ? 'android' : 'pc', send: StartSpeed.post, clock: clock)..watch())
+      : null;
   if (isAndroid) {
     unawaited(const MethodChannel('gamecon/app').invokeMapMethod<String, dynamic>('crashInfo', {'since': prefs.getInt(ErrorReporter.exitsKey) ?? 0}).then((info) {
       if (info == null) return;
       if (info['sdk'] is int) unawaited(prefs.setInt(LiveCards.sdkKey, info['sdk'] as int));
       if (info['zone'] is String) Api.zone = info['zone'] as String;
       ErrorReporter.instance?.recordExits(info);
+      speed?.native(
+        age: (info['process_ms'] as num?)?.toInt(),
+        memory: (info['memory_mb'] as num?)?.toInt(),
+        lowRam: info['low_ram'] == true,
+      );
       // Слабкий телефон: менше розпакованих картинок у пам’яті.
       if (info['low_ram'] == true) PaintingBinding.instance.imageCache.maximumSizeBytes = 40 << 20;
     }, onError: (_) {}));

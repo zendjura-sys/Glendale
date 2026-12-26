@@ -11,6 +11,7 @@ import 'widgets.dart';
 const _reasons = [
   ('spam', 'Спам або реклама'),
   ('abuse', 'Образи, цькування'),
+  ('impersonation', 'Видає себе за іншого'),
   ('fake', 'Фейкова сторінка'),
   ('scam', 'Шахрайство'),
   ('cheat', 'Читерство'),
@@ -18,9 +19,9 @@ const _reasons = [
   ('other', 'Інше'),
 ];
 
-/// Скарга на людину.
-Future<void> showReportSheet(BuildContext context, String username, String name) =>
-    _report(context, tr('Скарга на {name}', {'name': name}), '/api/v1/users/$username/report', const {});
+/// Скарга на людину. [reason] і [comment] — уже відоме (попередження про двійника): лишається підтвердити.
+Future<void> showReportSheet(BuildContext context, String username, String name, {String reason = '', String comment = ''}) =>
+    _report(context, tr('Скарга на {name}', {'name': name}), '/api/v1/users/$username/report', const {}, reason: reason, note: comment);
 
 /// Скарга на вміст: [type] — post, comment, photo, moment або community.
 Future<void> reportContent(BuildContext context, String type, int id) => _report(
@@ -36,10 +37,9 @@ Future<void> reportContent(BuildContext context, String type, int id) => _report
       {'type': type, 'id': id},
     );
 
-Future<void> _report(BuildContext context, String title, String path, Map<String, dynamic> target) async {
+Future<void> _report(BuildContext context, String title, String path, Map<String, dynamic> target, {String reason = '', String note = ''}) async {
   final api = AppScope.read(context).session.api;
-  final comment = TextEditingController();
-  var reason = '';
+  final comment = TextEditingController(text: note);
   Future<bool> send() async {
     return attempt(
       context,

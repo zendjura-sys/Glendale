@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 const REASONS = () => [
     { value: 'spam', label: tr('Спам або реклама') },
     { value: 'abuse', label: tr('Образи, цькування') },
+    { value: 'impersonation', label: tr('Видає себе за іншого') },
     { value: 'fake', label: tr('Фейкова сторінка') },
     { value: 'scam', label: tr('Шахрайство') },
     { value: 'cheat', label: tr('Читерство') },
@@ -54,13 +55,16 @@ export function ReportDialog({
     target,
     open,
     onOpenChange,
+    initial,
 }: {
     target: ReportTarget;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    /** Уже відома причина (попередження про двійника): людині лишається підтвердити. */
+    initial?: { reason: string; comment: string };
 }) {
-    const [reason, setReason] = useState('');
-    const [comment, setComment] = useState('');
+    const [reason, setReason] = useState(initial?.reason ?? '');
+    const [comment, setComment] = useState(initial?.comment ?? '');
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 

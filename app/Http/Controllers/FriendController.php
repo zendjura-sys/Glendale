@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Models\FriendMark;
 use App\Models\User;
+use App\Services\Antispam\Lookalikes;
 use App\Services\Friends\FriendCall;
 use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
@@ -58,6 +59,8 @@ class FriendController extends Controller
             default => FriendshipService::FRIENDS,
         };
 
+        $lookalikes = app(Lookalikes::class);
+
         return Inertia::render('friends/index', [
             'tab' => $tab,
             // Імпорт друзів зі Steam (№279) — коли Steam API підключено.
@@ -68,6 +71,8 @@ class FriendController extends Controller
                 'city' => $u->city,
                 'zone' => $friendTab ? $this->list->zone($u, $zones) : null,
                 'relation' => $relation,
+                // Заявка від людини, схожої на вашого друга чи лідера, — попередити перед «Прийняти».
+                'lookalike' => $tab === 'requests' ? $lookalikes->warning($user, $u) : null,
                 'mutual' => $this->friendships->mutualCount($user, $u),
                 'alias' => $marks->get($u->id)?->nickname,
                 'note' => $marks->get($u->id)?->note,

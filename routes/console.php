@@ -7,6 +7,7 @@ use App\Services\Account\AccountDeletion;
 use App\Services\Account\DataExporter;
 use App\Services\Analytics\ActivityMetrics;
 use App\Services\Analytics\PageAnalytics;
+use App\Services\Antispam\Lookalikes;
 use App\Services\Auth\AccessRecoveries;
 use App\Services\Billing\AuthorSubscriptions;
 use App\Services\Billing\Subscriptions;
@@ -24,6 +25,7 @@ use App\Services\Leadership\Leadership;
 use App\Services\ParentalControl;
 use App\Services\Profile\UserRoles;
 use App\Services\Quality\AppErrors;
+use App\Services\Quality\AppStarts;
 use App\Services\Quality\PageVitals;
 use App\Services\Support\SupportDesk;
 use App\Services\System\AdminAlerts;
@@ -53,6 +55,7 @@ Schedule::command('servers:sync --discover --icons')->dailyAt('05:30')->timezone
 Schedule::command('site-events:calendar')->dailyAt('00:20')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 
 // Доступ через підтримку: минули 72 години — надсилаємо посилання на новий пароль.
+Schedule::call(fn () => app(Lookalikes::class)->backfill())->name('avatars:hash')->everyTenMinutes()->withoutOverlapping(10)->onOneServer();
 Schedule::call(fn () => app(AccessRecoveries::class)->release())->name('access-recoveries')->hourly()->withoutOverlapping(10);
 Schedule::command('families:tick')->everyFifteenMinutes()->withoutOverlapping(30);
 Schedule::command('bots:tick')->everyMinute()->withoutOverlapping(5);
@@ -159,6 +162,7 @@ Schedule::call(fn () => app(UserRoles::class)->sync())->name('user-roles:sync')-
 
 // Заміри швидкості старші за 30 днів не потрібні.
 Schedule::call(fn () => app(PageVitals::class)->prune())->name('vitals:prune')->dailyAt('05:35')->withoutOverlapping();
+Schedule::call(fn () => app(AppStarts::class)->prune())->name('app-starts:prune')->dailyAt('05:37')->withoutOverlapping();
 Schedule::call(fn () => app(AppErrors::class)->prune())->name('app-errors:prune')->dailyAt('05:40')->withoutOverlapping();
 // Помилки, які перестали траплятися, закриваються самі; повернуться — відкриються знову.
 Schedule::call(function () {

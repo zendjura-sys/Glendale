@@ -1,3 +1,4 @@
+import { LookalikeNotice } from './lookalike-notice';
 import { formatText } from '@/components/gc/inline-format';
 import { cn } from '@/lib/utils';
 import { contentPrefetch } from '@/lib/prefetch';
@@ -85,6 +86,13 @@ export function PersonCard({ person }: { person: Person }) {
                     <span>@{person.username}</span>
                 )}
             </div>
+            {person.lookalike && (
+                <LookalikeNotice
+                    lookalike={person.lookalike}
+                    person={person}
+                    className="relative mt-2 w-full"
+                />
+            )}
             {person.relation && (
                 <div className="relative mt-2.5 w-full space-y-1.5">
                     <FriendButton

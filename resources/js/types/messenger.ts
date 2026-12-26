@@ -278,6 +278,8 @@ export type ConversationDetails = {
     peer:
         | (UserCard & { last_seen_at: string | null; gender: string | null })
         | null;
+    /** Незнайомець, схожий на друга чи лідера глядача. */
+    lookalike?: import('./social').Lookalike | null;
     can_write: boolean;
     /** Лише підлітку: чиї фото в групі показувати відкрито. */
     photos_from?: number[] | null;

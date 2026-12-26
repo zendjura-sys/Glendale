@@ -38,6 +38,7 @@ import 'ui/lift_menu.dart';
 import 'ui/shared_art.dart';
 import 'widgets.dart';
 import 'compatibility.dart';
+import 'lookalike.dart';
 import 'i18n.dart';
 import 'profile_skins.dart';
 import 'clip_showcase.dart';
@@ -613,6 +614,11 @@ class _FriendsScreenState extends SafeState<FriendsScreen> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: FriendListRow(key: ValueKey('friend-${users[i]['id']}'), user: users[i], onChanged: (_) => _load(reset: true)),
                   ),
+                  if (users[i]['lookalike'] is Map)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: LookalikeNotice(lookalike: mapOf(users[i]['lookalike']), username: '${users[i]['username']}', name: text(users[i]['name']) ?? ''),
+                    ),
                 ],
                 LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.friends),
               ],

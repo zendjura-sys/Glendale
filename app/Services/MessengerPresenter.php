@@ -14,6 +14,7 @@ use App\Models\MessageAttachment;
 use App\Models\MessageFavorite;
 use App\Models\MessagePin;
 use App\Models\User;
+use App\Services\Antispam\Lookalikes;
 use App\Services\Chat\ChatBackgrounds;
 use App\Services\Chat\ChatGames;
 use App\Services\Chat\LinkCards;
@@ -455,6 +456,8 @@ class MessengerPresenter
             'title' => $conversation->isGroup() ? $conversation->title : ($peer !== null ? $peer->name : 'Видалений акаунт'),
             'avatar_url' => $conversation->isGroup() ? $conversation->avatar_url : $peer?->avatar_url,
             'peer' => $peer ? [...$peer->toCard(), 'last_seen_at' => $peer->hiddenFrom($viewer) ? null : $peer->last_seen_at?->toIso8601String(), 'gender' => $peer->gender] : null,
+            // Незнайомець, схожий на друга чи лідера глядача: «Це не ваш друг …».
+            'lookalike' => $peer !== null ? app(Lookalikes::class)->inChat($conversation->id, $viewer, $peer) : null,
             'can_write' => $conversation->isGroup() || ($peer !== null && $messenger->canMessage($viewer, $peer)),
             // Підлітку фото від незнайомих дорослих у групах приходять закритими; null — показувати всі.
             'photos_from' => $conversation->isGroup() && TeenMode::on($viewer) ? $this->trustedPhotoAuthors($viewer, $participants) : null,

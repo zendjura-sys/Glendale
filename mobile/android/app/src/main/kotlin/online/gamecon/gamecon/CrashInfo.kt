@@ -4,6 +4,8 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
+import android.os.Process
+import android.os.SystemClock
 import androidx.annotation.RequiresApi
 
 /** Чому система закрила застосунок минулого разу: вильоти й «не відповідає», яких Dart не бачить (Android 11+). */
@@ -19,10 +21,14 @@ object CrashInfo {
         } else {
             emptyList()
         }
+        val memory = ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
         return mapOf(
             "device" to "${Build.MANUFACTURER} ${Build.MODEL}".take(80),
             "sdk" to Build.VERSION.SDK_INT,
             "low_ram" to manager.isLowRamDevice,
+            // Для заміру запуску: пам'ять телефона й скільки вже живе процес.
+            "memory_mb" to (memory.totalMem / (1024 * 1024)).toInt(),
+            "process_ms" to (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()),
             "now" to System.currentTimeMillis(),
             // Назва часового поясу («Europe/Warsaw»): сам Dart знає лише зсув.
             "zone" to java.util.TimeZone.getDefault().id,

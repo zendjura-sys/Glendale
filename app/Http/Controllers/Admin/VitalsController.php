@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Quality\AppStarts;
 use App\Services\Quality\PageVitals;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -25,6 +26,8 @@ class VitalsController extends Controller
             'days' => $days,
             'device' => $device,
             'report' => $vitals->report($days, $device),
+            // Запуск застосунку: за версіями й класом телефона.
+            'starts' => app(AppStarts::class)->report(max(7, $days)),
         ]);
     }
 }

@@ -38,6 +38,7 @@ class UserReport extends Model
     public const REASONS = [
         'spam' => 'Спам або реклама',
         'abuse' => 'Образи, цькування',
+        'impersonation' => 'Видає себе за іншого',
         'fake' => 'Фейкова сторінка',
         'scam' => 'Шахрайство',
         'cheat' => 'Читерство',

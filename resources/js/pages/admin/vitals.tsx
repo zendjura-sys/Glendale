@@ -20,7 +20,19 @@ type Summary = {
 };
 type PageRow = { page: string; samples: number } & Record<Metric, Summary>;
 
+type Start = {
+    platform: 'android' | 'pc';
+    version: string;
+    device: 'low' | 'mid' | 'high';
+    count: number;
+    first: number;
+    fresh: number | null;
+    first_slower: number | null;
+    fresh_slower: number | null;
+};
+
 type Props = {
+    starts: Start[];
     days: 1 | 7 | 30;
     device: 'mobile' | 'tablet' | 'desktop' | null;
     report: {
@@ -90,7 +102,7 @@ function rate(
 }
 
 /** Адмінка → Швидкість: p75 LCP / INP / CLS / TTFB з реальних відвідувань, за сторінками й днями. */
-export default function Vitals({ days, device, report }: Props) {
+export default function Vitals({ days, device, report, starts }: Props) {
     const visit = (next: Partial<{ days: number; device: string | null }>) =>
         router.get(
             '/admin/vitals',
@@ -284,6 +296,111 @@ export default function Vitals({ days, device, report }: Props) {
                     </table>
                 </StackedTable>
             )}
+
+            <AppStarts starts={starts} />
         </>
+    );
+}
+
+const DEVICE: Record<Start['platform'], Record<Start['device'], string>> = {
+    android: {
+        low: tr('Слабкий телефон'),
+        mid: tr('Середній телефон'),
+        high: tr('Потужний телефон'),
+    },
+    pc: {
+        low: tr('Слабкий ПК'),
+        mid: tr('Середній ПК'),
+        high: tr('Потужний ПК'),
+    },
+};
+
+/** Скільки застосунок відкривається в людей: за версіями й класом телефона. */
+function AppStarts({ starts }: { starts: Start[] }) {
+    return (
+        <section className="mt-8">
+            <h2 className="font-display text-xl font-bold text-white">
+                {tr('Запуск застосунку')}
+            </h2>
+            <p className="mt-1 mb-3 max-w-2xl text-sm text-white/55">
+                {tr(
+                    'Кожен десятий запуск з нуля, без акаунта. Червоне — нова версія відкривається помітно довше за попередню на таких самих пристроях.',
+                )}
+            </p>
+            {starts.length === 0 ? (
+                <EmptyState
+                    icon={Timer}
+                    title={tr('Замірів ще немає')}
+                    text={tr('Вони з’являться, коли люди оновлять застосунок.')}
+                />
+            ) : (
+                <StackedTable className="gc-stack-table--inset gc-solid rounded-2xl">
+                    <table className="w-full min-w-[640px] text-sm">
+                        <thead>
+                            <tr className="text-left text-xs text-white/55">
+                                <th className="px-4 py-3 font-medium">
+                                    {tr('Пристрій')}
+                                </th>
+                                <th className="px-3 py-3 font-medium">
+                                    {tr('Версія')}
+                                </th>
+                                <th className="px-3 py-3 text-right font-medium">
+                                    {tr('Перший екран')}
+                                </th>
+                                <th className="px-3 py-3 text-right font-medium">
+                                    {tr('Свіжа стрічка')}
+                                </th>
+                                <th className="px-4 py-3 text-right font-medium">
+                                    {tr('Заміри')}
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.06]">
+                            {starts.map((row) => (
+                                <tr
+                                    key={`${row.platform}-${row.device}-${row.version}`}
+                                >
+                                    <td className="px-4 py-2.5 text-white/85">
+                                        {DEVICE[row.platform][row.device]}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-white/85 tabular-nums">
+                                        {row.version}
+                                    </td>
+                                    <Took
+                                        ms={row.first}
+                                        slower={row.first_slower}
+                                    />
+                                    <Took
+                                        ms={row.fresh}
+                                        slower={row.fresh_slower}
+                                    />
+                                    <td className="px-4 py-2.5 text-right text-white/55 tabular-nums">
+                                        {row.count}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </StackedTable>
+            )}
+        </section>
+    );
+}
+
+function Took({ ms, slower }: { ms: number | null; slower: number | null }) {
+    return (
+        <td
+            className={cn(
+                'px-3 py-2.5 text-right font-semibold tabular-nums',
+                slower === null ? 'text-white' : TONE.poor,
+            )}
+        >
+            {show('LCP', ms)}
+            {slower !== null && (
+                <span className="block text-xs font-medium">
+                    {tr('повільніше на {n}%', { n: slower })}
+                </span>
+            )}
+        </td>
     );
 }

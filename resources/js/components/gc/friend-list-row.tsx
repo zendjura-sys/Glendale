@@ -28,6 +28,7 @@ import { CONTENT_CACHE, contentPrefetch } from '@/lib/prefetch';
 import { cn } from '@/lib/utils';
 import type { FriendList, PersonCard as Person } from '@/types';
 import { FriendButton } from './friend-button';
+import { LookalikeNotice } from './lookalike-notice';
 import { nameDisplayProps, PlusBadge } from './plus';
 import { UserAvatar } from './user-avatar';
 import { VerifiedBadge } from './verified-badge';
@@ -56,7 +57,7 @@ export function FriendListRow({ person }: { person: Person }) {
     const subtitle =
         playing ?? (whyLine(person) || person.city || `@${person.username}`);
 
-    return (
+    const row = (
         <div className="gc-list-row">
             <Link
                 href={`/${person.username}`}
@@ -181,6 +182,19 @@ export function FriendListRow({ person }: { person: Person }) {
                 )}
             </div>
         </div>
+    );
+
+    return person.lookalike ? (
+        <div>
+            {row}
+            <LookalikeNotice
+                lookalike={person.lookalike}
+                person={person}
+                className="mt-1"
+            />
+        </div>
+    ) : (
+        row
     );
 }
 

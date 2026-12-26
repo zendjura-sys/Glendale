@@ -17,6 +17,7 @@ import 'home_carousels.dart';
 import 'people.dart';
 import 'posts.dart';
 import 'shell.dart';
+import 'start_speed.dart';
 import 'state.dart';
 import 'feed_pulse.dart';
 import 'newcomer_week.dart';
@@ -133,6 +134,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
       await pager.reset();
       error = null;
       tab = text(pager.first['tab']) ?? tab;
+      if (Api.online.value) WidgetsBinding.instance.addPostFrameCallback((_) => StartSpeed.instance?.freshData());
     } catch (e) {
       error = e;
     }

@@ -6,6 +6,7 @@ use App\Http\Controllers\NotificationController;
 use App\Models\FriendMark;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\Antispam\Lookalikes;
 use App\Services\Auth\SocialLogin;
 use App\Services\Friends\FriendList;
 use App\Services\FriendshipService;
@@ -56,6 +57,7 @@ class SocialApiController extends ApiController
 
         $friendTab = ! in_array($tab, ['requests', 'outgoing'], true);
         $marks = FriendMark::query()->where('user_id', $user->id)->get()->keyBy('friend_id');
+        $lookalikes = app(Lookalikes::class);
         $users = ($friendTab ? $list->order($query, $zones) : $query->orderByDesc('last_seen_at'))->paginate(24);
 
         return response()->json([
@@ -65,6 +67,8 @@ class SocialApiController extends ApiController
                 'city' => $u->city,
                 'zone' => $friendTab ? $list->zone($u, $zones) : null,
                 'relation' => $relation,
+                // Заявка від людини, схожої на вашого друга чи лідера, — попередити перед «Прийняти».
+                'lookalike' => $tab === 'requests' ? $lookalikes->warning($user, $u) : null,
                 'mutual' => $this->friendships->mutualCount($user, $u),
                 'alias' => $marks->get($u->id)?->nickname,
                 'note' => $marks->get($u->id)?->note,

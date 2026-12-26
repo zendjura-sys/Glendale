@@ -7,6 +7,7 @@ use App\Http\Controllers\AnimeImportController;
 use App\Http\Controllers\Api\AccountApiController;
 use App\Http\Controllers\Api\AppErrorController;
 use App\Http\Controllers\Api\AppLoginApiController;
+use App\Http\Controllers\Api\AppStartController;
 use App\Http\Controllers\Api\AppUpdateController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChatApiController;
@@ -352,6 +353,8 @@ Route::prefix('v1')->group(function () {
     Route::get('app/update', AppUpdateController::class)->middleware('throttle:60,1');
     // Звіти про помилки й падіння застосунку (і до входу в акаунт): Адмінка → Помилки застосунку.
     Route::post('app/errors', [AppErrorController::class, 'store'])->middleware('throttle:20,1');
+    // Замір запуску застосунку (1 з 10, без акаунта): Адмінка → Швидкість.
+    Route::post('app/start', AppStartController::class)->middleware('throttle:20,1');
     // Мова застосунку: словник його рядків (мова — з X-Locale або Accept-Language).
     Route::get('i18n', [LocaleController::class, 'app'])->middleware('throttle:60,1');
     // «Що нового»: та сама історія, що й на сайті; ?on=android|pc — лише своє.

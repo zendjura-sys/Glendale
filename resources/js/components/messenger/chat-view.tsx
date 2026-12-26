@@ -32,6 +32,7 @@ import {
     useState,
 } from 'react';
 import { toast } from 'sonner';
+import { LookalikeNotice } from '@/components/gc/lookalike-notice';
 import { CatchUpCard } from './catch-up';
 import { DirectBotBar } from './direct-bot-bar';
 import { Lightbox } from '@/components/gc/media-grid';
@@ -1239,6 +1240,13 @@ export function ChatView({
                 )}
 
                 {pinsOn && <PinnedBar pins={pins} onJump={actions.onJump} />}
+                {active.lookalike && active.peer && (
+                    <LookalikeNotice
+                        lookalike={active.lookalike}
+                        person={active.peer}
+                        className="mx-3 mt-2 sm:mx-4"
+                    />
+                )}
                 {notesOn && note && (
                     <button
                         type="button"

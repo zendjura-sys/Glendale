@@ -79,10 +79,21 @@ export type MatchReason =
               | 'looking';
       };
 
+/** На кого з друзів чи лідерів глядача схожий незнайомець. */
+export type Lookalike = {
+    username: string;
+    name: string;
+    avatar_url: string | null;
+    who: 'friend' | 'leader';
+    by: 'name' | 'avatar' | 'both';
+};
+
 export type PersonCard = UserCard & {
     city?: string | null;
     relation?: Relation;
     mutual?: number;
+    /** Заявка від людини, схожої на друга чи лідера глядача. */
+    lookalike?: Lookalike | null;
     alias?: string | null;
     note?: string | null;
     list?: FriendList | null;

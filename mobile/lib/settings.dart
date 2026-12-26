@@ -20,6 +20,7 @@ import 'nav_items.dart';
 import 'partner.dart';
 import 'playing.dart';
 import 'shell.dart';
+import 'start_speed.dart';
 import 'state.dart';
 import 'theme_controller.dart';
 import 'account.dart';
@@ -372,6 +373,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                     // Вимкнені плагіни — без їхніх перемикачів (підтримка, тривоги).
                     if (session.pluginOn('support_tickets')) const _ShakeReportSwitch(),
                     if (session.pluginOn('air_alerts')) const _SpeakAlertsSwitch(),
+                    const StartStatsSwitch(),
                   ]),
                 ),
                 SettingsGroupLabel(tr('Ігри й оверлей')),
@@ -1088,6 +1090,39 @@ class _ShakeReportSwitchState extends SafeState<_ShakeReportSwitch> {
           setState(() => on = v);
           final prefs = await SharedPreferences.getInstance();
           await prefs.setBool(ShakeToReport.prefKey, v);
+        },
+      );
+}
+
+/// «Анонімна статистика швидкості»: чи надсилати заміри запуску (1 з 10, без акаунта). Локально на пристрої.
+class StartStatsSwitch extends StatefulWidget {
+  const StartStatsSwitch({super.key});
+
+  @override
+  State<StartStatsSwitch> createState() => _StartStatsSwitchState();
+}
+
+class _StartStatsSwitchState extends SafeState<StartStatsSwitch> {
+  bool on = true;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      if (mounted) setState(() => on = prefs.getBool(StartSpeed.prefKey) ?? true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        value: on,
+        contentPadding: EdgeInsets.zero,
+        title: Text(tr('Анонімна статистика швидкості'), style: body(14.5, weight: FontWeight.w600)),
+        subtitle: Text(tr('Іноді застосунок повідомляє, за скільки секунд відкрився. Без акаунта й моделі телефона.'), style: body(12.5, color: muted)),
+        onChanged: (v) async {
+          setState(() => on = v);
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setBool(StartSpeed.prefKey, v);
         },
       );
 }

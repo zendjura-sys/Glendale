@@ -48,6 +48,8 @@ function reasonLabel(r: string): string {
             return tr('Спам або реклама');
         case 'abuse':
             return tr('Образи, цькування');
+        case 'impersonation':
+            return tr('Видає себе за іншого');
         case 'fake':
             return tr('Фейкові сторінки');
         case 'scam':

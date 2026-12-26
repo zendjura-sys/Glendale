@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\HashAvatar;
 use App\Services\ParentalControl;
 use App\Services\Partners\Partners;
 use App\Services\Pc\GameFocus;
@@ -58,6 +59,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $password
  * @property string $role
  * @property string|null $avatar_path
+ * @property string|null $avatar_hash Відбиток аватара для попередження про двійників
  * @property string|null $cover_video_path GameCon+: відео замість обкладинки
  * @property string|null $cover_path
  * @property string|null $status
@@ -128,7 +130,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'username', 'first_name', 'last_name', 'email', 'password',
     'status', 'about', 'city', 'country', 'birthday', 'gender', 'website', 'is_private', 'message_privacy', 'email_social',
 ])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'email', 'ban_reason', 'google_email', 'telegram_id', 'invite_code', 'invited_by', 'balance', 'timezone'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'email', 'ban_reason', 'google_email', 'telegram_id', 'invite_code', 'invited_by', 'balance', 'timezone', 'avatar_hash'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -165,6 +167,17 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         static::retrieved(fn (User $user) => app(Affiliations::class)->remember($user));
         static::saving(function (User $user) {
             $user->name = trim($user->first_name.' '.$user->last_name);
+        });
+        // Відбиток аватара (попередження про двійників) рахує черга; старий одразу недійсний.
+        static::saving(function (User $user) {
+            if ($user->isDirty('avatar_path')) {
+                $user->avatar_hash = null;
+            }
+        });
+        static::saved(function (User $user) {
+            if ($user->avatar_path !== null && ($user->wasRecentlyCreated || $user->wasChanged('avatar_path'))) {
+                HashAvatar::dispatch($user->id)->afterCommit();
+            }
         });
         // Верифікація 2.0 підтверджує саме це імʼя й адресу: змінили — позначку знято, подайте заново.
         static::updating(function (User $user) {

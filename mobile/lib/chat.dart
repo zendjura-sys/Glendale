@@ -41,6 +41,7 @@ import 'voice_note.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
 import 'window_mode.dart';
+import 'lookalike.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
@@ -1115,6 +1116,15 @@ class _ChatScreenState extends SafeState<ChatScreen> {
             ),
             Divider(height: 1, color: line),
             if (session.pluginOn('chat_pins')) PinnedBar(pins: maps(chat['pins']), onJump: _jumpTo),
+            if (chat['lookalike'] is Map && chat['peer'] is Map)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: LookalikeNotice(
+                  lookalike: mapOf(chat['lookalike']),
+                  username: '${mapOf(chat['peer'])['username']}',
+                  name: text(mapOf(chat['peer'])['name']) ?? '',
+                ),
+              ),
             if (session.pluginOn('chat_notes') && text(chat['note']) != null)
               InkWell(
                 onTap: _editNote,
