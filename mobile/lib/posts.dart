@@ -1,5 +1,6 @@
 export 'ui/menu.dart' show SheetAction, SheetActions;
 
+import 'collage.dart';
 import 'core/safe_state.dart';
 import 'ui/menu.dart';
 import 'inline_format.dart';

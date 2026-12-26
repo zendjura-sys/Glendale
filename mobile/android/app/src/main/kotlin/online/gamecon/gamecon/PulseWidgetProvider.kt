@@ -20,7 +20,7 @@ class PulseWidgetProvider : HomeWidgetProvider() {
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.pulse_widget)
             fun text(key: String, fallback: String = "") = widgetData.getString(key, null) ?: fallback
-            fun open(path: String) = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, Uri.parse("gamecon://widget/$path"))
+            fun open(path: String) = HomeWidgetLaunchIntent.getActivity(context, HostActivity::class.java, Uri.parse("gamecon://widget/$path"))
 
             views.setTextViewText(R.id.pulse_title, text("pw_title", "GameCon"))
             views.setTextViewText(R.id.pulse_messages, text("pw_messages", "—"))

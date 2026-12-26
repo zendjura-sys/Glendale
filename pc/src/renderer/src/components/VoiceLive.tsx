@@ -1,3 +1,4 @@
+import { useHotkeyLabel } from '@/components/Hotkeys';
 import { Captions, Disc, Music, Radio, SlidersHorizontal } from 'lucide-react';
 import type { Room } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -122,6 +123,7 @@ export function VoiceLivePanel({
     refresh: () => Promise<void>;
 }) {
     const key = `room-${roomId}`;
+    const talk = useHotkeyLabel('talk');
     const [sounds, setSounds] = useState<Sound[]>([]);
     const [error, setError] = useState<string | null>(null);
     useEffect(() => {
@@ -180,7 +182,7 @@ export function VoiceLivePanel({
             )}
             <div className="space-y-1 text-xs">
                 <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={settings.ptt} onChange={(e) => onSettings({ ptt: e.target.checked })} /> Рація: говорити, поки затиснуто {settings.ptt_key} у вікні або Ctrl+Shift+T у грі
+                    <input type="checkbox" checked={settings.ptt} onChange={(e) => onSettings({ ptt: e.target.checked })} /> Рація: говорити, поки затиснуто {settings.ptt_key} у вікні{talk && ` або ${talk} у грі`}
                 </label>
 <div className="grid gap-1 pt-1">
                     <span className="text-white/70">Шумодав</span>

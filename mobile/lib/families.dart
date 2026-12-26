@@ -16,6 +16,7 @@ import 'offline.dart';
 import 'profile_social.dart';
 import 'discussions.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
+import 'collage.dart';
 import 'community_shell.dart';
 import 'family_chat_card.dart';
 import 'family_extras.dart';
@@ -1775,6 +1776,16 @@ class _ReportFormState extends SafeState<_ReportForm> {
     }
   }
 
+  /// Колаж додається до доказів, а вихідні скріншоти лишаються: за ними сервер шукає повтори.
+  Future<void> _addCollage(int maxProofs) async {
+    if (saved.length + proofs.length >= maxProofs) {
+      toast(context, tr('Немає місця для колажу: приберіть один скріншот.'), kind: ToastKind.warning);
+      return;
+    }
+    final made = await makeCollage(context, proofs.take(maxCollagePhotos).toList());
+    if (made != null && mounted) setState(() => proofs.insert(0, made));
+  }
+
   Future<void> _removeSaved(Map<String, dynamic> shot) async {
     final path = familyPath(widget.slug, 'reports/drafts/${widget.draft!['id']}/shots/${shot['id']}');
     final ok = await attempt(context, () => AppScope.read(context).session.api.delete(path));
@@ -2017,6 +2028,15 @@ class _ReportFormState extends SafeState<_ReportForm> {
               )),
           ]),
         ),
+        if (proofs.length >= 2 && AppScope.of(context).session.pluginOn('screenshot_editor'))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _addCollage(maxProofs),
+              icon: const Icon(LucideIcons.layoutGrid, size: 17),
+              label: Text(tr('Зібрати колаж')),
+            ),
+          ),
         const SizedBox(height: 16),
         PrimaryButton(
           label: tr('Надіслати на перевірку'),

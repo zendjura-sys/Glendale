@@ -162,7 +162,7 @@
 
 
         {{-- Розмір тексту пристрою (lib/device-prefs.ts) — до першого кадру, щоб сторінка не «стрибала». --}}
-        <script>try{var t=localStorage.getItem('gc.text-size');if(t==='s'||t==='l'||t==='xl')document.documentElement.dataset.text=t}catch(e){}</script>
+        <script>try{var t=localStorage.getItem('gc.text-size');if(t==='s'||t==='l'||t==='xl')document.documentElement.dataset.text=t;if(localStorage.getItem('gc.reading')==='easy')document.documentElement.dataset.reading='easy'}catch(e){}</script>
         @php
             $locale = app()->getLocale();
         @endphp

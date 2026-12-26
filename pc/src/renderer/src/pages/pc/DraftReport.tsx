@@ -1,3 +1,4 @@
+import { useHotkeyLabel } from '@/components/Hotkeys';
 import { Camera, Check, ImagePlus, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, Field, Input, Loading, PageHeader, PrivateImage, Select, TextArea, useAction, useSite, when } from '@/components/kit';
@@ -16,6 +17,7 @@ type Frame = { id: number; game: string | null; file: File; url: string; edited:
  */
 export function DraftReportPage({ family }: { family: string | null }) {
     const nav = useNav();
+    const shotKey = useHotkeyLabel('draft');
     const { plugins, sections } = useMe();
     const families = useSite<{ mine: MyFamily[] }>('/families');
     const [slug, setSlug] = useState(family ?? '');
@@ -74,7 +76,7 @@ export function DraftReportPage({ family }: { family: string | null }) {
 
     return (
         <div className="flex h-full flex-col">
-            <PageHeader title="Чернетка звіту" subtitle="Кадр з гри: Ctrl+Shift+D. Звіт сам не надсилається." />
+            <PageHeader title="Чернетка звіту" subtitle={`${shotKey ? `Кадр з гри: ${shotKey}. ` : ''}Звіт сам не надсилається.`} />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
             {mine.length === 0 ? (
                 <Card>
@@ -91,7 +93,7 @@ export function DraftReportPage({ family }: { family: string | null }) {
                         }
                     >
                         {frames.length === 0 ? (
-                            <p className="py-10 text-center text-sm text-white/70">Кадрів ще немає. Натисніть Ctrl+Shift+D у грі або «Зробити кадр»: вікно GameCon сховається на мить.</p>
+                            <p className="py-10 text-center text-sm text-white/70">Кадрів ще немає. Натисніть {shotKey ? `${shotKey} у грі або ` : ''}«Зробити кадр»: вікно GameCon сховається на мить.</p>
                         ) : (
                             <ul className="grid grid-cols-2 gap-3">
                                 {frames.map((f) => {

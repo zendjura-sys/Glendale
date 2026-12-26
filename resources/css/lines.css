@@ -41,6 +41,34 @@
         U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* «Легке читання» (Налаштування → Вигляд): Andika під назвою GC Read. Файли качаються лише коли ввімкнено. */
+@font-face {
+    font-family: 'GC Read';
+    src: url('../fonts/gc-read/400.woff2') format('woff2');
+    font-weight: 100 550;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'GC Read';
+    src: url('../fonts/gc-read/700.woff2') format('woff2');
+    font-weight: 551 900;
+    font-display: swap;
+}
+html:root:root:root:root[data-reading='easy'][data-theme] {
+    --gc-font: 'GC Read', 'Geologica';
+    --font-brand: 'GC Read', 'Geologica', sans-serif;
+    --vkui--font_family_base: 'GC Read', 'Geologica', system-ui, sans-serif;
+    --vkui--font_family_accent: 'GC Read', 'Geologica', system-ui, sans-serif;
+}
+/* Щільні підписи й заголовки розкидані по всьому сайту, тож проміжок задаємо кожному елементу. */
+html[data-reading='easy'] body,
+html[data-reading='easy'] body :not(code, pre, code *, pre *) {
+    letter-spacing: 0.02em !important;
+}
+html[data-reading='easy'] :is(p, li, blockquote, textarea) {
+    line-height: 1.65;
+}
+
 /* ---------- Кольори ---------- */
 html:root:root:root[data-skin='gamecon'][data-theme] {
     --gc-font: 'Geologica';

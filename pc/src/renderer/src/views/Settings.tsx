@@ -1,3 +1,4 @@
+import { HotkeyEditor } from '@/components/Hotkeys';
 import { PartnerCard } from '@/components/CommunityTabs';
 import { ArrowDown, ArrowUp, ExternalLink, LogOut, RotateCcw, Sparkles, X } from 'lucide-react';
 import { GcIdCard } from '@/components/GcId';
@@ -115,7 +116,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                         <input type="checkbox" checked={settings.launchAtLogin} onChange={(e) => update({ launchAtLogin: e.target.checked })} className="accent-gc-accent" />
                         Запускати разом із комп’ютером (у трей)
                     </label>
-                    <p className="px-3 text-xs text-white/65">Ctrl+K — пошук і дії · Ctrl+Shift+G — показати GameCon · Ctrl+Shift+O — режим віджетів · Ctrl+Shift+S — скриншот гри в альбом · Ctrl+Shift+D: кадр у чернетку звіту · Ctrl+Shift+Y: відповісти в чат з гри · Ctrl+Shift+M — мікрофон</p>
+                </Group>
+                <Group title="Клавіші">
+                    <HotkeyEditor />
                 </Group>
                 <button
                     type="button"

@@ -9,7 +9,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.security.MessageDigest
 
 // Медіасесія плеєра (фон, шторка, заблокований екран) потребує AudioServiceActivity.
-class MainActivity : AudioServiceActivity() {
+class HostActivity : AudioServiceActivity() {
     // Від краю до краю (Android 15, SDK 35): вмикаємо явно й на старших версіях, щоб вигляд був однаковий;
     // відступи під системні панелі Flutter бере з MediaQuery (viewPadding), див. main.dart (SystemUiMode.edgeToEdge).
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,6 +76,9 @@ class MainActivity : AudioServiceActivity() {
                     }
                     result.success(null)
                 }
+                // Значок застосунку на вибір (Налаштування → Під вас).
+                "appIcon" -> result.success(AppIcon.current(this))
+                "setAppIcon" -> result.success(AppIcon.set(this, call.arguments as? String ?: AppIcon.NEON))
                 "crashInfo" -> result.success(CrashInfo.read(this, call.argument<Number>("since")?.toLong() ?: 0L))
                 "signingSha1" -> result.success(signingSha1())
                 // «Моя візитка»: повна яскравість лише для цього вікна, поки QR на екрані.
@@ -89,7 +92,7 @@ class MainActivity : AudioServiceActivity() {
                 "foregroundGame" -> result.success(PlayingDetector.currentGame(this)?.second)
                 // Ігровий оверлей: «Відкрити в GameCon» — вивести застосунок наперед (дозвіл «Поверх інших» дозволяє старт із фону).
                 "bringToFront" -> {
-                    startActivity(android.content.Intent(this, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                    startActivity(android.content.Intent(this, HostActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
                     result.success(true)
                 }
                 "openUsageAccess" -> {

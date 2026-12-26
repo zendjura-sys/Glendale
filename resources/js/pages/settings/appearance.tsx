@@ -9,6 +9,7 @@ import {
     ColorVisionPicker,
     DataSaverSwitch,
 } from '@/components/settings/data-saver-switch';
+import { EasyReadingCard } from '@/components/settings/easy-reading';
 import { SimpleModeSwitch } from '@/components/settings/simple-mode-switch';
 import { StreamerModeSwitch } from '@/components/settings/streamer-mode-switch';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -663,6 +664,8 @@ export default function Appearance({
                         })}
                     </div>
                 </SettingsCard>
+
+                <EasyReadingCard />
 
                 <AccentPicker />
 

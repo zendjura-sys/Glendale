@@ -16,10 +16,10 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2612.12+296
+version: 1.2612.12+297
 # Версія для людей і Google Play — Г.ГГММ.X.Y (див. AGENTS.md): Г — глобальна, ГГММ — рік і місяць,
 # X.Y — номер збірки в місяці (Y 0–10, далі X+1; новий місяць — 0.0). Збірка передає її як --build-name.
-gamecon_version: 1.2612.12.0
+gamecon_version: 1.2612.12.1
 
 environment:
   sdk: ^3.13.5
@@ -103,6 +103,7 @@ flutter:
     - assets/brand/lobby.webp
     - assets/gcid/
     - assets/seasons/
+    - assets/icons/
     - assets/geo/
     - assets/desktop/
     - assets/family_sections/
@@ -112,6 +113,12 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   fonts:
+    # GC Read (OFL, mobile/fonts/GCRead-OFL.txt) — «Легке читання»; збирає scripts/reading-font.py.
+    - family: GC Read
+      fonts:
+        - asset: fonts/GCRead-Regular.ttf
+        - asset: fonts/GCRead-Bold.ttf
+          weight: 700
     # Onest (OFL, mobile/fonts/Onest-OFL.txt) — шрифт дизайну «Лобі», як на сайті.
     - family: Onest
       fonts:

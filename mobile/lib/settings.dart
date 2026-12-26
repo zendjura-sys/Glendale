@@ -14,6 +14,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'affiliation_badges.dart' show showBadgeOrder;
 import 'two_factor.dart';
+import 'platform.dart' show isAndroid;
+import 'app_icon.dart';
 import 'api.dart';
 import 'family_widget.dart';
 import 'nav_items.dart';
@@ -262,6 +264,9 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         if (session.pluginOn('profile_showcase')) (tr('Статус і вітрина'), tr('голосовий статус питання аватар'), '/settings/social'),
         (tr('Значки біля ніка'), tr('логотип сім’ї клану скін'), 'page'),
         (tr('Тема й фон'), tr('темна світла колір фото вигляд'), 'appearance'),
+        if (isAndroid) (tr('Значок застосунку'), tr('іконка ярлик головний екран'), 'appearance'),
+        (tr('Легке читання'), tr('шрифт дислексія великі літери проміжки'), 'appearance'),
+        if (isAndroid) (tr('Сховище'), tr('пам’ять місце очистити кеш музика фото'), '/settings/storage'),
         (tr('Розташування розділів'), tr('меню нижня панель порядок режим карусель кнопки'), 'appearance'),
         (tr('Сповіщення'), tr('тихі години звук push пошта не турбувати дайджест'), '/settings/notifications'),
         (tr('Стрічка'), tr('спойлери заглушені слова мат'), '/settings/notifications'),
@@ -361,7 +366,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                 AccountSettings(),
                 ..._linked(),
               ],
-            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const _GlassMotionTrial(), const SizedBox(height: 12), const QuickReactionPicker(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), ..._notifications()],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const _GlassMotionTrial(), const AppIconPicker(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), ..._notifications()],
             'app' => [
                 SettingsGroupLabel(tr('Віджети'), first: true),
                 const FamilyWidgetSettings(),
@@ -375,6 +380,11 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                     if (session.pluginOn('air_alerts')) const _SpeakAlertsSwitch(),
                     const StartStatsSwitch(),
                   ]),
+                ),
+                if (isAndroid) const SizedBox(height: 12),
+                if (isAndroid) Glass(
+                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                  child: _link(LucideIcons.hardDrive, tr('Сховище'), '/settings/storage', hint: tr('Скільки місця займає застосунок')),
                 ),
                 SettingsGroupLabel(tr('Ігри й оверлей')),
                 Glass(child: const _GameOverlaySettings()),
@@ -1398,6 +1408,35 @@ class QuickReactionPicker extends StatelessWidget {
 }
 
 /// Лише для адміністратора: перевірити новий рух на своєму телефоні, перш ніж увімкнути всім.
+/// «Легке читання»: шрифт GC Read і просторіші рядки. Приклад видно ще до ввімкнення.
+class EasyReadingCard extends StatelessWidget {
+  const EasyReadingCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => Glass(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('Легке читання'), style: body(15, weight: FontWeight.w600)),
+            subtitle: Text(tr('Шрифт із виразними літерами й більші проміжки. Допомагає при дислексії. Діє на цьому пристрої.'), style: body(12.5, color: muted)),
+            value: easyReading,
+            onChanged: ThemeController.instance.setEasyReading,
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(tr('Щойно зібрали групу на контракт. Їдемо о 21:30, є ще 2 місця.'), style: TextStyle(fontFamily: 'GC Read', color: ink, fontSize: 15, height: 1.5, letterSpacing: 0.375)),
+              ),
+            ),
+          ),
+        ]),
+      );
+}
+
 class _GlassMotionTrial extends StatelessWidget {
   const _GlassMotionTrial();
 

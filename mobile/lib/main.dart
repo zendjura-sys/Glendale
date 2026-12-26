@@ -121,6 +121,7 @@ import 'state.dart';
 import 'streamer_media.dart';
 import 'studio_remote.dart';
 import 'phone.dart';
+import 'storage.dart';
 import 'theme.dart';
 import 'track_edit.dart';
 import 'support.dart';
@@ -228,7 +229,7 @@ Future<void> main() async {
   session.logoutHooks.add(ShareIn.clearChats);
   // Без мережі (група 14D): повідомлення й звіти чекають у черзі й ідуть, щойно з’явиться зв’язок.
   OfflineCache.setOwner(session.token);
-  unawaited(Outbox.instance.attach(session.api, prefs));
+  unawaited(Outbox.instance.attach(session.api, prefs).then((_) => Future.delayed(const Duration(seconds: 20), () => Storage.autoClean(prefs))));
   player.onStart = (track) => repairTrackMeta(session, track.toCard())
       .then((fixed) {
         if (fixed != null) player.updateMeta(fixed);
@@ -714,6 +715,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/bots/:client/install', builder: (_, state) => BotInstallScreen(client: state.pathParameters['client']!, permissions: state.uri.queryParameters['permissions'])),
           GoRoute(path: '/authenticator', builder: (_, _) => const AuthenticatorScreen()),
           GoRoute(path: '/settings/app-lock', builder: (_, _) => const AppLockSettingsScreen()),
+          GoRoute(path: '/settings/storage', builder: (_, _) => const StorageScreen()),
           GoRoute(path: '/settings/account-type', builder: (_, _) => const AccountTypeScreen()),
           GoRoute(path: '/settings/pixel-avatar', builder: (_, _) => const PixelAvatarScreen()),
           GoRoute(
@@ -940,7 +942,7 @@ class _Lost extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 tr('Це посилання не веде на розділ GameCon.'),
-                style: TextStyle(color: muted, fontFamily: 'Onest'),
+                style: body(14, color: muted),
               ),
               const SizedBox(height: 20),
               PrimaryButton(label: tr('На головну'), onPressed: onHome),

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Лише телефон: GameCon у системному меню «Поділитися» (ShareIn.kt, lib/share_in.dart). -->
+<!-- Лише телефон: значки на вибір і GameCon у системному меню «Поділитися» (ShareIn.kt, lib/share_in.dart). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <activity android:name="online.gamecon.gamecon.MainActivity">
+        <activity android:name="online.gamecon.gamecon.HostActivity">
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -17,5 +17,86 @@
                 <data android:mimeType="video/*"/>
             </intent-filter>
         </activity>
+        <!-- Значки на вибір (Налаштування → Під вас): увімкнений завжди рівно один, назви не змінювати. -->
+        <activity-alias
+            android:name="online.gamecon.gamecon.IconWhite"
+            android:targetActivity="online.gamecon.gamecon.HostActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_white"
+            android:roundIcon="@mipmap/ic_launcher_white"
+            android:label="GameCon">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="online.gamecon.gamecon.IconGlassLight"
+            android:targetActivity="online.gamecon.gamecon.HostActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_glass_light"
+            android:roundIcon="@mipmap/ic_launcher_glass_light"
+            android:label="GameCon">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="online.gamecon.gamecon.IconGlassDark"
+            android:targetActivity="online.gamecon.gamecon.HostActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_glass_dark"
+            android:roundIcon="@mipmap/ic_launcher_glass_dark"
+            android:label="GameCon">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="online.gamecon.gamecon.IconMono"
+            android:targetActivity="online.gamecon.gamecon.HostActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:roundIcon="@mipmap/ic_launcher_mono"
+            android:label="GameCon">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="online.gamecon.gamecon.IconFestive"
+            android:targetActivity="online.gamecon.gamecon.HostActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_festive"
+            android:roundIcon="@mipmap/ic_launcher_festive"
+            android:label="GameCon">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
     </application>
 </manifest>

@@ -36,7 +36,7 @@ class AlertWidgetProvider : HomeWidgetProvider() {
             views.setViewVisibility(R.id.alert_since, if (since.isEmpty()) View.GONE else View.VISIBLE)
             views.setTextViewText(R.id.alert_updated, text("aw_updated"))
 
-            views.setOnClickPendingIntent(R.id.alert_root, HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, Uri.parse("gamecon://widget/alerts")))
+            views.setOnClickPendingIntent(R.id.alert_root, HomeWidgetLaunchIntent.getActivity(context, HostActivity::class.java, Uri.parse("gamecon://widget/alerts")))
             views.setOnClickPendingIntent(R.id.alert_refresh, HomeWidgetBackgroundIntent.getBroadcast(context, Uri.parse("gamecon://widget/alert-refresh")))
 
             appWidgetManager.updateAppWidget(id, views)

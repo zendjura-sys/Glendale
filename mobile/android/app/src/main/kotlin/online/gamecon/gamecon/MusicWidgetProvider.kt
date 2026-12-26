@@ -43,7 +43,7 @@ open class MusicWidgetProvider : HomeWidgetProvider() {
         val views = RemoteViews(context.packageName, if (wide) R.layout.music_wide_widget else R.layout.music_widget)
         val title = data.getString("mw_title", null).orEmpty()
         val playing = data.getString("mw_playing", null) == "1"
-        val open = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, Uri.parse("gamecon://widget/music"))
+        val open = HomeWidgetLaunchIntent.getActivity(context, HostActivity::class.java, Uri.parse("gamecon://widget/music"))
         val cover = data.getString("mw_cover", null)?.let(::read)
 
         val options = manager.getAppWidgetOptions(id)

@@ -90,6 +90,21 @@ class _ComposerState extends SafeState<Composer> {
     if (picked.isNotEmpty) setState(() => images.addAll(picked.take(10 - images.length)));
   }
 
+  List<XFile> get _stills => [for (final f in images) if (!_isVideoName(f.name) && !f.name.toLowerCase().endsWith('.gif')) f];
+
+  /// Колаж стає на місце фото, з яких його зібрано.
+  Future<void> _makeCollage() async {
+    final used = _stills.take(maxCollagePhotos).toList();
+    final made = await makeCollage(context, used);
+    if (made == null || !mounted) return;
+    setState(() {
+      final at = images.indexOf(used.first);
+      images
+        ..removeWhere(used.contains)
+        ..insert(at.clamp(0, images.length), made);
+    });
+  }
+
   Future<void> _pickMusic() async {
     final picked = await pickMusic(context);
     if (picked != null) setState(() => track = picked);
@@ -236,6 +251,7 @@ class _ComposerState extends SafeState<Composer> {
   /// Стрічка вкладень під «+» (як на сайті): фото, GIF, стікер, музика, кіно, гра/конфіг, сервер, опитування, мем.
   List<_Tool> _attachments(Session session) => [
     _Tool(LucideIcons.imagePlus, tr('Фото й відео'), ink, active: images.isNotEmpty, onTap: _pickImages),
+    if (session.pluginOn('screenshot_editor') && _stills.length >= 2) _Tool(LucideIcons.layoutGrid, tr('Колаж'), ink, onTap: _makeCollage),
     if (session.pluginOn('gif_search')) _Tool(LucideIcons.imagePlay, 'GIF', ink, active: gif != null, onTap: _pickGif),
     _Tool(LucideIcons.smile, tr('Стікер'), ink, active: sticker != null, onTap: _pickSticker),
     _Tool(LucideIcons.panelsTopLeft, carouselPoster == null ? tr('Постер каруселі · 1320 × 600') : tr('Прибрати постер'), ink,

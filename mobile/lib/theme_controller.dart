@@ -15,6 +15,7 @@ class ThemeController with WidgetsBindingObserver {
 
   SharedPreferences? _prefs;
   String pref = 'system';
+  static const _readingKey = 'easy_reading';
 
   /// Зміни теми (для екранів, яким треба знати про перемикання, напр. налаштування).
   final revision = ValueNotifier<int>(0);
@@ -24,6 +25,7 @@ class ThemeController with WidgetsBindingObserver {
   void init(SharedPreferences prefs) {
     _prefs = prefs;
     pref = _valid(prefs.getString('theme'));
+    easyReading = prefs.getBool(_readingKey) ?? false;
     WidgetsBinding.instance.addObserver(this);
     _resolve(rebuild: false);
   }
@@ -35,6 +37,15 @@ class ThemeController with WidgetsBindingObserver {
     pref = next;
     if (save && changed) _prefs?.setString('theme', next);
     _resolve(rebuild: true);
+  }
+
+  /// Шрифт для легкого читання — на цьому пристрої, як і розмір тексту на сайті.
+  void setEasyReading(bool on) {
+    if (on == easyReading) return;
+    easyReading = on;
+    _prefs?.setBool(_readingKey, on);
+    revision.value++;
+    _rebuildAll();
   }
 
   /// Тема, яку зараз видно (system розкривається в light/dark за пристроєм).

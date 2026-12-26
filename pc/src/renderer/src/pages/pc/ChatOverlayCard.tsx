@@ -1,3 +1,4 @@
+import { useHotkeyLabel } from '@/components/Hotkeys';
 import { Eye, MessagesSquare } from 'lucide-react';
 import { Button, Card, Select } from '@/components/kit';
 import type { ChatKind, ChatOverlaySettings } from '../../../../preload';
@@ -10,6 +11,7 @@ const KINDS: [ChatKind, string][] = [
 
 /** «Чати поверх гри»: які чати, де на екрані, що приховати й коли мовчати. */
 export function ChatOverlayCard({ value: s, onChange }: { value: ChatOverlaySettings; onChange: (next: ChatOverlaySettings) => void }) {
+    const replyKey = useHotkeyLabel('reply');
     const set = (patch: Partial<ChatOverlaySettings>): void => onChange({ ...s, ...patch });
     const check = (key: 'on' | 'hideText' | 'quietFocus' | 'quietStreamer', label: string, hint?: string) => (
         <label className="flex cursor-pointer items-start gap-3 py-1.5">
@@ -33,7 +35,7 @@ export function ChatOverlayCard({ value: s, onChange }: { value: ChatOverlaySett
                 </Button>
             }
         >
-            {check('on', 'Показувати нові повідомлення в грі', 'Самі зникають, мишу й клавіатуру не займають. Відповісти: Ctrl+Shift+Y.')}
+            {check('on', 'Показувати нові повідомлення в грі', `Самі зникають, мишу й клавіатуру не займають.${replyKey ? ` Відповісти: ${replyKey}.` : ''}`)}
             {s.on && (
                 <>
                     <p className="mt-2 mb-1.5 text-xs text-white/70">З яких чатів</p>

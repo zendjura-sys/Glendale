@@ -16,6 +16,9 @@ Future<void> loadTestFonts() async {
   for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
     await _font('Onest', 'fonts/Onest-$w.ttf');
   }
+  for (final w in ['Regular', 'Bold']) {
+    await _font('GC Read', 'fonts/GCRead-$w.ttf');
+  }
   await _font('monospace', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf');
   final flutter = Platform.environment['FLUTTER_ROOT'];
   if (flutter != null) await _font('MaterialIcons', '$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');

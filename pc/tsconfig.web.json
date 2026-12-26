@@ -49,7 +49,7 @@
     "src/preload/index.ts",
     "src/main/pure.ts",
     "src/main/restream-pure.ts",
-    "src/main/studio-hotkeys.ts",
+    "src/main/studio-hotkeys.ts", "src/main/hotkeys.ts",
     "src/main/encoders.ts",
     "src/main/record-pure.ts",
     "../resources/js/components/icons/animated/*.tsx",

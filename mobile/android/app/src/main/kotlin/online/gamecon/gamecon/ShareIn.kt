@@ -154,7 +154,7 @@ class ShareIn(private val context: Context) {
                         .setRank(rank)
                         .setCategories(setOf(CATEGORY))
                         .setIntent(
-                            Intent("es.antonborri.home_widget.action.LAUNCH", Uri.parse("gamecon://widget/chat?id=$id"), context, MainActivity::class.java),
+                            Intent("es.antonborri.home_widget.action.LAUNCH", Uri.parse("gamecon://widget/chat?id=$id"), context, HostActivity::class.java),
                         )
                         .build()
                 }

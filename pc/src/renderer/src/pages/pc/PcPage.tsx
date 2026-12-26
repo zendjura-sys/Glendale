@@ -1,3 +1,4 @@
+import { useHotkeyLabel } from '@/components/Hotkeys';
 import { BellOff, Camera, Clapperboard, Gamepad2, Gauge, Play, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Cover, Input, Loading, PageHeader, Select, useAction, useSite, useToast, when } from '@/components/kit';
@@ -58,6 +59,8 @@ function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
 /** «Мої ігри»: усі ігри з лаунчерів в одному списку, запуск звідси, хто з друзів зараз у грі; повтор, показники, профілі, «Не турбувати». */
 export function PcPage() {
     const page = useSite<Page>('/pc');
+    const replayKey = useHotkeyLabel('replay');
+    const hudKey = useHotkeyLabel('hud');
     const nav = useNav();
     const toast = useToast();
     const { run } = useAction();
@@ -188,7 +191,7 @@ export function PcPage() {
                             {page.data.replay && (
                                 <>
                                     <p className="mb-1 flex items-center gap-2 text-sm font-medium">
-                                        <Clapperboard size={15} /> Повтор останніх 30 секунд (Ctrl+Shift+R)
+                                        <Clapperboard size={15} /> Повтор останніх 30 секунд{replayKey && ` (${replayKey})`}
                                     </p>
                                     <Select value={settings.replay} onChange={(e) => update({ replay: e.target.value as 'off' | 'game' | 'always' })} className="mb-3">
                                         <option value="off">Вимкнено (або лише в іграх з профілю нижче)</option>
@@ -203,7 +206,7 @@ export function PcPage() {
                                 label="Легкий режим під час гри"
                                 hint="Сховане вікно GameCon закривається, перевірка повідомлень — рідше. Менше пам’яті й процесора для гри."
                             />
-                            {page.data.hud && <p className="mt-2 text-xs text-white/65">Показники в куті гри — Ctrl+Shift+F. FPS показує Intel PresentMon (якщо встановлено), відеокарту — драйвер NVIDIA.</p>}
+                            {page.data.hud && <p className="mt-2 text-xs text-white/65">{hudKey && `Показники в куті гри: ${hudKey}. `}FPS показує Intel PresentMon (якщо встановлено), відеокарту — драйвер NVIDIA.</p>}
                         </Card>
                     )}
 

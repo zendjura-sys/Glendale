@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { HotkeyAction, HotkeyState } from '../main/hotkeys';
 import type { ChatOverlayLine, ChatOverlaySettings } from '../main/pure';
 
 export type { ChatKind, ChatOverlayLine, ChatOverlaySettings } from '../main/pure';
@@ -81,6 +82,14 @@ const api = {
         launch: (item: { launcher: string; key: string }) => ipcRenderer.invoke('games:launch', item) as Promise<boolean>,
         state: () => ipcRenderer.invoke('game:state') as Promise<{ game: string | null; focus: boolean; hud: boolean; replay: boolean }>,
         onFocus: (cb: (on: boolean) => void) => on('focus', cb),
+    },
+    /** Гарячі клавіші (діють і в грі): Налаштування → Клавіші. */
+    hotkeys: {
+        get: () => ipcRenderer.invoke('hotkeys:get') as Promise<HotkeyState>,
+        set: (action: HotkeyAction, accelerator: string | null) => ipcRenderer.invoke('hotkeys:set', action, accelerator) as Promise<HotkeyState>,
+        reset: () => ipcRenderer.invoke('hotkeys:reset') as Promise<HotkeyState>,
+        pause: (paused: boolean) => ipcRenderer.invoke('hotkeys:pause', paused) as Promise<void>,
+        onChange: (cb: (state: HotkeyState) => void) => on('hotkeys', cb),
     },
     /** Показники в куті гри (вікно /hud). */
     hud: {

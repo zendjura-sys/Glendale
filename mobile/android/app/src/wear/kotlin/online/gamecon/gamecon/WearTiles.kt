@@ -52,7 +52,7 @@ abstract class GameConTile(private val key: String, private val label: Int) : Ti
         val title = if (value == null) "GameCon" else getString(label)
         val detail = value ?: getString(R.string.tile_open)
         val launch = ActionBuilders.launchAction(
-            ComponentName(this, MainActivity::class.java),
+            ComponentName(this, HostActivity::class.java),
             mapOf("gc_tile" to ActionBuilders.stringExtra(key))
         )
         val modifiers = Modifiers.Builder()

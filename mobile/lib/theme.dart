@@ -157,12 +157,17 @@ Gradient get glassGradient => (palette.isLight ? ArcticGlassThemeExtension.dayli
 /// Onest — той самий шрифт, що й на сайті («Лобі»), вбудований у застосунок. Цифри всюди моноширинні
 /// (tabular-nums): таймери, онлайн, FPS і лічильники не «стрибають» при зміні значення.
 const _tabular = [FontFeature.tabularFigures()];
-TextStyle get onest => TextStyle(fontFamily: 'Onest', color: ink, fontFeatures: _tabular);
-TextStyle get unbounded => TextStyle(fontFamily: 'Onest', color: ink, fontWeight: FontWeight.w700, fontFeatures: _tabular);
+///
+/// «Легке читання» (Налаштування → Під вас): GC Read з виразними літерами — замість Onest усюди в інтерфейсі,
+/// з більшим проміжком між літерами й рядками. Вмикає ThemeController.
+bool easyReading = false;
+String get appFont => easyReading ? 'GC Read' : 'Onest';
+TextStyle get onest => TextStyle(fontFamily: appFont, color: ink, fontFeatures: _tabular);
+TextStyle get unbounded => TextStyle(fontFamily: appFont, color: ink, fontWeight: FontWeight.w700, fontFeatures: _tabular);
 
 /// Заголовки — щільний трекінг (tracking-tight), що росте з розміром.
-TextStyle display(double size, {Color? color}) => unbounded.copyWith(fontSize: size, color: color ?? ink, height: 1.15, letterSpacing: -0.022 * size);
-TextStyle body(double size, {Color? color, FontWeight weight = FontWeight.w400}) => onest.copyWith(fontSize: size, color: color ?? ink, fontWeight: weight);
+TextStyle display(double size, {Color? color}) => unbounded.copyWith(fontSize: size, color: color ?? ink, height: easyReading ? 1.25 : 1.15, letterSpacing: easyReading ? 0 : -0.022 * size);
+TextStyle body(double size, {Color? color, FontWeight weight = FontWeight.w400}) => onest.copyWith(fontSize: size, color: color ?? ink, fontWeight: weight, height: easyReading ? 1.45 : null, letterSpacing: easyReading ? 0.025 * size : null);
 
 ThemeData gameConTheme() {
   WidgetStateProperty<Color?> pick(Color rest, Color off, {Color? on}) => WidgetStateProperty.resolveWith(
@@ -194,7 +199,7 @@ ThemeData gameConTheme() {
     colorScheme: palette.isLight
         ? ColorScheme.light(primary: primary, onPrimary: badgeForeground(primary), secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line)
         : ColorScheme.dark(primary: primary, onPrimary: badgeForeground(primary), secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line),
-    fontFamily: 'Onest',
+    fontFamily: appFont,
   );
   return base.copyWith(
     // Чипи й Material без власного кольору підкладали під скло щільний темний лист.
@@ -204,7 +209,7 @@ ThemeData gameConTheme() {
       palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark,
     ],
     textTheme: base.textTheme
-        .apply(fontFamily: 'Onest', bodyColor: ink, displayColor: ink)
+        .apply(fontFamily: appFont, bodyColor: ink, displayColor: ink)
         .copyWith(
           bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 14, height: 1.35),
           bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 13, height: 1.35),

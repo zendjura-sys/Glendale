@@ -5,7 +5,9 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, shell, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
+import { cleanHotkeys, defaultHotkeys, HOTKEYS, type HotkeyAction, hotkeyConflict, type HotkeyState, normalizeHotkey } from './hotkeys';
 import { loadCore } from './native';
+import { hotkeyLabel } from './studio-hotkeys';
 import { cpus, totalmem } from 'node:os';
 import { launchGame, scanGames } from './launchers';
 import { MetricsSampler } from './metrics';
@@ -682,11 +684,11 @@ function createTray(): void {
         Menu.buildFromTemplate([
             { label: 'Відкрити GameCon', click: () => windows.setMode('unified') },
             { label: 'Режим віджетів', type: 'checkbox', checked: windows.mode === 'widgets', click: (i) => windows.setMode(i.checked ? 'widgets' : 'unified') },
-            { label: 'Скриншот гри (Ctrl+Shift+S)', click: () => void captureGameShot() },
-            { label: 'Кадр у чернетку звіту (Ctrl+Shift+D)', click: () => void captureDraftShot() },
+            { label: withKey('Скриншот гри', 'shot'), click: () => void captureGameShot() },
+            { label: withKey('Кадр у чернетку звіту', 'draft'), click: () => void captureDraftShot() },
             { label: 'Чернетка звіту', click: () => openPage('/pc/report') },
-            { label: 'Повтор 30 секунд (Ctrl+Shift+R)', click: () => void saveReplay() },
-            { label: 'Показники в грі (Ctrl+Shift+F)', click: () => toggleHud() },
+            { label: withKey('Повтор 30 секунд', 'replay'), click: () => void saveReplay() },
+            { label: withKey('Показники в грі', 'hud'), click: () => toggleHud() },
             { label: 'Мої ігри', click: () => openPage('/pc') },
             { type: 'separator' },
             { label: 'Оверлей у грі: авто', type: 'radio', checked: settings().overlay === 'auto', click: () => store.set('settings', { ...settings(), overlay: 'auto' }) },
@@ -701,18 +703,65 @@ function createTray(): void {
     tray.on('right-click', () => tray?.setContextMenu(menu()));
 }
 
-/** Глобальні клавіші (діють і в грі): показати GameCon, перемкнути режим віджетів. */
-function registerHotkeys(): void {
-    globalShortcut.register('CommandOrControl+Shift+G', () => windows.setMode('unified'));
+/** Глобальні клавіші (діють і в грі): поєднання людина змінює в Налаштування → Клавіші. */
+const hotkeyActions: Record<HotkeyAction, () => void> = {
+    show: () => windows.setMode('unified'),
+    widgets: () => windows.setMode(windows.mode === 'widgets' ? 'unified' : 'widgets'),
     // Мікрофон у голосовій кімнаті — і просто з гри.
-    globalShortcut.register('CommandOrControl+Shift+M', () => windows.call?.webContents.send('call:toggle-mute'));
-    globalShortcut.register('CommandOrControl+Shift+T', () => windows.call?.webContents.send('call:ptt'));
-    globalShortcut.register('CommandOrControl+Shift+S', () => void captureGameShot());
-    globalShortcut.register('CommandOrControl+Shift+D', () => void captureDraftShot());
-    globalShortcut.register('CommandOrControl+Shift+Y', () => session.signedIn && windows.toggleReply());
-    globalShortcut.register('CommandOrControl+Shift+R', () => void saveReplay());
-    globalShortcut.register('CommandOrControl+Shift+F', () => toggleHud());
-    globalShortcut.register('CommandOrControl+Shift+O', () => windows.setMode(windows.mode === 'widgets' ? 'unified' : 'widgets'));
+    mute: () => windows.call?.webContents.send('call:toggle-mute'),
+    talk: () => windows.call?.webContents.send('call:ptt'),
+    reply: () => session.signedIn && windows.toggleReply(),
+    shot: () => void captureGameShot(),
+    draft: () => void captureDraftShot(),
+    replay: () => void saveReplay(),
+    hud: () => void toggleHud(),
+};
+/** «Скриншот гри (Ctrl+Shift+S)» — з чинним поєднанням або без нього, якщо вимкнено. */
+const withKey = (label: string, action: HotkeyAction): string => {
+    const key = hotkeys.keys[action];
+    return key ? `${label} (${hotkeyLabel(key, process.platform === 'darwin')})` : label;
+};
+let hotkeys: HotkeyState = { keys: defaultHotkeys(), taken: [] };
+/** Лише свої поєднання: клавіші студії (studio.ts) живуть окремо. */
+let registered: string[] = [];
+
+function releaseHotkeys(): void {
+    for (const accelerator of registered) globalShortcut.unregister(accelerator);
+    registered = [];
+}
+
+function registerHotkeys(): HotkeyState {
+    releaseHotkeys();
+    hotkeys = { keys: cleanHotkeys(store.get('hotkeys')), taken: [] };
+    for (const { id } of HOTKEYS) {
+        const accelerator = hotkeys.keys[id];
+        if (!accelerator) continue;
+        if (globalShortcut.register(accelerator, hotkeyActions[id])) registered.push(accelerator);
+        else hotkeys.taken.push(id);
+    }
+    windows.broadcast('hotkeys', hotkeys);
+    return hotkeys;
+}
+
+function registerHotkeyIpc(): void {
+    ipcMain.handle('hotkeys:get', () => hotkeys);
+    ipcMain.handle('hotkeys:pause', (e, on: boolean) => {
+        if (!on) return void registerHotkeys();
+        releaseHotkeys();
+        // Вікно закрили посеред вибору — клавіші повертаються.
+        e.sender.once('destroyed', registerHotkeys);
+    });
+    ipcMain.handle('hotkeys:set', (_e, action: HotkeyAction, accelerator: unknown) => {
+        const next = accelerator === null ? null : normalizeHotkey(accelerator);
+        if (HOTKEYS.some((h) => h.id === action) && (accelerator === null || (next && !hotkeyConflict(hotkeys.keys, action, next)))) {
+            store.set('hotkeys', { ...hotkeys.keys, [action]: next });
+        }
+        return registerHotkeys();
+    });
+    ipcMain.handle('hotkeys:reset', () => {
+        store.set('hotkeys', {});
+        return registerHotkeys();
+    });
 }
 
 // Другий запуск: «GameCon.exe --shot» (макрос, Stream Deck) — лише скриншот гри, інакше показати вікно.
@@ -749,6 +798,7 @@ app.whenReady().then(() => {
     registerStudio(() => windows.openStudio());
     registerBrowserSources();
     createTray();
+    registerHotkeyIpc();
     registerHotkeys();
     watchGames();
     watchUnread();

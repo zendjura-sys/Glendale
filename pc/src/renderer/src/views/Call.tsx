@@ -1,3 +1,4 @@
+import { useHotkeyLabel } from '@/components/Hotkeys';
 import { CameraPicker } from '@/components/CameraPicker';
 import { Hand, Sparkles, Headphones, HeadphoneOff, Maximize2, Mic, MicOff, Minus, MonitorUp, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
 import { type LocalAudioTrack, type LocalTrackPublication, type Participant, type RemoteParticipant, type RemoteTrack, Room, RoomEvent, Track } from 'livekit-client';
@@ -24,6 +25,7 @@ const userId = (p: Participant): number => Number(p.identity.replace(/^u/, '')) 
  */
 export function CallView() {
     const { me } = useMe();
+    const muteKey = useHotkeyLabel('mute');
     const [target, setTarget] = useState<CallRoom | null>(null);
     const [status, setStatus] = useState<'idle' | 'connecting' | 'live' | 'error'>('idle');
     const [error, setError] = useState<string | null>(null);
@@ -335,7 +337,7 @@ export function CallView() {
             {panel && target && status === 'live' && <VoiceLivePanel roomId={target.id} live={live} settings={settings} people={remotes} onSettings={saveSettings} onVolume={setVolume} refresh={poll} />}
 
             <footer className="flex shrink-0 items-center justify-center gap-2 border-t border-white/5 px-3 py-3">
-                <CallButton label={muted ? 'Увімкнути мікрофон (Ctrl+Shift+M)' : 'Вимкнути мікрофон (Ctrl+Shift+M)'} danger={muted} onClick={() => void toggleMute()}>
+                <CallButton label={`${muted ? 'Увімкнути мікрофон' : 'Вимкнути мікрофон'}${muteKey ? ` (${muteKey})` : ''}`} danger={muted} onClick={() => void toggleMute()}>
                     {muted ? <MicOff size={18} /> : <Mic size={18} />}
                 </CallButton>
                 <CallButton label={deafened ? 'Увімкнути звук' : 'Вимкнути звук'} danger={deafened} onClick={toggleDeafen}>
