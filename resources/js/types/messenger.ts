@@ -100,6 +100,8 @@ export type OutgoingMessage =
           files: File[];
           publishAt?: string | null;
           vanish?: boolean;
+          /** Без звуку: сповіщення прийде тихо. */
+          quiet?: boolean;
           /** Одне фото «на один перегляд». */
           once?: boolean;
           card?: {
@@ -222,6 +224,8 @@ export type ChatMessage = {
     thread_root_id?: number | null;
     thread?: { count: number; last_at: string | null } | null;
     edited_at: string | null;
+    /** Надіслано без звуку. */
+    quiet?: boolean;
     publish_at?: string | null;
     expires_at?: string | null;
     created_at: string;

@@ -216,6 +216,8 @@ class PushNotifier
                     'streamer' => $hide ? '1' : '0',
                     'group' => $group ? '1' : '0',
                     'bot' => $bot ? '1' : '0',
+                    // Надіслано «без звуку»: сповіщення є, але тихе.
+                    ...($message->isQuiet() ? ['quiet' => '1'] : []),
                     // Для бульбашки чату на Android; у режимі стримера обличчя теж не показуємо.
                     ...(! $group && ! $hide && $avatar ? ['avatar' => $avatar] : []),
                     'url' => '/messages/'.$conversation->id,

@@ -469,6 +469,10 @@ class _Bubble extends StatelessWidget {
     final flat = channel && type == 'text' && attachments.isEmpty && contact == null &&
         message['card'] == null && invite == null;
     final meta = Row(mainAxisSize: MainAxisSize.min, children: [
+      if (message['quiet'] == true) ...[
+        Icon(LucideIcons.bellOff, size: 12, color: own && !channel ? fg.withValues(alpha: 0.60) : muted, semanticLabel: tr('Надіслано без звуку')),
+        const SizedBox(width: 4),
+      ],
       if (message['edited_at'] != null) Text(tr('ред. '), style: body(11, color: own && !channel ? fg.withValues(alpha: 0.60) : muted)),
       Text(clock(message['created_at']), style: body(11, color: own && !channel ? fgSoft : muted)),
       if (own) ...[const SizedBox(width: 3), Icon(read ? LucideIcons.checkCheck : LucideIcons.check, size: 14, color: channel ? muted : fgSoft)],

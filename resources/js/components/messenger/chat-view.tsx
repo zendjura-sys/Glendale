@@ -644,6 +644,7 @@ export function ChatView({
                 if (outgoing.publishAt)
                     form.append('publish_at', outgoing.publishAt);
                 if (outgoing.vanish) form.append('disappear', '1');
+                if (outgoing.quiet) form.append('quiet', '1');
                 if (outgoing.once) form.append('view_once', '1');
                 if (outgoing.card?.kind === 'gif') {
                     form.append('gif[url]', outgoing.card.href);

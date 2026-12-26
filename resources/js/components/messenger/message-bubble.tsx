@@ -20,6 +20,7 @@ import {
     MessagesSquare,
     Pin,
     SmilePlus,
+    BellOff,
     Bot,
     Flag,
     Ban,
@@ -281,6 +282,13 @@ export function MessageBubble({
                       : 'text-white/40',
             )}
         >
+            {message.quiet && (
+                <BellOff
+                    className="size-3"
+                    role="img"
+                    aria-label={tr('Надіслано без звуку')}
+                />
+            )}
             {message.edited_at && <span>{tr('ред.')}</span>}
             {clockTime(message.created_at)}
             {own &&

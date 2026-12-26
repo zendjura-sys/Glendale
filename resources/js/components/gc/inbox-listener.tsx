@@ -90,7 +90,7 @@ export function InboxListener({ userId }: { userId: number }) {
                 inbox.active() !== event.conversation_id
             ) {
                 notify(message);
-                playNotifySound(sound);
+                if (!message.quiet) playNotifySound(sound);
             }
         },
     });

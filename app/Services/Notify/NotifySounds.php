@@ -35,6 +35,14 @@ class NotifySounds
         };
     }
 
+    /** Категорія найсвіжішого непрочитаного; «silent» — тихе (повідомлення без звуку, беззвучні тривоги). */
+    public static function freshest(User $user): ?string
+    {
+        $data = $user->unreadNotifications()->latest()->first()->data ?? [];
+
+        return ($data['silent'] ?? false) === true ? 'silent' : self::category((string) ($data['kind'] ?? ''));
+    }
+
     /** @return array<string, string> категорія → звук (типово — загальний). */
     public static function for(User $user): array
     {

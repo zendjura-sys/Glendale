@@ -427,12 +427,15 @@ String? iconName(IconData icon) => switch (icon) {
 /// Кругла іконка-кнопка (скріпка, мікрофон, ⋯).
 /// Кнопка-значок: лише сама іконка, без кола під нею. Зона дотику — [size]; [filled] — головна дія (іконка більша).
 class RoundIcon extends StatelessWidget {
-  RoundIcon({required this.icon, required this.onTap, this.size = 40, Color? color, this.filled = false, this.tooltip, this.animate, super.key}) : color = color ?? muted;
+  RoundIcon({required this.icon, required this.onTap, this.onLongPress, this.size = 40, Color? color, this.filled = false, this.tooltip, this.animate, super.key}) : color = color ?? muted;
 
   /// Зміна значення «прорисовує» іконку (напр. плей/пауза).
   final Object? animate;
   final IconData icon;
   final VoidCallback? onTap;
+
+  /// Додаткові способи (напр. «Надіслати без звуку»); підказка назви тоді не з’являється на утримання.
+  final VoidCallback? onLongPress;
   final double size;
   final Color color;
   final bool filled;
@@ -443,12 +446,14 @@ class RoundIcon extends StatelessWidget {
     final label = tooltip ?? iconName(icon);
     final button = ArcticPressable(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: SizedBox.square(
         dimension: size,
         child: Center(child: AnimatedLucideIcon(trigger: animate, child: Icon(icon, size: size * (filled ? .64 : .54), color: onTap == null ? faint : ink))),
       ),
     );
-    return label == null ? button : Tooltip(message: label, child: button);
+    if (label == null) return button;
+    return Tooltip(message: label, triggerMode: onLongPress == null ? null : TooltipTriggerMode.manual, child: button);
   }
 }
 

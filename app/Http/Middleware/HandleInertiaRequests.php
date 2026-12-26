@@ -261,7 +261,7 @@ class HandleInertiaRequests extends Middleware
                 'friend_requests' => $this->friendships->incomingCount($user),
                 'notifications' => NotifyPrefs::unreadCount($user),
                 // Категорія звуку найсвіжішого непрочитаного — щоб сайт заграв саме її звук.
-                'notify_sound' => NotifySounds::category((string) ($user->unreadNotifications()->latest()->first()?->data['kind'] ?? '')),
+                'notify_sound' => NotifySounds::freshest($user),
                 'messages' => $this->modules->enabled('messages') ? app(Messenger::class)->unreadConversations($user) : 0,
             ] : null,
         ];

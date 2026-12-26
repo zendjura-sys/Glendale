@@ -56,6 +56,9 @@ class Messenger
         private readonly MessengerPresenter $presenter,
     ) {}
 
+    /** Надсилаємо «без звуку» (quietly). */
+    private bool $quiet = false;
+
     public function canMessage(User $from, User $to): bool
     {
         if ($from->is($to) || $to->isBanned() || UserBlock::either($from, $to)) {
@@ -355,7 +358,7 @@ class Messenger
         });
         app(ChatBots::class)->maybeAiReply($conversation, $message);
         if ($body !== null && str_contains($body, '@') && ! $publishAt?->isFuture()) {
-            $this->notifyMentions($conversation, $sender, $body);
+            $this->notifyMentions($conversation, $sender, $body, $this->quiet);
             $this->notifyRoles($conversation, $sender, $body);
         }
 
@@ -366,7 +369,7 @@ class Messenger
      * @ім’я в чаті: згаданий учасник бесіди отримує сповіщення, навіть якщо заглушив її.
      * Чужих людей не кличемо — лише тих, хто в цій бесіді.
      */
-    public function notifyMentions(Conversation $conversation, User $sender, string $body): void
+    public function notifyMentions(Conversation $conversation, User $sender, string $body, bool $quiet = false): void
     {
         $people = app(Mentions::class)->people($body, $sender);
         if ($people->isEmpty()) {
@@ -381,7 +384,7 @@ class Messenger
         $excerpt = mb_substr($body, 0, 80);
         foreach ($people as $user) {
             if (in_array($user->id, $inside, false)) {
-                $user->notify(new Mention($sender, $url, $excerpt));
+                $user->notify(new Mention($sender, $url, $excerpt, silent: $quiet));
             }
         }
     }
@@ -698,6 +701,8 @@ class Messenger
     {
         $source->loadMissing(['user', 'attachments']);
         $meta = $source->meta ?? [];
+        // Без звуку — вибір того, хто надсилає, а не автора оригіналу.
+        unset($meta['quiet']);
         $meta['forward'] = [
             'name' => $source->user->name ?? 'GameCon',
             'username' => $source->user?->username,
@@ -717,11 +722,33 @@ class Messenger
     }
 
     /**
+     * «Без звуку»: повідомлення, надіслані всередині, приходять тихо — без звуку й вібрації, але з лічильником.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $send
+     * @return T
+     */
+    public function quietly(bool $quiet, callable $send): mixed
+    {
+        $before = $this->quiet;
+        $this->quiet = $quiet;
+        try {
+            return $send();
+        } finally {
+            $this->quiet = $before;
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      * @param  (callable(Message): void)|null  $attach
      */
     private function deliver(Conversation $conversation, User $sender, array $attributes, ?int $replyToId, ?callable $attach = null): Message
     {
+        if ($this->quiet) {
+            $attributes['meta'] = [...($attributes['meta'] ?? []), 'quiet' => true];
+        }
         if ($replyToId !== null && ! $conversation->messages()->whereKey($replyToId)->exists()) {
             $replyToId = null;
         }
@@ -779,6 +806,10 @@ class Messenger
                     $conversation->participants()->where('user_id', $message->user_id)->update(['last_read_message_id' => $message->id]);
                 }
                 $this->broadcastNew($conversation, $message);
+                // @ім’я у відкладеному повідомленні: сповіщення — коли воно вийшло, а не коли його написали.
+                if ($message->user !== null && str_contains((string) $message->body, '@')) {
+                    $this->notifyMentions($conversation, $message->user, (string) $message->body, $message->isQuiet());
+                }
                 $count++;
             });
 

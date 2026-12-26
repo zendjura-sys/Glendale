@@ -251,7 +251,9 @@ self.addEventListener('push', (event) => {
                       icon: '/favicon-192.png',
                       badge: '/favicon-192.png',
                       tag: data.tag || undefined,
-                      renotify: Boolean(data.tag),
+                      // «Без звуку»: показуємо, але не дзвонимо.
+                      renotify: Boolean(data.tag) && !data.quiet,
+                      silent: Boolean(data.quiet),
                       data: { url: data.url || '/notifications' },
                   }),
         ),

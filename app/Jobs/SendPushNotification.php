@@ -133,6 +133,7 @@ class SendPushNotification implements ShouldQueue
                     'url' => $this->data['url'] ?? '/notifications',
                     'tag' => $this->tag,
                     'type' => $this->data['type'] ?? null,
+                    ...(isset($this->data['quiet']) ? ['quiet' => true] : []),
                 ], $this->tag);
                 match ($result) {
                     WebPush::GONE => $subscription->delete(),

@@ -36,6 +36,8 @@ type Message = {
     scam?: string | null;
     reactions: { emoji: string; count: number; user_ids: number[] }[];
     edited_at: string | null;
+    /** Надіслано без звуку. */
+    quiet?: boolean;
     expires_at?: string | null;
     publish_at?: string | null;
     created_at: string;
@@ -367,7 +369,9 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
         setPast(null);
     };
 
+    const [sendMenu, setSendMenu] = useState(false);
     const send = async (extra: Record<string, unknown> = {}): Promise<void> => {
+        setSendMenu(false);
         if (sending) return;
         const body = text.trim();
         if (editing) {
@@ -475,7 +479,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                 </div>
                 {call && !inCall && !call.invited?.includes(me?.id ?? -1) ? (
                     <Button small tone="primary" onClick={() => setInCall({ mode: 'join', callId: call.id })}>
-                        <Phone size={14} /> Приєднатися<span className={wide}> до дзвінка</span>
+                        <Phone size={14} /> Приєднатися<span className={wide}>до дзвінка</span>
                     </Button>
                 ) : (
                     <>
@@ -629,6 +633,7 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                                     )}
                                     {!m.body && !m.sticker && !m.card && m.attachments.length === 0 && <p className="text-white/70">{m.preview}</p>}
                                     <span className="mt-0.5 block text-right text-[11px] text-white/65">
+                                        {m.quiet && <BellOff size={11} role="img" aria-label="Надіслано без звуку" className="mr-1 inline align-[-1px]" />}
                                         {m.edited_at ? 'змінено · ' : ''}
                                         {new Date(m.created_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}
                                     </span>
@@ -830,7 +835,18 @@ export function Chat({ id, onGone, onChanged, onDetach, answer, move }: { id: nu
                             placeholder="Повідомлення…"
                             className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl bg-white/[0.06] px-4 py-2.5 text-[14px] outline-none ring-1 ring-white/10 placeholder:text-white/55 focus:ring-gc-accent/50"
                         />
-                        <button type="button" disabled={sending} onClick={() => void send()} aria-label="Надіслати" title="Надіслати" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gc-action text-white disabled:opacity-40">
+                        {sendMenu && (
+                            <>
+                                <button type="button" aria-label="Закрити меню" className="fixed inset-0 z-30 cursor-default" onClick={() => setSendMenu(false)} />
+                                <button type="button" autoFocus onClick={() => void send({ quiet: '1' })} onKeyDown={(e) => e.key === 'Escape' && setSendMenu(false)} className="absolute right-0 bottom-14 z-40 flex items-center gap-2.5 rounded-xl bg-gc-pop px-3.5 py-2.5 text-sm text-white shadow-xl ring-1 ring-white/10 hover:bg-white/10">
+                                    <BellOff size={16} /> Надіслати без звуку
+                                </button>
+                            </>
+                        )}
+                        <button type="button" disabled={sending} onClick={() => void send()} onContextMenu={(e) => {
+                                e.preventDefault();
+                                if (!editing && plugins?.quiet_messages !== false && (text.trim() || files.length)) setSendMenu(true);
+                            }} aria-label="Надіслати" title={editing || plugins?.quiet_messages === false ? 'Надіслати' : 'Надіслати · правий клік — без звуку'} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gc-action text-white disabled:opacity-40">
                             {editing ? <Check size={19} /> : <SendHorizontal size={19} />}
                         </button>
                     </div>

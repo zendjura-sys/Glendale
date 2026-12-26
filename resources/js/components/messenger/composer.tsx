@@ -15,6 +15,7 @@ import type { BotCommandItem } from '@/types/messenger';
 import { GifPicker } from '@/components/gc/gif-picker';
 import {
     BarChart3,
+    BellOff,
     Eye,
     CalendarClock,
     Camera,
@@ -161,6 +162,8 @@ export function Composer({
     const { site, modules } = usePage().props;
     const vanishOn = usePlugin('disappearing_messages');
     const scheduleOn = usePlugin('scheduled_messages');
+    const quietOn = usePlugin('quiet_messages');
+    const sendOptions = vanishOn || scheduleOn || quietOn;
     const markupOn = usePlugin('screenshot_editor');
     const [marking, setMarking] = useState<number | null>(null);
     const videoNotesPlugin = usePlugin('video_notes');
@@ -401,7 +404,7 @@ export function Composer({
         requestAnimationFrame(resize);
     };
 
-    const submit = () => {
+    const submit = (quiet = false) => {
         if (!canSubmit) {
             if (editing && trimmed === editing.body) {
                 onCancel();
@@ -421,6 +424,7 @@ export function Composer({
                 files: docs,
                 publishAt: zoned(publishAt) || null,
                 vanish,
+                quiet,
                 once: once && images.length === 1 && docs.length === 0,
                 card,
             });
@@ -1299,6 +1303,21 @@ export function Composer({
                                             />
                                         </div>
                                     )}
+                                    {quietOn && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSendMenu(false);
+                                                submit(true);
+                                            }}
+                                            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2.5 text-left text-sm text-white hover:bg-[var(--gc-l3)]"
+                                        >
+                                            <BellOff className="size-4 text-sky-400" />
+                                            {publishAt
+                                                ? tr('Відкласти без звуку')
+                                                : tr('Надіслати без звуку')}
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -1326,11 +1345,7 @@ export function Composer({
                                 }}
                                 onPointerDown={() => {
                                     sendHeld.current = false;
-                                    if (
-                                        editing ||
-                                        !canSubmit ||
-                                        (!vanishOn && !scheduleOn)
-                                    ) {
+                                    if (editing || !canSubmit || !sendOptions) {
                                         return;
                                     }
                                     sendTimer.current = window.setTimeout(
@@ -1347,11 +1362,7 @@ export function Composer({
                                 onPointerCancel={stopSendHold}
                                 onContextMenu={(event) => {
                                     event.preventDefault();
-                                    if (
-                                        !editing &&
-                                        canSubmit &&
-                                        (vanishOn || scheduleOn)
-                                    ) {
+                                    if (!editing && canSubmit && sendOptions) {
                                         setSendMenu(true);
                                     }
                                 }}
@@ -1366,9 +1377,9 @@ export function Composer({
                                     editing ? tr('Зберегти') : tr('Надіслати')
                                 }
                                 title={
-                                    !editing && (vanishOn || scheduleOn)
+                                    !editing && sendOptions
                                         ? tr(
-                                              'Утримуйте, щоб відкласти або зробити тимчасовим',
+                                              'Утримуйте, щоб надіслати без звуку, відкласти або зробити тимчасовим',
                                           )
                                         : undefined
                                 }

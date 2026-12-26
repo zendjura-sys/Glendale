@@ -126,7 +126,7 @@ class FcmClient
                         'notification' => $dataOnly ? null : ['title' => $title, 'body' => $body],
                         'data' => array_map('strval', $data),
                         'android' => $android,
-                        'apns' => $dataOnly ? null : ['payload' => ['aps' => array_filter(['sound' => 'default', 'thread-id' => $tag])]],
+                        'apns' => $dataOnly ? null : ['payload' => ['aps' => array_filter(['sound' => ($data['quiet'] ?? '') === '1' ? null : 'default', 'thread-id' => $tag])]],
                     ]),
                 ]);
         } catch (ConnectionException) {

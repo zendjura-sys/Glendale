@@ -87,6 +87,7 @@ class MessageController extends Controller
             'publish_at' => ['nullable', 'date'],
             'disappear' => ['nullable', 'boolean'],
             'view_once' => ['nullable', 'boolean'],
+            'quiet' => ['nullable', 'boolean'],
             'card' => ['nullable', 'array'],
             'gif' => ['nullable', 'array'],
             'gif.url' => ['required_with:gif', 'string', 'max:300'],
@@ -114,6 +115,9 @@ class MessageController extends Controller
                 throw ValidationException::withMessages(['images' => 'На один перегляд можна надіслати одне фото без файлів і без відкладення.']);
             }
         }
+        if ($request->boolean('quiet')) {
+            $plugins->ensure('quiet_messages');
+        }
         $replyTo = isset($data['reply_to_id']) ? (int) $data['reply_to_id'] : null;
         $card = $this->card($data);
         $publishAt = $this->publishAt($request);
@@ -121,7 +125,7 @@ class MessageController extends Controller
         // Автомодерація: мут, флуд, повтори, посилання від новачків, мат.
         $data['body'] = $this->filter->guardMessage($user, $conversation, isset($data['body']) ? (string) $data['body'] : null);
 
-        $message = match (true) {
+        $message = $this->messenger->quietly($request->boolean('quiet'), fn (): Message => match (true) {
             isset($data['sticker_id']) => $this->messenger->sendSticker(
                 $conversation,
                 $user,
@@ -157,7 +161,7 @@ class MessageController extends Controller
                 $replyTo,
             ),
             default => $this->sendText($conversation, $user, $data, $request, $publishAt, $expiresAt, $card),
-        };
+        });
 
         return response()->json(['message' => $this->presenter->message($this->presenter->load($message))], 201);
     }

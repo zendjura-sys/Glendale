@@ -335,7 +335,8 @@ class ChatNotifications {
       'text': text(data['text']) ?? text(data['body']) ?? '',
       'at': DateTime.now().millisecondsSinceEpoch,
     });
-    await _render(conversation, data, alert: true);
+    // «Без звуку»: сповіщення з’являється, але телефон мовчить.
+    await _render(conversation, data, alert: '${data['quiet'] ?? ''}' != '1');
   }
 
   Future<void> _render(String conversation, Map<String, dynamic> data, {required bool alert}) async {

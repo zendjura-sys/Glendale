@@ -14,6 +14,8 @@ class Mention extends Notification
         public readonly string $url,
         public readonly ?string $excerpt = null,
         public readonly ?string $role = null,
+        /** Повідомлення «без звуку»: лише рядок у дзвіночку. */
+        public readonly bool $silent = false,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ class Mention extends Notification
                 : $this->actor->genderForm('згадав вас', 'згадала вас', 'згадує вас'),
             'excerpt' => $this->excerpt,
             'url' => $this->url,
+            ...($this->silent ? ['silent' => true] : []),
         ];
     }
 }

@@ -128,6 +128,7 @@ export function playCategorySound(
         | undefined,
     force = false,
 ): void {
+    if (category === 'silent') return;
     const chosen =
         category && user?.notify_sounds
             ? user.notify_sounds[category as NotifyCategory]

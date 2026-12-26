@@ -339,7 +339,21 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
       ..add(message);
   }
 
-  Future<void> _send({Map<String, String>? extra}) async {
+  /// Утримання кнопки надсилання: повідомлення прийде тихо — без звуку й вібрації.
+  Future<void> _sendMenu() async {
+    final quiet = await showGcSheet<bool>(
+      context,
+      builder: (sheet) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+        child: SheetActions(children: [
+          SheetAction(icon: LucideIcons.bellOff, label: tr('Надіслати без звуку'), onTap: () => Navigator.pop(sheet, true)),
+        ]),
+      ),
+    );
+    if (quiet == true && mounted) await _send(quiet: true);
+  }
+
+  Future<void> _send({Map<String, String>? extra, bool quiet = false}) async {
     final value = input.text.trim();
     if (sending) return;
     if (editing != null) return _saveEdit(value);
@@ -350,6 +364,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
         'client_key': Outbox.clientKey(),
         if (value.isNotEmpty && extra == null) 'body': value,
         if (replyTo != null) 'reply_to_id': '${replyTo!['id']}',
+        if (quiet) 'quiet': '1',
         ...?extra,
       };
       final parts = <http.MultipartFile>[
@@ -1465,7 +1480,8 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
       return RoundIcon(icon: LucideIcons.send, onTap: sending ? null : () => _stopVoice(send: true), filled: true, size: 44, tooltip: tr('Надіслати голосове'));
     }
     if (editing != null || !empty) {
-      return RoundIcon(icon: editing != null ? LucideIcons.check : LucideIcons.send, onTap: sending || empty ? null : _send, filled: true, size: 44);
+      final quiet = editing == null && !empty && !sending && AppScope.read(context).session.pluginOn('quiet_messages');
+      return RoundIcon(icon: editing != null ? LucideIcons.check : LucideIcons.send, onTap: sending || empty ? null : _send, onLongPress: quiet ? _sendMenu : null, filled: true, size: 44);
     }
     final recording = recorder.active;
     final notes = AppScope.read(context).session.pluginOn('video_notes');

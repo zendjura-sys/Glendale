@@ -105,6 +105,12 @@ class Message extends Model
         return $this->hasMany(MessageReaction::class);
     }
 
+    /** Надіслано «без звуку»: сповіщення приходить тихо. */
+    public function isQuiet(): bool
+    {
+        return ($this->meta['quiet'] ?? false) === true;
+    }
+
     public function isEditableBy(User $user): bool
     {
         return $this->type === self::TYPE_TEXT
