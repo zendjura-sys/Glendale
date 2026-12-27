@@ -133,12 +133,15 @@ class StatColumn extends StatelessWidget {
 
 /// Плитка-метрика («1457 / Гравців онлайн», «ЗАРОБИВ ЗА ТИЖДЕНЬ / 0 ₴»).
 class MetricTile extends StatelessWidget {
-  MetricTile({required this.label, required this.value, Color? color, this.icon, this.caps = false, this.gradient, super.key}) : color = color ?? ink;
+  MetricTile({required this.label, required this.value, Color? color, this.icon, this.caps = false, this.lines = 1, this.gradient, super.key}) : color = color ?? ink;
   final String label;
   final String value;
   final Color color;
   final IconData? icon;
   final bool caps;
+
+  /// Скільки рядків відвести підпису: у парі плиток числа стоять на одній висоті.
+  final int lines;
   final Gradient? gradient;
 
   // Плитка-показник у стилі прикладів: суцільна поверхня, підпис звичайним регістром,
@@ -155,7 +158,10 @@ class MetricTile extends StatelessWidget {
           if (caps)
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
-                child: WholeWords(label, style: body(13, color: muted, weight: FontWeight.w500).copyWith(height: 1.3)),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(13) * 1.3 * lines),
+                  child: WholeWords(label, style: body(13, color: muted, weight: FontWeight.w500).copyWith(height: 1.3)),
+                ),
               ),
               if (icon != null) Icon(icon, size: 16, color: tone ?? faint),
             ]),

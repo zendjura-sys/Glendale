@@ -45,7 +45,7 @@ export function MvpCard({
                         </p>
                     </div>
                     <span className="text-xs text-white/55">
-                        {tr('{votes} голос.', { votes: mvp.winner.votes })}
+                        {tr('Голосів: {votes}', { votes: mvp.winner.votes })}
                     </span>
                 </div>
             ) : (

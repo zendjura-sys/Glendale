@@ -247,7 +247,7 @@ class _SettingsTabState extends SafeState<SettingsTab> {
               ),
             ),
           ]),
-          _group(tr('Виплати'), [_number('cashout.min_amount', tr('Мінімальний вивід, ₴'))]),
+          _group(tr('Виплати'), [_number('cashout.min_amount', tr('Найменша сума виплати, ₴'))]),
           _group(tr('Тижневий звіт'), [
             _toggle('digest.enabled', tr('Щотижневий звіт (нд 23:59)')),
             _toggle('digest.chat', tr('Публікувати в чат сім’ї')),

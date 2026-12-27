@@ -21,7 +21,7 @@ import { LivePanel } from './LiveChat';
 
 /**
  * Студія LiveCast — як OBS у GameCon: сцени з плавним переходом, джерела (екран, вікно, камера,
- * картинка, текст, колір) з перетягуванням і зміною розміру просто на превʼю, мікшер звуку
+ * картинка, текст, колір) з перетягуванням і зміною розміру просто на прев’ю, мікшер звуку
  * (мікрофон і звук системи з індикаторами), ефір у LiveCast, трансляція по RTMP і запис у файл.
  */
 export function StudioView() {
@@ -351,7 +351,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                     <SceneTransition engine={engine} scene={scene} onChange={commit} />
                 </NotchedCard>
 
-                {/* Превʼю. */}
+                {/* Прев’ю. */}
                 <Preview engine={engine} selected={selected} onSelect={setSelected} onChange={commit} />
 
                 {/* Джерела й властивості. */}

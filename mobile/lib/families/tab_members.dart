@@ -199,25 +199,6 @@ class _MembersTabState extends SafeState<MembersTab> {
         const SizedBox(height: 8),
         Align(alignment: Alignment.centerRight, child: GhostButton(label: tr('Ранги й права'), icon: LucideIcons.keyRound, compact: true, expand: false, onPressed: _ranks)),
         const SizedBox(height: 8),
-        if (ctx.data['deputy'] is Map) ...[
-          DeputyCard(
-            kind: 'family',
-            id: intOf(ctx.family['id']),
-            data: mapOf(ctx.data['deputy']),
-            people: [for (final m in maps(ctx.data['members'])) if (intOf(m['id']) != intOf(ctx.me['id'])) (intOf(m['user_id']), text(m['display']) ?? '')],
-            act: (call) => ctx.act(context, () => call(ctx.api), keep: const {'tab': 'members'}),
-          ),
-          const SizedBox(height: 8),
-        ],
-        if (ctx.data['absence'] is Map) ...[
-          AbsenceCard(
-            kind: 'family',
-            id: intOf(ctx.family['id']),
-            data: mapOf(ctx.data['absence']),
-            act: (call) => ctx.act(context, () => call(ctx.api), keep: const {'tab': 'members'}),
-          ),
-          const SizedBox(height: 8),
-        ],
         Glass(
           padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
           child: Column(children: [
@@ -240,6 +221,25 @@ class _MembersTabState extends SafeState<MembersTab> {
               ),
           ]),
         ),
+        if (ctx.data['deputy'] is Map) ...[
+          const SizedBox(height: 8),
+          DeputyCard(
+            kind: 'family',
+            id: intOf(ctx.family['id']),
+            data: mapOf(ctx.data['deputy']),
+            people: [for (final m in maps(ctx.data['members'])) if (intOf(m['id']) != intOf(ctx.me['id'])) (intOf(m['user_id']), text(m['display']) ?? '')],
+            act: (call) => ctx.act(context, () => call(ctx.api), keep: const {'tab': 'members'}),
+          ),
+        ],
+        if (ctx.data['absence'] is Map) ...[
+          const SizedBox(height: 8),
+          AbsenceCard(
+            kind: 'family',
+            id: intOf(ctx.family['id']),
+            data: mapOf(ctx.data['absence']),
+            act: (call) => ctx.act(context, () => call(ctx.api), keep: const {'tab': 'members'}),
+          ),
+        ],
         const SizedBox(height: 12),
         if (!ctx.allowed('owner'))
           GhostButton(
@@ -330,9 +330,9 @@ class _DisciplineTabState extends SafeState<DisciplineTab> {
     final myWarns = intOf(ctx.data['my_warns']);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Expanded(child: MetricTile(caps: true, label: tr('Мої попередження'), value: '$myWarns/$limit', color: myWarns > 0 ? dangerSoft : green, icon: LucideIcons.shield)),
+        Expanded(child: MetricTile(caps: true, lines: 2, label: tr('Мої попередження'), value: '$myWarns/$limit', color: myWarns > 0 ? dangerSoft : green, icon: LucideIcons.shield)),
         const SizedBox(width: 8),
-        Expanded(child: MetricTile(caps: true, label: tr('Термін дії попередження'), value: tr('{v} дн.', {'v': config['warn_days'] ?? 30}), icon: LucideIcons.gavel)),
+        Expanded(child: MetricTile(caps: true, lines: 2, label: tr('Термін дії попередження'), value: tr('{v} дн.', {'v': config['warn_days'] ?? 30}), icon: LucideIcons.gavel)),
       ]),
       const SizedBox(height: 8),
       MetricTile(caps: true, label: tr('При досягненні ліміту'), value: config['escalation'] == 'kick' ? tr('Виключення') : tr('Пониження рангу')),
@@ -414,7 +414,7 @@ class _DisciplineTabState extends SafeState<DisciplineTab> {
                   const Spacer(),
                   if (p['revoked_at'] != null) Pill(label: tr('Знято'), color: muted) else if (p['active'] != true) Pill(label: tr('Минуло'), color: muted),
                 ]),
-                if (scope == 'family') Text(text(p['member']) ?? '', style: body(12.5, color: soft).copyWith(fontFamily: 'monospace')),
+                if (scope == 'family') Text(text(p['member']) ?? '', style: body(12.5, color: soft)),
                 Text(text(p['reason']) ?? '', style: body(13, color: soft)),
                 Text('${p['issuer'] ?? '—'} · ${ago(p['created_at'])}${p['expires_at'] != null && p['active'] == true ? ' · діє до ${shortStamp(p['expires_at'])}' : ''}', style: body(11.5, color: faint)),
                 if (text(p['revoke_reason']) != null) Text(tr('Знято: {v}', {'v': p['revoke_reason']}), style: body(11.5, color: muted)),

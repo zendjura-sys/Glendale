@@ -92,14 +92,14 @@ class _FamiliesScreenState extends SafeState<FamiliesScreen> with FirstLoad {
           back: context.canPop(),
           trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => context.push('/families/create')),
         ),
-        if (AppScope.of(context).session.pluginOn('hall_of_fame')) ...[
-          GhostButton(label: tr('Зал слави'), icon: LucideIcons.medal, iconColor: gold, onPressed: () => context.push('/hall-of-fame')),
-          const SizedBox(height: 10),
-        ],
         FamiliesStatsCard(stats: mapOf(data['stats']), forum: forum),
         if (forum) ...[
           const SizedBox(height: 10),
           _FamilyStatsStrip(stats: mapOf(data['stats'])),
+        ],
+        if (AppScope.of(context).session.pluginOn('hall_of_fame')) ...[
+          const SizedBox(height: 10),
+          GhostButton(label: tr('Зал слави'), icon: LucideIcons.medal, iconColor: gold, onPressed: () => context.push('/hall-of-fame')),
         ],
         const SizedBox(height: 12),
         Row(children: [
@@ -269,7 +269,7 @@ class _MyFamilyCard extends StatelessWidget {
                 TextSpan(text: text(family['name']) ?? '', style: body(15, weight: FontWeight.w700)),
               ]),
             ),
-            Text(text(membership['display']) ?? '', style: body(12, color: muted).copyWith(fontFamily: 'monospace')),
+            Text(text(membership['display']) ?? '', style: body(12, color: muted)),
             const SizedBox(height: 6),
             Row(children: [
               if (pending) Pill(label: tr('Заявка на розгляді'), color: gold) else RankPill(rank: membership['rank'], title: text(membership['rank_title'])),

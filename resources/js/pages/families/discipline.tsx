@@ -281,7 +281,7 @@ export default function FamilyDiscipline(props: Props) {
                                 <div className="min-w-0 flex-1">
                                     <div className="text-sm text-white">
                                         {scope === 'family' && (
-                                            <span className="font-mono">
+                                            <span className="font-semibold">
                                                 {p.member} ·{' '}
                                             </span>
                                         )}

@@ -1,6 +1,11 @@
+import {
+    CatalogHeader,
+    catalogLink,
+    catalogPrimary,
+} from '@/components/gc/catalog-header';
+import { plural } from '@/lib/format';
 import { formatText } from '@/components/gc/inline-format';
 import { SpaceNavigation } from '@/components/gc/space-navigation';
-import { FamilyForumLink } from '@/components/discussions/family-forum';
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Clock3,
@@ -9,7 +14,7 @@ import {
     Search,
     ShieldCheck,
     Trophy,
-    Users,
+    MessagesSquare,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Pagination } from '@/components/gc/admin';
@@ -85,7 +90,11 @@ export default function Families({
 
     const tabs: { key: Tab; label: string; count?: number }[] = [
         { key: 'all', label: tr('Усі') },
-        { key: 'recruiting', label: tr('Шукаємо'), count: recruitingCount },
+        {
+            key: 'recruiting',
+            label: tr('Набір відкрито'),
+            count: recruitingCount,
+        },
         { key: 'top', label: tr('Рейтинг сезону') },
     ];
 
@@ -93,40 +102,43 @@ export default function Families({
         <>
             <Head title={tr('Сім’ї')} />
             <SpaceNavigation current={'families'} />
-            <div className="gc-lobby-wide space-y-8">
-                <header className="flex flex-wrap items-end justify-between gap-5 px-1 pt-3">
-                    <div className="max-w-2xl">
-                        <h1 className="gc-page-title">{tr('Сім’ї')}</h1>
-                        <p className="mt-3 text-[15px] leading-relaxed text-[var(--gc-text-2)]">
-                            {tr(
-                                'Штаб для тих, хто тримається разом: звіти й виплати, склад, зміни, дисципліна й рейтинг — без таблиць і ручних підрахунків.',
+            <div className="gc-lobby-wide space-y-6">
+                <CatalogHeader
+                    title={tr('Сім’ї')}
+                    text={tr(
+                        'Штаб для тих, хто тримається разом: звіти й виплати, склад, зміни, дисципліна й рейтинг — без таблиць і ручних підрахунків.',
+                    )}
+                    actions={
+                        <>
+                            {modules.includes('discussions') && (
+                                <Link
+                                    href="/discussions?forum=families"
+                                    className={catalogLink}
+                                >
+                                    <MessagesSquare className="size-4" />{' '}
+                                    {tr('Форум сімей')}
+                                </Link>
                             )}
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {hall && (
+                            {hall && (
+                                <Link
+                                    href="/hall-of-fame"
+                                    className={catalogLink}
+                                >
+                                    <Trophy className="size-4" />{' '}
+                                    {tr('Зал слави')}
+                                </Link>
+                            )}
                             <Link
-                                href="/hall-of-fame"
-                                className="gc-solid inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-[var(--gc-text)]"
+                                href="/families/create"
+                                className={catalogPrimary}
                             >
-                                <Trophy className="size-4 text-amber-400" />{' '}
-                                {tr('Зал слави')}
+                                <Plus className="size-4" />{' '}
+                                {tr('Створити сім’ю')}
                             </Link>
-                        )}
-                        <Link
-                            href="/families/create"
-                            className="gc-primary-btn h-11 px-5"
-                        >
-                            <Plus className="size-4" /> {tr('Створити сім’ю')}
-                        </Link>
-                    </div>
-                </header>
+                        </>
+                    }
+                />
 
-                {modules.includes('discussions') && (
-                    <div className="gc-solid rounded-2xl pt-3">
-                        <FamilyForumLink />
-                    </div>
-                )}
                 {mine.length > 0 && (
                     <section
                         aria-labelledby="my-families"
@@ -187,7 +199,10 @@ export default function Families({
 
                 <section aria-label={tr('Каталог сімей')} className="space-y-4">
                     <div className="flex flex-wrap items-center gap-3">
-                        <div role="tablist" className="gc-segment">
+                        <div
+                            role="tablist"
+                            className="gc-segment scrollbar-none max-w-full overflow-x-auto"
+                        >
                             {tabs.map((t) => (
                                 <button
                                     key={t.key}
@@ -196,7 +211,7 @@ export default function Families({
                                     aria-selected={filters.tab === t.key}
                                     onClick={() => visit({ tab: t.key })}
                                     className={cn(
-                                        'gc-segment__item',
+                                        'gc-segment__item shrink-0 whitespace-nowrap max-sm:px-3',
                                         filters.tab === t.key && 'is-active',
                                     )}
                                 >
@@ -250,7 +265,7 @@ export default function Families({
                             icon={Crown}
                             title={
                                 filters.tab === 'recruiting'
-                                    ? tr('Зараз ніхто не шукає')
+                                    ? tr('Зараз ніхто не набирає людей')
                                     : tr('Сімей поки немає')
                             }
                             text={
@@ -289,7 +304,7 @@ function FamilyTile({
             href={`/f/${f.slug}`}
             className="gc-family-card group flex flex-col"
         >
-            <div className="relative h-24 overflow-hidden rounded-t-[8px]">
+            <div className="relative h-24 overflow-hidden rounded-t-[20px]">
                 {f.cover_url ? (
                     <img
                         loading="lazy"
@@ -340,7 +355,7 @@ function FamilyTile({
                         {formatText(f.description)}
                     </p>
                 )}
-                <div className="mt-auto flex items-center gap-3 pt-1 text-xs text-[var(--gc-text-2)]">
+                <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-[var(--gc-text-2)]">
                     {f.server && (
                         <span className="flex min-w-0 items-center gap-1.5">
                             <ServerIcon
@@ -351,9 +366,13 @@ function FamilyTile({
                             <span className="truncate">{f.server.name}</span>
                         </span>
                     )}
-                    <span className="flex items-center gap-1">
-                        <Users className="size-3.5" />
-                        {f.members_count}
+                    <span className="whitespace-nowrap">
+                        {f.members_count}{' '}
+                        {plural(f.members_count, [
+                            'учасник',
+                            'учасники',
+                            'учасників',
+                        ])}
                     </span>
                     <span
                         className={cn(
@@ -363,7 +382,9 @@ function FamilyTile({
                                 : 'bg-[var(--gc-l2)]',
                         )}
                     >
-                        {f.is_recruiting ? tr('Шукаємо') : tr('Набір закрито')}
+                        {f.is_recruiting
+                            ? tr('Набір відкрито')
+                            : tr('Набір закрито')}
                     </span>
                 </div>
             </div>
@@ -407,8 +428,12 @@ function SeasonTop({ rows }: { rows: TopRow[] }) {
                                 {row.name}
                             </span>
                             <span className="block truncate text-xs text-[var(--gc-text-2)]">
-                                {row.server?.name ?? '—'} ·{' '}
-                                {tr('{n} учасників', { n: row.members_count })}
+                                {row.server?.name ?? '—'} · {row.members_count}{' '}
+                                {plural(row.members_count, [
+                                    'учасник',
+                                    'учасники',
+                                    'учасників',
+                                ])}
                             </span>
                         </span>
                         <span className="text-right">

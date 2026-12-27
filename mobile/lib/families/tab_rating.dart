@@ -29,32 +29,44 @@ List<Widget> ratingTab(FamilyContext ctx) {
     Text(tr('Враховуються: {v}', {'v': counted.join(', ')}), textAlign: TextAlign.right, style: body(11.5, color: muted)),
     const SizedBox(height: 10),
     if (rows.isEmpty) Glass(child: QuietEmpty(icon: LucideIcons.chartNoAxesColumnIncreasing, text: tr('Даних за цей період ще немає'))),
-    for (var i = 0; i < podium.length; i++)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Glass(
-          child: Column(children: [
-            Icon(LucideIcons.trophy, color: medals[i], size: 30),
-            const SizedBox(height: 6),
-            Text(text(podium[i]['display']) ?? '', style: body(14, weight: FontWeight.w600).copyWith(fontFamily: 'monospace')),
-            const SizedBox(height: 4),
-            RankPill(rank: podium[i]['rank'], title: text(podium[i]['rank_title'])),
-            const SizedBox(height: 8),
-            Text('${podium[i]['points']}', style: display(26)),
-            Text(tr('балів · {v}', {'v': hryvnia(podium[i]['earned'])}), style: body(12, color: muted)),
-          ]),
-        ),
+    // П’єдестал одним рядком: другий, перший, третій.
+    if (podium.isNotEmpty) ...[
+      Glass(
+        padding: const EdgeInsets.fromLTRB(8, 14, 8, 14),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (final i in [1, 0, 2])
+            if (i < podium.length)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Column(children: [
+                    Icon(LucideIcons.trophy, color: medals[i], size: i == 0 ? 32 : 24),
+                    const SizedBox(height: 6),
+                    // Номер на сервері є в таблиці нижче; тут — лише нік, одним рядком.
+                    FitText((text(podium[i]['display']) ?? '').split(' [').first, textAlign: TextAlign.center, wrap: false, style: body(13, weight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    RankPill(rank: podium[i]['rank'], title: text(podium[i]['rank_title'])),
+                    const SizedBox(height: 6),
+                    Text('${podium[i]['points']}', style: display(i == 0 ? 28 : 22)),
+                    Text(plural(intOf(podium[i]['points']), 'бал', 'бали', 'балів'), style: body(12, color: muted)),
+                    Text(hryvniaShort(podium[i]['earned']), style: body(12, color: muted)),
+                  ]),
+                ),
+              ),
+        ]),
       ),
+      const SizedBox(height: 10),
+    ],
     if (rows.isNotEmpty)
       Glass(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: Column(children: [
           Row(children: [
             SizedBox(width: 26, child: Text('#', style: body(11, color: faint))),
-            Expanded(child: Text(tr('УЧАСНИК'), style: body(11, color: faint, weight: FontWeight.w700))),
-            SizedBox(width: 56, child: Text(tr('БІЗВАРИ'), textAlign: TextAlign.center, style: body(11, color: faint, weight: FontWeight.w700))),
-            SizedBox(width: 44, child: Text(tr('КОНТР.'), textAlign: TextAlign.center, style: body(11, color: faint, weight: FontWeight.w700))),
-            SizedBox(width: 44, child: Text(tr('БАЛИ'), textAlign: TextAlign.right, style: body(11, color: faint, weight: FontWeight.w700))),
+            Expanded(child: Text(tr('Учасник'), style: body(11, color: faint, weight: FontWeight.w700))),
+            SizedBox(width: 58, child: Text(tr('Бізвари'), textAlign: TextAlign.center, style: body(11, color: faint, weight: FontWeight.w700))),
+            SizedBox(width: 66, child: Text(tr('Контракти'), textAlign: TextAlign.center, style: body(11, color: faint, weight: FontWeight.w700))),
+            SizedBox(width: 44, child: Text(tr('Бали'), textAlign: TextAlign.right, style: body(11, color: faint, weight: FontWeight.w700))),
           ]),
           Divider(color: line),
           for (final r in rows)
@@ -65,12 +77,12 @@ List<Widget> ratingTab(FamilyContext ctx) {
                 SizedBox(width: 22, child: Text('${r['place']}', style: body(12.5, color: intOf(r['place']) <= 3 ? gold : muted, weight: FontWeight.w700))),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    FitText(text(r['display']) ?? '', style: body(12.5).copyWith(fontFamily: 'monospace')),
+                    FitText(text(r['display']) ?? '', style: body(12.5)),
                     Text(text(r['rank_title']) ?? '', style: body(11, color: muted)),
                   ]),
                 ),
-                SizedBox(width: 56, child: Text('${r['bizwar_wins']}/${r['bizwar_losses']}', textAlign: TextAlign.center, style: body(12, color: soft))),
-                SizedBox(width: 44, child: Text('${r['contracts']}', textAlign: TextAlign.center, style: body(12, color: soft))),
+                SizedBox(width: 58, child: Text('${r['bizwar_wins']}/${r['bizwar_losses']}', textAlign: TextAlign.center, style: body(12, color: soft))),
+                SizedBox(width: 66, child: Text('${r['contracts']}', textAlign: TextAlign.center, style: body(12, color: soft))),
                 SizedBox(width: 44, child: Text('${r['points']}', textAlign: TextAlign.right, style: body(13, weight: FontWeight.w800))),
               ]),
             ),

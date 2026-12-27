@@ -257,7 +257,7 @@ export function ChannelSidebar({
                         className="absolute inset-0 size-full object-cover"
                     />
                 ) : (
-                    <span className="absolute inset-0 bg-gradient-to-br from-gc-indigo/50 to-gc-cyan/30" />
+                    <span className="absolute inset-0 bg-[var(--gc-l3)]" />
                 )}
                 {/* Підпис усередині затемнення: на ньому білий лишається білим і у світлій темі. */}
                 <span className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 via-black/30 to-transparent px-3 pb-2.5">

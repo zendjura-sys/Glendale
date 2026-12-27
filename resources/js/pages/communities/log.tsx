@@ -44,10 +44,10 @@ export default function CommunityLogPage({
         <>
             <Head title={tr('Журнал дій — {name}', { name: community.name })} />
             <div className="mx-auto max-w-3xl space-y-3.5">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3 sm:gap-4">
                     <Link
                         href={`/c/${community.slug}/settings`}
-                        className="gc-solid-2 flex size-10 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white"
+                        className="gc-solid-2 flex size-10 shrink-0 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white"
                         aria-label={tr('Назад')}
                     >
                         <ArrowLeft className="size-5" />

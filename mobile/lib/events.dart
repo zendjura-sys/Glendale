@@ -19,7 +19,7 @@ import 'ui/big_text.dart';
 final _kindIcons = {'family': LucideIcons.crown, 'clan': LucideIcons.swords, 'community': LucideIcons.users, 'server': LucideIcons.server, 'game': LucideIcons.gamepad2, 'party': LucideIcons.headset, 'cinema': LucideIcons.clapperboard};
 
 final _months = [tr('січня'), tr('лютого'), tr('березня'), tr('квітня'), tr('травня'), tr('червня'), tr('липня'), tr('серпня'), tr('вересня'), tr('жовтня'), tr('листопада'), tr('грудня')];
-final _weekdays = [tr('понеділок'), tr('вівторок'), tr('середа'), tr('четвер'), tr('пʼятниця'), tr('субота'), tr('неділя')];
+final _weekdays = [tr('понеділок'), tr('вівторок'), tr('середа'), tr('четвер'), tr('п’ятниця'), tr('субота'), tr('неділя')];
 
 /// Один календар: події сімей, кланів, спільнот, серверів, ігор, паті й кіновечорів; «піду / не піду» — через ті самі дії сайту.
 class EventsScreen extends StatefulWidget {

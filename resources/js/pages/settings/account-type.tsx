@@ -527,7 +527,7 @@ function VerificationCard({ state }: { state: VerificationState }) {
                         value={form.data.note}
                         onChange={(e) => form.setData('note', e.target.value)}
                         placeholder={tr(
-                            'Коротко про себе чи компанію (необовʼязково)',
+                            'Коротко про себе чи компанію (необов’язково)',
                         )}
                         rows={3}
                         maxLength={1000}
@@ -535,7 +535,7 @@ function VerificationCard({ state }: { state: VerificationState }) {
                     />
                     <label className="block text-xs text-white/45">
                         {tr(
-                            'Документ (необовʼязково, JPG/PNG/PDF). Бачить лише команда; видаляємо одразу після рішення.',
+                            'Документ (необов’язково, JPG/PNG/PDF). Бачить лише команда; видаляємо одразу після рішення.',
                         )}
                         <input
                             type="file"

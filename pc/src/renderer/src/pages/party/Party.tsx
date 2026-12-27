@@ -927,7 +927,7 @@ function BoardAside({ onMatch }: { onMatch: () => void }) {
                     </Button>
                 }
             >
-                {top.length === 0 && <p className="text-sm text-ink/65">Заповніть анкету в «Підборі тімейтів» — і тут зʼявляться люди під ваш стиль гри.</p>}
+                {top.length === 0 && <p className="text-sm text-ink/65">Заповніть анкету в «Підборі тімейтів» — і тут з’являться люди під ваш стиль гри.</p>}
                 {top.map((m) => (
                     <button
                         key={m.user.id}

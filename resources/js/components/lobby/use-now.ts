@@ -112,8 +112,8 @@ export type NowData = {
     clan_follow?: {
         id: number;
         status: string;
-        home: { display_name: string };
-        away: { display_name: string };
+        home: { name: string };
+        away: { name: string };
         home_score: number | null;
         away_score: number | null;
         scheduled_at: string | null;
@@ -209,8 +209,8 @@ export type NowData = {
     /** Прогноз на відкритий матч ліги чужих кланів (за XP). */
     predict?: {
         id: number;
-        home: { id: number; display_name: string; tag: string };
-        away: { id: number; display_name: string; tag: string };
+        home: { id: number; name: string; tag: string };
+        away: { id: number; name: string; tag: string };
         scheduled_at: string | null;
         votes: number;
         points: number;
@@ -220,8 +220,8 @@ export type NowData = {
     league?: {
         id: number;
         status: 'challenged' | 'accepted' | 'reported' | 'disputed';
-        home: { id: number; display_name: string; tag: string };
-        away: { id: number; display_name: string; tag: string };
+        home: { id: number; name: string; tag: string };
+        away: { id: number; name: string; tag: string };
         scheduled_at: string | null;
         my_clan_id: number;
         can_manage: boolean;

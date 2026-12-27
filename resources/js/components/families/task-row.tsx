@@ -67,7 +67,7 @@ export function TaskRow({
 
     return (
         <li
-            className="flex flex-wrap items-center gap-3 py-3"
+            className="flex items-center gap-2.5 py-3 sm:gap-3"
             data-family-task={task.id}
         >
             {task.assignee?.user ? (
@@ -77,7 +77,7 @@ export function TaskRow({
                     <UserRound className="size-4" aria-hidden />
                 </span>
             )}
-            <div className="min-w-0 flex-1 basis-44">
+            <div className="min-w-0 flex-1">
                 <p
                     className={cn(
                         'text-sm font-semibold break-words text-[var(--gc-text)]',
@@ -129,7 +129,7 @@ export function TaskRow({
                     )}
                 </p>
             </div>
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-0.5">
                 {can.take && (
                     <button
                         type="button"

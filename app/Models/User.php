@@ -183,7 +183,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
                 HashAvatar::dispatch($user->id)->afterCommit();
             }
         });
-        // Верифікація 2.0 підтверджує саме це імʼя й адресу: змінили — позначку знято, подайте заново.
+        // Верифікація 2.0 підтверджує саме це ім’я й адресу: змінили — позначку знято, подайте заново.
         static::updating(function (User $user) {
             if ($user->is_verified && $user->verification_kind !== null && ! $user->isDirty('is_verified') && $user->isDirty(['first_name', 'last_name', 'username'])) {
                 $user->is_verified = false;

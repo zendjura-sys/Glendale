@@ -43,6 +43,25 @@ export default function FamilyRelations(props: Props) {
 
     return (
         <FamilyShell {...props} title={tr('Союзи й війни')}>
+            <Panel title={tr('Зараз')} icon={Swords}>
+                {active.length === 0 ? (
+                    <Empty
+                        icon={Handshake}
+                        text={tr('Ні союзів, ні воєн — поки що мир.')}
+                    />
+                ) : (
+                    <ul className="space-y-2" data-relations>
+                        {active.map((r) => (
+                            <RelationRow
+                                key={r.id}
+                                relation={r}
+                                base={base}
+                                canManage={canManage}
+                            />
+                        ))}
+                    </ul>
+                )}
+            </Panel>
             {canManage && candidates.length > 0 && (
                 <Panel title={tr('Новий союз чи війна')} icon={Handshake}>
                     <form
@@ -122,25 +141,6 @@ export default function FamilyRelations(props: Props) {
                     </form>
                 </Panel>
             )}
-            <Panel title={tr('Зараз')} icon={Swords}>
-                {active.length === 0 ? (
-                    <Empty
-                        icon={Handshake}
-                        text={tr('Ні союзів, ні воєн — поки що мир.')}
-                    />
-                ) : (
-                    <ul className="space-y-2" data-relations>
-                        {active.map((r) => (
-                            <RelationRow
-                                key={r.id}
-                                relation={r}
-                                base={base}
-                                canManage={canManage}
-                            />
-                        ))}
-                    </ul>
-                )}
-            </Panel>
             {ended.length > 0 && (
                 <Panel title={tr('Минулі')} icon={Handshake}>
                     <ul className="space-y-2">

@@ -62,7 +62,7 @@ export function Outputs({ engine, onChange, run }: { engine: StudioEngine; onCha
                 ) : (
                     <>
                         <input className={input} placeholder="Назва ефіру" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
-                        <input className={input} placeholder="Гра чи тема (необовʼязково)" value={category} onChange={(e) => setCategory(e.target.value)} maxLength={60} />
+                        <input className={input} placeholder="Гра чи тема (необов’язково)" value={category} onChange={(e) => setCategory(e.target.value)} maxLength={60} />
                         <label className="flex items-center gap-2 text-xs text-ink/70" title="Ефір збережеться на сервері — у вкладці «Записи» LiveCast">
                             <input type="checkbox" checked={recordVod} onChange={(e) => setRecordVod(e.target.checked)} />
                             Записувати

@@ -169,7 +169,7 @@ export default function ConfigsIndex({
                                 form.setData('description', e.target.value)
                             }
                             placeholder={tr(
-                                'Для чого й як застосувати (необовʼязково)',
+                                'Для чого й як застосувати (необов’язково)',
                             )}
                             rows={2}
                             maxLength={1000}

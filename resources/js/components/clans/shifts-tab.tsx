@@ -142,7 +142,7 @@ export function ShiftsTab({
                                 <option key={n} value={n}>
                                     {n === 1
                                         ? tr('Лише раз')
-                                        : tr('{n} тижн. поспіль', { n })}
+                                        : tr('{n} тиж. поспіль', { n })}
                                 </option>
                             ))}
                         </select>

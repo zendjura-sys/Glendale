@@ -336,7 +336,7 @@ export default function CreateFamily({ servers, server, templates }: Props) {
                                     {data.rp_nickname && data.static_id && (
                                         <div className="mt-3 text-xs text-white/45">
                                             {tr('У чаті й звітах:')}{' '}
-                                            <span className="font-mono text-white">
+                                            <span className="text-white">
                                                 {data.rp_nickname} [
                                                 {data.static_id}]
                                             </span>

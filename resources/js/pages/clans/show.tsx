@@ -58,6 +58,7 @@ import { CommunityVerification } from '@/components/gc/community-verification';
 import { DeleteZone } from '@/components/gc/delete-zone';
 
 import type { LucideIcon } from 'lucide-react';
+import { plural } from '@/lib/format';
 import { LOCALE, tr } from '@/lib/i18n';
 import { GroupBots } from '@/components/bots/group-bots';
 
@@ -152,15 +153,8 @@ export default function ClanShow(props: Props) {
             {tab === 'overview' && (
                 <>
                     {/* Лобі-формат: огляд клану чи гільдії — мозаїка живих блоків (мітка у вирізі, порожнє не показуємо). */}
-                    <div className="gc-bento gc-lobby-bento">
-                        <LiveBlock
-                            wide
-                            badge={
-                                clan.type === 'guild'
-                                    ? tr('Гільдія')
-                                    : tr('Клан')
-                            }
-                        >
+                    <div className="gc-bento gc-lobby-bento gc-hub-page">
+                        <LiveBlock wide>
                             <Card
                                 title={
                                     clan.type === 'guild'
@@ -187,24 +181,7 @@ export default function ClanShow(props: Props) {
                             </Card>
                         </LiveBlock>
                         {props.league?.entry && (
-                            <LiveBlock
-                                badge={
-                                    props.league.matches.some((m) =>
-                                        [
-                                            'challenged',
-                                            'reported',
-                                            'disputed',
-                                        ].includes(m.status),
-                                    )
-                                        ? tr('Матч ліги')
-                                        : tr('Ліга')
-                                }
-                                tone={
-                                    props.league.season.is_live
-                                        ? 'live'
-                                        : 'accent'
-                                }
-                            >
+                            <LiveBlock>
                                 <Card
                                     title={props.league.season.title}
                                     icon={Medal}
@@ -235,10 +212,7 @@ export default function ClanShow(props: Props) {
                             </LiveBlock>
                         )}
                         {nextScrim && (
-                            <LiveBlock
-                                badge={tr('Скрім')}
-                                tone={nextScrim.my_turn ? 'alert' : 'accent'}
-                            >
+                            <LiveBlock>
                                 <Card
                                     title={scrimStatus(nextScrim)}
                                     icon={Swords}
@@ -262,7 +236,7 @@ export default function ClanShow(props: Props) {
                                 </Card>
                             </LiveBlock>
                         )}
-                        <LiveBlock badge={tr('Союзи')}>
+                        <LiveBlock>
                             <Card title={tr('Союзники')} icon={Swords}>
                                 {props.allies.length === 0 ? (
                                     <p className="text-sm text-white/45">
@@ -329,7 +303,7 @@ export default function ClanShow(props: Props) {
                             </Card>
                         </LiveBlock>
                         {me && has('news') && news.length > 0 && (
-                            <LiveBlock badge={tr('Новини')}>
+                            <LiveBlock>
                                 <Card
                                     title={tr('Останні новини')}
                                     icon={Newspaper}
@@ -351,7 +325,7 @@ export default function ClanShow(props: Props) {
                             </LiveBlock>
                         )}
                         {me && has('events') && events.length > 0 && (
-                            <LiveBlock badge={tr('Заходи')} tone="accent">
+                            <LiveBlock>
                                 <Card
                                     title={tr('Найближчі заходи')}
                                     icon={CalendarDays}
@@ -558,7 +532,7 @@ export default function ClanShow(props: Props) {
     const next = events[0];
     const info: Record<string, Live> = {
         news: news.length
-            ? { value: String(news.length), note: news[0].title }
+            ? { value: '—', note: news[0].title }
             : { value: '—', note: tr('Новин ще немає') },
         events: next
             ? {
@@ -567,10 +541,20 @@ export default function ClanShow(props: Props) {
                   hot: true,
               }
             : { value: '—', note: tr('Заходів поки немає') },
-        shifts: {
-            value: String(props.shifts?.length ?? 0),
-            note: tr('змін у графіку'),
-        },
+        shifts: props.shifts?.length
+            ? {
+                  value: String(props.shifts.length),
+                  note: plural(props.shifts.length, [
+                      'зміна в графіку',
+                      'зміни в графіку',
+                      'змін у графіку',
+                  ]),
+              }
+            : { value: '—', note: tr('Графік порожній') },
+        scrims: { value: '—', note: tr('Домовитися про гру') },
+        stats: { value: '—', note: tr('Перемоги й карти') },
+        raids: { value: '—', note: tr('Склад і здобич') },
+        collections: { value: '—', note: tr('Спільні списки й музика') },
         treasury: {
             value: `${num(clan.treasury ?? 0)} ${clan.currency}`,
             note: tr('у скарбниці'),
@@ -592,12 +576,20 @@ export default function ClanShow(props: Props) {
         members: applications.length
             ? {
                   value: String(applications.length),
-                  note: tr('заявок чекають'),
+                  note: plural(applications.length, [
+                      'заявка чекає',
+                      'заявки чекають',
+                      'заявок чекають',
+                  ]),
                   hot: true,
               }
             : {
                   value: String(clan.members_count),
-                  note: tr('у складі'),
+                  note: plural(clan.members_count, [
+                      'учасник',
+                      'учасники',
+                      'учасників',
+                  ]),
               },
         settings: { value: '—', note: tr('Ранги, функції, бот') },
         plus: {
@@ -644,9 +636,25 @@ export default function ClanShow(props: Props) {
             <ListenRoomButton key="listen" group="clan" id={clan.id} />,
         ]);
     }
+    const group = (key: string) =>
+        ['chat', 'voice', 'listen', 'news'].includes(key)
+            ? 'talk'
+            : [
+                    'events',
+                    'shifts',
+                    'league',
+                    'scrims',
+                    'raids',
+                    'stats',
+                ].includes(key)
+              ? 'play'
+              : ['members', 'rating', 'treasury'].includes(key)
+                ? 'people'
+                : 'order';
     const cards: SectionTab<string>[] = [
         ...live.map(([key, label, icon, content]) => ({
             section: key,
+            group: group(key),
             label,
             href: base,
             icon,
@@ -658,6 +666,7 @@ export default function ClanShow(props: Props) {
             .filter(([key]) => key !== 'overview')
             .map(([key, label, icon]) => ({
                 section: key,
+                group: group(key),
                 label,
                 href: `${base}?tab=${key}`,
                 icon,
@@ -674,7 +683,7 @@ export default function ClanShow(props: Props) {
                 <ClanLogo clan={clan} size="lg" />
                 <div className="min-w-0 flex-1">
                     <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                        <span className="truncate">{clan.display_name}</span>
+                        <span className="truncate">{clan.name}</span>
                         {clan.plus && (
                             <SubscriptionMark
                                 kind={clan.type}
@@ -683,8 +692,11 @@ export default function ClanShow(props: Props) {
                         )}
                     </h1>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/55">
-                        <span className="font-mono text-sky-400">
-                            [{clan.tag}]
+                        <span>
+                            {clan.type_label}{' '}
+                            <span className="font-semibold text-sky-400">
+                                [{clan.tag}]
+                            </span>
                         </span>
                         {clan.game && (
                             <Link
@@ -694,8 +706,13 @@ export default function ClanShow(props: Props) {
                                 {clan.game.name}
                             </Link>
                         )}
-                        <span className="inline-flex items-center gap-1">
-                            <Users className="size-4" /> {clan.members_count}
+                        <span>
+                            {clan.members_count}{' '}
+                            {plural(clan.members_count, [
+                                'учасник',
+                                'учасники',
+                                'учасників',
+                            ])}
                         </span>
                         {clan.treasury !== null && (
                             <span className="inline-flex items-center gap-1 text-amber-200">
@@ -834,14 +851,22 @@ export default function ClanShow(props: Props) {
                     active={open}
                     open={open}
                     onToggle={setOpen}
+                    groups={[
+                        { key: 'talk', label: tr('Спілкування') },
+                        { key: 'play', label: tr('Гра') },
+                        { key: 'people', label: tr('Люди') },
+                        { key: 'order', label: tr('Порядок') },
+                    ]}
                 />
             )}
             {!open && (
                 <div className="mt-4 space-y-4">{section('overview')}</div>
             )}
-            <div className="mx-auto mt-4 w-full max-w-5xl">
-                <Discussions subject={{ type: 'clan', id: clan.id }} />
-            </div>
+            {!open && (
+                <div className="mt-4">
+                    <Discussions subject={{ type: 'clan', id: clan.id }} />
+                </div>
+            )}
         </>
     );
 }

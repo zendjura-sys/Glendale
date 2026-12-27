@@ -25,15 +25,15 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
   return [
     LeadershipCard(state: data['leadership'], onChanged: ctx.reload),
     Row(children: [
-      Expanded(child: MetricTile(caps: true, label: tr('Заробив за тиждень'), value: hryvniaShort(stats['week_earned']), icon: LucideIcons.trendingUp, color: green)),
+      Expanded(child: MetricTile(caps: true, lines: 2, label: tr('Зароблено за тиждень'), value: hryvniaShort(stats['week_earned']), icon: LucideIcons.trendingUp, color: green)),
       const SizedBox(width: 8),
-      Expanded(child: MetricTile(caps: true, label: tr('Виплати сім’ї (тиждень)'), value: hryvniaShort(stats['week_total']), icon: LucideIcons.banknote)),
+      Expanded(child: MetricTile(caps: true, lines: 2, label: tr('Виплати сім’ї за тиждень'), value: hryvniaShort(stats['week_total']), icon: LucideIcons.banknote)),
     ]),
     const SizedBox(height: 8),
     Row(children: [
-      Expanded(child: MetricTile(caps: true, label: tr('Мої звіти на перевірці'), value: '${stats['pending_reports'] ?? 0}', icon: LucideIcons.clock, color: gold)),
+      Expanded(child: MetricTile(caps: true, lines: 2, label: tr('Мої звіти на перевірці'), value: '${stats['pending_reports'] ?? 0}', icon: LucideIcons.clock, color: gold)),
       const SizedBox(width: 8),
-      Expanded(child: MetricTile(caps: true, label: tr('Попередження'), value: '${stats['warns'] ?? 0}/${stats['warn_limit'] ?? 3}', icon: LucideIcons.triangleAlert, color: intOf(stats['warns']) > 0 ? dangerSoft : ink)),
+      Expanded(child: MetricTile(caps: true, lines: 2, label: tr('Попередження'), value: '${stats['warns'] ?? 0}/${stats['warn_limit'] ?? 3}', icon: LucideIcons.triangleAlert, color: intOf(stats['warns']) > 0 ? dangerSoft : ink)),
     ]),
     const SizedBox(height: 12),
     Glass(
@@ -127,7 +127,7 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
               SizedBox(width: 22, child: Text('${l['place']}', style: body(13, color: intOf(l['place']) <= 3 ? gold : muted, weight: FontWeight.w800))),
-              Expanded(child: FitText(text(l['display']) ?? '', style: body(13.5).copyWith(fontFamily: 'monospace'))),
+              Expanded(child: FitText(text(l['display']) ?? '', style: body(13.5))),
               Text(tr('{v} балів', {'v': l['points']}), style: body(12.5, color: accent, weight: FontWeight.w700)),
             ]),
           ),

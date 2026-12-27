@@ -229,7 +229,7 @@ export function LiveQuiz({ slug }: { slug: string }) {
                                               )
                                             : left === 0
                                               ? tr('Час вийшов')
-                                              : tr('Залишилось {n} с', {
+                                              : tr('Залишилося {n} с', {
                                                     n: left,
                                                 })
                                         : tr('Ваші бали: {n}', {

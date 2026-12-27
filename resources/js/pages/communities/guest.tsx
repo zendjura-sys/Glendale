@@ -108,7 +108,7 @@ export default function CommunityGuest({
                                 className="absolute inset-0 size-full object-cover"
                             />
                         ) : (
-                            <span className="absolute inset-0 bg-gradient-to-br from-gc-indigo/50 to-gc-cyan/30" />
+                            <span className="absolute inset-0 bg-[var(--gc-l3)]" />
                         )}
                     </div>
                     <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:p-6">

@@ -260,7 +260,7 @@ export default function Nicknames() {
                                 setSeed(e.target.value.replace(/[^\w]/g, ''))
                             }
                             placeholder={tr(
-                                'Своє слово (необовʼязково, латиницею)',
+                                'Своє слово (необов’язково, латиницею)',
                             )}
                             maxLength={12}
                             className="input-glass h-10 flex-1 rounded-xl px-3 text-sm text-white placeholder:text-white/30"

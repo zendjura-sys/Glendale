@@ -122,7 +122,7 @@ export function JoinButton({
                 )}
             >
                 <LogIn className="size-4" />
-                {tr('Увійти, щоб вступити')}
+                {size === 'sm' ? tr('Вступити') : tr('Увійти, щоб вступити')}
             </Link>
         );
     }

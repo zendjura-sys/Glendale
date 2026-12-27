@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Заявка на верифікацію (2.0): вид позначки, посилання-докази, необовʼязковий документ.
+ * Заявка на верифікацію (2.0): вид позначки, посилання-докази, необов’язковий документ.
  *
  * @property int $id
  * @property int $user_id

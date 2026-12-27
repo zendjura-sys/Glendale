@@ -127,7 +127,7 @@ export function FamilyBank({ slug, shell, reloadShell }: FamilyTabProps) {
                                 </Select>
                             )}
                             <Input type="number" placeholder="Сума" value={manual.amount} onChange={(e) => setManual({ ...manual, amount: e.target.value })} />
-                            <Input placeholder="Причина (обовʼязково)" value={manual.comment} onChange={(e) => setManual({ ...manual, comment: e.target.value })} />
+                            <Input placeholder="Причина (обов’язково)" value={manual.comment} onChange={(e) => setManual({ ...manual, comment: e.target.value })} />
                             <Button
                                 tone="primary"
                                 disabled={busy || !manual.amount || manual.comment.trim().length < 3 || (manual.target === 'member' && !manual.member_id)}

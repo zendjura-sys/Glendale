@@ -45,7 +45,7 @@ export function setSoundsEnabled(on: boolean): void {
     }
 }
 
-/** Мʼякий акорд входу: C5 + G5, що переходить у C6 через 120 мс; пік 0,06 і згасання за 650 мс. */
+/** М’який акорд входу: C5 + G5, що переходить у C6 через 120 мс; пік 0,06 і згасання за 650 мс. */
 export function playBootChime(): void {
     const ac = audio();
     if (!ac || !soundsEnabled()) return;

@@ -17,7 +17,7 @@ export function ClanLogo({
     return (
         <span
             className={cn(
-                'flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-gc-blue/40 to-gc-violet-400/40 font-bold text-white',
+                'flex shrink-0 items-center justify-center overflow-hidden bg-primary font-bold text-primary-foreground',
                 box,
             )}
         >

@@ -181,7 +181,7 @@ export default function GameNightsIndex({
                         </div>
                         <div>
                             <p className="mb-2 text-sm text-white/60">
-                                {tr('У що граємо (необовʼязково)')}
+                                {tr('У що граємо (необов’язково)')}
                             </p>
                             <div className="mb-2 flex flex-wrap gap-2">
                                 {games.map((game) => (
@@ -285,7 +285,7 @@ export default function GameNightsIndex({
                                 form.setData('note', e.target.value)
                             }
                             placeholder={tr(
-                                'Примітка: голосовий канал, режим… (необовʼязково)',
+                                'Примітка: голосовий канал, режим… (необов’язково)',
                             )}
                             rows={2}
                             maxLength={500}

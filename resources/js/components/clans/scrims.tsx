@@ -158,14 +158,14 @@ function ScrimRow({ scrim, base }: { scrim: Scrim; base: string }) {
                                 onClick={() => act('accept')}
                                 className={main}
                             >
-                                {tr('Погодитись')}
+                                {tr('Погодитися')}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => act('decline')}
                                 className={ghost}
                             >
-                                {tr('Відмовитись')}
+                                {tr('Відмовитися')}
                             </button>
                         </>
                     )}
@@ -320,6 +320,27 @@ export function ScrimsTab({
                     </span>
                 </div>
             )}
+            {board.items.length === 0 ? (
+                <EmptyState
+                    icon={Swords}
+                    title={tr('Скрімів ще немає')}
+                    text={
+                        board.can_manage
+                            ? tr(
+                                  'Знайдіть суперника свого рівня й запропонуйте час.',
+                              )
+                            : tr(
+                                  'Тут з’являться тренувальні матчі, про які домовляться керівники клану.',
+                              )
+                    }
+                />
+            ) : (
+                <ul className="grid gap-3 lg:grid-cols-2">
+                    {board.items.map((s) => (
+                        <ScrimRow key={s.id} scrim={s} base={base} />
+                    ))}
+                </ul>
+            )}
             {board.can_manage && (
                 <form
                     className="gc-solid space-y-3 rounded-2xl p-3.5"
@@ -405,27 +426,6 @@ export function ScrimsTab({
                         </p>
                     )}
                 </form>
-            )}
-            {board.items.length === 0 ? (
-                <EmptyState
-                    icon={Swords}
-                    title={tr('Скрімів ще немає')}
-                    text={
-                        board.can_manage
-                            ? tr(
-                                  'Знайдіть суперника свого рівня й запропонуйте час.',
-                              )
-                            : tr(
-                                  'Тут з’являться тренувальні матчі, про які домовляться керівники клану.',
-                              )
-                    }
-                />
-            ) : (
-                <ul className="grid gap-3 lg:grid-cols-2">
-                    {board.items.map((s) => (
-                        <ScrimRow key={s.id} scrim={s} base={base} />
-                    ))}
-                </ul>
             )}
         </div>
     );

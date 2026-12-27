@@ -110,8 +110,8 @@ export function clanTiles(tiles: LiveBlockData[], now: NowData | null) {
                             : ''}
                     </span>
                     <span className="gc-now-tile__title line-clamp-2">
-                        [{match.home.tag}] {match.home.display_name} vs [
-                        {match.away.tag}] {match.away.display_name}
+                        [{match.home.tag}] {match.home.name} vs [
+                        {match.away.tag}] {match.away.name}
                     </span>
                     <span className="gc-now-tile__cta mt-auto">
                         <Swords className="size-4" />
@@ -146,8 +146,8 @@ export function clanTiles(tiles: LiveBlockData[], now: NowData | null) {
                         {tr('{points} XP за влучний', { points: match.points })}
                     </span>
                     <span className="gc-now-tile__title line-clamp-2">
-                        [{match.home.tag}] {match.home.display_name} vs [
-                        {match.away.tag}] {match.away.display_name}
+                        [{match.home.tag}] {match.home.name} vs [
+                        {match.away.tag}] {match.away.name}
                     </span>
                     <span className="gc-now-tile__cta mt-auto">
                         <Target className="size-4" />
@@ -191,13 +191,13 @@ export function clanTiles(tiles: LiveBlockData[], now: NowData | null) {
                               : tr('Скоро')}
                     </span>
                     <span className="gc-now-tile__title line-clamp-2">
-                        {match.home.display_name}{' '}
+                        {match.home.name}{' '}
                         <span className="tabular-nums">
                             {played
                                 ? `${match.home_score}:${match.away_score}`
                                 : 'vs'}
                         </span>{' '}
-                        {match.away.display_name}
+                        {match.away.name}
                     </span>
                     <span className="gc-now-tile__cta mt-auto">
                         <MessageSquare className="size-4" />

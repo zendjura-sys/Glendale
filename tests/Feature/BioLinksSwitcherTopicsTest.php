@@ -34,7 +34,7 @@ class BioLinksSwitcherTopicsTest extends TestCase
         $main = User::factory()->create();
         $second = User::factory()->create(['email' => 'second@example.test', 'password' => 'secret-pass-123']);
 
-        // «Додати акаунт»: поточний запамʼятовано, вихід і звичайний вхід другим.
+        // «Додати акаунт»: поточний запам’ятовано, вихід і звичайний вхід другим.
         $response = $this->actingAs($main)->post('/account/switcher/add')->assertRedirect('/login');
         $cookie = $response->getCookie(AccountSwitcher::COOKIE);
         $this->assertNotNull($cookie);

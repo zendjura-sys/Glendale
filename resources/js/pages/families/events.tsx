@@ -120,7 +120,7 @@ export default function FamilyEvents(props: Props) {
                     />
                 </Panel>
             ) : (
-                <div className="gc-compact-grid-2">
+                <div className="grid gap-2.5 md:grid-cols-2">
                     {planned.map((e) => (
                         <Panel key={e.id}>
                             {e.cover_url && (
@@ -259,7 +259,7 @@ export default function FamilyEvents(props: Props) {
                                 )}
                             </div>
                             {e.checkin_code && (
-                                <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-300/10 px-3 py-2 text-sm text-amber-400">
+                                <p className="mt-3 flex flex-wrap items-center gap-x-2 rounded-xl bg-amber-300/10 px-3 py-2 text-sm text-amber-400">
                                     <KeyRound className="size-4 shrink-0" />
                                     {tr('Код відмітки:')}{' '}
                                     <span className="font-mono text-base font-bold tracking-[0.3em]">
@@ -642,7 +642,7 @@ function CloseDialog({
                             >
                                 {on && <Check className="size-3.5" />}
                             </span>
-                            <span className="min-w-0 flex-1 truncate font-mono text-xs">
+                            <span className="min-w-0 flex-1 truncate text-xs">
                                 {m.display}
                             </span>
                             {going.has(m.id) && (

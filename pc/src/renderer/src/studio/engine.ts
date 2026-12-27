@@ -564,7 +564,7 @@ export class StudioEngine {
         ctx.textBaseline = 'middle';
         if (!rows.length) {
             if (!this.broadcastId) {
-                // У превʼю до ефіру — рамка-підказка, у самому ефірі порожнє джерело не видно.
+                // У прев’ю до ефіру — рамка-підказка, у самому ефірі порожнє джерело не видно.
                 this.panel(ctx, s.x, s.y, s.w, Math.min(s.h, 90), 18);
                 ctx.fillStyle = 'rgba(255,255,255,0.6)';
                 ctx.font = `500 26px "${font}", sans-serif`;

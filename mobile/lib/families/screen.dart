@@ -323,6 +323,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
     final shown = pending ?? section;
     final group = groups.entries.firstWhere((g) => g.value.$2.any((sub) => sub.$1 == shown), orElse: () => groups.entries.first).key;
 
+    final home = shown == 'overview';
     final shift = pulse['shift'] is Map ? mapOf(pulse['shift']) : null;
     final onShift = shift != null && (DateTime.tryParse(text(shift['starts_at']) ?? '')?.isBefore(DateTime.now()) ?? false);
     final hasChat = family['conversation_id'] != null;
@@ -334,9 +335,10 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
       onRefresh: load,
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),
       children: [
-        FamilyIdentityBanner(family: family, slug: widget.slug, member: true, onSettings: allowed['settings'] != null ? () => load(to: 'settings') : null),
+        // Повна шапка — в огляді; у розділі — один рядок, щоб вміст був видно одразу.
+        FamilyIdentityBanner(family: family, slug: widget.slug, member: true, slim: !home, onSettings: allowed['settings'] != null ? () => load(to: 'settings') : null),
         const SizedBox(height: 10),
-        CommunityPersonalPanel(
+        if (home) ...[CommunityPersonalPanel(
           nick: text(me['display']) ?? '',
           rank: RankPill(rank: me['rank'], title: text(me['rank_title'])),
           balance: hryvniaShort(me['balance']),
@@ -345,8 +347,9 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
           onChat: hasChat ? _chat : null,
         ),
         const SizedBox(height: 10),
+        ],
         if (rally) RallyBar(slug: widget.slug, padding: const EdgeInsets.only(bottom: 10)),
-        QuickActionsRow(actions: [
+        if (home) ...[QuickActionsRow(actions: [
           QuickAction(tr('Звіт'), LucideIcons.filePlus, _report, count: intOf(badges['my_pending'])),
           if (hasChat) QuickAction(tr('Чат'), LucideIcons.messagesSquare, () => setState(() => live = live == 'chat' ? null : 'chat'), count: intOf(chatPreview?['today'])),
           QuickAction(tr('Голос'), LucideIcons.mic, () => setState(() => live = live == 'voice' ? null : 'voice')),
@@ -361,6 +364,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
           Swap(id: live!, child: _liveBody(live!, family)),
         ],
         const SizedBox(height: 14),
+        ],
         Segmented(
           options: [for (final g in groups.entries) SegmentOption(g.key, g.value.$1)],
           selected: group,
@@ -397,10 +401,10 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
           SharedCollectionsCard(scope: 'family', id: intOf(family['id'])),
           if (data?['leave_reasons'] is Map) Padding(padding: const EdgeInsets.only(top: 10), child: LeaveReasonsCard(data: mapOf(data!['leave_reasons']))),
         ] else ...[
-          if (group == 'base' && intOf(family['owner_id']) == AppScope.read(context).session.myId)
+          if (section == 'settings' && intOf(family['owner_id']) == AppScope.read(context).session.myId)
             CommunityVerificationCard(type: 'family', id: intOf(family['id'])),
-          if (group == 'base') ...[const SizedBox(height: 10), GroupBotsCard(type: 'family', id: intOf(family['id'])), const SizedBox(height: 10)],
           Swap(id: section, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sectionBody)),
+          if (section == 'settings') ...[const SizedBox(height: 10), GroupBotsCard(type: 'family', id: intOf(family['id']))],
         ],
       ],
     );

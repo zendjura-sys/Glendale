@@ -98,7 +98,7 @@ class AccountTypesVerificationTest extends TestCase
         $this->assertNull($request->fresh()->document_path);
         $this->assertSame('creator', $streamer->toCard()['verified_kind']);
 
-        // Змінив імʼя — позначку знято.
+        // Змінив ім’я — позначку знято.
         $streamer->update(['first_name' => 'Інше']);
         $this->assertFalse($streamer->fresh()->is_verified);
     }

@@ -21,7 +21,7 @@ class AccountSwitchController extends Controller
         return response()->json(['accounts' => $this->switcher->accounts($request), 'max' => AccountSwitcher::MAX]);
     }
 
-    /** Додати акаунт: памʼятаємо поточний, виходимо й ведемо на звичайний вхід. */
+    /** Додати акаунт: пам’ятаємо поточний, виходимо й ведемо на звичайний вхід. */
     public function add(Request $request): RedirectResponse
     {
         app(Plugins::class)->ensure('account_switcher');

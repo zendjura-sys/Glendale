@@ -143,7 +143,7 @@ class HelpSearch
     /** @return list<string> */
     public static function words(string $text): array
     {
-        // «сім’ю», «сімʼю» і «сім'ю» — одне слово.
+        // «сім’ю», «сім’ю» і «сім'ю» — одне слово.
         $text = str_replace(['’', 'ʼ', "'", '`'], '', mb_strtolower($text));
 
         return array_map(strval(...), preg_split('/[^\p{L}\p{N}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: []);

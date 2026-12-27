@@ -202,7 +202,7 @@ export default function ClanLeague({
                             <p className="mb-3 text-sm text-white/55">
                                 {seasonDates(season)} ·{' '}
                                 {tr(
-                                    'Рейтинг ELO: старт 1000, K = 32. Результат зараховується, коли його підтвердить суперник.',
+                                    'Усі починають із рейтингу 1000. Результат зараховується, коли його підтвердить суперник.',
                                 )}
                             </p>
                             <LeagueTable rows={table} highlight={active?.id} />
@@ -289,7 +289,7 @@ export default function ClanLeague({
 
                         {predictions && (
                             <LeagueCard
-                                title={tr('Прогнозисти сезону')}
+                                title={tr('Найкращі прогнози сезону')}
                                 icon={Target}
                             >
                                 <PredictorsTable rows={predictions.leaders} />

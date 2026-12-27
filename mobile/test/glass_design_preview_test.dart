@@ -5,7 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:gamecon/backgrounds.dart';
 
-// Превʼю нового скла (макети застосунку): шапка, заголовок з «назад», чипи, картки, док.
+// Прев’ю нового скла (макети застосунку): шапка, заголовок з «назад», чипи, картки, док.
 // Знімки лише локально: GC_SHOTS=dir flutter test test/glass_design_preview_test.dart
 import 'dart:io';
 import 'dart:ui' as ui;

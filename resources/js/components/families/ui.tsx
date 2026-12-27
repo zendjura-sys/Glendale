@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
-import { useId, type ReactNode } from 'react';
+import { useContext, useId, type ReactNode } from 'react';
+import { EmbedTitleContext } from '@/components/families/embed-title';
 import {
     Dialog,
     DialogContent,
@@ -47,6 +48,9 @@ export function Panel({
     /** Усередині живого блоку лобі — без власної підкладки (картка в картці не потрібна). */
     flat?: boolean;
 }) {
+    const section = useContext(EmbedTitleContext);
+    const heading = title === section ? null : title;
+
     return (
         <section
             className={cn(
@@ -55,19 +59,19 @@ export function Panel({
                 className,
             )}
         >
-            {(title || actions) && (
+            {(heading || actions) && (
                 <div
                     className={cn(
                         'mb-2.5 flex flex-wrap items-center gap-2',
                         !padded && 'px-3 pt-3 sm:px-3.5 sm:pt-3.5',
                     )}
                 >
-                    {title && (
+                    {heading && (
                         <h2 className="flex min-w-0 flex-1 items-center gap-2 font-display text-sm font-semibold tracking-tight text-white">
                             {Icon && (
                                 <Icon className={cn('size-4 shrink-0', tone)} />
                             )}
-                            {title}
+                            {heading}
                         </h2>
                     )}
                     {actions}
@@ -157,7 +161,12 @@ export function Segmented<T extends string>({
     className,
 }: {
     value: T;
-    options: { value: T; label: ReactNode; badge?: number }[];
+    options: {
+        value: T;
+        label: ReactNode;
+        badge?: number;
+        className?: string;
+    }[];
     onChange: (value: T) => void;
     className?: string;
 }) {
@@ -183,6 +192,7 @@ export function Segmented<T extends string>({
                             on
                                 ? 'text-[var(--gc-l1)]'
                                 : 'text-white/60 hover:text-white',
+                            o.className,
                         )}
                     >
                         {on && (

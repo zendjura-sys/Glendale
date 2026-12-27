@@ -16,7 +16,7 @@ class MomentsSection extends HelpSection
     public static function make(): array
     {
         return self::category_('moments', 'Моменти, історії й ефіри', 'Історії на 24 години, ігрові кліпи, прямі та голосові ефіри, записи й підсумки року.', 'clapperboard', null, [
-            self::article_('live', 'Прямі ефіри LiveCast', 'Як почати свій стрім, де дивитися ефіри й що робити, коли звʼязок зник.', [
+            self::article_('live', 'Прямі ефіри LiveCast', 'Як почати свій стрім, де дивитися ефіри й що робити, коли зв’язок зник.', [
                 self::h('Дивитися'),
                 self::p('Усі, хто зараз в ефірі, — на сторінці [LiveCast](/livecast). Стріми друзів видно й у лобі.'),
                 self::h('Почати свій стрім'),

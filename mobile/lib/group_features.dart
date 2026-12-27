@@ -583,8 +583,8 @@ class ScrimCard extends StatelessWidget {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (status == 'pending' && mine) ...[
-              PrimaryButton(label: tr('Погодитись'), expand: false, compact: true, onPressed: () => decide('accept')),
-              GhostButton(label: tr('Відмовитись'), expand: false, compact: true, onPressed: () => decide('decline')),
+              PrimaryButton(label: tr('Погодитися'), expand: false, compact: true, onPressed: () => decide('accept')),
+              GhostButton(label: tr('Відмовитися'), expand: false, compact: true, onPressed: () => decide('decline')),
             ],
             if (status == 'reported' && mine) ...[
               PrimaryButton(label: tr('Підтвердити рахунок'), expand: false, compact: true, onPressed: () => decide('confirm')),

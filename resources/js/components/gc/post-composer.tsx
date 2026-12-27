@@ -668,7 +668,7 @@ export function PostComposer({
                     )}
                     <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-white/70">
                         {form.data.carousel_poster?.name ??
-                            tr('Постер каруселі · 1320 × 600')}
+                            tr('Картинка для каруселі, 1320 × 600')}
                         <input
                             key={form.data.carousel_poster?.name ?? 'empty'}
                             type="file"

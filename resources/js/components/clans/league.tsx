@@ -219,7 +219,7 @@ function Side({
             )}
         >
             <span className="line-clamp-2 max-w-full text-sm font-semibold break-words text-white hover:underline">
-                {clan.display_name}
+                {clan.name}
             </span>
             <Delta value={delta} />
         </Link>
@@ -428,7 +428,7 @@ export function MatchRow({
                         min={0}
                         max={999}
                         required
-                        aria-label={match.home.display_name}
+                        aria-label={match.home.name}
                         value={score.h}
                         onChange={(e) =>
                             setScore({ ...score, h: e.target.value })
@@ -441,7 +441,7 @@ export function MatchRow({
                         min={0}
                         max={999}
                         required
-                        aria-label={match.away.display_name}
+                        aria-label={match.away.name}
                         value={score.a}
                         onChange={(e) =>
                             setScore({ ...score, a: e.target.value })
@@ -482,7 +482,7 @@ export function LeagueTable({
 
     return (
         <div className="-mx-1 overflow-x-auto">
-            <table className="w-full min-w-[420px] text-sm">
+            <table className="w-full text-sm">
                 <thead>
                     <tr className="text-left text-xs text-white/45">
                         <th className="w-10 px-1 py-1.5 text-center">#</th>

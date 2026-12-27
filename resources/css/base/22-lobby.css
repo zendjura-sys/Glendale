@@ -329,22 +329,6 @@
         display: none;
     }
 }
-/* Сім’я: колонки тягнуться на всю ширину — без порожньої смуги праворуч. */
-.gc-bento.gc-family-bento {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-}
-/* Заповнювач порожнього місця: тихий перехід у розділ на всю висоту дірки. */
-.gc-bento-filler {
-    display: flex;
-    flex-direction: column;
-    transition: background-color 0.15s ease;
-}
-.gc-bento-filler:hover {
-    background: var(--gc-l2);
-}
-.gc-bento-filler > a {
-    flex: 1;
-}
 @media (min-width: 700px) {
     .gc-bento-cell.is-wide {
         grid-column: span 2;

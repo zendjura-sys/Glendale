@@ -137,8 +137,8 @@ class ClanCard extends StatelessWidget {
         const SizedBox(width: 4),
         Text(compact(clan['members_count']), style: body(12, color: muted)),
         if (clan['is_recruiting'] == true) ...[
-          const SizedBox(width: 8),
-          Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: Pill(label: tr('Набір відкрито'), color: green))),
+          const Spacer(),
+          Pill(label: tr('Набір відкрито'), color: green),
         ],
       ],
     );
@@ -195,6 +195,9 @@ class _ClansScreenState extends SafeState<ClansScreen> with FirstLoad {
     if (d == null) return firstLoad(const ScreenSkeleton(id: 'clans', like: SkeletonLike.catalog), _load);
     final mine = maps(d['mine']);
     final clans = Listing.parse(d['clans']).items;
+    // Свої вже вище; під час пошуку чи фільтра показуємо все знайдене.
+    final own = {for (final c in mine) intOf(c['id'])};
+    final others = query.text.trim().isEmpty && type.isEmpty && game == null ? [for (final c in clans) if (!own.contains(intOf(c['id']))) c] : clans;
     final types = mapOf(d['types']);
     final filterGame = mapOf(mapOf(d['filters'])['game']);
     final stats = mapOf(d['stats']);
@@ -204,7 +207,7 @@ class _ClansScreenState extends SafeState<ClansScreen> with FirstLoad {
       children: [
         PageTitle(
           tr('Клани й гільдії'),
-          trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, onPressed: () => context.push('/clans/create${game == null ? '' : '?game=$game'}')),
+          trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => context.push('/clans/create${game == null ? '' : '?game=$game'}')),
         ),
         CatalogStatsCard(
           title: tr('Грайте командою'),
@@ -250,7 +253,7 @@ class _ClansScreenState extends SafeState<ClansScreen> with FirstLoad {
             ),
             const SizedBox(height: 10),
             ChipRow(
-              options: [('', tr('Усі')), for (final e in types.entries) (e.key, '${e.value}')],
+              options: [('', tr('Усі')), for (final e in types.entries) (e.key, switch (e.key) { 'clan' => tr('Клани'), 'guild' => tr('Гільдії'), _ => '${e.value}' })],
               selected: type,
               onSelect: (value) {
                 setState(() => type = value);
@@ -271,10 +274,12 @@ class _ClansScreenState extends SafeState<ClansScreen> with FirstLoad {
           ]),
         ),
         const SizedBox(height: 12),
-        if (clans.isEmpty)
+        if (others.isEmpty && clans.isNotEmpty)
+          QuietEmpty(icon: LucideIcons.swords, text: tr('Інших поки немає. Запросіть друзів створити свій.'))
+        else if (clans.isEmpty)
           EmptyState(icon: LucideIcons.swords, title: tr('Кланів не знайдено'), text: tr('Створіть свій — оберіть гру й потрібні розділи.'))
         else
-          for (final c in clans) Padding(padding: const EdgeInsets.only(bottom: 10), child: ClanCard(c)),
+          for (final c in others) Padding(padding: const EdgeInsets.only(bottom: 10), child: ClanCard(c)),
       ],
     );
   }
@@ -556,13 +561,14 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
         ];
     final groups = <String, (String, List<SubSection>)>{
       'overview': (tr('Огляд'), const []),
-      'play': guild ? (tr('Рейди й DKP'), pick(['raids', 'events', 'rating', 'league', 'scrims'])) : (tr('Ліга й Турніри'), pick(['league', 'scrims', 'stats', 'events', 'rating'])),
+      'play': guild ? (tr('Рейди й DKP'), pick(['raids', 'events', 'rating', 'league', 'scrims'])) : (tr('Гра'), pick(['league', 'scrims', 'stats', 'events', 'rating'])),
       'roster': (tr('Склад'), pick(['members', 'treasury', 'news'])),
       'base': (tr('База'), pick(['rules', 'settings', 'plus'])),
     }..removeWhere((k, v) => k != 'overview' && v.$2.isEmpty);
     final group = groups.entries.firstWhere((g) => g.value.$2.any((sub) => sub.$1 == current), orElse: () => groups.entries.first).key;
     final liveTab = const ['chat', 'voice', 'listen'].contains(current) ? current : null;
     final isMember = me != null;
+    final home = current == 'overview' || liveTab != null;
     final verified = clan['verified'] == true;
     final playKey = guild ? (byId['raids'] != null ? 'raids' : 'events') : (byId['league'] != null ? 'league' : 'events');
 
@@ -578,14 +584,14 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
           meta: [
             guild ? tr('Гільдія') : tr('Клан'),
             if (game.isNotEmpty) text(game['name']) ?? '',
-            tr('{n} учасників', {'n': clan['members_count'] ?? 0}),
+            '${clan['members_count'] ?? 0} ${plural(intOf(clan['members_count']), 'учасник', 'учасники', 'учасників')}',
           ].where((v) => v.isNotEmpty).join(' · '),
           shareUrl: '${Api.root}/clans/${widget.slug}',
           onSettings: byId['settings'] != null ? () => setState(() => tab = 'settings') : null,
         ),
         const SizedBox(height: 10),
         if (isMember) ...[
-          CommunityPersonalPanel(
+          if (home) ...[CommunityPersonalPanel(
             nick: text(me['nickname']) ?? text(mapOf(me['user'])['name']) ?? '',
             rank: Pill(label: text(me['rank_title']) ?? '', color: accent),
             balance: clan['treasury'] != null ? '${_num(me['contributed'] ?? 0)} ${clan['currency'] ?? ''}' : null,
@@ -600,6 +606,7 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
             if (has.contains('voice')) QuickAction(tr('Голос'), LucideIcons.mic, () => setState(() => tab = tab == 'voice' ? 'overview' : 'voice')),
             QuickAction(tr('Склад'), LucideIcons.usersRound, () => setState(() => tab = 'members'), count: applications.length),
           ]),
+          ],
         ] else
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (d['follow'] is Map)
@@ -667,8 +674,7 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
             ),
           ],
         ] else ...[
-          if (group == 'base' && me?['is_owner'] == true) CommunityVerificationCard(type: guild ? 'guild' : 'clan', id: intOf(clan['id'])),
-          if (group == 'base') ...[const SizedBox(height: 10), GroupBotsCard(type: 'clan', id: intOf(clan['id'])), const SizedBox(height: 10)],
+          if (current == 'settings' && me?['is_owner'] == true) CommunityVerificationCard(type: guild ? 'guild' : 'clan', id: intOf(clan['id'])),
           ...switch (current) {
             'news' => _news(d, can),
             'events' => _events(d, can),
@@ -692,6 +698,7 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
             ],
             _ => const <Widget>[],
           },
+          if (current == 'settings') ...[const SizedBox(height: 10), GroupBotsCard(type: 'clan', id: intOf(clan['id']))],
         ],
       ],
     );
@@ -720,7 +727,7 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
             const Icon(LucideIcons.medal, size: 18, color: gold),
             const SizedBox(width: 10),
             Expanded(child: Text(text(mapOf(mapOf(d['league'])['season'])['title']) ?? tr('Ліга'), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600))),
-            Text('#${mapOf(mapOf(d['league'])['entry'])['place'] ?? '—'} · ${mapOf(mapOf(d['league'])['entry'])['rating']}', style: display(15)),
+            Text([if (mapOf(mapOf(d['league'])['entry'])['place'] != null) tr('{n} місце', {'n': mapOf(mapOf(d['league'])['entry'])['place']}), tr('рейтинг {rating}', {'rating': mapOf(mapOf(d['league'])['entry'])['rating']})].join(' · '), style: body(13.5, weight: FontWeight.w600)),
           ]),
         ),
       ],
@@ -1009,7 +1016,7 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
                 Avatar(url: text(mapOf(rows[i]['user'])['avatar_url']), name: text(mapOf(rows[i]['user'])['name']) ?? '?', size: 34),
                 const SizedBox(width: 10),
                 Expanded(child: FitText(text(rows[i]['nickname']) ?? text(mapOf(rows[i]['user'])['name']) ?? '', style: body(14))),
-                Text(tr('{v} зах. · ', {'v': intOf(rows[i]['events'])}), style: body(12, color: faint)),
+                Text(tr('Заходів: {v} · ', {'v': intOf(rows[i]['events'])}), style: body(12, color: faint)),
                 Text('${_num(rows[i]['contributed'])} ${clan['currency']}', style: body(13, color: gold)),
               ]),
             ),
@@ -1052,13 +1059,6 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
     }
 
     return [
-      if (d['mvp'] is Map)
-        ClanMvpCard(
-          mvp: mapOf(d['mvp']),
-          members: members,
-          myUserId: AppScope.read(context).session.myId,
-          onVote: (userId) => _act('/mvp', {'user_id': userId}),
-        ),
       if (manage && applications.isNotEmpty) ...[
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1072,33 +1072,6 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
                 }),
               ]),
           ]),
-        ),
-        const SizedBox(height: 12),
-      ],
-      if (d['deputy'] is Map) ...[
-        DeputyCard(
-          kind: 'clan',
-          id: intOf(clan['id']),
-          data: mapOf(d['deputy']),
-          people: [for (final m in maps(d['members'])) if (m['user'] is Map && m['is_owner'] != true) (intOf(mapOf(m['user'])['id']), text(mapOf(m['user'])['name']) ?? '')],
-          act: (call) async {
-            final ok = await attempt(context, () => call(api));
-            if (ok) await _load();
-            return ok;
-          },
-        ),
-        const SizedBox(height: 12),
-      ],
-      if (d['absence'] is Map) ...[
-        AbsenceCard(
-          kind: 'clan',
-          id: intOf(clan['id']),
-          data: mapOf(d['absence']),
-          act: (call) async {
-            final ok = await attempt(context, () => call(api));
-            if (ok) await _load();
-            return ok;
-          },
         ),
         const SizedBox(height: 12),
       ],
@@ -1136,6 +1109,41 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
             ]),
         ]),
       ),
+      const SizedBox(height: 12),
+      if (d['mvp'] is Map)
+        ClanMvpCard(
+          mvp: mapOf(d['mvp']),
+          members: members,
+          myUserId: AppScope.read(context).session.myId,
+          onVote: (userId) => _act('/mvp', {'user_id': userId}),
+        ),
+      if (d['deputy'] is Map) ...[
+        DeputyCard(
+          kind: 'clan',
+          id: intOf(clan['id']),
+          data: mapOf(d['deputy']),
+          people: [for (final m in maps(d['members'])) if (m['user'] is Map && m['is_owner'] != true) (intOf(mapOf(m['user'])['id']), text(mapOf(m['user'])['name']) ?? '')],
+          act: (call) async {
+            final ok = await attempt(context, () => call(api));
+            if (ok) await _load();
+            return ok;
+          },
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (d['absence'] is Map) ...[
+        AbsenceCard(
+          kind: 'clan',
+          id: intOf(clan['id']),
+          data: mapOf(d['absence']),
+          act: (call) async {
+            final ok = await attempt(context, () => call(api));
+            if (ok) await _load();
+            return ok;
+          },
+        ),
+        const SizedBox(height: 12),
+      ],
     ];
   }
 }

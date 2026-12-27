@@ -90,7 +90,7 @@ class EventsTab extends StatelessWidget {
               for (final m in roster)
                 CheckboxListTile(
                   value: attended.contains(intOf(m['id'])),
-                  title: Text('${m['display']}', style: body(14).copyWith(fontFamily: 'monospace')),
+                  title: Text('${m['display']}', style: body(14)),
                   onChanged: (v) => set(() => v == true ? attended.add(intOf(m['id'])) : attended.remove(intOf(m['id']))),
                 ),
             ]),

@@ -7,12 +7,7 @@ const sizes = {
     xl: 'size-24 rounded-2xl text-2xl',
 } as const;
 
-const tones = [
-    'from-[#38bdf8] via-gc-blue to-[#1e40af]',
-    'from-gc-blue via-gc-indigo to-gc-purple',
-    'from-[#0e7490] via-gc-cyan to-gc-blue',
-    'from-gc-pink via-gc-purple to-gc-indigo',
-];
+const tones = ['bg-primary', 'bg-[#6d28d9]', 'bg-[#0e7490]', 'bg-[#a3216b]'];
 
 export function FamilyLogo({
     family,
@@ -43,7 +38,7 @@ export function FamilyLogo({
             ) : (
                 <span
                     className={cn(
-                        'flex size-full items-center justify-center bg-gradient-to-br font-display font-black tracking-wider text-white',
+                        'flex size-full items-center justify-center font-display font-bold tracking-wide text-primary-foreground',
                         tone,
                     )}
                 >

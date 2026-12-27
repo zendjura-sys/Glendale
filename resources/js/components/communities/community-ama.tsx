@@ -368,7 +368,7 @@ function QuestionRow({
                         <div className="mt-2 rounded-lg bg-[var(--gc-hover)] p-2 text-sm text-pretty whitespace-pre-line text-[var(--gc-text)]">
                             <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-[var(--gc-accent)]">
                                 <Pin className="size-3" />
-                                {tr('Відповідь {name}', {
+                                {tr('Відповідає {name}', {
                                     name: ama.host.name,
                                 })}
                             </span>

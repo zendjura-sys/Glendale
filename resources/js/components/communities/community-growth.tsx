@@ -7,6 +7,7 @@ import {
     Plus,
     Tags,
     Trash2,
+    ChevronDown,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -276,147 +277,159 @@ export function CommunityRoles({ slug }: { slug: string }) {
                     )}
                 </div>
                 {data.can_manage && (
-                    <div className="space-y-2 border-t border-[var(--gc-hairline)] pt-3">
-                        <ul className="space-y-1 text-sm">
-                            {data.roles.map((r) => (
-                                <li key={r.id}>
-                                    <div className="flex items-center gap-2">
-                                        <span
-                                            className="size-2.5 rounded-full"
-                                            style={{
-                                                background:
-                                                    r.color ??
-                                                    'var(--gc-text-2)',
-                                            }}
-                                        />
-                                        <span className="flex-1 truncate text-[var(--gc-text)]">
-                                            {r.name}
-                                            <span className="ml-1 text-xs text-[var(--gc-text-2)]">
-                                                {r.members} ·{' '}
-                                                {r.self_assign
-                                                    ? tr('на вибір')
-                                                    : tr('видає керівник')}
-                                                {r.permissions.length > 0
-                                                    ? ` · ${tr('прав')}: ${r.permissions.length}`
-                                                    : ''}
-                                            </span>
-                                        </span>
-                                        <button
-                                            type="button"
-                                            aria-label={tr('Права ролі')}
-                                            aria-expanded={rightsOf === r.id}
-                                            onClick={() =>
-                                                setRightsOf((v) =>
-                                                    v === r.id ? null : r.id,
-                                                )
-                                            }
-                                            className={cn(
-                                                'rounded p-1 hover:text-[var(--gc-text)]',
-                                                rightsOf === r.id
-                                                    ? 'text-[var(--gc-accent)]'
-                                                    : 'text-[var(--gc-text-2)]',
-                                            )}
-                                        >
-                                            <KeyRound className="size-4" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            aria-label={tr('Видалити роль')}
-                                            onClick={() =>
-                                                api(
-                                                    'DELETE',
-                                                    `/c/${slug}/roles/${r.id}`,
-                                                )
-                                                    .then(load)
-                                                    .catch(fail)
-                                            }
-                                            className="rounded p-1 text-[var(--gc-text-2)] hover:text-red-400"
-                                        >
-                                            <Trash2 className="size-4" />
-                                        </button>
-                                    </div>
-                                    {rightsOf === r.id && (
-                                        <div className="mt-2 mb-1 space-y-1 rounded-xl bg-[var(--gc-hover)] p-2">
-                                            <label className="flex cursor-pointer items-start gap-2 rounded-lg p-1.5">
-                                                <input
-                                                    type="checkbox"
-                                                    className="mt-0.5 accent-[var(--gc-accent)]"
-                                                    checked={r.mentionable}
-                                                    onChange={() =>
-                                                        toggleMention(r)
-                                                    }
-                                                />
-                                                <span className="text-[var(--gc-text)]">
-                                                    {tr(
-                                                        'Усі учасники можуть згадувати @роль',
-                                                    )}
+                    <details className="group">
+                        <summary className="flex cursor-pointer list-none items-center gap-1 text-sm font-semibold text-[var(--gc-accent)]">
+                            {tr('Керувати ролями')}
+                            <ChevronDown className="size-4 transition group-open:rotate-180" />
+                        </summary>
+                        <div className="mt-3 space-y-2">
+                            <ul className="space-y-1 text-sm">
+                                {data.roles.map((r) => (
+                                    <li key={r.id}>
+                                        <div className="flex items-center gap-2">
+                                            <span
+                                                className="size-2.5 rounded-full"
+                                                style={{
+                                                    background:
+                                                        r.color ??
+                                                        'var(--gc-text-2)',
+                                                }}
+                                            />
+                                            <span className="flex-1 truncate text-[var(--gc-text)]">
+                                                {r.name}
+                                                <span className="ml-1 text-xs text-[var(--gc-text-2)]">
+                                                    {r.members} ·{' '}
+                                                    {r.self_assign
+                                                        ? tr('на вибір')
+                                                        : tr('видає керівник')}
+                                                    {r.permissions.length > 0
+                                                        ? ` · ${tr('прав')}: ${r.permissions.length}`
+                                                        : ''}
                                                 </span>
-                                            </label>
-                                            {data.permissions.map((p) => (
-                                                <label
-                                                    key={p.key}
-                                                    className={cn(
-                                                        'flex items-start gap-2 rounded-lg p-1.5',
-                                                        p.grantable
-                                                            ? 'cursor-pointer'
-                                                            : 'opacity-50',
-                                                    )}
-                                                >
+                                            </span>
+                                            <button
+                                                type="button"
+                                                aria-label={tr('Права ролі')}
+                                                aria-expanded={
+                                                    rightsOf === r.id
+                                                }
+                                                onClick={() =>
+                                                    setRightsOf((v) =>
+                                                        v === r.id
+                                                            ? null
+                                                            : r.id,
+                                                    )
+                                                }
+                                                className={cn(
+                                                    'rounded p-1 hover:text-[var(--gc-text)]',
+                                                    rightsOf === r.id
+                                                        ? 'text-[var(--gc-accent)]'
+                                                        : 'text-[var(--gc-text-2)]',
+                                                )}
+                                            >
+                                                <KeyRound className="size-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                aria-label={tr('Видалити роль')}
+                                                onClick={() =>
+                                                    api(
+                                                        'DELETE',
+                                                        `/c/${slug}/roles/${r.id}`,
+                                                    )
+                                                        .then(load)
+                                                        .catch(fail)
+                                                }
+                                                className="rounded p-1 text-[var(--gc-text-2)] hover:text-red-400"
+                                            >
+                                                <Trash2 className="size-4" />
+                                            </button>
+                                        </div>
+                                        {rightsOf === r.id && (
+                                            <div className="mt-2 mb-1 space-y-1 rounded-xl bg-[var(--gc-hover)] p-2">
+                                                <label className="flex cursor-pointer items-start gap-2 rounded-lg p-1.5">
                                                     <input
                                                         type="checkbox"
                                                         className="mt-0.5 accent-[var(--gc-accent)]"
-                                                        checked={r.permissions.includes(
-                                                            p.key,
-                                                        )}
-                                                        disabled={!p.grantable}
+                                                        checked={r.mentionable}
                                                         onChange={() =>
-                                                            toggleRight(
-                                                                r,
-                                                                p.key,
-                                                            )
+                                                            toggleMention(r)
                                                         }
                                                     />
                                                     <span className="text-[var(--gc-text)]">
-                                                        {tr(p.label)}
+                                                        {tr(
+                                                            'Усі учасники можуть згадувати @роль',
+                                                        )}
                                                     </span>
                                                 </label>
-                                            ))}
-                                            <p className="px-1.5 text-xs text-[var(--gc-text-2)]">
-                                                {tr(
-                                                    'Роль із правами видає лише керівник.',
-                                                )}
-                                            </p>
-                                        </div>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                        <div className="flex gap-2">
-                            <input
-                                type="color"
-                                aria-label={tr('Колір')}
-                                value={color}
-                                onChange={(e) => setColor(e.target.value)}
-                                className="h-10 w-10 shrink-0 cursor-pointer rounded-xl bg-transparent"
-                            />
-                            <input
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                placeholder={tr('Нова роль')}
-                                maxLength={40}
-                                className="input-glass h-10 min-w-0 flex-1 rounded-xl px-3 text-sm"
-                            />
-                            <button
-                                type="button"
-                                disabled={name.trim().length < 2}
-                                onClick={addRole}
-                                aria-label={tr('Додати роль')}
-                                className="rounded-xl bg-primary px-3 text-primary-foreground disabled:opacity-40"
-                            >
-                                <Plus className="size-4" />
-                            </button>
+                                                {data.permissions.map((p) => (
+                                                    <label
+                                                        key={p.key}
+                                                        className={cn(
+                                                            'flex items-start gap-2 rounded-lg p-1.5',
+                                                            p.grantable
+                                                                ? 'cursor-pointer'
+                                                                : 'opacity-50',
+                                                        )}
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            className="mt-0.5 accent-[var(--gc-accent)]"
+                                                            checked={r.permissions.includes(
+                                                                p.key,
+                                                            )}
+                                                            disabled={
+                                                                !p.grantable
+                                                            }
+                                                            onChange={() =>
+                                                                toggleRight(
+                                                                    r,
+                                                                    p.key,
+                                                                )
+                                                            }
+                                                        />
+                                                        <span className="text-[var(--gc-text)]">
+                                                            {tr(p.label)}
+                                                        </span>
+                                                    </label>
+                                                ))}
+                                                <p className="px-1.5 text-xs text-[var(--gc-text-2)]">
+                                                    {tr(
+                                                        'Роль із правами видає лише керівник.',
+                                                    )}
+                                                </p>
+                                            </div>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="flex gap-2">
+                                <input
+                                    type="color"
+                                    aria-label={tr('Колір')}
+                                    value={color}
+                                    onChange={(e) => setColor(e.target.value)}
+                                    className="h-10 w-10 shrink-0 cursor-pointer rounded-xl bg-transparent"
+                                />
+                                <input
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    placeholder={tr('Нова роль')}
+                                    maxLength={40}
+                                    className="input-glass h-10 min-w-0 flex-1 rounded-xl px-3 text-sm"
+                                />
+                                <button
+                                    type="button"
+                                    disabled={name.trim().length < 2}
+                                    onClick={addRole}
+                                    aria-label={tr('Додати роль')}
+                                    className="rounded-xl bg-primary px-3 text-primary-foreground disabled:opacity-40"
+                                >
+                                    <Plus className="size-4" />
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    </details>
                 )}
             </div>
         </Widget>

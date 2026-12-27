@@ -1,3 +1,5 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../core/safe_state.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../api.dart';
@@ -47,7 +49,7 @@ class TransactionRow extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(text(tx['type_label']) ?? '', style: body(13.5, weight: FontWeight.w600)),
-            if (family && text(tx['member']) != null) Text(text(tx['member'])!, style: body(12, color: soft).copyWith(fontFamily: 'monospace')),
+            if (family && text(tx['member']) != null) Text(text(tx['member'])!, style: body(12, color: soft)),
             if (text(tx['comment']) != null) Text(text(tx['comment'])!, style: body(12, color: muted)),
             Text('${shortStamp(tx['created_at'])} ${clock(tx['created_at'])}${text(tx['actor']) != null ? ' · ${tx['actor']}' : ''}', style: body(11.5, color: faint)),
           ]),
@@ -62,15 +64,24 @@ class TransactionRow extends StatelessWidget {
   }
 }
 
-class AuditRow extends StatelessWidget {
+class AuditRow extends StatefulWidget {
   const AuditRow({required this.entry, this.compact = false, super.key});
   final Map<String, dynamic> entry;
   final bool compact;
 
   @override
+  State<AuditRow> createState() => _AuditRowState();
+}
+
+class _AuditRowState extends SafeState<AuditRow> {
+  bool open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final AuditRow(:entry, :compact) = widget;
     final details = entry['details'];
-    return Padding(
+    final more = !compact && details is Map && details.isNotEmpty;
+    final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(width: 6, height: 6, margin: const EdgeInsets.only(top: 6, right: 10), decoration: BoxDecoration(color: green, shape: BoxShape.circle)),
@@ -78,21 +89,26 @@ class AuditRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text.rich(TextSpan(children: [
               TextSpan(text: text(entry['action_label']) ?? '', style: body(13, weight: FontWeight.w700)),
-              if (text(entry['target']) != null) TextSpan(text: ' → ${entry['target']}', style: body(12.5, color: soft).copyWith(fontFamily: 'monospace')),
+              if (text(entry['target']) != null) TextSpan(text: ' → ${entry['target']}', style: body(12.5, color: soft)),
             ])),
             Text('${text(entry['actor']) ?? '—'} · ${ago(entry['created_at'])}', style: body(11.5, color: muted)),
-            if (!compact && details is Map && details.isNotEmpty)
+            if (open && details is Map)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   details.entries.map((e) => '${e.key}: ${_short(e.value)}').join('\n'),
-                  style: body(11.5, color: faint).copyWith(fontFamily: 'monospace'),
+                  style: body(11.5, color: faint),
                 ),
               ),
           ]),
         ),
-        if (!compact) Text(text(entry['action']) ?? '', style: body(11, color: faint).copyWith(fontFamily: 'monospace')),
+        if (more) Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: faint),
       ]),
+    );
+    if (!more) return row;
+    return Semantics(
+      button: true,
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => setState(() => open = !open), child: row),
     );
   }
 

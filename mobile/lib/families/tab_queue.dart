@@ -125,7 +125,7 @@ class _QueueTabState extends SafeState<QueueTab> {
       Swap(id: tab, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (tab == 'reports') ...[
         if (reports.isEmpty)
-          Glass(child: QuietEmpty(icon: LucideIcons.listChecks, text: tr('Черга порожня — усі звіти перевірено 🎉')))
+          Glass(child: QuietEmpty(icon: LucideIcons.listChecks, text: tr('Черга порожня — усі звіти перевірено')))
         else ...[
           if (bulkable.length > 1)
             Padding(
@@ -201,7 +201,7 @@ class _QueueTabState extends SafeState<QueueTab> {
                 decoration: BoxDecoration(color: fg.withValues(alpha: 0.035), borderRadius: BorderRadius.circular(14)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
-                    Expanded(child: Text(text(mapOf(c['member'])['display']) ?? '', style: body(13.5, weight: FontWeight.w600).copyWith(fontFamily: 'monospace'))),
+                    Expanded(child: Text(text(mapOf(c['member'])['display']) ?? '', style: body(13.5, weight: FontWeight.w600))),
                     Text(hryvnia(c['amount']), style: body(15, color: gold, weight: FontWeight.w800)),
                   ]),
                   if (text(c['note']) != null) Text('«${c['note']}»', style: body(12.5, color: muted)),

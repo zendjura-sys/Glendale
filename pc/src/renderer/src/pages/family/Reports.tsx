@@ -296,7 +296,7 @@ function NewReport({ slug, config, roster, draft, onClose, onDone }: { slug: str
                 <Field label="Опис">
                     <TextArea value={description} maxLength={2000} onChange={(e) => setDescription(e.target.value)} placeholder="Що було, з ким, деталі для перевіряючого" />
                 </Field>
-                <Field label={`Скриншоти-докази${config.require_proof ? ' (обовʼязково)' : ''}`} hint="Можна вставити з буфера: Ctrl+V">
+                <Field label={`Скриншоти-докази${config.require_proof ? ' (обов’язково)' : ''}`} hint="Можна вставити з буфера: Ctrl+V">
                     <div className="flex flex-wrap gap-2">
                         {saved.map((x) => (
                             <PrivateImage key={x.id} src={x.url} className="h-16 w-24 rounded-lg object-cover" />

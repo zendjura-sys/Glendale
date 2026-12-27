@@ -30,6 +30,7 @@ import {
 import { OptionCard, Stepper } from '@/components/gc/steps';
 import { UnderlineTabs } from '@/components/gc/underline-tabs';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import { CatalogHeader, catalogPrimary } from '@/components/gc/catalog-header';
 import { EmptyState, Widget } from '@/components/gc/widget';
 import { VkProvider } from '@/components/vk/vk-provider';
 import InputError from '@/components/input-error';
@@ -439,6 +440,24 @@ export default function UiSample() {
                         description={tr('Одне речення: що тут роблять.')}
                         actions={
                             <Button variant="secondary">{tr('Дія')}</Button>
+                        }
+                    />
+                </Sample>
+
+                <Sample
+                    title={tr('Заголовок каталогу')}
+                    name="gc/catalog-header · CatalogHeader, catalogPrimary, catalogLink"
+                    when={tr(
+                        'Сім’ї, спільноти, клани й гільдії: назва, одне речення, одна головна дія.',
+                    )}
+                >
+                    <CatalogHeader
+                        title={tr('Назва сторінки')}
+                        text={tr('Одне речення: що тут роблять.')}
+                        actions={
+                            <button type="button" className={catalogPrimary}>
+                                {tr('Створити')}
+                            </button>
                         }
                     />
                 </Sample>

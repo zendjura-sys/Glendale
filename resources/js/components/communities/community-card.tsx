@@ -27,7 +27,7 @@ export function CommunityTile({ community }: { community: CommunityListItem }) {
     const isPublic = community.type === 'public';
 
     return (
-        <article className="group flex animate-rise items-center gap-3.5 py-3.5 sm:gap-4">
+        <article className="gc-solid group flex animate-rise items-center gap-3.5 rounded-2xl p-3.5 sm:gap-4">
             <Link
                 href={`/c/${community.slug}`}
                 className="shrink-0"

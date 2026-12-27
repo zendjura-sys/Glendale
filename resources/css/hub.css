@@ -1,0 +1,325 @@
+/*
+ * Розділи сім’ї, клану, гільдії й спільноти (components/families/section-tiles.tsx).
+ * Огляд — рядки за групами; відкритий розділ — меню з назвами й вміст поруч.
+ */
+.gc-hub {
+    container-type: inline-size;
+    border-radius: 20px;
+    background: var(--gc-l1);
+    box-shadow: var(--gc-card-shadow);
+    color: var(--gc-text);
+}
+.gc-hub__group {
+    min-width: 0;
+}
+.gc-hub__title {
+    padding: 0 10px 6px;
+    color: var(--gc-text-2);
+    font-size: 13px;
+    font-weight: 600;
+}
+.gc-hub:not(.has-groups) .gc-hub__rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 2px 8px;
+    padding: 10px;
+}
+.gc-hub.has-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(208px, 1fr));
+    gap: 20px 4px;
+    padding: 18px 8px 10px;
+}
+.gc-hub__row {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    align-items: center;
+    gap: 11px;
+    padding: 6px 10px;
+    border-radius: 14px;
+    color: var(--gc-text);
+    text-align: left;
+    transition: background-color 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gc-hub__row:focus-visible,
+.gc-hub-open__close:focus-visible {
+    outline: 2px solid var(--gc-accent);
+    outline-offset: -2px;
+}
+.gc-hub__row:active {
+    background: var(--gc-l3);
+}
+@media (hover: hover) {
+    .gc-hub__row:hover {
+        background: var(--gc-l2);
+    }
+}
+.gc-hub__mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--line) 16%, var(--gc-l1));
+    color: var(--line);
+}
+.gc-hub__mark svg {
+    width: 18px;
+    height: 18px;
+}
+.gc-hub__text {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+}
+.gc-hub__label {
+    overflow: hidden;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gc-hub__note {
+    overflow: hidden;
+    color: var(--gc-text-2);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* Щось чекає на людину — єдине яскраве число в списку. */
+.gc-hub__count {
+    flex: none;
+    min-width: 22px;
+    padding: 0 7px;
+    border-radius: 9999px;
+    background: var(--gc-alert);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 22px;
+    text-align: center;
+}
+/* Розділ вантажиться: смужка під рядком. */
+.gc-hub__row[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    right: 10px;
+    bottom: 3px;
+    left: 57px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--line);
+    transform-origin: left;
+    animation: gc-hub-load 2.4s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+@keyframes gc-hub-load {
+    from {
+        transform: scaleX(0.04);
+    }
+    to {
+        transform: scaleX(0.92);
+    }
+}
+
+/* Телефон: по два в ряд, без пояснень — назва й число завжди влазять. */
+@container (max-width: 519px) {
+    .gc-hub__rows {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2px;
+    }
+    .gc-hub:not(.has-groups) .gc-hub__rows {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 8px 6px;
+        gap: 2px;
+    }
+    .gc-hub__row {
+        min-height: 48px;
+        gap: 9px;
+        padding: 5px 8px;
+    }
+    .gc-hub__mark {
+        width: 32px;
+        height: 32px;
+    }
+    .gc-hub__mark svg {
+        width: 16px;
+        height: 16px;
+    }
+    .gc-hub__label {
+        font-size: 13.5px;
+    }
+    .gc-hub__note {
+        display: none;
+    }
+}
+@media (max-width: 639px) {
+    .gc-hub.has-groups {
+        gap: 14px;
+        padding: 16px 6px 8px;
+    }
+}
+
+/* ---------- Відкрито розділ ---------- */
+.gc-hub-open {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    scroll-margin-top: 96px;
+}
+.gc-hub-open__nav {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--gc-l1);
+    box-shadow: var(--gc-card-shadow);
+    color: var(--gc-text);
+    scrollbar-width: none;
+}
+.gc-hub-open__nav :is(.gc-hub__group, .gc-hub__rows) {
+    display: contents;
+}
+.gc-hub-open__nav .gc-hub__title {
+    display: none;
+}
+.gc-hub-open__nav .gc-hub__row {
+    flex: none;
+    min-height: 44px;
+    gap: 8px;
+    padding: 4px 12px 4px 8px;
+    border-radius: 11px;
+}
+.gc-hub-open__nav .gc-hub__mark {
+    width: 26px;
+    height: 26px;
+}
+.gc-hub-open__nav .gc-hub__mark svg {
+    width: 14px;
+    height: 14px;
+}
+.gc-hub-open__nav .gc-hub__label {
+    font-size: 13.5px;
+}
+.gc-hub-open__nav .gc-hub__count {
+    min-width: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 18px;
+}
+.gc-hub-open__nav .gc-hub__row[aria-current] {
+    background: var(--gc-own);
+}
+.gc-hub-open__nav .gc-hub__row[aria-current] .gc-hub__mark {
+    background: var(--line);
+    color: var(--line-on);
+}
+.gc-hub-open__body {
+    min-width: 0;
+    padding: 14px;
+    border-radius: 20px;
+    background: var(--gc-l1);
+    box-shadow: var(--gc-card-shadow);
+    color: var(--gc-text);
+    animation: gc-hub-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes gc-hub-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+.gc-hub-open__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.gc-hub-open__title {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+}
+.gc-hub-open__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    background: var(--gc-l2);
+    color: var(--gc-text);
+}
+.gc-hub-open__close:hover {
+    background: var(--gc-l3);
+}
+@media (min-width: 1180px) {
+    .gc-hub-open {
+        grid-template-columns: 212px minmax(0, 1fr);
+        align-items: start;
+    }
+    .gc-hub-open__nav {
+        position: sticky;
+        top: 96px;
+        display: block;
+        max-height: calc(100dvh - 112px);
+        overflow: hidden auto;
+        padding: 8px;
+        border-radius: 20px;
+        scrollbar-width: thin;
+    }
+    .gc-hub-open__nav .gc-hub__group {
+        display: block;
+    }
+    .gc-hub-open__nav .gc-hub__title {
+        display: block;
+        padding: 10px 8px 3px;
+        font-size: 12px;
+    }
+    .gc-hub-open__nav .gc-hub__row {
+        width: 100%;
+        min-height: 36px;
+    }
+    .gc-hub-open__body {
+        padding: 18px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gc-hub-open__body {
+        animation: none;
+    }
+    .gc-hub__row[aria-busy='true']::after {
+        animation-duration: 0.01s;
+    }
+}
+
+/* ---------- Огляд: блоки мають одну лінію лівого краю ---------- */
+:root[data-skin] .gc-hub-page .gc-live-block > .gc-live-badge {
+    padding: 14px 16px 0;
+}
+:root[data-skin] .gc-hub-page .gc-live-block > section {
+    padding: 14px 16px 16px;
+}
+.gc-hub-page .gc-live-block > section h2 {
+    font-size: 15px;
+}
+
+/* Блоки відкритого розділу лежать на його картці: без другого поля збоку. */
+@media (max-width: 639px) {
+    .gc-hub-open__body :is(section.gc-solid, section.glass).rounded-2xl {
+        padding-inline: 0;
+    }
+}

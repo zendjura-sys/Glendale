@@ -17,7 +17,10 @@ import 'bits.dart';
 // ───────────────────────── Публічна сторінка й заявка ─────────────────────────
 
 class FamilyIdentityBanner extends StatelessWidget {
-  const FamilyIdentityBanner({required this.family, required this.slug, this.onSettings, this.member = false, super.key});
+  const FamilyIdentityBanner({required this.family, required this.slug, this.onSettings, this.member = false, this.slim = false, super.key});
+
+  /// Лише рядок з емблемою й назвою — без обкладинки й цифр (усередині розділів).
+  final bool slim;
   final Map<String, dynamic> family;
   final String slug;
   final VoidCallback? onSettings;
@@ -28,6 +31,16 @@ class FamilyIdentityBanner extends StatelessWidget {
     final server = text(mapOf(family['server'])['name']);
     final count = intOf(family['members_count']);
     final verified = family['verified'] == true || family['status'] == 'verified';
+    final identity = CommunityIdentity(
+      logo: ArtLanding.place(context, FamilyLogo(family: family, size: 52)),
+      tag: null,
+      name: text(family['name']) ?? '',
+      verified: verified,
+      meta: [if (text(family['tag']) != null) '[${family['tag']}]', server ?? tr('Сім’я')].join(' · '),
+      shareUrl: '${Api.root}/families/$slug',
+      onSettings: onSettings,
+    );
+    if (slim) return identity;
     return Glass(
       radius: 24,
       padding: EdgeInsets.zero,
@@ -59,15 +72,7 @@ class FamilyIdentityBanner extends StatelessWidget {
             ))),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 90, 6, 14),
-              child: CommunityIdentity(
-                logo: ArtLanding.place(context, FamilyLogo(family: family, size: 52)),
-                tag: null,
-                name: text(family['name']) ?? '',
-                verified: verified,
-                meta: [if (text(family['tag']) != null) '[${family['tag']}]', server ?? tr('Сім’я')].join(' · '),
-                shareUrl: '${Api.root}/families/$slug',
-                onSettings: onSettings,
-              ),
+              child: identity,
             ),
           ]),
         ),
@@ -75,7 +80,7 @@ class FamilyIdentityBanner extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
           child: Row(children: [
             // Закрита сім’я не каже, скільки людей у складі.
-            if (family['members_count'] != null) StatColumn(compact(count), plural(count, 'учасник', 'учасники', 'учасників'), icon: LucideIcons.usersRound),
+            if (family['members_count'] != null) StatColumn(compact(count), plural(count, 'Учасник', 'Учасники', 'Учасників'), icon: LucideIcons.usersRound),
             if (member && family['treasury'] != null)
               StatColumn(hryvniaShort(family['treasury']), tr('Скарбниця'), icon: LucideIcons.wallet)
             else if (family['is_recruiting'] == true && family['status'] != 'suspended')
@@ -241,7 +246,7 @@ class MemberTile extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              FitText(text(member['display']) ?? '', style: body(14, weight: FontWeight.w600).copyWith(fontFamily: 'monospace')),
+              FitText(text(member['display']) ?? '', style: body(14, weight: FontWeight.w600)),
               const SizedBox(height: 3),
               Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 if (member['is_owner'] == true) const Icon(LucideIcons.crown, size: 14, color: gold),

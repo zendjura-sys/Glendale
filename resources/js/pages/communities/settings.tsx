@@ -137,16 +137,16 @@ export default function CommunitySettings({
         <>
             <Head title={tr('Керування — {name}', { name: community.name })} />
             <div className="mx-auto max-w-3xl space-y-3.5">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3 sm:gap-4">
                     <Link
                         href={`/c/${community.slug}`}
-                        className="gc-solid-2 flex size-10 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white"
+                        className="gc-solid-2 flex size-10 shrink-0 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white"
                         aria-label={tr('Назад')}
                     >
                         <ArrowLeft className="size-5" />
                     </Link>
                     <CommunityAvatar community={community} size="md" />
-                    <div>
+                    <div className="min-w-0 flex-1">
                         <h1 className="font-display text-xl font-bold text-white">
                             {tr('Керування спільнотою')}
                         </h1>
@@ -156,11 +156,14 @@ export default function CommunitySettings({
                     </div>
                     <Link
                         href={`/c/${community.slug}/log`}
-                        className="gc-solid-2 ml-auto inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-medium text-white/75 transition hover:text-white"
+                        className="gc-solid-2 inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-white/75 transition hover:text-white"
+                        aria-label={tr('Журнал дій')}
                         data-community-log-link
                     >
                         <History className="size-4" />
-                        {tr('Журнал дій')}
+                        <span className="hidden sm:inline">
+                            {tr('Журнал дій')}
+                        </span>
                     </Link>
                 </div>
 
@@ -375,45 +378,6 @@ export default function CommunitySettings({
                         </div>
                     </SettingsCard>
 
-                    <SettingsCard
-                        title={tr('Віджет для сайту')}
-                        description={
-                            widget
-                                ? tr(
-                                      'Вставте код на сайт сервера — там з’являться назва, кількість учасників і останні записи.',
-                                  )
-                                : tr(
-                                      'Віджет доступний для відкритої спільноти.',
-                                  )
-                        }
-                    >
-                        {widget && (
-                            <div className="flex flex-col gap-2 sm:flex-row">
-                                <input
-                                    aria-label={tr('Код для вставлення')}
-                                    readOnly
-                                    value={`<script src="${widget}" async></script>`}
-                                    className={cn(
-                                        field,
-                                        'h-11 font-mono text-xs',
-                                    )}
-                                />
-                                <button
-                                    type="button"
-                                    className="h-11 shrink-0 rounded-xl bg-white/10 px-4 text-sm font-semibold text-white"
-                                    onClick={() => {
-                                        void navigator.clipboard.writeText(
-                                            `<script src="${widget}" async></script>`,
-                                        );
-                                        toast(tr('Код скопійовано'));
-                                    }}
-                                >
-                                    {tr('Копіювати')}
-                                </button>
-                            </div>
-                        )}
-                    </SettingsCard>
-
                     <div className="flex justify-end">
                         <button
                             type="submit"
@@ -424,6 +388,40 @@ export default function CommunitySettings({
                         </button>
                     </div>
                 </form>
+
+                <SettingsCard
+                    title={tr('Віджет для сайту')}
+                    description={
+                        widget
+                            ? tr(
+                                  'Вставте код на сайт сервера — там з’являться назва, кількість учасників і останні записи.',
+                              )
+                            : tr('Віджет доступний для відкритої спільноти.')
+                    }
+                >
+                    {widget && (
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                            <input
+                                aria-label={tr('Код для вставлення')}
+                                readOnly
+                                value={`<script src="${widget}" async></script>`}
+                                className={cn(field, 'h-11 font-mono text-xs')}
+                            />
+                            <button
+                                type="button"
+                                className="h-11 shrink-0 rounded-xl bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/15"
+                                onClick={() => {
+                                    void navigator.clipboard.writeText(
+                                        `<script src="${widget}" async></script>`,
+                                    );
+                                    toast(tr('Код скопійовано'));
+                                }}
+                            >
+                                {tr('Копіювати')}
+                            </button>
+                        </div>
+                    )}
+                </SettingsCard>
 
                 {access && (
                     <AccessCard

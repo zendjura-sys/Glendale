@@ -131,7 +131,7 @@ export function EventsPage() {
                         <div className="grid place-items-center rounded-2xl border border-dashed border-ink/10 py-16 text-center">
                             <CalendarDays size={36} className="mb-3 text-ink/65" />
                             <p className="font-semibold">{day ? 'Цього дня подій немає' : 'Найближчим часом подій немає'}</p>
-                            <p className="mt-1 max-w-sm text-sm text-ink/65">Події ваших сімей, кланів, улюблених серверів та ігор зʼявляться тут автоматично — разом із нагадуваннями.</p>
+                            <p className="mt-1 max-w-sm text-sm text-ink/65">Події ваших сімей, кланів, улюблених серверів та ігор з’являться тут автоматично — разом із нагадуваннями.</p>
                         </div>
                     )}
                     <Masonry min={380}>

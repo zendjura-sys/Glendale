@@ -227,7 +227,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event) {
             if ($event->guard === 'web' && $event->user instanceof User) {
                 app(AccountSecurity::class)->logLogin($event->user, AccountSecurity::methodFromRoute(request()->route()?->getName()), true);
-                // Перемикач акаунтів: якщо на пристрої вже є збережені акаунти чи людина додає ще один — запамʼятати й цей.
+                // Перемикач акаунтів: якщо на пристрої вже є збережені акаунти чи людина додає ще один — запам’ятати й цей.
                 $request = request();
                 $switcher = app(AccountSwitcher::class);
                 if (($request->hasSession() && $request->session()->pull(AccountSwitcher::ADDING)) || $switcher->stored($request) !== []) {

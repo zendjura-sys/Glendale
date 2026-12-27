@@ -1,3 +1,4 @@
+import { CatalogHeader, catalogPrimary } from '@/components/gc/catalog-header';
 import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Head, InfiniteScroll, Link, router, usePage } from '@inertiajs/react';
 import { GridSkeleton } from '@/components/gc/skeletons';
@@ -114,7 +115,7 @@ export default function Communities({
     }[] = [
         {
             value: 'mine',
-            label: tr('Мої спільноти'),
+            label: tr('Мої'),
             icon: Shield,
             count: counts.mine,
         },
@@ -138,72 +139,56 @@ export default function Communities({
             <Head title={tr('Спільноти')} />
             <SpaceNavigation current={'communities'} />
             <div className="space-y-3.5">
-                <section className="gc-solid relative overflow-hidden rounded-2xl p-3.5 sm:p-4">
-                    <div className="pointer-events-none absolute -top-28 -right-10 size-80 rounded-full bg-gc-purple/25 blur-3xl" />
-                    <div className="pointer-events-none absolute -bottom-32 left-10 size-72 rounded-full bg-gc-blue/15 blur-3xl" />
-                    <div className="relative flex flex-wrap items-start justify-between gap-4">
-                        <div>
-                            <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                                <span className="text-gradient">
-                                    {tr('Спільноти')}
-                                </span>{' '}
-                                {tr('за інтересами')}
-                            </h1>
-                            <p className="mt-1 text-sm text-white/50">
-                                {tr(
-                                    'Клани, фандоми, команди та сторінки улюблених ігор — усе в одному місці.',
-                                )}
-                            </p>
-                        </div>
-                        {signedIn ? (
+                <CatalogHeader
+                    title={tr('Спільноти')}
+                    text={tr(
+                        'Фандоми, команди й сторінки улюблених ігор — усе в одному місці.',
+                    )}
+                    actions={
+                        signedIn ? (
                             <button
                                 type="button"
                                 onClick={() => setCreating(true)}
-                                className="btn-glow inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
+                                className={catalogPrimary}
                             >
                                 <Plus className="size-4" />{' '}
                                 {tr('Створити спільноту')}
                             </button>
                         ) : (
-                            <Link
-                                href="/register"
-                                className="btn-glow inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
-                            >
-                                <LogIn className="size-4" />
+                            <Link href="/register" className={catalogPrimary}>
+                                <LogIn className="size-4" />{' '}
                                 {tr('Приєднатися до GameCon')}
                             </Link>
+                        )
+                    }
+                />
+                <section className="space-y-3">
+                    <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center">
+                        {signedIn && (
+                            <div className="gc-segment scrollbar-none max-w-full min-w-0 self-start overflow-x-auto">
+                                {tabs.map((item) => (
+                                    <button
+                                        key={item.value}
+                                        type="button"
+                                        onClick={() =>
+                                            visit({ tab: item.value })
+                                        }
+                                        className={cn(
+                                            'gc-segment__item shrink-0 whitespace-nowrap max-sm:px-3',
+                                            tab === item.value && 'is-active',
+                                        )}
+                                    >
+                                        <item.icon className="size-4 max-sm:hidden" />
+                                        {item.label}
+                                        {!!item.count && (
+                                            <span className="text-[13px] tabular-nums opacity-60">
+                                                {item.count}
+                                            </span>
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
                         )}
-                    </div>
-
-                    <div className="relative mt-3.5 flex flex-col gap-3 lg:flex-row lg:items-center">
-                        <div
-                            className={cn(
-                                'gc-solid-2 scrollbar-none flex max-w-full min-w-0 overflow-x-auto rounded-xl p-1',
-                                !signedIn && 'hidden',
-                            )}
-                        >
-                            {tabs.map((item) => (
-                                <button
-                                    key={item.value}
-                                    type="button"
-                                    onClick={() => visit({ tab: item.value })}
-                                    className={cn(
-                                        'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition',
-                                        tab === item.value
-                                            ? 'gc-on'
-                                            : 'text-white/50 hover:text-white',
-                                    )}
-                                >
-                                    <item.icon className="size-4" />
-                                    {item.label}
-                                    {!!item.count && (
-                                        <span className="rounded-full bg-white/10 px-1.5 text-[11px] leading-5 text-white/70">
-                                            {item.count}
-                                        </span>
-                                    )}
-                                </button>
-                            ))}
-                        </div>
                         {q && (
                             <button
                                 type="button"
@@ -220,7 +205,7 @@ export default function Communities({
                     </div>
 
                     {tab === 'discover' && (
-                        <div className="relative mt-4 flex gap-1 overflow-x-auto">
+                        <div className="relative flex gap-1 overflow-x-auto">
                             {sorts.map((item) => (
                                 <button
                                     key={item.value}
@@ -239,7 +224,7 @@ export default function Communities({
                         </div>
                     )}
 
-                    <div className="relative mt-4 -mb-1 flex gap-2 overflow-x-auto pb-1">
+                    <div className="relative flex gap-1.5 overflow-x-auto pb-1">
                         {[
                             ['', tr('Усі тематики')],
                             ...Object.entries(categories),
@@ -348,7 +333,7 @@ export default function Communities({
                         data="communities"
                         loading={<GridSkeleton shape="wide" count={3} />}
                         preserveUrl
-                        className="grid grid-cols-1 gap-x-8 divide-y divide-white/[0.07] lg:grid-cols-2 lg:divide-y-0 lg:[&>*]:border-b lg:[&>*]:border-white/[0.07]"
+                        className="grid grid-cols-1 gap-3 lg:grid-cols-2"
                     >
                         {communities.data.map((community) => (
                             <CommunityTile

@@ -14,7 +14,7 @@ http.Response _json(Object body, [int status = 200]) => http.Response(jsonEncode
 Future<Session> _session({bool cached = true}) async {
   SharedPreferences.setMockInitialValues({
     'token': 'test',
-    if (cached) 'me.cache': jsonEncode({'id': 7, 'name': 'Старе імʼя', 'username': 'tonny', 'role': 'user'}),
+    if (cached) 'me.cache': jsonEncode({'id': 7, 'name': 'Старе ім’я', 'username': 'tonny', 'role': 'user'}),
   });
   return Session(await SharedPreferences.getInstance());
 }
@@ -35,15 +35,15 @@ void main() {
       await session.boot();
       expect(session.ready, isTrue);
       expect(session.token, 'test');
-      expect(session.me?['name'], 'Старе імʼя');
+      expect(session.me?['name'], 'Старе ім’я');
 
       me.complete(
         _json({
-          'user': {'id': 7, 'name': 'Нове імʼя', 'username': 'tonny', 'role': 'user'},
+          'user': {'id': 7, 'name': 'Нове ім’я', 'username': 'tonny', 'role': 'user'},
         }),
       );
       await _settle();
-      expect(session.me?['name'], 'Нове імʼя');
+      expect(session.me?['name'], 'Нове ім’я');
       session.dispose();
     }, () => MockClient((request) => request.url.path == '/api/v1/me' ? me.future : Future.value(_json({}, 404))));
   });
@@ -54,7 +54,7 @@ void main() {
       await session.boot();
       await _settle();
       expect(session.token, 'test');
-      expect(session.me?['name'], 'Старе імʼя');
+      expect(session.me?['name'], 'Старе ім’я');
       session.dispose();
     }, () => MockClient((request) async => _json({'message': 'Помилка'}, 500)));
   });

@@ -117,7 +117,7 @@ function NewEvent({ slug, page, onClose, onDone }: { slug: string; page: EventsP
                     <Field label="Винагорода, $">
                         <Input type="number" min={0} value={f.reward} onChange={(e) => setF({ ...f, reward: e.target.value })} />
                     </Field>
-                    <Field label="Місць (необовʼязково)">
+                    <Field label="Місць (необов’язково)">
                         <Input type="number" min={2} value={f.capacity} onChange={(e) => setF({ ...f, capacity: e.target.value })} />
                     </Field>
                     <label className="mt-6 flex items-center gap-2 text-sm">
@@ -213,7 +213,7 @@ export function FamilyRating({ slug }: FamilyTabProps) {
                         <th className="font-normal">Контракти</th>
                         <th className="font-normal">Інвестиції</th>
                         <th className="font-normal">Події</th>
-                        <th className="text-right font-normal">Заробив</th>
+                        <th className="text-right font-normal">Зароблено</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -454,7 +454,7 @@ function MoveModal({ item, action, busy, onClose, onSubmit }: { item: Item; acti
                 <Field label="Коментар">
                     <Input value={comment} maxLength={300} onChange={(e) => setComment(e.target.value)} />
                 </Field>
-                <Field label="Скриншот (необовʼязково)">
+                <Field label="Скриншот (необов’язково)">
                     <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-sm" />
                 </Field>
                 <div className="flex justify-end gap-2">

@@ -312,9 +312,8 @@ html.gc-theme-vt::view-transition-new(root) {
 }
 .gc-family-grid {
     display: grid;
-    gap: 6px;
-    grid-template-columns: repeat(auto-fill, minmax(0, 340px));
-    justify-content: start;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 }
 @media (max-width: 767px) {
     .gc-family-grid {

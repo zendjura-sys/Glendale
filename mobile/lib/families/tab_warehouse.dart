@@ -33,7 +33,7 @@ class WarehouseTab extends StatelessWidget {
     await showGcSheet<bool>(
       context,
       form: true,
-      title: '${action == 'take' ? 'Взяти' : 'Покласти'}: ${item['name']}',
+      title: '${action == 'take' ? tr('Взяти') : tr('Покласти')}: ${item['name']}',
       subtitle: tr('На складі {v} {v2}{v3}', {'v': item['quantity'], 'v2': item['unit'] ?? tr('шт'), 'v3': item['hourly_quota'] != null ? ' · ${tr('квота {n}/год', {'n': item['hourly_quota']})}' : ''}),
       builder: (sheet) => StatefulBuilder(
         builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -150,10 +150,10 @@ class WarehouseTab extends StatelessWidget {
             title: '${categories[entry.key] ?? entry.key}',
             icon: LucideIcons.package,
             children: [
-              // Компактна сітка 2 в ряд — навіть одна позиція не тягнеться на всю ширину.
+              // На телефоні — одна позиція в ряд (кнопки з підписами вміщаються), на планшеті — дві.
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final tileW = (constraints.maxWidth - 8) / 2;
+                  final tileW = constraints.maxWidth < 560 ? constraints.maxWidth : (constraints.maxWidth - 8) / 2;
                   return Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -175,11 +175,11 @@ class WarehouseTab extends StatelessWidget {
                                 Row(children: [
                                   Expanded(
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      FitText('${item['name']}${item['is_archived'] == true ? ' (архів)' : ''}', style: body(12.5, weight: FontWeight.w600), maxLines: 2),
-                                      if (item['hourly_quota'] != null) Text(tr('квота {v}/год', {'v': item['hourly_quota']}), style: body(10.5, color: muted)),
+                                      FitText('${item['name']}${item['is_archived'] == true ? ' (архів)' : ''}', style: body(14, weight: FontWeight.w600), maxLines: 2),
+                                      if (item['hourly_quota'] != null) Text(tr('квота {v}/год', {'v': item['hourly_quota']}), style: body(12, color: muted)),
                                     ]),
                                   ),
-                                  Text('${item['quantity']}', style: display(16, color: item['low'] == true ? dangerSoft : ink)),
+                                  Text('${item['quantity']} ${text(item['unit']) ?? tr('шт')}', style: display(16, color: item['low'] == true ? dangerSoft : ink)),
                                 ]),
                                 const SizedBox(height: 8),
                                 Row(children: [
@@ -227,7 +227,7 @@ class WarehouseTab extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Row(children: [
-                  Expanded(child: Text(text(t['display']) ?? '', style: body(13).copyWith(fontFamily: 'monospace'))),
+                  Expanded(child: Text(text(t['display']) ?? '', style: body(13))),
                   Text(tr('{v} шт · {v2} раз', {'v': t['total'], 'v2': t['times']}), style: body(12, color: muted)),
                 ]),
               ),
@@ -251,7 +251,7 @@ class WarehouseTab extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${l['action_label']} ${l['quantity']} × ${l['item']}', style: body(13.5, weight: FontWeight.w600)),
-                    if (text(l['member']) != null) Text(text(l['member'])!, style: body(12, color: soft).copyWith(fontFamily: 'monospace')),
+                    if (text(l['member']) != null) Text(text(l['member'])!, style: body(12, color: soft)),
                     if (text(l['comment']) != null) Text(text(l['comment'])!, style: body(12, color: muted)),
                     Text(tr('Залишок {v} · {v2}', {'v': l['quantity_after'], 'v2': ago(l['created_at'])}), style: body(11.5, color: faint)),
                   ]),

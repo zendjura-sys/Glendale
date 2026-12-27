@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { router } from '@inertiajs/react';
 import { InfiniteScroll } from '@/components/families/section-embed';
 import { ListSkeleton } from '@/components/gc/skeletons';
@@ -45,10 +46,8 @@ export default function FamilyAudit(props: Props) {
     return (
         <FamilyShell {...props} title={tr('Аудит')}>
             <Panel
-                title={tr('Журнал аудиту')}
-                icon={ScrollText}
                 actions={
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid w-full gap-2 sm:grid-cols-2">
                         {people.length > 0 && (
                             <select
                                 aria-label={tr('Учасник')}
@@ -58,7 +57,7 @@ export default function FamilyAudit(props: Props) {
                                         member: Number(e.target.value) || null,
                                     })
                                 }
-                                className={selectClass}
+                                className={cn(selectClass, 'w-full min-w-0')}
                             >
                                 <option value="">{tr('Усі учасники')}</option>
                                 {people.map((p) => (
@@ -74,7 +73,7 @@ export default function FamilyAudit(props: Props) {
                             onChange={(e) =>
                                 filter({ action: e.target.value || null })
                             }
-                            className={selectClass}
+                            className={cn(selectClass, 'w-full min-w-0')}
                         >
                             <option value="">{tr('Усі дії')}</option>
                             {Object.entries(actions).map(([k, v]) => (
@@ -112,7 +111,7 @@ export default function FamilyAudit(props: Props) {
                                         }
                                         className="flex w-full items-start gap-3 text-left"
                                     >
-                                        <span className="mt-0.5 w-24 shrink-0 text-xs text-white/35 tabular-nums">
+                                        <span className="mt-0.5 w-20 shrink-0 text-xs text-white/35 tabular-nums sm:w-24">
                                             {kyivDateTime(l.created_at)}
                                         </span>
                                         <div className="min-w-0 flex-1 text-sm">
@@ -120,7 +119,7 @@ export default function FamilyAudit(props: Props) {
                                                 {l.action_label}
                                             </span>
                                             {l.target && (
-                                                <span className="font-mono text-xs text-white/70">
+                                                <span className="text-xs text-white/70">
                                                     {' '}
                                                     → {l.target}
                                                 </span>
@@ -129,12 +128,9 @@ export default function FamilyAudit(props: Props) {
                                                 {l.actor ?? tr('Система')}
                                             </div>
                                         </div>
-                                        <span className="font-mono text-xs text-white/25">
-                                            {l.action}
-                                        </span>
                                     </button>
                                     {open === l.id && l.details && (
-                                        <dl className="gc-solid-2 mt-2 ml-27 grid grid-cols-1 gap-x-4 gap-y-1 rounded-xl p-3 font-mono text-xs sm:grid-cols-[auto_1fr]">
+                                        <dl className="gc-solid-2 mt-2 grid grid-cols-1 gap-x-4 gap-y-1 rounded-xl p-3 text-xs sm:ml-27 sm:grid-cols-[auto_1fr]">
                                             {Object.entries(l.details).map(
                                                 ([k, v]) => (
                                                     <div

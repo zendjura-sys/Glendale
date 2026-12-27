@@ -79,13 +79,32 @@ class CommunityPersonalPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (status == null && onChat == null) {
+      return Glass(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(nick, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
+              const SizedBox(height: 5),
+              rank,
+            ]),
+          ),
+          if (balance != null)
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(tr('Баланс'), style: body(11.5, color: muted)),
+              Text(balance!, maxLines: 1, style: body(18, color: green, weight: FontWeight.w700).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+            ]),
+        ]),
+      );
+    }
     return NotchedCard(
       radius: 22,
       gap: 8,
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       badge: status == null ? null : NotchBadge(status!, dot: statusLive ? green : faint),
       title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(nick, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600).copyWith(fontFamily: 'monospace')),
+        Text(nick, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
         const SizedBox(height: 5),
         rank,
       ]),
@@ -184,7 +203,7 @@ class _QuickTile extends StatelessWidget {
 typedef SubSection = (String key, String label, IconData icon, int count);
 
 /// Чипи підрозділів під сегментованими вкладками — горизонтальна стрічка без переносу.
-class SubSectionChips extends StatelessWidget {
+class SubSectionChips extends StatefulWidget {
   const SubSectionChips({required this.items, required this.selected, required this.onSelect, this.loading, super.key});
   final List<SubSection> items;
   final String selected;
@@ -192,16 +211,43 @@ class SubSectionChips extends StatelessWidget {
   final String? loading;
 
   @override
+  State<SubSectionChips> createState() => _SubSectionChipsState();
+}
+
+class _SubSectionChipsState extends SafeState<SubSectionChips> {
+  final _active = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal(jump: true);
+  }
+
+  @override
+  void didUpdateWidget(SubSectionChips old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) _reveal();
+  }
+
+  /// Відкритий розділ завжди видно в стрічці, навіть коли він останній.
+  void _reveal({bool jump = false}) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final chip = _active.currentContext;
+        if (!mounted || chip == null) return;
+        final strip = Scrollable.maybeOf(chip);
+        final box = chip.findRenderObject();
+        if (strip == null || box == null) return;
+        strip.position.ensureVisible(box, alignment: 0.5, duration: jump ? Duration.zero : context.motion(MotionDurations.standard), curve: MotionCurves.easeOutCubic);
+      });
+
+  @override
   Widget build(BuildContext context) {
+    final SubSectionChips(:items, :selected, :loading, :onSelect) = widget;
     return SizedBox(
       height: grow(context, 38),
-      child: ListView.separated(
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.zero,
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (context, i) {
-          final (key, label, icon, count) = items[i];
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [for (final item in items) Builder(key: item.$1 == selected ? _active : null, builder: (context) {
+          final (key, label, icon, count) = item;
           final on = key == selected;
           final glass = GlassThemeExtension.of(context);
           final onInk = palette.isLight ? Colors.white : const Color(0xFF0F1115);
@@ -239,7 +285,7 @@ class SubSectionChips extends StatelessWidget {
               ),
             ),
           );
-        },
+        })]),
       ),
     );
   }

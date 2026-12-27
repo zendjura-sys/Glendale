@@ -214,7 +214,7 @@ export default function ArticleEdit({ article }: Props) {
                         />
                     </label>
                     <label className="text-xs text-white/55">
-                        {tr('Постер каруселі · 1320 × 600')}
+                        {tr('Картинка для каруселі, 1320 × 600')}
                         <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"

@@ -113,7 +113,7 @@ const LEGAL_FIELDS = (): {
         key: 'legal_address',
         label: tr('Адреса'),
         hint: tr(
-            'Місцезнаходження ФОП (адреса реєстрації з виписки ЄДР) — обовʼязково для інтернет-продажу.',
+            'Місцезнаходження ФОП (адреса реєстрації з виписки ЄДР) — обов’язково для інтернет-продажу.',
         ),
     },
     {
@@ -365,7 +365,7 @@ export default function AdminSettings({
                     icon={Search}
                     title="SEO"
                     description={tr(
-                        'Опис для пошуку і превʼю посилання в месенджерах. Картинка — логотип сайту.',
+                        'Опис для пошуку і прев’ю посилання в месенджерах. Картинка — логотип сайту.',
                     )}
                 >
                     <div className="grid gap-2">
@@ -432,7 +432,7 @@ export default function AdminSettings({
                         loading="lazy"
                         decoding="async"
                         src="/og.jpg"
-                        alt={tr('Превʼю посилання GameCon')}
+                        alt={tr('Прев’ю посилання GameCon')}
                         className="aspect-[1200/630] w-full max-w-md rounded-2xl"
                     />
                 </Section>

@@ -107,7 +107,7 @@ export default function Duels({
                         className={field}
                         aria-label={tr('Гра')}
                     >
-                        <option value="">{tr('Гра (необовʼязково)')}</option>
+                        <option value="">{tr('Гра (необов’язково)')}</option>
                         {games.map((g) => (
                             <option key={g.slug} value={g.slug}>
                                 {g.name}

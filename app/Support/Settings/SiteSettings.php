@@ -21,7 +21,7 @@ class SiteSettings
         'app_links' => [],
         // Ідентифікатор потоку Google Analytics 4 (G-XXXXXXX); порожньо — аналітики немає.
         'analytics_ga_id' => null,
-        'seo_description' => 'GameCon — соцмережа, де свої завжди поруч: друзі, спільноти й сімʼї, живі чати й голосові кімнати, події та ефіри. На сайті й у застосунку.',
+        'seo_description' => 'GameCon — соцмережа, де свої завжди поруч: друзі, спільноти й сім’ї, живі чати й голосові кімнати, події та ефіри. На сайті й у застосунку.',
         'play_store_enabled' => false,
         'play_store_url' => null,
         'play_store_badge' => 'get',

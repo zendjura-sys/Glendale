@@ -30,7 +30,7 @@ export function FamilyForumLink() {
         <Link href="/discussions?forum=families" className="block">
             <span className="block px-5 pt-2 pb-5">
                 <strong className="block text-xl leading-tight">
-                    GameCon Family
+                    {tr('Форум сімей')}
                 </strong>
                 <span className="mt-2 block text-sm text-(--gc-text-2)">
                     {tr('Взаємодопомога, партнерство та події між сім’ями')}

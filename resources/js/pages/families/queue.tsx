@@ -214,7 +214,7 @@ export default function FamilyQueue(props: Props) {
                     <Panel>
                         <Empty
                             icon={ClipboardCheck}
-                            text={tr('Черга порожня — усі звіти перевірено 🎉')}
+                            text={tr('Черга порожня — усі звіти перевірено')}
                         />
                     </Panel>
                 ) : (
@@ -464,7 +464,7 @@ export default function FamilyQueue(props: Props) {
 
 function Kbd({ children }: { children: React.ReactNode }) {
     return (
-        <kbd className="gc-solid-2 rounded-md px-1.5 font-mono text-xs text-white/70">
+        <kbd className="gc-solid-2 rounded-md px-1.5 font-mono text-xs text-white/70 max-lg:hidden">
             {children}
         </kbd>
     );

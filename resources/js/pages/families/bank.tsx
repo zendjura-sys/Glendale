@@ -280,7 +280,7 @@ export default function FamilyBank(props: Props) {
                                                 )}
                                             </td>
                                             {scope === 'family' && (
-                                                <td className="py-2 pr-3 font-mono text-xs text-white/70">
+                                                <td className="py-2 pr-3 text-xs text-white/70">
                                                     {t.member ?? '—'}
                                                 </td>
                                             )}
@@ -605,7 +605,7 @@ function DepositPanel({
                                     }
                                     className="text-xs text-white/45 hover:text-red-400"
                                 >
-                                    {tr('закрити')}
+                                    {tr('Закрити')}
                                 </button>
                             )}
                         </li>

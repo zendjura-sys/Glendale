@@ -101,7 +101,7 @@ class _CommunitiesScreenState extends SafeState<CommunitiesScreen> {
       children: [
         PageTitle(
           tr('Спільноти'),
-          trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, onPressed: _create),
+          trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: _create),
         ),
         CatalogStatsCard(
           title: tr('Спільноти за інтересами'),
@@ -123,7 +123,7 @@ class _CommunitiesScreenState extends SafeState<CommunitiesScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Segmented(
               options: [
-                SegmentOption('mine', tr('Мої спільноти'), icon: LucideIcons.userRoundCheck, count: intOf(counts['mine']) > 0 ? counts['mine'] : null),
+                SegmentOption('mine', tr('Мої'), icon: LucideIcons.userRoundCheck, count: intOf(counts['mine']) > 0 ? counts['mine'] : null),
                 SegmentOption('managed', tr('Керую'), icon: LucideIcons.crown, count: intOf(counts['managed']) > 0 ? counts['managed'] : null),
                 SegmentOption('discover', tr('Огляд'), icon: LucideIcons.compass),
               ],

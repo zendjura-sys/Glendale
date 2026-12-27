@@ -33,7 +33,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { timeAgo } from '@/lib/format';
+import { formatDate, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type {
     CommunityCard,
@@ -163,7 +163,7 @@ export default function CommunityMembers({
                     <div className="relative flex items-center gap-4">
                         <Link
                             href={`/c/${community.slug}`}
-                            className="gc-solid-2 flex size-10 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white"
+                            className="gc-solid-2 flex size-10 shrink-0 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white"
                             aria-label={tr('Назад')}
                         >
                             <ArrowLeft className="size-5" />
@@ -321,7 +321,11 @@ export default function CommunityMembers({
                                                 {tab === 'requests'
                                                     ? tr('Заявка ')
                                                     : tr('У спільноті з ')}
-                                                {timeAgo(member.joined_at)}
+                                                {tab === 'requests'
+                                                    ? timeAgo(member.joined_at)
+                                                    : formatDate(
+                                                          member.joined_at,
+                                                      )}
                                             </span>
                                         )}
                                     </p>

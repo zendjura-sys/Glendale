@@ -37,6 +37,7 @@ import type { ReactNode } from 'react';
 import { PlusBadge } from '@/components/gc/plus';
 import { ServerIcon } from '@/components/servers/server-icon';
 import { useRealtime } from '@/hooks/use-realtime';
+import { plural } from '@/lib/format';
 import { uah } from '@/lib/money';
 import { usePlayer } from '@/lib/player';
 import { cn, floatingAboveNav } from '@/lib/utils';
@@ -58,6 +59,8 @@ type Tab = {
     badge?: number;
     visible: boolean;
     content?: ReactNode;
+    /** Група в списку розділів. */
+    group?: string;
 };
 
 export function FamilyShell({
@@ -103,6 +106,7 @@ export function FamilyShell({
         // Спілкування — першими: чат, голос і музика разом завжди під рукою.
         {
             section: 'chat',
+            group: 'talk',
             label: tr('Чат'),
             href: `${base}?open=chat`,
             icon: MessagesSquare,
@@ -126,6 +130,7 @@ export function FamilyShell({
         },
         {
             section: 'voice',
+            group: 'talk',
             label: tr('Голос'),
             href: `${base}?open=voice`,
             icon: Mic,
@@ -140,6 +145,7 @@ export function FamilyShell({
         },
         {
             section: 'listen',
+            group: 'talk',
             label: tr('Слухати разом'),
             href: `${base}?open=listen`,
             icon: Headphones,
@@ -148,6 +154,7 @@ export function FamilyShell({
         },
         {
             section: 'reports',
+            group: 'work',
             label: tr('Звіти'),
             href: `${base}/reports`,
             icon: FileText,
@@ -156,6 +163,7 @@ export function FamilyShell({
         },
         {
             section: 'queue',
+            group: 'work',
             label: tr('Перевірка'),
             href: `${base}/queue`,
             icon: ClipboardCheck,
@@ -164,6 +172,7 @@ export function FamilyShell({
         },
         {
             section: 'bank',
+            group: 'work',
             label: tr('Банк'),
             href: `${base}/bank`,
             icon: Wallet,
@@ -171,6 +180,7 @@ export function FamilyShell({
         },
         {
             section: 'warehouse',
+            group: 'work',
             label: tr('Склад'),
             href: `${base}/warehouse`,
             icon: Package,
@@ -179,6 +189,7 @@ export function FamilyShell({
         },
         {
             section: 'assets',
+            group: 'work',
             label: tr('Майно'),
             href: `${base}/assets`,
             icon: KeyRound,
@@ -186,6 +197,7 @@ export function FamilyShell({
         },
         {
             section: 'members',
+            group: 'people',
             label: tr('Учасники'),
             href: `${base}/members`,
             icon: Users,
@@ -194,6 +206,7 @@ export function FamilyShell({
         },
         {
             section: 'tasks',
+            group: 'work',
             label: tr('Справи'),
             href: `${base}/tasks`,
             icon: ClipboardList,
@@ -202,6 +215,7 @@ export function FamilyShell({
         },
         {
             section: 'promotions',
+            group: 'people',
             label: tr('Підвищення'),
             href: `${base}/promotions`,
             icon: ChevronsUp,
@@ -210,6 +224,7 @@ export function FamilyShell({
         },
         {
             section: 'discipline',
+            group: 'people',
             label: tr('Дисципліна'),
             href: `${base}/discipline`,
             icon: Gavel,
@@ -217,6 +232,7 @@ export function FamilyShell({
         },
         {
             section: 'events',
+            group: 'plan',
             label: tr('Події'),
             href: `${base}/events`,
             icon: CalendarDays,
@@ -224,6 +240,7 @@ export function FamilyShell({
         },
         {
             section: 'shifts',
+            group: 'plan',
             label: tr('Зміни'),
             href: `${base}/shifts`,
             icon: CalendarClock,
@@ -231,6 +248,7 @@ export function FamilyShell({
         },
         {
             section: 'rating',
+            group: 'people',
             label: tr('Рейтинг'),
             href: `${base}/rating`,
             icon: BarChart3,
@@ -238,6 +256,7 @@ export function FamilyShell({
         },
         {
             section: 'charter',
+            group: 'order',
             label: tr('Статут'),
             href: `${base}/charter`,
             icon: Scale,
@@ -245,6 +264,7 @@ export function FamilyShell({
         },
         {
             section: 'wiki',
+            group: 'order',
             label: tr('Вікі'),
             href: `${base}/wiki`,
             icon: BookOpen,
@@ -252,6 +272,7 @@ export function FamilyShell({
         },
         {
             section: 'relations',
+            group: 'people',
             label: tr('Союзи й війни'),
             href: `${base}/relations`,
             icon: Handshake,
@@ -259,6 +280,7 @@ export function FamilyShell({
         },
         {
             section: 'polls',
+            group: 'talk',
             label: tr('Голосування'),
             href: `${base}/polls`,
             icon: Vote,
@@ -266,6 +288,7 @@ export function FamilyShell({
         },
         {
             section: 'map',
+            group: 'plan',
             label: tr('Мапа'),
             href: `${base}/map`,
             icon: Map,
@@ -273,6 +296,7 @@ export function FamilyShell({
         },
         {
             section: 'history',
+            group: 'plan',
             label: tr('Історія'),
             href: `${base}/history`,
             icon: History,
@@ -280,6 +304,7 @@ export function FamilyShell({
         },
         {
             section: 'audit',
+            group: 'order',
             label: tr('Аудит'),
             href: `${base}/audit`,
             icon: ScrollText,
@@ -287,6 +312,7 @@ export function FamilyShell({
         },
         {
             section: 'settings',
+            group: 'order',
             label: tr('Налаштування'),
             href: `${base}/settings`,
             icon: Settings,
@@ -334,7 +360,7 @@ export function FamilyShell({
             <Head title={`${title} · [${family.tag}] ${family.name}`} />
             <div className="space-y-3 pb-20 sm:pb-0">
                 <header className="gc-family-head" data-family-head>
-                    {overview && family.cover_url && (
+                    {!hero && family.cover_url && (
                         <div className="gc-family-head__cover">
                             <img
                                 decoding="async"
@@ -389,11 +415,14 @@ export function FamilyShell({
                                 )}
                                 <span className="flex items-center gap-1 tabular-nums">
                                     <Users className="size-3.5" />
-                                    {tr('{n} учасників', {
-                                        n: family.members_count,
-                                    })}
+                                    {family.members_count}{' '}
+                                    {plural(family.members_count, [
+                                        'учасник',
+                                        'учасники',
+                                        'учасників',
+                                    ])}
                                 </span>
-                                {can['treasury.manage'] && (
+                                {can['treasury.manage'] && open && (
                                     <span className="tabular-nums">
                                         {tr('Скарбниця:')}{' '}
                                         {uah(family.treasury)}
@@ -469,8 +498,6 @@ export function FamilyShell({
                             </Link>
                         </div>
                     </div>
-
-                    {/* ПК: усі розділи видно одразу, групами, без прокрутки — будь-який за один клік. */}
                 </header>
 
                 {family.sections?.rally && (
@@ -507,9 +534,9 @@ export function FamilyShell({
                     </div>
                 )}
 
-                {hero}
+                {!open && hero}
 
-                {/* Огляд: усі розділи — бенто з живих карток. */}
+                {/* Усі розділи групами; відкритий розділ заступає огляд. */}
                 {overview && (
                     <nav aria-label={tr('Розділи сім’ї')}>
                         <SectionTiles
@@ -518,6 +545,13 @@ export function FamilyShell({
                             )}
                             active={section}
                             props={{ family, badges, pulse }}
+                            groups={[
+                                { key: 'talk', label: tr('Спілкування') },
+                                { key: 'work', label: tr('Робота') },
+                                { key: 'people', label: tr('Люди') },
+                                { key: 'plan', label: tr('Разом') },
+                                { key: 'order', label: tr('Порядок') },
+                            ]}
                             open={open}
                             onToggle={toggle}
                             openHref={openHref}
@@ -525,7 +559,7 @@ export function FamilyShell({
                     </nav>
                 )}
 
-                {children}
+                {!open && children}
             </div>
 
             {/* Телефон: «Звіт» завжди під пальцем (у шапці кнопка лише з sm). */}

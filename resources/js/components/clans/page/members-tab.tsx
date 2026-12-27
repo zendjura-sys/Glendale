@@ -140,7 +140,7 @@ export function MembersTab({
                     return (
                         <div
                             key={m.id}
-                            className="flex flex-wrap items-center gap-3 py-2 last:border-0"
+                            className="flex flex-wrap items-center gap-3 py-3 last:border-0"
                         >
                             {m.user && <UserAvatar user={m.user} size="sm" />}
                             <span className="min-w-0 flex-1">

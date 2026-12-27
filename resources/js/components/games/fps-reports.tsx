@@ -176,7 +176,7 @@ export function FpsReports({ slug }: { slug: string }) {
                             onChange={(e) =>
                                 setForm({ ...form, cpu: e.target.value })
                             }
-                            placeholder={tr('Процесор (необовʼязково)')}
+                            placeholder={tr('Процесор (необов’язково)')}
                             maxLength={80}
                             className={cn(select, 'h-10')}
                         />

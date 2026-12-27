@@ -54,7 +54,7 @@ import { UserAvatar } from '@/components/gc/user-avatar';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { EmptyState, Widget } from '@/components/gc/widget';
 import { compactNumber, formatDate, plural } from '@/lib/format';
-import { LiveBlock } from '@/components/lobby/bento-feed';
+import { Segmented } from '@/components/families/ui';
 import { SectionTiles } from '@/components/families/section-tiles';
 import type { SectionTab } from '@/components/families/section-tiles';
 import { cn } from '@/lib/utils';
@@ -191,6 +191,7 @@ export default function CommunityShow({
     const active = membership?.status === 'active';
     const me = usePage().props.auth.user;
     const [reporting, setReporting] = useState(false);
+    const [wall, setWall] = useState<'posts' | 'topics' | 'about'>('posts');
     const base = `/c/${community.slug}`;
     const chatHub = useChatHub();
     // Розділи спільноти — ті самі картки-картинки, що в сім’ї й клані (перехід на сторінку розділу).
@@ -206,7 +207,7 @@ export default function CommunityShow({
                       icon: Hash,
                       wide: true,
                       info: {
-                          value: '#',
+                          value: '—',
                           note: tr('Текстові канали спільноти'),
                       },
                   },
@@ -222,12 +223,21 @@ export default function CommunityShow({
                 can.manage && stats.requests > 0
                     ? {
                           value: String(stats.requests),
-                          note: tr('заявок на вступ'),
+                          note: plural(stats.requests, [
+                              'заявка на вступ',
+                              'заявки на вступ',
+                              'заявок на вступ',
+                          ]),
                           hot: true,
                       }
                     : {
                           value: compactNumber(stats.members),
-                          note: isPublic ? tr('підписників') : tr('учасників'),
+                          note: plural(
+                              stats.members,
+                              isPublic
+                                  ? ['підписник', 'підписники', 'підписників']
+                                  : ['учасник', 'учасники', 'учасників'],
+                          ),
                       },
         },
         ...(calendarOn
@@ -238,7 +248,7 @@ export default function CommunityShow({
                       href: `${base}/calendar`,
                       icon: CalendarDays,
                       info: {
-                          value: tr('Події'),
+                          value: '—',
                           note: tr('Зустрічі й турніри'),
                       },
                   },
@@ -262,7 +272,7 @@ export default function CommunityShow({
                       href: `${base}/wiki`,
                       icon: BookOpen,
                       info: {
-                          value: tr('Статті'),
+                          value: '—',
                           note: tr('Довідник спільноти'),
                       },
                   },
@@ -276,8 +286,8 @@ export default function CommunityShow({
                       href: `${base}/rules`,
                       icon: Scale,
                       info: {
-                          value: tr('Прочитати'),
-                          note: tr('Правила спільноти'),
+                          value: '—',
+                          note: tr('Прочитати перед дописом'),
                       },
                   },
               ]
@@ -290,7 +300,7 @@ export default function CommunityShow({
                       href: `${base}/stickers`,
                       icon: Sticker,
                       info: {
-                          value: tr('Набір'),
+                          value: '—',
                           note: tr('Стікери спільноти'),
                       },
                   },
@@ -303,7 +313,7 @@ export default function CommunityShow({
                       label: tr('Журнал'),
                       href: `${base}/log`,
                       icon: ScrollText,
-                      info: { value: tr('Дії'), note: tr('Хто що змінив') },
+                      info: { value: '—', note: tr('Хто що змінив') },
                   },
                   {
                       section: 'settings',
@@ -311,7 +321,7 @@ export default function CommunityShow({
                       href: `${base}/settings`,
                       icon: Settings,
                       info: {
-                          value: tr('Налаштування'),
+                          value: '—',
                           note: tr('Профіль, ролі, модерація'),
                       },
                   },
@@ -554,10 +564,15 @@ export default function CommunityShow({
             ) : (
                 <div className="mt-3.5 space-y-3.5">
                     <SectionTiles tabs={sections} active={null} />
-                    {/* Лобі-формат: віджети спільноти — мозаїка живих блоків (мітка у вирізі, порожні не показуються), стіна — під ними. */}
-                    <div className="gc-bento gc-lobby-bento">
-                        {membership?.status === 'active' && (
-                            <LiveBlock badge={tr('Голос')} tone="live">
+                    <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                        {/* Бічна колонка; на телефоні й планшеті — вкладка «Про спільноту», щоб записи були одразу. */}
+                        <aside
+                            className={cn(
+                                'order-2 min-w-0 space-y-3.5',
+                                wall !== 'about' && 'max-lg:hidden',
+                            )}
+                        >
+                            {membership?.status === 'active' && (
                                 <VoiceRooms
                                     owner={{
                                         type: 'community',
@@ -566,33 +581,23 @@ export default function CommunityShow({
                                     label={community.name}
                                     href={`/c/${community.slug}`}
                                 />
-                            </LiveBlock>
-                        )}
-                        {membership?.status === 'active' && (
-                            <LiveBlock badge={tr('Музика')}>
+                            )}
+                            {membership?.status === 'active' && (
                                 <ListenRoomButton
                                     group="community"
                                     id={community.id}
                                 />
-                            </LiveBlock>
-                        )}
-                        {donation && (
-                            <LiveBlock badge={tr('Збір')} tone="accent">
+                            )}
+                            {donation && (
                                 <DonationJarCard
                                     jar={donation}
                                     title={tr('Підтримати спільноту')}
                                 />
-                            </LiveBlock>
-                        )}
-                        {can.view && (
-                            <LiveBlock wide badge={tr('Зараз')} tone="live">
-                                <CommunityHub slug={community.slug} />
-                            </LiveBlock>
-                        )}
-                        {(community.description ||
-                            rules.rules ||
-                            rules.handbook) && (
-                            <LiveBlock badge={tr('Про спільноту')}>
+                            )}
+                            {can.view && <CommunityHub slug={community.slug} />}
+                            {(community.description ||
+                                rules.rules ||
+                                rules.handbook) && (
                                 <Widget title={tr('Інформація')} icon={Info}>
                                     {community.description && (
                                         <p className="px-1 text-sm leading-relaxed whitespace-pre-line text-white/75">
@@ -627,67 +632,63 @@ export default function CommunityShow({
                                         </div>
                                     )}
                                 </Widget>
-                            </LiveBlock>
-                        )}
+                            )}
 
-                        {photos && (photos.count > 0 || photos.can_create) && (
-                            <LiveBlock badge={tr('Фото')}>
-                                <Widget
-                                    title={tr('Фотографії')}
-                                    icon={ImageIcon}
-                                    action={
-                                        <Link
-                                            href={`/c/${community.slug}/photos`}
-                                            className="text-xs text-sky-400 hover:text-white"
-                                        >
-                                            {photos.count > 0
-                                                ? tr('Усі {count}', {
-                                                      count: photos.count,
-                                                  })
-                                                : tr('Створити альбом')}
-                                        </Link>
-                                    }
-                                >
-                                    {photos.items.length > 0 ? (
-                                        <div className="grid grid-cols-3 gap-1.5 overflow-hidden rounded-2xl">
-                                            {photos.items.map((photo) => (
-                                                <Link
-                                                    key={photo.id}
-                                                    href={photo.href}
-                                                    aria-label={
-                                                        photo.alt ||
-                                                        tr('Відкрити фото')
-                                                    }
-                                                    className="group aspect-square overflow-hidden bg-white/5"
-                                                >
-                                                    <img
-                                                        src={photo.url}
-                                                        alt={photo.alt ?? ''}
-                                                        loading="lazy"
-                                                        className={cn(
-                                                            'size-full object-cover transition duration-500',
-                                                            photo.is_sensitive
-                                                                ? 'scale-110 blur-2xl'
-                                                                : 'group-hover:scale-110',
-                                                        )}
-                                                    />
-                                                </Link>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="px-1 text-sm text-white/45">
-                                            {tr(
-                                                'Додайте перший альбом спільноти.',
-                                            )}
-                                        </p>
-                                    )}
-                                </Widget>
-                            </LiveBlock>
-                        )}
-
-                        <LiveBlock
-                            badge={isPublic ? tr('Підписники') : tr('Учасники')}
-                        >
+                            {photos &&
+                                (photos.count > 0 || photos.can_create) && (
+                                    <Widget
+                                        title={tr('Фотографії')}
+                                        icon={ImageIcon}
+                                        action={
+                                            <Link
+                                                href={`/c/${community.slug}/photos`}
+                                                className="text-xs text-sky-400 hover:text-white"
+                                            >
+                                                {photos.count > 0
+                                                    ? tr('Усі {count}', {
+                                                          count: photos.count,
+                                                      })
+                                                    : tr('Створити альбом')}
+                                            </Link>
+                                        }
+                                    >
+                                        {photos.items.length > 0 ? (
+                                            <div className="grid grid-cols-3 gap-1.5 overflow-hidden rounded-2xl">
+                                                {photos.items.map((photo) => (
+                                                    <Link
+                                                        key={photo.id}
+                                                        href={photo.href}
+                                                        aria-label={
+                                                            photo.alt ||
+                                                            tr('Відкрити фото')
+                                                        }
+                                                        className="group aspect-square overflow-hidden bg-white/5"
+                                                    >
+                                                        <img
+                                                            src={photo.url}
+                                                            alt={
+                                                                photo.alt ?? ''
+                                                            }
+                                                            loading="lazy"
+                                                            className={cn(
+                                                                'size-full object-cover transition duration-500',
+                                                                photo.is_sensitive
+                                                                    ? 'scale-110 blur-2xl'
+                                                                    : 'group-hover:scale-110',
+                                                            )}
+                                                        />
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="px-1 text-sm text-white/45">
+                                                {tr(
+                                                    'Додайте перший альбом спільноти.',
+                                                )}
+                                            </p>
+                                        )}
+                                    </Widget>
+                                )}
                             <Widget
                                 title={
                                     isPublic ? tr('Підписники') : tr('Учасники')
@@ -731,10 +732,8 @@ export default function CommunityShow({
                                     ))}
                                 </div>
                             </Widget>
-                        </LiveBlock>
 
-                        {managers.length > 0 && (
-                            <LiveBlock badge={tr('Команда')}>
+                            {managers.length > 0 && (
                                 <Widget
                                     title={tr('Керівники')}
                                     icon={ShieldCheck}
@@ -770,187 +769,231 @@ export default function CommunityShow({
                                         ))}
                                     </div>
                                 </Widget>
-                            </LiveBlock>
-                        )}
-                    </div>
-
-                    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-4">
-                        {can.moderate && queue.length > 0 && (
-                            <section
-                                id="queue"
-                                className="gc-solid space-y-3 rounded-2xl p-3.5 sm:p-4"
-                            >
-                                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                                    <ClipboardCheck className="size-4 text-gc-amber" />
-                                    {tr('Черга на перевірку')}
-                                    <span className="rounded-chip bg-gc-amber/15 px-2 text-xs leading-5 text-gc-amber">
-                                        {queue.length}
-                                    </span>
-                                </h2>
-                                {queue.map((post) => (
-                                    <div key={post.id} className="space-y-2">
-                                        <PostCard post={post} />
-                                        <div className="flex flex-wrap justify-end gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    moderate(post.id, false)
-                                                }
-                                                className="gc-solid-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white/80 transition hover:bg-white/[0.1] hover:text-white"
-                                            >
-                                                <X className="size-4" />
-                                                {tr('Відхилити')}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    moderate(post.id, true)
-                                                }
-                                                className="inline-flex h-9 items-center gap-2 rounded-xl bg-gc-indigo px-3 text-sm font-semibold text-white transition hover:bg-gc-indigo/85"
-                                            >
-                                                <Check className="size-4" />
-                                                {tr('Опублікувати')}
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </section>
-                        )}
-
-                        {promotion && (
-                            <CommunityPromoteCard
-                                slug={community.slug}
-                                promotion={promotion}
-                            />
-                        )}
-
-                        {welcome_card && (
-                            <CommunityWelcomeCard
-                                card={welcome_card}
-                                slug={community.slug}
-                                name={community.name}
-                            />
-                        )}
-
-                        {can.post && (
-                            <PostComposer
-                                community={{
-                                    id: community.id,
-                                    slug: community.slug,
-                                    name: community.name,
-                                    avatar_url: community.avatar_url,
-                                    type: community.type,
-                                    canPostAsCommunity: can.post_as_community,
-                                    tags,
-                                }}
-                            />
-                        )}
-
-                        {can.post &&
-                            !can.moderate &&
-                            (rules.premoderation ||
-                                rules.slow_mode > 0 ||
-                                my_pending > 0) && (
-                                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-white/50">
-                                    {rules.premoderation && (
-                                        <span className="inline-flex items-center gap-1">
-                                            <ClipboardCheck className="size-3.5" />
-                                            {tr(
-                                                'Записи з’являються після перевірки керівниками',
-                                            )}
-                                        </span>
-                                    )}
-                                    {rules.slow_mode > 0 && (
-                                        <span className="inline-flex items-center gap-1">
-                                            <Timer className="size-3.5" />
-                                            {tr(
-                                                'Повільний режим: один запис на {minutes} хв',
-                                                {
-                                                    minutes: Math.round(
-                                                        rules.slow_mode / 60,
-                                                    ),
-                                                },
-                                            )}
-                                        </span>
-                                    )}
-                                    {my_pending > 0 && (
-                                        <span className="text-gc-amber">
-                                            {tr(
-                                                'Ваших записів на перевірці: {count}',
-                                                {
-                                                    count: my_pending,
-                                                },
-                                            )}
-                                        </span>
-                                    )}
-                                </p>
                             )}
+                        </aside>
 
-                        {tags.length > 0 && (
-                            <nav
-                                aria-label={tr('Мітки')}
-                                className="flex gap-2 overflow-x-auto pb-1"
-                            >
-                                {[null, ...tags].map((item) => (
-                                    <Link
-                                        key={item ?? '*'}
-                                        href={`/c/${community.slug}${item ? `?tag=${encodeURIComponent(item)}` : ''}`}
-                                        preserveScroll
-                                        className={cn(
-                                            'inline-flex h-8 shrink-0 items-center gap-1 rounded-control px-3 text-xs font-medium transition',
-                                            tag === item
-                                                ? 'bg-gc-indigo text-white'
-                                                : 'gc-solid-2 text-white/65 hover:text-white',
-                                        )}
-                                    >
-                                        {item ? (
-                                            <>
-                                                <Hash className="size-3" />
-                                                {item}
-                                            </>
-                                        ) : (
-                                            tr('Усі записи')
-                                        )}
-                                    </Link>
-                                ))}
-                            </nav>
-                        )}
-
-                        {posts.data.length === 0 ? (
-                            <EmptyState
-                                icon={PenLine}
-                                title={tr('Тут поки тихо')}
-                                text={
-                                    can.post
-                                        ? tr(
-                                              'Опублікуйте перший запис — розкажіть, про що ця спільнота.',
-                                          )
-                                        : tr(
-                                              'Новини з’являться тут, щойно адміністратори щось опублікують.',
-                                          )
-                                }
+                        <div className="min-w-0 space-y-3.5">
+                            <Segmented<'posts' | 'topics' | 'about'>
+                                className="w-fit bg-[var(--gc-l1)]!"
+                                options={[
+                                    { value: 'posts', label: tr('Записи') },
+                                    {
+                                        value: 'topics',
+                                        label: tr('Обговорення'),
+                                    },
+                                    {
+                                        value: 'about',
+                                        label: tr('Про спільноту'),
+                                        className: 'lg:hidden',
+                                    },
+                                ]}
+                                value={wall}
+                                onChange={setWall}
                             />
-                        ) : (
-                            <InfiniteScroll
-                                data="posts"
-                                preserveUrl
-                                buffer={600}
-                                loading={<PostSkeleton />}
-                                className="space-y-4"
-                            >
-                                {posts.data.map((post) => (
-                                    <PostCard key={post.id} post={post} />
-                                ))}
-                            </InfiniteScroll>
-                        )}
+                            {wall === 'topics' ? (
+                                <Discussions
+                                    subject={{
+                                        type: 'community',
+                                        id: community.id,
+                                    }}
+                                />
+                            ) : (
+                                <div
+                                    className={cn(
+                                        'space-y-3.5',
+                                        wall === 'about' && 'max-lg:hidden',
+                                    )}
+                                >
+                                    {can.moderate && queue.length > 0 && (
+                                        <section
+                                            id="queue"
+                                            className="gc-solid space-y-3 rounded-2xl p-3.5 sm:p-4"
+                                        >
+                                            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+                                                <ClipboardCheck className="size-4 text-gc-amber" />
+                                                {tr('Черга на перевірку')}
+                                                <span className="rounded-chip bg-gc-amber/15 px-2 text-xs leading-5 text-gc-amber">
+                                                    {queue.length}
+                                                </span>
+                                            </h2>
+                                            {queue.map((post) => (
+                                                <div
+                                                    key={post.id}
+                                                    className="space-y-2"
+                                                >
+                                                    <PostCard post={post} />
+                                                    <div className="flex flex-wrap justify-end gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                moderate(
+                                                                    post.id,
+                                                                    false,
+                                                                )
+                                                            }
+                                                            className="gc-solid-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white/80 transition hover:bg-white/[0.1] hover:text-white"
+                                                        >
+                                                            <X className="size-4" />
+                                                            {tr('Відхилити')}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                moderate(
+                                                                    post.id,
+                                                                    true,
+                                                                )
+                                                            }
+                                                            className="inline-flex h-9 items-center gap-2 rounded-xl bg-gc-indigo px-3 text-sm font-semibold text-white transition hover:bg-gc-indigo/85"
+                                                        >
+                                                            <Check className="size-4" />
+                                                            {tr('Опублікувати')}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </section>
+                                    )}
+
+                                    {promotion && (
+                                        <CommunityPromoteCard
+                                            slug={community.slug}
+                                            promotion={promotion}
+                                        />
+                                    )}
+
+                                    {welcome_card && (
+                                        <CommunityWelcomeCard
+                                            card={welcome_card}
+                                            slug={community.slug}
+                                            name={community.name}
+                                        />
+                                    )}
+
+                                    {can.post && (
+                                        <PostComposer
+                                            community={{
+                                                id: community.id,
+                                                slug: community.slug,
+                                                name: community.name,
+                                                avatar_url:
+                                                    community.avatar_url,
+                                                type: community.type,
+                                                canPostAsCommunity:
+                                                    can.post_as_community,
+                                                tags,
+                                            }}
+                                        />
+                                    )}
+
+                                    {can.post &&
+                                        !can.moderate &&
+                                        (rules.premoderation ||
+                                            rules.slow_mode > 0 ||
+                                            my_pending > 0) && (
+                                            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-white/50">
+                                                {rules.premoderation && (
+                                                    <span className="inline-flex items-center gap-1">
+                                                        <ClipboardCheck className="size-3.5" />
+                                                        {tr(
+                                                            'Записи з’являються після перевірки керівниками',
+                                                        )}
+                                                    </span>
+                                                )}
+                                                {rules.slow_mode > 0 && (
+                                                    <span className="inline-flex items-center gap-1">
+                                                        <Timer className="size-3.5" />
+                                                        {tr(
+                                                            'Повільний режим: один запис на {minutes} хв',
+                                                            {
+                                                                minutes:
+                                                                    Math.round(
+                                                                        rules.slow_mode /
+                                                                            60,
+                                                                    ),
+                                                            },
+                                                        )}
+                                                    </span>
+                                                )}
+                                                {my_pending > 0 && (
+                                                    <span className="text-gc-amber">
+                                                        {tr(
+                                                            'Ваших записів на перевірці: {count}',
+                                                            {
+                                                                count: my_pending,
+                                                            },
+                                                        )}
+                                                    </span>
+                                                )}
+                                            </p>
+                                        )}
+
+                                    {tags.length > 0 && (
+                                        <nav
+                                            aria-label={tr('Мітки')}
+                                            className="flex gap-2 overflow-x-auto pb-1"
+                                        >
+                                            {[null, ...tags].map((item) => (
+                                                <Link
+                                                    key={item ?? '*'}
+                                                    href={`/c/${community.slug}${item ? `?tag=${encodeURIComponent(item)}` : ''}`}
+                                                    preserveScroll
+                                                    className={cn(
+                                                        'inline-flex h-8 shrink-0 items-center gap-1 rounded-control px-3 text-xs font-medium transition',
+                                                        tag === item
+                                                            ? 'bg-gc-indigo text-white'
+                                                            : 'gc-solid-2 text-white/65 hover:text-white',
+                                                    )}
+                                                >
+                                                    {item ? (
+                                                        <>
+                                                            <Hash className="size-3" />
+                                                            {item}
+                                                        </>
+                                                    ) : (
+                                                        tr('Усі записи')
+                                                    )}
+                                                </Link>
+                                            ))}
+                                        </nav>
+                                    )}
+
+                                    {posts.data.length === 0 ? (
+                                        <EmptyState
+                                            icon={PenLine}
+                                            title={tr('Тут поки тихо')}
+                                            text={
+                                                can.post
+                                                    ? tr(
+                                                          'Опублікуйте перший запис — розкажіть, про що ця спільнота.',
+                                                      )
+                                                    : tr(
+                                                          'Новини з’являться тут, щойно адміністратори щось опублікують.',
+                                                      )
+                                            }
+                                        />
+                                    ) : (
+                                        <InfiniteScroll
+                                            data="posts"
+                                            preserveUrl
+                                            buffer={600}
+                                            loading={<PostSkeleton />}
+                                            className="space-y-4"
+                                        >
+                                            {posts.data.map((post) => (
+                                                <PostCard
+                                                    key={post.id}
+                                                    post={post}
+                                                />
+                                            ))}
+                                        </InfiniteScroll>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             )}
-            <div className="mx-auto mt-4 w-full max-w-5xl">
-                <Discussions
-                    subject={{ type: 'community', id: community.id }}
-                />
-            </div>
         </>
     );
 }

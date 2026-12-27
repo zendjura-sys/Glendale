@@ -105,7 +105,7 @@ export function ClanTeamStatsPanel({ slug }: { slug: string }) {
             <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                     <BarChart3 className="size-4 text-sky-400" />
-                    <h2 className="flex-1 font-display text-base font-semibold text-white">
+                    <h2 className="min-w-48 flex-1 font-display text-base font-semibold text-white">
                         {cs
                             ? tr('Статистика команди · CS2 (Faceit)')
                             : tr('Статистика команди · Dota 2')}
@@ -235,18 +235,14 @@ export function ClanTeamStatsPanel({ slug }: { slug: string }) {
                                         </span>
                                     )
                                 )}
-                                <span className="w-24 text-right text-xs text-white/55 tabular-nums">
-                                    {p.games > 0 ? (
-                                        <>
-                                            <span className={rate(p.win_rate)}>
-                                                {p.win_rate}%
-                                            </span>{' '}
-                                            · {kdLabel} {p.kd.toFixed(2)}
-                                        </>
-                                    ) : (
-                                        '—'
-                                    )}
-                                </span>
+                                {p.games > 0 && (
+                                    <span className="w-24 text-right text-xs text-white/55 tabular-nums">
+                                        <span className={rate(p.win_rate)}>
+                                            {p.win_rate}%
+                                        </span>{' '}
+                                        · {kdLabel} {p.kd.toFixed(2)}
+                                    </span>
+                                )}
                             </li>
                         );
                     })}

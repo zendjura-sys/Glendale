@@ -126,7 +126,7 @@ class _CreateFamilyScreenState extends SafeState<CreateFamilyScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             CardTitle(tr('Посилання-запрошення'), icon: LucideIcons.link2),
             const SizedBox(height: 6),
-            Text(tr('Сім’я готова. Надішліть посилання гравцям — вони вступлять за ніком і static ID, без анкет.'), style: body(12.5, color: muted)),
+            Text(tr('Сім’я готова. Надішліть посилання гравцям — вони вступлять за ніком і Static ID, без анкет.'), style: body(12.5, color: muted)),
             const SizedBox(height: 10),
             SelectableText(w.invite, style: body(13.5)),
             const SizedBox(height: 10),

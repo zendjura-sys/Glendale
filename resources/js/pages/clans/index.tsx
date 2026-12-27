@@ -1,8 +1,14 @@
+import {
+    CatalogHeader,
+    catalogLink,
+    catalogPrimary,
+} from '@/components/gc/catalog-header';
+import { plural } from '@/lib/format';
 import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import { ClanLogo } from '@/components/clans/clan-logo';
 import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Head, Link, router } from '@inertiajs/react';
-import { Bell, Plus, Swords, Trophy, Users, X, Medal } from 'lucide-react';
+import { Bell, Plus, Swords, Trophy, X, Medal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Pagination } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
@@ -19,7 +25,6 @@ type Props = {
         type: 'clan' | 'guild' | null;
         game: GameCard | null;
     };
-    types: Record<'clan' | 'guild', string>;
 };
 
 export function ClanRow({ clan }: { clan: ClanCard }) {
@@ -31,24 +36,31 @@ export function ClanRow({ clan }: { clan: ClanCard }) {
             <ClanLogo clan={clan} />
             <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
-                    <span className="truncate">{clan.display_name}</span>
+                    <span className="truncate">{clan.name}</span>
                     {clan.plus && <SubscriptionMark kind={clan.type} />}
                 </span>
                 <span className="block truncate text-xs text-white/50">
-                    {clan.game?.name ?? '—'}
+                    {[clan.type_label, clan.game?.name]
+                        .filter(Boolean)
+                        .join(' · ')}
                 </span>
                 <span className="mt-0.5 flex items-center gap-2 text-xs text-white/45">
-                    <span className="inline-flex items-center gap-1">
-                        <Users className="size-3.5" /> {clan.members_count}
+                    <span>
+                        {clan.members_count}{' '}
+                        {plural(clan.members_count, [
+                            'учасник',
+                            'учасники',
+                            'учасників',
+                        ])}
                     </span>
                     {clan.pending ? (
                         <span className="text-amber-300">
-                            {tr('заявка на розгляді')}
+                            {tr('Заявка на розгляді')}
                         </span>
                     ) : (
                         clan.is_recruiting && (
                             <span className="text-emerald-300">
-                                {tr('набір відкрито')}
+                                {tr('Набір відкрито')}
                             </span>
                         )
                     )}
@@ -63,12 +75,21 @@ export default function ClansIndex({
     mine: memberships,
     clans,
     filters,
-    types,
 }: Props) {
     const mine = memberships.filter(
         (c) => !filters.type || c.type === filters.type,
     );
     const [q, setQ] = useState(filters.q);
+    // Свої вже показано вище — у загальному списку їх не повторюємо (під час пошуку показуємо все).
+    const rest = q
+        ? clans.data
+        : clans.data.filter((c) => !mine.some((m) => m.id === c.id));
+    const title =
+        filters.type === 'guild'
+            ? tr('Гільдії')
+            : filters.type === 'clan'
+              ? tr('Клани')
+              : tr('Клани й гільдії');
     const league = usePlugin('clan_league');
     const hall = usePlugin('hall_of_fame');
     const following = usePlugin('clan_follow');
@@ -97,60 +118,67 @@ export default function ClansIndex({
 
     return (
         <>
-            <Head
-                title={
-                    filters.type ? types[filters.type] : tr('Клани й гільдії')
-                }
-            />
+            <Head title={title} />
             <SpaceNavigation
                 current={filters.type === 'guild' ? 'guild' : 'clans'}
             />
-            <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
-                <h1 className="flex min-w-0 flex-1 items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                    <Swords className="size-6 text-sky-400" />{' '}
-                    {filters.type ? types[filters.type] : tr('Клани й гільдії')}
-                </h1>
-                {/* На телефоні «Створити» — поруч із назвою, решта — рядком нижче. */}
-                <div className="order-1 flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto sm:gap-3">
-                    {following && (
-                        <Link
-                            href="/clans/following"
-                            className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
-                        >
-                            <Bell className="size-4 text-sky-300" />{' '}
-                            {tr('Стежу')}
-                        </Link>
-                    )}
-                    {league && (
-                        <Link
-                            href="/clans/league"
-                            className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
-                        >
-                            <Trophy className="size-4 text-amber-300" />{' '}
-                            {tr('Ліга кланів')}
-                        </Link>
-                    )}
-                    {hall && (
-                        <Link
-                            href="/hall-of-fame"
-                            className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
-                        >
-                            <Medal className="size-4 text-amber-300" />{' '}
-                            {tr('Зал слави')}
-                        </Link>
-                    )}
-                </div>
-                <Link
-                    href="/clans/create"
-                    className="btn-glow inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
-                >
-                    <Plus className="size-4" /> {tr('Створити')}
-                </Link>
+            <div className="mb-5">
+                <CatalogHeader
+                    title={title}
+                    text={
+                        filters.type === 'guild'
+                            ? tr(
+                                  'Гільдії для MMO: рейди, склад і внески в одному місці.',
+                              )
+                            : tr(
+                                  'Команди під вашу гру: заходи, скріми, ліга й склад в одному місці.',
+                              )
+                    }
+                    actions={
+                        <>
+                            {following && (
+                                <Link
+                                    href="/clans/following"
+                                    className={catalogLink}
+                                >
+                                    <Bell className="size-4" /> {tr('Стежу')}
+                                </Link>
+                            )}
+                            {league && (
+                                <Link
+                                    href="/clans/league"
+                                    className={catalogLink}
+                                >
+                                    <Medal className="size-4" />{' '}
+                                    {tr('Ліга кланів')}
+                                </Link>
+                            )}
+                            {hall && (
+                                <Link
+                                    href="/hall-of-fame"
+                                    className={catalogLink}
+                                >
+                                    <Trophy className="size-4" />{' '}
+                                    {tr('Зал слави')}
+                                </Link>
+                            )}
+                            <Link
+                                href="/clans/create"
+                                className={catalogPrimary}
+                            >
+                                <Plus className="size-4" />{' '}
+                                {filters.type === 'guild'
+                                    ? tr('Створити гільдію')
+                                    : tr('Створити клан')}
+                            </Link>
+                        </>
+                    }
+                />
             </div>
 
             {mine.length > 0 && (
                 <section className="mb-3.5">
-                    <h2 className="mb-2 text-sm font-semibold text-white/70">
+                    <h2 className="mb-2.5 px-1 text-base font-semibold text-white">
                         {tr('Мої')}
                     </h2>
                     <div className="gc-compact-grid-2 max-[479px]:!grid-cols-1 lg:!grid-cols-3">
@@ -161,7 +189,7 @@ export default function ClansIndex({
                 </section>
             )}
 
-            <div className="gc-solid mb-4 flex flex-wrap items-center gap-2 rounded-2xl p-2.5">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
                 {q && (
                     <button
                         type="button"
@@ -175,20 +203,22 @@ export default function ClansIndex({
                         </span>
                     </button>
                 )}
-                <div className="gc-solid-2 flex rounded-xl p-1 text-sm">
+                <div className="gc-segment">
                     {([null, 'clan', 'guild'] as const).map((t) => (
                         <button
                             key={t ?? 'all'}
                             type="button"
                             onClick={() => visit({ type: t })}
                             className={cn(
-                                'rounded-lg px-3 py-1.5 transition',
-                                filters.type === t
-                                    ? 'gc-on'
-                                    : 'text-white/55 hover:text-white',
+                                'gc-segment__item',
+                                filters.type === t && 'is-active',
                             )}
                         >
-                            {t ? types[t] : tr('Усі')}
+                            {t === 'clan'
+                                ? tr('Клани')
+                                : t === 'guild'
+                                  ? tr('Гільдії')
+                                  : tr('Усі')}
                         </button>
                     ))}
                 </div>
@@ -203,7 +233,11 @@ export default function ClansIndex({
                 )}
             </div>
 
-            {clans.data.length === 0 ? (
+            {rest.length === 0 && mine.length > 0 && !q ? (
+                <p className="px-1 text-sm text-white/55">
+                    {tr('Інших поки немає. Запросіть друзів створити свій.')}
+                </p>
+            ) : clans.data.length === 0 ? (
                 <EmptyState
                     icon={Swords}
                     title={tr('Кланів не знайдено')}
@@ -211,7 +245,7 @@ export default function ClansIndex({
                 />
             ) : (
                 <div className="gc-compact-grid-2 max-[479px]:!grid-cols-1 lg:!grid-cols-3">
-                    {clans.data.map((c) => (
+                    {rest.map((c) => (
                         <ClanRow key={c.id} clan={c} />
                     ))}
                 </div>

@@ -157,7 +157,7 @@ export default function PodcastShow({
                             onChange={(e) =>
                                 form.setData('description', e.target.value)
                             }
-                            placeholder={tr('Опис і таймкоди (необовʼязково)')}
+                            placeholder={tr('Опис і таймкоди (необов’язково)')}
                             rows={3}
                             maxLength={5000}
                             className={cn(field, 'h-auto resize-y py-2.5')}

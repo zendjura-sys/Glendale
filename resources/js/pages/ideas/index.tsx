@@ -128,7 +128,7 @@ export default function IdeasIndex({
                                 form.setData('body', e.target.value)
                             }
                             placeholder={tr(
-                                'Навіщо це й як має працювати (необовʼязково)',
+                                'Навіщо це й як має працювати (необов’язково)',
                             )}
                             rows={3}
                             maxLength={2000}

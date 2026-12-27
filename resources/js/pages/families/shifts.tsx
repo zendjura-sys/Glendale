@@ -184,7 +184,7 @@ export default function Shifts(props: Props) {
                 )}
             </div>
 
-            <div className="gc-compact-grid-2 min-[1920px]:!grid-cols-7 xl:!grid-cols-4">
+            <div className="grid gap-2.5 min-[1920px]:grid-cols-7 sm:grid-cols-2 xl:grid-cols-4">
                 {days.map((d) => {
                     const key = d.toLocaleDateString('en-CA');
                     const list = shifts.filter(
@@ -195,7 +195,11 @@ export default function Shifts(props: Props) {
                         <Panel
                             key={key}
                             className={cn(
-                                'min-h-28',
+                                'sm:min-h-28',
+                                // На телефоні порожні дні не займають екран (крім сьогодні).
+                                list.length === 0 &&
+                                    key !== today &&
+                                    'max-sm:hidden',
                                 key === today && 'ring-2 ring-primary/60',
                             )}
                             title={
@@ -570,7 +574,7 @@ export default function Shifts(props: Props) {
                                                             aria-label={tr(
                                                                 'Призначити',
                                                             )}
-                                                            className="input-glass h-8 max-w-36 rounded-lg px-2 text-xs text-white"
+                                                            className="input-glass h-9 min-w-0 flex-1 rounded-lg px-2 text-sm text-white"
                                                         >
                                                             <option value="">
                                                                 {tr('Вільна')}
@@ -718,7 +722,7 @@ export default function Shifts(props: Props) {
                                     <option key={n} value={n}>
                                         {n === 1
                                             ? tr('Лише раз')
-                                            : tr('{n} тижн. поспіль', { n })}
+                                            : tr('{n} тиж. поспіль', { n })}
                                     </option>
                                 ))}
                             </select>

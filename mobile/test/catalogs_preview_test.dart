@@ -1,4 +1,4 @@
-// Превʼю каталогів у стилі сімей: клани/гільдії й спільноти-«сервери».
+// Прев’ю каталогів у стилі сімей: клани/гільдії й спільноти-«сервери».
 // Знімки лише локально: GC_SHOTS=dir flutter test test/catalogs_preview_test.dart
 import 'dart:io';
 import 'dart:ui' as ui;

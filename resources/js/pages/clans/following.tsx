@@ -90,7 +90,7 @@ export default function ClansFollowing({ clans, upcoming, results }: Props) {
                                     className="gc-solid-2 inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm text-white/80 hover:text-white"
                                 >
                                     <ClanLogo clan={c} size="sm" />
-                                    {c.display_name}
+                                    {c.name}
                                 </Link>
                             ))}
                         </div>

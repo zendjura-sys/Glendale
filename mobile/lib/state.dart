@@ -420,7 +420,7 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Запамʼятати поточний акаунт і піти на звичайний вхід по ще один (токен не відкликається).
+  /// Запам’ятати поточний акаунт і піти на звичайний вхід по ще один (токен не відкликається).
   Future<void> prepareAddAccount() async {
     final token = _token;
     if (token != null && me != null) {

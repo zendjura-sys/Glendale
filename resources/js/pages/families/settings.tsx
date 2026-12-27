@@ -150,7 +150,7 @@ const labels: Record<string, Record<string, string>> = {
         warn_limit: tr('Ліміт попереджень'),
         escalation: tr('Після ліміту'),
     },
-    cashout: { min_amount: tr('Мінімальний вивід, ₴') },
+    cashout: { min_amount: tr('Найменша сума виплати, ₴') },
     digest: {
         enabled: tr('Щотижневий звіт (нд 23:59)'),
         chat: tr('Публікувати в чат сім’ї'),
@@ -177,7 +177,7 @@ const SECTION_TILES = () =>
             key: 'events',
             icon: CalendarDays,
             label: tr('Події'),
-            text: tr('Збори, check-in, альбоми й бали в рейтинг'),
+            text: tr('Збори, відмітка присутніх, альбоми й бали в рейтинг'),
         },
         {
             group: 'shifts',
@@ -513,7 +513,7 @@ function ProfilePanel({
                                     preserveScroll: true,
                                 })
                             }
-                            className={btnPrimary}
+                            className={cn(btnPrimary, 'whitespace-nowrap')}
                         >
                             {tr('Зберегти профіль')}
                         </button>
@@ -792,7 +792,7 @@ function ServerPanel({
                     onChange={(e) =>
                         form.setData('server_id', Number(e.target.value))
                     }
-                    className={cn(selectClass, 'h-11 flex-1')}
+                    className={cn(selectClass, 'h-11 shrink-0 sm:flex-1')}
                     aria-label={tr('Сервер')}
                 >
                     {server.servers.map((s) => (
@@ -867,7 +867,7 @@ function BackupRestore({ action }: { action: string }) {
                 type="button"
                 disabled={busy}
                 onClick={() => input.current?.click()}
-                className={cn(btnGhost, 'ml-2 h-10 px-4 text-sm')}
+                className={cn(btnGhost, 'h-10 px-4 text-sm')}
             >
                 <Upload className="size-4" />
                 {busy ? tr('Відновлюємо…') : tr('Відновити з копії')}
@@ -929,7 +929,7 @@ function TemplatesPanel({
                         type="button"
                         disabled={busy !== null}
                         onClick={() => apply(t)}
-                        className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-left transition hover:border-[var(--accent)]/50 hover:bg-white/[0.06] disabled:opacity-60"
+                        className="rounded-xl bg-[var(--gc-l2)] p-3 text-left transition hover:bg-[var(--gc-l3)] disabled:opacity-60"
                     >
                         <span className="flex items-center gap-2 text-sm font-semibold text-white">
                             {t.name}

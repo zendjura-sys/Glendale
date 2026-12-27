@@ -449,7 +449,7 @@ class _Nearby extends StatelessWidget {
     Future<void> enable() async {
       final city = await askText(context, tr('Ваше місто'), initial: text(mine['city']) ?? '');
       if (city == null || city.trim().isEmpty || !context.mounted) return;
-      final server = await askText(context, tr('Сервер (необовʼязково)'), initial: text(mine['server']) ?? '');
+      final server = await askText(context, tr('Сервер (необов’язково)'), initial: text(mine['server']) ?? '');
       if (!context.mounted) return;
       if (await attempt(context, () => api.put(Api.site('/party/nearby'), {'city': city.trim(), if ((server ?? '').trim().isNotEmpty) 'server': server!.trim(), 'meetups': mine['meetups'] == true}))) {
         await onChanged();
@@ -651,7 +651,7 @@ class _Recruit extends StatelessWidget {
         Glass(
           child: Row(
             children: [
-              Expanded(child: Text(on ? tr('Ви в базі гравців: сімʼї й клани можуть кликати вас.') : tr('Покажіть, що шукаєте склад — вас знайдуть сімʼї й клани.'), style: body(13))),
+              Expanded(child: Text(on ? tr('Ви в базі гравців: сім’ї й клани можуть кликати вас.') : tr('Покажіть, що шукаєте склад — вас знайдуть сім’ї й клани.'), style: body(13))),
               GcSwitch(
                 value: on,
                 onChanged: (v) async {
@@ -686,7 +686,7 @@ class _ReputationLine extends StatelessWidget {
   );
 }
 
-/// Гравці в базі набору — для тих, хто керує складом сімʼї чи клану.
+/// Гравці в базі набору — для тих, хто керує складом сім’ї чи клану.
 class RecruitsScreen extends StatelessWidget {
   const RecruitsScreen({super.key});
 
@@ -702,7 +702,7 @@ class RecruitsScreen extends StatelessWidget {
           onRefresh: reload,
           children: [
             PageTitle(tr('Набір у склад')),
-            if (players.isEmpty) EmptyState(icon: LucideIcons.users, title: tr('Поки нікого'), text: tr('Тут зʼявляться гравці, які шукають склад.')),
+            if (players.isEmpty) EmptyState(icon: LucideIcons.users, title: tr('Поки нікого'), text: tr('Тут з’являться гравці, які шукають склад.')),
             for (final p in players)
               ListTile(
                 contentPadding: EdgeInsets.zero,

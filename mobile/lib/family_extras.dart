@@ -396,12 +396,7 @@ class PollsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final polls = maps(ctx.data['polls']);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Glass(
-        child: Row(children: [
-          Expanded(child: CardTitle(tr('Голосування'), icon: LucideIcons.vote)),
-          if (ctx.allowed('polls.manage')) RoundIcon(icon: LucideIcons.plus, onTap: () => _create(context)),
-        ]),
-      ),
+      if (ctx.allowed('polls.manage')) PrimaryButton(label: tr('Нове голосування'), icon: LucideIcons.plus, onPressed: () => _create(context)),
       if (polls.isEmpty) ...[
         const SizedBox(height: 10),
         Glass(child: QuietEmpty(icon: LucideIcons.vote, text: tr('Голосувань ще не було'))),

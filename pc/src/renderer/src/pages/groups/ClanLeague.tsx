@@ -312,7 +312,7 @@ export function ClanLeagueTab({ league, clanId, slug, reload }: { league: ClanLe
                     }
                 >
                     {entry ? (
-                        <p className="text-sm text-ink/70">Рейтинг ELO: старт 1000, K = 32. Результат зараховується, коли його підтвердить суперник.</p>
+                        <p className="text-sm text-ink/70">Усі починають із рейтингу 1000. Результат зараховується, коли його підтвердить суперник.</p>
                     ) : league.can_join ? (
                         <div className="space-y-3">
                             <p className="text-sm text-ink/70">Подайте заявку — клан стартує з рейтингом 1000 і зможе викликати суперників.</p>
@@ -352,7 +352,7 @@ export function ClanLeagueTab({ league, clanId, slug, reload }: { league: ClanLe
                                 ))}
                             </Select>
                         </Field>
-                        <Field label="Коли (необовʼязково)">
+                        <Field label="Коли (необов’язково)">
                             <Input type="datetime-local" value={form.scheduled_at} onChange={(e) => setForm({ ...form, scheduled_at: e.target.value })} />
                         </Field>
                         <Field label="Примітка">
@@ -438,7 +438,7 @@ function Predictions({ page, reload }: { page: LeaguePage; reload: () => Promise
             })}
             {p.leaders.length > 0 && (
                 <div className="pt-1">
-                    <p className="mb-1 text-xs font-semibold text-ink/70">Прогнозисти сезону</p>
+                    <p className="mb-1 text-xs font-semibold text-ink/70">Найкращі прогнози сезону</p>
                     {p.leaders.slice(0, 3).map((r, i) => (
                         <div key={r.user.id} className="flex items-center gap-2 text-xs">
                             <span className="w-4 text-ink/65">{i + 1}</span>

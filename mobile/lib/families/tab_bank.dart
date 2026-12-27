@@ -66,9 +66,9 @@ class _BankTabState extends SafeState<BankTab> {
       if (totals != null) ...[
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: MetricTile(caps: true, label: tr('Борг перед учасниками'), value: hryvniaShort(totals['balances']), icon: LucideIcons.usersRound)),
+          Expanded(child: MetricTile(caps: true, lines: 2, label: tr('Борг перед учасниками'), value: hryvniaShort(totals['balances']), icon: LucideIcons.usersRound)),
           const SizedBox(width: 8),
-          Expanded(child: MetricTile(caps: true, label: tr('Депозити'), value: hryvniaShort(totals['deposits']), icon: LucideIcons.piggyBank)),
+          Expanded(child: MetricTile(caps: true, lines: 2, label: tr('Депозити'), value: hryvniaShort(totals['deposits']), icon: LucideIcons.piggyBank)),
         ]),
         const SizedBox(height: 6),
         Text(tr('На видачу: {v} · видано за тиждень: {v2}', {'v': hryvnia(totals['pending_cashouts']), 'v2': hryvnia(totals['paid_week'])}), style: body(12, color: muted)),

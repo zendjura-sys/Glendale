@@ -55,9 +55,9 @@ void main() {
         sent.add(path);
         return true;
       })));
-    expect(find.text('Погодитись'), findsOneWidget);
+    expect(find.text('Погодитися'), findsOneWidget);
     expect(find.text('Скасувати'), findsNothing);
-    await tester.tap(find.text('Погодитись'));
+    await tester.tap(find.text('Погодитися'));
     expect(sent, ['/7/accept']);
 
     await tester.pumpWidget(_app(ScrimCard(scrim: _scrim('finished', score: [13, 7]), act: (path, [_]) async => true)));

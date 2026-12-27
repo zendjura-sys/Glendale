@@ -132,7 +132,7 @@ export default function FamilyWarehouse(props: Props) {
                         )}
                         {grouped.map((g) => (
                             <Panel key={g.key} title={g.label} icon={Package}>
-                                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(210px,1fr))]">
                                     {g.items.map((item) => (
                                         <div
                                             key={item.id}
@@ -187,9 +187,9 @@ export default function FamilyWarehouse(props: Props) {
                                                             action: 'take',
                                                         })
                                                     }
-                                                    className="gc-solid-2 inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-medium text-white/80 hover:bg-white/10 disabled:opacity-30"
+                                                    className="gc-solid-2 inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-white/80 hover:bg-white/10 disabled:opacity-30"
                                                 >
-                                                    <ArrowUpFromLine className="size-3 shrink-0" />
+                                                    <ArrowUpFromLine className="size-3.5 shrink-0" />
                                                     {tr('Взяти')}
                                                 </button>
                                                 <button
@@ -201,9 +201,9 @@ export default function FamilyWarehouse(props: Props) {
                                                             action: 'put',
                                                         })
                                                     }
-                                                    className="gc-solid-2 inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-medium text-white/80 hover:bg-white/10 disabled:opacity-30"
+                                                    className="gc-solid-2 inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-white/80 hover:bg-white/10 disabled:opacity-30"
                                                 >
-                                                    <ArrowDownToLine className="size-3 shrink-0" />
+                                                    <ArrowDownToLine className="size-3.5 shrink-0" />
                                                     {tr('Покласти')}
                                                 </button>
                                                 {can['warehouse.manage'] && (
@@ -212,7 +212,7 @@ export default function FamilyWarehouse(props: Props) {
                                                         onClick={() =>
                                                             setEditing(item)
                                                         }
-                                                        className="flex size-7 shrink-0 items-center justify-center rounded-lg text-white/45 hover:bg-[var(--gc-l3)] hover:text-white"
+                                                        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-white/45 hover:bg-[var(--gc-l3)] hover:text-white"
                                                         aria-label={tr(
                                                             'Редагувати',
                                                         )}
@@ -264,7 +264,7 @@ export default function FamilyWarehouse(props: Props) {
                                         <span className="w-5 text-white/40">
                                             {i + 1}
                                         </span>
-                                        <span className="min-w-0 flex-1 truncate font-mono text-xs text-white">
+                                        <span className="min-w-0 flex-1 truncate text-xs text-white">
                                             {t.display}
                                         </span>
                                         <span className="text-xs text-white/50">
@@ -337,7 +337,7 @@ function LogList({ logs, compact }: { logs: Log[]; compact?: boolean }) {
                     <div className="min-w-0 flex-1">
                         <div className="truncate text-sm text-white">
                             {!compact && l.member && (
-                                <span className="font-mono text-xs text-white/70">
+                                <span className="text-xs text-white/70">
                                     {l.member} ·{' '}
                                 </span>
                             )}
@@ -365,7 +365,7 @@ function LogList({ logs, compact }: { logs: Log[]; compact?: boolean }) {
                         </a>
                     )}
                     <div className="text-right">
-                        <div className="font-mono text-sm font-semibold text-white">
+                        <div className="text-sm font-semibold text-white">
                             {l.action === 'take'
                                 ? '−'
                                 : l.action === 'put'

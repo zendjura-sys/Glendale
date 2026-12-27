@@ -358,7 +358,7 @@ function EditorForm({ initial }: { initial: (ArticleCard & { body: string }) | n
                         </Card>
                     )}
                     <Card title="Порада">
-                        <p className="text-sm text-ink/70">Додайте 2–3 підзаголовки — у статті зʼявиться зміст, а читачам буде легше знайти потрібне.</p>
+                        <p className="text-sm text-ink/70">Додайте 2–3 підзаголовки — у статті з’явиться зміст, а читачам буде легше знайти потрібне.</p>
                     </Card>
                 </aside>
             </div>

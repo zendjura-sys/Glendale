@@ -25,7 +25,7 @@ class EnsureModuleEnabled
         if (! $this->modules->enabled($module)) {
             // Розділ працює на сайті, але схований режимом людини — пропонуємо додати його одним дотиком.
             if ($request->user() !== null && $this->modules->enabledForSite($module)) {
-                // Запамʼятовуємо: часто впирається в цей розділ — підкажемо інший режим.
+                // Запам’ятовуємо: часто впирається в цей розділ — підкажемо інший режим.
                 app(ModeRules::class)->miss($request->user(), $module);
 
                 return $this->hidden($request, $module);

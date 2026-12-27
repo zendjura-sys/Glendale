@@ -108,11 +108,11 @@ class ShiftsTab extends StatelessWidget {
         trailing: manage ? GhostButton(label: tr('Нова'), icon: LucideIcons.plus, compact: true, expand: false, onPressed: () => _create(context)) : null,
         children: [
           if (shifts.isEmpty) QuietEmpty(icon: LucideIcons.calendarClock, text: tr('Цього тижня змін немає.')),
-          // Компактна сітка 2 в ряд — як на сайті, без розтягнутих на всю ширину днів.
+          // На телефоні — зміна в ряд, на планшеті — дві: назва, час і кнопки вміщаються цілком.
           if (shifts.isNotEmpty)
             LayoutBuilder(
               builder: (context, constraints) {
-                final tileW = (constraints.maxWidth - 8) / 2;
+                final tileW = constraints.maxWidth < 560 ? constraints.maxWidth : (constraints.maxWidth - 8) / 2;
                 return Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -126,13 +126,30 @@ class ShiftsTab extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              FitText(text(s['title']) ?? '', style: body(12.5, weight: FontWeight.w700), maxLines: 2),
-                              const SizedBox(height: 2),
-                              Text('${shortStamp(s['starts_at'])} ${clock(s['starts_at'])}–${clock(s['ends_at'])}', style: body(10.5, color: muted)),
+                              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(text(s['title']) ?? '', style: body(14.5, weight: FontWeight.w600)),
+                                    const SizedBox(height: 2),
+                                    Text(shiftTime(s['starts_at'], s['ends_at']), style: body(12.5, color: muted)),
+                                  ]),
+                                ),
+                                if (manage)
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    tooltip: tr('Видалити'),
+                                    icon: Icon(LucideIcons.trash2, size: 17, color: muted),
+                                    onPressed: () async {
+                                      if (await confirm(context, tr('Видалити зміну?'), danger: true) && context.mounted) {
+                                        await ctx.act(context, () => ctx.api.delete(ctx.path('shifts/${s['id']}')));
+                                      }
+                                    },
+                                  ),
+                              ]),
                               const SizedBox(height: 4),
                               Row(children: [
-                                if (s['member'] != null) ...[Icon(LucideIcons.crown, size: 12, color: gold), const SizedBox(width: 3)],
-                                Flexible(child: FitText(mapOf(s['member'])['display'] != null ? '${mapOf(s['member'])['display']}' : tr('Вільна'), style: body(11, color: s['member'] == null ? green : soft))),
+                                if (s['member'] != null) ...[Icon(LucideIcons.crown, size: 14, color: gold), const SizedBox(width: 5)],
+                                Flexible(child: FitText(mapOf(s['member'])['display'] != null ? '${mapOf(s['member'])['display']}' : tr('Вільна'), style: body(13, color: s['member'] == null ? green : soft))),
                               ]),
                               if (s['swap'] is Map) _ShiftSwap(ctx: ctx, shift: s),
                               const SizedBox(height: 8),
@@ -184,20 +201,6 @@ class ShiftsTab extends StatelessWidget {
                                   onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('shifts/${s['id']}/swap'), {'note': ''})),
                                 ),
                               ],
-                              if (manage)
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: IconButton(
-                                    visualDensity: VisualDensity.compact,
-                                    tooltip: tr('Видалити'),
-                                    icon: Icon(LucideIcons.trash2, size: 16, color: dangerSoft),
-                                    onPressed: () async {
-                                      if (await confirm(context, tr('Видалити зміну?'), danger: true) && context.mounted) {
-                                        await ctx.act(context, () => ctx.api.delete(ctx.path('shifts/${s['id']}')));
-                                      }
-                                    },
-                                  ),
-                                ),
                               if (s['goal'] is Map) _ShiftGoal(goal: mapOf(s['goal'])),
                               for (final p in maps(s['partners'])) _ShiftPartner(ctx: ctx, shift: s, partner: p),
                             ],
@@ -212,6 +215,13 @@ class ShiftsTab extends StatelessWidget {
       ),
     ]);
   }
+}
+
+/// «Сьогодні, 17:00–19:00», «25 груд., 08:00–11:00».
+String shiftTime(dynamic from, dynamic to) {
+  final start = DateTime.tryParse('$from')?.toLocal();
+  final today = start != null && DateUtils.isSameDay(start, DateTime.now());
+  return '${today ? tr('Сьогодні') : shortStamp(from)}, ${clock(from)}–${clock(to)}';
 }
 
 /// Завдання зміни: прогрес бригадира (у кожного напарника — свій, у рядку напарника).

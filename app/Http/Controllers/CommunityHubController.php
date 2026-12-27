@@ -196,7 +196,7 @@ class CommunityHubController extends Controller
         ]);
     }
 
-    /** Спільні історії події: усі активні історії учасників, привʼязані до неї. */
+    /** Спільні історії події: усі активні історії учасників, прив’язані до неї. */
     public function eventStories(Request $request, Community $community, CommunityEvent $event, Stories $stories): JsonResponse
     {
         abort_unless($event->community_id === $community->id, 404);

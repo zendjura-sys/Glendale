@@ -104,7 +104,7 @@ export function GameQa({ slug }: { slug: string }) {
                             value={body}
                             onChange={(e) => setBody(e.target.value)}
                             placeholder={tr(
-                                'Подробиці: що пробували, на якій платформі (необовʼязково)',
+                                'Подробиці: що пробували, на якій платформі (необов’язково)',
                             )}
                             rows={3}
                             maxLength={3000}

@@ -153,7 +153,7 @@ export function Discussions({
                         </span>
                     )}
                 </h2>
-                <div className="ml-auto flex gap-1">
+                <div className="ml-auto flex flex-wrap gap-1 max-sm:order-2 max-sm:ml-0 max-sm:w-full">
                     {(['active', 'new', 'top'] as const).map((s) => (
                         <button
                             key={s}
@@ -173,15 +173,15 @@ export function Discussions({
                                   : tr('Найкращі')}
                         </button>
                     ))}
-                    <button
-                        type="button"
-                        disabled={!list}
-                        onClick={() => setCreating((v) => !v)}
-                        className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1 text-sm font-semibold text-primary-foreground"
-                    >
-                        <Plus className="size-4" /> {tr('Нова тема')}
-                    </button>
                 </div>
+                <button
+                    type="button"
+                    disabled={!list}
+                    onClick={() => setCreating((v) => !v)}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-sm font-semibold whitespace-nowrap text-primary-foreground max-sm:ml-auto"
+                >
+                    <Plus className="size-4" /> {tr('Нова тема')}
+                </button>
             </div>
             {!subject && list && (
                 <div className="mb-3 flex flex-wrap gap-1.5">

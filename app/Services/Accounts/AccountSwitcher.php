@@ -64,7 +64,7 @@ class AccountSwitcher
         return $list;
     }
 
-    /** Запамʼятати акаунт на цьому пристрої (після звичайного входу). */
+    /** Запам’ятати акаунт на цьому пристрої (після звичайного входу). */
     public function remember(Request $request, User $user): void
     {
         if (! app(Plugins::class)->on('account_switcher')) {

@@ -256,7 +256,7 @@ export default function CommunityCalendar({
                             />
                         </label>
                         <label className="text-xs text-white/50">
-                            {tr('Кінець (необовʼязково)')}
+                            {tr('Кінець (необов’язково)')}
                             <input
                                 type="datetime-local"
                                 value={form.data.ends_at}
@@ -368,7 +368,7 @@ export default function CommunityCalendar({
                             onChange={(e) =>
                                 form.setData('description', e.target.value)
                             }
-                            placeholder={tr('Опис (необовʼязково)')}
+                            placeholder={tr('Опис (необов’язково)')}
                             rows={3}
                             maxLength={2000}
                             className={cn(
@@ -407,7 +407,7 @@ export default function CommunityCalendar({
                         >
                             <ChevronLeft className="size-5" />
                         </Link>
-                        <h2 className="font-display text-base font-semibold text-white capitalize">
+                        <h2 className="font-display text-base font-semibold text-white first-letter:uppercase">
                             {first.toLocaleDateString(LOCALE, {
                                 month: 'long',
                                 year: 'numeric',

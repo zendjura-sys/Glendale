@@ -302,7 +302,7 @@ class CommunityService
     }
 
     /**
-     * Анкета вступу: на кожне питання — відповідь (обовʼязкова, якщо плагін увімкнено).
+     * Анкета вступу: на кожне питання — відповідь (обов’язкова, якщо плагін увімкнено).
      *
      * @param  array<int|string, string|null>  $answers
      * @return list<array{q: string, a: string}>|null

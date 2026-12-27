@@ -138,7 +138,7 @@ export default function Podcasts({
                             )}
                         />
                         <label className="text-xs text-white/50 sm:col-span-2">
-                            {tr('Обкладинка (квадратна, необовʼязково)')}
+                            {tr('Обкладинка (квадратна, необов’язково)')}
                             <input
                                 type="file"
                                 accept="image/*"

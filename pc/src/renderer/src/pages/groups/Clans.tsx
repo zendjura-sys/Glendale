@@ -481,7 +481,7 @@ function ClanEvents({ d, base, reload, can }: Sub) {
                             Створити
                         </Button>
                     </div>
-                    <TextArea className="mt-2" value={f.description} maxLength={1000} placeholder="Опис (необовʼязково)" onChange={(e) => setF({ ...f, description: e.target.value })} />
+                    <TextArea className="mt-2" value={f.description} maxLength={1000} placeholder="Опис (необов’язково)" onChange={(e) => setF({ ...f, description: e.target.value })} />
                 </Card>
             )}
             {d.events.length === 0 && <p className="py-8 text-center text-sm text-ink/65">Заходів не заплановано.</p>}
@@ -664,7 +664,7 @@ function ClanTreasury({ d, base, reload, can }: Sub) {
                     <Card title="Витрата зі скарбниці">
                         <div className="space-y-2">
                             <Input type="number" min={1} placeholder={`Сума, ${cur}`} value={spend.amount} onChange={(e) => setSpend({ ...spend, amount: e.target.value })} />
-                            <Input placeholder="На що (обовʼязково)" maxLength={200} value={spend.comment} onChange={(e) => setSpend({ ...spend, comment: e.target.value })} />
+                            <Input placeholder="На що (обов’язково)" maxLength={200} value={spend.comment} onChange={(e) => setSpend({ ...spend, comment: e.target.value })} />
                             <Button tone="danger" disabled={busy || !spend.amount || !spend.comment} onClick={() => void run('POST', `${base}/spend`, { amount: Number(spend.amount), comment: spend.comment }, 'Витрату записано.', async () => (setSpend({ amount: '', comment: '' }), await reload()))}>
                                 Списати
                             </Button>

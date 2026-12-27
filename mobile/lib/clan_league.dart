@@ -1,3 +1,4 @@
+import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'core/safe_state.dart';
 import 'ui/flat_glass.dart';
 import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
@@ -92,12 +93,12 @@ class _ClanLeagueScreenState extends SafeState<ClanLeagueScreen> with FirstLoad 
       onRefresh: _load,
       children: [
         HeroCard(
-          badge: tr('ЛІГА КЛАНІВ'),
+          badge: tr('Ліга кланів'),
           title: tr('Сезон'),
           accent: s == null ? tr('скоро') : (text(s['title']) ?? ''),
           text: s == null
               ? tr('Щойно адміністрація відкриє сезон, лідери й офіцери зможуть подати заявку клану.')
-              : '${_dates(s)} · ${tr('Рейтинг ELO: старт 1000, K = 32. Результат зараховується, коли його підтвердить суперник.')}',
+              : '${_dates(s)} · ${tr('Усі починають із рейтингу 1000. Результат зараховується, коли його підтвердить суперник.')}',
           children: [
             if (seasons.length > 1)
               ChipRow(
@@ -151,7 +152,7 @@ class _ClanLeagueScreenState extends SafeState<ClanLeagueScreen> with FirstLoad 
           if (d['predictions'] is Map) ...[
             const SizedBox(height: 4),
             NotchedCard(
-              title: _title(LucideIcons.target, tr('Прогнозисти сезону')),
+              title: _title(LucideIcons.target, tr('Найкращі прогнози сезону')),
               child: maps(mapOf(d['predictions'])['leaders']).isEmpty
                   ? Text(tr('Ще ніхто не вгадав жодного матчу. Зробіть прогноз на найближчий!'), style: body(13.5, color: soft))
                   : Column(children: [
@@ -603,7 +604,7 @@ class ClanLeaguePanel extends StatelessWidget {
 
     final stats = entry == null
         ? null
-        : Wrap(spacing: 8, runSpacing: 8, children: [
+        : Row(spacing: 6, children: [
             for (final (label, value) in [
               (tr('Місце'), entry['place'] ?? '—'),
               (tr('Рейтинг'), entry['rating']),
@@ -611,13 +612,15 @@ class ClanLeaguePanel extends StatelessWidget {
               (tr('Нічиї'), entry['draws']),
               (tr('Поразки'), entry['losses']),
             ])
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(12)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(label, style: body(11, color: muted)),
-                  Text('$value', style: display(17)),
-                ]),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(12)),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    FitText('$value', style: display(17)),
+                    FitText(label, style: body(11, color: muted)),
+                  ]),
+                ),
               ),
           ]);
 

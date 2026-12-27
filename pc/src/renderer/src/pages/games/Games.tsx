@@ -432,7 +432,7 @@ function PcCheck({ slug }: { slug: string }) {
 /** «Скільки FPS у гравців»: середнє з ПК-програми в людей з таким самим і схожим залізом. */
 function FpsBlock({ fps }: { fps: Fps }) {
     if (fps.people === 0) {
-        return <Card title="Виміряний FPS · ПК-програма"><p className="text-sm text-ink/70">Ще ніхто не грав у цю гру з ПК-програмою GameCon. Пограйте з нею — і тут зʼявиться ваш середній FPS.</p></Card>;
+        return <Card title="Виміряний FPS · ПК-програма"><p className="text-sm text-ink/70">Ще ніхто не грав у цю гру з ПК-програмою GameCon. Пограйте з нею — і тут з’явиться ваш середній FPS.</p></Card>;
     }
     const tile = (label: string, a: FpsAvg | null, hint: string) => (
         <StatTile label={label} value={a ? `${a.fps} FPS` : '—'} hint={a ? `${a.low ? `1% low ${a.low} · ` : ''}${a.people} гравц.` : hint} />
@@ -491,7 +491,7 @@ function Questions({ slug }: { slug: string }) {
             <Card title="Поставити питання">
                 <div className="space-y-2">
                     <Input value={ask.title} placeholder="Коротко: що потрібно (від 8 символів)" maxLength={160} onChange={(e) => setAsk({ ...ask, title: e.target.value })} />
-                    <TextArea value={ask.body} placeholder="Подробиці (необовʼязково)" maxLength={3000} onChange={(e) => setAsk({ ...ask, body: e.target.value })} />
+                    <TextArea value={ask.body} placeholder="Подробиці (необов’язково)" maxLength={3000} onChange={(e) => setAsk({ ...ask, body: e.target.value })} />
                     <Button tone="primary" disabled={busy || ask.title.trim().length < 8} onClick={() => void run('POST', `/games/${slug}/questions`, { title: ask.title, body: ask.body || null }, 'Питання опубліковано.', async () => (setAsk({ title: '', body: '' }), await page.reload()))}>Запитати</Button>
                 </div>
             </Card>

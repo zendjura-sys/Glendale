@@ -114,7 +114,7 @@ class SystemController extends Controller
     {
         $count = DB::table('error_logs')->whereNull('resolved_at')->update(['resolved_at' => now()]);
         Log::info('system: all errors resolved', ['count' => $count, 'by' => $request->user()?->id]);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Усі помилки позначено вирішеними. Якщо якась повториться, вона знову зʼявиться тут.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Усі помилки позначено вирішеними. Якщо якась повториться, вона знову з’явиться тут.']);
 
         return back();
     }

@@ -45,95 +45,6 @@ export function EventsTab({
 
     return (
         <>
-            {canManage && (
-                <Card title={tr('Новий захід')} icon={CalendarDays}>
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            form.transform((data) => ({
-                                ...data,
-                                starts_at: zoned(data.starts_at),
-                            }));
-                            form.post(`${base}/events`, {
-                                preserveScroll: true,
-                                onSuccess: () => form.reset(),
-                            });
-                        }}
-                        className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_220px]"
-                    >
-                        <input
-                            value={form.data.title}
-                            maxLength={120}
-                            onChange={(e) =>
-                                form.setData('title', e.target.value)
-                            }
-                            placeholder={tr('Рейд, турнір, збір…')}
-                            className={input}
-                        />
-                        <input
-                            aria-label={tr('Дата й час')}
-                            type="datetime-local"
-                            value={form.data.starts_at}
-                            onChange={(e) =>
-                                form.setData('starts_at', e.target.value)
-                            }
-                            className={input}
-                        />
-                        <textarea
-                            value={form.data.description}
-                            rows={2}
-                            maxLength={1000}
-                            onChange={(e) =>
-                                form.setData('description', e.target.value)
-                            }
-                            placeholder={tr('Деталі (необов’язково)')}
-                            className={cn(area, 'sm:col-span-2')}
-                        />
-                        <ZoneNote at={form.data.starts_at} />
-                        {form.errors.starts_at && (
-                            <p className="text-xs text-red-400 sm:col-span-2">
-                                {form.errors.starts_at}
-                            </p>
-                        )}
-                        <label className="flex flex-col gap-1 text-xs text-white/50 sm:col-span-2">
-                            {tr('Обкладинка (необов’язково)')}
-                            <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) =>
-                                    form.setData(
-                                        'cover',
-                                        e.target.files?.[0] ?? null,
-                                    )
-                                }
-                                className={cn(input, 'py-2')}
-                            />
-                            {form.errors.cover && (
-                                <span className="text-red-400">
-                                    {form.errors.cover}
-                                </span>
-                            )}
-                        </label>
-                        <label className="flex items-center gap-2 text-sm text-white/70 sm:col-span-2">
-                            <input
-                                type="checkbox"
-                                checked={form.data.weekly}
-                                onChange={(e) =>
-                                    form.setData('weekly', e.target.checked)
-                                }
-                            />
-                            {tr('Щотижня')}
-                        </label>
-                        <button
-                            type="submit"
-                            disabled={form.processing}
-                            className={cn(btn, 'sm:col-span-2')}
-                        >
-                            {tr('Створити захід')}
-                        </button>
-                    </form>
-                </Card>
-            )}
             {events.length === 0 && (
                 <p className="text-center text-sm text-white/45">
                     {tr('Найближчих заходів немає.')}
@@ -218,6 +129,98 @@ export function EventsTab({
                     )}
                 </article>
             ))}
+            {canManage && (
+                <Card title={tr('Новий захід')} icon={CalendarDays}>
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            form.transform((data) => ({
+                                ...data,
+                                starts_at: zoned(data.starts_at),
+                            }));
+                            form.post(`${base}/events`, {
+                                preserveScroll: true,
+                                onSuccess: () => form.reset(),
+                            });
+                        }}
+                        className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_220px]"
+                    >
+                        <input
+                            value={form.data.title}
+                            maxLength={120}
+                            onChange={(e) =>
+                                form.setData('title', e.target.value)
+                            }
+                            placeholder={tr('Рейд, турнір, збір…')}
+                            className={input}
+                        />
+                        <input
+                            aria-label={tr('Дата й час')}
+                            type="datetime-local"
+                            value={form.data.starts_at}
+                            onChange={(e) =>
+                                form.setData('starts_at', e.target.value)
+                            }
+                            className={input}
+                        />
+                        <textarea
+                            value={form.data.description}
+                            rows={2}
+                            maxLength={1000}
+                            onChange={(e) =>
+                                form.setData('description', e.target.value)
+                            }
+                            placeholder={tr('Деталі (необов’язково)')}
+                            className={cn(area, 'sm:col-span-2')}
+                        />
+                        <ZoneNote at={form.data.starts_at} />
+                        {form.errors.starts_at && (
+                            <p className="text-xs text-red-400 sm:col-span-2">
+                                {form.errors.starts_at}
+                            </p>
+                        )}
+                        <label className="flex flex-col gap-1 text-xs text-white/50 sm:col-span-2">
+                            {tr('Обкладинка (необов’язково)')}
+                            <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) =>
+                                    form.setData(
+                                        'cover',
+                                        e.target.files?.[0] ?? null,
+                                    )
+                                }
+                                className={cn(
+                                    input,
+                                    'h-auto py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--gc-l3)] file:px-3 file:py-1.5 file:text-sm file:text-[var(--gc-text)]',
+                                )}
+                            />
+                            {form.errors.cover && (
+                                <span className="text-red-400">
+                                    {form.errors.cover}
+                                </span>
+                            )}
+                        </label>
+                        <label className="flex items-center gap-2 text-sm text-white/70 sm:col-span-2">
+                            <input
+                                type="checkbox"
+                                checked={form.data.weekly}
+                                onChange={(e) =>
+                                    form.setData('weekly', e.target.checked)
+                                }
+                            />
+                            {tr('Щотижня')}
+                        </label>
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className={cn(btn, 'sm:col-span-2')}
+                        >
+                            {tr('Створити захід')}
+                        </button>
+                    </form>
+                </Card>
+            )}
         </>
     );
 }

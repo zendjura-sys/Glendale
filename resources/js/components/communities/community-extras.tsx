@@ -210,7 +210,7 @@ export function RulesForm({
     return (
         <form onSubmit={submit}>
             <SettingsCard
-                title={tr('Правила і модерація')}
+                title={tr('Правила й модерація')}
                 description={tr(
                     'Сторінки для учасників і те, як стіна приймає записи',
                 )}

@@ -210,7 +210,7 @@ export default function FamilyPublic({
                                                 size="sm"
                                             />
                                             <div className="min-w-0">
-                                                <div className="font-mono text-sm break-words text-white">
+                                                <div className="text-sm break-words text-white">
                                                     {m.display}
                                                 </div>
                                                 <RankBadge
@@ -234,7 +234,7 @@ export default function FamilyPublic({
                                 </div>
                                 <p className="mt-1 text-sm text-white/50">
                                     {tr('Як')}{' '}
-                                    <span className="font-mono text-white">
+                                    <span className="text-white">
                                         {application.display}
                                     </span>
                                     {tr('. Офіцери отримали сповіщення.')}

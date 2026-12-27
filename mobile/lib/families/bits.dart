@@ -47,15 +47,12 @@ class FamilyLogo extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
+        color: raised,
         borderRadius: BorderRadius.circular(size * 0.24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xff6657df), Color(0xff233370), Color(0xff121a39)],
-        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: FittedBox(child: Text('${family['tag'] ?? '?'}'.toUpperCase(), style: display(size * 0.3).copyWith(color: Colors.white))),
+        child: FittedBox(child: Text('${family['tag'] ?? '?'}'.toUpperCase(), style: display(size * 0.3))),
       ),
     );
   }

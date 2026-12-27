@@ -2,7 +2,7 @@ import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useR
 import { type Source, StudioEngine } from './engine';
 import { type Rect, type Guide, snapMove, cropByDrag } from './pure';
 
-/** Превʼю: полотно виходу в масштабі + рамка обраного джерела з перетягуванням і ручкою розміру. */
+/** Прев’ю: полотно виходу в масштабі + рамка обраного джерела з перетягуванням і ручкою розміру. */
 export function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngine; selected: string | null; onSelect: (id: string | null) => void; onChange: () => void }) {
     const box = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(1);

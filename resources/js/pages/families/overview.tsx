@@ -27,18 +27,7 @@ import {
     Trophy,
     UserPlus,
     Wallet,
-    BookOpen,
-    CalendarClock,
-    Gavel,
-    Handshake,
-    Map,
-    History,
-    KeyRound,
-    Scale,
-    Users,
-    Vote,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { DonationJarCard } from '@/components/gc/donation-jar';
 import type { DonationJar } from '@/components/gc/donation-jar';
 import { FamilyChatCard } from '@/components/families/family-chat-card';
@@ -62,7 +51,7 @@ import { ProbationCard } from '@/components/families/probation';
 import type { ProbationState } from '@/components/families/probation';
 import { GroupPlaylists } from '@/components/music/group-playlists';
 import { WeeklyGoalsCard } from '@/components/families/weekly-goals';
-import { BentoFill, LiveBlock } from '@/components/lobby/bento-feed';
+import { LiveBlock } from '@/components/lobby/bento-feed';
 import { SharedCollectionsPanel } from '@/components/profile/shared-collections';
 import { TaskRow } from '@/components/families/task-row';
 import type { FamilyTask } from '@/components/families/task-row';
@@ -249,8 +238,9 @@ export default function FamilyOverview(props: Props) {
                 )
             }
         >
+            <LeadershipCard state={props.leadership} className="" />
             {/* Огляд сім’ї — мозаїка живих блоків, як лобі: мітка у вирізі, порожнє не показуємо. */}
-            <div className="gc-bento gc-lobby-bento gc-family-bento">
+            <div className="gc-bento gc-lobby-bento gc-hub-page">
                 {props.welcome && (
                     <LiveBlock wide badge={tr('Запросіть склад')} tone="accent">
                         <FamilyWelcomeCard data={props.welcome} />
@@ -260,7 +250,7 @@ export default function FamilyOverview(props: Props) {
                     <dl className="grid grid-cols-2 gap-y-3 p-4 sm:grid-cols-4 sm:divide-x sm:divide-[var(--gc-hairline)]">
                         {[
                             {
-                                label: tr('Заробив'),
+                                label: tr('Зароблено'),
                                 value: uahShort(stats.week_earned),
                                 tone: 'text-[var(--gc-live)]',
                             },
@@ -327,26 +317,20 @@ export default function FamilyOverview(props: Props) {
                     </LiveBlock>
                 )}
 
-                <LeadershipCard state={props.leadership} className="" />
                 {props.onboarding && (
-                    <LiveBlock wide badge={tr('Перші кроки')} tone="accent">
+                    <LiveBlock wide>
                         <OnboardingCard base={base} data={props.onboarding} />
                     </LiveBlock>
                 )}
 
                 {props.probation && (
-                    <LiveBlock badge={tr('Випробування')} tone="accent">
+                    <LiveBlock>
                         <ProbationCard data={props.probation} />
                     </LiveBlock>
                 )}
 
                 {props.daily && props.daily.tasks.length > 0 && (
-                    <LiveBlock
-                        badge={
-                            props.daily.done ? tr('Виконано') : tr('Сьогодні')
-                        }
-                        tone={props.daily.done ? undefined : 'accent'}
-                    >
+                    <LiveBlock>
                         <DailyTasksCard data={props.daily} />
                     </LiveBlock>
                 )}
@@ -358,7 +342,7 @@ export default function FamilyOverview(props: Props) {
                 )}
 
                 {(props.tasks?.length ?? 0) > 0 && (
-                    <LiveBlock badge={tr('Справи')} tone="accent">
+                    <LiveBlock>
                         <Panel
                             flat
                             title={tr('Мої й вільні справи')}
@@ -386,7 +370,7 @@ export default function FamilyOverview(props: Props) {
                 )}
 
                 {props.promotion && (
-                    <LiveBlock badge={tr('Мій ранг')} tone="accent">
+                    <LiveBlock>
                         <PromotionCard
                             data={props.promotion}
                             href={`/f/${props.family.slug}/promotions`}
@@ -395,7 +379,7 @@ export default function FamilyOverview(props: Props) {
                 )}
 
                 {events.length > 0 && (
-                    <LiveBlock badge={tr('Події')} tone="accent">
+                    <LiveBlock>
                         <Panel
                             flat
                             title={tr('Найближчі події')}
@@ -435,7 +419,7 @@ export default function FamilyOverview(props: Props) {
                 )}
 
                 {(props.goals?.length ?? 0) > 0 && (
-                    <LiveBlock badge={tr('Цілі')}>
+                    <LiveBlock>
                         <WeeklyGoalsCard
                             goals={props.goals ?? []}
                             settingsHref={
@@ -448,13 +432,13 @@ export default function FamilyOverview(props: Props) {
                 )}
 
                 {props.month && (
-                    <LiveBlock badge={tr('Місяць до місяця')}>
+                    <LiveBlock>
                         <MonthCard data={props.month} />
                     </LiveBlock>
                 )}
 
                 {leaders.length > 0 && (
-                    <LiveBlock badge={tr('Рейтинг')}>
+                    <LiveBlock>
                         <Panel
                             flat
                             title={tr('Лідери тижня')}
@@ -503,7 +487,7 @@ export default function FamilyOverview(props: Props) {
                 )}
 
                 {low_stock.length > 0 && (
-                    <LiveBlock badge={tr('Склад')} tone="alert">
+                    <LiveBlock>
                         <Panel
                             flat
                             title={tr('Закінчується на складі')}
@@ -529,7 +513,7 @@ export default function FamilyOverview(props: Props) {
                 )}
 
                 {transactions.length > 0 && (
-                    <LiveBlock badge={tr('Банк')}>
+                    <LiveBlock>
                         <Panel
                             flat
                             title={tr('Мої операції')}
@@ -567,7 +551,7 @@ export default function FamilyOverview(props: Props) {
                 )}
 
                 {activity.length > 0 && (
-                    <LiveBlock badge={tr('Журнал')}>
+                    <LiveBlock>
                         <Panel
                             flat
                             title={tr('Остання активність')}
@@ -616,16 +600,13 @@ export default function FamilyOverview(props: Props) {
                 )}
 
                 {props.donation && (
-                    <LiveBlock badge={tr('Банка')}>
+                    <LiveBlock>
                         <DonationJarCard
                             jar={props.donation}
                             title={tr('Підтримати сім’ю')}
                         />
                     </LiveBlock>
                 )}
-
-                {/* Порожні місця мозаїки — випадкові швидкі переходи в розділи. */}
-                <BentoFill pool={fillers(props)} />
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -639,7 +620,7 @@ export default function FamilyOverview(props: Props) {
                     <LeaveFamily base={base} options={props.leave_options} />
                 )}
             </div>
-            <div className="mx-auto mt-4 w-full max-w-5xl space-y-4">
+            <div className="mt-4 space-y-3.5">
                 {props.leave_reasons && (
                     <LeaveReasonsCard data={props.leave_reasons} />
                 )}
@@ -649,144 +630,4 @@ export default function FamilyOverview(props: Props) {
             </div>
         </FamilyShell>
     );
-}
-
-/** Розділи для заповнення порожніх місць мозаїки: лише ті, що людина бачить. */
-function fillers(props: Props) {
-    const { family, can } = props;
-    const base = `/f/${family.slug}`;
-    const items: {
-        key: string;
-        title: string;
-        hint: string;
-        href: string;
-        icon: LucideIcon;
-        on: boolean;
-    }[] = [
-        {
-            key: 'charter',
-            title: tr('Статут'),
-            hint: tr('Правила сім’ї й чинна редакція'),
-            href: `${base}/charter`,
-            icon: Scale,
-            on: true,
-        },
-        {
-            key: 'wiki',
-            title: tr('Вікі'),
-            hint: tr('Інструкції та корисні сторінки'),
-            href: `${base}/wiki`,
-            icon: BookOpen,
-            on: true,
-        },
-        {
-            key: 'polls',
-            title: tr('Голосування'),
-            hint: tr('Рішення, які приймаємо разом'),
-            href: `${base}/polls`,
-            icon: Vote,
-            on: true,
-        },
-        {
-            key: 'map',
-            title: tr('Мапа'),
-            hint: tr('Збір, майно, небезпека'),
-            href: `${base}/map`,
-            icon: Map,
-            on: props.family.sections?.map !== false,
-        },
-        {
-            key: 'history',
-            title: tr('Історія'),
-            hint: tr('Важливі моменти сім’ї'),
-            href: `${base}/history`,
-            icon: History,
-            on: true,
-        },
-        {
-            key: 'relations',
-            title: tr('Союзи й війни'),
-            hint: tr('З ким дружимо, з ким воюємо'),
-            href: `${base}/relations`,
-            icon: Handshake,
-            on: true,
-        },
-        {
-            key: 'discipline',
-            title: tr('Дисципліна'),
-            hint: tr('Попередження та їхній строк'),
-            href: `${base}/discipline`,
-            icon: Gavel,
-            on: true,
-        },
-        {
-            key: 'shifts',
-            title: tr('Зміни'),
-            hint: tr('Графік чергувань і заміни'),
-            href: `${base}/shifts`,
-            icon: CalendarClock,
-            on: family.shifts_enabled !== false,
-        },
-        {
-            key: 'assets',
-            title: tr('Майно'),
-            hint: tr('Авто, нерухомість і бізнеси'),
-            href: `${base}/assets`,
-            icon: KeyRound,
-            on: family.assets_enabled === true,
-        },
-        {
-            key: 'rating',
-            title: tr('Рейтинг'),
-            hint: tr('Хто найбільше вклався'),
-            href: `${base}/rating`,
-            icon: BarChart3,
-            on:
-                family.sections?.rating !== false &&
-                props.leaders.every((r) => r.points <= 0),
-        },
-        {
-            key: 'events',
-            title: tr('Події'),
-            hint: tr('Збори, рейди й зустрічі'),
-            href: `${base}/events`,
-            icon: CalendarDays,
-            on: family.sections?.events !== false && props.events.length === 0,
-        },
-        {
-            key: 'members',
-            title: tr('Учасники'),
-            hint: can['members.manage']
-                ? tr('Запросіть нових людей')
-                : tr('Склад сім’ї й ранги'),
-            href: `${base}/members`,
-            icon: Users,
-            on: true,
-        },
-    ];
-
-    return items
-        .filter((i) => i.on)
-        .map((i) => ({
-            key: i.key,
-            badge: i.title,
-            node: (
-                <Link
-                    href={i.href}
-                    className="group flex h-full flex-col justify-end gap-2 p-4 pt-10 text-[var(--gc-text)]"
-                >
-                    <i.icon
-                        className="size-6 text-[var(--gc-accent)]"
-                        aria-hidden
-                    />
-                    <span className="text-sm text-[var(--gc-text-2)]">
-                        {i.hint}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-sm font-medium group-hover:text-[var(--gc-accent)]">
-                        {tr('Відкрити')}
-                        <ChevronRight className="size-4" aria-hidden />
-                    </span>
-                </Link>
-            ),
-        }));
 }

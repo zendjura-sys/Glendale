@@ -32,12 +32,6 @@ type Props = FamilyShellProps & {
     };
 };
 
-const podium = [
-    'from-amber-300/30 to-amber-500/10 ',
-    'from-slate-200/20 to-slate-400/10 ring-slate-200/30',
-    'from-orange-400/25 to-orange-700/10 ring-orange-400/30',
-];
-
 export default function FamilyRating(props: Props) {
     const {
         family,
@@ -216,16 +210,15 @@ export default function FamilyRating(props: Props) {
                 </Panel>
             ) : (
                 <>
-                    <div className="gc-compact-grid-2 sm:!grid-cols-3">
+                    <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                         {top.map((row, i) => (
                             <div
                                 key={row.id}
                                 className={cn(
-                                    'gc-solid relative overflow-hidden rounded-2xl bg-gradient-to-br p-5 text-center',
-                                    podium[i],
-                                    i === 0 && 'sm:order-2 sm:-mt-2',
-                                    i === 1 && 'sm:order-1 sm:mt-4',
-                                    i === 2 && 'sm:order-3 sm:mt-6',
+                                    'gc-solid relative min-w-0 overflow-hidden rounded-2xl px-2 py-4 text-center sm:p-5',
+                                    i === 0 && 'order-2',
+                                    i === 1 && 'order-1 mt-4',
+                                    i === 2 && 'order-3 mt-6',
                                 )}
                             >
                                 <Trophy
@@ -238,7 +231,7 @@ export default function FamilyRating(props: Props) {
                                               : 'text-orange-300',
                                     )}
                                 />
-                                <div className="mt-2 truncate font-mono text-sm font-semibold text-white">
+                                <div className="mt-2 truncate text-sm font-semibold text-white">
                                     {row.display}
                                 </div>
                                 <RankBadge
@@ -246,7 +239,7 @@ export default function FamilyRating(props: Props) {
                                     title={row.rank_title}
                                     className="mt-1"
                                 />
-                                <div className="mt-3 font-display text-3xl font-bold text-white">
+                                <div className="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">
                                     {row.points}
                                 </div>
                                 <div className="text-xs text-white/45">
@@ -300,7 +293,7 @@ export default function FamilyRating(props: Props) {
                                                 {row.place}
                                             </td>
                                             <td className="py-2.5">
-                                                <div className="font-mono text-xs text-white">
+                                                <div className="text-xs text-white">
                                                     {row.display}
                                                 </div>
                                                 <div className="text-xs text-white/35">

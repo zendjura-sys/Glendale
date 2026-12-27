@@ -204,7 +204,7 @@ export default function FamilyMembers(props: Props) {
                                             size="md"
                                         />
                                         <div className="min-w-0">
-                                            <div className="truncate font-mono text-sm font-semibold text-white">
+                                            <div className="truncate text-sm font-semibold text-white">
                                                 {a.display}
                                             </div>
                                             <div className="truncate text-xs text-white/40">
@@ -279,30 +279,6 @@ export default function FamilyMembers(props: Props) {
                 </Panel>
             ) : (
                 <>
-                    {props.deputy && (
-                        <DeputyPanel
-                            kind="family"
-                            id={props.family.id}
-                            data={props.deputy}
-                            people={props.members
-                                .filter(
-                                    (m) =>
-                                        props.deputy?.current || m.id !== me.id,
-                                )
-                                .map((m) => ({
-                                    id: m.user_id,
-                                    name: m.display,
-                                }))}
-                        />
-                    )}
-                    {absence && (
-                        <AbsencePanel
-                            key={absence.max_days}
-                            kind="family"
-                            id={family.id}
-                            data={absence}
-                        />
-                    )}
                     <Panel padded={false} className="overflow-hidden">
                         {filtered.length === 0 ? (
                             <Empty
@@ -314,7 +290,7 @@ export default function FamilyMembers(props: Props) {
                                 {filtered.map((m) => (
                                     <li
                                         key={m.id}
-                                        className="flex flex-wrap items-center gap-2.5 px-3 py-2.5 sm:flex-nowrap"
+                                        className="flex items-center gap-2.5 px-3 py-3"
                                     >
                                         <UserAvatar
                                             user={{
@@ -327,7 +303,7 @@ export default function FamilyMembers(props: Props) {
                                         />
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <span className="font-mono text-sm font-semibold text-white">
+                                                <span className="text-sm font-semibold text-white">
                                                     {m.display}
                                                 </span>
                                                 {m.is_owner && (
@@ -494,6 +470,30 @@ export default function FamilyMembers(props: Props) {
                             </ul>
                         )}
                     </Panel>
+                    {props.deputy && (
+                        <DeputyPanel
+                            kind="family"
+                            id={props.family.id}
+                            data={props.deputy}
+                            people={props.members
+                                .filter(
+                                    (m) =>
+                                        props.deputy?.current || m.id !== me.id,
+                                )
+                                .map((m) => ({
+                                    id: m.user_id,
+                                    name: m.display,
+                                }))}
+                        />
+                    )}
+                    {absence && (
+                        <AbsencePanel
+                            key={absence.max_days}
+                            kind="family"
+                            id={family.id}
+                            data={absence}
+                        />
+                    )}
                 </>
             )}
 
