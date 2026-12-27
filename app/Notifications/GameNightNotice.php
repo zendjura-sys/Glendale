@@ -38,7 +38,7 @@ class GameNightNotice extends Notification
             'text' => match (true) {
                 $this->type === 'soon' => 'Скоро ігровий вечір'.($when ? ' — о '.mb_substr($when, -5) : ''),
                 $this->type === 'set' => $this->actor->name.' призначає ігровий вечір'.($when ? ' на '.$when : ''),
-                // «Збери вечір»: гра й час уже відомі — лишилося сказати «Буду».
+                // «Пограти разом»: гра й час уже відомі — лишилося сказати «Буду».
                 $when !== null => $this->actor->name.' кличе на ігровий вечір '.$when,
                 default => $this->actor->name.' кличе на ігровий вечір — проголосуйте за час і гру',
             },

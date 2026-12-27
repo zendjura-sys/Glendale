@@ -24,7 +24,7 @@ function greeting(hour: number): string {
 
 const EveningDialog = lazy(() => import('@/components/party/evening'));
 
-/** «Збери вечір»: вікно й список друзів вантажаться лише після натискання. */
+/** «Пограти разом»: вікно й список друзів вантажаться лише після натискання. */
 function EveningButton() {
     const on = usePlugin('evening');
     const nights = usePlugin('game_nights');
@@ -48,7 +48,7 @@ function EveningButton() {
                 className={btnPrimary}
             >
                 <PartyPopper className="size-4" />
-                {tr('Збери вечір')}
+                {tr('Пограти разом')}
             </button>
             {open && (
                 <Suspense fallback={null}>

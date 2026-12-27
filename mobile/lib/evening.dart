@@ -14,11 +14,11 @@ import 'widgets.dart';
 /// Кіно в застосунку немає, тож тут збираємо лише ігри.
 bool eveningOn(Session session) => session.pluginOn('evening') && session.pluginOn('game_nights') && (session.modules?.contains('party') ?? false);
 
-/// «Збери вечір»: хто вільний, спільна гра й час. Усе вже вибрано — лишається одне натискання.
+/// «Пограти разом»: хто вільний, спільна гра й час. Усе вже вибрано — лишається одне натискання.
 Future<void> showEvening(BuildContext context) async {
   final href = await showGcSheet<String>(
     context,
-    title: tr('Збери вечір'),
+    title: tr('Пограти разом'),
     subtitle: tr('Покличемо друзів, відкриємо кімнату й нагадаємо перед початком.'),
     height: MediaQuery.sizeOf(context).height * .86,
     builder: (_) => const EveningSheet(),

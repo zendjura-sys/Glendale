@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * «Збери вечір»: хто з друзів вільний, спільна гра чи фільм і час — на одному екрані.
+ * «Пограти разом»: хто з друзів вільний, спільна гра чи фільм і час — на одному екрані.
  * Свого тут нічого не зберігаємо: «зараз» — це паті або спільний перегляд, «пізніше» — ігровий чи кіновечір.
  *
  * @phpstan-type Pick array{id: int, title: string, image: string|null, friends: list<int>}

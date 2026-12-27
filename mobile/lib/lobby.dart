@@ -358,7 +358,7 @@ class LobbyHeader extends StatelessWidget {
             LobbyShortcuts(layout: layout),
             if (eveningOn(session)) ...[
               const SizedBox(height: 12),
-              GhostButton(label: tr('Збери вечір'), icon: LucideIcons.partyPopper, onPressed: () => showEvening(context)),
+              GhostButton(label: tr('Пограти разом'), icon: LucideIcons.partyPopper, onPressed: () => showEvening(context)),
             ],
           ],
         );

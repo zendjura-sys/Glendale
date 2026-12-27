@@ -93,7 +93,7 @@ function SearchBox({
     );
 }
 
-/** «Збери вечір»: кого, що й коли — усе вже вибрано, лишається одне натискання. */
+/** «Пограти разом»: кого, що й коли — усе вже вибрано, лишається одне натискання. */
 export default function EveningDialog({ onClose }: { onClose: () => void }) {
     const [state, setState] = useState<EveningState | null>(null);
     const [failed, setFailed] = useState(false);
@@ -257,7 +257,7 @@ export default function EveningDialog({ onClose }: { onClose: () => void }) {
             open
             wide
             onClose={onClose}
-            title={tr('Збери вечір')}
+            title={tr('Пограти разом')}
             description={tr(
                 'Покличемо друзів, відкриємо кімнату й нагадаємо перед початком.',
             )}

@@ -527,7 +527,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::delete('journal/{entry}', [GameJournalController::class, 'destroy'])->whereNumber('entry')->name('journal.destroy');
         Route::get('journal/{user:username}', [GameJournalController::class, 'show'])->name('journal.show');
     });
-    // «Збери вечір»: друзі, гра чи фільм, час — і одне натискання.
+    // «Пограти разом»: друзі, гра чи фільм, час — і одне натискання.
     Route::get('evening', [EveningController::class, 'show'])->name('evening.show');
     Route::post('evening', [EveningController::class, 'store'])->middleware('throttle:10,1')->name('evening.store');
     Route::get('game-nights', [GameNightController::class, 'index'])->name('game-nights.index');

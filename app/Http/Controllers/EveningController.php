@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** «Збери вечір» — кнопка в лобі: друзі, гра чи фільм, час. */
+/** «Пограти разом» — кнопка в лобі: друзі, гра чи фільм, час. */
 class EveningController extends Controller
 {
     public function show(Request $request, Evening $evening): JsonResponse
