@@ -27,6 +27,7 @@ import 'player_view.dart';
 import 'plus.dart';
 import 'shell.dart';
 import 'screenshot_editor.dart';
+import 'post_history.dart';
 import 'reactors.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -186,6 +187,7 @@ class _PostCardState extends SafeState<PostCard> {
             SheetAction(icon: post['saved'] == true ? LucideIcons.bookmarkCheck : LucideIcons.bookmark, label: post['saved'] == true ? tr('Прибрати зі збереженого') : tr('Зберегти'), onTap: () => Navigator.pop(sheet, 'save')),
             SheetAction(icon: LucideIcons.clock, label: tr('Прочитати пізніше'), onTap: () => Navigator.pop(sheet, 'later')),
             if (can['edit'] == true) SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати'), onTap: () => Navigator.pop(sheet, 'edit')),
+            if (can['history'] == true) SheetAction(icon: LucideIcons.history, label: tr('Історія правок'), onTap: () => Navigator.pop(sheet, 'history')),
             if (can['share'] == true) SheetAction(icon: LucideIcons.share2, label: tr('Поділитися на стіні'), onTap: () => Navigator.pop(sheet, 'share')),
             if (can['quote'] == true) SheetAction(icon: LucideIcons.quote, label: tr('Цитувати'), onTap: () => Navigator.pop(sheet, 'quote')),
             if (can['hide'] == true) SheetAction(icon: LucideIcons.eyeOff, label: tr('Не цікаво'), onTap: () => Navigator.pop(sheet, 'hide')),
@@ -206,6 +208,7 @@ class _PostCardState extends SafeState<PostCard> {
     if (!mounted || choice == null) return;
     if (choice == 'link') return _copyLink();
     if (choice == 'who') return showReactors(context, '/posts/${post['id']}/reactions');
+    if (choice == 'history') return showPostHistory(context, intOf(post['id']));
     if (choice == 'listen') {
       final started = await Speaker.toggle(text(post['body']) ?? '');
       if (mounted) toast(context, started ? tr('Читаємо вголос. Ще раз «Слухати» — зупинити.') : tr('Озвучення зупинено.'));
@@ -265,7 +268,14 @@ class _PostCardState extends SafeState<PostCard> {
       final body = await askText(context, tr('Редагувати запис'), initial: text(post['body']) ?? '', maxLines: 8);
       if (body == null || body.trim().isEmpty || !mounted) return;
       if (await attempt(context, () => api.patch(Api.site('/posts/${post['id']}'), {'body': body.trim()}))) {
-        setState(() => post['body'] = body.trim());
+        setState(() {
+          // Цитувати можна лише опубліковане: правки чернетки не позначаємо.
+          if (body.trim() != post['body'] && can['quote'] == true) {
+            post['edited_at'] = DateTime.now().toUtc().toIso8601String();
+            if (AppScope.read(context).session.pluginOn('post_history')) post['can'] = {...can, 'history': true};
+          }
+          post['body'] = body.trim();
+        });
         widget.onChanged?.call();
       }
       return;
@@ -471,7 +481,7 @@ class _PostCardState extends SafeState<PostCard> {
                         children: [
                           GestureDetector(
                             onTap: () => context.push('/posts/${post['id']}'),
-                            child: Text(ago(post['created_at']), style: body(12, color: muted)),
+                            child: Text(post['edited_at'] == null ? ago(post['created_at']) : '${ago(post['created_at'])} · ${tr('змінено')}', style: body(12, color: muted)),
                           ),
                           Icon(vis.$1, size: 13, color: muted),
                           if (tag != null)

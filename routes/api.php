@@ -1128,7 +1128,8 @@ Route::prefix('v1')->group(function () {
                 Route::post('posts/{post}/coauthor', [PostCoauthorController::class, 'store'])->whereNumber('post')->middleware('throttle:20,1');
                 Route::post('posts/{post}/coauthor/accept', [PostCoauthorController::class, 'accept'])->whereNumber('post')->middleware('throttle:20,1');
                 Route::delete('posts/{post}/coauthor', [PostCoauthorController::class, 'destroy'])->whereNumber('post')->middleware('throttle:20,1');
-                Route::patch('posts/{post}', [PostController::class, 'update'])->whereNumber('post');
+                Route::get('posts/{post}/history', [PostController::class, 'history'])->whereNumber('post')->middleware('throttle:60,1');
+                Route::patch('posts/{post}', [PostController::class, 'update'])->whereNumber('post')->middleware('throttle:30,1');
                 Route::post('posts/{post}/share', [PostController::class, 'share'])->whereNumber('post')->middleware('throttle:30,1');
                 Route::post('posts/{post}/quote', [PostController::class, 'quote'])->whereNumber('post')->middleware('throttle:30,1');
                 Route::post('posts/{post}/hide', [PostController::class, 'hide'])->whereNumber('post');

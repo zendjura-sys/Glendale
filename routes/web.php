@@ -704,7 +704,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::post('posts/{post}/coauthor', [PostCoauthorController::class, 'store'])->whereNumber('post')->middleware('throttle:20,1')->name('posts.coauthor.invite');
     Route::post('posts/{post}/coauthor/accept', [PostCoauthorController::class, 'accept'])->whereNumber('post')->middleware('throttle:20,1')->name('posts.coauthor.accept');
     Route::delete('posts/{post}/coauthor', [PostCoauthorController::class, 'destroy'])->whereNumber('post')->middleware('throttle:20,1')->name('posts.coauthor.leave');
-    Route::patch('posts/{post}', [PostController::class, 'update'])->name('posts.update');
+    Route::get('posts/{post}/history', [PostController::class, 'history'])->whereNumber('post')->middleware('throttle:60,1')->name('posts.history');
+    Route::patch('posts/{post}', [PostController::class, 'update'])->middleware('throttle:30,1')->name('posts.update');
     Route::post('posts/{post}/publish', [PostController::class, 'release'])->name('posts.publish');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::post('posts/{post}/pin', [PostController::class, 'pin'])->name('posts.pin');

@@ -309,6 +309,7 @@ class PostPresenter
             'can' => [
                 'delete' => $viewer !== null && ($viewer->id === $post->author_id || $ownWall || $managesWall || $viewer->isStaff()),
                 'edit' => $viewer !== null && $post->author_id === $viewer->id && ($post->is_draft || $post->publish_at?->isFuture() || $post->created_at->greaterThan(now()->subMinutes(Post::EDIT_MINUTES))),
+                'history' => $post->historyFor($viewer),
                 'pin' => $ownWall || $managesWall,
                 'comment' => $viewer !== null && $post->comments_enabled,
                 'slow_mode' => $viewer !== null && ($post->author_id === $viewer->id || $viewer->isStaff()),

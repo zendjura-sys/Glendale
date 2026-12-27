@@ -14,6 +14,7 @@ use App\Models\MovieReview;
 use App\Models\Photo;
 use App\Models\Playlist;
 use App\Models\Post;
+use App\Models\PostEdit;
 use App\Models\Track;
 use App\Models\User;
 use App\Models\WalletTransaction;
@@ -106,8 +107,8 @@ class DataExporter
             'friends' => User::query()->whereIn('id', $this->friendships->friendIds($user))->pluck('username')->values(),
             'communities' => CommunityMember::query()->with('community')->where('user_id', $user->id)->get()
                 ->map(fn (CommunityMember $m) => ['community' => $m->community?->slug, 'role' => $m->role, 'joined_at' => $iso($m->created_at)])->values(),
-            'posts' => Post::query()->with('attachments')->where('author_id', $user->id)->orderBy('id')->get()
-                ->map(fn (Post $p) => ['id' => $p->id, 'body' => $p->body, 'visibility' => $p->visibility, 'images' => $p->attachments->pluck('path')->map(fn ($x) => 'media/posts/'.basename((string) $x))->all(), 'created_at' => $iso($p->created_at)])->values(),
+            'posts' => Post::query()->with(['attachments', 'edits'])->where('author_id', $user->id)->orderBy('id')->get()
+                ->map(fn (Post $p) => ['id' => $p->id, 'body' => $p->body, 'visibility' => $p->visibility, 'images' => $p->attachments->pluck('path')->map(fn ($x) => 'media/posts/'.basename((string) $x))->all(), 'created_at' => $iso($p->created_at), 'previous_versions' => $p->edits->map(fn (PostEdit $e) => ['body' => $e->body, 'written_at' => $iso($e->written_at)])->all()])->values(),
             'comments' => Comment::query()->where('user_id', $user->id)->orderBy('id')->get()
                 ->map(fn (Comment $c) => ['post_id' => $c->post_id, 'body' => $c->body, 'created_at' => $iso($c->created_at)])->values(),
             'messages_sent' => Message::query()->where('user_id', $user->id)->orderBy('id')->get()

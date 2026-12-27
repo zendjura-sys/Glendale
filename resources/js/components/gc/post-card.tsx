@@ -13,6 +13,7 @@ import {
     Eye,
     EyeOff,
     Hash,
+    History,
     Link2,
     Lock,
     MessageCircle,
@@ -72,6 +73,7 @@ import {
     useContentTranslation,
 } from '@/components/gc/translate';
 import { HiddenPost } from './hidden-post';
+import { PostHistoryDialog } from '@/components/gc/post-history';
 import { ReportDialog, useCanReport } from '@/components/gc/report-dialog';
 import { tr } from '@/lib/i18n';
 import { useRestored } from '@/lib/undo';
@@ -115,6 +117,7 @@ export function PostCard({
     const [editing, setEditing] = useState(false);
     const [editBody, setEditBody] = useState(post.body ?? '');
     const [quoting, setQuoting] = useState(false);
+    const [historyOpen, setHistoryOpen] = useState(false);
     const [seriesOpen, setSeriesOpen] = useState(false);
     const [coauthorOpen, setCoauthorOpen] = useState(false);
     // Співавтор змінюється просто в картці: сторінку не перезавантажуємо.
@@ -334,10 +337,10 @@ export function PostCard({
                     <div className="flex items-center gap-1.5 text-xs text-white/45">
                         <Link
                             href={`/posts/${post.id}`}
-                            className="inline-flex min-h-6 items-center hover:text-white/80"
+                            className="inline-flex min-h-6 items-center gap-1 hover:text-white/80"
                         >
                             {timeAgo(post.created_at)}
-                            {post.edited_at && <span> · {tr('змінено')}</span>}
+                            {post.edited_at && <span>· {tr('змінено')}</span>}
                         </Link>
                         <span>·</span>
                         <Visibility
@@ -451,6 +454,14 @@ export function PostCard({
                                 onSelect={() => setEditing(true)}
                             >
                                 <Pencil /> {tr('Редагувати')}
+                            </DropdownMenuItem>
+                        )}
+                        {post.can.history && (
+                            <DropdownMenuItem
+                                className="rounded-lg focus:bg-white/[0.06]"
+                                onSelect={() => setHistoryOpen(true)}
+                            >
+                                <History /> {tr('Історія правок')}
                             </DropdownMenuItem>
                         )}
                         {post.can.share && (
@@ -599,6 +610,12 @@ export function PostCard({
                 </DropdownMenu>
             </header>
 
+            {historyOpen && (
+                <PostHistoryDialog
+                    postId={post.id}
+                    onClose={() => setHistoryOpen(false)}
+                />
+            )}
             {canReport && (
                 <ReportDialog
                     target={{ type: 'post', id: post.id }}

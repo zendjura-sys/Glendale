@@ -107,6 +107,12 @@ class Post extends Model
     /** Скільки хвилин після публікації автор ще може змінити текст. */
     public const EDIT_MINUTES = 15;
 
+    /** Попередній текст могли прибрати навмисно, тож іншим видно лише позначку «змінено». */
+    public function historyFor(?User $viewer): bool
+    {
+        return $viewer !== null && $this->edited_at !== null && ($viewer->id === $this->author_id || $viewer->isStaff()) && app(Plugins::class)->on('post_history');
+    }
+
     protected function casts(): array
     {
         return [
@@ -202,6 +208,16 @@ class Post extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(PostAttachment::class)->orderBy('position');
+    }
+
+    /**
+     * Версії тексту до кожної правки, найдавніша перша.
+     *
+     * @return HasMany<PostEdit, $this>
+     */
+    public function edits(): HasMany
+    {
+        return $this->hasMany(PostEdit::class)->orderBy('id');
     }
 
     /**

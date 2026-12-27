@@ -233,6 +233,8 @@ class FamilyGroupFourTest extends TestCase
 
     public function test_shift_swap_needs_leader_and_shifts_remind_twice_then_summarize(): void
     {
+        // Сторінка показує поточний тиждень: у неділю ввечері зміна «за 5 годин» була б уже на наступному.
+        $this->travelTo(now()->startOfWeek()->addDays(2)->setTime(9, 0));
         Notification::fake();
         $slug = $this->family->slug;
         $rocco = $this->mate(1, 'Rocco_Lampone');

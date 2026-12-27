@@ -266,6 +266,7 @@ export type PostItem = {
     can: {
         delete: boolean;
         edit?: boolean;
+        history?: boolean;
         pin: boolean;
         comment: boolean;
         hide?: boolean;

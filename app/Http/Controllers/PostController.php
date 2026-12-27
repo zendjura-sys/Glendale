@@ -11,6 +11,7 @@ use App\Models\PollOption;
 use App\Models\PollVote;
 use App\Models\Post;
 use App\Models\PostAttachment;
+use App\Models\PostEdit;
 use App\Models\PostHide;
 use App\Models\Track;
 use App\Models\User;
@@ -343,15 +344,40 @@ class PostController extends Controller
         ]);
         app(ContentFilter::class)->ensureCanPost($request->user());
         $body = (string) app(ContentFilter::class)->clean(trim($data['body']));
-        $post->update([
-            'body' => $body,
-            'link' => $this->linkCard($body),
-            'lang' => LanguageGuess::guess($body),
-            'edited_at' => now(),
-        ]);
+        if ($body !== (string) $post->body) {
+            $link = $this->linkCard($body);
+            // Чернетку ще ніхто не бачив: її правки не зберігаємо.
+            $published = ! $post->is_draft && ! $post->publish_at?->isFuture();
+            DB::transaction(function () use ($post, $body, $link, $published) {
+                if ($published) {
+                    $post->edits()->create(['body' => $post->body, 'written_at' => $post->edited_at ?? $post->publish_at ?? $post->created_at]);
+                }
+                $post->update([
+                    'body' => $body,
+                    'link' => $link,
+                    'lang' => LanguageGuess::guess($body),
+                    'edited_at' => $published ? now() : null,
+                ]);
+            });
+        }
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Запис змінено.']);
 
         return back();
+    }
+
+    /** Історія правок: теперішній текст і попередні, найновіший перший. */
+    public function history(Request $request, Post $post): JsonResponse
+    {
+        app(Plugins::class)->ensure('post_history');
+        $user = $request->user();
+        $this->authorizeView($user, $post);
+        abort_unless($post->historyFor($user), 403, 'Історію правок бачать лише автор і модератори.');
+
+        return response()->json(['versions' => [
+            ['id' => 0, 'body' => $post->body, 'at' => $post->edited_at?->toIso8601String()],
+            ...$post->edits()->reorder('id', 'desc')->limit(100)->get()
+                ->map(fn (PostEdit $edit) => ['id' => $edit->id, 'body' => $edit->body, 'at' => $edit->written_at?->toIso8601String()]),
+        ]]);
     }
 
     private function editable(?User $user, Post $post): bool
