@@ -38,7 +38,7 @@ class ListenScreen extends StatefulWidget {
   State<ListenScreen> createState() => _ListenScreenState();
 }
 
-class _ListenScreenState extends SafeState<ListenScreen> {
+class _ListenScreenState extends SafeState<ListenScreen> with FirstLoad {
   /// На скільки секунд можна розійтися з ведучим, перш ніж підтягнутися.
   static const _drift = 1.5;
 
@@ -61,20 +61,24 @@ class _ListenScreenState extends SafeState<ListenScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        final data = await api.get(base);
-        if (!mounted) return;
-        friends = maps(data['friends']);
-        _apply(mapOf(data['party']));
-        _search();
-        if (room.isNotEmpty) _stations();
-      } catch (e) {
-        if (mounted) toast(context, e);
-      }
-      // Кімната групи живе швидше (чат, реакції) — опитуємо що 2 с.
-      _poll = Timer.periodic(Duration(seconds: room.isNotEmpty ? 2 : 3), (_) => _refresh());
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await api.get(base);
+      if (!mounted) return;
+      friends = maps(data['friends']);
+      _apply(mapOf(data['party']));
+      _search();
+      if (room.isNotEmpty) _stations();
+    } catch (e) {
+      loadFailed(e, first: party == null);
+    }
+    if (!mounted) return;
+    // Кімната групи живе швидше (чат, реакції) — опитуємо що 2 с.
+    _poll?.cancel();
+    _poll = Timer.periodic(Duration(seconds: room.isNotEmpty ? 2 : 3), (_) => _refresh());
   }
 
   @override
@@ -172,9 +176,10 @@ class _ListenScreenState extends SafeState<ListenScreen> {
   }
 
   Future<void> _search() async {
+    final q = search.text.trim();
     try {
-      final data = await api.get(Api.site('/music/search?scope=all&q=${Uri.encodeQueryComponent(search.text.trim())}'));
-      if (mounted) setState(() => results = maps(data['tracks']).where((t) => t['source'] == 'local').toList());
+      final data = await api.get(Api.site('/music/search?scope=all&q=${Uri.encodeQueryComponent(q)}'));
+      if (mounted && q == search.text.trim()) setState(() => results = maps(data['tracks']).where((t) => t['source'] == 'local').toList());
     } catch (_) {}
   }
 
@@ -245,7 +250,7 @@ class _ListenScreenState extends SafeState<ListenScreen> {
   @override
   Widget build(BuildContext context) {
     final p = party;
-    if (p == null) return const ScreenSkeleton(id: 'listen_together', like: SkeletonLike.player);
+    if (p == null) return firstLoad(const ScreenSkeleton(id: 'listen_together', like: SkeletonLike.player), _load);
     final track = mapOf(state['track']);
     final playing = state['playing'] == true;
     final canControl = p['can_control'] == true && p['ended'] != true;

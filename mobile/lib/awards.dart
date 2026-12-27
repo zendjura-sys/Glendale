@@ -207,11 +207,12 @@ class _PickerState extends SafeState<_Picker> {
   }
 
   Future<void> _load() async {
+    final q = search.text;
     try {
-      final d = await AppScope.read(context).session.api.get(Api.site('/games/awards/candidates?category=${widget.category['key']}&q=${Uri.encodeQueryComponent(search.text)}'));
-      if (mounted) setState(() => games = maps(d['games']));
+      final d = await AppScope.read(context).session.api.get(Api.site('/games/awards/candidates?category=${widget.category['key']}&q=${Uri.encodeQueryComponent(q)}'));
+      if (mounted && q == search.text) setState(() => games = maps(d['games']));
     } catch (_) {
-      if (mounted) setState(() => games = []);
+      if (mounted && q == search.text) setState(() => games = []);
     }
   }
 

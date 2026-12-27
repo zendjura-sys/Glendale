@@ -97,7 +97,7 @@ export function ReadyToPlayCard({
         setBusy(true);
         stopReady()
             .then(setState)
-            .catch(() => {})
+            .catch((e: Error) => toast.error(e.message))
             .finally(() => setBusy(false));
     };
 

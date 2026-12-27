@@ -25,6 +25,7 @@ import type {
     UnusedGift,
 } from '@/components/phone/phone-offers';
 import { PhoneBadge } from '@/components/phone/phone-badge';
+import { askLater } from '@/lib/ask-later';
 import { api, ApiError } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import type { PickerProps } from '@/lib/phones';
@@ -105,16 +106,16 @@ export default function PhonePage(props: Props) {
     useEffect(() => {
         setLookup(null);
         if (digits.length < 9) return;
-        const handle = window.setTimeout(() => {
-            api<Lookup>(
-                'GET',
-                `/phone/lookup?number=${encodeURIComponent(dialed)}`,
-            )
-                .then(setLookup)
-                .catch(() => setLookup(null));
-        }, 250);
 
-        return () => window.clearTimeout(handle);
+        return askLater(
+            250,
+            () =>
+                api<Lookup>(
+                    'GET',
+                    `/phone/lookup?number=${encodeURIComponent(dialed)}`,
+                ),
+            setLookup,
+        );
     }, [dialed, digits.length]);
 
     const press = (key: string) => {

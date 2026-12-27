@@ -909,10 +909,12 @@ class _AlertPlacePickerPageState extends SafeState<AlertPlacePickerPage> {
       setState(() => hits = []);
       return;
     }
-    debounce = Timer(const Duration(milliseconds: 250), () async {
+    late final Timer turn;
+    turn = debounce = Timer(const Duration(milliseconds: 250), () async {
       try {
         final d = await AppScope.read(context).session.api.get(Api.site('/alerts/search?q=${Uri.encodeQueryComponent(q.trim())}'));
-        if (mounted) setState(() => hits = maps(d['places']));
+        // Поки чекали, людина набрала далі — ця відповідь уже не потрібна.
+        if (mounted && turn == debounce) setState(() => hits = maps(d['places']));
       } catch (_) {}
     });
   }

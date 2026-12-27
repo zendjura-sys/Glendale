@@ -118,7 +118,7 @@ class DeveloperApiController extends Controller
             'name' => $user->name,
             'picture' => $user->avatar_url,
             'avatar_url' => $user->avatar_url,
-            'profile' => url('/u/'.$user->username),
+            'profile' => url('/'.$user->username),
             'email' => $email ? $user->email : null,
             'email_verified' => $email ? $user->email_verified_at !== null : null,
             // Токен для дзвіночка на сайті (embed.js data-gamecon-bell): лише з правом notifications.
@@ -257,7 +257,7 @@ class DeveloperApiController extends Controller
             'username' => $user->username,
             'name' => $user->name,
             'avatar_url' => $user->avatar_url,
-            'url' => url('/u/'.$user->username),
+            'url' => url('/'.$user->username),
             'about' => $user->about,
             'city' => $user->city,
             'verified' => (bool) ($user->verified_at ?? false),

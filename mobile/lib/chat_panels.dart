@@ -107,7 +107,7 @@ class _ContactPickerState extends SafeState<_ContactPicker> {
     if (q.length < 2) return;
     try {
       final data = await AppScope.read(context).session.api.get('/api/v1/search?q=${Uri.encodeQueryComponent(q)}');
-      if (mounted) setState(() => users = maps(data['users']));
+      if (mounted && q == query.text.trim()) setState(() => users = maps(data['users']));
     } catch (_) {}
   }
 

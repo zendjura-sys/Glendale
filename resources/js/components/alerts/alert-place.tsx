@@ -17,6 +17,7 @@ import type {
 } from '@/components/alerts/alert-utils';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Toggle } from '@/components/gc/admin';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -368,16 +369,15 @@ export function PlaceDialog({
             setHits([]);
             return;
         }
-        const timer = window.setTimeout(() => {
-            api<{ places: AlertPlaceHit[] }>(
-                'GET',
-                `/alerts/search?q=${encodeURIComponent(q)}`,
-            )
-                .then((d) => setHits(d.places))
-                .catch(() => undefined);
-        }, 250);
-
-        return () => window.clearTimeout(timer);
+        return askLater(
+            250,
+            () =>
+                api<{ places: AlertPlaceHit[] }>(
+                    'GET',
+                    `/alerts/search?q=${encodeURIComponent(q)}`,
+                ),
+            (d) => setHits(d.places),
+        );
     }, [query]);
 
     const close = () => {

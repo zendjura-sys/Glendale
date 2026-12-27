@@ -28,6 +28,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { useRealtime } from '@/hooks/use-realtime';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import {
     getPlayerState,
@@ -276,18 +277,16 @@ export default function ListenTogether({ party: initial, friends }: Props) {
 
     // Пошук треків для черги.
     useEffect(() => {
-        const timer = window.setTimeout(() => {
-            void api<{ tracks: LocalTrack[] }>(
-                'GET',
-                `/music/search?scope=all&q=${encodeURIComponent(search)}`,
-            )
-                .then((d) =>
-                    setResults(d.tracks.filter((t) => t.source === 'local')),
-                )
-                .catch(() => setResults([]));
-        }, 300);
-
-        return () => window.clearTimeout(timer);
+        return askLater(
+            300,
+            () =>
+                api<{ tracks: LocalTrack[] }>(
+                    'GET',
+                    `/music/search?scope=all&q=${encodeURIComponent(search)}`,
+                ),
+            (d) => setResults(d.tracks.filter((t) => t.source === 'local')),
+            () => setResults([]),
+        );
     }, [search]);
 
     // Радіостанції GameCon — їх теж можна поставити всім (лише в кімнатах).

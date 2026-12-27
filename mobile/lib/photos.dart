@@ -712,7 +712,7 @@ class PhotoScreen extends StatefulWidget {
   State<PhotoScreen> createState() => _PhotoScreenState();
 }
 
-class _PhotoScreenState extends SafeState<PhotoScreen> {
+class _PhotoScreenState extends SafeState<PhotoScreen> with FirstLoad {
   late int id = widget.id;
   Map<String, dynamic>? data;
   bool showInfo = true;
@@ -726,11 +726,13 @@ class _PhotoScreenState extends SafeState<PhotoScreen> {
   }
 
   Future<void> _load() async {
+    final wanted = id;
     try {
-      final result = await api.get(Api.site('/photos/$id'));
-      if (mounted) setState(() => data = result);
+      final result = await api.get(Api.site('/photos/$wanted'));
+      // Уже гортають далі — чуже фото не показуємо.
+      if (mounted && wanted == id) setState(() => data = result);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted && wanted == id) loadFailed(e, first: data == null);
     }
   }
 
@@ -843,7 +845,7 @@ class _PhotoScreenState extends SafeState<PhotoScreen> {
         ],
       ),
       body: data == null
-          ? const ListSkeleton(id: 'photo', like: SkeletonLike.map)
+          ? firstLoad(const ListSkeleton(id: 'photo', like: SkeletonLike.map), _load)
           : Column(children: [
               Expanded(
                 child: Stack(children: [

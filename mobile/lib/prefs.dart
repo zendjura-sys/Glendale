@@ -31,7 +31,7 @@ class NotifyPrefsScreen extends StatefulWidget {
   State<NotifyPrefsScreen> createState() => _NotifyPrefsScreenState();
 }
 
-class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
+class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> with FirstLoad {
   Map<String, dynamic>? base;
   Map<String, bool> notify = {};
   bool quiet = false;
@@ -85,7 +85,7 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
         showVisitors = d['show_visitors'] == true;
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: base == null);
     }
   }
 
@@ -162,7 +162,7 @@ class _NotifyPrefsScreenState extends SafeState<NotifyPrefsScreen> {
   @override
   Widget build(BuildContext context) {
     final d = base;
-    if (d == null) return const ScreenSkeleton(id: 'notify_prefs', like: SkeletonLike.settings);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'notify_prefs', like: SkeletonLike.settings), _load);
     final session = AppScope.of(context).session;
     final prefs = mapOf(session.me?['prefs']);
     final labels = {

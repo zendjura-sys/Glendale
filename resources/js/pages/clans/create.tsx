@@ -17,6 +17,7 @@ import {
     StepTitle,
 } from '@/components/gc/steps';
 import { Field } from '@/components/servers/server-form';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { GameCard } from '@/types';
@@ -48,18 +49,22 @@ function GamePicker({
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            setLoading(true);
-            void api<{ games: GameCard[] }>(
-                'GET',
-                `/games/search?q=${encodeURIComponent(q)}`,
-            )
-                .then((d) => setResults(d.games))
-                .catch(() => setResults([]))
-                .finally(() => setLoading(false));
-        }, 250);
+        const show = (games: GameCard[]) => {
+            setResults(games);
+            setLoading(false);
+        };
+        setLoading(true);
 
-        return () => clearTimeout(timer);
+        return askLater(
+            250,
+            () =>
+                api<{ games: GameCard[] }>(
+                    'GET',
+                    `/games/search?q=${encodeURIComponent(q)}`,
+                ),
+            (d) => show(d.games),
+            () => show([]),
+        );
     }, [q]);
 
     return (

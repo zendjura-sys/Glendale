@@ -69,7 +69,7 @@ class ServerSeekBoard
             'body' => $p->body,
             'platform' => $p->platform,
             'status' => $p->status,
-            'author' => $authors[$p->owner_type.':'.$p->owner_id] ?? ['name' => $p->user->name, 'href' => '/u/'.$p->user->username, 'type' => $p->owner_type],
+            'author' => $authors[$p->owner_type.':'.$p->owner_id] ?? ['name' => $p->user->name, 'href' => '/'.$p->user->username, 'type' => $p->owner_type],
             'contact' => ['name' => $p->user->name, 'username' => $p->user->username],
             'mine' => $p->user_id === $viewer->id,
             'created_at' => $p->created_at->toIso8601String(),

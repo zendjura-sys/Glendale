@@ -239,7 +239,7 @@ class CharacterEditScreen extends StatefulWidget {
   State<CharacterEditScreen> createState() => _CharacterEditScreenState();
 }
 
-class _CharacterEditScreenState extends SafeState<CharacterEditScreen> {
+class _CharacterEditScreenState extends SafeState<CharacterEditScreen> with FirstLoad {
   Map<String, dynamic>? page;
   final name = TextEditingController();
   final age = TextEditingController();
@@ -287,7 +287,7 @@ class _CharacterEditScreenState extends SafeState<CharacterEditScreen> {
         family = c['family_id'] == null ? '' : '${c['family_id']}';
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: page == null);
     }
   }
 
@@ -323,7 +323,7 @@ class _CharacterEditScreenState extends SafeState<CharacterEditScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton(id: 'character_edit', like: SkeletonLike.form);
+    if (data == null) return firstLoad(const ScreenSkeleton(id: 'character_edit', like: SkeletonLike.form), _load);
     final current = mapOf(data['character']);
     final families = maps(data['families']).where((f) => f['server'] == server).toList();
     return ScreenScroll(

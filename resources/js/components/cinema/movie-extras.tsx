@@ -228,7 +228,7 @@ export function MovieReviews({ slug }: { slug: string }) {
                 setBody('');
                 void load();
             })
-            .catch(() => undefined);
+            .catch((e: Error) => toast.error(e.message));
 
     return (
         <section className="glass rounded-2xl p-5">
@@ -352,7 +352,7 @@ export function AddToList({
     const open = () =>
         api<{ lists: MyList[] }>('GET', `/cinema/${slug}/lists`)
             .then((d) => setLists(d.lists))
-            .catch(() => undefined);
+            .catch((e: Error) => toast.error(e.message));
 
     const toggle = (list: MyList) =>
         api('POST', `/cinema/lists/${list.id}/items`, {

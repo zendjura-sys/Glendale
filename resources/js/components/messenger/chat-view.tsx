@@ -552,6 +552,7 @@ export function ChatView({
                     });
                     setHasMore(older.has_more);
                 })
+                .catch((e: Error) => toast.error(e.message))
                 .finally(() => setLoadingOlder(false));
         }
     };

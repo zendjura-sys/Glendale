@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 
@@ -25,22 +26,19 @@ export function GifPicker({
     const [configured, setConfigured] = useState(true);
 
     useEffect(() => {
-        const timer = window.setTimeout(
-            () => {
-                void api<{ configured: boolean; gifs: GifItem[] }>(
+        return askLater(
+            query ? 350 : 0,
+            () =>
+                api<{ configured: boolean; gifs: GifItem[] }>(
                     'GET',
                     `/gifs?q=${encodeURIComponent(query)}`,
-                )
-                    .then((d) => {
-                        setConfigured(d.configured);
-                        setGifs(d.gifs);
-                    })
-                    .catch(() => setGifs([]));
+                ),
+            (d) => {
+                setConfigured(d.configured);
+                setGifs(d.gifs);
             },
-            query ? 350 : 0,
+            () => setGifs([]),
         );
-
-        return () => window.clearTimeout(timer);
     }, [query]);
 
     return (

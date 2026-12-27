@@ -502,7 +502,7 @@ class OverlayCompanionSheet extends StatefulWidget {
   State<OverlayCompanionSheet> createState() => _OverlayCompanionSheetState();
 }
 
-class _OverlayCompanionSheetState extends SafeState<OverlayCompanionSheet> {
+class _OverlayCompanionSheetState extends SafeState<OverlayCompanionSheet> with FirstLoad {
   Map<String, dynamic>? data;
   Timer? _save;
 
@@ -527,7 +527,7 @@ class _OverlayCompanionSheetState extends SafeState<OverlayCompanionSheet> {
       final d = await AppScope.read(context).session.api.get(_url);
       if (mounted) setState(() => data = Map<String, dynamic>.from(d['data'] as Map));
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
@@ -565,7 +565,7 @@ class _OverlayCompanionSheetState extends SafeState<OverlayCompanionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    if (data == null) return const LoadingSkeleton(id: 'overlay_companion', like: SkeletonLike.switches);
+    if (data == null) return firstLoad(const LoadingSkeleton(id: 'overlay_companion', like: SkeletonLike.switches), _load);
     final p = _prefs;
     final density = ((p['density'] ?? (data!['defaults'] as Map?)?['density'] ?? 84) as num).toDouble();
     return Padding(

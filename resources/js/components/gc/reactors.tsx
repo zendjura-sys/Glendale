@@ -108,7 +108,7 @@ export function ReactorsDialog({
                     {people.map((person) => (
                         <li key={person.id}>
                             <Link
-                                href={`/u/${person.username}`}
+                                href={`/${person.username}`}
                                 className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-[var(--gc-l2)]"
                             >
                                 <UserAvatar

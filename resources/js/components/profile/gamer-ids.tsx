@@ -40,7 +40,7 @@ export function GamerIds({
         navigator.clipboard
             .writeText(id.value)
             .then(() => toast.success(tr('Скопійовано: {v}', { v: id.value })))
-            .catch(() => undefined);
+            .catch(() => toast.error(tr('Не вдалося скопіювати.')));
 
     const edit = () =>
         api<{ ids: Field[] }>('GET', '/me/playing')

@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { ArticleCard } from '@/components/articles/article-card';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { useDraft, writeDraft } from '@/lib/drafts';
 import { tr } from '@/lib/i18n';
@@ -78,16 +79,16 @@ export default function ArticleEdit({ article }: Props) {
 
             return;
         }
-        const t = setTimeout(() => {
-            void api<{ games: GameCard[] }>(
-                'GET',
-                `/games/search?q=${encodeURIComponent(gameQuery.trim())}`,
-            )
-                .then((r) => setGames(r.games.slice(0, 5)))
-                .catch(() => setGames([]));
-        }, 250);
-
-        return () => clearTimeout(t);
+        return askLater(
+            250,
+            () =>
+                api<{ games: GameCard[] }>(
+                    'GET',
+                    `/games/search?q=${encodeURIComponent(gameQuery.trim())}`,
+                ),
+            (r) => setGames(r.games.slice(0, 5)),
+            () => setGames([]),
+        );
     }, [gameQuery]);
 
     /** Обгорнути виділене або вставити шаблон у поточну позицію. */

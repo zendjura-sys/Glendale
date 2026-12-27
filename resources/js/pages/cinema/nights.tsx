@@ -11,6 +11,7 @@ import {
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { CinemaNav } from '@/components/cinema/cinema-nav';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -290,16 +291,15 @@ function CreateNight({
 
             return;
         }
-        const timer = window.setTimeout(() => {
-            api<{ movies: MovieCard[] }>(
-                'GET',
-                `/cinema/search?q=${encodeURIComponent(query.trim())}`,
-            )
-                .then((r) => setFound(r.movies.slice(0, 8)))
-                .catch(() => undefined);
-        }, 300);
-
-        return () => window.clearTimeout(timer);
+        return askLater(
+            300,
+            () =>
+                api<{ movies: MovieCard[] }>(
+                    'GET',
+                    `/cinema/search?q=${encodeURIComponent(query.trim())}`,
+                ),
+            (r) => setFound(r.movies.slice(0, 8)),
+        );
     }, [query]);
 
     const submit = async () => {

@@ -74,7 +74,7 @@ function Attendees({ url }: { url: string }) {
                     {list.map((a) => (
                         <li key={a.user.id}>
                             <Link
-                                href={`/u/${a.user.username}`}
+                                href={`/${a.user.username}`}
                                 className="flex items-center gap-2 rounded-xl bg-white/[0.05] py-1 pr-3 pl-1 text-sm text-white/85 hover:bg-white/[0.09]"
                             >
                                 <UserAvatar user={a.user} size="xs" />

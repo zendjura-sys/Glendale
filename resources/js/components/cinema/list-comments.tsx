@@ -56,7 +56,7 @@ export function ListComments({
                 setComments([...d.comments, ...comments]);
                 setMore(d.more);
             })
-            .catch(() => undefined);
+            .catch((e: Error) => toast.error(e.message));
     };
 
     const send = (e: FormEvent) => {

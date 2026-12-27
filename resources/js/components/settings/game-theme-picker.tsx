@@ -2,6 +2,7 @@ import { thumb } from '@/lib/thumb';
 import { router } from '@inertiajs/react';
 import { Gamepad2, Loader2, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import type { GameCard } from '@/types';
@@ -24,16 +25,16 @@ export function GameThemePicker({ value }: { value: GameThemeValue }) {
 
             return;
         }
-        const timer = setTimeout(() => {
-            api<{ games: GameCard[] }>(
-                'GET',
-                `/games/search?q=${encodeURIComponent(q.trim())}`,
-            )
-                .then((r) => setResults(r.games.slice(0, 6)))
-                .catch(() => setResults([]));
-        }, 250);
-
-        return () => clearTimeout(timer);
+        return askLater(
+            250,
+            () =>
+                api<{ games: GameCard[] }>(
+                    'GET',
+                    `/games/search?q=${encodeURIComponent(q.trim())}`,
+                ),
+            (r) => setResults(r.games.slice(0, 6)),
+            () => setResults([]),
+        );
     }, [q]);
 
     const save = (gameId: number | null) => {

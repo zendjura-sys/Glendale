@@ -274,7 +274,7 @@ function Desk({ group }: { group: Group }) {
                                 <UserAvatar user={r.user} size="sm" />
                                 <div className="min-w-[60%] flex-1 sm:min-w-0">
                                     <Link
-                                        href={`/u/${r.user.username}`}
+                                        href={`/${r.user.username}`}
                                         className="block truncate text-sm font-medium text-white hover:underline"
                                     >
                                         {r.nickname ?? r.user.name}

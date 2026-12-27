@@ -9,6 +9,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { playTrack, toggle, usePlayer } from '@/lib/player';
@@ -33,15 +34,16 @@ export function ProfileTrack({
     useEffect(() => setTrack(initial), [initial]);
     useEffect(() => {
         if (!picking) return;
-        const t = setTimeout(() => {
-            api<{ tracks: TrackCard[] }>(
-                'GET',
-                `/settings/profile-track?q=${encodeURIComponent(q)}`,
-            )
-                .then((d) => setChoices(d.tracks))
-                .catch(() => setChoices([]));
-        }, 250);
-        return () => clearTimeout(t);
+        return askLater(
+            250,
+            () =>
+                api<{ tracks: TrackCard[] }>(
+                    'GET',
+                    `/settings/profile-track?q=${encodeURIComponent(q)}`,
+                ),
+            (d) => setChoices(d.tracks),
+            () => setChoices([]),
+        );
     }, [picking, q]);
 
     if (!track && !isSelf) return null;

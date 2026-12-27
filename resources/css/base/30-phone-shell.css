@@ -196,6 +196,11 @@
     .gc-lobby-search input {
         min-width: 0;
     }
+    /* Пошук відкрито — він займає всю шапку: видно й набране, і знахідки. */
+    .gc-lobby-top__bar:has(> .gc-lobby-search[data-open])
+        > :not(.gc-lobby-search) {
+        display: none;
+    }
     .gc-profile-capsule {
         padding: 0;
     }
@@ -326,5 +331,26 @@
 @media (max-width: 767px) {
     body:has([data-slot='dialog-content'][data-state='open']) .gc-live-dock {
         visibility: hidden;
+    }
+}
+
+/* Вузький телефон: місця на слово «Пошук» немає — лишається кругла кнопка з лупою. */
+@media (max-width: 400px) {
+    .gc-lobby-top__bar .gc-lobby-search:not([data-open]) {
+        flex: 0 0 44px;
+        margin-left: auto;
+    }
+    .gc-lobby-search:not([data-open]) .ios-header-search {
+        position: relative;
+        justify-content: center;
+        padding-inline: 0;
+    }
+    .gc-lobby-search:not([data-open]) input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+    }
+    .gc-lobby-search:not([data-open]) button {
+        display: none;
     }
 }

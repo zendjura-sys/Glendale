@@ -216,6 +216,7 @@ use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrackUserActivity;
 use App\Http\Middleware\ViewAsUser;
 use App\Models\PlaylistShare;
+use App\Models\User;
 use App\Models\VoiceRoom;
 use App\Services\Account\Trash;
 use App\Services\Bots\BotTemplates;
@@ -2370,6 +2371,8 @@ Route::get('clans/{clan}', [PublicPageController::class, 'clan'])->middleware('m
 Route::get('{user}/tab/{tab}', [ProfileController::class, 'tab'])
     ->where('user', '[A-Za-z][A-Za-z0-9_.]{1,30}[A-Za-z0-9]')->whereIn('tab', ['activity', 'wishlist'])
     ->middleware(['throttle:60,1', 'profile.preview'])->name('profile.tab');
+// Адреси профілів із застосунку, API розробників і старих посилань.
+Route::get('u/{user:username}', fn (User $user) => redirect('/'.$user->username, 301))->name('profile.short');
 Route::get('id{id}', [ProfileController::class, 'byId'])->whereNumber('id')->name('profile.id');
 Route::get('{user}', [ProfileController::class, 'show'])
     ->where('user', '[A-Za-z][A-Za-z0-9_.]{1,30}[A-Za-z0-9]')

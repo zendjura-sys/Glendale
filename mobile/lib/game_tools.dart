@@ -41,7 +41,7 @@ class _GameSearchSheetState extends SafeState<_GameSearchSheet> {
     if (q.trim().length < 2) return;
     try {
       final d = await AppScope.read(context).session.api.get('/api/v1/games/search?q=${Uri.encodeQueryComponent(q.trim())}');
-      if (mounted) setState(() => games = maps(d['games']));
+      if (mounted && query.text.trim() == q.trim()) setState(() => games = maps(d['games']));
     } catch (e) {
       if (mounted) toast(context, e);
     }

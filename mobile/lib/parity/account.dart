@@ -19,7 +19,7 @@ class BioLinksScreen extends StatefulWidget {
   State<BioLinksScreen> createState() => _BioLinksScreenState();
 }
 
-class _BioLinksScreenState extends SafeState<BioLinksScreen> {
+class _BioLinksScreenState extends SafeState<BioLinksScreen> with FirstLoad {
   List<(TextEditingController, TextEditingController, int)>? rows;
   String? url;
   bool busy = false;
@@ -27,18 +27,20 @@ class _BioLinksScreenState extends SafeState<BioLinksScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        final d = await AppScope.read(context).session.api.get(Api.site('/settings/links'));
-        if (!mounted) return;
-        setState(() {
-          url = text(d['url']);
-          rows = [for (final l in maps(d['links'])) (TextEditingController(text: text(l['title']) ?? ''), TextEditingController(text: text(l['url']) ?? ''), intOf(l['clicks']))];
-        });
-      } catch (e) {
-        if (mounted) toast(context, e);
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = await AppScope.read(context).session.api.get(Api.site('/settings/links'));
+      if (!mounted) return;
+      setState(() {
+        url = text(d['url']);
+        rows = [for (final l in maps(d['links'])) (TextEditingController(text: text(l['title']) ?? ''), TextEditingController(text: text(l['url']) ?? ''), intOf(l['clicks']))];
+      });
+    } catch (e) {
+      if (mounted) loadFailed(e, first: rows == null);
+    }
   }
 
   @override
@@ -65,7 +67,7 @@ class _BioLinksScreenState extends SafeState<BioLinksScreen> {
   @override
   Widget build(BuildContext context) {
     final list = rows;
-    if (list == null) return const ScreenSkeleton(id: 'bio_links', like: SkeletonLike.form);
+    if (list == null) return firstLoad(const ScreenSkeleton(id: 'bio_links', like: SkeletonLike.form), _load);
     return ScreenScroll(children: [
       PageTitle(tr('Посилання в профілі'), subtitle: tr('Одна адреса з усіма вашими посиланнями — Twitch, YouTube, Discord.')),
       if (url != null)

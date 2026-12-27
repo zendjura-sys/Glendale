@@ -699,7 +699,7 @@ class SocialSettingsScreen extends StatefulWidget {
   State<SocialSettingsScreen> createState() => _SocialSettingsScreenState();
 }
 
-class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> {
+class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> with FirstLoad {
   Map<String, dynamic>? data;
   List<String> blocks = [];
   Map<String, String> privacy = {};
@@ -739,7 +739,7 @@ class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> {
         if (offer != null) avatar = {'path': offer['path'], 'url': '${Api.root}/storage/${offer['path']}'};
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
@@ -832,7 +832,7 @@ class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> {
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
     final d = data;
-    if (d == null) return const ScreenSkeleton(id: 'social_settings', like: SkeletonLike.form);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'social_settings', like: SkeletonLike.form), _load);
     final showcase = mapOf(d['showcase']);
     final available = [for (final b in (showcase['available'] as List? ?? const [])) '$b'];
     final max = intOf(showcase['max']) > 0 ? intOf(showcase['max']) : 6;

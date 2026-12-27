@@ -29,6 +29,7 @@ use App\Models\Community;
 use App\Services\Communities\CommunityGuests;
 use App\Services\Geo\CountryRestrictions;
 use App\Services\System\ErrorJournal;
+use App\Support\PlainErrors;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -167,6 +168,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
             }
 
-            return $response;
+            return $request->is('api/developer/*', 'api/bot/*', 'api/oauth/*', 'api/servers/*') ? $response : PlainErrors::rewrite($response);
         });
     })->create();

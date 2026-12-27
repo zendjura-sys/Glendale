@@ -21,6 +21,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -129,16 +130,16 @@ export function ChannelDialog({
 
     useEffect(() => {
         if (!open || !isPrivate) return;
-        const timer = setTimeout(() => {
-            void api<{ members: UserCard[] }>(
-                'GET',
-                `/c/${slug}/channels/members?q=${encodeURIComponent(query.trim())}`,
-            )
-                .then((response) => setFound(response.members))
-                .catch(() => setFound([]));
-        }, 250);
-
-        return () => clearTimeout(timer);
+        return askLater(
+            250,
+            () =>
+                api<{ members: UserCard[] }>(
+                    'GET',
+                    `/c/${slug}/channels/members?q=${encodeURIComponent(query.trim())}`,
+                ),
+            (r) => setFound(r.members),
+            () => setFound([]),
+        );
     }, [open, isPrivate, query, slug]);
 
     const submit = () => {

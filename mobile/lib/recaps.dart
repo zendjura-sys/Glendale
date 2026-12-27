@@ -26,19 +26,23 @@ class SmartNotifySettings extends StatefulWidget {
   State<SmartNotifySettings> createState() => _SmartNotifySettingsState();
 }
 
-class _SmartNotifySettingsState extends SafeState<SmartNotifySettings> {
+class _SmartNotifySettingsState extends SafeState<SmartNotifySettings> with FirstLoad {
   Map<String, dynamic>? data;
   Api get api => AppScope.read(context).session.api;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        final d = await api.get(Api.site('/settings/notify-smart'));
-        if (mounted) setState(() => data = mapOf(d));
-      } catch (_) {}
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = await api.get(Api.site('/settings/notify-smart'));
+      if (mounted) setState(() => data = mapOf(d));
+    } catch (e) {
+      loadFailed(e, first: data == null);
+    }
   }
 
   Widget _switch(String key, String title, String subtitle) => SwitchListTile(
@@ -54,7 +58,7 @@ class _SmartNotifySettingsState extends SafeState<SmartNotifySettings> {
 
   @override
   Widget build(BuildContext context) {
-    if (data == null) return const LoadingSkeleton(id: 'smart_notify', like: SkeletonLike.switches);
+    if (data == null) return firstLoad(const LoadingSkeleton(id: 'smart_notify', like: SkeletonLike.switches), _load);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(tr('Розумні сповіщення'), style: display(17)),
       const SizedBox(height: 6),

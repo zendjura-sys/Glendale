@@ -25,7 +25,7 @@ class GameCastScreen extends StatefulWidget {
   State<GameCastScreen> createState() => _GameCastScreenState();
 }
 
-class _GameCastScreenState extends SafeState<GameCastScreen> {
+class _GameCastScreenState extends SafeState<GameCastScreen> with FirstLoad {
   Map<String, dynamic>? page;
   String tab = 'live';
 
@@ -43,7 +43,7 @@ class _GameCastScreenState extends SafeState<GameCastScreen> {
       final data = await api.get(Api.site('/shows${topic == null || topic.isEmpty ? '' : '?topic=${Uri.encodeQueryComponent(topic)}'}'));
       if (mounted) setState(() => page = data);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: page == null);
     }
   }
 
@@ -117,7 +117,7 @@ class _GameCastScreenState extends SafeState<GameCastScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton(id: 'gamecast', like: SkeletonLike.listing);
+    if (data == null) return firstLoad(const ScreenSkeleton(id: 'gamecast', like: SkeletonLike.listing), _load);
     final live = maps(data['live']);
     final upcoming = maps(data['upcoming']);
     final trends = maps(data['trends']);

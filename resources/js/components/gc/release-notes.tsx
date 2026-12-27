@@ -120,7 +120,8 @@ export function ReleaseNotes({
                                     {card.text}
                                 </p>
                                 <Where on={card.on} />
-                                {card.href && (
+                                {/* Картка лише про застосунок веде на його екран — на сайті такої сторінки немає. */}
+                                {card.href && card.on.includes('site') && (
                                     <Link
                                         href={card.href}
                                         onClick={onNavigate}

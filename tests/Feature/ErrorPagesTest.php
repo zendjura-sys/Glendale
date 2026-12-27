@@ -66,4 +66,21 @@ class ErrorPagesTest extends TestCase
         $this->assertStringNotContainsString('bannedplayer', $xml);
         $this->assertNotFalse(simplexml_load_string($xml));
     }
+
+    public function test_framework_errors_speak_human_words(): void
+    {
+        $user = User::factory()->create();
+        $this->getJson('/messages/contacts')->assertUnauthorized()->assertJsonPath('message', 'Сеанс закінчився. Увійдіть ще раз.');
+        $this->actingAs($user)->getJson('/posts/999999/comments')->assertNotFound()->assertJsonPath('message', 'Цього вже немає або адреса змінилася.');
+        // Застосунок сам пояснює, що розділу ще немає на сервері; розробникам — як у документації.
+        $this->assertStringContainsString('could not be found', $this->getJson('/api/v1/site/no-such-thing')->assertNotFound()->json('message'));
+        $this->assertNotSame('Сеанс закінчився. Увійдіть ще раз.', $this->getJson('/api/developer/v1/me')->assertUnauthorized()->json('message'));
+    }
+
+    public function test_old_profile_address_leads_to_the_profile(): void
+    {
+        $user = User::factory()->create(['username' => 'oldlink']);
+        $this->get('/u/'.$user->username)->assertRedirect('/oldlink');
+        $this->get('/u/nobodyhere')->assertNotFound();
+    }
 }

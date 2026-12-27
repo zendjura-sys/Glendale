@@ -133,7 +133,7 @@ class GroupStickers
 
             return match (true) {
                 $owner instanceof Family => ['type' => $type, 'id' => $id, 'name' => $owner->name, 'url' => '/families/'.$owner->slug],
-                $owner instanceof User => ['type' => $type, 'id' => $id, 'name' => 'Мої стікери', 'url' => '/u/'.$owner->username],
+                $owner instanceof User => ['type' => $type, 'id' => $id, 'name' => 'Мої стікери', 'url' => '/'.$owner->username],
                 $owner instanceof Clan => ['type' => $type, 'id' => $id, 'name' => $owner->name, 'url' => '/clans/'.$owner->slug],
                 default => ['type' => $type, 'id' => $id, 'name' => $owner->name, 'url' => '/servers/'.$owner->slug],
             };

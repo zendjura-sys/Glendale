@@ -1,6 +1,7 @@
 import { Check, Search, UserRoundX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { ContactCard } from '@/types';
@@ -15,14 +16,16 @@ export function useContacts(
 
     useEffect(() => {
         if (!enabled) return;
-        const timer = window.setTimeout(() => {
-            void api<{ users: ContactCard[] }>(
-                'GET',
-                `/messages/contacts?scope=${scope}&q=${encodeURIComponent(query.trim())}`,
-            ).then((response) => setUsers(response.users));
-        }, 180);
-
-        return () => window.clearTimeout(timer);
+        return askLater(
+            180,
+            () =>
+                api<{ users: ContactCard[] }>(
+                    'GET',
+                    `/messages/contacts?scope=${scope}&q=${encodeURIComponent(query.trim())}`,
+                ),
+            (r) => setUsers(r.users),
+            () => setUsers((shown) => shown ?? []),
+        );
     }, [query, enabled, scope]);
 
     return users;

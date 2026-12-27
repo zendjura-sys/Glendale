@@ -14,7 +14,7 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import { btnGhost, btnPrimary, Modal } from '@/components/families/ui';
@@ -87,13 +87,18 @@ export function ForumChannel({
     const [query, setQuery] = useState('');
     const [creating, setCreating] = useState(false);
 
+    const request = useRef(0);
     const load = useCallback(
-        (page = 1) =>
-            api<{ topics: Paged<Topic>; can_create: boolean }>(
+        (page = 1) => {
+            // Відповідь на попередній пошук чи порядок не має затерти новішу.
+            const mine = ++request.current;
+
+            return api<{ topics: Paged<Topic>; can_create: boolean }>(
                 'GET',
                 `${url}?sort=${sort}&page=${page}&q=${encodeURIComponent(query.trim())}`,
             )
                 .then((r) => {
+                    if (mine !== request.current) return;
                     setCanCreate(r.can_create);
                     setTopics((old) =>
                         page > 1 && old
@@ -104,7 +109,8 @@ export function ForumChannel({
                             : r.topics,
                     );
                 })
-                .catch(fail),
+                .catch(fail);
+        },
         [url, sort, query],
     );
     useEffect(() => {

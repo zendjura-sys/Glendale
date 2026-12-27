@@ -29,7 +29,7 @@ class EventsScreen extends StatefulWidget {
   State<EventsScreen> createState() => _EventsScreenState();
 }
 
-class _EventsScreenState extends SafeState<EventsScreen> {
+class _EventsScreenState extends SafeState<EventsScreen> with FirstLoad {
   Map<String, dynamic>? data;
   String kind = '';
   DateTime? day;
@@ -47,7 +47,7 @@ class _EventsScreenState extends SafeState<EventsScreen> {
       final result = await api.get(Api.site('/events${kind.isEmpty ? '' : '?kind=$kind'}'));
       if (mounted) setState(() => data = result);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
@@ -67,7 +67,7 @@ class _EventsScreenState extends SafeState<EventsScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton(id: 'events', like: SkeletonLike.listing);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'events', like: SkeletonLike.listing), _load);
     final events = maps(d['events']);
     final kinds = mapOf(d['kinds']);
     final days = <String, List<Map<String, dynamic>>>{};

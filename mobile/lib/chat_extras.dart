@@ -108,7 +108,7 @@ class ThreadSheet extends StatefulWidget {
   State<ThreadSheet> createState() => _ThreadSheetState();
 }
 
-class _ThreadSheetState extends SafeState<ThreadSheet> {
+class _ThreadSheetState extends SafeState<ThreadSheet> with FirstLoad {
   Map<String, dynamic>? root;
   List<Map<String, dynamic>> replies = [];
   final input = TextEditingController();
@@ -139,7 +139,10 @@ class _ThreadSheetState extends SafeState<ThreadSheet> {
         root = mapOf(d['root']);
         replies = maps(d['messages']);
       });
-    } catch (_) {}
+    } catch (e) {
+      // Далі гілка опитується сама; пояснюємо лише, коли показати ще нічого.
+      if (root == null) loadFailed(e, first: true);
+    }
   }
 
   Future<void> _send() async {
@@ -181,7 +184,7 @@ class _ThreadSheetState extends SafeState<ThreadSheet> {
     final r = root;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (r == null)
-        const LoadingSkeleton(id: 'chat_thread', like: SkeletonLike.activity)
+        firstLoad(const LoadingSkeleton(id: 'chat_thread', like: SkeletonLike.activity), _load)
       else ...[
         _line(r),
         Padding(
@@ -1113,7 +1116,7 @@ class _ChatBotsBody extends StatefulWidget {
   State<_ChatBotsBody> createState() => _ChatBotsBodyState();
 }
 
-class _ChatBotsBodyState extends SafeState<_ChatBotsBody> {
+class _ChatBotsBodyState extends SafeState<_ChatBotsBody> with FirstLoad {
   Map<String, dynamic>? data;
   String tab = 'welcome';
   bool busy = false;
@@ -1181,7 +1184,7 @@ class _ChatBotsBodyState extends SafeState<_ChatBotsBody> {
       setState(() => _apply(overview, first: !_seeded));
       _seeded = true;
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
@@ -1254,7 +1257,7 @@ class _ChatBotsBodyState extends SafeState<_ChatBotsBody> {
   @override
   Widget build(BuildContext context) {
     final overview = data;
-    if (overview == null) return const LoadingSkeleton(id: 'chat_bots', like: SkeletonLike.fields);
+    if (overview == null) return firstLoad(const LoadingSkeleton(id: 'chat_bots', like: SkeletonLike.fields), _load);
     final tabs = [
       if (welcomeFlag) SegmentOption('welcome', tr('Привітання')),
       if (postsFlag) SegmentOption('posts', tr('Автопости'), count: maps(overview['posts']).isEmpty ? null : maps(overview['posts']).length),

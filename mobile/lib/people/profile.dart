@@ -968,13 +968,16 @@ class ProfileTrackPanel extends StatelessWidget {
     final search = TextEditingController();
     List<Map<String, dynamic>>? tracks;
     Timer? debounce;
-    Future<void> load(void Function(void Function()) setSheet) async {
+    Future<void> load(BuildContext sheet, void Function(void Function()) setSheet) async {
+      final q = search.text;
+      var found = <Map<String, dynamic>>[];
       try {
-        final d = await api.get(Api.site('/settings/profile-track?q=${Uri.encodeQueryComponent(search.text)}'));
-        setSheet(() => tracks = maps(d['tracks']));
+        final d = await api.get(Api.site('/settings/profile-track?q=${Uri.encodeQueryComponent(q)}'));
+        found = maps(d['tracks']);
       } catch (_) {
-        setSheet(() => tracks = []);
+        // Без мережі — порожній список, а не вічне очікування.
       }
+      if (sheet.mounted && q == search.text) setSheet(() => tracks = found);
     }
 
     final saved = await showGcSheet<bool>(
@@ -983,7 +986,7 @@ class ProfileTrackPanel extends StatelessWidget {
       title: tr('Пісня профілю'),
       subtitle: tr('Зі своїх треків і медіатеки. Сама не вмикається — лише після натискання.'),
       builder: (sheet) => StatefulBuilder(builder: (sheet, setSheet) {
-        if (tracks == null) unawaited(load(setSheet));
+        if (tracks == null) unawaited(load(sheet, setSheet));
         Future<void> save(int? id) async {
           try {
             await api.put(Api.site('/settings/profile-track'), {'track_id': id});
@@ -1002,7 +1005,7 @@ class ProfileTrackPanel extends StatelessWidget {
               icon: LucideIcons.search,
               onChanged: (_) {
                 debounce?.cancel();
-                debounce = Timer(const Duration(milliseconds: 300), () => load(setSheet));
+                debounce = Timer(const Duration(milliseconds: 300), () => load(sheet, setSheet));
               },
             ),
             const SizedBox(height: 6),

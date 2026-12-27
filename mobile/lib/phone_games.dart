@@ -60,18 +60,20 @@ class _PhoneGamesScreenState extends SafeState<PhoneGamesScreen> {
   List<Map<String, dynamic>> get _games => pickPhoneGames(apps ?? const [], known: known, added: added, hidden: hidden);
 
   Future<void> _load() async {
+    // Телефон не віддав список — лишаємо попередній і нічого не міняємо в друзів.
+    List<Map<String, dynamic>>? found;
     try {
-      final found = maps(await _channel.invokeMethod<List<dynamic>>('phoneApps'));
-      if (mounted) setState(() => apps = found);
+      found = maps(await _channel.invokeMethod<List<dynamic>>('phoneApps'));
     } on PlatformException {
-      if (mounted) setState(() => apps = const []);
+      found = null;
     } on MissingPluginException {
-      if (mounted) setState(() => apps = const []);
+      found = null;
     }
+    if (mounted) setState(() => apps = found ?? apps ?? const []);
     try {
       _take(await _session.api.get(Api.site('/phone/games')));
       // Встановили чи видалили гру — друзі бачать свіжий список.
-      if (shared) await _share();
+      if (shared && found != null && found.isNotEmpty) await _share();
     } catch (_) {
       // Без мережі ігри однаково відкриваються.
     }

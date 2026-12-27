@@ -10,6 +10,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { formatDate, plural } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -83,15 +84,16 @@ function Picker({
 
     useEffect(() => {
         if (!category) return;
-        const t = setTimeout(() => {
-            api<{ games: GameCard[] }>(
-                'GET',
-                `/games/awards/candidates?category=${category.key}&q=${encodeURIComponent(q)}`,
-            )
-                .then((d) => setGames(d.games))
-                .catch(() => setGames([]));
-        }, 250);
-        return () => clearTimeout(t);
+        return askLater(
+            250,
+            () =>
+                api<{ games: GameCard[] }>(
+                    'GET',
+                    `/games/awards/candidates?category=${category.key}&q=${encodeURIComponent(q)}`,
+                ),
+            (d) => setGames(d.games),
+            () => setGames([]),
+        );
     }, [category, q]);
 
     const vote = (game: GameCard | null) => {

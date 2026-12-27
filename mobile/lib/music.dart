@@ -82,7 +82,7 @@ class MusicScreen extends StatefulWidget {
   State<MusicScreen> createState() => _MusicScreenState();
 }
 
-class _MusicScreenState extends SafeState<MusicScreen> {
+class _MusicScreenState extends SafeState<MusicScreen> with FirstLoad {
   late String tab = widget.tab ?? 'mine';
   final query = TextEditingController();
   Map<String, dynamic>? page;
@@ -145,7 +145,7 @@ class _MusicScreenState extends SafeState<MusicScreen> {
         more = listing.more;
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: page == null);
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -166,7 +166,7 @@ class _MusicScreenState extends SafeState<MusicScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return ScreenSkeleton(id: 'music.${other ? 'other' : 'own'}', like: SkeletonLike.album);
+    if (data == null) return firstLoad(ScreenSkeleton(id: 'music.${other ? 'other' : 'own'}', like: SkeletonLike.album), () => _load(reset: true));
     if (other) return _otherUser(data);
 
     final stats = mapOf(data['stats']);
@@ -1163,16 +1163,18 @@ class _SpotifyPanelState extends SafeState<SpotifyPanel> {
       loading = true;
       error = null;
     });
+    final q = query.text.trim(), from = section;
+    // Поки чекали, людина набрала інше чи перейшла до іншого розділу.
+    bool late() => !mounted || q != query.text.trim() || from != section;
     try {
-      final q = query.text.trim();
       final data = q.isNotEmpty
           ? await api.get(Api.site('/music/spotify/search?q=${Uri.encodeQueryComponent(q)}'))
           : await api.get(Api.site('/music/spotify/library/$section'));
-      if (mounted) setState(() => items = maps(data[section == 'playlists' && q.isEmpty ? 'playlists' : 'tracks']));
+      if (!late()) setState(() => items = maps(data[from == 'playlists' && q.isEmpty ? 'playlists' : 'tracks']));
     } catch (e) {
-      if (mounted) setState(() => error = '$e');
+      if (!late()) setState(() => error = '$e');
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (!late()) setState(() => loading = false);
     }
   }
 

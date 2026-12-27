@@ -304,7 +304,7 @@ class SoundBoard extends StatefulWidget {
   State<SoundBoard> createState() => _SoundBoardState();
 }
 
-class _SoundBoardState extends SafeState<SoundBoard> {
+class _SoundBoardState extends SafeState<SoundBoard> with FirstLoad {
   Map<String, dynamic>? data;
 
   @override
@@ -319,14 +319,14 @@ class _SoundBoardState extends SafeState<SoundBoard> {
       final next = await AppScope.read(context).session.api.get('/api/v1/voice/sounds${key == null ? '' : '?key=$key'}');
       if (mounted) setState(() => data = next);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final board = data;
-    if (board == null) return const LoadingSkeleton(id: 'sound_board', like: SkeletonLike.chips);
+    if (board == null) return firstLoad(const LoadingSkeleton(id: 'sound_board', like: SkeletonLike.chips), _load);
     final sounds = [...maps(board['builtin']), ...maps(board['group']), ...maps(board['mine'])];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
@@ -548,7 +548,7 @@ class JoinSoundSheet extends StatefulWidget {
   State<JoinSoundSheet> createState() => _JoinSoundSheetState();
 }
 
-class _JoinSoundSheetState extends SafeState<JoinSoundSheet> {
+class _JoinSoundSheetState extends SafeState<JoinSoundSheet> with FirstLoad {
   static const _path = '/api/v1/voice/join-sound';
   final _player = AudioPlayer();
   Map<String, dynamic>? data;
@@ -559,11 +559,13 @@ class _JoinSoundSheetState extends SafeState<JoinSoundSheet> {
   @override
   void initState() {
     super.initState();
-    unawaited(_run(() async {
-      if (!VoiceCall.instance.active) await VoiceCall.instance.loadSettings(api);
-      return api.get(_path);
-    }));
+    unawaited(_load());
   }
+
+  Future<void> _load() => _run(() async {
+        if (!VoiceCall.instance.active) await VoiceCall.instance.loadSettings(api);
+        return api.get(_path);
+      });
 
   @override
   void dispose() {
@@ -580,7 +582,7 @@ class _JoinSoundSheetState extends SafeState<JoinSoundSheet> {
       final own = next['choice'] == 'own' ? mapOf(next['own']) : maps(next['sounds']).where((s) => s['id'] == next['choice']).firstOrNull;
       if (play && own != null) unawaited(_play(text(own['url'])));
     } catch (e) {
-      if (mounted) toast(context, e);
+      loadFailed(e, first: data == null);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -604,7 +606,7 @@ class _JoinSoundSheetState extends SafeState<JoinSoundSheet> {
   @override
   Widget build(BuildContext context) {
     final page = data;
-    if (page == null) return const LoadingSkeleton(id: 'join_sound', like: SkeletonLike.chips);
+    if (page == null) return firstLoad(const LoadingSkeleton(id: 'join_sound', like: SkeletonLike.chips), _load);
     final hasOwn = page['own'] is Map;
     final options = <(String?, String)>[
       (null, '🔇 ${tr('Без звуку')}'),

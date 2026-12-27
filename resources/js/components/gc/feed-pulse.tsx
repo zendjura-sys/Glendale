@@ -19,6 +19,7 @@ import { UserAvatar } from '@/components/gc/user-avatar';
 import { ReadyForm, left, stopReady } from '@/components/party/ready-to-play';
 import type { ReadyState } from '@/components/party/ready-to-play';
 import { QuestList } from '@/components/quests/quest-list';
+import { toast } from 'sonner';
 import type { Quest } from '@/components/quests/quest-list';
 import { api } from '@/lib/api';
 import { plural } from '@/lib/format';
@@ -191,7 +192,11 @@ export function FeedPulse({ quests }: { quests: Quest[] }) {
                                                         setBusy(true);
                                                         stopReady()
                                                             .then(setState)
-                                                            .catch(() => {})
+                                                            .catch((e: Error) =>
+                                                                toast.error(
+                                                                    e.message,
+                                                                ),
+                                                            )
                                                             .finally(() =>
                                                                 setBusy(false),
                                                             );

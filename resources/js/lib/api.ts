@@ -71,17 +71,32 @@ async function send<T>(
         init.body = isForm ? body : JSON.stringify(body);
     }
 
-    const response = await fetch(url, init);
+    const response = await fetch(url, init).catch(() => {
+        // Браузер каже «Failed to fetch»; status 0 — запит не дійшов, черги можуть повторити.
+        throw new ApiError(
+            tr(
+                'Немає зв’язку з GameCon. Перевірте інтернет і спробуйте ще раз.',
+            ),
+            0,
+        );
+    });
 
     if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
 
         throw new ApiError(
-            payload.message ?? tr('Щось пішло не так. Спробуйте ще раз.'),
+            payload.message
+                ? tr(payload.message)
+                : tr('Щось пішло не так. Спробуйте ще раз.'),
             response.status,
             payload.errors ?? {},
         );
     }
 
-    return response.status === 204 ? (undefined as T) : response.json();
+    if (response.status === 204) return undefined as T;
+
+    return response.json().catch(() => {
+        // Замість даних прийшла сторінка (вхід, проксі провайдера) чи обірвана відповідь.
+        throw new ApiError(tr('Щось пішло не так. Спробуйте ще раз.'), 0);
+    });
 }

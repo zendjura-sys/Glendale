@@ -25,7 +25,7 @@ class FamiliesScreen extends StatefulWidget {
   State<FamiliesScreen> createState() => _FamiliesScreenState();
 }
 
-class _FamiliesScreenState extends SafeState<FamiliesScreen> {
+class _FamiliesScreenState extends SafeState<FamiliesScreen> with FirstLoad {
   Map<String, dynamic>? page;
   final families = <Map<String, dynamic>>[];
   final query = TextEditingController();
@@ -70,7 +70,7 @@ class _FamiliesScreenState extends SafeState<FamiliesScreen> {
         more = listing.more;
       });
     } catch (e) {
-      if (mounted && revision == id) toast(context, e);
+      if (mounted && revision == id) loadFailed(e, first: page == null);
     } finally {
       if (mounted && revision == id) setState(() => loading = false);
     }
@@ -79,7 +79,7 @@ class _FamiliesScreenState extends SafeState<FamiliesScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton(id: 'families', like: SkeletonLike.familyCatalog);
+    if (data == null) return firstLoad(const ScreenSkeleton(id: 'families', like: SkeletonLike.familyCatalog), () => _load(reset: true));
     final forum = AppScope.of(context).session.modules?.contains('discussions') ?? true;
     final mine = maps(data['mine']);
     final servers = maps(data['servers']);

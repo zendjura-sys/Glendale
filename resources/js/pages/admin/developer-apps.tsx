@@ -145,7 +145,7 @@ export default function DeveloperApps({
                                 </p>
                                 <p className="text-xs text-white/50">
                                     <Link
-                                        href={`/u/${app.owner.username}`}
+                                        href={`/${app.owner.username}`}
                                         className="hover:underline"
                                     >
                                         {app.owner.name}

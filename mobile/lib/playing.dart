@@ -147,7 +147,7 @@ class PlayingSettingsScreen extends StatefulWidget {
   State<PlayingSettingsScreen> createState() => _PlayingSettingsScreenState();
 }
 
-class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with WidgetsBindingObserver {
+class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with WidgetsBindingObserver, FirstLoad {
   Map<String, dynamic>? data;
   final search = TextEditingController();
   final note = TextEditingController();
@@ -201,7 +201,7 @@ class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with 
       final result = await api.get(Api.site('/me/playing'));
       if (mounted) setState(() => data = result);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
@@ -214,9 +214,10 @@ class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with 
   }
 
   Future<void> _search() async {
+    final q = search.text.trim();
     try {
-      final result = await api.get(Api.site('/me/playing/search?q=${Uri.encodeQueryComponent(search.text.trim())}'));
-      if (mounted) setState(() => options = [...maps(result['servers']), ...maps(result['games'])]);
+      final result = await api.get(Api.site('/me/playing/search?q=${Uri.encodeQueryComponent(q)}'));
+      if (mounted && q == search.text.trim()) setState(() => options = [...maps(result['servers']), ...maps(result['games'])]);
     } catch (_) {}
   }
 
@@ -261,7 +262,7 @@ class _PlayingSettingsScreenState extends SafeState<PlayingSettingsScreen> with 
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton(id: 'playing', like: SkeletonLike.settings);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'playing', like: SkeletonLike.settings), _load);
     final playing = d['playing'] is Map ? mapOf(d['playing']) : null;
     final discord = mapOf(d['discord']);
     final steamInfo = mapOf(d['steam']);

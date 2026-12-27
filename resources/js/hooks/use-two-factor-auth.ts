@@ -1,5 +1,6 @@
 import { useHttp } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
+import { tr } from '@/lib/i18n';
 import { qrCode, recoveryCodes, secretKey } from '@/routes/two-factor';
 
 type UseTwoFactorAuthReturn = {
@@ -55,7 +56,10 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
 
             setQrCodeSvg(svg);
         } catch {
-            setErrors((prev) => [...prev, 'Failed to fetch QR code']);
+            setErrors((prev) => [
+                ...prev,
+                tr('Не вдалося отримати QR-код. Спробуйте ще раз.'),
+            ]);
             setQrCodeSvg(null);
         }
     }, [submit]);
@@ -68,7 +72,10 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
 
             setManualSetupKey(key);
         } catch {
-            setErrors((prev) => [...prev, 'Failed to fetch a setup key']);
+            setErrors((prev) => [
+                ...prev,
+                tr('Не вдалося отримати ключ налаштування. Спробуйте ще раз.'),
+            ]);
             setManualSetupKey(null);
         }
     }, [submit]);
@@ -79,7 +86,10 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
             const codes = (await submit(recoveryCodes())) as string[];
             setRecoveryCodesList(codes);
         } catch {
-            setErrors((prev) => [...prev, 'Failed to fetch recovery codes']);
+            setErrors((prev) => [
+                ...prev,
+                tr('Не вдалося отримати коди відновлення. Спробуйте ще раз.'),
+            ]);
             setRecoveryCodesList([]);
         }
     }, [submit]);

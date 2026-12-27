@@ -99,7 +99,7 @@ class ProfileLookScreen extends StatefulWidget {
   State<ProfileLookScreen> createState() => _ProfileLookScreenState();
 }
 
-class _ProfileLookScreenState extends SafeState<ProfileLookScreen> {
+class _ProfileLookScreenState extends SafeState<ProfileLookScreen> with FirstLoad {
   Map<String, dynamic>? base;
   List<String> blocks = [];
   Set<String> hidden = {};
@@ -143,7 +143,7 @@ class _ProfileLookScreenState extends SafeState<ProfileLookScreen> {
         hidden = {for (final b in (d['profile_hidden'] as List? ?? const [])) '$b'};
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: base == null);
     }
   }
 
@@ -170,7 +170,7 @@ class _ProfileLookScreenState extends SafeState<ProfileLookScreen> {
   @override
   Widget build(BuildContext context) {
     final d = base;
-    if (d == null) return const ScreenSkeleton(id: 'profile_look', like: SkeletonLike.settings);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'profile_look', like: SkeletonLike.settings), _load);
     final theme = mapOf(d['gameTheme']);
     final game = mapOf(theme['game']);
     return ScreenScroll(children: [
@@ -260,7 +260,7 @@ class _GamePickerState extends SafeState<_GamePicker> {
     if (q.trim().length < 2) return;
     try {
       final d = await AppScope.read(context).session.api.get('/api/v1/games?q=${Uri.encodeQueryComponent(q.trim())}');
-      if (mounted) setState(() => games = Listing.parse(d['games']).items);
+      if (mounted && query.text.trim() == q.trim()) setState(() => games = Listing.parse(d['games']).items);
     } catch (e) {
       if (mounted) toast(context, e);
     }

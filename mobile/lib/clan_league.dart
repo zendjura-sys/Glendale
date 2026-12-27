@@ -60,7 +60,7 @@ class ClanLeagueScreen extends StatefulWidget {
   State<ClanLeagueScreen> createState() => _ClanLeagueScreenState();
 }
 
-class _ClanLeagueScreenState extends SafeState<ClanLeagueScreen> {
+class _ClanLeagueScreenState extends SafeState<ClanLeagueScreen> with FirstLoad {
   Map<String, dynamic>? data;
   late int? season = widget.season;
   int? clanId;
@@ -76,14 +76,14 @@ class _ClanLeagueScreenState extends SafeState<ClanLeagueScreen> {
       final result = await AppScope.read(context).session.api.get(Api.site('/clans/league${season == null ? '' : '?season=$season'}'));
       if (mounted) setState(() => data = result);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton(id: 'clan_league', like: SkeletonLike.season);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'clan_league', like: SkeletonLike.season), _load);
     final s = d['season'] is Map ? mapOf(d['season']) : null;
     final mine = maps(d['my_clans']);
     final active = mine.firstWhere((c) => intOf(c['id']) == clanId, orElse: () => mine.isEmpty ? <String, dynamic>{} : mine.first);

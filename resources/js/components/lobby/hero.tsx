@@ -96,7 +96,7 @@ function ReadyToggle() {
                   return r;
               });
         req.then(setState)
-            .catch(() => undefined)
+            .catch((e: Error) => toast.error(e.message))
             .finally(() => setBusy(false));
     };
 

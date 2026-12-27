@@ -28,7 +28,7 @@ class LiveCastScreen extends StatefulWidget {
   State<LiveCastScreen> createState() => _LiveCastScreenState();
 }
 
-class _LiveCastScreenState extends SafeState<LiveCastScreen> {
+class _LiveCastScreenState extends SafeState<LiveCastScreen> with FirstLoad {
   Map<String, dynamic>? page;
   String tab = 'live';
 
@@ -45,7 +45,7 @@ class _LiveCastScreenState extends SafeState<LiveCastScreen> {
       final data = await api.get(Api.site('/livecast'));
       if (mounted) setState(() => page = data);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: page == null);
     }
   }
 
@@ -146,7 +146,7 @@ class _LiveCastScreenState extends SafeState<LiveCastScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton(id: 'livecast', like: SkeletonLike.listing);
+    if (data == null) return firstLoad(const ScreenSkeleton(id: 'livecast', like: SkeletonLike.listing), _load);
     final live = maps(data['live']);
     final pulse = mapOf(data['pulse']);
 
@@ -234,7 +234,7 @@ class LiveCastShowScreen extends StatefulWidget {
   State<LiveCastShowScreen> createState() => _LiveCastShowScreenState();
 }
 
-class _LiveCastShowScreenState extends SafeState<LiveCastShowScreen> {
+class _LiveCastShowScreenState extends SafeState<LiveCastShowScreen> with FirstLoad {
   Map<String, dynamic>? state;
   Timer? _poll;
   final chat = TextEditingController();
@@ -262,7 +262,7 @@ class _LiveCastShowScreenState extends SafeState<LiveCastShowScreen> {
       final data = await api.get(Api.site('/livecast/${widget.id}/state'));
       if (mounted) setState(() => state = data);
     } catch (e) {
-      if (!silent && mounted) toast(context, e);
+      if (!silent && mounted) loadFailed(e, first: state == null);
     }
   }
 
@@ -409,7 +409,7 @@ class _LiveCastShowScreenState extends SafeState<LiveCastShowScreen> {
   @override
   Widget build(BuildContext context) {
     final data = state;
-    if (data == null) return const ScreenSkeleton(id: 'livecast_show', like: SkeletonLike.stage);
+    if (data == null) return firstLoad(const ScreenSkeleton(id: 'livecast_show', like: SkeletonLike.stage), _load);
     final stream = mapOf(data['broadcast']);
     final me = mapOf(data['me']);
     final messages = maps(data['messages']);

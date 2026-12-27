@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { FriendSelect } from '@/components/phone/friend-select';
 import { PhoneBadge } from '@/components/phone/phone-badge';
 import { PlusBadge } from '@/components/gc/plus';
+import { askLater } from '@/lib/ask-later';
 import { api, ApiError } from '@/lib/api';
 import { money, openPurchase } from '@/lib/billing';
 import { tr } from '@/lib/i18n';
@@ -262,23 +263,29 @@ function BuyCard({
         setError(null);
         if (!complete) return;
         setChecking(true);
-        const handle = window.setTimeout(() => {
-            api<PhoneCheck>(
-                'GET',
-                `/phone/check?operator=${operator}&digits=${digits}`,
-            )
-                .then(setCheck)
-                .catch((e) =>
-                    setError(
-                        e instanceof ApiError
-                            ? (Object.values(e.errors)[0]?.[0] ?? e.message)
-                            : tr('Не вдалося перевірити номер.'),
-                    ),
-                )
-                .finally(() => setChecking(false));
-        }, 300);
 
-        return () => window.clearTimeout(handle);
+        const stop = askLater(
+            300,
+            () =>
+                api<PhoneCheck>(
+                    'GET',
+                    `/phone/check?operator=${operator}&digits=${digits}`,
+                ).catch((e: unknown) =>
+                    e instanceof ApiError
+                        ? (Object.values(e.errors)[0]?.[0] ?? e.message)
+                        : tr('Не вдалося перевірити номер.'),
+                ),
+            (answer) => {
+                if (typeof answer === 'string') setError(answer);
+                else setCheck(answer);
+                setChecking(false);
+            },
+        );
+
+        return () => {
+            stop();
+            setChecking(false);
+        };
     }, [operator, digits, complete]);
 
     const suggest = async (picked: PhoneTier) => {

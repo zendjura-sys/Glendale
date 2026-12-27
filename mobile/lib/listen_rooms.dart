@@ -131,7 +131,7 @@ class ListenRoomsScreen extends StatefulWidget {
   State<ListenRoomsScreen> createState() => _ListenRoomsScreenState();
 }
 
-class _ListenRoomsScreenState extends SafeState<ListenRoomsScreen> {
+class _ListenRoomsScreenState extends SafeState<ListenRoomsScreen> with FirstLoad {
   Map<String, dynamic>? data;
 
   @override
@@ -145,14 +145,14 @@ class _ListenRoomsScreenState extends SafeState<ListenRoomsScreen> {
       final fresh = await AppScope.read(context).session.api.get(Api.site('/music/rooms'));
       if (mounted) setState(() => data = fresh);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton(id: 'listen_rooms', like: SkeletonLike.listing);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'listen_rooms', like: SkeletonLike.listing), _load);
     final rooms = maps(d['rooms']);
     final groups = maps(d['groups']).where((g) => g['can_start'] == true).toList();
     return ScreenScroll(

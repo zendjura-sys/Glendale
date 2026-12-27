@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { History, TrendingUp, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { CommunityCard, UserCard } from '@/types';
@@ -52,6 +53,8 @@ export function QuickSearch({ className }: { className?: string }) {
     // Набрано не в тій розкладці: показуємо, за яким словом насправді шукали.
     const [fixed, setFixed] = useState<string | null>(null);
     const [near, setNear] = useState(false);
+    // На який запит уже є відповідь: Enter не має відкривати знахідку для попереднього слова.
+    const [answered, setAnswered] = useState('');
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -129,52 +132,56 @@ export function QuickSearch({ className }: { className?: string }) {
             return;
         }
 
-        const timer = setTimeout(() => {
-            api<{
-                users: UserCard[];
-                communities: CommunityCard[];
-                hits?: Hit[];
-                suggest?: string[];
-                fixed?: string | null;
-                near?: boolean;
-            }>('GET', `/search/quick?q=${encodeURIComponent(query.trim())}`)
-                .then((response) => {
-                    setSuggest(response.suggest ?? []);
-                    setFixed(response.fixed ?? null);
-                    setNear(response.near ?? false);
-                    const hits = response.hits ?? [];
-                    setResults(
-                        hits.length > 0
-                            ? hits.map((item) => ({
-                                  kind: 'hit' as const,
-                                  href: item.href,
-                                  item,
-                              }))
-                            : [
-                                  ...response.users.map((item) => ({
-                                      kind: 'user' as const,
-                                      href: `/${item.username}`,
-                                      item,
-                                  })),
-                                  ...(response.communities ?? []).map(
-                                      (item) => ({
-                                          kind: 'community' as const,
-                                          href: `/c/${item.slug}`,
-                                          item,
-                                      }),
-                                  ),
-                              ],
-                    );
-                    setActive(0);
-                })
-                .catch(() => setResults([]));
-        }, 180);
+        const asked = query.trim();
 
-        return () => clearTimeout(timer);
+        return askLater(
+            180,
+            () =>
+                api<{
+                    users: UserCard[];
+                    communities: CommunityCard[];
+                    hits?: Hit[];
+                    suggest?: string[];
+                    fixed?: string | null;
+                    near?: boolean;
+                }>('GET', `/search/quick?q=${encodeURIComponent(asked)}`),
+            (response) => {
+                setAnswered(asked);
+                setSuggest(response.suggest ?? []);
+                setFixed(response.fixed ?? null);
+                setNear(response.near ?? false);
+                const hits = response.hits ?? [];
+                setResults(
+                    hits.length > 0
+                        ? hits.map((item) => ({
+                              kind: 'hit' as const,
+                              href: item.href,
+                              item,
+                          }))
+                        : [
+                              ...response.users.map((item) => ({
+                                  kind: 'user' as const,
+                                  href: `/${item.username}`,
+                                  item,
+                              })),
+                              ...(response.communities ?? []).map((item) => ({
+                                  kind: 'community' as const,
+                                  href: `/c/${item.slug}`,
+                                  item,
+                              })),
+                          ],
+                );
+                setActive(0);
+            },
+            () => {
+                setAnswered(asked);
+                setResults([]);
+            },
+        );
     }, [query]);
 
     const submit = () => {
-        const target = results[active];
+        const target = answered === query.trim() ? results[active] : undefined;
         setOpen(false);
 
         remember(query);
@@ -189,6 +196,7 @@ export function QuickSearch({ className }: { className?: string }) {
         <div
             ref={boxRef}
             data-quick-search
+            data-open={open || undefined}
             className={cn('relative min-w-0', className)}
         >
             <label className="ios-glass-panel ios-header-search">
@@ -226,12 +234,27 @@ export function QuickSearch({ className }: { className?: string }) {
                     }
                     className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none"
                 />
-                {query ? (
+                {query || open ? (
                     <button
                         type="button"
-                        onClick={() => setQuery('')}
-                        aria-label={tr('Очистити пошук')}
-                        className="text-white/40 hover:text-white"
+                        onClick={(event) => {
+                            // Кнопка всередині <label>: інакше натискання знову відкрило б поле.
+                            event.preventDefault();
+                            if (query) {
+                                setQuery('');
+                                inputRef.current?.focus();
+                            } else {
+                                setOpen(false);
+                                inputRef.current?.blur();
+                            }
+                        }}
+                        aria-label={
+                            query ? tr('Очистити пошук') : tr('Закрити пошук')
+                        }
+                        className={cn(
+                            '-mr-2 grid size-9 shrink-0 place-items-center text-white/60 hover:text-white',
+                            !query && 'md:hidden',
+                        )}
                     >
                         <X className="size-4" />
                     </button>
@@ -247,7 +270,7 @@ export function QuickSearch({ className }: { className?: string }) {
                 (recent.length > 0 ||
                     popular.length > 0 ||
                     trending.length > 0) && (
-                    <div className="glass-strong absolute top-12 right-0 left-0 z-50 animate-rise overflow-hidden rounded-2xl p-1.5 sm:right-auto sm:w-[max(100%,360px)]">
+                    <div className="glass-strong absolute top-12 right-0 left-0 z-50 max-h-[calc(100dvh-5rem)] animate-rise overflow-y-auto overscroll-contain rounded-2xl p-1.5 sm:right-auto sm:w-[max(100%,360px)]">
                         {recent.length > 0 && (
                             <div className="flex items-center justify-between gap-3 px-2.5 py-1.5 text-xs whitespace-nowrap text-white/40">
                                 {tr('Недавні запити')}
@@ -332,7 +355,7 @@ export function QuickSearch({ className }: { className?: string }) {
                 )}
 
             {open && query.trim().length >= 2 && (
-                <div className="glass-strong absolute top-12 right-0 left-0 z-50 animate-rise overflow-hidden rounded-2xl p-1.5 sm:right-auto sm:w-[max(100%,360px)]">
+                <div className="glass-strong absolute top-12 right-0 left-0 z-50 max-h-[calc(100dvh-5rem)] animate-rise overflow-y-auto overscroll-contain rounded-2xl p-1.5 sm:right-auto sm:w-[max(100%,360px)]">
                     {suggest.length > 0 && (
                         <div className="flex flex-wrap gap-1.5 px-1.5 pt-1 pb-2">
                             {suggest.map((item) => (
@@ -362,7 +385,9 @@ export function QuickSearch({ className }: { className?: string }) {
                     )}
                     {results.length === 0 ? (
                         <div className="px-3 py-6 text-center text-sm text-white/50">
-                            {tr('Нічого не знайдено')}
+                            {answered === query.trim()
+                                ? tr('Нічого не знайдено')
+                                : tr('Шукаємо…')}
                         </div>
                     ) : (
                         results.map((result, index) => (
@@ -414,7 +439,7 @@ export function QuickSearch({ className }: { className?: string }) {
                                     </span>
                                     <span className="block truncate text-xs text-white/45">
                                         {result.kind === 'hit'
-                                            ? result.item.hint
+                                            ? tr(result.item.hint)
                                             : result.kind === 'user'
                                               ? `@${result.item.username}`
                                               : tr(

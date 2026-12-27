@@ -19,6 +19,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { PlayingInfo, UserCard } from '@/types';
@@ -228,16 +229,16 @@ function PlayingDialog({
 
     useEffect(() => {
         if (!open) return;
-        const timer = window.setTimeout(() => {
-            void api<{ servers: Option[]; games: Option[] }>(
-                'GET',
-                `/me/playing/search?q=${encodeURIComponent(q)}`,
-            )
-                .then((d) => setOptions([...d.servers, ...d.games]))
-                .catch(() => setOptions([]));
-        }, 250);
-
-        return () => window.clearTimeout(timer);
+        return askLater(
+            250,
+            () =>
+                api<{ servers: Option[]; games: Option[] }>(
+                    'GET',
+                    `/me/playing/search?q=${encodeURIComponent(q)}`,
+                ),
+            (d) => setOptions([...d.servers, ...d.games]),
+            () => setOptions([]),
+        );
     }, [q, open]);
 
     const act = (method: 'put' | 'post' | 'delete', url: string, data = {}) =>
@@ -630,7 +631,7 @@ function PlayingTogether() {
                     {friends.slice(0, 8).map((f) => (
                         <Link
                             key={f.id}
-                            href={`/u/${f.username}`}
+                            href={`/${f.username}`}
                             title={f.name}
                             className="rounded-full ring-2 ring-[var(--gc-surface,#0b1020)]"
                         >

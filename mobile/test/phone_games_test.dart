@@ -32,10 +32,11 @@ void main() {
   testWidgets('без згоди нічого не читаємо; друзям іде лише обране', (tester) async {
     const channel = MethodChannel('gamecon/app');
     final native = <String>[], sent = <String>[];
+    var broken = false;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       native.add(call.method);
       return switch (call.method) {
-        'phoneApps' => apps,
+        'phoneApps' => broken ? throw PlatformException(code: 'apps') : apps,
         'phoneAppOpen' => call.arguments != 'com.tencent.ig',
         _ => null,
       };
@@ -100,10 +101,13 @@ void main() {
       await settle();
       expect(jsonDecode(sent.last.substring(4)), {'packages': ['com.bank', 'com.supercell.brawlstars', 'com.tencent.ig']});
 
-      // Гру щойно видалили.
+      // Гру щойно видалили, а новий список телефон не віддав: у друзів лишається попередній.
+      broken = true;
       await tester.tap(find.text('PUBG MOBILE'));
       await settle();
       expect(find.text('Цієї гри вже немає на телефоні'), findsOneWidget);
+      expect(sent.last, startsWith('GET'));
+      expect(find.text('Brawl Stars'), findsOneWidget);
 
       await tester.scrollUntilVisible(find.text('Забути ігри цього телефона'), 200);
       await tester.tap(find.text('Забути ігри цього телефона'));

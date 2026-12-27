@@ -745,7 +745,7 @@ class _MusicSearchScreenState extends SafeState<MusicSearchScreen> {
       final result = await AppScope.read(context).session.api.get(Api.site('/music/find?${Uri(queryParameters: {if (q.isNotEmpty) 'q': q, 'scope': scope}).query}'));
       if (mounted && seq == _seq) setState(() => data = result);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted && seq == _seq) toast(context, e);
     } finally {
       if (mounted && seq == _seq) setState(() => loading = false);
     }

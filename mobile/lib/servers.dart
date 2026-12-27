@@ -37,7 +37,7 @@ class ServersScreen extends StatefulWidget {
   State<ServersScreen> createState() => _ServersScreenState();
 }
 
-class _ServersScreenState extends SafeState<ServersScreen> {
+class _ServersScreenState extends SafeState<ServersScreen> with FirstLoad {
   Map<String, dynamic>? page;
   String platform = '';
   String sort = 'online';
@@ -66,7 +66,7 @@ class _ServersScreenState extends SafeState<ServersScreen> {
       final data = await api.get(Api.site('/servers?$params'));
       if (mounted) setState(() => page = data);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: page == null);
     }
   }
 
@@ -84,7 +84,7 @@ class _ServersScreenState extends SafeState<ServersScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton(id: 'servers', like: SkeletonLike.catalog);
+    if (data == null) return firstLoad(const ScreenSkeleton(id: 'servers', like: SkeletonLike.catalog), _load);
     final stats = mapOf(data['stats']);
     final servers = maps(data['servers']);
     final mine = maps(data['my_suggestions']);

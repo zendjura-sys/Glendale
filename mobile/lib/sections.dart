@@ -28,7 +28,7 @@ class SectionsPicker extends StatefulWidget {
   State<SectionsPicker> createState() => _SectionsPickerState();
 }
 
-class _SectionsPickerState extends SafeState<SectionsPicker> {
+class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
   Map<String, dynamic>? data;
   String mode = '';
   List<String> goals = [];
@@ -73,7 +73,7 @@ class _SectionsPickerState extends SafeState<SectionsPicker> {
         saved = _signature;
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
@@ -139,7 +139,7 @@ class _SectionsPickerState extends SafeState<SectionsPicker> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const LoadingSkeleton(id: 'my_gamecon', like: SkeletonLike.board);
+    if (d == null) return firstLoad(const LoadingSkeleton(id: 'my_gamecon', like: SkeletonLike.board), _load);
     final names = {for (final e in mapOf(d['module_names']).entries) if(e.key != 'cinema') e.key: '${e.value}'};
     final featureNames = {for (final e in mapOf(d['feature_names']).entries) e.key: '${e.value}'};
     final (baseModules, baseFeatures) = _base;

@@ -574,16 +574,19 @@ Future<Map<String, dynamic>?> pickEmbed(BuildContext context, Api api, String ca
   var type = category.startsWith('family_') ? 'family' : _typeFor[category] ?? 'game';
   var items = <Map<String, dynamic>>[];
   Timer? debounce;
+  var typed = '';
   return showRootSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
     builder: (sheet) => StatefulBuilder(
       builder: (sheet, setState) {
         Future<void> search(String q) async {
+          if (!sheet.mounted) return;
           if (q.trim().length < 2) return setState(() => items = []);
+          final kind = type;
           try {
-            final r = await api.get('/api/v1/discussions/embeds?type=$type&q=${Uri.encodeQueryComponent(q)}');
-            setState(() => items = maps(r['items']));
+            final r = await api.get('/api/v1/discussions/embeds?type=$kind&q=${Uri.encodeQueryComponent(q)}');
+            if (sheet.mounted && q == typed && kind == type) setState(() => items = maps(r['items']));
           } catch (_) {}
         }
 
@@ -596,7 +599,11 @@ Future<Map<String, dynamic>?> pickEmbed(BuildContext context, Api api, String ca
                 Text(tr('Додати картку'), style: display(17)),
                 const SizedBox(height: 10),
                 Wrap(spacing: 6, runSpacing: 6, children: [
-                  for (final e in _types().entries) SelectPill(label: e.value, selected: type == e.key, onTap: () => setState(() => type = e.key)),
+                  for (final e in _types().entries) SelectPill(label: e.value, selected: type == e.key, onTap: () {
+                    // Інший тип — шукаємо те саме слово вже в ньому.
+                    setState(() => type = e.key);
+                    unawaited(search(typed));
+                  }),
                 ]),
                 const SizedBox(height: 8),
                 GlassTextField(child: TextField(
@@ -604,6 +611,7 @@ Future<Map<String, dynamic>?> pickEmbed(BuildContext context, Api api, String ca
                   style: body(14),
                   decoration: InputDecoration(hintText: tr('Почніть вводити назву')),
                   onChanged: (q) {
+                    typed = q;
                     debounce?.cancel();
                     debounce = Timer(const Duration(milliseconds: 250), () => search(q));
                   },

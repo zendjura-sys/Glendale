@@ -788,7 +788,7 @@ async function connect(
     } catch (e) {
         await room?.disconnect().catch(() => undefined);
         cleanup();
-        if (resume && e instanceof ApiError && e.status < 500) {
+        if (resume && e instanceof ApiError && e.status > 0 && e.status < 500) {
             // Поки нас не було, розмова скінчилась — далі пробувати нема куди.
             rejoinTicket += 1;
             toast(e.status === 409 ? e.message : tr('Розмову вже завершено'));

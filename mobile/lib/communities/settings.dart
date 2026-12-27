@@ -26,7 +26,7 @@ class CommunitySettingsScreen extends StatefulWidget {
   State<CommunitySettingsScreen> createState() => _CommunitySettingsScreenState();
 }
 
-class _CommunitySettingsScreenState extends SafeState<CommunitySettingsScreen> {
+class _CommunitySettingsScreenState extends SafeState<CommunitySettingsScreen> with FirstLoad {
   Map<String, dynamic>? page;
   final name = TextEditingController();
   final slug = TextEditingController();
@@ -77,7 +77,7 @@ class _CommunitySettingsScreenState extends SafeState<CommunitySettingsScreen> {
         category = text(c['category']) ?? 'games';
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: page == null);
     }
   }
 
@@ -159,7 +159,7 @@ class _CommunitySettingsScreenState extends SafeState<CommunitySettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton(id: 'community_settings', like: SkeletonLike.form);
+    if (data == null) return firstLoad(const ScreenSkeleton(id: 'community_settings', like: SkeletonLike.form), _load);
     final c = mapOf(data['community']);
     final categories = mapOf(data['categories']);
     return ScreenScroll(

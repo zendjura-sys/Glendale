@@ -28,6 +28,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SiteAssistant } from '@/components/ai/site-assistant';
 import { ModuleIcon } from '@/components/gc/module-icon';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -261,27 +262,26 @@ export function CommandPalette() {
 
             return;
         }
-        const timer = setTimeout(() => {
-            api<{ hits?: Hit[]; users?: { name: string; username: string }[] }>(
-                'GET',
-                `/search/quick?q=${encodeURIComponent(q)}`,
-            )
-                .then((r) =>
-                    setHits(
-                        r.hits && r.hits.length > 0
-                            ? r.hits.slice(0, 8)
-                            : (r.users ?? []).slice(0, 6).map((u) => ({
-                                  kind: 'user',
-                                  title: u.name,
-                                  hint: `@${u.username}`,
-                                  href: `/${u.username}`,
-                              })),
-                    ),
-                )
-                .catch(() => setHits([]));
-        }, 180);
-
-        return () => clearTimeout(timer);
+        return askLater(
+            180,
+            () =>
+                api<{
+                    hits?: Hit[];
+                    users?: { name: string; username: string }[];
+                }>('GET', `/search/quick?q=${encodeURIComponent(q)}`),
+            (r) =>
+                setHits(
+                    r.hits && r.hits.length > 0
+                        ? r.hits.slice(0, 8)
+                        : (r.users ?? []).slice(0, 6).map((u) => ({
+                              kind: 'user',
+                              title: u.name,
+                              hint: `@${u.username}`,
+                              href: `/${u.username}`,
+                          })),
+                ),
+            () => setHits([]),
+        );
     }, [q]);
 
     const onKeyDown = (event: React.KeyboardEvent) => {

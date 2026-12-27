@@ -33,6 +33,7 @@ class Remote extends StatefulWidget {
 class _RemoteState extends SafeState<Remote> {
   late Future<Map<String, dynamic>> _future;
   Map<String, dynamic>? _last;
+  int _turn = 0;
 
   @override
   void initState() {
@@ -41,8 +42,10 @@ class _RemoteState extends SafeState<Remote> {
   }
 
   Future<Map<String, dynamic>> _fetch() async {
+    final turn = ++_turn;
     final data = await widget.load();
-    _last = data;
+    // Фільтр уже змінили — пізня відповідь на старий не підміняє нову.
+    if (turn == _turn) _last = data;
     return data;
   }
 
@@ -53,6 +56,7 @@ class _RemoteState extends SafeState<Remote> {
   }
 
   Future<void> _reload() async {
+    final shown = _last;
     final next = _fetch();
     // Блок, а не стрілка: setState не має отримувати Future (assert у debug-збірці).
     setState(() {
@@ -60,7 +64,14 @@ class _RemoteState extends SafeState<Remote> {
     });
     try {
       await next;
-    } catch (_) {}
+    } catch (e) {
+      // Оновити не вийшло, але вміст уже є — лишаємо його й кажемо чому, а не ховаємо все за помилкою.
+      if (shown == null || !mounted || !identical(_future, next)) return;
+      setState(() {
+        _future = Future.value(shown);
+      });
+      toast(context, e);
+    }
   }
 
   @override
@@ -74,27 +85,57 @@ class _RemoteState extends SafeState<Remote> {
           return widget.loading?.call(context) ?? ScreenSkeleton(id: widget.id, like: widget.like);
         }
         if (snapshot.hasError) {
-          final error = snapshot.error;
-          if (error is ApiException && error.hiddenSection != null) {
-            return Center(child: Padding(padding: const EdgeInsets.all(24), child: HiddenSection(section: error.hiddenSection!, onAdded: _reload)));
-          }
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: EmptyState(
-                icon: LucideIcons.wifiOff,
-                title: tr('Не вдалося завантажити'),
-                text: '${snapshot.error}',
-                action: tr('Спробувати ще раз'),
-                onAction: _reload,
-              ),
-            ),
-          );
+          return LoadFailed(snapshot.error, onRetry: _reload);
         }
         return widget.builder(snapshot.data ?? {}, _reload);
       },
     );
   }
+}
+
+/// Дані не завантажилися: чому саме й кнопка повтору. Схований режимом розділ — пропозиція його додати.
+class LoadFailed extends StatelessWidget {
+  const LoadFailed(this.error, {required this.onRetry, super.key});
+  final Object? error;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = this.error;
+    if (error is ApiException && error.hiddenSection != null) {
+      return Center(child: Padding(padding: const EdgeInsets.all(24), child: HiddenSection(section: error.hiddenSection!, onAdded: onRetry)));
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: EmptyState(
+          icon: LucideIcons.wifiOff,
+          title: tr('Не вдалося завантажити'),
+          text: '$error',
+          action: tr('Спробувати ще раз'),
+          onAction: onRetry,
+        ),
+      ),
+    );
+  }
+}
+
+/// Екрани, що тримають дані самі: перше завантаження не вдалося — пояснення з кнопкою замість вічного скелетона.
+mixin FirstLoad<T extends StatefulWidget> on SafeState<T> {
+  Object? _loadError;
+
+  /// [first] — показати ще нічого; інакше вміст лишається, а про збій каже підказка.
+  void loadFailed(Object error, {required bool first}) {
+    if (!mounted) return;
+    first ? setState(() => _loadError = error) : toast(context, error);
+  }
+
+  Widget firstLoad(Widget skeleton, Future<void> Function() retry) => _loadError == null
+      ? skeleton
+      : LoadFailed(_loadError, onRetry: () {
+          setState(() => _loadError = null);
+          return retry();
+        });
 }
 
 /// Замість блоку, який не зміг намалюватися (звіт уже в черзі). Без теми й перекладів із контексту:

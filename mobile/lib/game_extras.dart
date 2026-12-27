@@ -664,7 +664,7 @@ class MyGameNewsScreen extends StatefulWidget {
   State<MyGameNewsScreen> createState() => _MyGameNewsScreenState();
 }
 
-class _MyGameNewsScreenState extends SafeState<MyGameNewsScreen> {
+class _MyGameNewsScreenState extends SafeState<MyGameNewsScreen> with FirstLoad {
   Map<String, dynamic>? data;
   List<Map<String, dynamic>> items = [];
   bool patches = false;
@@ -688,7 +688,7 @@ class _MyGameNewsScreenState extends SafeState<MyGameNewsScreen> {
         items = more ? [...items, ...maps(d['items'])] : maps(d['items']);
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -706,7 +706,7 @@ class _MyGameNewsScreenState extends SafeState<MyGameNewsScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton(id: 'my_game_news', like: SkeletonLike.listing);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'my_game_news', like: SkeletonLike.listing), _load);
     final mode = '${d['mode'] ?? 'playing'}';
     return ScreenScroll(
       onRefresh: _load,

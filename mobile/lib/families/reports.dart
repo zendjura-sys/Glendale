@@ -212,7 +212,7 @@ class _ReportForm extends StatefulWidget {
   State<_ReportForm> createState() => _ReportFormState();
 }
 
-class _ReportFormState extends SafeState<_ReportForm> {
+class _ReportFormState extends SafeState<_ReportForm> with FirstLoad {
   Map<String, dynamic>? page;
   String type = 'bizwar';
   String forWhom = 'self';
@@ -237,19 +237,21 @@ class _ReportFormState extends SafeState<_ReportForm> {
     date = DateTime.now();
     final draft = widget.draft;
     if (draft != null) _fill({...mapOf(draft['data']), 'type': draft['type'], 'description': draft['description']});
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        final data = await AppScope.read(context).session.api.get(familyPath(widget.slug, 'reports'));
-        if (!mounted) return;
-        setState(() {
-          page = data;
-          final draftDate = widget.draft?['expired'] == true ? null : text(widget.draft?['event_date']);
-          date = DateTime.tryParse(draftDate ?? text(mapOf(data['config'])['today']) ?? '') ?? date;
-        });
-      } catch (e) {
-        if (mounted) toast(context, e);
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await AppScope.read(context).session.api.get(familyPath(widget.slug, 'reports'));
+      if (!mounted) return;
+      setState(() {
+        page = data;
+        final draftDate = widget.draft?['expired'] == true ? null : text(widget.draft?['event_date']);
+        date = DateTime.tryParse(draftDate ?? text(mapOf(data['config'])['today']) ?? '') ?? date;
+      });
+    } catch (e) {
+      if (mounted) loadFailed(e, first: page == null);
+    }
   }
 
   @override
@@ -404,7 +406,7 @@ class _ReportFormState extends SafeState<_ReportForm> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ListSkeleton(id: 'family_report', like: SkeletonLike.fields);
+    if (data == null) return firstLoad(const ListSkeleton(id: 'family_report', like: SkeletonLike.fields), _load);
     final config = mapOf(data['config']);
     final types = mapOf(config['types']);
     final tiers = mapOf(config['tiers']);

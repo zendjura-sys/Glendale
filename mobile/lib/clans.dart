@@ -154,7 +154,7 @@ class ClansScreen extends StatefulWidget {
   State<ClansScreen> createState() => _ClansScreenState();
 }
 
-class _ClansScreenState extends SafeState<ClansScreen> {
+class _ClansScreenState extends SafeState<ClansScreen> with FirstLoad {
   final query = TextEditingController();
   Timer? debounce;
   String type = '';
@@ -185,14 +185,14 @@ class _ClansScreenState extends SafeState<ClansScreen> {
       final result = await api.get(Api.site('/clans?$params'));
       if (mounted) setState(() => data = result);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton(id: 'clans', like: SkeletonLike.catalog);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'clans', like: SkeletonLike.catalog), _load);
     final mine = maps(d['mine']);
     final clans = Listing.parse(d['clans']).items;
     final types = mapOf(d['types']);
@@ -335,9 +335,10 @@ class _ClanCreateScreenState extends SafeState<ClanCreateScreen> {
   }
 
   Future<void> _search() async {
+    final q = gameQuery.text.trim();
     try {
-      final data = await api.get('/api/v1/games/search?q=${Uri.encodeQueryComponent(gameQuery.text.trim())}');
-      if (mounted) setState(() => results = maps(data['games']));
+      final data = await api.get('/api/v1/games/search?q=${Uri.encodeQueryComponent(q)}');
+      if (mounted && q == gameQuery.text.trim()) setState(() => results = maps(data['games']));
     } catch (_) {}
   }
 
@@ -458,7 +459,7 @@ class ClanScreen extends StatefulWidget {
   State<ClanScreen> createState() => _ClanScreenState();
 }
 
-class _ClanScreenState extends SafeState<ClanScreen> {
+class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
   Map<String, dynamic>? data;
   late String tab = widget.tab ?? 'overview';
 
@@ -476,7 +477,7 @@ class _ClanScreenState extends SafeState<ClanScreen> {
       final result = await api.get(Api.site(base));
       if (mounted) setState(() => data = result);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: data == null);
     }
   }
 
@@ -522,7 +523,7 @@ class _ClanScreenState extends SafeState<ClanScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton(id: 'clan', like: SkeletonLike.group);
+    if (d == null) return firstLoad(const ScreenSkeleton(id: 'clan', like: SkeletonLike.group), _load);
     final clan = mapOf(d['clan']);
     final me = d['me'] is Map ? mapOf(d['me']) : null;
     final can = mapOf(me?['can']);

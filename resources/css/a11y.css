@@ -125,3 +125,31 @@
         color: var(--tone-pink);
     }
 }
+
+/*
+ * Дрібні текстові кнопки («Усі», «Змінити», «Завершити») і значки 20–24 px: на дотик займають більше, ніж видно,
+ * тож палець влучає з першого разу. Вигляд і відступи не міняються. Посилання не чіпаємо:
+ * у списках вони стоять впритул і перекрили б сусідів.
+ */
+@layer base {
+    @media (pointer: coarse) {
+        button:is(.text-xs, .size-6, .size-5):not(
+                [class*='px-'],
+                [class*='p-'],
+                [class*='h-'],
+                [class*='inset-'],
+                [class*='truncate'],
+                [class*='line-clamp'],
+                [role='switch'],
+                [role='checkbox']
+            ) {
+            position: relative;
+
+            &::after {
+                content: '';
+                position: absolute;
+                inset: -8px -3px;
+            }
+        }
+    }
+}

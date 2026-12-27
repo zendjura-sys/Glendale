@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -829,17 +830,16 @@ function EmbedPicker({
     useEffect(() => setType(TYPE_FOR[category] ?? type), [category]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         if (q.trim().length < 2) return setItems([]);
-        const t = window.setTimeout(
+        return askLater(
+            250,
             () =>
-                void api<{ items: Embed[] }>(
+                api<{ items: Embed[] }>(
                     'GET',
                     `/discussions/embeds?type=${type}&q=${encodeURIComponent(q)}`,
-                )
-                    .then((r) => setItems(r.items))
-                    .catch(() => setItems([])),
-            250,
+                ),
+            (r) => setItems(r.items),
+            () => setItems([]),
         );
-        return () => window.clearTimeout(t);
     }, [q, type]);
     return (
         <div className="space-y-2">

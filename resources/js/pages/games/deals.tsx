@@ -236,6 +236,7 @@ export default function GameDeals({ giveaways, subscribed, wishlist }: Props) {
                                     >
                                         <Link
                                             href={`/games/${w.game.slug}`}
+                                            aria-label={w.game.name}
                                             className="relative block aspect-[3/4] overflow-hidden"
                                         >
                                             <GameCover game={w.game} />

@@ -40,7 +40,7 @@ class PartyBoardScreen extends StatefulWidget {
   State<PartyBoardScreen> createState() => _PartyBoardScreenState();
 }
 
-class _PartyBoardScreenState extends SafeState<PartyBoardScreen> {
+class _PartyBoardScreenState extends SafeState<PartyBoardScreen> with FirstLoad {
   Map<String, dynamic>? page;
   String game = '';
   String server = '';
@@ -60,7 +60,7 @@ class _PartyBoardScreenState extends SafeState<PartyBoardScreen> {
       final data = await api.get(Api.site('/party${query.isEmpty ? '' : '?$query'}'));
       if (mounted) setState(() => page = data);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) loadFailed(e, first: page == null);
     }
   }
 
@@ -79,7 +79,7 @@ class _PartyBoardScreenState extends SafeState<PartyBoardScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton(id: 'party', like: SkeletonLike.board);
+    if (data == null) return firstLoad(const ScreenSkeleton(id: 'party', like: SkeletonLike.board), _load);
     final options = mapOf(data['options']);
     final parties = maps(data['parties']);
     return ScreenScroll(

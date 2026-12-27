@@ -243,7 +243,7 @@ export function Hero({ items }: { items: MovieFeatured[] }) {
                                     onClick={() => setIndex(i)}
                                     aria-label={item.title}
                                     className={cn(
-                                        'h-1 w-8 rounded-full transition-colors',
+                                        'relative h-1 w-8 rounded-full transition-colors after:absolute after:-inset-x-[3px] after:-inset-y-4',
                                         i === index
                                             ? 'bg-primary'
                                             : 'bg-white/20 hover:bg-white/40',
