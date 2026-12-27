@@ -86,6 +86,9 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
   final Map<String, (DateTime, Map<String, dynamic>)> _cache = {};
   final Map<String, Future<Map<String, dynamic>>> _inflight = {};
   bool _prefetched = false;
+  /// Номер останнього переходу: запізніла відповідь попереднього розділу не перекриває новий.
+  int _run = 0;
+  Map<String, String>? _going;
   final scroll = ScrollController();
 
   Api get api => AppScope.read(context).session.api;
@@ -119,7 +122,10 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
       final result = mapOf(r);
       _cache[key] = (DateTime.now(), result);
       return result;
-    }).whenComplete(() => _inflight.remove(key));
+    }).whenComplete(() {
+      // Без повернення значення: remove() віддає цей самий запит, і він вічно чекав би сам на себе.
+      _inflight.remove(key);
+    });
   }
 
   /// Поки людина дивиться на огляд — тихо довантажуємо щоденні й «гарячі» розділи.
@@ -139,15 +145,17 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
 
   /// Завантажує розділ; [extra] — фільтри розділу (status, scope, tab, period, action…).
   Future<void> load({String? to, Map<String, String>? extra}) async {
-    final next = to ?? section;
-    final query = extra ?? (to == null ? params : <String, String>{});
+    final run = ++_run;
+    final next = to ?? pending ?? section;
+    final query = extra ?? (next == section ? (to == null ? params : <String, String>{}) : <String, String>{});
     setState(() {
       loading = true;
-      if (next != section) pending = next;
+      pending = next == section ? null : next;
+      _going = next == section ? extra : null;
     });
     try {
       final result = query.isEmpty && to != null ? await _fetch(next) : await _get(next, query);
-      if (!mounted) return;
+      if (!mounted || run != _run) return;
       setState(() {
         // Зберігаємо family/me/can/badges з попереднього розділу, якщо відповідь без оболонки
         // (захист від «голого» JSON без page() — вкладка інакше падає в FamilyPublic).
@@ -172,17 +180,18 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
         error = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || run != _run) return;
       if (data == null) {
         setState(() => error = e);
       } else {
         toast(context, e);
       }
     } finally {
-      if (mounted) {
+      if (mounted && run == _run) {
         setState(() {
           loading = false;
           pending = null;
+          _going = null;
         });
       }
     }
@@ -270,7 +279,7 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
       ];
       WidgetsBinding.instance.addPostFrameCallback((_) => _prefetch(keys));
     }
-    final ctx = FamilyContext(slug: widget.slug, data: page, can: can, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api, open: (section, extra) => load(to: section, extra: extra));
+    final ctx = FamilyContext(slug: widget.slug, data: page, can: can, going: _going, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api, open: (section, extra) => load(to: section, extra: extra));
 
     final List<Widget> sectionBody = switch (section) {
       'reports' => reportsTab(ctx, onReport: _report, onDraft: _openDraft),
@@ -376,10 +385,10 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
         ),
         if (groups[group]!.$2.length > 1) ...[
           const SizedBox(height: 10),
-          SubSectionChips(items: groups[group]!.$2, selected: shown, loading: pending, onSelect: (k) => load(to: k, extra: const {})),
+          SubSectionChips(items: groups[group]!.$2, selected: shown, onSelect: (k) => load(to: k, extra: const {})),
         ],
         const SizedBox(height: 4),
-        if (loading) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
+        if (loading && pending == null) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
         const SizedBox(height: 8),
         if (family['status'] == 'suspended') ...[
           Glass(
@@ -388,7 +397,10 @@ class _FamilyScreenState extends SafeState<FamilyScreen> {
           ),
           const SizedBox(height: 10),
         ],
-        if (section == 'overview') ...[
+        // Розділ відкривається одразу від дотику: поки дані в дорозі — заготовка, а не старий вміст.
+        if (pending != null)
+          const LoadingSkeleton(like: SkeletonLike.group)
+        else if (section == 'overview') ...[
           if (hero != null) ...[
             FamilyHeroCard(family: family, hero: hero!),
             const SizedBox(height: 10),

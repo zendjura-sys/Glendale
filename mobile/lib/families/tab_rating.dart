@@ -24,7 +24,7 @@ List<Widget> ratingTab(FamilyContext ctx) {
   final podium = rows.take(3).toList();
   const medals = [gold, Color(0xFFC0C7D9), Color(0xFFCD7F32)];
   return [
-    Segmented(options: [for (final e in periods.entries) SegmentOption(e.key, '${e.value}')], selected: period, onSelect: (v) => ctx.reload(extra: {'period': v})),
+    Segmented(options: [for (final e in periods.entries) SegmentOption(e.key, '${e.value}')], selected: ctx.picked('period', period), onSelect: (v) => ctx.reload(extra: {'period': v})),
     const SizedBox(height: 6),
     Text(tr('Враховуються: {v}', {'v': counted.join(', ')}), textAlign: TextAlign.right, style: body(11.5, color: muted)),
     const SizedBox(height: 10),

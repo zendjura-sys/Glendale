@@ -39,7 +39,7 @@ List<Widget> reportsTab(FamilyContext ctx, {required VoidCallback onReport, requ
         SizedBox(height: 10),
         Segmented(
           options: [SegmentOption('', tr('Усі')), SegmentOption('pending', tr('Очікують')), SegmentOption('approved', tr('Схвалені')), SegmentOption('rejected', tr('Відхилені'))],
-          selected: status,
+          selected: ctx.going == null ? status : ctx.going!['status'] ?? '',
           scroll: true,
           onSelect: (value) => ctx.reload(extra: {if (value.isNotEmpty) 'status': value}),
         ),

@@ -118,7 +118,7 @@ class _QueueTabState extends SafeState<QueueTab> {
           SegmentOption('reports', tr('Звіти'), count: reports.isEmpty ? null : reports.length),
           if (ctx.allowed('treasury.manage')) SegmentOption('cashouts', tr('Виплати'), count: cashouts.isEmpty ? null : cashouts.length),
         ],
-        selected: tab,
+        selected: ctx.picked('tab', tab),
         onSelect: (value) => ctx.reload(extra: {'tab': value}),
       ),
       const SizedBox(height: 12),

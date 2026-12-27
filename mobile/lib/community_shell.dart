@@ -204,11 +204,10 @@ typedef SubSection = (String key, String label, IconData icon, int count);
 
 /// Чипи підрозділів під сегментованими вкладками — горизонтальна стрічка без переносу.
 class SubSectionChips extends StatefulWidget {
-  const SubSectionChips({required this.items, required this.selected, required this.onSelect, this.loading, super.key});
+  const SubSectionChips({required this.items, required this.selected, required this.onSelect, super.key});
   final List<SubSection> items;
   final String selected;
   final ValueChanged<String> onSelect;
-  final String? loading;
 
   @override
   State<SubSectionChips> createState() => _SubSectionChipsState();
@@ -241,7 +240,7 @@ class _SubSectionChipsState extends SafeState<SubSectionChips> {
 
   @override
   Widget build(BuildContext context) {
-    final SubSectionChips(:items, :selected, :loading, :onSelect) = widget;
+    final SubSectionChips(:items, :selected, :onSelect) = widget;
     return SizedBox(
       height: grow(context, 38),
       child: SingleChildScrollView(
@@ -267,10 +266,7 @@ class _SubSectionChipsState extends SafeState<SubSectionChips> {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(color: on ? glass.textPrimary : glass.nestedFill, borderRadius: BorderRadius.circular(999)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (loading == key)
-                    SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: on ? onInk : muted))
-                  else
-                    AnimatedLucideIcon(active: on, child: Icon(icon, size: 16, color: on ? onInk : muted)),
+                  AnimatedLucideIcon(active: on, child: Icon(icon, size: 16, color: on ? onInk : muted)),
                   const SizedBox(width: 6),
                   Text(label, style: body(13, color: on ? onInk : soft, weight: on ? FontWeight.w600 : FontWeight.w500)),
                   if (count > 0) ...[

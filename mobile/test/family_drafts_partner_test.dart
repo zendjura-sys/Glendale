@@ -6,7 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/account.dart';
+import 'package:gamecon/api.dart';
 import 'package:gamecon/families.dart';
+import 'package:gamecon/families/tab_kit.dart';
+import 'package:gamecon/families/tab_rating.dart';
+import 'package:gamecon/ui/choices.dart';
 import 'package:gamecon/server_owner.dart';
 import 'package:gamecon/servers.dart';
 import 'package:gamecon/shell.dart';
@@ -198,6 +202,50 @@ void main() {
       await settle(tester);
       expect(find.text('Зберегти чернетку'), findsNothing);
     });
+  });
+
+  testWidgets('розділ сім’ї відкривається з першого дотику', (tester) async {
+    var asked = 0;
+    await open(tester, const FamilyScreen(slug: 'alpha', tab: 'reports'), (r, _) {
+      if (!r.url.path.contains('alpha')) return null;
+      if (r.url.path.endsWith('/warehouse')) asked++;
+      return familyPage(drafts: false);
+    }, () async {
+      expect(find.text('Склад порожній'), findsNothing);
+      await tester.tap(find.text('Склад'));
+      await settle(tester);
+      expect(find.text('Склад порожній'), findsOneWidget);
+      expect(find.text('Подати звіт'), findsNothing);
+      expect(asked, 1);
+    });
+  });
+
+  testWidgets('вкладка в розділі підсвічується, поки дані ще в дорозі', (tester) async {
+    final asked = <Map<String, String>?>[];
+    var going = <String, String>{};
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, set) => ListView(
+            children: ratingTab(FamilyContext(
+              slug: 'alpha',
+              data: const {'periods': {'week': 'Тиждень', 'month': 'Місяць'}, 'period': 'week', 'leaderboard': [], 'config': {}},
+              can: const {},
+              going: going,
+              api: Api(() => null),
+              reload: ({extra}) async {
+                asked.add(extra);
+                set(() => going = extra!);
+              },
+            )),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Місяць'));
+    await settle(tester);
+    expect(asked, [{'period': 'month'}]);
+    expect(tester.widget<Segmented>(find.byType(Segmented)).selected, 'month');
   });
 }
 

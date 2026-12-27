@@ -10,7 +10,7 @@ import '../i18n.dart';
 
 /// Дані відкритого розділу сім’ї (props сторінки сайту) і спосіб його перезавантажити.
 class FamilyContext {
-  FamilyContext({required this.slug, required this.data, required this.can, required this.reload, required this.api, this.open});
+  FamilyContext({required this.slug, required this.data, required this.can, required this.reload, required this.api, this.open, this.going});
   final String slug;
   final Map<String, dynamic> data;
   final Map<String, dynamic> can;
@@ -19,6 +19,10 @@ class FamilyContext {
   /// Перейти в інший розділ сім’ї з фільтрами (напр. журнал за людиною).
   final Future<void> Function(String section, Map<String, String> extra)? open;
   final Api api;
+
+  /// Вибір, який уже натиснули, але дані ще в дорозі: вкладка підсвічується одразу від дотику.
+  final Map<String, String>? going;
+  String picked(String key, String current) => going?[key] ?? current;
 
   bool allowed(String permission) => can[permission] == true;
   Map<String, dynamic> get me => mapOf(data['me']);

@@ -189,7 +189,7 @@ class _MembersTabState extends SafeState<MembersTab> {
           SegmentOption('members', tr('Учасники'), count: maps(ctx.data['members']).length),
           if (ctx.allowed('members.manage')) SegmentOption('applications', tr('Заявки'), count: applications.isEmpty ? null : applications.length),
         ],
-        selected: tab,
+        selected: ctx.picked('tab', tab),
         onSelect: (v) => ctx.reload(extra: {'tab': v}),
       ),
       const SizedBox(height: 10),
@@ -397,7 +397,7 @@ class _DisciplineTabState extends SafeState<DisciplineTab> {
         trailing: ctx.allowed('sanctions.issue')
             ? SizedBox(
                 width: 160,
-                child: Segmented(options: [SegmentOption('family', tr('Уся сім’я')), SegmentOption('me', tr('Мої'))], selected: scope, onSelect: (v) => ctx.reload(extra: {'scope': v})),
+                child: Segmented(options: [SegmentOption('family', tr('Уся сім’я')), SegmentOption('me', tr('Мої'))], selected: ctx.picked('scope', scope), onSelect: (v) => ctx.reload(extra: {'scope': v})),
               )
             : null,
         children: [

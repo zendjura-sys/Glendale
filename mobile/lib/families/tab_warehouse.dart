@@ -136,7 +136,7 @@ class WarehouseTab extends StatelessWidget {
             SegmentOption('log', tr('Журнал')),
             SegmentOption('alerts', tr('Підозрілі'), count: intOf(mapOf(ctx.data['badges'])['alerts']) > 0 ? mapOf(ctx.data['badges'])['alerts'] : null),
           ],
-          selected: tab,
+          selected: ctx.picked('tab', tab),
           onSelect: (v) => ctx.reload(extra: {'tab': v}),
         ),
       const SizedBox(height: 10),

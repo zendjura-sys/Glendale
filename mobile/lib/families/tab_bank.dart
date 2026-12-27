@@ -246,7 +246,7 @@ class _BankTabState extends SafeState<BankTab> {
                 width: 170,
                 child: Segmented(
                   options: [SegmentOption('me', tr('Мої')), SegmentOption('family', tr('Уся сім’я'))],
-                  selected: scope,
+                  selected: ctx.picked('scope', scope),
                   onSelect: (v) => ctx.reload(extra: {'scope': v}),
                 ),
               )
