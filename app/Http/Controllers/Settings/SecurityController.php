@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,10 +45,21 @@ class SecurityController extends Controller
             $request->ensureStateIsValid();
 
             $props['twoFactorEnabled'] = $request->user()->hasEnabledTwoFactorAuthentication();
+            $props['recoveryCodesEnabled'] = $props['twoFactorEnabled'] && $request->user()->hasRecoveryCodes();
             $props['requiresConfirmation'] = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
         }
 
         return Inertia::render('settings/security', $props);
+    }
+
+    /** Відкликати коди відновлення 2FA: жоден зі старих більше не відкриє акаунт. */
+    public function forgetRecoveryCodes(Request $request): RedirectResponse
+    {
+        abort_unless(Features::canManageTwoFactorAuthentication(), 404);
+        $request->user()->forceFill(['two_factor_recovery_codes' => null])->save();
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Коди відновлення вимкнено.']);
+
+        return back();
     }
 
     /**

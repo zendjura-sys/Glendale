@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 
 /**
- * Значок застосунку на вибір: у маніфесті кілька activity-alias з різними значками, увімкнений — рівно один.
+ * Значок застосунку, який обрав адміністратор (lib/app_icon.dart): у маніфесті кілька activity-alias з різними значками, увімкнений — рівно один.
  * Вибір пам'ятає сама система, тож оновлення застосунку його не скидає.
  */
 object AppIcon {

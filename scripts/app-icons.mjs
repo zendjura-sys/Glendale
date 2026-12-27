@@ -134,7 +134,7 @@ const svg = ({ bg, g, rim, low = 0 }) => {
 };
 
 const res = 'mobile/android/app/src/phone/res';
-const out = 'mobile/assets/icons';
+const out = 'public/images/app-icons';
 for (const d of [`${res}/drawable`, `${res}/mipmap-anydpi-v26`, out])
     mkdirSync(d, { recursive: true });
 

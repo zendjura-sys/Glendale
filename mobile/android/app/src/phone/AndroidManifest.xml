@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Лише телефон: значки на вибір і GameCon у системному меню «Поділитися» (ShareIn.kt, lib/share_in.dart). -->
+<!-- Лише телефон: значки застосунку і GameCon у системному меню «Поділитися» (ShareIn.kt, lib/share_in.dart). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <meta-data
@@ -20,7 +20,7 @@
                 <data android:mimeType="video/*"/>
             </intent-filter>
         </activity>
-        <!-- Значки на вибір (Налаштування → Під вас): увімкнений завжди рівно один, назви не змінювати. -->
+        <!-- Значки застосунку (обирає адміністратор): увімкнений завжди рівно один, назви не змінювати. -->
         <activity-alias
             android:name="online.gamecon.gamecon.IconWhite"
             android:targetActivity="online.gamecon.gamecon.HostActivity"

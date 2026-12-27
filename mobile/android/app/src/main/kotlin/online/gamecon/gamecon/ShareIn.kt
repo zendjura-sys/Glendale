@@ -44,6 +44,10 @@ class ShareIn(private val context: Context) {
                     showChats(call.arguments<List<Map<String, String?>>>() ?: emptyList())
                     result.success(null)
                 }
+                "quick" -> {
+                    showQuick(call.arguments<List<Map<String, Any?>>>() ?: emptyList())
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -136,38 +140,59 @@ class ShareIn(private val context: Context) {
     }
 
     /** Близькі чати вгорі системного меню (Direct Share). Порожній список прибирає їх: вихід з акаунта або замок PIN. */
-    private fun showChats(chats: List<Map<String, String?>>) {
-        thread(name = "share-chats") {
-            try {
-                val free = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context) -
-                    ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_MANIFEST).size
-                val items = chats.take(minOf(4, maxOf(0, free))).mapIndexedNotNull { rank, chat ->
-                    val id = chat["id"] ?: return@mapIndexedNotNull null
-                    val name = chat["name"]?.ifBlank { null } ?: return@mapIndexedNotNull null
-                    val icon = chat["icon"]?.let { BitmapFactory.decodeFile(it) }?.let { IconCompat.createWithBitmap(it) }
-                        ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher)
-                    ShortcutInfoCompat.Builder(context, CHAT + id)
-                        .setShortLabel(name)
-                        .setIcon(icon)
-                        .setPerson(Person.Builder().setName(name).setIcon(icon).build())
-                        .setLongLived(true)
-                        .setRank(rank)
-                        .setCategories(setOf(CATEGORY))
-                        .setIntent(
-                            Intent("es.antonborri.home_widget.action.LAUNCH", Uri.parse("gamecon://widget/chat?id=$id"), context, HostActivity::class.java),
-                        )
-                        .build()
+    private fun showChats(chats: List<Map<String, String?>>) = publish(CHAT, minOf(4, places() - quickPlaces()), quickPlaces(), chats) { chat ->
+        val icon = (chat["icon"] as? String)?.let { BitmapFactory.decodeFile(it) }?.let { IconCompat.createWithBitmap(it) }
+            ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher)
+        setIcon(icon)
+        setPerson(Person.Builder().setName(chat["name"] as? String).setIcon(icon).build())
+        setCategories(setOf(CATEGORY))
+        setIntent(open(Uri.parse("gamecon://widget/chat?id=${chat["id"]}")))
+    }
+
+    /** Швидкі дії за довгим натисканням на значок (lib/quick_actions.dart): завжди перед чатами. */
+    private fun showQuick(actions: List<Map<String, Any?>>) = publish(QUICK, quickPlaces(), 0, actions) { action ->
+        val png = action["icon"] as? ByteArray
+        val bitmap = png?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        setIcon(bitmap?.let { IconCompat.createWithAdaptiveBitmap(it) } ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher))
+        setIntent(open(Uri.parse("${action["uri"]}")))
+    }
+
+    private fun open(uri: Uri) = Intent("es.antonborri.home_widget.action.LAUNCH", uri, context, HostActivity::class.java)
+
+    /** Скільки ярликів дозволяє система: на старих Android — п'ять на швидкі дії й чати разом. */
+    private fun places() = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context)
+
+    private fun quickPlaces() = if (places() >= 8) 4 else minOf(3, places())
+
+    /** Замінює ярлики лише свого виду: швидкі дії й чати оновлюються незалежно. */
+    private fun publish(prefix: String, limit: Int, rank: Int, rows: List<Map<String, Any?>>, fill: ShortcutInfoCompat.Builder.(Map<String, Any?>) -> Unit) {
+        thread(name = "shortcuts") {
+            synchronized(LOCK) {
+                try {
+                    val items = rows.take(maxOf(0, limit)).mapIndexedNotNull { i, row ->
+                        val id = row["id"] as? String ?: return@mapIndexedNotNull null
+                        val name = (row["name"] as? String)?.ifBlank { null } ?: return@mapIndexedNotNull null
+                        ShortcutInfoCompat.Builder(context, prefix + id).setShortLabel(name).setLongLived(prefix == CHAT).setRank(rank + i).apply { fill(row) }.build()
+                    }
+                    val gone = ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id }.filter { it.startsWith(prefix) && items.none { new -> new.id == it } }
+                    if (gone.isNotEmpty()) {
+                        if (prefix == CHAT) ShortcutManagerCompat.removeLongLivedShortcuts(context, gone) else ShortcutManagerCompat.removeDynamicShortcuts(context, gone)
+                    }
+                    // Після оновлення зі старої версії чатів могло лишитися більше, ніж тепер дозволено: зайві звільняють місце.
+                    val others = ShortcutManagerCompat.getDynamicShortcuts(context).filter { !it.id.startsWith(prefix) }.sortedBy { it.rank }
+                    val extra = others.drop(maxOf(0, places() - items.size)).map { it.id }
+                    if (extra.isNotEmpty()) ShortcutManagerCompat.removeDynamicShortcuts(context, extra)
+                    if (items.isNotEmpty()) ShortcutManagerCompat.addDynamicShortcuts(context, items)
+                } catch (_: Exception) {
                 }
-                val gone = ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id }.filter { it.startsWith(CHAT) && items.none { new -> new.id == it } }
-                if (gone.isNotEmpty()) ShortcutManagerCompat.removeLongLivedShortcuts(context, gone)
-                ShortcutManagerCompat.setDynamicShortcuts(context, items)
-            } catch (_: Exception) {
             }
         }
     }
 
     private companion object {
+        val LOCK = Any()
         const val CHAT = "chat-"
+        const val QUICK = "quick-"
         const val CATEGORY = "online.gamecon.gamecon.category.SHARE"
         const val MAX_FILES = 10
         const val MAX_TEXT = 5000

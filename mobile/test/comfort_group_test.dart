@@ -89,34 +89,11 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   for (final (name, light, width, scale) in [('dark', false, 393.0, 1.0), ('light', true, 393.0, 1.0), ('big320', true, 320.0, 1.5)]) {
-    testWidgets('значок і легке читання: $name', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final asked = <Object?>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(AppIconPicker.channel, (call) async {
-        if (call.method == 'appIcon') return 'neon';
-        if (call.method == 'setAppIcon') {
-          asked.add(call.arguments);
-          return true;
-        }
-        return null;
-      });
-      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(AppIconPicker.channel, null));
-      await _show(tester, ListView(padding: const EdgeInsets.all(14), children: const [AppIconPicker(), SizedBox(height: 12), EasyReadingCard()]), light: light, width: width, scale: scale);
-      await tester.runAsync(() async {
-        for (final e in find.byType(Image).evaluate()) {
-          await precacheImage((e.widget as Image).image, e);
-        }
-      });
-      await tester.pump();
-      expect(find.text('Святковий'), findsOneWidget);
+    testWidgets('легке читання: $name', (tester) async {
+      await _show(tester, ListView(padding: const EdgeInsets.all(14), children: const [EasyReadingCard()]), light: light, width: width, scale: scale);
       await expectReadable(tester);
-      await _shot(tester, 'icon-$name');
-      await tester.tap(find.text('Темне скло'));
-      await tester.pump();
-      expect(asked, ['glass_dark']);
-      expect(tester.takeException(), isNull);
+      await _shot(tester, 'reading-$name');
       await _bye(tester);
-      debugDefaultTargetPlatformOverride = null;
     });
   }
 
@@ -128,18 +105,13 @@ void main() {
     expect(RegExp(r'activity-alias\s[^>]*android:enabled="true"').allMatches('$main$phone'), hasLength(1));
     // Стара назва: за нею телефон пам’ятає ярлик, поставлений до оновлення.
     expect(main, contains('android:name=".MainActivity"'));
-    for (final (key, _) in appIcons) {
-      expect(File('assets/icons/$key.webp').existsSync(), isTrue, reason: key);
+    for (final key in appIcons) {
+      expect(File('../public/images/app-icons/$key.webp').existsSync(), isTrue, reason: key);
       if (key == 'neon') continue;
       expect(phone, contains('@mipmap/ic_launcher_$key"'));
       final alias = RegExp('"$key" to "([^"]+)"').firstMatch(kotlin)!.group(1)!;
       expect(phone, contains('android:name="$alias"'));
       expect(File('$app/phone/res/mipmap-anydpi-v26/ic_launcher_$key.xml').existsSync(), isTrue);
-    }
-    // Ярлики за довгим натисканням ведуть у пакет застосунку, а не в назву коду.
-    final package = RegExp('applicationId = "([^"]+)"').firstMatch(File('android/app/build.gradle.kts').readAsStringSync())!.group(1);
-    for (final m in RegExp('targetPackage="([^"]+)"').allMatches(File('$app/main/res/xml/shortcuts.xml').readAsStringSync())) {
-      expect(m.group(1), package);
     }
   });
 

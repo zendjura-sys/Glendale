@@ -458,6 +458,7 @@ Route::prefix('v1')->group(function () {
         Route::get('me/connections', [SocialApiController::class, 'connections']);
         Route::delete('me/connections/{provider}', [SocialApiController::class, 'unlink'])->whereIn('provider', ['discord', 'google']);
 
+        Route::delete('user/two-factor-recovery-codes', [TwoFactorApiController::class, 'forgetRecoveryCodes'])->middleware('throttle:6,1');
         // Двофакторний захист: ті самі шляхи, що Fortify на сайті (/user/two-factor-…).
         Route::post('user/two-factor-authentication', [TwoFactorApiController::class, 'store'])->middleware('throttle:6,1');
         Route::delete('user/two-factor-authentication', [TwoFactorApiController::class, 'destroy'])->middleware('throttle:6,1');

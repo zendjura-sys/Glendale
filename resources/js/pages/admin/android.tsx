@@ -11,6 +11,8 @@ type Stores = ComponentProps<typeof AppLinksCard>;
 export default function Android({
     cards,
     carousel,
+    icon,
+    icons,
     providers,
     appLinks,
     appFiles,
@@ -18,6 +20,8 @@ export default function Android({
 }: {
     cards: Record<string, string>;
     carousel: string[];
+    icon: string;
+    icons: Record<string, string>;
     providers: CinemaIntegration[];
     appLinks: Stores['links'];
     appFiles: Stores['files'];
@@ -32,6 +36,7 @@ export default function Android({
                     'Налаштуйте головну сторінку застосунку, завантаження, сповіщення й оплату. Зміни каруселі з’являться після оновлення даних акаунта.',
                 )}
             />
+            <AndroidIcon icons={icons} selected={icon} />
             <AndroidCarousel choices={cards} selected={carousel} />
             <AppLinksCard
                 android
@@ -53,6 +58,75 @@ export default function Android({
                 </section>
             ))}
         </>
+    );
+}
+
+function AndroidIcon({
+    icons,
+    selected,
+}: {
+    icons: Record<string, string>;
+    selected: string;
+}) {
+    const form = useForm({ icon: selected });
+
+    return (
+        <form
+            id="android-icon"
+            className="gc-solid my-5 scroll-mt-24 space-y-4 rounded-2xl p-4 text-(--gc-text) sm:p-5"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.put('/admin/android/icon', {
+                    preserveScroll: true,
+                    onSuccess: () => form.setDefaults({ icon: form.data.icon }),
+                });
+            }}
+        >
+            <h2 className="font-display text-lg font-bold">
+                {tr('Значок застосунку')}
+            </h2>
+            <p className="text-sm text-(--gc-text-2)">
+                {tr(
+                    'Один для всіх. На телефоні значок зміниться, коли людина згорне GameCon. Ярлик на головному екрані може переміститися.',
+                )}
+            </p>
+            <fieldset
+                disabled={form.processing}
+                className="grid grid-cols-3 gap-2 sm:grid-cols-6"
+            >
+                <legend className="sr-only">{tr('Значок застосунку')}</legend>
+                {Object.entries(icons).map(([key, name]) => (
+                    <label
+                        key={key}
+                        className="flex cursor-pointer flex-col items-center gap-2 rounded-xl p-3 text-center text-sm hover:bg-(--gc-surface-card) has-checked:bg-(--gc-surface-card) has-checked:font-semibold has-checked:ring-2 has-checked:ring-primary has-focus-visible:ring-2"
+                    >
+                        <input
+                            type="radio"
+                            name="icon"
+                            value={key}
+                            className="sr-only"
+                            checked={form.data.icon === key}
+                            onChange={() => form.setData('icon', key)}
+                        />
+                        <img
+                            src={`/images/app-icons/${key}.webp`}
+                            alt=""
+                            width={64}
+                            height={64}
+                        />
+                        {tr(name)}
+                    </label>
+                ))}
+            </fieldset>
+            {form.errors.icon && <p role="alert">{form.errors.icon}</p>}
+            <button
+                type="submit"
+                className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                disabled={!form.isDirty || form.processing}
+            >
+                {tr('Зберегти значок')}
+            </button>
+        </form>
     );
 }
 

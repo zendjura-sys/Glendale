@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Services\Auth\ApiTokens;
 use App\Support\AndroidCarousel;
+use App\Support\AndroidIcon;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -35,6 +36,22 @@ class AndroidCarouselTest extends TestCase
         $this->assertSame(['games/news', 'cards', 'starred', 'saved'], AndroidCarousel::visible(['messages', 'quests'], ['steam_patch_news' => true]));
         $this->put($url, ['cards' => []])->assertRedirect();
         $this->assertSame([], AndroidCarousel::selected());
+    }
+
+    public function test_admin_picks_one_app_icon_for_everyone(): void
+    {
+        $url = '/admin/android/icon';
+        $user = User::factory()->create();
+        $this->actingAs($user)->putJson($url, ['icon' => 'mono'])->assertForbidden();
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->putJson($url, ['icon' => 'custom'])->assertUnprocessable();
+        $me = fn () => $this->withToken(app(ApiTokens::class)->issue($user))->getJson('/api/v1/me')->assertOk();
+        $me()->assertJsonPath('user.android_icon', 'neon');
+        $this->actingAs($admin, 'web')->put($url, ['icon' => 'festive'])->assertRedirect();
+        $me()->assertJsonPath('user.android_icon', 'festive');
+        foreach (array_keys(AndroidIcon::ICONS) as $icon) {
+            $this->assertFileExists(public_path("images/app-icons/$icon.webp"));
+        }
     }
 
     public function test_separate_posters_respect_publication_and_admin_role(): void

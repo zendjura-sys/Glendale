@@ -46,8 +46,8 @@ class _TwoFactorCardState extends SafeState<TwoFactorCard> {
         ],
       ),
     );
+    // Поле ще видно, поки вікно плавно зникає, тож контролер прибирає збирач сміття, а не dispose().
     final value = password.text;
-    password.dispose();
     if (ok != true || value.isEmpty) return null;
     return value;
   }
@@ -65,13 +65,12 @@ class _TwoFactorCardState extends SafeState<TwoFactorCard> {
         toast(context, tr('Не вдалося підготувати код.'));
         return;
       }
-      final codes = await showDialog<List<String>>(
+      await showDialog<bool>(
         context: context,
         barrierDismissible: false,
         builder: (dialog) => _TotpSetupDialog(api: session.api, url: url, secret: secret),
       );
       await session.refreshMe();
-      if (codes != null && mounted) await _showCodes(codes);
     } catch (e) {
       if (mounted) toast(context, e);
     } finally {
@@ -94,12 +93,13 @@ class _TwoFactorCardState extends SafeState<TwoFactorCard> {
     }
   }
 
-  Future<void> _codes({required bool regenerate}) async {
+  /// [create] — людина щойно ввімкнула коди: старих немає.
+  Future<void> _codes({required bool regenerate, bool create = false}) async {
     final password = await _askPassword(
-      regenerate ? tr('Оновити коди') : tr('Коди відновлення 2FA'),
-      text: regenerate ? tr('Старі коди перестануть діяти.') : tr('Допоможуть увійти, якщо ви втратите телефон. Зберігайте їх у менеджері паролів.'),
-      action: regenerate ? tr('Оновити коди') : tr('Показати коди'),
-      danger: regenerate,
+      regenerate && !create ? tr('Оновити коди') : tr('Коди відновлення 2FA'),
+      text: regenerate && !create ? tr('Старі коди перестануть діяти.') : tr('Допоможуть увійти, якщо ви втратите телефон. Зберігайте їх у менеджері паролів.'),
+      action: create ? tr('Увімкнути') : regenerate ? tr('Оновити коди') : tr('Показати коди'),
+      danger: regenerate && !create,
     );
     if (password == null || !mounted) return;
     setState(() => busy = true);
@@ -107,7 +107,23 @@ class _TwoFactorCardState extends SafeState<TwoFactorCard> {
       final data = await session.api.post('/api/v1/user/two-factor-recovery-codes', {'password': password, 'regenerate': regenerate});
       final codes = _codeList(data['recovery_codes']);
       if (codes.isEmpty) throw ApiException(tr('Кодів немає.'));
+      if (create) await session.refreshMe();
       if (mounted) await _showCodes(codes);
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _forgetCodes() async {
+    final password = await _askPassword(tr('Вимкнути коди відновлення?'), text: tr('Збережені коди одразу перестануть діяти.'), action: tr('Вимкнути'), danger: true);
+    if (password == null || !mounted) return;
+    setState(() => busy = true);
+    try {
+      await session.api.delete('/api/v1/user/two-factor-recovery-codes', {'password': password});
+      await session.refreshMe();
+      if (mounted) toast(context, tr('Коди відновлення вимкнено.'));
     } catch (e) {
       if (mounted) toast(context, e);
     } finally {
@@ -149,6 +165,8 @@ class _TwoFactorCardState extends SafeState<TwoFactorCard> {
         final me = session.me ?? {};
         final enabled = me['two_factor'] == true;
         final pending = me['two_factor_pending'] == true;
+        // Сервер, старший за застосунок, прапорця не надсилає: там коди є завжди.
+        final codes = me['two_factor_codes'] != false;
         return Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             CardTitle(tr('Двофакторний захист'), icon: LucideIcons.shieldCheck),
@@ -163,10 +181,20 @@ class _TwoFactorCardState extends SafeState<TwoFactorCard> {
             ),
             const SizedBox(height: 12),
             if (enabled) ...[
-              GhostButton(label: tr('Показати коди'), icon: LucideIcons.keyRound, onPressed: busy ? null : () => _codes(regenerate: false)),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(tr('Коди відновлення 2FA'), style: body(15, weight: FontWeight.w600)),
+                subtitle: Text(codes ? tr('Допоможуть увійти, якщо ви втратите телефон. Зберігайте їх у менеджері паролів.') : tr('Допоможуть увійти, якщо ви втратите телефон. Без них доступ доведеться відновлювати.'), style: body(12.5, color: muted)),
+                value: codes,
+                onChanged: busy ? null : (on) => unawaited(on ? _codes(regenerate: true, create: true) : _forgetCodes()),
+              ),
               const SizedBox(height: 8),
-              GhostButton(label: tr('Оновити коди'), icon: LucideIcons.refreshCw, onPressed: busy ? null : () => _codes(regenerate: true)),
-              const SizedBox(height: 8),
+              if (codes) ...[
+                GhostButton(label: tr('Показати коди'), icon: LucideIcons.keyRound, onPressed: busy ? null : () => _codes(regenerate: false)),
+                const SizedBox(height: 8),
+                GhostButton(label: tr('Оновити коди'), icon: LucideIcons.refreshCw, onPressed: busy ? null : () => _codes(regenerate: true)),
+                const SizedBox(height: 8),
+              ],
               DangerButton(label: tr('Вимкнути 2FA'), icon: LucideIcons.shieldOff, expand: true, onPressed: busy ? null : _disable),
             ] else
               PrimaryButton(label: pending ? tr('Продовжити налаштування') : tr('Увімкнути 2FA'), icon: LucideIcons.shieldCheck, busy: busy, onPressed: busy ? null : _start),
@@ -210,9 +238,9 @@ class _TotpSetupDialogState extends SafeState<_TotpSetupDialog> {
     }
     setState(() => busy = true);
     try {
-      final data = await widget.api.post('/api/v1/user/confirmed-two-factor-authentication', {'code': value});
+      await widget.api.post('/api/v1/user/confirmed-two-factor-authentication', {'code': value});
       if (!mounted) return;
-      Navigator.pop(context, _codeList(data['recovery_codes']));
+      Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         setState(() => busy = false);

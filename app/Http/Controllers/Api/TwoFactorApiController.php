@@ -17,7 +17,7 @@ use Laravel\Fortify\Fortify;
 
 /**
  * Двофакторний захист у застосунку: ті самі кроки, що на сайті
- * (увімкнути → QR і секрет → підтвердити код → коди відновлення → вимкнути).
+ * (увімкнути → QR і секрет → підтвердити код → вимкнути; коди відновлення — окремо, за бажанням).
  * Пароль у тілі замінює підтвердження пароля сесії, якого в токена застосунку немає.
  */
 class TwoFactorApiController extends Controller
@@ -55,7 +55,8 @@ class TwoFactorApiController extends Controller
         return response()->json([
             'ok' => true,
             'two_factor' => true,
-            'recovery_codes' => $this->codes($user),
+            // Для застосунків, старших за 1.2612.17.6: кодів без згоди більше немає.
+            'recovery_codes' => [],
         ]);
     }
 
@@ -99,7 +100,7 @@ class TwoFactorApiController extends Controller
         $this->ensureFeature();
         $user = $this->user($request);
         $this->password($request, $user);
-        abort_if($user->two_factor_secret === null, 422, 'Спершу увімкніть двофакторний захист.');
+        abort_unless($user->hasEnabledTwoFactorAuthentication(), 422, 'Спершу увімкніть двофакторний захист.');
 
         $regenerate = $request->exists('regenerate') ? $request->boolean('regenerate') : $request->isMethod('POST');
         if ($regenerate) {
@@ -108,6 +109,17 @@ class TwoFactorApiController extends Controller
         }
 
         return response()->json(['recovery_codes' => $this->codes($user)]);
+    }
+
+    /** Відкликати коди: жоден зі старих більше не відкриє акаунт. */
+    public function forgetRecoveryCodes(Request $request): JsonResponse
+    {
+        $this->ensureFeature();
+        $user = $this->user($request);
+        $this->password($request, $user);
+        $user->forceFill(['two_factor_recovery_codes' => null])->save();
+
+        return response()->json(['ok' => true]);
     }
 
     private function ensureFeature(): void

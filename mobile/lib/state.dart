@@ -977,11 +977,11 @@ class TrackPlayer extends ChangeNotifier {
     _retries++;
     final at = track.live ? Duration.zero : position;
     await Future<void>.delayed(Duration(seconds: 2 * _retries));
-    if (!identical(current, track)) return;
+    if (current?.key != track.key) return;
     _ready = null;
     try {
       await _player.setUrl(sourceFor(track), initialPosition: at);
-      if (!identical(current, track)) return;
+      if (current?.key != track.key) return;
       unawaited(_player.play());
       _retries = 0;
       _skipped = 0;
@@ -1162,11 +1162,12 @@ class TrackPlayer extends ChangeNotifier {
     if (at != null) position = at;
     try {
       await _player.setUrl(sourceFor(track), initialPosition: at);
-      if (!identical(current, track)) return;
+      // Порівнюємо за ключем: поки трек відкривався, могла уточнитися його назва (updateMeta).
+      if (current?.key != track.key) return;
       unawaited(_player.play());
     } catch (_) {
       // Трек не відкрився (мережа) — пробуємо ще, а не обриваємо сесію у фоні.
-      if (identical(current, track)) unawaited(_recover());
+      if (current?.key == track.key) unawaited(_recover());
     }
   }
 

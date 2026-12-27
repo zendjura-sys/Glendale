@@ -134,6 +134,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('settings/security', [SecurityController::class, 'edit'])
         ->middleware(RequirePassword::class)
         ->name('security.edit');
+    Route::delete('settings/security/recovery-codes', [SecurityController::class, 'forgetRecoveryCodes'])
+        ->middleware([RequirePassword::class, 'throttle:6,1'])
+        ->name('security.recovery-codes.forget');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')

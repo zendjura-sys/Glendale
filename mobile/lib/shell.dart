@@ -24,6 +24,7 @@ import 'offline.dart';
 import 'pulse_widget.dart';
 import 'seasonal.dart';
 import 'player_view.dart';
+import 'quick_actions.dart';
 import 'share_in.dart';
 import 'state.dart';
 import 'backgrounds.dart';
@@ -282,6 +283,12 @@ class _AppShellState extends SafeState<AppShell> {
       widget.session.consumeLink();
       final slug = FamilyWidget.chosenFamily(widget.session.prefs);
       context.push(slug == null || slug.isEmpty ? '/families' : '/families/$slug?tab=reports');
+      return;
+    }
+    // Швидка дія з розділом. Вимкнений відтоді розділ не відкриваємо.
+    if (uri.host == 'widget' && uri.path == '/open') {
+      widget.session.consumeLink();
+      if (QuickActions.routeFor(widget.session, uri) case final path?) context.push(path);
       return;
     }
     // Ярлик бесіди на іконці застосунку.

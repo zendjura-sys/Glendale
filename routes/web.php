@@ -2308,6 +2308,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::put('plugins/{plugin}/rollout', [Admin\PluginController::class, 'rollout'])->name('plugins.rollout');
         Route::get('modules', [Admin\ModuleController::class, 'index'])->name('modules.index');
         Route::get('android', [Admin\AndroidController::class, 'index'])->name('android.index');
+        Route::put('android/icon', [Admin\AndroidController::class, 'icon'])->name('android.icon');
         Route::put('android/carousel', [Admin\AndroidController::class, 'carousel'])->name('android.carousel');
         Route::patch('modules/{module}', [Admin\ModuleController::class, 'update'])->name('modules.update');
         Route::put('modules/{module}/maintenance', [Admin\ModuleController::class, 'maintenance'])->name('modules.maintenance');

@@ -109,7 +109,7 @@ class HostActivity : AudioServiceActivity() {
                     }
                     result.success(null)
                 }
-                // Значок застосунку на вибір (Налаштування → Під вас).
+                // Значок застосунку: один для всіх, обирає адміністратор.
                 "appIcon" -> result.success(AppIcon.current(this))
                 "setAppIcon" -> result.success(AppIcon.set(this, call.arguments as? String ?: AppIcon.NEON))
                 "crashInfo" -> result.success(CrashInfo.read(this, call.argument<Number>("since")?.toLong() ?: 0L))

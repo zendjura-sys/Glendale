@@ -15,7 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'affiliation_badges.dart' show showBadgeOrder;
 import 'two_factor.dart';
 import 'platform.dart' show isAndroid;
-import 'app_icon.dart';
+import 'quick_actions.dart';
 import 'api.dart';
 import 'family_widget.dart';
 import 'nav_items.dart';
@@ -266,7 +266,7 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         (tr('Значки біля ніка'), tr('логотип сім’ї клану скін'), 'page'),
         (tr('Тема й фон'), tr('темна світла колір фото вигляд'), 'appearance'),
         (tr('Скло'), tr('прозорість щільність розмиття матове батарея'), 'appearance'),
-        if (isAndroid) (tr('Значок застосунку'), tr('іконка ярлик головний екран'), 'appearance'),
+        if (isAndroid) (tr('Швидкі дії'), tr('ярлик значок довге натискання головний екран'), 'menu'),
         (tr('Легке читання'), tr('шрифт дислексія великі літери проміжки'), 'appearance'),
         if (isAndroid) (tr('Сховище'), tr('пам’ять місце очистити кеш музика фото'), '/settings/storage'),
         (tr('Розташування розділів'), tr('меню нижня панель порядок режим карусель кнопки'), 'menu'),
@@ -355,8 +355,8 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
                 AccountSettings(),
                 ..._linked(),
               ],
-            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const GlassLookPicker(), const _GlassMotionTrial(), const AppIconPicker(), const SizedBox(height: 12), const ThumbCard(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker(), ResetDefaults(sections: const ['appearance'], onDone: _afterReset)],
-            'menu' => [SettingsGroupLabel(tr('Розміщення розділів'), first: true), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), const ResetDefaults(sections: ['navigation'])],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const GlassLookPicker(), const _GlassMotionTrial(), const SizedBox(height: 12), const ThumbCard(), SettingsGroupLabel(tr('Читання')), const EasyReadingCard(), const SizedBox(height: 12), const QuickReactionPicker(), ResetDefaults(sections: const ['appearance'], onDone: _afterReset)],
+            'menu' => [SettingsGroupLabel(tr('Розміщення розділів'), first: true), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), const QuickActionsCard(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard(), const ResetDefaults(sections: ['navigation'])],
             'app' => [
                 SettingsGroupLabel(tr('Віджети'), first: true),
                 const FamilyWidgetSettings(),

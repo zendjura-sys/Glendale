@@ -15,6 +15,7 @@ use App\Services\Moderation\ContentFilter;
 use App\Services\Notify\NotifySounds;
 use App\Services\Wrapped\YearInReview;
 use App\Support\AndroidCarousel;
+use App\Support\AndroidIcon;
 use App\Support\Backgrounds;
 use App\Support\ColorVision;
 use App\Support\LiveCast\StreamerMode;
@@ -94,6 +95,7 @@ class AccountPresenter
             'menu_order' => NavigationController::menuOrder($user),
             'modules' => $modules,
             'android_carousel' => AndroidCarousel::visible($modules, $plugins),
+            'android_icon' => AndroidIcon::selected(),
             'network_mode' => $modes->for($user)['id'],
             // Чи людина вже обрала, що бачити (інакше застосунок покаже крок «Для чого тобі GameCon?»).
             'network_chosen' => $user->pref('network_mode') !== null,
@@ -134,6 +136,8 @@ class AccountPresenter
             'theme' => Skins::theme($user),
             'theme_schedule' => Skins::schedule($user),
             'two_factor' => $user->hasEnabledTwoFactorAuthentication(),
+            // Коди відновлення людина вмикає сама; без згоди їх немає.
+            'two_factor_codes' => $user->hasEnabledTwoFactorAuthentication() && $user->hasRecoveryCodes(),
             'two_factor_pending' => $user->two_factor_secret !== null && ! $user->hasEnabledTwoFactorAuthentication(),
             'discord' => filled($user->discord_id),
             'discord_username' => $user->discord_username,

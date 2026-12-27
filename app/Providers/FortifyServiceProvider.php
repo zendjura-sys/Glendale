@@ -6,11 +6,13 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -31,6 +33,21 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->recoveryCodesByChoice();
+    }
+
+    /**
+     * Fortify створює коди відновлення разом із секретом. У GameCon вони лише за бажанням: щойно 2FA підтверджено
+     * вперше, ніким не бачені коди зникають. Коди, які людина вже отримала, лишаються чинними.
+     */
+    private function recoveryCodesByChoice(): void
+    {
+        Event::listen(function (TwoFactorAuthenticationConfirmed $event): void {
+            $before = $event->user->getPrevious();
+            if (array_key_exists('two_factor_confirmed_at', $before) && $before['two_factor_confirmed_at'] === null) {
+                $event->user->forceFill(['two_factor_recovery_codes' => null])->save();
+            }
+        });
     }
 
     /**

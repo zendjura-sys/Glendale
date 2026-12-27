@@ -13,6 +13,7 @@ export type Props = {
     canManageTwoFactor?: boolean;
     requiresConfirmation?: boolean;
     twoFactorEnabled?: boolean;
+    recoveryCodesEnabled?: boolean;
 };
 
 export default function ManageTwoFactor(props: Props) {
@@ -74,6 +75,7 @@ export default function ManageTwoFactor(props: Props) {
                         </div>
 
                         <TwoFactorRecoveryCodes
+                            enabled={props.recoveryCodesEnabled ?? false}
                             recoveryCodesList={recoveryCodesList}
                             fetchRecoveryCodes={fetchRecoveryCodes}
                             errors={errors}

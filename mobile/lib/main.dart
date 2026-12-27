@@ -120,6 +120,8 @@ import 'servers.dart';
 import 'settings.dart';
 import 'day_card.dart';
 import 'recaps.dart';
+import 'app_icon.dart';
+import 'quick_actions.dart';
 import 'share_in.dart';
 import 'shell.dart';
 import 'skeletons.dart';
@@ -146,6 +148,8 @@ import 'trash.dart';
 /// Слухач життєвого циклу для ігрового оверлею (тримаємо посилання, щоб не зібрав GC).
 // ignore: unused_element
 AppLifecycleListener? _overlayLifecycle;
+// ignore: unused_element
+AppLifecycleListener? _iconLifecycle;
 
 /// Точка входу ігрового оверлею (#17): flutter_overlay_window запускає її в окремому рушії.
 @pragma('vm:entry-point')
@@ -245,6 +249,7 @@ Future<void> main() async {
   session.logoutHooks.add(downloads.clearAll);
   session.logoutHooks.add(() => updateWearTiles({}));
   session.logoutHooks.add(ShareIn.clearChats);
+  session.logoutHooks.add(QuickActions.clear);
   // Без мережі (група 14D): повідомлення й звіти чекають у черзі й ідуть, щойно з’явиться зв’язок.
   OfflineCache.setOwner(session.token);
   unawaited(Outbox.instance.attach(session.api, prefs).then((_) => Future.delayed(const Duration(seconds: 20), () => Storage.autoClean(prefs))));
@@ -293,6 +298,12 @@ Future<void> main() async {
     unawaited(GameOverlay.onStart());
     unawaited(GameOverlay.saveModules(session.modules));
     session.addListener(() => unawaited(GameOverlay.saveModules(session.modules)));
+    // Швидкі дії на значку: оновлюються з профілем, режимом, мовою й акаунтом.
+    unawaited(QuickActions.sync(session));
+    session.addListener(() => unawaited(QuickActions.sync(session)));
+    _iconLifecycle = AppLifecycleListener(onStateChange: (state) async {
+      if (await AppIcon.sync(session, state, busy: player.engine.playing)) await QuickActions.again(session);
+    });
   }
   // «Поділитися» з інших застосунків.
   unawaited(ShareIn.instance.start());
@@ -944,6 +955,14 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
       ),
     ],
   );
+  String? counted;
+  router.routerDelegate.addListener(() {
+    if (overlay != null) return;
+    final path = router.routerDelegate.currentConfiguration.uri.path;
+    if (path == counted) return;
+    counted = path;
+    unawaited(QuickActions.opened(session, path));
+  });
   router.routerDelegate.addListener(() => Api.screen = router.routerDelegate.currentConfiguration.uri.pathSegments.firstOrNull ?? '');
   return router;
 }
