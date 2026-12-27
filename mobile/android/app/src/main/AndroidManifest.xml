@@ -41,10 +41,7 @@
         android:enableOnBackInvokedCallback="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:icon="@mipmap/ic_launcher">
-        <!-- Android Auto (№263): музика GameCon на екрані машини (дерево медіа — GcAudioHandler.getChildren). -->
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc"/>
+        <receiver android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" android:exported="false"/>
         <!-- Бесіда в «бульбашці» Android поверх інших застосунків (дозвіл «поверх вікон» не потрібен). -->
         <activity
             android:name=".BubbleActivity"

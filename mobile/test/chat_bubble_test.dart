@@ -53,7 +53,7 @@ void main() {
   }
 
   Map<String, dynamic> message(int id, String body, {String group = '0', String streamer = '0'}) => {
-        'type': 'message', 'conversation_id': '7', 'message_id': '$id', 'title': 'Марта', 'author': 'Марта', 'text': body, 'group': group, 'streamer': streamer, 'url': '/messages/7',
+        'type': 'message', 'conversation_id': '7', 'message_id': '$id', 'title': 'Марта', 'author': 'Марта', 'text': body, 'group': group, 'bot': '0', 'streamer': streamer, 'url': '/messages/7',
       };
 
   group('сповіщення', () {
@@ -99,6 +99,8 @@ void main() {
       }
 
       await plain({}, message(1, 'Привіт'));
+      await plain({ChatBubble.prefKey: true}, message(1, 'Бот')..['bot'] = '1');
+      await plain({ChatBubble.prefKey: true}, message(1, 'Чат')..remove('bot'));
       await plain({ChatBubble.prefKey: true}, message(1, 'Привіт', group: '1'));
       await plain({ChatBubble.prefKey: true}, message(1, 'Нове повідомлення', streamer: '1'));
       await plain({ChatBubble.prefKey: true, AppLock.enabledKey: true, 'lock_pin_hash': 'x'}, message(1, 'Привіт'));

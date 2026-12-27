@@ -241,6 +241,7 @@ Future<void> main() async {
   final downloads = Downloads(session: session)..watchNetwork();
   Downloads.instance = downloads;
   TrackPlayer.localFile = downloads.fileFor;
+  session.logoutHooks.add(player.resetAccount);
   session.logoutHooks.add(downloads.clearAll);
   session.logoutHooks.add(() => updateWearTiles({}));
   session.logoutHooks.add(ShareIn.clearChats);

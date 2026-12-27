@@ -45,7 +45,7 @@ class GcAudioHandler extends BaseAudioHandler with SeekHandler {
 
   /// Чому медіасесія не запустилася (тоді немає фонового відтворення й плеєра у шторці) — показується в плеєрі.
   static String? failure;
-  int _shownLength = -1;
+  List<QueueTrack>? _shownQueue;
 
   static Future<void> attach(TrackPlayer player) async {
     // Аудіосесія музики: дзвінок — пауза, сповіщення — приглушення, від’єднали навушники — пауза
@@ -103,13 +103,15 @@ class GcAudioHandler extends BaseAudioHandler with SeekHandler {
     final track = player.current;
     if (track == null) {
       if (mediaItem.value != null) mediaItem.add(null);
+      if (queue.value.isNotEmpty) queue.add([]);
+      _shownQueue = null;
       _shown = null;
       return;
     }
     final duration = player.engine.duration;
-    if (identical(track, _shown) && mediaItem.value?.duration == duration && _shownLength == player.queue.length) return;
+    if (identical(track, _shown) && mediaItem.value?.duration == duration && identical(_shownQueue, player.queue) && queue.value.length == player.queue.length) return;
     _shown = track;
-    _shownLength = player.queue.length;
+    _shownQueue = player.queue;
     if (_stopped) _stopped = false;
     final cover = (track.cover == null ? null : Uri.tryParse(track.cover!)) ?? _defaultArt;
     mediaItem.add(MediaItem(
@@ -137,7 +139,7 @@ class GcAudioHandler extends BaseAudioHandler with SeekHandler {
         if (playing) MediaControl.pause else MediaControl.play,
         MediaControl.skipToNext,
       ],
-      systemActions: const {MediaAction.seek, MediaAction.seekForward, MediaAction.seekBackward, MediaAction.skipToQueueItem},
+      systemActions: const {MediaAction.seek, MediaAction.seekForward, MediaAction.seekBackward, MediaAction.skipToQueueItem, MediaAction.playFromMediaId, MediaAction.playFromSearch},
       androidCompactActionIndices: const [0, 1, 2],
       processingState: !active
           ? AudioProcessingState.idle
@@ -176,7 +178,14 @@ class GcAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> skipToPrevious() => player.prev();
 
   @override
-  Future<void> skipToQueueItem(int index) => player.playAt(index);
+  Future<void> skipToQueueItem(int index) async {
+    if (index < 0 || index >= player.queue.length) return;
+    if (index != player.index) {
+      await player.playAt(index);
+    } else if (!player.engine.playing) {
+      await play();
+    }
+  }
 
   @override
   Future<void> setShuffleMode(AudioServiceShuffleMode shuffleMode) async {
@@ -221,68 +230,91 @@ class GcAudioHandler extends BaseAudioHandler with SeekHandler {
 
   static const _queueFolder = 'gc:queue';
   static const _favoritesFolder = 'gc:favorites';
-  List<Map<String, dynamic>> _favorites = [];
+  String? _owner;
+  List<QueueTrack> _favorites = const [];
+
+  String? get _musicToken {
+    final session = player.session;
+    if (session?.modules?.contains('music') == false) return null;
+    return session?.token;
+  }
 
   @override
   Future<List<MediaItem>> getChildren(String parentMediaId, [Map<String, dynamic>? options]) async {
     switch (parentMediaId) {
       case AudioService.browsableRootId:
-        // «Улюблене» — лише коли розділ «Музика» є в режимі людини.
-        final music = player.session?.modules?.contains('music') ?? true;
         return [
           MediaItem(id: _queueFolder, title: tr('Зараз грає'), playable: false, artUri: _defaultArt),
-          if (music) MediaItem(id: _favoritesFolder, title: tr('Улюблене'), playable: false, artUri: _defaultArt),
+          if (_musicToken != null) MediaItem(id: _favoritesFolder, title: tr('Улюблене'), playable: false, artUri: _defaultArt),
         ];
       case AudioService.recentRootId:
-        return queue.value.take(10).toList();
+        final current = mediaItem.value;
+        return current == null ? const [] : [current];
       case _queueFolder:
         return queue.value;
       case _favoritesFolder:
-        await _loadFavorites();
+        final songs = await _loadFavorites(refresh: true);
         return [
-          for (var i = 0; i < _favorites.length; i++)
-            if (QueueTrack.fromJson(_favorites[i]) case final t?)
-              MediaItem(id: 'gc:fav:$i', title: t.title, artist: artistOf(t.artist), album: t.album, artUri: (t.cover == null ? null : Uri.tryParse(t.cover!)) ?? _defaultArt),
+          for (final t in songs)
+            MediaItem(id: 'gc:fav:${t.id}', title: t.title, artist: artistOf(t.artist), album: t.album, artUri: (t.cover == null ? null : Uri.tryParse(t.cover!)) ?? _defaultArt),
         ];
     }
-
     return const [];
   }
 
-  Future<void> _loadFavorites() async {
-    final session = player.session;
-    if (session == null || session.token == null) return;
-    try {
-      final data = await session.api.get(Api.site('/music/library/favorites?page=1'));
-      _favorites = Listing.parse(data['songs']).items;
-    } catch (_) {
-      // Немає зв’язку в дорозі — лишаємо те, що вже завантажили.
+  Future<List<QueueTrack>> _loadFavorites({bool refresh = false}) async {
+    final token = _musicToken;
+    if (_owner != token) {
+      _owner = token;
+      _favorites = const [];
     }
+    if (token == null || (!refresh && _favorites.isNotEmpty)) return _favorites;
+    try {
+      final data = await player.session!.api.get(Api.site('/music/library/favorites?page=1'));
+      if (token != _musicToken || token != _owner) return const [];
+      _favorites = Listing.parse(data['songs']).items
+          .map(QueueTrack.fromJson)
+          .whereType<QueueTrack>()
+          .where((track) => track.id != null)
+          .toList();
+    } on ApiException catch (error) {
+      if (error.status == 401 || error.status == 403) {
+        if (_owner == token) _favorites = const [];
+        return const [];
+      }
+      // За втрати мережі доступний лише кеш поточного облікового запису.
+    }
+    return token == _musicToken && token == _owner ? _favorites : const [];
+  }
+
+  Future<void> _playFavorite(List<QueueTrack> songs, int index) async {
+    if (index < 0 || _owner != _musicToken || _owner == null) return;
+    if (player.current?.key == songs[index].key) {
+      if (!player.engine.playing) await play();
+      return;
+    }
+    await player.playList([for (final song in songs) song.toCard()], index);
   }
 
   @override
   Future<void> playFromMediaId(String mediaId, [Map<String, dynamic>? extras]) async {
     if (mediaId.startsWith('gc:fav:')) {
-      final index = int.tryParse(mediaId.substring('gc:fav:'.length)) ?? 0;
-      if (_favorites.isEmpty) await _loadFavorites();
-      if (_favorites.isNotEmpty) await player.playList(_favorites, index.clamp(0, _favorites.length - 1));
+      final id = int.tryParse(mediaId.substring('gc:fav:'.length));
+      if (id == null) return;
+      final songs = await _loadFavorites();
+      await _playFavorite(songs, songs.indexWhere((t) => t.id == id));
       return;
     }
-    final index = queue.value.indexWhere((item) => item.id == mediaId);
-    if (index >= 0) await player.playAt(index);
+    await skipToQueueItem(player.queue.indexWhere((item) => item.key == mediaId));
   }
 
-  /// «Окей, Google, увімкни … у GameCon»: шукаємо в «Улюбленому», інакше просто граємо.
   @override
   Future<void> playFromSearch(String query, [Map<String, dynamic>? extras]) async {
-    if (_favorites.isEmpty) await _loadFavorites();
     final q = query.trim().toLowerCase();
-    final index = q.isEmpty ? 0 : _favorites.indexWhere((t) => '${t['title']} ${t['artist']}'.toLowerCase().contains(q));
-    if (_favorites.isNotEmpty) {
-      await player.playList(_favorites, index < 0 ? 0 : index);
-    } else {
-      await play();
-    }
+    final songs = await _loadFavorites();
+    if (songs.isEmpty && q.isEmpty) return play();
+    final index = songs.indexWhere((t) => '${t.title} ${t.artist}'.toLowerCase().contains(q));
+    await _playFavorite(songs, index);
   }
 
   @override

@@ -981,6 +981,7 @@ class TrackPlayer extends ChangeNotifier {
     _ready = null;
     try {
       await _player.setUrl(sourceFor(track), initialPosition: at);
+      if (!identical(current, track)) return;
       unawaited(_player.play());
       _retries = 0;
       _skipped = 0;
@@ -1128,12 +1129,15 @@ class TrackPlayer extends ChangeNotifier {
     await _start(target);
   }
 
-  /// Нескінченна станція: перша порція одразу, далі підвантажується, коли черга добігає кінця.
-  /// Повертає false, якщо на станції поки немає треків.
+  int _generation = 0;
+
   Future<bool> playStation(String key, {PlayFrom? from}) async {
+    final generation = _generation;
+    final token = session?.token;
     final api = session?.api;
     if (api == null) return false;
     final data = await api.get(Api.site('/music/station?${Uri(queryParameters: {'key': key}).query}'));
+    if (generation != _generation || token != session?.token) return false;
     final tracks = maps(data['tracks']);
     if (tracks.isEmpty) return false;
     history.clear();
@@ -1158,6 +1162,7 @@ class TrackPlayer extends ChangeNotifier {
     if (at != null) position = at;
     try {
       await _player.setUrl(sourceFor(track), initialPosition: at);
+      if (!identical(current, track)) return;
       unawaited(_player.play());
     } catch (_) {
       // Трек не відкрився (мережа) — пробуємо ще, а не обриваємо сесію у фоні.
@@ -1192,10 +1197,15 @@ class TrackPlayer extends ChangeNotifier {
 
   /// Дописати в чергу наступну порцію: зі станції або «схожі на останній трек» (∞).
   Future<bool> _extend() {
-    return _extending ??= _fetchMore().whenComplete(() => _extending = null);
+    final generation = _generation;
+    return _extending ??= _fetchMore().whenComplete(() {
+      if (generation == _generation) _extending = null;
+    });
   }
 
   Future<bool> _fetchMore() async {
+    final generation = _generation;
+    final token = session?.token;
     final api = session?.api;
     final now = current;
     if (api == null || now == null || !now.local || !_extendable) return false;
@@ -1209,6 +1219,7 @@ class TrackPlayer extends ChangeNotifier {
     ].join('&');
     try {
       final data = await api.get(Api.site('/music/station?$query'));
+      if (generation != _generation || token != session?.token) return false;
       final known = {for (final t in queue) t.key};
       final more = [for (final t in maps(data['tracks'])) ?QueueTrack.fromJson(t)].where((t) => !known.contains(t.key)).toList();
       if (more.isEmpty) return false;
@@ -1258,7 +1269,9 @@ class TrackPlayer extends ChangeNotifier {
     var n = upcoming(auto: auto || repeatMode != 'all' && !shuffle);
     if (n == null) {
       // Кінець черги: станція чи ∞ дописують нові треки, «Далі» — з початку.
+      final generation = _generation;
       if (await _extend()) n = upcoming(auto: true);
+      if (generation != _generation || queue.isEmpty) return;
       if (n == null && auto) {
         await _player.pause();
         await _player.seek(Duration.zero);
@@ -1318,6 +1331,8 @@ class TrackPlayer extends ChangeNotifier {
     to = to.clamp(0, queue.length - 1);
     if (to == from) return;
     final playingNow = current;
+    // Нова черга сигналізує медіасесії про зміну порядку без зміни довжини.
+    queue = [...queue];
     final item = queue.removeAt(from);
     queue.insert(to, item);
     index = playingNow == null ? index : queue.indexOf(playingNow);
@@ -1368,6 +1383,7 @@ class TrackPlayer extends ChangeNotifier {
     final existing = queue.indexWhere((t) => t.key == item.key);
     if (existing == index) return;
     if (existing >= 0) {
+      queue = [...queue];
       queue.removeAt(existing);
       if (existing < index) index--;
     }
@@ -1392,6 +1408,7 @@ class TrackPlayer extends ChangeNotifier {
       );
       if (card['favorite'] is bool) next.favorite = card['favorite'] as bool;
       if (card['in_library'] is bool) next.inLibrary = card['in_library'] as bool;
+      if (!changed) queue = [...queue];
       queue[i] = next;
       changed = true;
     }
@@ -1546,16 +1563,24 @@ class TrackPlayer extends ChangeNotifier {
     return max(0, (until.difference(DateTime.now()).inSeconds / 60).ceil());
   }
 
+  Future<void> resetAccount() async {
+    history.clear();
+    setSleep();
+    await stop();
+  }
+
   Future<void> stop() async {
+    _generation++;
+    _extending = null;
     _ready = null;
     _resumeAt = null;
     _resetOrder();
-    await _player.stop();
     queue = [];
     index = -1;
     station = null;
     from = null;
     notifyListeners();
+    await _player.stop();
   }
 
   @override

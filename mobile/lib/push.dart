@@ -343,6 +343,9 @@ class ChatNotifications {
     final history = _history(conversation);
     if (history.isEmpty) return;
     final group = data['group'] == '1' || data['group'] == true;
+    // Лише підтверджені приватні діалоги отримують формат Android Auto.
+    bool disabled(Object? value) => value == '0' || value == 0 || value == false;
+    final direct = disabled(data['group']) && disabled(data['bot']);
     // Режим стримера (сам вмикається під час ефіру): на шторці — без імен і текстів.
     final hide = prefs.getBool(streamerPrefKey) == true;
     final channel = chatSoundChannel(data['chat_sound']) ?? _messages;
@@ -353,12 +356,13 @@ class ChatNotifications {
       'conversation_id': conversation,
       'message_id': text(data['message_id']),
       'title': title,
-      'group': group ? '1' : '0',
       'avatar': text(data['avatar']),
+      'group': data['group'],
+      'bot': data['bot'],
     });
     // Особиста бесіда бульбашкою: наявну оновлюємо на місці, нову робимо зі щойно показаного сповіщення.
     final tag = 'chat-$conversation';
-    final bubble = !group && !hide && data['streamer'] != '1' && ChatBubble.wanted(prefs);
+    final bubble = direct && !hide && data['streamer'] != '1' && ChatBubble.wanted(prefs);
     final icon = bubble ? await ChatBubble.avatar(data['avatar']) : null;
     Future<bool> asBubble({bool wait = false}) async =>
         bubble && await GcChatBubbles.update(conversation: conversation, id: idFor(conversation), tag: tag, title: title, me: tr('Ви'), lines: history, icon: icon, alert: alert && !wait, wait: wait);
@@ -382,22 +386,26 @@ class ChatNotifications {
           groupKey: ShadeGroups.chats,
           groupAlertBehavior: GroupAlertBehavior.children,
           visibility: NotificationVisibility.private,
-          category: AndroidNotificationCategory.message,
+          category: direct ? AndroidNotificationCategory.message : null,
           onlyAlertOnce: !alert,
           silent: !alert,
-          styleInformation: MessagingStyleInformation(
-            me,
-            conversationTitle: group ? title : null,
-            groupConversation: group,
-            messages: [
-              for (final line in history)
-                Message(
-                  hide ? tr('Нове повідомлення') : '${line['text']}',
-                  DateTime.fromMillisecondsSinceEpoch((line['at'] as num?)?.toInt() ?? 0),
-                  line['me'] == true ? me : (hide ? Person(name: 'GameCon', key: 'hidden') : Person(name: '${line['author']}', key: '${line['author']}')),
-                ),
-            ],
-          ),
+          styleInformation: direct
+              ? MessagingStyleInformation(
+                  me,
+                  groupConversation: false,
+                  messages: [
+                    for (final line in history)
+                      Message(
+                        hide ? tr('Нове повідомлення') : '${line['text']}',
+                        DateTime.fromMillisecondsSinceEpoch((line['at'] as num?)?.toInt() ?? 0),
+                        line['me'] == true ? me : (hide ? Person(name: 'GameCon', key: 'hidden') : Person(name: '${line['author']}', key: '${line['author']}')),
+                      ),
+                  ],
+                )
+              : InboxStyleInformation([
+                  for (final line in history)
+                    hide ? tr('Нове повідомлення') : (group ? "${line['author']}: ${line['text']}" : "${line['text']}"),
+                ]),
           actions: [
             AndroidNotificationAction(
               'reply',
@@ -405,9 +413,9 @@ class ChatNotifications {
               inputs: [AndroidNotificationActionInput(label: tr('Повідомлення'))],
               allowGeneratedReplies: true,
               cancelNotification: false,
-              semanticAction: SemanticAction.reply,
+              semanticAction: direct ? SemanticAction.reply : SemanticAction.none,
             ),
-            AndroidNotificationAction('read', tr('Прочитано'), semanticAction: SemanticAction.markAsRead),
+            AndroidNotificationAction('read', tr('Прочитано'), semanticAction: direct ? SemanticAction.markAsRead : SemanticAction.none),
           ],
         ),
       ),
