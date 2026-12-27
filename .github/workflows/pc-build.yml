@@ -148,3 +148,38 @@ jobs:
           path: pc/dist/*.dmg
           if-no-files-found: error
           retention-days: 30
+
+  # Якщо одну збірку запустили повторно, GitHub показує на сторінці лише її файли, а решта «зникає».
+  # Тому посилання на всі три системи завжди є в підсумку сторінки, хоч би з якої спроби був файл.
+  downloads:
+    name: Файли для завантаження
+    if: always() && github.repository == 'zendjura-sys/Glendale'
+    needs: [windows, linux, mac]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Посилання на Windows, Linux і Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_API: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api --paginate "$RUN_API/artifacts?per_page=100" -q '.artifacts[] | select(.expired | not) | [.created_at, .name, .id, (.size_in_bytes / 1048576 | round)] | @tsv' | sort -r > files.tsv
+          {
+            echo '## Завантажити GameCon для ПК'
+            echo
+            echo '| Система | Файл |'
+            echo '| --- | --- |'
+            for row in 'Windows|GameCon-Setup' 'Linux|GameCon-Linux' 'Mac (Apple Silicon)|GameCon-Mac'; do
+              found=$(awk -F '\t' -v name="${row#*|}" '$2 == name { print $3, $4; exit }' files.tsv)
+              if [ -n "$found" ]; then
+                echo "| ${row%|*} | [Завантажити, ${found#* } МБ]($RUN_URL/artifacts/${found% *}) |"
+              else
+                echo "| ${row%|*} | Ця збірка не вдалася |"
+              fi
+            done
+            echo
+            echo 'Файли зберігаються 30 днів. Усередині архіву — установник.'
+          } >> "$GITHUB_STEP_SUMMARY"
