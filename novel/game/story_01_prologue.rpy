@@ -46,8 +46,19 @@ init python:
 
 
 label start:
-    scene black
+    scene bg crossroads with Dissolve(1.2)
+    "Вечір після дощу. У пакеті ще тепла локшина. До дому лишився один перехід."
+    $ quick_menu = False
+    window hide
+    play sound danger
+    scene bg crossroads at headlights
+    pause 0.9
+    scene white
+    with Dissolve(0.15)
     play sound wood
+    scene black
+    with Dissolve(0.7)
+    $ quick_menu = True
     "Вереск гальм. Сліпучі фари. Глухий удар, і асфальт зникає з-під ніг."
     "Болю немає. Лише дивна невагомість і запах озону."
     play music shore_theme fadein 3.0
@@ -399,6 +410,14 @@ label prologue_end:
     $ quick_menu = True
     return
 
+
+# Наїзд на фари вантажівки: точка фар стоїть на місці, усе інше росте.
+transform headlights:
+    subpixel True
+    anchor (0.144, 0.534) pos (0.144, 0.534) zoom 1.0
+    easein_cubic 1.0 zoom 6.0
+
+image white = Solid("#fffaf0")
 
 transform overhead:
     subpixel True
