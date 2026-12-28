@@ -1,0 +1,82 @@
+name: Novel
+
+on:
+  push:
+    branches: [game]
+    paths: ['novel/**', '.github/workflows/novel.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novel-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RENPY: 8.6.2
+  SDK_SHA: 7a687929dc1db3672c92f2f2d950629ea0651dd72677d2e2fd1b59bfdbec7406
+  RAPT_SHA: dfd304ef619bae81db348c2a183fa14c97ac66a7407f23f3f727ac5c526e88e2
+  SDL_AUDIODRIVER: dummy
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: ['None', '"russian"', '"english"']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ren'Py
+        run: |
+          curl -fsSLO "https://www.renpy.org/dl/$RENPY/renpy-$RENPY-sdk.tar.bz2"
+          echo "$SDK_SHA  renpy-$RENPY-sdk.tar.bz2" | sha256sum -c
+          tar xjf "renpy-$RENPY-sdk.tar.bz2" -C "$RUNNER_TEMP"
+          echo "SDK=$RUNNER_TEMP/renpy-$RENPY-sdk" >> "$GITHUB_ENV"
+          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libegl1 libgles2
+      - name: Тексти й переклади свіжі
+        run: python3 novel/tools/story.py "$SDK" --check
+      - name: Перевірка сценарію
+        run: SDL_VIDEODRIVER=dummy "$SDK/renpy.sh" novel lint --error-code
+      - name: Усі шляхи
+        env:
+          L: ${{ matrix.lang }}
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" "$SDK/renpy.sh" novel test routes.names \
+            "routes.route(lang=$L,choice=0,ending='kai')" "routes.route(lang=$L,choice=1,ending='rina')" \
+            "routes.route(lang=$L,choice=2,ending='mira')" "routes.route(lang=$L,choice=0,ending='tik')"
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Ren'Py та збірка Android
+        run: |
+          cd "$RUNNER_TEMP"
+          for f in "sdk.tar.bz2 $SDK_SHA" "rapt.zip $RAPT_SHA"; do
+            set -- $f
+            curl -fsSLO "https://www.renpy.org/dl/$RENPY/renpy-$RENPY-$1"
+            echo "$2  renpy-$RENPY-$1" | sha256sum -c
+          done
+          tar xjf "renpy-$RENPY-sdk.tar.bz2" && cd "renpy-$RENPY-sdk" && unzip -q "../renpy-$RENPY-rapt.zip"
+          echo "$ANDROID_HOME" > rapt/sdk.txt
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "platform-tools" > /dev/null
+          cp -r "$GITHUB_WORKSPACE/novel" "$RUNNER_TEMP/build"
+          # Пробний ключ живе лише в цьому запуску.
+          keytool -genkeypair -keystore "$RUNNER_TEMP/build/android.keystore" -alias android -keyalg RSA -keysize 2048 \
+            -keypass android -storepass android -dname "CN=GameCon probe" -validity 10000
+          cp "$RUNNER_TEMP/build/android.keystore" "$RUNNER_TEMP/build/bundle.keystore"
+          SDL_VIDEODRIVER=dummy ./renpy.sh launcher android_build "$RUNNER_TEMP/build" --destination "$GITHUB_WORKSPACE/out"
+          ls -la "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bereh-bez-imeni-android
+          path: out/*.apk
+          if-no-files-found: error

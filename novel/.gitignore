@@ -1,0 +1,13 @@
+/game/saves
+/game/cache
+/tests
+*.rpyc
+*.rpymc
+*.bak
+errors.txt
+log.txt
+traceback.txt
+image_cache.txt
+# Ключі підпису Android: ніколи не в репозиторій.
+*.keystore
+__pycache__
