@@ -15,7 +15,7 @@ default fight = None
 define MAX_HEALTH = 100
 define PICK = 6
 # Поки відкрите одне з цих вікон, швидке меню й куток героя ховаються.
-define WINDOWS = ("skill_select", "awaken_window", "quest_done", "sys_menu", "search", "inspect", "conflict", "battle", "chase", "grab", "chapter_card", "input")
+define WINDOWS = ("skill_select", "awaken_window", "quest_done", "sys_menu", "search", "inspect", "conflict", "battle", "chase", "grab", "chapter_card", "chapter_title", "input")
 define OFFER = 12
 
 init python:

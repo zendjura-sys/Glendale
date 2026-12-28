@@ -104,7 +104,12 @@ testsuite routes:
         assert eval level() >= 4
         assert eval "ring" not in bag and "pass" in bag
         assert eval _preferences.language == lang
-        run MainMenu(confirm=False, save=False)
+        pause 0.5
+        click id "go"
+        # Перехід до першого розділу, далі пролог повертає в головне меню.
+        pause until screen "chapter_title" timeout 20
+        assert eval all(renpy.loadable("gui/turn/%s.png" % kind) for kind in TURNS)
+        skip until screen "main_menu" timeout 30
 
     testcase names:
         assert eval clean_name("  Мар’яна-Ко 7 ") == "Мар’яна-Ко"

@@ -49,9 +49,8 @@ label start:
     "Вереск гальм. Сліпучі фари. Глухий удар, і асфальт зникає з-під ніг.¦Визг тормозов. Ослепительные фары. Глухой удар, и асфальт исчезает из-под ног.¦Screeching brakes. Blinding headlights. A dull thud, and the asphalt is gone."
     "Болю немає. Лише дивна невагомість і запах озону.¦Боли нет. Только странная невесомость и запах озона.¦There is no pain. Only a strange weightlessness and the smell of ozone."
     play music shore_theme fadein 3.0
-    scene bg hall
-    show sparks
-    with Dissolve(1.6)
+    call chapter(_("Пролог¦Пролог¦Prologue"), _("Дякувати вантажівці¦Спасибо грузовику¦Thanks to the Truck"), "bg hall", "clock")
+    show sparks with dissolve
     "Ані лікарні, ані дороги. Ти стоїш босоніж на гладкому мармурі посеред білої зали. Під стелею пливуть золоті годинники без стрілок.¦Ни больницы, ни дороги. Ты стоишь босиком на гладком мраморе посреди белого зала. Под потолком плывут золотые часы без стрелок.¦No hospital, no road. You stand barefoot on smooth marble in a white hall. Golden clocks without hands drift under the ceiling."
     show elia at center with dissolve
     "На троні з хмар срібноволоса дівчина гарячково гортає товсту сяйну книгу. Книга догори дриґом.¦На троне из облаков сереброволосая девушка судорожно листает толстую светящуюся книгу. Книга вверх ногами.¦On a throne of clouds, a silver-haired young woman frantically flips through a thick glowing book. It's upside down."
@@ -392,10 +391,9 @@ label prologue_end:
     $ hud_on = False
     window hide
     stop music fadeout 3.0
-    scene bg mountains
-    show sparks
-    with Dissolve(1.2)
     call screen chapter_card
+    call chapter(_("Розділ 1¦Глава 1¦Chapter 1"), _("Серце червоного дракона¦Сердце красного дракона¦Heart of the Red Dragon"), "bg mountains", "flame", _("Далі буде¦Продолжение следует¦To be continued"))
+    pause 1.5
     $ quick_menu = True
     return
 
@@ -428,5 +426,4 @@ screen chapter_card():
                 for key in skills + awakened:
                     add Transform("images/skill/%s.png" % key, xysize=(96, 96))
             text _("Пробудилося в дорозі: [len(awakened)]¦Пробудилось в пути: [len(awakened)]¦Awakened on the way: [len(awakened)]") style "sys_text" xalign 0.5
-            text _("Розділ 1: «Серце червоного дракона». Далі буде.¦Глава 1: «Сердце красного дракона». Продолжение следует.¦Chapter 1: “Heart of the Red Dragon”. To be continued.") style "sys_small" xalign 0.5 textalign 0.5
-            textbutton _("У головне меню¦В главное меню¦To the main menu") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()
+            textbutton _("Далі¦Дальше¦Continue") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()

@@ -109,6 +109,14 @@ const W = 1920;
     add('images/slash.png', [900, 500, '<path d="M20 470Q420 330 880 20Q560 330 20 470Z" fill="#fff" opacity=".95"/><path d="M20 470Q420 330 880 20Q560 330 20 470Z" fill="none" stroke="#8ce0ff" stroke-width="16" filter="url(#b6)"/>']);
     // Затінення ліворуч під назвою в головному меню.
     add('gui/shade.png', [1920, 1080, '<linearGradient id="m"><stop offset="0" stop-color="#120d2e" stop-opacity=".92"/><stop offset=".4" stop-color="#120d2e" stop-opacity=".6"/><stop offset=".72" stop-color="#120d2e" stop-opacity="0"/></linearGradient><rect width="1920" height="1080" fill="url(#m)"/>']);
+    // Візерунки переходу між розділами: світле зникає першим. Плавні, тож вистачає чверті розміру.
+    const html = (css) => `<foreignObject width="1920" height="1080"><div xmlns="http://www.w3.org/1999/xhtml" style="width:1920px;height:1080px;background:${css}"></div></foreignObject>`;
+    add('gui/turn/clock.png', [480, 270, html('conic-gradient(from 0deg at 50% 48%, #fff, #000)')]);
+    add('gui/turn/page.png', [480, 270, html('linear-gradient(108deg, #000, #fff)')]);
+    const star = (r, turn) => `<path d="${Array.from({ length: 16 }, (_, n) => { const a = ((n / 16) * 360 + turn) * Math.PI / 180; const d = n % 2 ? r * 0.72 : r; return `${n ? 'L' : 'M'}${960 + d * Math.sin(a)} ${520 - d * Math.cos(a)}`; }).join('')}Z"`;
+    add('gui/turn/portal.png', [480, 270, '<rect width="1920" height="1080"/>' + Array.from({ length: 64 }, (_, n) => `${star(1700 * (1 - n / 64), n * 1.4)} fill="rgb(${Array(3).fill(Math.round((n + 1) * 3.98)).join()})"/>`).join('')]);
+    add('gui/turn/flame.png', [480, 270, '<filter id="f" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".006 .003" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.6 0 0 0 -.85"/></filter><linearGradient id="u" x1="0" y1="0" x2="0" y2="1"><stop offset="0"/><stop offset="1" stop-color="#fff"/></linearGradient><rect width="1920" height="1080" fill="url(#u)"/><rect width="1920" height="1080" filter="url(#f)" opacity=".62"/>']);
+    add('gui/turn/line.png', [900, 40, '<g fill="none" stroke="#dfb04f" stroke-width="3" stroke-linecap="round"><path d="M20 20H400M500 20H880"/><path d="M400 20q14 -16 28 0t-14 10M500 20q-14 -16 -28 0t14 10"/></g><path d="M450 4L464 20L450 36L436 20Z" fill="#6fd0ff" stroke="#dfb04f" stroke-width="3"/><circle cx="14" cy="20" r="5" fill="#dfb04f"/><circle cx="886" cy="20" r="5" fill="#dfb04f"/>']);
     // Значок застосунку: вікно Системи з кривим німбом.
     add('../android-icon_foreground.png', [432, 432, '<g transform="translate(216 226)"><path d="M-74 -70H74L92 -52V62L74 80H-74L-92 62V-52Z" fill="url(#glass)" stroke="url(#gold)" stroke-width="10"/><path d="M-74 -52H74V62H-74Z" fill="none" stroke="#6fd0ff" stroke-width="3" opacity=".7"/><path d="M0 -44L13 -8L50 5L13 18L0 54L-13 18L-50 5L-13 -8Z" fill="#8fe0ff"/><ellipse cx="34" cy="-92" rx="62" ry="17" transform="rotate(14 34 -92)" fill="none" stroke="url(#gold)" stroke-width="13"/></g>']);
     add('../android-icon_background.png', [432, 432, '<radialGradient id="i"><stop offset="0" stop-color="#5a3fb0"/><stop offset="1" stop-color="#150f36"/></radialGradient><rect width="432" height="432" fill="url(#i)"/><g fill="#ffe9b0">' + Array.from({ length: 26 }, (_, n) => `<circle cx="${(n * 137) % 432}" cy="${(n * 211 + 40) % 432}" r="${2 + (n % 3)}" opacity=".7"/>`).join('') + '</g>']);
@@ -119,7 +127,7 @@ const W = 1920;
             const file = path.join(game, job.name);
             fs.mkdirSync(path.dirname(file), { recursive: true });
             await page.setViewportSize({ width: job.w, height: job.h });
-            await page.setContent(`<style>*{margin:0}body{overflow:hidden}</style><svg xmlns="http://www.w3.org/2000/svg" width="${job.w}" height="${job.h}" viewBox="0 0 ${job.w} ${job.h}" style="display:block"><defs>${defs}</defs>${job.svg}</svg>`);
+            await page.setContent(`<style>*{margin:0}body{overflow:hidden}</style><svg xmlns="http://www.w3.org/2000/svg" width="${job.w}" height="${job.h}" viewBox="0 0 ${job.w * (job.w === 480 ? 4 : 1)} ${job.h * (job.w === 480 ? 4 : 1)}" style="display:block"><defs>${defs}</defs>${job.svg}</svg>`);
             await page.screenshot({ path: file, omitBackground: true });
         }
     }));

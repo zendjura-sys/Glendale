@@ -51,9 +51,8 @@ label start:
     "Вереск гальм. Сліпучі фари. Глухий удар, і асфальт зникає з-під ніг."
     "Болю немає. Лише дивна невагомість і запах озону."
     play music shore_theme fadein 3.0
-    scene bg hall
-    show sparks
-    with Dissolve(1.6)
+    call chapter(_("Пролог"), _("Дякувати вантажівці"), "bg hall", "clock")
+    show sparks with dissolve
     "Ані лікарні, ані дороги. Ти стоїш босоніж на гладкому мармурі посеред білої зали. Під стелею пливуть золоті годинники без стрілок."
     show elia at center with dissolve
     "На троні з хмар срібноволоса дівчина гарячково гортає товсту сяйну книгу. Книга догори дриґом."
@@ -394,10 +393,9 @@ label prologue_end:
     $ hud_on = False
     window hide
     stop music fadeout 3.0
-    scene bg mountains
-    show sparks
-    with Dissolve(1.2)
     call screen chapter_card
+    call chapter(_("Розділ 1"), _("Серце червоного дракона"), "bg mountains", "flame", _("Далі буде"))
+    pause 1.5
     $ quick_menu = True
     return
 
@@ -430,5 +428,4 @@ screen chapter_card():
                 for key in skills + awakened:
                     add Transform("images/skill/%s.png" % key, xysize=(96, 96))
             text _("Пробудилося в дорозі: [len(awakened)]") style "sys_text" xalign 0.5
-            text _("Розділ 1: «Серце червоного дракона». Далі буде.") style "sys_small" xalign 0.5 textalign 0.5
-            textbutton _("У головне меню") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()
+            textbutton _("Далі") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()
