@@ -1,4 +1,0 @@
-{
-    "preset": "laravel",
-    "exclude": ["resources/cms-plugins", "resources/bot-templates"]
-}
