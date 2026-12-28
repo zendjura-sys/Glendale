@@ -24,8 +24,12 @@ Light comes from the right side of the picture.
 ## Next images
 After the first image, stop and wait. Each time I write "next", draw the next line from this list, again as ONE separate image:
 
-2. `tik_scared.png`: startled, shoulders raised.
-3. `tik_thoughtful.png`: thoughtful, looking at the map.
-4. `tik_happy.png`: happy and proud, wide friendly grin.
+2. `tik_thoughtful.png`: thoughtful, looking aside.
+3. `tik_sad.png`: sad, lower lip pushed out.
+4. `tik_scared.png`: startled, eyes wide.
+5. `tik_joy.png`: a happy friendly grin.
+6. `tik_laugh.png`: laughing, eyes closed.
+7. `tik_proud.png`: proud of himself, chin up.
+8. `tik_angry.png`: offended and grumpy.
 
 Use the first image as the reference. Keep the same face, hair, outfit, pose, framing, scale, light and background. Change only the facial expression (and very slightly the shoulders and head).

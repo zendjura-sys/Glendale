@@ -55,7 +55,22 @@ transform center:
 transform right:
     xanchor 0.5 xpos 0.76 yalign 1.0
 
-image kai = At("images/kai.png", breathe)
+# Кай намальований: обличчя міняється реплікою — kai sad "…". Є: calm, thoughtful, sad, cry, joy, laugh, love, angry.
+layeredimage kai:
+    at breathe
+    group face:
+        attribute calm default "images/kai/calm.webp"
+        attribute thoughtful "images/kai/thoughtful.webp"
+        attribute sad "images/kai/sad.webp"
+        attribute cry "images/kai/cry.webp"
+        attribute joy "images/kai/joy.webp"
+        attribute laugh "images/kai/laugh.webp"
+        attribute love "images/kai/love.webp"
+        attribute angry "images/kai/angry.webp"
+
+define config.say_attribute_transition = Dissolve(0.25)
+define config.say_attribute_transition_layer = "master"
+
 image rina = At("images/rina.png", breathe)
 image tik = At("images/tik.png", breathe)
 image mira = At("images/mira.png", breathe)

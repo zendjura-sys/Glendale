@@ -24,8 +24,12 @@ Light comes from the right side of the picture.
 ## Next images
 After the first image, stop and wait. Each time I write "next", draw the next line from this list, again as ONE separate image:
 
-2. `mira_anxious.png`: anxious, lips pressed together, eyes slightly wide.
-3. `mira_smile.png`: her first gentle smile, a little unsure.
-4. `mira_guilty.png`: guilty, eyes lowered.
+2. `mira_thoughtful.png`: thoughtful, looking aside, slightly anxious.
+3. `mira_sad.png`: sad and guilty, eyes lowered.
+4. `mira_cry.png`: crying silently, still standing very straight.
+5. `mira_joy.png`: her first real smile, small and unsure.
+6. `mira_laugh.png`: a short surprised laugh, eyes closed.
+7. `mira_love.png`: tender, a barely visible smile and a light blush.
+8. `mira_angry.png`: coldly angry, narrowed eyes.
 
 Use the first image as the reference. Keep the same face, hair, outfit, pose, framing, scale, light and background. Change only the facial expression (and very slightly the shoulders and head).

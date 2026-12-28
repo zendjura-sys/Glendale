@@ -23,7 +23,7 @@ define gui.show_name = True
 
 ## Версія гри.
 
-define config.version = "0.2"
+define config.version = "0.3"
 
 
 ## Текст, який розміщено на екрані «Про гру». Поставте текст між потрійними

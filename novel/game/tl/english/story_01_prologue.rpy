@@ -30,10 +30,10 @@ translate english start_0f791562:
     "Someone in a long coat stands over you. The mist keeps clear of the lantern's light, as if afraid."
 
 # game/story_01_prologue.rpy:52
-translate english start_af75e817:
+translate english start_cf73269a:
 
-    # kai "Мене звуть Кай. Я тримаю ліхтарі на цьому березі."
-    kai "My name's Kai. I keep the lanterns on this shore."
+    # kai calm "Мене звуть Кай. Я тримаю ліхтарі на цьому березі."
+    kai calm "My name's Kai. I keep the lanterns on this shore."
 
 # game/story_01_prologue.rpy:53
 translate english start_041100a4:
@@ -48,22 +48,22 @@ translate english start_5e5055b9:
     "You open your mouth. The word should be where it always is. It isn't."
 
 # game/story_01_prologue.rpy:60
-translate english start_43166952:
+translate english start_c60f1b15:
 
-    # kai "Голос — це багато. Дехто не приносить із собою й цього."
-    kai "A voice is a lot. Some don't bring even that."
+    # kai thoughtful "Голос — це багато. Дехто не приносить із собою й цього."
+    kai thoughtful "A voice is a lot. Some don't bring even that."
 
 # game/story_01_prologue.rpy:61
-translate english start_9782787e:
+translate english start_4b8c1e4f:
 
-    # kai "Тримайся за нього. Не за слова, за звук. Слова Імла бере першими."
-    kai "Hold on to it. Not the words, the sound. The Haze takes words first."
+    # kai calm "Тримайся за нього. Не за слова, за звук. Слова Імла бере першими."
+    kai calm "Hold on to it. Not the words, the sound. The Haze takes words first."
 
 # game/story_01_prologue.rpy:63
-translate english start_97ffffbc:
+translate english start_827ea664:
 
-    # kai "Бо ти не перша людина, кого я тут знаходжу."
-    kai "Because this isn't the first time I've found someone here."
+    # kai sad "Бо ти не перша людина, кого я тут знаходжу."
+    kai sad "Because this isn't the first time I've found someone here."
 
 # game/story_01_prologue.rpy:64
 translate english start_98b80e5d:
@@ -72,28 +72,28 @@ translate english start_98b80e5d:
     kai "It's just that the others… not all of them woke in time."
 
 # game/story_01_prologue.rpy:66
-translate english start_fbf51dfd:
+translate english start_c1db4e82:
 
-    # kai "Не скажу. Чуже ім’я вигадувати не можна, від цього тільки гірше."
-    kai "I won't. You can't make up a name for someone. It only makes things worse."
+    # kai thoughtful "Не скажу. Чуже ім’я вигадувати не можна, від цього тільки гірше."
+    kai thoughtful "I won't. You can't make up a name for someone. It only makes things worse."
 
 # game/story_01_prologue.rpy:67
-translate english start_55dfa305:
+translate english start_a5b22097:
 
-    # kai "Але знаю, де його повертають."
-    kai "But I know where they give them back."
+    # kai joy "Але знаю, де його повертають."
+    kai joy "But I know where they give them back."
 
 # game/story_01_prologue.rpy:69
-translate english start_d5a07f3c:
+translate english start_d8b4e626:
 
-    # kai "Бачиш сіре над водою? Це Імла. Вона не вбиває. Вона забуває."
-    kai "See that grey over the water? That's the Haze. It doesn't kill. It forgets."
+    # kai calm "Бачиш сіре над водою? Це Імла. Вона не вбиває. Вона забуває."
+    kai calm "See that grey over the water? That's the Haze. It doesn't kill. It forgets."
 
 # game/story_01_prologue.rpy:70
-translate english start_12208ce2:
+translate english start_89fca448:
 
-    # kai "Спершу ім’я. Потім обличчя. Потім виявляється, що тебе ніколи й не було."
-    kai "First your name. Then your face. Then it turns out you never existed."
+    # kai sad "Спершу ім’я. Потім обличчя. Потім виявляється, що тебе ніколи й не було."
+    kai sad "First your name. Then your face. Then it turns out you never existed."
 
 # game/story_01_prologue.rpy:73
 translate english start_9180d34d:
@@ -102,10 +102,10 @@ translate english start_9180d34d:
     "A wave rolls an old chest up to your feet. Wet wood, broken lock."
 
 # game/story_01_prologue.rpy:74
-translate english start_f49bac27:
+translate english start_15e6a954:
 
-    # kai "Море іноді вертає борги. Диви, тут два тримачі: клинок і посох. Бери, що до руки."
-    kai "Sometimes the sea pays its debts. Look: a blade and a staff. Take what fits your hand."
+    # kai thoughtful "Море іноді вертає борги. Диви, тут два тримачі: клинок і посох. Бери, що до руки."
+    kai thoughtful "Sometimes the sea pays its debts. Look: a blade and a staff. Take what fits your hand."
 
 # game/story_01_prologue.rpy:79
 translate english start_6badce8d:
@@ -120,10 +120,10 @@ translate english start_8c0a4c8b:
     "Something hums under your fingers, and the nearest strand of mist shrinks away."
 
 # game/story_01_prologue.rpy:84
-translate english start_61633a6e:
+translate english start_82928eb7:
 
-    # kai "Гаразд. У місті є Камінь. Покладеш долоню, назвешся, і він тебе триматиме."
-    kai "All right. There's a Stone in the city. Lay your hand on it, say a name, and it will hold you."
+    # kai calm "Гаразд. У місті є Камінь. Покладеш долоню, назвешся, і він тебе триматиме."
+    kai calm "All right. There's a Stone in the city. Lay your hand on it, say a name, and it will hold you."
 
 # game/story_01_prologue.rpy:85
 translate english start_41f75b70:
@@ -252,10 +252,10 @@ translate english bridge_2fa8c218:
     rina "And what do they call you?"
 
 # game/story_01_prologue.rpy:145
-translate english bridge_90dc0763:
+translate english bridge_913c6a02:
 
-    # kai "Поки ніяк. Ми саме до Каменя."
-    kai "Nothing yet. We're on our way to the Stone."
+    # kai calm "Поки ніяк. Ми саме до Каменя."
+    kai calm "Nothing yet. We're on our way to the Stone."
 
 # game/story_01_prologue.rpy:146
 translate english bridge_c0952a43:
@@ -288,16 +288,16 @@ translate english road_7dd6efdc:
     "You walk in silence. At every lantern he touches the post with two fingers, as if greeting it."
 
 # game/story_01_prologue.rpy:165
-translate english road_297ea334:
+translate english road_60cdc7e2:
 
-    # kai "У мене сестра. Мала ще. Без місця на камені гільдії їй у місті довго не можна."
-    kai "I have a sister. She's still little. Without a place on a guild stone she can't stay in the city long."
+    # kai thoughtful "У мене сестра. Мала ще. Без місця на камені гільдії їй у місті довго не можна."
+    kai thoughtful "I have a sister. She's still little. Without a place on a guild stone she can't stay in the city long."
 
 # game/story_01_prologue.rpy:166
-translate english road_2213bc33:
+translate english road_564807cd:
 
-    # kai "Тож я запалюю ліхтарі, а вони записують, скільки. Колись вистачить."
-    kai "So I light the lanterns and they keep count. One day it'll be enough."
+    # kai sad "Тож я запалюю ліхтарі, а вони записують, скільки. Колись вистачить."
+    kai sad "So I light the lanterns and they keep count. One day it'll be enough."
 
 # game/story_01_prologue.rpy:167
 translate english road_748e59f3:
@@ -402,10 +402,10 @@ translate english road_41fbdac0:
     "The bell moves away. For the first time that morning, nobody calls it a monster."
 
 # game/story_01_prologue.rpy:211
-translate english road_5183d486:
+translate english road_21916091:
 
-    # kai "Вогні. Дійшли."
-    kai "Lights. We made it."
+    # kai joy "Вогні. Дійшли."
+    kai joy "Lights. We made it."
 
 # game/story_01_prologue.rpy:219
 translate english gate_b9c31b49:
@@ -528,10 +528,10 @@ translate english gate_9871095f:
     "Kai stands apart, pale. He isn't looking at the Stone. He's looking at people's hands."
 
 # game/story_01_prologue.rpy:265
-translate english gate_75c31f49:
+translate english gate_892adcff:
 
-    # kai "Ворота зачиняють на заході. Ходімо."
-    kai "They close the gate at sunset. Come on."
+    # kai thoughtful "Ворота зачиняють на заході. Ходімо."
+    kai thoughtful "They close the gate at sunset. Come on."
 
 # game/story_01_prologue.rpy:266
 translate english gate_3bb029b5:
@@ -558,22 +558,22 @@ translate english evening_kai_452f3dc7:
     "He's up on the wall, cleaning a lantern that is already clean."
 
 # game/story_01_prologue.rpy:304
-translate english evening_kai_6569effe:
+translate english evening_kai_86d236ad:
 
-    # kai "Не спиться? Перша ніч з іменем завжди гучна."
-    kai "Can't sleep? The first night with a name is always loud."
+    # kai calm "Не спиться? Перша ніч з іменем завжди гучна."
+    kai calm "Can't sleep? The first night with a name is always loud."
 
 # game/story_01_prologue.rpy:306
-translate english evening_kai_82b639cb:
+translate english evening_kai_b64ca0ac:
 
-    # kai "Я… радий, що це тебе я знайшов сьогодні. Дивно таке казати, мабуть."
-    kai "I'm… glad it was you I found today. That's probably a strange thing to say."
+    # kai love "Я… радий, що це тебе я знайшов сьогодні. Дивно таке казати, мабуть."
+    kai love "I'm… glad it was you I found today. That's probably a strange thing to say."
 
 # game/story_01_prologue.rpy:308
-translate english evening_kai_236197df:
+translate english evening_kai_5f094f64:
 
-    # kai "Сідай. Я погана компанія, зате тут не дме."
-    kai "Sit down. I'm poor company, but there's no wind here."
+    # kai joy "Сідай. Я погана компанія, зате тут не дме."
+    kai joy "Sit down. I'm poor company, but there's no wind here."
 
 # game/story_01_prologue.rpy:309
 translate english evening_kai_9485d4cb:
@@ -582,10 +582,10 @@ translate english evening_kai_9485d4cb:
     "You sit side by side. His sleeve touches yours, and neither of you moves away."
 
 # game/story_01_prologue.rpy:310
-translate english evening_kai_6e88de9c:
+translate english evening_kai_79bb3fb7:
 
-    # kai "[hero]. Гарно звучить. Я просто… перевіряю, що пам’ятаю."
-    kai "[hero]. It sounds good. I'm just… checking that I remember."
+    # kai love "[hero]. Гарно звучить. Я просто… перевіряю, що пам’ятаю."
+    kai love "[hero]. It sounds good. I'm just… checking that I remember."
 
 # game/story_01_prologue.rpy:311
 translate english evening_kai_16cf5436:
@@ -594,10 +594,10 @@ translate english evening_kai_16cf5436:
     "He is quiet for a long time. Then, very softly:"
 
 # game/story_01_prologue.rpy:312
-translate english evening_kai_70cca403:
+translate english evening_kai_4d353d16:
 
-    # kai "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця."
-    kai "I saw that hand. The one with the chisel. And if I say whose it was, my sister will never get her place."
+    # kai sad "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця."
+    kai sad "I saw that hand. The one with the chisel. And if I say whose it was, my sister will never get her place."
 
 # game/story_01_prologue.rpy:319
 translate english evening_rina_580daa18:

@@ -24,8 +24,12 @@ Light comes from the right side of the picture. The lantern may light his coat, 
 ## Next images
 After the first image, stop and wait. Each time I write "next", draw the next line from this list, again as ONE separate image:
 
-2. `kai_worried.png`: worried, brows drawn together, looking slightly aside.
-3. `kai_smile.png`: a small shy smile, softened eyes.
-4. `kai_scared.png`: pale and tense, trying to hide fear.
+2. `kai_thoughtful.png`: thoughtful and a little worried, looking aside.
+3. `kai_sad.png`: sad, brows raised in the middle, lips slightly parted.
+4. `kai_cry.png`: crying quietly, tears on the cheeks.
+5. `kai_joy.png`: a warm open smile.
+6. `kai_laugh.png`: laughing openly, eyes closed.
+7. `kai_love.png`: tender, a small shy smile and a light blush.
+8. `kai_angry.png`: angry, brows drawn together, lips pressed.
 
 Use the first image as the reference. Keep the same face, hair, outfit, pose, framing, scale, light and background. Change only the facial expression (and very slightly the shoulders and head).

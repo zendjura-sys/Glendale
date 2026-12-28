@@ -24,8 +24,12 @@ Light comes from the right side of the picture.
 ## Next images
 After the first image, stop and wait. Each time I write "next", draw the next line from this list, again as ONE separate image:
 
-2. `rina_laugh.png`: laughing openly, eyes almost closed.
-3. `rina_sad.png`: sad and quiet, looking away and down.
-4. `rina_alert.png`: alert and serious, ready for danger.
+2. `rina_thoughtful.png`: thoughtful, looking aside, no smile.
+3. `rina_sad.png`: sad and quiet, looking down.
+4. `rina_cry.png`: crying, angry at her own tears.
+5. `rina_joy.png`: a bright open smile.
+6. `rina_laugh.png`: laughing openly, eyes closed.
+7. `rina_love.png`: tender, caught off guard, a soft smile and a light blush.
+8. `rina_angry.png`: angry, ready to argue.
 
 Use the first image as the reference. Keep the same face, hair, outfit, pose, framing, scale, light and background. Change only the facial expression (and very slightly the shoulders and head).

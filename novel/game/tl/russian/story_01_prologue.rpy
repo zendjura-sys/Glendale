@@ -30,10 +30,10 @@ translate russian start_0f791562:
     "Над тобой кто-то в длинном плаще. В руке фонарь, и туман обходит его свет, будто боится."
 
 # game/story_01_prologue.rpy:52
-translate russian start_af75e817:
+translate russian start_cf73269a:
 
-    # kai "Мене звуть Кай. Я тримаю ліхтарі на цьому березі."
-    kai "Меня зовут Кай. Я слежу за фонарями на этом берегу."
+    # kai calm "Мене звуть Кай. Я тримаю ліхтарі на цьому березі."
+    kai calm "Меня зовут Кай. Я слежу за фонарями на этом берегу."
 
 # game/story_01_prologue.rpy:53
 translate russian start_041100a4:
@@ -48,22 +48,22 @@ translate russian start_5e5055b9:
     "Ты открываешь рот. Слово должно быть там, где всегда. Его нет."
 
 # game/story_01_prologue.rpy:60
-translate russian start_43166952:
+translate russian start_c60f1b15:
 
-    # kai "Голос — це багато. Дехто не приносить із собою й цього."
-    kai "Голос — это много. Некоторые не приносят с собой и этого."
+    # kai thoughtful "Голос — це багато. Дехто не приносить із собою й цього."
+    kai thoughtful "Голос — это много. Некоторые не приносят с собой и этого."
 
 # game/story_01_prologue.rpy:61
-translate russian start_9782787e:
+translate russian start_4b8c1e4f:
 
-    # kai "Тримайся за нього. Не за слова, за звук. Слова Імла бере першими."
-    kai "Держись за него. Не за слова, за звук. Слова Мгла забирает первыми."
+    # kai calm "Тримайся за нього. Не за слова, за звук. Слова Імла бере першими."
+    kai calm "Держись за него. Не за слова, за звук. Слова Мгла забирает первыми."
 
 # game/story_01_prologue.rpy:63
-translate russian start_97ffffbc:
+translate russian start_827ea664:
 
-    # kai "Бо ти не перша людина, кого я тут знаходжу."
-    kai "Потому что я не первый раз нахожу здесь человека."
+    # kai sad "Бо ти не перша людина, кого я тут знаходжу."
+    kai sad "Потому что я не первый раз нахожу здесь человека."
 
 # game/story_01_prologue.rpy:64
 translate russian start_98b80e5d:
@@ -72,28 +72,28 @@ translate russian start_98b80e5d:
     kai "Просто остальные… не все успели проснуться."
 
 # game/story_01_prologue.rpy:66
-translate russian start_fbf51dfd:
+translate russian start_c1db4e82:
 
-    # kai "Не скажу. Чуже ім’я вигадувати не можна, від цього тільки гірше."
-    kai "Не скажу. Чужое имя выдумывать нельзя, от этого только хуже."
+    # kai thoughtful "Не скажу. Чуже ім’я вигадувати не можна, від цього тільки гірше."
+    kai thoughtful "Не скажу. Чужое имя выдумывать нельзя, от этого только хуже."
 
 # game/story_01_prologue.rpy:67
-translate russian start_55dfa305:
+translate russian start_a5b22097:
 
-    # kai "Але знаю, де його повертають."
-    kai "Но я знаю, где его возвращают."
+    # kai joy "Але знаю, де його повертають."
+    kai joy "Но я знаю, где его возвращают."
 
 # game/story_01_prologue.rpy:69
-translate russian start_d5a07f3c:
+translate russian start_d8b4e626:
 
-    # kai "Бачиш сіре над водою? Це Імла. Вона не вбиває. Вона забуває."
-    kai "Видишь серое над водой? Это Мгла. Она не убивает. Она забывает."
+    # kai calm "Бачиш сіре над водою? Це Імла. Вона не вбиває. Вона забуває."
+    kai calm "Видишь серое над водой? Это Мгла. Она не убивает. Она забывает."
 
 # game/story_01_prologue.rpy:70
-translate russian start_12208ce2:
+translate russian start_89fca448:
 
-    # kai "Спершу ім’я. Потім обличчя. Потім виявляється, що тебе ніколи й не було."
-    kai "Сначала имя. Потом лицо. Потом оказывается, что тебя никогда и не было."
+    # kai sad "Спершу ім’я. Потім обличчя. Потім виявляється, що тебе ніколи й не було."
+    kai sad "Сначала имя. Потом лицо. Потом оказывается, что тебя никогда и не было."
 
 # game/story_01_prologue.rpy:73
 translate russian start_9180d34d:
@@ -102,10 +102,10 @@ translate russian start_9180d34d:
     "Волна бьёт о гальку и выкатывает к ногам старый сундук. Мокрое дерево, сбитый замок."
 
 # game/story_01_prologue.rpy:74
-translate russian start_f49bac27:
+translate russian start_15e6a954:
 
-    # kai "Море іноді вертає борги. Диви, тут два тримачі: клинок і посох. Бери, що до руки."
-    kai "Море иногда возвращает долги. Смотри, здесь клинок и посох. Бери, что ближе к руке."
+    # kai thoughtful "Море іноді вертає борги. Диви, тут два тримачі: клинок і посох. Бери, що до руки."
+    kai thoughtful "Море иногда возвращает долги. Смотри, здесь клинок и посох. Бери, что ближе к руке."
 
 # game/story_01_prologue.rpy:79
 translate russian start_6badce8d:
@@ -120,10 +120,10 @@ translate russian start_8c0a4c8b:
     "Под пальцами что-то тихо гудит, и ближняя прядь тумана отшатывается."
 
 # game/story_01_prologue.rpy:84
-translate russian start_61633a6e:
+translate russian start_82928eb7:
 
-    # kai "Гаразд. У місті є Камінь. Покладеш долоню, назвешся, і він тебе триматиме."
-    kai "Ладно. В городе есть Камень. Положишь ладонь, назовёшься, и он будет тебя держать."
+    # kai calm "Гаразд. У місті є Камінь. Покладеш долоню, назвешся, і він тебе триматиме."
+    kai calm "Ладно. В городе есть Камень. Положишь ладонь, назовёшься, и он будет тебя держать."
 
 # game/story_01_prologue.rpy:85
 translate russian start_41f75b70:
@@ -252,10 +252,10 @@ translate russian bridge_2fa8c218:
     rina "А тебя как зовут?"
 
 # game/story_01_prologue.rpy:145
-translate russian bridge_90dc0763:
+translate russian bridge_913c6a02:
 
-    # kai "Поки ніяк. Ми саме до Каменя."
-    kai "Пока никак. Мы как раз к Камню."
+    # kai calm "Поки ніяк. Ми саме до Каменя."
+    kai calm "Пока никак. Мы как раз к Камню."
 
 # game/story_01_prologue.rpy:146
 translate russian bridge_c0952a43:
@@ -288,16 +288,16 @@ translate russian road_7dd6efdc:
     "Вы идёте молча. У каждого фонаря он касается столба двумя пальцами, будто здоровается."
 
 # game/story_01_prologue.rpy:165
-translate russian road_297ea334:
+translate russian road_60cdc7e2:
 
-    # kai "У мене сестра. Мала ще. Без місця на камені гільдії їй у місті довго не можна."
-    kai "У меня сестра. Маленькая ещё. Без места на камне гильдии ей в городе долго нельзя."
+    # kai thoughtful "У мене сестра. Мала ще. Без місця на камені гільдії їй у місті довго не можна."
+    kai thoughtful "У меня сестра. Маленькая ещё. Без места на камне гильдии ей в городе долго нельзя."
 
 # game/story_01_prologue.rpy:166
-translate russian road_2213bc33:
+translate russian road_564807cd:
 
-    # kai "Тож я запалюю ліхтарі, а вони записують, скільки. Колись вистачить."
-    kai "Вот я и зажигаю фонари, а они записывают сколько. Когда-нибудь хватит."
+    # kai sad "Тож я запалюю ліхтарі, а вони записують, скільки. Колись вистачить."
+    kai sad "Вот я и зажигаю фонари, а они записывают сколько. Когда-нибудь хватит."
 
 # game/story_01_prologue.rpy:167
 translate russian road_748e59f3:
@@ -402,10 +402,10 @@ translate russian road_41fbdac0:
     "Звон удаляется. Впервые за утро никто не зовёт это чудовищем."
 
 # game/story_01_prologue.rpy:211
-translate russian road_5183d486:
+translate russian road_21916091:
 
-    # kai "Вогні. Дійшли."
-    kai "Огни. Дошли."
+    # kai joy "Вогні. Дійшли."
+    kai joy "Огни. Дошли."
 
 # game/story_01_prologue.rpy:219
 translate russian gate_b9c31b49:
@@ -528,10 +528,10 @@ translate russian gate_9871095f:
     "Кай стоит в стороне, бледный. Он смотрит не на Камень, а на руки людей вокруг."
 
 # game/story_01_prologue.rpy:265
-translate russian gate_75c31f49:
+translate russian gate_892adcff:
 
-    # kai "Ворота зачиняють на заході. Ходімо."
-    kai "Ворота закрывают на закате. Пойдём."
+    # kai thoughtful "Ворота зачиняють на заході. Ходімо."
+    kai thoughtful "Ворота закрывают на закате. Пойдём."
 
 # game/story_01_prologue.rpy:266
 translate russian gate_3bb029b5:
@@ -558,22 +558,22 @@ translate russian evening_kai_452f3dc7:
     "Он на стене, чистит фонарь, который и так чистый."
 
 # game/story_01_prologue.rpy:304
-translate russian evening_kai_6569effe:
+translate russian evening_kai_86d236ad:
 
-    # kai "Не спиться? Перша ніч з іменем завжди гучна."
-    kai "Не спится? Первая ночь с именем всегда громкая."
+    # kai calm "Не спиться? Перша ніч з іменем завжди гучна."
+    kai calm "Не спится? Первая ночь с именем всегда громкая."
 
 # game/story_01_prologue.rpy:306
-translate russian evening_kai_82b639cb:
+translate russian evening_kai_b64ca0ac:
 
-    # kai "Я… радий, що це тебе я знайшов сьогодні. Дивно таке казати, мабуть."
-    kai "Я… рад, что нашёл сегодня именно тебя. Странно такое говорить, наверное."
+    # kai love "Я… радий, що це тебе я знайшов сьогодні. Дивно таке казати, мабуть."
+    kai love "Я… рад, что нашёл сегодня именно тебя. Странно такое говорить, наверное."
 
 # game/story_01_prologue.rpy:308
-translate russian evening_kai_236197df:
+translate russian evening_kai_5f094f64:
 
-    # kai "Сідай. Я погана компанія, зате тут не дме."
-    kai "Садись. Собеседник из меня плохой, зато тут не дует."
+    # kai joy "Сідай. Я погана компанія, зате тут не дме."
+    kai joy "Садись. Собеседник из меня плохой, зато тут не дует."
 
 # game/story_01_prologue.rpy:309
 translate russian evening_kai_9485d4cb:
@@ -582,10 +582,10 @@ translate russian evening_kai_9485d4cb:
     "Вы сидите рядом. Его рукав касается твоего, и никто не отодвигается."
 
 # game/story_01_prologue.rpy:310
-translate russian evening_kai_6e88de9c:
+translate russian evening_kai_79bb3fb7:
 
-    # kai "[hero]. Гарно звучить. Я просто… перевіряю, що пам’ятаю."
-    kai "[hero]. Хорошо звучит. Я просто… проверяю, что помню."
+    # kai love "[hero]. Гарно звучить. Я просто… перевіряю, що пам’ятаю."
+    kai love "[hero]. Хорошо звучит. Я просто… проверяю, что помню."
 
 # game/story_01_prologue.rpy:311
 translate russian evening_kai_16cf5436:
@@ -594,10 +594,10 @@ translate russian evening_kai_16cf5436:
     "Он долго молчит. А потом говорит совсем тихо:"
 
 # game/story_01_prologue.rpy:312
-translate russian evening_kai_70cca403:
+translate russian evening_kai_4d353d16:
 
-    # kai "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця."
-    kai "Я видел ту руку. С резцом. И если скажу чья — моя сестра не дождётся своего места."
+    # kai sad "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця."
+    kai sad "Я видел ту руку. С резцом. И если скажу чья — моя сестра не дождётся своего места."
 
 # game/story_01_prologue.rpy:319
 translate russian evening_rina_580daa18:

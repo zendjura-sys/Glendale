@@ -19,12 +19,6 @@ const sky = (id, ...stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y
 const rim = (d) => `<path d="${d}" fill="url(#ink)"/><path d="${d}" fill="none" stroke="#f2b45c" stroke-width="7" opacity=".95" mask="url(#side)"/>`;
 const sprite = (body, extra) => `<mask id="side"><linearGradient id="sg"><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><rect width="760" height="1000" fill="url(#sg)"/></mask>${body}${extra}`;
 const people = {
-    kai: () => sprite(
-        rim('M250 1000 L232 640 Q222 420 300 356 L352 330 L352 286 L428 286 L428 330 L482 356 Q556 420 548 640 L540 1000Z') +
-        rim('M300 176 Q300 84 390 84 Q482 84 482 180 Q482 296 392 304 Q300 296 300 176Z') +
-        rim('M286 214 Q262 96 340 78 L330 50 L380 66 Q408 34 434 62 L468 52 L468 88 Q520 116 494 214 L474 158 L446 176 L432 136 L394 174 L372 134 L336 182 L316 160Z') +
-        rim('M482 380 Q560 420 596 560 L640 610 L606 646 L540 600 Q488 520 482 380Z'),
-        `<g transform="translate(632 720) scale(.95)"><circle r="126" fill="url(#glow)"/><path d="M0 -104 q30 0 26 40 M-42 -52 L42 -52 L30 -70 L-30 -70Z M-34 48 L34 48 L28 62 L-28 62Z" fill="#0b151f" stroke="#0b151f" stroke-width="6"/><path d="M-30 -50 L30 -50 L26 48 L-26 48Z" fill="#ffd58a"/><path d="M-30 -50 L-26 48 M30 -50 L26 48" stroke="#0b151f" stroke-width="7"/><path d="M0 38 q-18 -20 0 -52 q18 32 0 52Z" fill="#fff6dc"/></g><path d="M300 366 Q392 430 484 366 L476 420 Q392 474 308 420Z" fill="#31536a"/>`),
     rina: () => sprite(
         rim('M480 150 Q640 160 620 330 Q610 420 660 480 Q540 470 540 330 Q540 230 470 220Z') +
         rim('M262 1000 L276 660 Q236 470 312 370 L356 344 L356 296 L426 296 L426 344 L472 370 Q540 470 506 660 L530 1000Z') +

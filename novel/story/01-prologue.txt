@@ -2,7 +2,7 @@
 # Рядок = українська¦російська¦англійська. Правимо лише тут, далі: python tools/story.py <тека Ren’Py SDK>.
 # Правила тексту: репліка до двох рядків; стать героя ніде не видно; з Тіком — лише дружба.
 
-define kai = Character(_("Кай¦Кай¦Kai"), color="#8fc3d8")
+define kai = Character(_("Кай¦Кай¦Kai"), image="kai", color="#8fc3d8")
 define rina = Character(_("Ріна¦Рина¦Rina"), color="#f0936a")
 define tik = Character(_("Тік¦Тик¦Tik"), color="#e3c98c")
 define mira = Character(_("Міра¦Мира¦Mira"), color="#c3d3d9")
@@ -47,7 +47,7 @@ label start:
 
     show kai at center with dissolve
     "Над тобою хтось у довгому плащі. У руці ліхтар, і туман обходить його світло, наче боїться.¦Над тобой кто-то в длинном плаще. В руке фонарь, и туман обходит его свет, будто боится.¦Someone in a long coat stands over you. The mist keeps clear of the lantern's light, as if afraid."
-    kai "Мене звуть Кай. Я тримаю ліхтарі на цьому березі.¦Меня зовут Кай. Я слежу за фонарями на этом берегу.¦My name's Kai. I keep the lanterns on this shore."
+    kai calm "Мене звуть Кай. Я тримаю ліхтарі на цьому березі.¦Меня зовут Кай. Я слежу за фонарями на этом берегу.¦My name's Kai. I keep the lanterns on this shore."
     kai "А тебе як?¦А тебя как?¦And yours?"
     "Ти відкриваєш рота. Слово має бути там, де завжди. Його немає.¦Ты открываешь рот. Слово должно быть там, где всегда. Его нет.¦You open your mouth. The word should be where it always is. It isn't."
 
@@ -55,21 +55,21 @@ label start:
         "Що ти відповіси?¦Что ты ответишь?¦What do you answer?"
         "Пам’ятаю тільки воду. І чийсь голос.¦Помню только воду. И чей-то голос.¦I only remember water. And a voice.":
             $ closer("kai")
-            kai "Голос — це багато. Дехто не приносить із собою й цього.¦Голос — это много. Некоторые не приносят с собой и этого.¦A voice is a lot. Some don't bring even that."
-            kai "Тримайся за нього. Не за слова, за звук. Слова Імла бере першими.¦Держись за него. Не за слова, за звук. Слова Мгла забирает первыми.¦Hold on to it. Not the words, the sound. The Haze takes words first."
+            kai thoughtful "Голос — це багато. Дехто не приносить із собою й цього.¦Голос — это много. Некоторые не приносят с собой и этого.¦A voice is a lot. Some don't bring even that."
+            kai calm "Тримайся за нього. Не за слова, за звук. Слова Імла бере першими.¦Держись за него. Не за слова, за звук. Слова Мгла забирает первыми.¦Hold on to it. Not the words, the sound. The Haze takes words first."
         "Чому ти не здивувався?¦Почему ты не удивился?¦Why aren't you surprised?":
-            kai "Бо ти не перша людина, кого я тут знаходжу.¦Потому что я не первый раз нахожу здесь человека.¦Because this isn't the first time I've found someone here."
+            kai sad "Бо ти не перша людина, кого я тут знаходжу.¦Потому что я не первый раз нахожу здесь человека.¦Because this isn't the first time I've found someone here."
             kai "Просто решта… не всі встигли прокинутися.¦Просто остальные… не все успели проснуться.¦It's just that the others… not all of them woke in time."
         "Це ти мені скажи, хто я.¦Это ты мне скажи, кто я.¦You tell me who I am.":
-            kai "Не скажу. Чуже ім’я вигадувати не можна, від цього тільки гірше.¦Не скажу. Чужое имя выдумывать нельзя, от этого только хуже.¦I won't. You can't make up a name for someone. It only makes things worse."
-            kai "Але знаю, де його повертають.¦Но я знаю, где его возвращают.¦But I know where they give them back."
+            kai thoughtful "Не скажу. Чуже ім’я вигадувати не можна, від цього тільки гірше.¦Не скажу. Чужое имя выдумывать нельзя, от этого только хуже.¦I won't. You can't make up a name for someone. It only makes things worse."
+            kai joy "Але знаю, де його повертають.¦Но я знаю, где его возвращают.¦But I know where they give them back."
 
-    kai "Бачиш сіре над водою? Це Імла. Вона не вбиває. Вона забуває.¦Видишь серое над водой? Это Мгла. Она не убивает. Она забывает.¦See that grey over the water? That's the Haze. It doesn't kill. It forgets."
-    kai "Спершу ім’я. Потім обличчя. Потім виявляється, що тебе ніколи й не було.¦Сначала имя. Потом лицо. Потом оказывается, что тебя никогда и не было.¦First your name. Then your face. Then it turns out you never existed."
+    kai calm "Бачиш сіре над водою? Це Імла. Вона не вбиває. Вона забуває.¦Видишь серое над водой? Это Мгла. Она не убивает. Она забывает.¦See that grey over the water? That's the Haze. It doesn't kill. It forgets."
+    kai sad "Спершу ім’я. Потім обличчя. Потім виявляється, що тебе ніколи й не було.¦Сначала имя. Потом лицо. Потом оказывается, что тебя никогда и не было.¦First your name. Then your face. Then it turns out you never existed."
 
     play sound wood
     "Хвиля б’є об гальку й викочує до ніг стару скриню. Мокре дерево, збитий замок.¦Волна бьёт о гальку и выкатывает к ногам старый сундук. Мокрое дерево, сбитый замок.¦A wave rolls an old chest up to your feet. Wet wood, broken lock."
-    kai "Море іноді вертає борги. Диви, тут два тримачі: клинок і посох. Бери, що до руки.¦Море иногда возвращает долги. Смотри, здесь клинок и посох. Бери, что ближе к руке.¦Sometimes the sea pays its debts. Look: a blade and a staff. Take what fits your hand."
+    kai thoughtful "Море іноді вертає борги. Диви, тут два тримачі: клинок і посох. Бери, що до руки.¦Море иногда возвращает долги. Смотри, здесь клинок и посох. Бери, что ближе к руке.¦Sometimes the sea pays its debts. Look: a blade and a staff. Take what fits your hand."
 
     menu:
         "Клинок. Важкий, зазубрений, надійний.¦Клинок. Тяжёлый, зазубренный, надёжный.¦The blade. Heavy, notched, honest.":
@@ -79,7 +79,7 @@ label start:
             $ weapon = "staff"
             "Під пальцями щось тихо гуде, і найближче пасмо туману відсахується.¦Под пальцами что-то тихо гудит, и ближняя прядь тумана отшатывается.¦Something hums under your fingers, and the nearest strand of mist shrinks away."
 
-    kai "Гаразд. У місті є Камінь. Покладеш долоню, назвешся, і він тебе триматиме.¦Ладно. В городе есть Камень. Положишь ладонь, назовёшься, и он будет тебя держать.¦All right. There's a Stone in the city. Lay your hand on it, say a name, and it will hold you."
+    kai calm "Гаразд. У місті є Камінь. Покладеш долоню, назвешся, і він тебе триматиме.¦Ладно. В городе есть Камень. Положишь ладонь, назовёшься, и он будет тебя держать.¦All right. There's a Stone in the city. Lay your hand on it, say a name, and it will hold you."
     kai "Я проведу. Однаково олія в ліхтарях закінчується.¦Я провожу. Всё равно масло в фонарях кончается.¦I'll take you. I'm running out of lamp oil anyway."
     "Він каже це так спокійно, що ти майже віриш в олію.¦Он говорит это так спокойно, что ты почти веришь в масло.¦He says it so calmly that you almost believe him about the oil."
 
@@ -140,7 +140,7 @@ label bridge:
     tik "Я й чекав! Просто… трохи далі від воріт!¦Я и ждал! Просто… немного дальше от ворот!¦I did wait! Just… a bit further from the gate!"
     rina "А тебе як звати?¦А тебя как зовут?¦And what do they call you?"
     show kai at center with dissolve
-    kai "Поки ніяк. Ми саме до Каменя.¦Пока никак. Мы как раз к Камню.¦Nothing yet. We're on our way to the Stone."
+    kai calm "Поки ніяк. Ми саме до Каменя.¦Пока никак. Мы как раз к Камню.¦Nothing yet. We're on our way to the Stone."
     "Ріна перестає усміхатися. Лише на мить, але ти помічаєш.¦Рина перестаёт улыбаться. Только на миг, но ты замечаешь.¦Rina stops smiling. Only for a moment, but you notice."
     rina "Тоді йдемо разом. Далі тракт дикий.¦Тогда идём вместе. Дальше тракт дикий.¦Then we go together. The road's wild from here."
 
@@ -160,8 +160,8 @@ label road:
             $ closer("kai")
             show kai at center with dissolve
             "Ви йдете мовчки. Біля кожного ліхтаря він торкається стовпа двома пальцями, ніби вітається.¦Вы идёте молча. У каждого фонаря он касается столба двумя пальцами, будто здоровается.¦You walk in silence. At every lantern he touches the post with two fingers, as if greeting it."
-            kai "У мене сестра. Мала ще. Без місця на камені гільдії їй у місті довго не можна.¦У меня сестра. Маленькая ещё. Без места на камне гильдии ей в городе долго нельзя.¦I have a sister. She's still little. Without a place on a guild stone she can't stay in the city long."
-            kai "Тож я запалюю ліхтарі, а вони записують, скільки. Колись вистачить.¦Вот я и зажигаю фонари, а они записывают сколько. Когда-нибудь хватит.¦So I light the lanterns and they keep count. One day it'll be enough."
+            kai thoughtful "У мене сестра. Мала ще. Без місця на камені гільдії їй у місті довго не можна.¦У меня сестра. Маленькая ещё. Без места на камне гильдии ей в городе долго нельзя.¦I have a sister. She's still little. Without a place on a guild stone she can't stay in the city long."
+            kai sad "Тож я запалюю ліхтарі, а вони записують, скільки. Колись вистачить.¦Вот я и зажигаю фонари, а они записывают сколько. Когда-нибудь хватит.¦So I light the lanterns and they keep count. One day it'll be enough."
             "Він каже «колись» так, як інші кажуть «ніколи».¦Он говорит «когда-нибудь» так, как другие говорят «никогда».¦He says “one day” the way others say “never”."
         "З Ріною¦С Риной¦Rina":
             $ closer("rina")
@@ -206,7 +206,7 @@ label road:
             "Дзвін віддаляється. Уперше за ранок ніхто не кличе це чудовиськом.¦Звон удаляется. Впервые за утро никто не зовёт это чудовищем.¦The bell moves away. For the first time that morning, nobody calls it a monster."
 
     show kai at center with dissolve
-    kai "Вогні. Дійшли.¦Огни. Дошли.¦Lights. We made it."
+    kai joy "Вогні. Дійшли.¦Огни. Дошли.¦Lights. We made it."
     jump gate
 
 
@@ -256,11 +256,11 @@ label gate:
             $ closer("mira")
             "Вона витримує твій погляд. А тоді ледь помітно хитає головою: не тут.¦Она выдерживает твой взгляд. А потом едва заметно качает головой: не здесь.¦She holds your gaze. Then, barely, she shakes her head: not here."
 
-    show kai at center
+    show kai sad at center
     hide mira
     with dissolve
     "Кай стоїть осторонь, блідий. Він дивиться не на Камінь, а на руки людей довкола.¦Кай стоит в стороне, бледный. Он смотрит не на Камень, а на руки людей вокруг.¦Kai stands apart, pale. He isn't looking at the Stone. He's looking at people's hands."
-    kai "Ворота зачиняють на заході. Ходімо.¦Ворота закрывают на закате. Пойдём.¦They close the gate at sunset. Come on."
+    kai thoughtful "Ворота зачиняють на заході. Ходімо.¦Ворота закрывают на закате. Пойдём.¦They close the gate at sunset. Come on."
     "Крізь щілину між стулками, зсередини міста, виповзає тонка біла стрічка.¦Сквозь щель между створками, изнутри города, выползает тонкая белая лента.¦Through the gap in the gate, from inside the city, creeps a thin white ribbon of mist."
 
     jump first_evening
@@ -297,17 +297,17 @@ label first_evening:
 
 label evening_kai:
     scene bg wall with Dissolve(1.2)
-    show kai at center with dissolve
+    show kai thoughtful at center with dissolve
     "Він на мурі, чистить ліхтар, який і так чистий.¦Он на стене, чистит фонарь, который и так чистый.¦He's up on the wall, cleaning a lantern that is already clean."
-    kai "Не спиться? Перша ніч з іменем завжди гучна.¦Не спится? Первая ночь с именем всегда громкая.¦Can't sleep? The first night with a name is always loud."
+    kai calm "Не спиться? Перша ніч з іменем завжди гучна.¦Не спится? Первая ночь с именем всегда громкая.¦Can't sleep? The first night with a name is always loud."
     if trust["kai"] >= 2:
-        kai "Я… радий, що це тебе я знайшов сьогодні. Дивно таке казати, мабуть.¦Я… рад, что нашёл сегодня именно тебя. Странно такое говорить, наверное.¦I'm… glad it was you I found today. That's probably a strange thing to say."
+        kai love "Я… радий, що це тебе я знайшов сьогодні. Дивно таке казати, мабуть.¦Я… рад, что нашёл сегодня именно тебя. Странно такое говорить, наверное.¦I'm… glad it was you I found today. That's probably a strange thing to say."
     else:
-        kai "Сідай. Я погана компанія, зате тут не дме.¦Садись. Собеседник из меня плохой, зато тут не дует.¦Sit down. I'm poor company, but there's no wind here."
+        kai joy "Сідай. Я погана компанія, зате тут не дме.¦Садись. Собеседник из меня плохой, зато тут не дует.¦Sit down. I'm poor company, but there's no wind here."
     "Ви сидите поруч. Його рукав торкається твого, і ніхто не відсувається.¦Вы сидите рядом. Его рукав касается твоего, и никто не отодвигается.¦You sit side by side. His sleeve touches yours, and neither of you moves away."
-    kai "[hero]. Гарно звучить. Я просто… перевіряю, що пам’ятаю.¦[hero]. Хорошо звучит. Я просто… проверяю, что помню.¦[hero]. It sounds good. I'm just… checking that I remember."
+    kai love "[hero]. Гарно звучить. Я просто… перевіряю, що пам’ятаю.¦[hero]. Хорошо звучит. Я просто… проверяю, что помню.¦[hero]. It sounds good. I'm just… checking that I remember."
     "Він мовчить довго. А тоді каже зовсім тихо:¦Он долго молчит. А потом говорит совсем тихо:¦He is quiet for a long time. Then, very softly:"
-    kai "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця.¦Я видел ту руку. С резцом. И если скажу чья — моя сестра не дождётся своего места.¦I saw that hand. The one with the chisel. And if I say whose it was, my sister will never get her place."
+    kai sad "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця.¦Я видел ту руку. С резцом. И если скажу чья — моя сестра не дождётся своего места.¦I saw that hand. The one with the chisel. And if I say whose it was, my sister will never get her place."
     jump probe_end
 
 
