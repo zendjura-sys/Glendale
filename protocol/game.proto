@@ -1,0 +1,41 @@
+// Повідомлення між застосунком і сервером гри. Єдине джерело: код робить protocol/generate.sh.
+//
+// Правила: номери полів не міняти й не використовувати вдруге; зламали сумісність — підняти
+// ProtocolVersion у server/field/field.go і в застосунку.
+syntax = "proto3";
+
+package gamecon.game.v1;
+
+option go_package = "gamecon.online/game/server/gamepb";
+
+// Від застосунку. Застосунок лише просить дію, вирішує сервер.
+message ClientMessage {
+  oneof body {
+    Ping ping = 1;
+  }
+}
+
+// Від сервера.
+message ServerMessage {
+  oneof body {
+    Welcome welcome = 1;
+    Pong pong = 2;
+  }
+}
+
+// Перше повідомлення після входу на локацію.
+message Welcome {
+  uint32 protocol_version = 1;
+  uint32 tick_rate = 2;
+  string field_id = 3;
+}
+
+// Вимірювання затримки.
+message Ping {
+  uint32 seq = 1;
+}
+
+message Pong {
+  uint32 seq = 1;
+  int64 server_tick = 2;
+}

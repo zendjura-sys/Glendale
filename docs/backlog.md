@@ -6,7 +6,8 @@
 ## Етап 1. Проба бою
 
 - [ ] **G1. Каркас проєкту** · `чекає вибору` · Claude (сервер), Codex (застосунок)
-  - Що: теки `client/ server/ protocol/ content/ deploy/`, Flutter + Flame, Nakama з PostgreSQL у Docker, перевірки в CI.
+  - Що: теки `client/ server/ protocol/ content/ deploy/`, Godot, Nakama з PostgreSQL у Docker, перевірки в CI.
+  - Стан: призупинено на прохання власника. Готові протокол, модуль сервера `server/` (вхід на локацію, перевірка версії, вимір затримки) і тести. Лишилися `deploy/`, застосунок, CI.
   - Готово, коли: порожня сцена відкривається на телефоні й з’єднується із сервером.
 - [ ] **G20. Сервер гри на Oracle** · після G1
   - Що: Nakama й PostgreSQL у Docker на ARM; адмінка за `IP:порт` через HTTPS; порти у файрволі Oracle та на самому сервері.
