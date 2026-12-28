@@ -2,10 +2,12 @@
 
 python3 tools/faces.py <тека з elia.png, elia_sad.png…> elia adult 425 185 735 490
 Де голова повернута чи руки інші, обличчя мало: тоді скрипт кладе цілий малюнок у images/pose/<герой>/.
+Якщо є і обличчя, і жест, на сцені жест, а в портреті думок обличчя.
 Числа — прямокутник голови на вихідному малюнку: чоло, щоки, підборіддя. Далі той самий рядок скрипт друкує для FACES_AT у look.rpy.
 """
 import pathlib
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -37,15 +39,16 @@ if __name__ == "__main__":
     out = pathlib.Path(__file__).parent.parent / "game/images/face" / name
     out.mkdir(parents=True, exist_ok=True)
     base = Image.open(folder / f"{name}.png").convert("RGB")
-    scale = SIZE[0] / ((frame[2] - frame[0]) * base.width)
+    size = SIZE[frame]
+    scale = size[0] / ((frame[2] - frame[0]) * base.width)
     small = [round((box[i] - frame[i % 2] * base.size[i % 2]) * scale) for i in range(4)]
     solid = lambda image: np.asarray(cutout(image, frame).getchannel("A")).astype(int) > 128
     shape = solid(base)
     poses = out.parent.parent / "pose" / name
-    mask = Image.new("L", SIZE)
+    mask = Image.new("L", size)
     ImageDraw.Draw(mask).rounded_rectangle((small[0] + SOFT, small[1] + SOFT, small[2] - SOFT, small[3] - SOFT), 70, 255)
     mask = np.asarray(mask.filter(ImageFilter.GaussianBlur(SOFT / 2))).astype(np.float32) / 255
-    for path in sorted(folder.glob(f"{name}_*.png")):
+    def take(path):
         source = Image.open(path).convert("RGB")
         mood = path.stem[len(name) + 1:]
         gap, dx, dy = shift(base, source, box)
@@ -55,12 +58,14 @@ if __name__ == "__main__":
         if changed > 30:
             poses.mkdir(parents=True, exist_ok=True)
             cutout(source, frame).save(poses / f"{mood}.webp", quality=90, method=6)
-            print(mood, "інша поза, малюнок цілий; змінилося точок", changed)
-            continue
+            return f"{mood}: інша поза, малюнок цілий; змінилося точок {changed}"
         moved = Image.new("RGB", source.size, source.getpixel((2, 2)))
         moved.paste(source, (-dx, -dy))
         face = np.asarray(cutout(moved, frame)).copy()
         face[..., 3] = (face[..., 3] * mask).round()
         Image.fromarray(face).crop(small).save(out / f"{mood}.webp", quality=92, method=6)
-        print(mood, "зсув", dx, dy, "різниця", round(float(gap), 1), "силует", changed)
+        return f"{mood}: зсув {dx} {dy}, різниця {gap:.1f}, силует {changed}"
+
+    with ThreadPoolExecutor(4) as pool:
+        print(*pool.map(take, sorted(folder.glob(f"{name}_*.png"))), sep="\n")
     print(f'"{name}": ({small[0]}, {small[1]}),')

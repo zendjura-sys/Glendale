@@ -1,6 +1,6 @@
 """Вирізає героя чи чудовисько із зеленого або рожевого тла.
 
-python3 tools/cutout.py elia.jpg game/images/elia.webp         — дорослий, спрайт 975×1040
+python3 tools/cutout.py elia.jpg game/images/elia.webp         — дорослий, спрайт 975×1066
 python3 tools/cutout.py kaede.jpg game/images/kaede.webp teen  — нижчі за дорослих: фігура дрібніша
 python3 tools/cutout.py dog.jpg game/images/dog.webp whole 800 — увесь малюнок, ширина 800
 python3 tools/cutout.py dragon.gif game/images/dragon whole 640 — кадри руху в теку: 00.webp, 01.webp…
@@ -12,14 +12,15 @@ import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-# Частка кадру. Однакова для всіх емоцій, щоб герой не стрибав.
-ADULT = (0, 0.02, 1, 0.82)
+# Частка кадру. Однакова для всіх емоцій, щоб герой не стрибав. Дорослий від самого верху: там німб і чуб.
+ADULT = (0, 0, 1, 0.82)
 TEEN = (-0.04, -0.12, 1.04, 0.744)
 WHOLE = (0, 0, 1, 1)
-SIZE = (975, 1040)
+SIZE = {ADULT: (975, 1066), TEEN: (975, 1040)}
 
 
-def cutout(source, frame=ADULT, size=SIZE):
+def cutout(source, frame=ADULT, size=None):
+    size = size or SIZE[frame]
     image = np.asarray(source.convert("RGB")).astype(np.float32)
     key = np.median(image[:, :6].reshape(-1, 3), axis=0)
     red, green, blue = image[..., 0], image[..., 1], image[..., 2]
@@ -50,7 +51,7 @@ def cutout(source, frame=ADULT, size=SIZE):
         near = np.asarray(Image.fromarray(((alpha < 0.9) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0
         warm = near & (colour[..., 0] >= colour[..., 2])
         colour[..., 1] = np.where(warm, np.minimum(colour[..., 1], colour[..., 0] * 0.9), colour[..., 1])
-        colour[..., 1] = np.where(spill > 0.04, np.minimum(colour[..., 1], np.maximum(colour[..., 0], colour[..., 2])), colour[..., 1])
+        colour[..., 1] = np.where(spill > 0.02, np.minimum(colour[..., 1], (colour[..., 0] + colour[..., 2]) / 2), colour[..., 1])
     # Множимо на прозорість перед зменшенням, інакше колір тла повертається каймою.
     flat = np.dstack([colour * alpha[..., None], alpha * 255])
     height, width = alpha.shape
@@ -73,7 +74,7 @@ if __name__ == "__main__":
         width = int(sys.argv[4])
         frame, size = WHOLE, (width, round(width * source.height / source.width))
     else:
-        frame, size = {"adult": ADULT, "teen": TEEN}[kind], SIZE
+        frame, size = {"adult": ADULT, "teen": TEEN}[kind], None
     if kind == "icon":
         icon = cutout(source, frame, size)
         # Відблиски за межами медальйона майже прозорі, тож край шукаємо за щільною частиною.

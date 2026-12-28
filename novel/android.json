@@ -8,7 +8,7 @@
     "include_sqlite": false,
     "layout": null,
     "name": "Не той призов, не та Система",
-    "numeric_version": 12,
+    "numeric_version": 13,
     "orientation": "sensorLandscape",
     "package": "online.gamecon.shore",
     "permissions": ["VIBRATE"],
@@ -17,5 +17,5 @@
     "update_always": true,
     "update_icons": true,
     "update_keystores": true,
-    "version": "0.12"
+    "version": "0.13"
 }

@@ -32,27 +32,30 @@ transform right:
 # Емоції: тіло одне, а обличчя з images/face/<герой>/<емоція>.webp лягає зверху. Вирізає їх tools/faces.py,
 # він же друкує місце. Жест чи поворот голови — цілий малюнок images/pose/<герой>/<емоція>.webp.
 # У сценарії емоція стоїть перед реплікою: elia sad "…". CALM — як зветься обличчя самого тіла.
-define FACES_AT = {"elia": (360, 131), "toru": (394, 52)}
+define FACES_AT = {"elia": (360, 157), "toru": (394, 78)}
 define CALM = {"elia": "worried", "toru": "calm"}
 define config.say_attribute_transition = Dissolve(0.18)
 
 init python:
-    def faces(name):
-        yield CALM[name], Image("images/%s.webp" % name)
-        for path in renpy.list_files():
-            mood = path.rpartition("/")[2][:-5]
-            if path.startswith("images/face/%s/" % name):
-                yield mood, Composite((975, 1040), (0, 0), "images/%s.webp" % name, FACES_AT[name], path)
-            elif path.startswith("images/pose/%s/" % name):
-                yield mood, Image(path)
+    def moods(name, folder):
+        start = "images/%s/%s/" % (folder, name)
+        return {path[len(start):-5]: path for path in renpy.list_files() if path.startswith(start)}
 
+    def faces(name):
+        body = "images/%s.webp" % name
+        found = {CALM[name]: Image(body)}
+        for mood, path in moods(name, "face").items():
+            found[mood] = Fixed(body, Transform(path, pos=FACES_AT[name]), fit_first=True)
+        return found
+
+    # Є жест — на сцені він, а не саме обличчя.
     for name in FACES_AT:
-        for mood, body in faces(name):
+        for mood, body in {**faces(name), **moods(name, "pose")}.items():
             renpy.image("%s %s" % (name, mood), At(body, breathe))
 
     # Портрет поруч із текстом, коли Елія говорить у думках.
-    for mood, body in faces("elia"):
-        head = Transform(body, crop=(290, 20, 400, 400), xysize=(236, 236))
+    for mood, body in faces("elia").items():
+        head = Transform(body, crop=(290, 46, 400, 400), xysize=(236, 236))
         renpy.image("side mind " + mood, Fixed(AlphaMask(head, "gui/sys/medal_mask.png"), "gui/sys/medal.png", xysize=(236, 236)))
 
 image kaede = At("images/kaede.webp", breathe)
