@@ -110,10 +110,9 @@ screen say(who, what):
         text what id "what"
 
 
-    ## Якщо є бічне зображення, показуйте його над текстом. Не виводьте на
-    ## мобільний варіант — немає місця.
-    if not renpy.variant("small"):
-        add SideImage() xalign 0.0 yalign 1.0
+    ## Якщо є бічне зображення, показуйте його над текстом. Місце для
+    ## нього лишають gui.mind_xpos і gui.mind_width.
+    add SideImage() xpos gui.mind_xpos - 270 yalign 1.0 yoffset -64
 
 
 ## Робить поле імені доступним для стилізації за допомогою об’єкта Character.
@@ -367,7 +366,7 @@ screen main_menu():
     add "images/magic_circle.png" at turning(90):
         pos (1430, 540)
         alpha 0.55
-    add "elia":
+    add "elia joy":
         xanchor 0.5
         xpos 1430
         yalign 1.0

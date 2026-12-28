@@ -136,6 +136,10 @@ define gui.dialogue_ypos = 108
 ## Максимальна ширина тексту діалогу у пікселях.
 define gui.dialogue_width = 1190
 
+## Думки Елії: ліворуч її портрет, текст починається за ним.
+define gui.mind_xpos = 365
+define gui.mind_width = 1190
+
 ## Горизонтальне вирівнювання тексту діалогу. Значення може бути 0,0 для
 ## вирівнювання по лівому краю, 0,5 по центру і 1,0 по правому краю.
 define gui.dialogue_text_xalign = 0.0
@@ -443,6 +447,8 @@ init python:
         gui.name_xpos = 120
         gui.dialogue_xpos = 125
         gui.dialogue_width = 1650
+        gui.mind_xpos = 410
+        gui.mind_width = 1370
 
         ## Змінити розмір і відстань між різними речами.
         gui.slider_size = 54

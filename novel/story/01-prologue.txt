@@ -4,7 +4,7 @@
 
 define elia = Character(_("Елія¦Элия¦Elia"), image="elia", color="#ffe3a0")
 define goddess = Character(_("Богиня¦Богиня¦Goddess"), image="elia", color="#ffe3a0")
-define mind = Character(_("Елія · у думках¦Элия · в мыслях¦Elia · in your head"), color="#ffe3a0", what_italic=True)
+define mind = Character(_("Елія · у думках¦Элия · в мыслях¦Elia · in your head"), color="#ffe3a0", what_italic=True, image="mind", namebox_xpos=gui.mind_xpos, what_xpos=gui.mind_xpos, what_xsize=gui.mind_width)
 define soul = Character(_("Герой¦Герой¦Hero"), color="#a9d9ff")
 define me = Character("[hero]", color="#a9d9ff")
 define toru = Character(_("Тору¦Тору¦Toru"), image="toru", color="#f0a878")
@@ -63,13 +63,14 @@ label start:
     call chapter(_("Пролог¦Пролог¦Prologue"), _("Дякувати вантажівці¦Спасибо грузовику¦Thanks to the Truck"), "bg hall", "clock")
     show sparks with dissolve
     "Ані лікарні, ані дороги. Ти стоїш босоніж на гладкому мармурі посеред білої зали. Під стелею пливуть золоті годинники без стрілок.¦Ни больницы, ни дороги. Ты стоишь босиком на гладком мраморе посреди белого зала. Под потолком плывут золотые часы без стрелок.¦No hospital, no road. You stand barefoot on smooth marble in a white hall. Golden clocks without hands drift under the ceiling."
-    show elia at center with dissolve
+    show elia thoughtful at center with dissolve
     "На троні з хмар срібноволоса дівчина гарячково гортає товсту сяйну книгу. Книга догори дриґом.¦На троне из облаков сереброволосая девушка судорожно листает толстую светящуюся книгу. Книга вверх ногами.¦On a throne of clouds, a silver-haired young woman frantically flips through a thick glowing book. It's upside down."
-    goddess "О! Ласкаво просимо до Чертога Переродження, благородна душе! Я — Елія, богиня доль і… кхм… стоп.¦О! Добро пожаловать в Чертог Перерождения, благородная душа! Я — Элия, богиня судеб и… кхм… стоп.¦Oh! Welcome to the Hall of Rebirth, noble soul! I am Elia, goddess of fates and… ahem… wait."
+    goddess joy "О! Ласкаво просимо до Чертога Переродження, благородна душе! Я — Елія, богиня доль і… кхм… стоп.¦О! Добро пожаловать в Чертог Перерождения, благородная душа! Я — Элия, богиня судеб и… кхм… стоп.¦Oh! Welcome to the Hall of Rebirth, noble soul! I am Elia, goddess of fates and… ahem… wait."
+    show elia confused
     "Вона перевертає книгу правильним боком. Мружиться. Переводить погляд на тебе, і очі повільно ширшають.¦Она переворачивает книгу правильной стороной. Прищуривается. Переводит взгляд на тебя, и глаза медленно расширяются.¦She turns the book the right way up. Squints. Looks at you, and her eyes slowly widen."
-    elia "Чекай-но… А де твоя блідість? Де кашель? Де сліди невиліковної хвороби, що мала забрати тебе в розквіті сил?¦Погоди-ка… А где твоя бледность? Где кашель? Где следы неизлечимой болезни, которая должна была забрать тебя в расцвете сил?¦Hold on… Where's your pallor? Your cough? Any trace of the incurable illness that was to take you in your prime?"
+    elia confused "Чекай-но… А де твоя блідість? Де кашель? Де сліди невиліковної хвороби, що мала забрати тебе в розквіті сил?¦Погоди-ка… А где твоя бледность? Где кашель? Где следы неизлечимой болезни, которая должна была забрать тебя в расцвете сил?¦Hold on… Where's your pallor? Your cough? Any trace of the incurable illness that was to take you in your prime?"
     soul "Чого?! Яка ще хвороба? Мене дві хвилини тому вантажівка збила! Я просто йшов додому з крамниці з локшиною!¦Чего?! Какая ещё болезнь? Меня две минуты назад грузовик сбил! Я просто шёл домой из магазина с лапшой!¦What?! What illness? A truck hit me two minutes ago! I was just walking home from the shop with noodles!"
-    elia "З… локшиною?! Ой. Ой-ой-ой…¦С… лапшой?! Ой. Ой-ой-ой…¦With… noodles?! Oh. Oh no, no, no…"
+    elia scared "З… локшиною?! Ой. Ой-ой-ой…¦С… лапшой?! Ой. Ой-ой-ой…¦With… noodles?! Oh. Oh no, no, no…"
     play sound chime
     "Елія схоплюється, впускає книгу, ловить її й водить пальцем по рядках. У повітрі спалахують червоні хрестики.¦Элия вскакивает, роняет книгу, подхватывает её и водит пальцем по строчкам. В воздухе вспыхивают красные крестики.¦Elia jumps up, drops the book, catches it and runs a finger down the lines. Little red crosses flash in the air."
 
@@ -77,60 +78,62 @@ label start:
         "Вона щось приховує.¦Она что-то скрывает.¦She is hiding something."
         "«Не “ой-ой-ой”, а поясни нормально!»¦«Не “ой-ой-ой”, а объясняй нормально!»¦“Less ‘oh no’, more explaining!”":
             soul "Я що, помер? Чому ти дивишся на мене так, ніби переплутала замовлення в кафе?!¦Я что, умер? Почему ты смотришь на меня так, будто перепутала заказы в кафе?!¦Am I dead? Why are you looking at me like you mixed up two orders in a café?!"
-            elia "Т-технічно… я не переплутала замовлення… я переплутала… адресата.¦Т-технически… я не перепутала заказ… я перепутала… адресата.¦T-technically… I didn't mix up the order… I mixed up… the recipient."
+            elia shy "Т-технічно… я не переплутала замовлення… я переплутала… адресата.¦Т-технически… я не перепутала заказ… я перепутала… адресата.¦T-technically… I didn't mix up the order… I mixed up… the recipient."
         "«Моя локшина. Де вона?»¦«Моя лапша. Где она?»¦“My noodles. Where are they?”":
-            elia "Локшина… теж загинула. Геройськи. Але річ не в ній! Я, здається, переплутала… адресата.¦Лапша… тоже погибла. Геройски. Но дело не в ней! Я, кажется, перепутала… адресата.¦The noodles… perished too. Heroically. But that's not the point! I think I mixed up… the recipient."
+            elia sorrow "Локшина… теж загинула. Геройськи. Але річ не в ній! Я, здається, переплутала… адресата.¦Лапша… тоже погибла. Геройски. Но дело не в ней! Я, кажется, перепутала… адресата.¦The noodles… perished too. Heroically. But that's not the point! I think I mixed up… the recipient."
 
     soul "Що?!¦Что?!¦What?!"
-    elia "Пробач! Тільки не кричи, в мене від гучних звуків німб блимає! Поруч із тобою стояв інший хлопець. Йому лишалося жити кілька тижнів.¦Прости! Только не кричи, у меня от громких звуков нимб мигает! Рядом с тобой стоял другой парень. Ему оставалось жить пару недель.¦I'm sorry! Please don't shout, loud noises make my halo flicker! Another man stood beside you. He had only weeks to live."
-    elia "Я хотіла забрати його душу й подарувати йому другий шанс у світі меча й магії!¦Я хотела забрать его душу и подарить ему второй шанс в мире меча и магии!¦I meant to take his soul and give him a second chance in a world of sword and magic!"
+    elia cry "Пробач! Тільки не кричи, в мене від гучних звуків німб блимає! Поруч із тобою стояв інший хлопець. Йому лишалося жити кілька тижнів.¦Прости! Только не кричи, у меня от громких звуков нимб мигает! Рядом с тобой стоял другой парень. Ему оставалось жить пару недель.¦I'm sorry! Please don't shout, loud noises make my halo flicker! Another man stood beside you. He had only weeks to live."
+    elia sorry "Я хотіла забрати його душу й подарувати йому другий шанс у світі меча й магії!¦Я хотела забрать его душу и подарить ему второй шанс в мире меча и магии!¦I meant to take his soul and give him a second chance in a world of sword and magic!"
     soul "А я тут до чого?! Я вчора навіть медогляд пройшов, у мене аналізи кращі, ніж у космонавта!¦А я-то тут при чём?! Я вчера даже диспансеризацию прошёл, у меня анализы лучше, чем у космонавта!¦And what do I have to do with it?! I had a check-up yesterday! My results are better than an astronaut's!"
-    elia "Ти стояв за крок від нього! А хвиля мани у вас однакова, до сотої частки! Заклинання зачепило тебе, а тут ще й вантажівка з-за рогу…¦Ты стоял в шаге от него! А волна маны у вас одинаковая, до сотой доли! Заклинание зацепило тебя, а там ещё и грузовик из-за угла…¦You were one step away! And your mana waves match to a hundredth! The spell caught you, and then a truck came round the corner…"
+    elia worried "Ти стояв за крок від нього! А хвиля мани у вас однакова, до сотої частки! Заклинання зачепило тебе, а тут ще й вантажівка з-за рогу…¦Ты стоял в шаге от него! А волна маны у вас одинаковая, до сотой доли! Заклинание зацепило тебя, а там ещё и грузовик из-за угла…¦You were one step away! And your mana waves match to a hundredth! The spell caught you, and then a truck came round the corner…"
     soul "Тобто я загинув, бо ти промахнулася заклинанням?! Ти ж богиня! У вас там що, прицілу немає?!¦То есть я погиб, потому что ты промахнулась заклинанием?! Ты же богиня! У вас там что, прицела нет?!¦So I died because you missed with a spell?! You're a goddess! Don't you people have sights?!"
     play sound wood
+    show elia sorrow
     "Елія падає на коліна просто на мармур і схиляє голову так низько, що сріблясте волосся розсипається по підлозі.¦Элия бухается на колени прямо на мрамор и склоняет голову так низко, что серебристые волосы рассыпаются по полу.¦Elia drops to her knees on the marble and bows so low that her silver hair spills across the floor."
-    elia "П-пробач мені! Це моя провина! Того хлопця, до речі, врятували. Я йому тихенько підправила здоров’я, доживе до глибокої старості.¦П-прости меня! Это моя вина! Того парня, кстати, спасли. Я ему тихонько подправила здоровье, доживёт до глубокой старости.¦F-forgive me! It's all my fault! The other man was saved, by the way. I quietly fixed his health, he'll live to be very old."
-    elia "А от твоє тіло… е-е… вантажівка була надто важка. Повернути тебе на Землю я вже не можу.¦А вот твоё тело… э-э… грузовик был слишком тяжёлый. Вернуть тебя на Землю я уже не могу.¦But your body… um… it was a very heavy truck. I can't send you back to Earth."
+    elia cry "П-пробач мені! Це моя провина! Того хлопця, до речі, врятували. Я йому тихенько підправила здоров’я, доживе до глибокої старості.¦П-прости меня! Это моя вина! Того парня, кстати, спасли. Я ему тихонько подправила здоровье, доживёт до глубокой старости.¦F-forgive me! It's all my fault! The other man was saved, by the way. I quietly fixed his health, he'll live to be very old."
+    elia sad "А от твоє тіло… е-е… вантажівка була надто важка. Повернути тебе на Землю я вже не можу.¦А вот твоё тело… э-э… грузовик был слишком тяжёлый. Вернуть тебя на Землю я уже не могу.¦But your body… um… it was a very heavy truck. I can't send you back to Earth."
     soul "Чудово. Просто чудово. І тепер я маю сказати «ну гаразд» і піти далі?¦Прекрасно. Просто замечательно. И теперь я должен сказать «ну ладно» и пойти дальше?¦Great. Just great. And now I'm supposed to say “oh well” and move on?"
-    elia "Ні! Якщо старші боги дізнаються, мене на тисячу років зашлють перебирати архіви без вихідних! Тож я зроблю для тебе все, що можу!¦Нет! Если старшие боги узнают, меня на тысячу лет сошлют перебирать архивы без выходных! Поэтому я сделаю для тебя всё, что могу!¦No! If the elder gods find out, I'll be sorting archives for a thousand years with no days off! I'll do everything I can for you!"
-    elia "Я відправлю тебе у світ меча й магії, до королівств Бальсей і Арман. Там гарні міста, гільдії, пригоди… і багато чарівних дам, чесне слово!¦Я отправлю тебя в мир меча и магии, в королевства Бальсей и Арман. Там красивые города, гильдии, приключения… и много очаровательных дам, честное слово!¦I'll send you to a world of sword and magic, to the kingdoms of Balsey and Arman. Lovely cities, guilds, adventure… and many charming ladies, I promise!"
-    elia "А головне — я дам тобі власну Систему й відчиню закрите сховище навичок!¦А главное — я выдам тебе собственную Систему и открою закрытое хранилище навыков!¦And most of all, I'll give you your own System and open the sealed vault of skills!"
+    elia scared "Ні! Якщо старші боги дізнаються, мене на тисячу років зашлють перебирати архіви без вихідних! Тож я зроблю для тебе все, що можу!¦Нет! Если старшие боги узнают, меня на тысячу лет сошлют перебирать архивы без выходных! Поэтому я сделаю для тебя всё, что могу!¦No! If the elder gods find out, I'll be sorting archives for a thousand years with no days off! I'll do everything I can for you!"
+    elia joy "Я відправлю тебе у світ меча й магії, до королівств Бальсей і Арман. Там гарні міста, гільдії, пригоди… і багато чарівних дам, чесне слово!¦Я отправлю тебя в мир меча и магии, в королевства Бальсей и Арман. Там красивые города, гильдии, приключения… и много очаровательных дам, честное слово!¦I'll send you to a world of sword and magic, to the kingdoms of Balsey and Arman. Lovely cities, guilds, adventure… and many charming ladies, I promise!"
+    elia proud "А головне — я дам тобі власну Систему й відчиню закрите сховище навичок!¦А главное — я выдам тебе собственную Систему и открою закрытое хранилище навыков!¦And most of all, I'll give you your own System and open the sealed vault of skills!"
     soul "І що там? Звичайне «розпалювання багаття» й «носіння мішків»?¦И что там? Обычное «разжигание костра» и «переноска мешков»?¦And what's in there? The usual “campfire lighting” and “sack carrying”?"
-    elia "Ображаєш! Лише ранги EX і SSS! Найрідкісніші, зламані, до абсурду сильні! Обереш цілих шість!¦Обижаешь! Только ранги EX и SSS! Самые редкие, сломанные, абсурдно сильные! Выберешь целых шесть!¦I'm hurt! Only EX and SSS ranks! The rarest, most broken, absurdly strong ones! You may pick a whole six!"
+    elia proud "Ображаєш! Лише ранги EX і SSS! Найрідкісніші, зламані, до абсурду сильні! Обереш цілих шість!¦Обижаешь! Только ранги EX и SSS! Самые редкие, сломанные, абсурдно сильные! Выберешь целых шесть!¦I'm hurt! Only EX and SSS ranks! The rarest, most broken, absurdly strong ones! You may pick a whole six!"
     soul "Шість навичок найвищого рангу. І в чому каверза?¦Шесть навыков высшего ранга. И в чём подвох?¦Six top-rank skills. What's the catch?"
-    elia "Маленький технічний нюанс… Через кривий призов сховище трохи збоїть. Навичок вісімнадцять, а покаже воно лише дванадцять. Випадкових.¦Маленький технический нюанс… Из-за кривого призыва хранилище слегка сбоит. Навыков восемнадцать, а покажет оно только двенадцать. Случайных.¦A tiny technicality… The crooked summoning broke the vault a little. There are eighteen skills, but it will show only twelve. At random."
+    elia shy "Маленький технічний нюанс… Через кривий призов сховище трохи збоїть. Навичок вісімнадцять, а покаже воно лише дванадцять. Випадкових.¦Маленький технический нюанс… Из-за кривого призыва хранилище слегка сбоит. Навыков восемнадцать, а покажет оно только двенадцать. Случайных.¦A tiny technicality… The crooked summoning broke the vault a little. There are eighteen skills, but it will show only twelve. At random."
     soul "Тобто ще й лотерея? А решта зникне назавжди?¦То есть ещё и лотерея? А остальные пропадут навсегда?¦So it's a lottery too? And the rest are lost forever?"
-    elia "Не зовсім! Система пам’ятає все. Утнеш щось божевільне в потрібну мить — і навичка пробудиться сама! А Системний Огляд буде з тобою завжди.¦Не совсем! Система помнит всё. Провернёшь что-то безумное в нужный момент — и навык пробудится сам! А Системный Осмотр будет с тобой всегда.¦Not quite! The System remembers them all. Do something crazy at the right moment and a skill will awaken by itself! And System Inspection is always yours."
-    elia "Ну… пробачиш мені хоча б наполовину?¦Ну… простишь меня хотя бы наполовину?¦So… will you forgive me? At least halfway?"
+    elia joy "Не зовсім! Система пам’ятає все. Утнеш щось божевільне в потрібну мить — і навичка пробудиться сама! А Системний Огляд буде з тобою завжди.¦Не совсем! Система помнит всё. Провернёшь что-то безумное в нужный момент — и навык пробудится сам! А Системный Осмотр будет с тобой всегда.¦Not quite! The System remembers them all. Do something crazy at the right moment and a skill will awaken by itself! And System Inspection is always yours."
+    elia sorry "Ну… пробачиш мені хоча б наполовину?¦Ну… простишь меня хотя бы наполовину?¦So… will you forgive me? At least halfway?"
 
     menu:
         "Богиня тремтить.¦Богиня дрожит.¦The goddess is trembling."
         "«Гаразд. Відчиняй своє сховище»¦«Ладно. Открывай своё хранилище»¦“Fine. Open that vault”":
             soul "Дороги назад немає, тож беремо по максимуму. Відчиняй, поки я не передумав.¦Раз обратно дороги нет, будем брать по максимуму. Открывай, пока я не передумал.¦There's no way back, so I'm taking all I can get. Open it before I change my mind."
         "«Наполовину. Другу половину відпрацюєш»¦«Наполовину. Вторую половину отработаешь»¦“Halfway. You'll work off the rest”":
-            elia "Відпрацюю! Буду голосом у твоїй голові! Безкоштовно! Цілодобово!¦Отработаю! Буду голосом у тебя в голове! Бесплатно! Круглосуточно!¦I will! I'll be the voice in your head! Free of charge! Day and night!"
+            elia joy "Відпрацюю! Буду голосом у твоїй голові! Безкоштовно! Цілодобово!¦Отработаю! Буду голосом у тебя в голове! Бесплатно! Круглосуточно!¦I will! I'll be the voice in your head! Free of charge! Day and night!"
             soul "…Я вже шкодую.¦…Я уже жалею.¦…I regret this already."
 
+    show elia joy
     "Елія підскакує, витирає куточки очей і дістає золоте перо.¦Элия вскакивает, вытирает уголки глаз и достаёт золотое перо.¦Elia springs up, wipes the corners of her eyes and takes out a golden quill."
-    elia "Ура! Дякую! Тільки спершу… кхм… у моїй книзі досі записано чуже ім’я. Назви своє справжнє, щоб цього разу без промахів!¦Ура! Спасибо! Только сначала… кхм… в моей книге до сих пор записано чужое имя. Назови своё настоящее, чтобы в этот раз без промахов!¦Hooray! Thank you! But first… ahem… my book still has someone else's name in it. Tell me your real one, so I don't miss this time!"
+    elia laugh "Ура! Дякую! Тільки спершу… кхм… у моїй книзі досі записано чуже ім’я. Назви своє справжнє, щоб цього разу без промахів!¦Ура! Спасибо! Только сначала… кхм… в моей книге до сих пор записано чужое имя. Назови своё настоящее, чтобы в этот раз без промахов!¦Hooray! Thank you! But first… ahem… my book still has someone else's name in it. Tell me your real one, so I don't miss this time!"
 
 label ask_name:
     $ hero = clean_name(renpy.input(_("Твоє ім’я¦Твоё имя¦Your name"), length=16))
     if not hero:
-        elia "Не розчула. У мене ще дзвенить у вухах від твого крику. Ще раз?¦Не расслышала. У меня ещё звенит в ушах от твоего крика. Ещё раз?¦I didn't catch that. My ears are still ringing from your shouting. Once more?"
+        elia confused "Не розчула. У мене ще дзвенить у вухах від твого крику. Ще раз?¦Не расслышала. У меня ещё звенит в ушах от твоего крика. Ещё раз?¦I didn't catch that. My ears are still ringing from your shouting. Once more?"
         jump ask_name
     play sound name_glow
     "Вона старанно виводить літери. Рядок спалахує м’яким золотом.¦Она аккуратно выводит буквы. Строчка вспыхивает мягким золотом.¦She writes the letters with great care. The line glows a soft gold."
-    elia "[hero]! Гарне ім’я, тепер точно не переплутаю! А тепер — Вікно Системи! Обирай з розумом!¦[hero]! Красивое имя, теперь точно не перепутаю! А теперь — Окно Системы! Выбирай с умом!¦[hero]! A lovely name, I'll never mix it up now! And now, the System Window! Choose wisely!"
+    elia love "[hero]! Гарне ім’я, тепер точно не переплутаю! А тепер — Вікно Системи! Обирай з розумом!¦[hero]! Красивое имя, теперь точно не перепутаю! А теперь — Окно Системы! Выбирай с умом!¦[hero]! A lovely name, I'll never mix it up now! And now, the System Window! Choose wisely!"
     $ offer = deal()
     $ skills = []
     window hide
     call screen skill_select
     $ renpy.block_rollback()
     play sound name_glow
-    elia "Чудово, підпис є! Стрибай у портал, поки старші не помітили!¦Отлично, подпись есть! Прыгай в портал, пока старшие не заметили!¦Perfect, it's signed! Jump into the portal before the elders notice!"
+    elia joy "Чудово, підпис є! Стрибай у портал, поки старші не помітили!¦Отлично, подпись есть! Прыгай в портал, пока старшие не заметили!¦Perfect, it's signed! Jump into the portal before the elders notice!"
     call quest_close(0)
-    elia "І постарайся не зламати там місцевий сюжет… ой, пізно, ти вже летиш!¦И постарайся не сломать там местный сюжет… ой, поздно, ты уже летишь!¦And try not to break the local plot… oh, too late, you're already falling!"
+    elia shock "І постарайся не зламати там місцевий сюжет… ой, пізно, ти вже летиш!¦И постарайся не сломать там местный сюжет… ой, поздно, ты уже летишь!¦And try not to break the local plot… oh, too late, you're already falling!"
     play sound splash
     with vpunch
     jump meadow
@@ -148,13 +151,13 @@ label meadow:
     $ hud_on = True
     call quest_open(1)
     "Бух. Приземлення виходить не надто героїчним: ти падаєш у стіг сіна неподалік від воріт Бальсея. Назовні стирчить один черевик.¦Бух. Приземление выходит не слишком героическим: ты падаешь в стог сена неподалёку от ворот Бальсея. Наружу торчит один ботинок.¦Thump. Not the most heroic landing: you drop into a haystack near the gates of Balsey. A single shoe sticks out."
-    mind "Кхм… [hero], живий? Поправка на вітер! Десь поруч твоя Сумка новачка. Вилазь, поки корови не сприйняли тебе за вечерю!¦Кхм… [hero], живой? Поправка на ветер! Где-то рядом твоя Сумка новичка. Вылезай, пока коровы не приняли тебя за ужин!¦Ahem… [hero], alive? Slight wind error! Your Beginner's Bag is nearby. Get out before the cows take you for dinner!"
+    mind worried "Кхм… [hero], живий? Поправка на вітер! Десь поруч твоя Сумка новачка. Вилазь, поки корови не сприйняли тебе за вечерю!¦Кхм… [hero], живой? Поправка на ветер! Где-то рядом твоя Сумка новичка. Вылезай, пока коровы не приняли тебя за ужин!¦Ahem… [hero], alive? Slight wind error! Your Beginner's Bag is nearby. Get out before the cows take you for dinner!"
     window hide
     call screen search
     $ take("potion", 2)
     "Під сумкою лежить меч. А трохи далі, у прим’ятій траві, — тонка срібна каблучка. Поруч свіжі сліди: хтось жбурнув її з усієї сили.¦Под сумкой лежит меч. А чуть дальше, в примятой траве, — тонкое серебряное кольцо. Рядом свежие следы: кто-то швырнул его изо всех сил.¦A sword lies under the bag. A little further, in the trampled grass, is a thin silver ring. Fresh footprints: someone hurled it with all their might."
-    mind "Ого, каблучка! Ще й зі слідом чужої мани… Хтось недавно влаштував тут драму. Забирай! Викинуті каблучки завжди ведуть до гарного сюжету.¦Ого, кольцо! Да ещё со следом чужой маны… Кто-то недавно устроил здесь драму. Забирай! Выброшенные кольца всегда ведут к хорошему сюжету.¦Ooh, a ring! With a trace of someone's mana… There was drama here recently. Take it! Discarded rings always lead to a good plot."
-    mind "А тепер зазирни в Систему. Візьми меч у руки й випий зілля, бо ти забився.¦А теперь загляни в Систему. Возьми меч в руки и выпей зелье, ты же ушибся.¦Now open the System. Take the sword in hand and drink a potion, you're bruised."
+    mind joy "Ого, каблучка! Ще й зі слідом чужої мани… Хтось недавно влаштував тут драму. Забирай! Викинуті каблучки завжди ведуть до гарного сюжету.¦Ого, кольцо! Да ещё со следом чужой маны… Кто-то недавно устроил здесь драму. Забирай! Выброшенные кольца всегда ведут к хорошему сюжету.¦Ooh, a ring! With a trace of someone's mana… There was drama here recently. Take it! Discarded rings always lead to a good plot."
+    mind thoughtful "А тепер зазирни в Систему. Візьми меч у руки й випий зілля, бо ти забився.¦А теперь загляни в Систему. Возьми меч в руки и выпей зелье, ты же ушибся.¦Now open the System. Take the sword in hand and drink a potion, you're bruised."
     window hide
     call screen sys_menu(tab="bag", lesson=True)
     $ renpy.block_rollback()
@@ -179,7 +182,7 @@ label fangs:
     with dissolve
     soara "Згоден. Без нього ми лише сильніші. О, гляньте, якийсь волоцюга в сіні порпається.¦Согласен. Без него мы только сильнее. О, смотрите, какой-то бродяга в сене копошится.¦Agreed. We're stronger without him. Oh look, some tramp is rolling in the hay."
     lisa "Фу. Гей, хлопче, з дороги! Перед тобою майбутній Герой Сейн і великі «Білі ікла»!¦Фу. Эй, парень, отойди с дороги! Перед тобой будущий Герой Сэйн и великие «Белые клыки»!¦Ugh. Hey, boy, out of the way! Before you stand the future Hero Sein and the great White Fangs!"
-    mind "Ану ввімкни Системний Огляд. Просто цікаво.¦Ну-ка включи Системный Осмотр. Просто интересно.¦Go on, use System Inspection. Just out of curiosity."
+    mind shy "Ану ввімкни Системний Огляд. Просто цікаво.¦Ну-ка включи Системный Осмотр. Просто интересно.¦Go on, use System Inspection. Just out of curiosity."
     window hide
     play sound chime
     call screen inspect(FANGS)
@@ -200,7 +203,7 @@ label fangs:
     if owns("magnet"):
         play sound chime
         "Магніт Гарему тихо дзенькає. Ліза раптом шаріється, злиться на себе й ховається за капелюхом.¦Магнит Гарема тихо звякает. Лиза вдруг краснеет, злится на себя и прячется за шляпой.¦The Harem Magnet gives a quiet ding. Lisa suddenly blushes, gets angry at herself and hides behind her hat."
-        mind "Ой. Ні. Не на цю! Вимкни, вимкни!¦Ой. Нет. Не на эту! Выключи, выключи!¦Oh. No. Not her! Switch it off, switch it off!"
+        mind scared "Ой. Ні. Не на цю! Вимкни, вимкни!¦Ой. Нет. Не на эту! Выключи, выключи!¦Oh. No. Not her! Switch it off, switch it off!"
     if owns("shield"):
         lisa "Ось тобі за нахабство! Іскро!¦Вот тебе за наглость! Искра!¦This is for your cheek! Spark!"
         play sound name_glow
@@ -217,7 +220,7 @@ label fangs:
     hide lisa
     hide sein
     with dissolve
-    mind "Запам’ятай: присів і гарчить — зараз стрибне, тож ухиляйся. Вискалив зуби — бий першим!¦Запомни: присел и рычит — сейчас прыгнет, уклоняйся. Оскалился — бей первым!¦Remember: if it crouches and growls, it will leap, so dodge. If it bares its teeth, strike first!"
+    mind angry "Запам’ятай: присів і гарчить — зараз стрибне, тож ухиляйся. Вискалив зуби — бий першим!¦Запомни: присел и рычит — сейчас прыгнет, уклоняйся. Оскалился — бей первым!¦Remember: if it crouches and growls, it will leap, so dodge. If it bares its teeth, strike first!"
     call battle_hounds
     play music road_theme fadein 2.0
     show lisa at right
@@ -234,18 +237,18 @@ label fangs:
     if owns("storage"):
         $ take("fang", 5)
         "Бездонна Комора жадібно ковтає ще п’ять іклів. Місця ще — безмежність.¦Бездонная Кладовая жадно проглатывает ещё пять клыков. Места ещё — бесконечность.¦The Bottomless Pantry greedily swallows five more fangs. Room left: infinite."
-    mind "Ха-ха-ха! [hero], бачив її обличчя?! Просто бальзам на душу!¦Ха-ха-ха! [hero], видел её лицо?! Прямо бальзам на душу!¦Ha ha ha! [hero], did you see her face?! Balm for the soul!"
+    mind laugh "Ха-ха-ха! [hero], бачив її обличчя?! Просто бальзам на душу!¦Ха-ха-ха! [hero], видел её лицо?! Прямо бальзам на душу!¦Ha ha ha! [hero], did you see her face?! Balm for the soul!"
     call quest_close(2)
     call awaken("flurry")
-    mind "Дорога на схід веде в Арман, до міста Лівіо. Передчуваю, що власник каблучки пішов саме туди!¦Дорога на восток ведёт в Арман, в город Ливио. Предчувствую, что владелец кольца пошёл именно туда!¦The road east leads to Arman, to the town of Livio. I have a feeling the ring's owner went there!"
+    mind thoughtful "Дорога на схід веде в Арман, до міста Лівіо. Передчуваю, що власник каблучки пішов саме туди!¦Дорога на восток ведёт в Арман, в город Ливио. Предчувствую, что владелец кольца пошёл именно туда!¦The road east leads to Arman, to the town of Livio. I have a feeling the ring's owner went there!"
     jump road
 
 
 label battle_rewind:
     play sound name_glow
     scene bg tavern with Dissolve(0.5)
-    mind "Стоп-стоп-стоп! Бланки на смерть скінчилися, я перемотаю! Ніхто не бачив!¦Стоп-стоп-стоп! Бланки на смерть закончились, я перемотаю! Никто не видел!¦Stop, stop, stop! I'm out of death forms, let me rewind! Nobody saw that!"
-    mind "Присів — ухиляйся. Оглушений — бий. І не забувай про зілля!¦Присел — уклоняйся. Оглушён — бей. И не забывай про зелье!¦Crouching: dodge. Stunned: strike. And don't forget the potion!"
+    mind scared "Стоп-стоп-стоп! Бланки на смерть скінчилися, я перемотаю! Ніхто не бачив!¦Стоп-стоп-стоп! Бланки на смерть закончились, я перемотаю! Никто не видел!¦Stop, stop, stop! I'm out of death forms, let me rewind! Nobody saw that!"
+    mind worried "Присів — ухиляйся. Оглушений — бий. І не забувай про зілля!¦Присел — уклоняйся. Оглушён — бей. И не забывай про зелье!¦Crouching: dodge. Stunned: strike. And don't forget the potion!"
     window hide
     return
 
@@ -355,7 +358,7 @@ label livio:
     play sound chisel
     with hpunch
     call screen conflict(TORU_ROWS, TORU_TALENTS)
-    mind "[hero], ТРИСТА?! І раса Дракон?! Звідки в місцевого своя Система?! Я такої точно не видавала!¦[hero], ТРИСТА?! И раса Дракон?! Откуда у местного своя Система?! Я такого точно не выдавала!¦[hero], THREE HUNDRED?! And a Dragon?! How does a local have his own System?! I never issued that!"
+    mind shock "[hero], ТРИСТА?! І раса Дракон?! Звідки в місцевого своя Система?! Я такої точно не видавала!¦[hero], ТРИСТА?! И раса Дракон?! Откуда у местного своя Система?! Я такого точно не выдавала!¦[hero], THREE HUNDRED?! And a Dragon?! How does a local have his own System?! I never issued that!"
     me "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!¦Погоди… «Копилка опыта» на восстановлении, трёхсотый уровень… и ты теперь Дракон?! У тебя что, своя отдельная Система?!¦Hold on… an “Experience Bank” restoring, level three hundred… and you're a Dragon now?! Do you have your own separate System?!"
     "Він завмирає як укопаний. Рука повільно сповзає з руків’я.¦Он замирает как вкопанный. Рука медленно соскальзывает с рукояти.¦He freezes on the spot. His hand slowly slides off the hilt."
     stranger "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!¦Ты назвал «Копилку опыта»?! Никто, кроме Каэдэ, не видел даже мой уровень. А про расу вообще никто не знает!¦You said “Experience Bank”?! No one but Kaede has even seen my level. And nobody at all knows about my race!"
@@ -388,7 +391,7 @@ label livio:
 
     hide dragon
     toru "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася.¦Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась.¦The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
-    mind "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!¦[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!¦[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
+    mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!¦[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!¦[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
     me "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно.¦Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно.¦So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
     if owns("sync"):
         play sound name_glow

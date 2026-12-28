@@ -109,6 +109,9 @@ const W = 1920;
     add('images/slash.png', [900, 500, '<path d="M20 470Q420 330 880 20Q560 330 20 470Z" fill="#fff" opacity=".95"/><path d="M20 470Q420 330 880 20Q560 330 20 470Z" fill="none" stroke="#8ce0ff" stroke-width="16" filter="url(#b6)"/>']);
     // Затінення ліворуч під назвою в головному меню.
     add('gui/shade.png', [1920, 1080, '<linearGradient id="m"><stop offset="0" stop-color="#120d2e" stop-opacity=".92"/><stop offset=".4" stop-color="#120d2e" stop-opacity=".6"/><stop offset=".72" stop-color="#120d2e" stop-opacity="0"/></linearGradient><rect width="1920" height="1080" fill="url(#m)"/>']);
+    // Портрет у колі: маска й золоте кільце.
+    add('gui/sys/medal_mask.png', [236, 236, '<circle cx="118" cy="118" r="108" fill="#fff"/>']);
+    add('gui/sys/medal.png', [236, 236, '<circle cx="118" cy="118" r="110" fill="none" stroke="url(#gold)" stroke-width="6"/><circle cx="118" cy="118" r="102" fill="none" stroke="#dfb04f" stroke-opacity=".5" stroke-width="1.5"/><path d="M118 220L128 228L118 236L108 228Z" fill="#6fd0ff" stroke="#dfb04f" stroke-width="2"/>']);
     // Візерунки переходу між розділами: світле зникає першим. Плавні, тож вистачає чверті розміру.
     const html = (css) => `<foreignObject width="1920" height="1080"><div xmlns="http://www.w3.org/1999/xhtml" style="width:1920px;height:1080px;background:${css}"></div></foreignObject>`;
     add('gui/turn/clock.png', [480, 270, html('conic-gradient(from 0deg at 50% 48%, #fff, #000)')]);

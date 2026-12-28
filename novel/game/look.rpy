@@ -29,7 +29,28 @@ transform center:
 transform right:
     xanchor 0.5 xpos 0.76 yalign 1.0
 
-image elia = At("images/elia.webp", breathe)
+# Емоції: тіло одне, а обличчя з images/face/<герой>/<емоція>.webp лягає зверху. Вирізає їх tools/faces.py,
+# він же друкує місце. У сценарії емоція стоїть перед реплікою: elia sad "…". Обличчя з тіла — worried.
+define FACES_AT = {"elia": (360, 131)}
+define config.say_attribute_transition = Dissolve(0.18)
+
+init python:
+    def faces(name):
+        folder = "images/face/%s/" % name
+        yield "worried", Image("images/%s.webp" % name)
+        for path in renpy.list_files():
+            if path.startswith(folder):
+                yield path[len(folder):-5], Composite((975, 1040), (0, 0), "images/%s.webp" % name, FACES_AT[name], path)
+
+    for name in FACES_AT:
+        for mood, body in faces(name):
+            renpy.image("%s %s" % (name, mood), At(body, breathe))
+
+    # Портрет поруч із текстом, коли Елія говорить у думках.
+    for mood, body in faces("elia"):
+        head = Transform(body, crop=(290, 20, 400, 400), xysize=(236, 236))
+        renpy.image("side mind " + mood, Fixed(AlphaMask(head, "gui/sys/medal_mask.png"), "gui/sys/medal.png", xysize=(236, 236)))
+
 image toru = At("images/toru.webp", breathe)
 image kaede = At("images/kaede.webp", breathe)
 image sein = At("images/sein.webp", breathe)
