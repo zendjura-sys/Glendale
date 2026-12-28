@@ -1,4 +1,4 @@
-# Вигляд: туман, герої, чудовиська, мови.
+# Вигляд: герої, чудовиська, мови. Гоблін поки тимчасовий: справжнього вріжемо за запитом art/5-monsters/goblin.md.
 
 define LANGUAGES = [(None, "Українська"), ("russian", "Русский"), ("english", "English")]
 
@@ -11,34 +11,8 @@ init python:
 define config.locale_to_language_function = shore_language
 define config.enable_language_autodetect = True
 
-transform drift(seconds, height=500):
-    subpixel True
-    xoffset 0
-    linear seconds xoffset -1920
-    repeat
-
-image fog_strip = Composite((3840, 500), (0, 0), "fog", (1920, 0), "fog")
-
-image fogbank:
-    Fixed(
-        Transform(At("fog_strip", drift(90)), ypos=470, alpha=0.55),
-        Transform(At("fog_strip", drift(55)), ypos=680, alpha=0.8),
-        xysize=(1920, 1080))
-
-image glow_burst:
-    "glow"
-    subpixel True
-    anchor (0.5, 0.5)
-    pos (1594, 566)
-    alpha 0.0 zoom 0.6
-    easeout 1.2 alpha 1.0 zoom 1.7
-    block:
-        ease 1.8 alpha 0.75
-        ease 1.8 alpha 1.0
-        repeat
-
 image menu_shade = Transform("gui/shade.png", xysize=(1920, 1080))
-image game_menu_shade = Solid("#0a141ee6")
+image game_menu_shade = Solid("#0c0826e6")
 
 # Герой трохи дихає, інакше сцена мертва.
 transform breathe:
@@ -55,64 +29,83 @@ transform center:
 transform right:
     xanchor 0.5 xpos 0.76 yalign 1.0
 
-# Намальовані герої: обличчя міняється реплікою — kai sad "…". Ті самі назви в усіх; лють (rage) є в усіх, крім Кая, а в Тіка замість love — proud.
-layeredimage kai:
-    at breathe
-    image_format "images/kai/{image}.webp"
-    group face:
-        attribute calm default "calm"
-        attribute thoughtful "thoughtful"
-        attribute sad "sad"
-        attribute cry "cry"
-        attribute joy "joy"
-        attribute laugh "laugh"
-        attribute love "love"
-        attribute angry "angry"
+image elia = At("images/elia.webp", breathe)
+image toru = At("images/toru.webp", breathe)
+image kaede = At("images/kaede.webp", breathe)
+image sein = At("images/sein.webp", breathe)
+image lisa = At("images/lisa.webp", breathe)
+image nei = At("images/nei.webp", breathe)
+image soara = At("images/soara.webp", breathe)
+image merchant = At("images/merchant.webp", breathe)
+image goblin = At("images/goblin.png", breathe)
 
-layeredimage rina:
-    at breathe
-    image_format "images/rina/{image}.webp"
-    group face:
-        attribute calm default "calm"
-        attribute thoughtful "thoughtful"
-        attribute sad "sad"
-        attribute cry "cry"
-        attribute joy "joy"
-        attribute laugh "laugh"
-        attribute love "love"
-        attribute angry "angry"
-        attribute rage "rage"
+# Низенькі стоять вище, інакше їх ховає поле тексту.
+transform short:
+    xalign 0.5 yalign 1.0 yoffset -400
+image spirit = "images/spirit.webp"
 
-layeredimage mira:
-    at breathe
-    image_format "images/mira/{image}.webp"
-    group face:
-        attribute calm default "calm"
-        attribute thoughtful "thoughtful"
-        attribute sad "sad"
-        attribute cry "cry"
-        attribute joy "joy"
-        attribute laugh "laugh"
-        attribute love "love"
-        attribute angry "angry"
-        attribute rage "rage"
-
-layeredimage tik:
-    at breathe
-    image_format "images/tik/{image}.webp"
-    group face:
-        attribute calm default "calm"
-        attribute thoughtful "thoughtful"
-        attribute sad "sad"
-        attribute cry "cry"
-        attribute joy "joy"
-        attribute laugh "laugh"
-        attribute proud "proud"
-        attribute angry "angry"
-        attribute rage "rage"
-
-define config.say_attribute_transition = Dissolve(0.25)
-define config.say_attribute_transition_layer = "master"
-
-image tyhoples = At("images/tyhoples.webp", breathe)
-image lystobrid = At("images/lystobrid.webp", breathe)
+# Дракон махає крилами й дихає вогнем: тридцять кадрів, десять на секунду.
+image dragon:
+    zoom 2.0
+    block:
+        "images/dragon/00.webp"
+        pause 0.1
+        "images/dragon/01.webp"
+        pause 0.1
+        "images/dragon/02.webp"
+        pause 0.1
+        "images/dragon/03.webp"
+        pause 0.1
+        "images/dragon/04.webp"
+        pause 0.1
+        "images/dragon/05.webp"
+        pause 0.1
+        "images/dragon/06.webp"
+        pause 0.1
+        "images/dragon/07.webp"
+        pause 0.1
+        "images/dragon/08.webp"
+        pause 0.1
+        "images/dragon/09.webp"
+        pause 0.1
+        "images/dragon/10.webp"
+        pause 0.1
+        "images/dragon/11.webp"
+        pause 0.1
+        "images/dragon/12.webp"
+        pause 0.1
+        "images/dragon/13.webp"
+        pause 0.1
+        "images/dragon/14.webp"
+        pause 0.1
+        "images/dragon/15.webp"
+        pause 0.1
+        "images/dragon/16.webp"
+        pause 0.1
+        "images/dragon/17.webp"
+        pause 0.1
+        "images/dragon/18.webp"
+        pause 0.1
+        "images/dragon/19.webp"
+        pause 0.1
+        "images/dragon/20.webp"
+        pause 0.1
+        "images/dragon/21.webp"
+        pause 0.1
+        "images/dragon/22.webp"
+        pause 0.1
+        "images/dragon/23.webp"
+        pause 0.1
+        "images/dragon/24.webp"
+        pause 0.1
+        "images/dragon/25.webp"
+        pause 0.1
+        "images/dragon/26.webp"
+        pause 0.1
+        "images/dragon/27.webp"
+        pause 0.1
+        "images/dragon/28.webp"
+        pause 0.1
+        "images/dragon/29.webp"
+        pause 0.1
+        repeat

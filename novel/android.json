@@ -3,12 +3,12 @@
     "google_play_key": null,
     "google_play_salt": null,
     "heap_size": "3",
-    "icon_name": "Берег без імені",
+    "icon_name": "Не той призов, не та Система",
     "include_pil": false,
     "include_sqlite": false,
     "layout": null,
-    "name": "Берег без імені",
-    "numeric_version": 7,
+    "name": "Не той призов, не та Система",
+    "numeric_version": 8,
     "orientation": "sensorLandscape",
     "package": "online.gamecon.shore",
     "permissions": ["VIBRATE"],
@@ -17,5 +17,5 @@
     "update_always": true,
     "update_icons": true,
     "update_keystores": true,
-    "version": "0.7"
+    "version": "0.8"
 }

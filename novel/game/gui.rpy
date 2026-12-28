@@ -26,17 +26,17 @@ define config.check_conflicting_properties = True
 ## Кольори тексту в інтерфейсі.
 
 ## Акцентний колір інтерфейсу для позначення і підсвічування тексту.
-define gui.accent_color = '#f2b45c'
+define gui.accent_color = '#f3cf7a'
 
 ## Колір текстової кнопки, коли її не вибрано і не наведено вказівником.
-define gui.idle_color = '#b4c4cb'
+define gui.idle_color = '#cfc6e8'
 
 ## Малий колір використовується для маленького тексту, який має бути яскравішим/
 ## темнішим для досягнення того самого ефекту.
-define gui.idle_small_color = '#b4c4cb'
+define gui.idle_small_color = '#cfc6e8'
 
 ## Колір для кнопок і смуг при наведенні вказівником.
-define gui.hover_color = '#f7d29d'
+define gui.hover_color = '#fff0c4'
 
 ## Колір текстової кнопки, коли її вибрано, але не сфокосовано. Кнопку вибрано,
 ## якщо вона на поточному екрані або значенням налаштування.
@@ -89,8 +89,8 @@ define gui.title_text_size = 75
 ## Головне меню та меню гри ####################################################
 
 ## Зображення, використані для головного меню і меню гри.
-define gui.main_menu_background = "images/bg shore.jpg"
-define gui.game_menu_background = "images/bg gate.jpg"
+define gui.main_menu_background = "images/bg hall.jpg"
+define gui.game_menu_background = "images/bg road.jpg"
 
 
 ## Діалог ######################################################################
@@ -208,11 +208,11 @@ define gui.quick_button_text_selected_color = gui.accent_color
 define gui.choice_button_width = 1185
 define gui.choice_button_height = None
 define gui.choice_button_tile = False
-define gui.choice_button_borders = Borders(48, 20, 48, 20)
+define gui.choice_button_borders = Borders(90, 20, 90, 20)
 define gui.choice_button_text_font = gui.text_font
 define gui.choice_button_text_size = gui.text_size
 define gui.choice_button_text_xalign = 0.0
-define gui.choice_button_text_idle_color = '#e6edef'
+define gui.choice_button_text_idle_color = '#f1eaff'
 define gui.choice_button_text_hover_color = "#ffffff"
 define gui.choice_button_text_insensitive_color = '#8888887f'
 
@@ -253,7 +253,7 @@ define gui.navigation_xpos = 60
 define gui.skip_ypos = 15
 
 ## Вертикальна позиція екрана сповіщень.
-define gui.notify_ypos = 68
+define gui.notify_ypos = 190
 
 ## Інтервал між елементами у меню виборів.
 define gui.choice_spacing = 16
@@ -286,7 +286,7 @@ define gui.main_menu_text_xalign = 1.0
 define gui.frame_borders = Borders(6, 6, 6, 6)
 
 ## Рамка, яка використовується як частина екрана підтвердження.
-define gui.confirm_frame_borders = Borders(60, 60, 60, 60)
+define gui.confirm_frame_borders = Borders(100, 100, 100, 100)
 
 ## Рамка, яка використовується як частина екрана пропуску.
 define gui.skip_frame_borders = Borders(24, 8, 75, 8)

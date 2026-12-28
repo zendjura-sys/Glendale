@@ -1,895 +1,1079 @@
 
-# game/story_01_prologue.rpy:40
-translate english start_879e82db:
-
-    # "Спершу є тільки вода."
-    "At first there is only water."
-
-# game/story_01_prologue.rpy:41
-translate english start_1cb349a8:
-
-    # "Вона приходить, забирає щось твоє й відступає. І щоразу ти вже не знаєш, що саме."
-    "It comes in, takes something of yours and draws back. Each time you no longer know what it was."
-
-# game/story_01_prologue.rpy:47
-translate english start_a32eba3b:
-
-    # "Галька під щокою. Холод. Сірий ранок без жодного берега навпроти."
-    "Pebbles against your cheek. Cold. A grey morning with no far shore."
-
-# game/story_01_prologue.rpy:48
-translate english start_3b779f9b:
-
-    # unknown "Тихо, не сіпайся. Дихаєш — уже добре."
-    unknown "Easy, don't move. You're breathing. That's a good start."
-
 # game/story_01_prologue.rpy:51
-translate english start_0f791562:
+translate english start_d991b861:
 
-    # "Над тобою хтось у довгому плащі. У руці ліхтар, і туман обходить його світло, наче боїться."
-    "Someone in a long coat stands over you. The mist keeps clear of the lantern's light, as if afraid."
+    # "Вереск гальм. Сліпучі фари. Глухий удар, і асфальт зникає з-під ніг."
+    "Screeching brakes. Blinding headlights. A dull thud, and the asphalt is gone."
 
 # game/story_01_prologue.rpy:52
-translate english start_cf73269a:
+translate english start_eb314625:
 
-    # kai calm "Мене звуть Кай. Я тримаю ліхтарі на цьому березі."
-    kai calm "My name's Kai. I keep the lanterns on this shore."
+    # "Болю немає. Лише дивна невагомість і запах озону."
+    "There is no pain. Only a strange weightlessness and the smell of ozone."
 
-# game/story_01_prologue.rpy:53
-translate english start_041100a4:
+# game/story_01_prologue.rpy:57
+translate english start_ce6f9b48:
 
-    # kai "А тебе як?"
-    kai "And yours?"
+    # "Ані лікарні, ані дороги. Ти стоїш босоніж на гладкому мармурі посеред білої зали. Під стелею пливуть золоті годинники без стрілок."
+    "No hospital, no road. You stand barefoot on smooth marble in a white hall. Golden clocks without hands drift under the ceiling."
 
-# game/story_01_prologue.rpy:54
-translate english start_5e5055b9:
+# game/story_01_prologue.rpy:59
+translate english start_6f3c1c91:
 
-    # "Ти відкриваєш рота. Слово має бути там, де завжди. Його немає."
-    "You open your mouth. The word should be where it always is. It isn't."
+    # "На троні з хмар срібноволоса дівчина гарячково гортає товсту сяйну книгу. Книга догори дриґом."
+    "On a throne of clouds, a silver-haired young woman frantically flips through a thick glowing book. It's upside down."
 
 # game/story_01_prologue.rpy:60
-translate english start_c60f1b15:
+translate english start_c78a0bc9:
 
-    # kai thoughtful "Голос — це багато. Дехто не приносить із собою й цього."
-    kai thoughtful "A voice is a lot. Some don't bring even that."
+    # goddess "О! Ласкаво просимо до Чертога Переродження, благородна душе! Я — Елія, богиня доль і… кхм… стоп."
+    goddess "Oh! Welcome to the Hall of Rebirth, noble soul! I am Elia, goddess of fates and… ahem… wait."
 
 # game/story_01_prologue.rpy:61
-translate english start_4b8c1e4f:
+translate english start_fa259302:
 
-    # kai calm "Тримайся за нього. Не за слова, за звук. Слова Імла бере першими."
-    kai calm "Hold on to it. Not the words, the sound. The Haze takes words first."
+    # "Вона перевертає книгу правильним боком. Мружиться. Переводить погляд на тебе, і очі повільно ширшають."
+    "She turns the book the right way up. Squints. Looks at you, and her eyes slowly widen."
+
+# game/story_01_prologue.rpy:62
+translate english start_251e95be:
+
+    # elia "Чекай-но… А де твоя блідість? Де кашель? Де сліди невиліковної хвороби, що мала забрати тебе в розквіті сил?"
+    elia "Hold on… Where's your pallor? Your cough? Any trace of the incurable illness that was to take you in your prime?"
 
 # game/story_01_prologue.rpy:63
-translate english start_827ea664:
+translate english start_67ea2e3d:
 
-    # kai sad "Бо ти не перша людина, кого я тут знаходжу."
-    kai sad "Because this isn't the first time I've found someone here."
+    # soul "Чого?! Яка ще хвороба? Мене дві хвилини тому вантажівка збила! Я просто йшов додому з крамниці з локшиною!"
+    soul "What?! What illness? A truck hit me two minutes ago! I was just walking home from the shop with noodles!"
 
 # game/story_01_prologue.rpy:64
-translate english start_98b80e5d:
+translate english start_c9f9b669:
 
-    # kai "Просто решта… не всі встигли прокинутися."
-    kai "It's just that the others… not all of them woke in time."
+    # elia "З… локшиною?! Ой. Ой-ой-ой…"
+    elia "With… noodles?! Oh. Oh no, no, no…"
 
 # game/story_01_prologue.rpy:66
-translate english start_c1db4e82:
+translate english start_f5ba24fb:
 
-    # kai thoughtful "Не скажу. Чуже ім’я вигадувати не можна, від цього тільки гірше."
-    kai thoughtful "I won't. You can't make up a name for someone. It only makes things worse."
+    # "Елія схоплюється, впускає книгу, ловить її й водить пальцем по рядках. У повітрі спалахують червоні хрестики."
+    "Elia jumps up, drops the book, catches it and runs a finger down the lines. Little red crosses flash in the air."
 
-# game/story_01_prologue.rpy:67
-translate english start_a5b22097:
+# game/story_01_prologue.rpy:71
+translate english start_5f6128d4:
 
-    # kai joy "Але знаю, де його повертають."
-    kai joy "But I know where they give them back."
+    # soul "Я що, помер? Чому ти дивишся на мене так, ніби переплутала замовлення в кафе?!"
+    soul "Am I dead? Why are you looking at me like you mixed up two orders in a café?!"
 
-# game/story_01_prologue.rpy:69
-translate english start_d8b4e626:
+# game/story_01_prologue.rpy:72
+translate english start_65c7e0de:
 
-    # kai calm "Бачиш сіре над водою? Це Імла. Вона не вбиває. Вона забуває."
-    kai calm "See that grey over the water? That's the Haze. It doesn't kill. It forgets."
-
-# game/story_01_prologue.rpy:70
-translate english start_89fca448:
-
-    # kai sad "Спершу ім’я. Потім обличчя. Потім виявляється, що тебе ніколи й не було."
-    kai sad "First your name. Then your face. Then it turns out you never existed."
-
-# game/story_01_prologue.rpy:73
-translate english start_9180d34d:
-
-    # "Хвиля б’є об гальку й викочує до ніг стару скриню. Мокре дерево, збитий замок."
-    "A wave rolls an old chest up to your feet. Wet wood, broken lock."
+    # elia "Т-технічно… я не переплутала замовлення… я переплутала… адресата."
+    elia "T-technically… I didn't mix up the order… I mixed up… the recipient."
 
 # game/story_01_prologue.rpy:74
-translate english start_15e6a954:
+translate english start_0c283db1:
 
-    # kai thoughtful "Море іноді вертає борги. Диви, тут два тримачі: клинок і посох. Бери, що до руки."
-    kai thoughtful "Sometimes the sea pays its debts. Look: a blade and a staff. Take what fits your hand."
+    # elia "Локшина… теж загинула. Геройськи. Але річ не в ній! Я, здається, переплутала… адресата."
+    elia "The noodles… perished too. Heroically. But that's not the point! I think I mixed up… the recipient."
+
+# game/story_01_prologue.rpy:76
+translate english start_5a36e409:
+
+    # soul "Що?!"
+    soul "What?!"
+
+# game/story_01_prologue.rpy:77
+translate english start_82347026:
+
+    # elia "Пробач! Тільки не кричи, в мене від гучних звуків німб блимає! Поруч із тобою стояв інший хлопець. Йому лишалося жити кілька тижнів."
+    elia "I'm sorry! Please don't shout, loud noises make my halo flicker! Another man stood beside you. He had only weeks to live."
+
+# game/story_01_prologue.rpy:78
+translate english start_06e742b5:
+
+    # elia "Я хотіла забрати його душу й подарувати йому другий шанс у світі меча й магії!"
+    elia "I meant to take his soul and give him a second chance in a world of sword and magic!"
 
 # game/story_01_prologue.rpy:79
-translate english start_6badce8d:
+translate english start_222c1cb8:
 
-    # "Руків’я лягає в долоню так, ніби чекало саме на неї."
-    "The grip settles into your palm as if it had been waiting."
+    # soul "А я тут до чого?! Я вчора навіть медогляд пройшов, у мене аналізи кращі, ніж у космонавта!"
+    soul "And what do I have to do with it?! I had a check-up yesterday! My results are better than an astronaut's!"
 
-# game/story_01_prologue.rpy:82
-translate english start_8c0a4c8b:
+# game/story_01_prologue.rpy:80
+translate english start_8c5815cb:
 
-    # "Під пальцями щось тихо гуде, і найближче пасмо туману відсахується."
-    "Something hums under your fingers, and the nearest strand of mist shrinks away."
+    # elia "Ти стояв за крок від нього! А хвиля мани у вас однакова, до сотої частки! Заклинання зачепило тебе, а тут ще й вантажівка з-за рогу…"
+    elia "You were one step away! And your mana waves match to a hundredth! The spell caught you, and then a truck came round the corner…"
+
+# game/story_01_prologue.rpy:81
+translate english start_c2b5dbe4:
+
+    # soul "Тобто я загинув, бо ти промахнулася заклинанням?! Ти ж богиня! У вас там що, прицілу немає?!"
+    soul "So I died because you missed with a spell?! You're a goddess! Don't you people have sights?!"
+
+# game/story_01_prologue.rpy:83
+translate english start_bce26735:
+
+    # "Елія падає на коліна просто на мармур і схиляє голову так низько, що сріблясте волосся розсипається по підлозі."
+    "Elia drops to her knees on the marble and bows so low that her silver hair spills across the floor."
 
 # game/story_01_prologue.rpy:84
-translate english start_82928eb7:
+translate english start_07ed9ae1:
 
-    # kai calm "Гаразд. У місті є Камінь. Покладеш долоню, назвешся, і він тебе триматиме."
-    kai calm "All right. There's a Stone in the city. Lay your hand on it, say a name, and it will hold you."
+    # elia "П-пробач мені! Це моя провина! Того хлопця, до речі, врятували. Я йому тихенько підправила здоров’я, доживе до глибокої старості."
+    elia "F-forgive me! It's all my fault! The other man was saved, by the way. I quietly fixed his health, he'll live to be very old."
 
 # game/story_01_prologue.rpy:85
-translate english start_41f75b70:
+translate english start_8d6cb7c8:
 
-    # kai "Я проведу. Однаково олія в ліхтарях закінчується."
-    kai "I'll take you. I'm running out of lamp oil anyway."
+    # elia "А от твоє тіло… е-е… вантажівка була надто важка. Повернути тебе на Землю я вже не можу."
+    elia "But your body… um… it was a very heavy truck. I can't send you back to Earth."
 
 # game/story_01_prologue.rpy:86
-translate english start_10c8b46a:
+translate english start_7ae17a9f:
 
-    # "Він каже це так спокійно, що ти майже віриш в олію."
-    "He says it so calmly that you almost believe him about the oil."
+    # soul "Чудово. Просто чудово. І тепер я маю сказати «ну гаразд» і піти далі?"
+    soul "Great. Just great. And now I'm supposed to say “oh well” and move on?"
+
+# game/story_01_prologue.rpy:87
+translate english start_534bcd91:
+
+    # elia "Ні! Якщо старші боги дізнаються, мене на тисячу років зашлють перебирати архіви без вихідних! Тож я зроблю для тебе все, що можу!"
+    elia "No! If the elder gods find out, I'll be sorting archives for a thousand years with no days off! I'll do everything I can for you!"
+
+# game/story_01_prologue.rpy:88
+translate english start_3c5b0acb:
+
+    # elia "Я відправлю тебе у світ меча й магії, до королівств Бальсей і Арман. Там гарні міста, гільдії, пригоди… і багато чарівних дам, чесне слово!"
+    elia "I'll send you to a world of sword and magic, to the kingdoms of Balsey and Arman. Lovely cities, guilds, adventure… and many charming ladies, I promise!"
+
+# game/story_01_prologue.rpy:89
+translate english start_e670a458:
+
+    # elia "А головне — я дам тобі власну Систему й відчиню закрите сховище навичок!"
+    elia "And most of all, I'll give you your own System and open the sealed vault of skills!"
+
+# game/story_01_prologue.rpy:90
+translate english start_15db7d74:
+
+    # soul "І що там? Звичайне «розпалювання багаття» й «носіння мішків»?"
+    soul "And what's in there? The usual “campfire lighting” and “sack carrying”?"
+
+# game/story_01_prologue.rpy:91
+translate english start_f250a52f:
+
+    # elia "Ображаєш! Лише ранги EX і SSS! Найрідкісніші, зламані, до абсурду сильні! Обереш цілих шість!"
+    elia "I'm hurt! Only EX and SSS ranks! The rarest, most broken, absurdly strong ones! You may pick a whole six!"
+
+# game/story_01_prologue.rpy:92
+translate english start_1f52861c:
+
+    # soul "Шість навичок найвищого рангу. І в чому каверза?"
+    soul "Six top-rank skills. What's the catch?"
+
+# game/story_01_prologue.rpy:93
+translate english start_44717b4a:
+
+    # elia "Маленький технічний нюанс… Через кривий призов сховище трохи збоїть. Навичок вісімнадцять, а покаже воно лише дванадцять. Випадкових."
+    elia "A tiny technicality… The crooked summoning broke the vault a little. There are eighteen skills, but it will show only twelve. At random."
+
+# game/story_01_prologue.rpy:94
+translate english start_b6656a9e:
+
+    # soul "Тобто ще й лотерея? А решта зникне назавжди?"
+    soul "So it's a lottery too? And the rest are lost forever?"
+
+# game/story_01_prologue.rpy:95
+translate english start_75b9fc00:
+
+    # elia "Не зовсім! Система пам’ятає все. Утнеш щось божевільне в потрібну мить — і навичка пробудиться сама! А Системний Огляд буде з тобою завжди."
+    elia "Not quite! The System remembers them all. Do something crazy at the right moment and a skill will awaken by itself! And System Inspection is always yours."
 
 # game/story_01_prologue.rpy:96
-translate english bridge_c6141da1:
+translate english start_af98d446:
 
-    # "Міст виринає з туману раптово. А потім хтось кричить."
-    "The bridge rises out of the mist all at once. Then someone screams."
+    # elia "Ну… пробачиш мені хоча б наполовину?"
+    elia "So… will you forgive me? At least halfway?"
 
-# game/story_01_prologue.rpy:100
-translate english bridge_bf257eb3:
+# game/story_01_prologue.rpy:101
+translate english start_4897ce20:
 
-    # tik rage "Ой-ой, не підходь! Воно зараз міст веслом рознесе!"
-    tik rage "Oh no, stay back! It's going to smash the bridge with that oar!"
+    # soul "Дороги назад немає, тож беремо по максимуму. Відчиняй, поки я не передумав."
+    soul "There's no way back, so I'm taking all I can get. Open it before I change my mind."
 
-# game/story_01_prologue.rpy:102
-translate english bridge_78d6f96e:
+# game/story_01_prologue.rpy:103
+translate english start_f383a1fe:
 
-    # "Високе, згорблене, у плащі з водоростей. Там, де мало б бути обличчя, крутиться туман."
-    "Tall, stooped, cloaked in seaweed. Where its face should be, mist is turning."
+    # elia "Відпрацюю! Буду голосом у твоїй голові! Безкоштовно! Цілодобово!"
+    elia "I will! I'll be the voice in your head! Free of charge! Day and night!"
 
-# game/story_01_prologue.rpy:105
-translate english bridge_7f9a58f6:
+# game/story_01_prologue.rpy:104
+translate english start_479bd348:
 
-    # rina rage "Гей! Зброя є? То чого стоїмо!"
-    rina rage "Hey! Got a weapon? Then why are we standing around!"
+    # soul "…Я вже шкодую."
+    soul "…I regret this already."
 
 # game/story_01_prologue.rpy:106
-translate english bridge_a7f49f21:
+translate english start_5d2166b4:
 
-    # kai "Це Тихоплес. Диви під ноги: синє світло — отже, зараз ударить."
-    kai "That's a Stillwater. Watch your feet: blue light means it's about to strike."
+    # "Елія підскакує, витирає куточки очей і дістає золоте перо."
+    "Elia springs up, wipes the corners of her eyes and takes out a golden quill."
 
-# game/story_01_prologue.rpy:109
-translate english bridge_ec1423f7:
+# game/story_01_prologue.rpy:107
+translate english start_072a5ede:
 
-    # "Дошки під тобою спалахують синім."
-    "The planks beneath you flare blue."
+    # elia "Ура! Дякую! Тільки спершу… кхм… у моїй книзі досі записано чуже ім’я. Назви своє справжнє, щоб цього разу без промахів!"
+    elia "Hooray! Thank you! But first… ahem… my book still has someone else's name in it. Tell me your real one, so I don't miss this time!"
 
-# game/story_01_prologue.rpy:117
-translate english bridge_370bb128:
+# game/story_01_prologue.rpy:112
+translate english ask_name_7b4326c2:
 
-    # "Ти встигаєш відштовхнути його. Удар краєм чіпляє плече, але на ногах лишаєтеся обоє."
-    "You shove him clear. The blow clips your shoulder, but you both stay standing."
+    # elia "Не розчула. У мене ще дзвенить у вухах від твого крику. Ще раз?"
+    elia "I didn't catch that. My ears are still ringing from your shouting. Once more?"
 
-# game/story_01_prologue.rpy:118
-translate english bridge_d9dc2394:
+# game/story_01_prologue.rpy:115
+translate english ask_name_d1c16c1f:
 
-    # tik "Т-ти що! Воно ж могло тебе… Чесне слово, дякую!"
-    tik "W-what are you doing! It could have… Honest, thank you!"
+    # "Вона старанно виводить літери. Рядок спалахує м’яким золотом."
+    "She writes the letters with great care. The line glows a soft gold."
 
-# game/story_01_prologue.rpy:122
-translate english bridge_8e8603f0:
+# game/story_01_prologue.rpy:116
+translate english ask_name_7a29389f:
 
-    # "Вона не перепитує. Два кроки, ривок — і весло б’є в порожнє."
-    "She doesn't ask twice. Two steps, a lunge, and the oar hits nothing."
+    # elia "[hero]! Гарне ім’я, тепер точно не переплутаю! А тепер — Вікно Системи! Обирай з розумом!"
+    elia "[hero]! A lovely name, I'll never mix it up now! And now, the System Window! Choose wisely!"
 
 # game/story_01_prologue.rpy:123
-translate english bridge_04c5094f:
+translate english ask_name_571a0a51:
 
-    # rina joy "О, хтось уміє дивитися! Ще раз так — і він наш!"
-    rina joy "Oh, somebody has eyes! Do that again and it's ours!"
+    # elia "Чудово, підпис є! Стрибай у портал, поки старші не помітили!"
+    elia "Perfect, it's signed! Jump into the portal before the elders notice!"
 
-# game/story_01_prologue.rpy:126
-translate english bridge_3037f631:
+# game/story_01_prologue.rpy:125
+translate english ask_name_e52f2f78:
 
-    # "Ліхтар ледь жевріє. Навіщо чудовиську світло?"
-    "The lantern barely glows. Why would a monster need a light?"
-
-# game/story_01_prologue.rpy:127
-translate english bridge_ff0cf766:
-
-    # kai "Ти теж це бачиш. Він був човняр. Світив тим, хто плив уночі."
-    kai "You see it too. He was a ferryman. He lit the way for those who crossed at night."
-
-# game/story_01_prologue.rpy:130
-translate english bridge_1e30df99:
-
-    # "Клинок входить у туман, як у воду. Опору він знаходить лише там, де колись було серце."
-    "The blade slides into the mist as into water. It meets something solid only where the heart used to be."
-
-# game/story_01_prologue.rpy:132
-translate english bridge_967568a0:
-
-    # "Посох спалахує теплим, і туман під каптуром на мить складається в обличчя. Старе, втомлене."
-    "The staff flares warm, and for a moment the mist under the hood gathers into a face. Old and tired."
-
-# game/story_01_prologue.rpy:137
-translate english bridge_c491abb7:
-
-    # "Він осідає водою крізь дошки. На мосту лишається тільки ліхтар."
-    "It runs away as water between the planks. Only the lantern is left on the bridge."
-
-# game/story_01_prologue.rpy:140
-translate english bridge_a18d0f0a:
-
-    # rina joy "Ну ти даєш! Як на перший бій — чисто. Я Ріна, «Мідний Ліхтар»."
-    rina joy "Look at you! Clean work for a first fight. I'm Rina, of the Copper Lantern."
-
-# game/story_01_prologue.rpy:141
-translate english bridge_cef92d23:
-
-    # rina laugh "А це Тік, наш кур’єр. Йому казали чекати біля воріт."
-    rina laugh "And this is Tik, our courier. He was told to wait at the gate."
+    # elia "І постарайся не зламати там місцевий сюжет… ой, пізно, ти вже летиш!"
+    elia "And try not to break the local plot… oh, too late, you're already falling!"
 
 # game/story_01_prologue.rpy:142
-translate english bridge_f3932bd1:
+translate english meadow_c97e93cd:
 
-    # tik thoughtful "Я й чекав! Просто… трохи далі від воріт!"
-    tik thoughtful "I did wait! Just… a bit further from the gate!"
+    # "Бух. Приземлення виходить не надто героїчним: ти падаєш у стіг сіна неподалік від воріт Бальсея. Назовні стирчить один черевик."
+    "Thump. Not the most heroic landing: you drop into a haystack near the gates of Balsey. A single shoe sticks out."
 
 # game/story_01_prologue.rpy:143
-translate english bridge_6ea034ea:
+translate english meadow_745eb186:
 
-    # rina joy "А тебе як звати?"
-    rina joy "And what do they call you?"
-
-# game/story_01_prologue.rpy:145
-translate english bridge_913c6a02:
-
-    # kai calm "Поки ніяк. Ми саме до Каменя."
-    kai calm "Nothing yet. We're on our way to the Stone."
+    # mind "Кхм… [hero], живий? Поправка на вітер! Десь поруч твоя Сумка новачка. Вилазь, поки корови не сприйняли тебе за вечерю!"
+    mind "Ahem… [hero], alive? Slight wind error! Your Beginner's Bag is nearby. Get out before the cows take you for dinner!"
 
 # game/story_01_prologue.rpy:147
-translate english bridge_c0952a43:
+translate english meadow_4e279123:
 
-    # "Ріна перестає усміхатися. Лише на мить, але ти помічаєш."
-    "Rina stops smiling. Only for a moment, but you notice."
+    # "Під сумкою лежить меч. А трохи далі, у прим’ятій траві, — тонка срібна каблучка. Поруч свіжі сліди: хтось жбурнув її з усієї сили."
+    "A sword lies under the bag. A little further, in the trampled grass, is a thin silver ring. Fresh footprints: someone hurled it with all their might."
 
 # game/story_01_prologue.rpy:148
-translate english bridge_029c4bbb:
+translate english meadow_42a8171e:
 
-    # rina calm "Тоді йдемо разом. Далі тракт дикий."
-    rina calm "Then we go together. The road's wild from here."
+    # mind "Ого, каблучка! Ще й зі слідом чужої мани… Хтось недавно влаштував тут драму. Забирай! Викинуті каблучки завжди ведуть до гарного сюжету."
+    mind "Ooh, a ring! With a trace of someone's mana… There was drama here recently. Take it! Discarded rings always lead to a good plot."
 
-# game/story_01_prologue.rpy:157
-translate english road_7ad9283a:
+# game/story_01_prologue.rpy:149
+translate english meadow_21efd7a4:
 
-    # "Ліхтарний тракт. Одні вогні горять, інші ні, і між ними темрява густіша, ніж мала б бути."
-    "The Lantern Road. Some lights burn, some don't, and the dark between them is thicker than it should be."
+    # mind "А тепер зазирни в Систему. Візьми меч у руки й випий зілля, бо ти забився."
+    mind "Now open the System. Take the sword in hand and drink a potion, you're bruised."
 
-# game/story_01_prologue.rpy:158
-translate english road_92ced7e3:
+# game/story_01_prologue.rpy:160
+translate english fangs_1a0a4be1:
 
-    # "Стежка вузька, йти можна лише по двоє."
-    "The path is narrow. You can only walk two by two."
+    # "Далі по дорозі, біля таверни, лунає гучний самовдоволений сміх. На ґанок виходить четвірка в начищених обладунках і дорогих мантіях."
+    "Further down the road, loud smug laughter comes from the tavern. Four people in polished armour and costly robes step onto the porch."
+
+# game/story_01_prologue.rpy:164
+translate english fangs_d38b816b:
+
+    # "Попереду красунчик із мечем у золотих піхвах. Руда відьма тримає його під руку й поправляє нову каблучку на пальці."
+    "In front, a pretty boy with a sword in a golden scabbard. A red-haired witch holds his arm and adjusts the new ring on her finger."
 
 # game/story_01_prologue.rpy:165
-translate english road_7dd6efdc:
+translate english fangs_6c498bdf:
 
-    # "Ви йдете мовчки. Біля кожного ліхтаря він торкається стовпа двома пальцями, ніби вітається."
-    "You walk in silence. At every lantern he touches the post with two fingers, as if greeting it."
+    # lisa "Нарешті позбулися цього тягаря! Уявляєш, Сейне, він справді думав, що піде з нами в похід героїв зі своїм двадцятим рівнем!"
+    lisa "Finally rid of that dead weight! Imagine, Sein, he truly thought he'd join our heroes' quest at level twenty!"
 
 # game/story_01_prologue.rpy:166
-translate english road_60cdc7e2:
+translate english fangs_84fcdf84:
 
-    # kai thoughtful "У мене сестра. Мала ще. Без місця на камені гільдії їй у місті довго не можна."
-    kai thoughtful "I have a sister. She's still little. Without a place on a guild stone she can't stay in the city long."
-
-# game/story_01_prologue.rpy:167
-translate english road_564807cd:
-
-    # kai sad "Тож я запалюю ліхтарі, а вони записують, скільки. Колись вистачить."
-    kai sad "So I light the lanterns and they keep count. One day it'll be enough."
+    # sein "Тихіше, Лізо. Тору все ж був нашим другом дитинства. Хай повернеться в село й милується нашими перемогами здалеку."
+    sein "Hush, Lisa. Toru was our childhood friend, after all. Let him go back to the village and admire our victories from afar."
 
 # game/story_01_prologue.rpy:168
-translate english road_748e59f3:
+translate english fangs_099e75ea:
 
-    # "Він каже «колись» так, як інші кажуть «ніколи»."
-    "He says “one day” the way others say “never”."
+    # nei "Та годі, Сейне, ти й так надто м’який. Він сам винен, що застряг на місці."
+    nei "Come on, Sein, you're too soft as it is. It's his own fault he got stuck."
 
 # game/story_01_prologue.rpy:172
-translate english road_7bab830a:
+translate english fangs_16db33e3:
 
-    # rina thoughtful "Питай уже. Усі питають, чого я по туману вештаюся."
-    rina thoughtful "Go on, ask. Everyone asks why I wander about in the mist."
+    # soara "Згоден. Без нього ми лише сильніші. О, гляньте, якийсь волоцюга в сіні порпається."
+    soara "Agreed. We're stronger without him. Oh look, some tramp is rolling in the hay."
 
 # game/story_01_prologue.rpy:173
-translate english road_e61edccc:
+translate english fangs_15cd071a:
 
-    # "Вона крутить на шнурку мідний жетон. Він порожній: жодної літери."
-    "She turns a copper tag on a cord. It's blank: not a single letter."
+    # lisa "Фу. Гей, хлопче, з дороги! Перед тобою майбутній Герой Сейн і великі «Білі ікла»!"
+    lisa "Ugh. Hey, boy, out of the way! Before you stand the future Hero Sein and the great White Fangs!"
 
 # game/story_01_prologue.rpy:174
-translate english road_69fdd182:
+translate english fangs_e3b90428:
 
-    # rina sad "Це братів. Ім’я зникло навесні. А тепер я й голос його згадую… не щодня."
-    rina sad "My brother's. The name vanished in spring. And now I remember his voice… but not every day."
+    # mind "Ану ввімкни Системний Огляд. Просто цікаво."
+    mind "Go on, use System Inspection. Just out of curiosity."
 
-# game/story_01_prologue.rpy:175
-translate english road_4ec30108:
+# game/story_01_prologue.rpy:178
+translate english fangs_a835758f:
 
-    # rina joy "Гей, тільки не роби таке обличчя! Знайду — сам мені нагадає."
-    rina joy "Hey, don't look at me like that! When I find him, he'll remind me himself."
+    # "Рівні сорок із гаком, а пафосу на всі п’ятсот. Ти ледве стримуєш смішок."
+    "Levels in the forties, swagger for five hundred. You barely hold back a laugh."
 
-# game/story_01_prologue.rpy:179
-translate english road_f205d945:
+# game/story_01_prologue.rpy:183
+translate english fangs_32dbfc5c:
 
-    # tik joy "Диви, це моя карта! Тут усі ліхтарі. Ну, майже. Ну, ті, де я не злякався."
-    tik joy "Look, that's my map! It's got every lantern. Well, nearly. Well, the ones where I didn't get scared."
+    # me "І ви, часом, нікого тут недавно не кинули?"
+    me "And you didn't happen to ditch anyone here lately?"
 
-# game/story_01_prologue.rpy:180
-translate english road_6082f4ab:
+# game/story_01_prologue.rpy:184
+translate english fangs_4f3dfc77:
 
-    # tik sad "А ось тут стежка щоразу інша. Я малюю, а вона… посувається. Мені не вірять."
-    tik sad "But here the path is different every time. I draw it and it… shifts. Nobody believes me."
+    # lisa "Щ-що ти сказав?! Та як ти смієш так говорити з нареченою Героя!"
+    lisa "W-what did you say?! How dare you speak that way to the Hero's fiancée!"
 
-# game/story_01_prologue.rpy:181
-translate english road_062459af:
+# game/story_01_prologue.rpy:186
+translate english fangs_8d164090:
 
-    # "На полях дрібно виведено: «Тік». Багато разів, усе рівніше й рівніше."
-    "In the margin, in tiny letters: “Tik”. Over and over, neater each time."
+    # lisa "З-звідки ти… Сейне! Він хамить нареченій Героя!"
+    lisa "H-how do you… Sein! He's insulting the Hero's fiancée!"
 
-# game/story_01_prologue.rpy:185
-translate english road_e4a6d742:
+# game/story_01_prologue.rpy:188
+translate english fangs_7b2a0dad:
 
-    # "Дзвін. Тихий, надбитий, десь зовсім поруч."
-    "A bell. Quiet, cracked, somewhere very close."
+    # sein "Це… що?"
+    sein "What… is this?"
 
-# game/story_01_prologue.rpy:192
-translate english road_c120f80d:
+# game/story_01_prologue.rpy:189
+translate english fangs_2cc3b647:
 
-    # rina thoughtful "Листоброд. Нікому не рухатись."
-    rina thoughtful "A Leafwalker. Nobody move."
+    # me "Автограф. Продаси, коли я стану відомим."
+    me "My autograph. You can sell it when I'm famous."
 
-# game/story_01_prologue.rpy:193
-translate english road_b88ebf67:
+# game/story_01_prologue.rpy:190
+translate english fangs_9328d321:
 
-    # tik thoughtful "Він увесь у клаптях… Стоп-стоп. Це ж карти. Він теж малював карти!"
-    tik thoughtful "He's covered in scraps… Wait, wait. Those are maps. He drew maps too!"
+    # lisa "Та він знущається з нареченого… тобто з Героя!"
+    lisa "He's mocking my fiancé… I mean, the Hero!"
 
-# game/story_01_prologue.rpy:202
-translate english road_60308300:
+# game/story_01_prologue.rpy:194
+translate english fangs_9c63d144:
 
-    # "Золотий відблиск. Удар. Клапті карт розлітаються й гаснуть у калюжах."
-    "A golden glint. A strike. Scraps of maps scatter and fade in the puddles."
+    # "Магніт Гарему тихо дзенькає. Ліза раптом шаріється, злиться на себе й ховається за капелюхом."
+    "The Harem Magnet gives a quiet ding. Lisa suddenly blushes, gets angry at herself and hides behind her hat."
 
-# game/story_01_prologue.rpy:203
-translate english road_3550284a:
+# game/story_01_prologue.rpy:195
+translate english fangs_cf6c56f0:
 
-    # rina calm "На льоту хапаєш."
-    rina calm "You're a quick study."
+    # mind "Ой. Ні. Не на цю! Вимкни, вимкни!"
+    mind "Oh. No. Not her! Switch it off, switch it off!"
 
-# game/story_01_prologue.rpy:204
-translate english road_54e9a0a1:
+# game/story_01_prologue.rpy:197
+translate english fangs_2eee60e6:
 
-    # "Вона каже це без усмішки. На дзвіночок ніхто не дивиться."
-    "She says it without a smile. Nobody looks at the bell."
+    # lisa "Ось тобі за нахабство! Іскро!"
+    lisa "This is for your cheek! Spark!"
 
-# game/story_01_prologue.rpy:209
-translate english road_6ae5e4df:
+# game/story_01_prologue.rpy:200
+translate english fangs_97c958d6:
 
-    # "Ти розгортаєш карту. Туман завмирає. Довгий палець торкається одного роздоріжжя й веде правіше."
-    "You unfold the map. The mist goes still. A long finger touches one fork in the road and traces it to the right."
+    # "Щит «Я Не Винен!» чемно повертає іскру власниці. Криси капелюха димлять."
+    "The “It Wasn't Me!” Shield politely returns the spark to its owner. The brim of her hat is smoking."
 
-# game/story_01_prologue.rpy:210
-translate english road_e1774b55:
+# game/story_01_prologue.rpy:201
+translate english fangs_710f455d:
 
-    # tik proud "Там… там помилка? Він мене виправив?"
-    tik proud "Is that… a mistake? Did he just correct me?"
+    # me "Я не винен!"
+    me "It wasn't me!"
+
+# game/story_01_prologue.rpy:205
+translate english fangs_3a5dc3b9:
+
+    # "Сейн картинно кладе руку на руків’я. Але тут із кущів із хрипким риком вискакують три чорні демонічні пси."
+    "Sein theatrically puts a hand on his hilt. But three black demon hounds burst from the bushes with a hoarse growl."
+
+# game/story_01_prologue.rpy:206
+translate english fangs_830d8346:
+
+    # lisa "Чудовиська, так близько до міста?! Сейне, не бруднися. Хай цей нахаба сам із ними розбирається!"
+    lisa "Monsters, so close to the city?! Sein, don't get dirty. Let this lout deal with them himself!"
+
+# game/story_01_prologue.rpy:207
+translate english fangs_5b619bce:
+
+    # sein "Гм. Чудовий урок чемності. Ходімо, не заважатимемо новому знайомому годувати псів."
+    sein "Hm. A fine lesson in manners. Come, let's not keep our new friend from feeding the dogs."
 
 # game/story_01_prologue.rpy:212
-translate english road_41fbdac0:
+translate english fangs_2d531a5b:
 
-    # "Дзвін віддаляється. Уперше за ранок ніхто не кличе це чудовиськом."
-    "The bell moves away. For the first time that morning, nobody calls it a monster."
+    # mind "Запам’ятай: присів і гарчить — зараз стрибне, тож ухиляйся. Вискалив зуби — бий першим!"
+    mind "Remember: if it crouches and growls, it will leap, so dodge. If it bares its teeth, strike first!"
 
-# game/story_01_prologue.rpy:215
-translate english road_21916091:
+# game/story_01_prologue.rpy:220
+translate english fangs_3a418425:
 
-    # kai joy "Вогні. Дійшли."
-    kai joy "Lights. We made it."
+    # "Останній пес перекидом летить просто до ніг Лізи й обдає її хмарою пилу."
+    "The last hound tumbles right to Lisa's feet and covers her in a cloud of dust."
 
-# game/story_01_prologue.rpy:223
-translate english gate_b9c31b49:
+# game/story_01_prologue.rpy:221
+translate english fangs_c9fbd90e:
 
-    # "Тихогрань. Перед воротами стоїть світлий камінь, вищий за трьох людей. На ньому сотні імен."
-    "Tykhohran. Before the gate stands a pale stone, taller than three people. Hundreds of names are cut into it."
+    # lisa "Кх-кх! Моя мантія!! Звідки в якогось селюка така сила?!"
+    lisa "Cough! My robe!! How is some bumpkin this strong?!"
 
-# game/story_01_prologue.rpy:225
-translate english gate_12a3a69d:
+# game/story_01_prologue.rpy:222
+translate english fangs_09b52d38:
 
-    # mira calm "Прошу по одному. Хто без запису?"
-    mira calm "One at a time, please. Who is without a record?"
-
-# game/story_01_prologue.rpy:227
-translate english gate_bb9155fd:
-
-    # rina joy "Міро, не бурчи. Ми щойно з Імли."
-    rina joy "Mira, don't fuss. We've just come out of the Haze."
+    # sein "Тц… Дешевий одноразовий артефакт, не інакше. Ходімо, нема чого на нього час гаяти!"
+    sein "Tch… A cheap one-use artefact, no doubt. We're leaving, he's not worth our time!"
 
 # game/story_01_prologue.rpy:228
-translate english gate_047a89e3:
+translate english fangs_af828857:
 
-    # mira calm "За статутом порядок один для всіх. Навіть для «Мідного Ліхтаря»."
-    mira calm "The charter says one order for all. Even for the Copper Lantern."
+    # "Бездонна Комора жадібно ковтає ще п’ять іклів. Місця ще — безмежність."
+    "The Bottomless Pantry greedily swallows five more fangs. Room left: infinite."
 
 # game/story_01_prologue.rpy:229
-translate english gate_f231817b:
+translate english fangs_bc5be901:
 
-    # "Вона дивиться на твоє мокре плече. Мовчки знімає з гачка сухий плащ і подає тобі."
-    "She looks at your wet shoulder. Without a word she takes a dry cloak from its hook and hands it to you."
-
-# game/story_01_prologue.rpy:230
-translate english gate_071bfaed:
-
-    # mira thoughtful "Цього в статуті немає. Долоню на Камінь, прошу. І назвіться."
-    mira thoughtful "That is not in the charter. Your palm on the Stone, please. And say your name."
+    # mind "Ха-ха-ха! [hero], бачив її обличчя?! Просто бальзам на душу!"
+    mind "Ha ha ha! [hero], did you see her face?! Balm for the soul!"
 
 # game/story_01_prologue.rpy:232
-translate english gate_fcf4c801:
+translate english fangs_5b344cc1:
 
-    # "Камінь холодний, а тоді вже ні. Звідкись здалеку, крізь воду, хтось кличе."
-    "The Stone is cold, and then it isn't. From far away, through water, someone is calling."
+    # mind "Дорога на схід веде в Арман, до міста Лівіо. Передчуваю, що власник каблучки пішов саме туди!"
+    mind "The road east leads to Arman, to the town of Livio. I have a feeling the ring's owner went there!"
 
-# game/story_01_prologue.rpy:233
-translate english gate_41b3ed9e:
+# game/story_01_prologue.rpy:239
+translate english battle_rewind_831497ee:
 
-    # "І цього разу ти чуєш слово."
-    "And this time you hear the word."
+    # mind "Стоп-стоп-стоп! Бланки на смерть скінчилися, я перемотаю! Ніхто не бачив!"
+    mind "Stop, stop, stop! I'm out of death forms, let me rewind! Nobody saw that!"
 
 # game/story_01_prologue.rpy:240
-translate english gate_157265c1:
+translate english battle_rewind_58af8cc1:
 
-    # "[hero]."
-    "[hero]."
-
-# game/story_01_prologue.rpy:241
-translate english gate_0c048070:
-
-    # "Літери проступають золотом. Вони тут, і ти тут."
-    "The letters rise in gold. They are here, and so are you."
-
-# game/story_01_prologue.rpy:242
-translate english gate_24c2d73d:
-
-    # mira calm "Запис внесено. Вітаю в Тихограні, [hero]."
-    mira calm "The record is made. Welcome to Tykhohran, [hero]."
-
-# game/story_01_prologue.rpy:247
-translate english gate_914d5a97:
-
-    # "Тієї ж миті вгорі гасне інший рядок. Сіра крихта сиплеться тобі на рукав."
-    "At that same moment another line goes dark above. Grey dust falls on your sleeve."
+    # mind "Присів — ухиляйся. Оглушений — бий. І не забувай про зілля!"
+    mind "Crouching: dodge. Stunned: strike. And don't forget the potion!"
 
 # game/story_01_prologue.rpy:249
-translate english gate_5fe55058:
+translate english road_ba0d0113:
 
-    # tik sad "Ой-ой… Чого це він? Біля воріт же немає Імли!"
-    tik sad "Oh no… What's it doing? There's no Haze at the gate!"
+    # "За кордоном, біля зламаного воза, гірко зітхає торговець."
+    "Across the border, a merchant sighs bitterly beside a broken cart."
 
 # game/story_01_prologue.rpy:250
-translate english gate_aa8731dc:
+translate english road_e2ac0a3b:
 
-    # rina thoughtful "Стривай… Це не туман. Це свіжий слід різця."
-    rina thoughtful "Wait… That's not the mist. That's a fresh chisel mark."
+    # merchant "Мішок із травами для аптеки! Потягнув якийсь гоблін із відром на голові! А в Лівіо на ці трави чекають хворі…"
+    merchant "My sack of herbs for the pharmacy! Some goblin with a bucket on his head ran off with it! And sick people in Livio are waiting…"
 
 # game/story_01_prologue.rpy:252
-translate english gate_c4dffc95:
+translate english road_bd3eb870:
 
-    # "Міра ховає щось у рукав. Швидко, але ти стоїш найближче: уламок каменя з недобитою літерою."
-    "Mira slips something into her sleeve. Quick, but you're the closest: a chip of stone with half a letter on it."
+    # "Детектор Брехні мовчить: торговець каже правду. Лише про ціну мішка трохи перебільшує."
+    "The Lie Detector is silent: the merchant is honest. He only exaggerates the price a little."
+
+# game/story_01_prologue.rpy:253
+translate english road_c9e7c950:
+
+    # me "Відро, кажете? Далеко не втече."
+    me "A bucket, you say? He won't get far."
+
+# game/story_01_prologue.rpy:257
+translate english road_98f927db:
+
+    # "Блискавичний Ривок — і ти вже стоїш у гобліна на дорозі. Він в’їжджає відром тобі в груди."
+    "Lightning Dash, and you're already in the goblin's way. He rams his bucket into your chest."
 
 # game/story_01_prologue.rpy:259
-translate english gate_b330ff0c:
+translate english road_b97830e6:
 
-    # mira angry "Службова річ. Прошу проходити."
-    mira angry "An official matter. Please move along."
+    # "Ти хапаєш мішок. Гоблін ще кілька кроків біжить на місці й лише тоді помічає."
+    "You grab the sack. The goblin runs on the spot for a few steps before he notices."
 
 # game/story_01_prologue.rpy:260
-translate english gate_c14d5605:
+translate english road_5fbe0e44:
 
-    # rina angry "Міро. Чиє це було ім’я?"
-    rina angry "Mira. Whose name was that?"
+    # goblin "Ґик! Не їж Бубу! Буба невинний! Відро саме наділося!"
+    goblin "Eek! No eat Buba! Buba innocent! Bucket put itself on!"
 
-# game/story_01_prologue.rpy:262
-translate english gate_14844b7e:
+# game/story_01_prologue.rpy:267
+translate english road_a3ddeb32:
 
-    # "Міра не відповідає. Її пальці, завжди рівні, тремтять."
-    "Mira doesn't answer. Her fingers, always so steady, are shaking."
+    # goblin "Мала захворіла… Кашляє. Буба бачив: люди п’ють зелене й не кашляють."
+    goblin "Little one is sick… Coughs. Buba saw: humans drink green, no cough."
 
-# game/story_01_prologue.rpy:266
-translate english gate_599e2065:
+# game/story_01_prologue.rpy:269
+translate english road_8ed91591:
 
-    # "Вона витримує твій погляд. А тоді ледь помітно хитає головою: не тут."
-    "She holds your gaze. Then, barely, she shakes her head: not here."
+    # goblin "Мала. Кхе-кхе. Зелене — не кхе-кхе!"
+    goblin "Little one. Cough-cough. Green, no cough-cough!"
 
-# game/story_01_prologue.rpy:271
-translate english gate_9871095f:
+# game/story_01_prologue.rpy:270
+translate english road_2b28c34f:
 
-    # "Кай стоїть осторонь, блідий. Він дивиться не на Камінь, а на руки людей довкола."
-    "Kai stands apart, pale. He isn't looking at the Stone. He's looking at people's hands."
+    # "Ти відсипаєш йому жменю трав. Гоблін довго думає, а тоді віддає тобі найкоштовніше: блискучий ґудзик."
+    "You pour him a handful of herbs. The goblin thinks for a long time, then gives you his greatest treasure: a shiny button."
 
-# game/story_01_prologue.rpy:272
-translate english gate_892adcff:
+# game/story_01_prologue.rpy:277
+translate english road_70e4c504:
 
-    # kai thoughtful "Ворота зачиняють на заході. Ходімо."
-    kai thoughtful "They close the gate at sunset. Come on."
-
-# game/story_01_prologue.rpy:273
-translate english gate_3bb029b5:
-
-    # "Крізь щілину між стулками, зсередини міста, виповзає тонка біла стрічка."
-    "Through the gap in the gate, from inside the city, creeps a thin white ribbon of mist."
+    # "Бо-о-ом. Гоблін робить три кола на місці, віддає мішок, свій обід і зникає в кущах."
+    "Bo-o-ong. The goblin spins around three times, hands over the sack and his own lunch, and vanishes into the bushes."
 
 # game/story_01_prologue.rpy:281
-translate english ask_name_1a93d43a:
+translate english road_c8f4fab8:
 
-    # mira calm "Не чую. Прошу ще раз, чітко."
-    mira calm "I didn't hear you. Once more, please, clearly."
+    # goblin "Правда?! Усі сміються, а ти… Тримай мішок! Буба запам’ятає доброго!"
+    goblin "Really?! Everyone laughs, but you… Take the sack! Buba will remember the kind one!"
 
-# game/story_01_prologue.rpy:289
-translate english first_evening_5770d22e:
+# game/story_01_prologue.rpy:286
+translate english road_e7e3193a:
 
-    # "Перший вечір у місті, де в тебе є ім’я."
-    "Your first evening in a city where you have a name."
+    # merchant "Мої трави! Рятівнику! Ось мапа, перепустка в Лівіо й вісімдесят монет. Від щирого серця!"
+    merchant "My herbs! My saviour! Here's a map, a pass to Livio and eighty coins. From the bottom of my heart!"
 
-# game/story_01_prologue.rpy:310
-translate english evening_kai_452f3dc7:
+# game/story_01_prologue.rpy:288
+translate english road_1822d858:
 
-    # "Він на мурі, чистить ліхтар, який і так чистий."
-    "He's up on the wall, cleaning a lantern that is already clean."
+    # "Ти скромно відмахуєшся. Чарівність Скромняги діє: торговець червоніє й додає ще жменю."
+    "You wave it off modestly. Humble Charm works: the merchant blushes and adds another handful."
 
-# game/story_01_prologue.rpy:311
-translate english evening_kai_86d236ad:
+# game/story_01_prologue.rpy:298
+translate english livio_b0e76ad5:
 
-    # kai calm "Не спиться? Перша ніч з іменем завжди гучна."
-    kai calm "Can't sleep? The first night with a name is always loud."
+    # "Лівіо гомінке й живе. Пахне смаженим м’ясом і спеціями, торговці зазивають покупців, а над дахами видніються зелені гори."
+    "Livio is loud and alive. It smells of roast meat and spices, merchants call out to buyers, and green mountains rise over the roofs."
 
-# game/story_01_prologue.rpy:313
-translate english evening_kai_b64ca0ac:
+# game/story_01_prologue.rpy:300
+translate english livio_0bc2eaef:
 
-    # kai love "Я… радий, що це тебе я знайшов сьогодні. Дивно таке казати, мабуть."
-    kai love "I'm… glad it was you I found today. That's probably a strange thing to say."
+    # "Польовий Шеф-Кухар шепоче: «М’ясо пересолене. Чебрецю мало». Ти вже знаєш, що приготуєш на вечерю."
+    "Field Chef whispers: “Too much salt. Not enough thyme.” You already know what you'll cook tonight."
 
-# game/story_01_prologue.rpy:315
-translate english evening_kai_5f094f64:
+# game/story_01_prologue.rpy:304
+translate english livio_9ed7406e:
 
-    # kai joy "Сідай. Я погана компанія, зате тут не дме."
-    kai joy "Sit down. I'm poor company, but there's no wind here."
+    # "Біля аптеки стоять високий хлопець із потертим мечем і худенька біловолоса дівчина з вертикальними зіницями. Вона тулить до себе згорток трав."
+    "By the pharmacy stand a tall young man with a worn sword and a thin white-haired girl with slit pupils. She hugs a bundle of herbs."
+
+# game/story_01_prologue.rpy:306
+translate english livio_35aad244:
+
+    # girl "Кх-кх… Ой! Пробачте, будь ласка… я зараз зберу…"
+    girl "Cough… Oh! I'm so sorry… I'll pick them up…"
+
+# game/story_01_prologue.rpy:307
+translate english livio_4d725858:
+
+    # stranger "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам."
+    stranger "Easy, Kaede, don't bend so fast, you still have a fever. I'll do it."
+
+# game/story_01_prologue.rpy:308
+translate english livio_a27b8bf6:
+
+    # "Згорток падає просто тобі під ноги. Ти нахиляєшся першим."
+    "The bundle lands right at your feet. You bend down first."
+
+# game/story_01_prologue.rpy:314
+translate english livio_3ee89bba:
+
+    # "Чашка з’являється в руці сама, гаряча й запашна. Каеде робить ковток, і на щоках проступає колір."
+    "A cup appears in your hand, hot and fragrant. Kaede takes a sip, and colour returns to her cheeks."
 
 # game/story_01_prologue.rpy:316
-translate english evening_kai_9485d4cb:
+translate english livio_ba792865:
 
-    # "Ви сидите поруч. Його рукав торкається твого, і ніхто не відсувається."
-    "You sit side by side. His sleeve touches yours, and neither of you moves away."
-
-# game/story_01_prologue.rpy:317
-translate english evening_kai_79bb3fb7:
-
-    # kai love "[hero]. Гарно звучить. Я просто… перевіряю, що пам’ятаю."
-    kai love "[hero]. It sounds good. I'm just… checking that I remember."
+    # "Аптекарка дає окріп, ти кидаєш у чашку дрібку трав. Вода раптом спалахує золотом."
+    "The pharmacist lends you hot water, you drop in a pinch of herbs. Suddenly the water glows gold."
 
 # game/story_01_prologue.rpy:318
-translate english evening_kai_16cf5436:
+translate english livio_138fe70f:
 
-    # "Він мовчить довго. А тоді каже зовсім тихо:"
-    "He is quiet for a long time. Then, very softly:"
+    # girl "Тепло… Дякую вам. Кашель відступив."
+    girl "It's warm… Thank you. The cough is easing."
 
-# game/story_01_prologue.rpy:319
-translate english evening_kai_4d353d16:
+# game/story_01_prologue.rpy:320
+translate english livio_bdf0ad45:
 
-    # kai sad "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця."
-    kai sad "I saw that hand. The one with the chisel. And if I say whose it was, my sister will never get her place."
+    # me "Тримай, усе ціле, навіть пил не потрапив. Тобі б гарячого чаю й нормально відпочити."
+    me "Here, all safe, not a speck of dust. You could use some hot tea and proper rest."
+
+# game/story_01_prologue.rpy:322
+translate english livio_0f8fd316:
+
+    # "Каеде підводить погляд, і її зіниці різко звужуються. Вона відступає й чіпляється за рукав супутника."
+    "Kaede looks up, and her pupils narrow sharply. She steps back and clutches her companion's sleeve."
+
+# game/story_01_prologue.rpy:323
+translate english livio_f886fcb7:
+
+    # kaede "Г-господарю… Стривайте… Ця людина…"
+    kaede "M-master… Wait… This person…"
+
+# game/story_01_prologue.rpy:324
+translate english livio_485fd2af:
+
+    # stranger "Що таке, Каеде? Він же просто допоміг нам."
+    stranger "What is it, Kaede? He only helped us."
 
 # game/story_01_prologue.rpy:326
-translate english evening_rina_580daa18:
+translate english livio_cf5cb3b9:
 
-    # "Вона знаходить тебе перша й тицяє в руки гарячий пиріжок."
-    "She finds you first and pushes a hot pie into your hands."
+    # kaede "Там написано: «Звичайний селянин, рівень 1. Точно не підозрілий». Але літери тремтять, а під ними…"
+    kaede "It says: “Ordinary peasant, level 1. Definitely not suspicious.” But the letters are shaking, and underneath…"
 
-# game/story_01_prologue.rpy:327
-translate english evening_rina_d2ad81a5:
+# game/story_01_prologue.rpy:328
+translate english livio_95ffe5ca:
 
-    # rina laugh "Їж! За ім’я годиться з’їсти щось гаряче. Я це щойно вигадала."
-    rina laugh "Eat! You have to eat something hot for a new name. I just made that up."
+    # kaede "Я бачу його статус… Там одразу й EX, і SSS! Я таких літер поруч зроду не бачила!"
+    kaede "I can see his status… Both EX and SSS ranks! I've never seen those letters side by side in my life!"
 
-# game/story_01_prologue.rpy:329
-translate english evening_rina_d488cdfd:
+# game/story_01_prologue.rpy:330
+translate english livio_fc1a3ec8:
 
-    # rina love "Знаєш… з тобою сьогодні було не страшно. А мені завжди страшно, тільки цсс."
-    rina love "You know… I wasn't scared today, with you there. And I'm always scared, but shh."
-
-# game/story_01_prologue.rpy:331
-translate english evening_rina_def70699:
-
-    # rina joy "І не думай, що я така добра до всіх. Просто два пиріжки дешевше."
-    rina joy "And don't think I'm this nice to everyone. Two pies were cheaper, that's all."
+    # kaede "Я бачу його статус… Там самі навички рангу EX! Жодної звичайної, лише EX!"
+    kaede "I can see his status… Nothing but EX-rank skills! Not a single ordinary one, only EX!"
 
 # game/story_01_prologue.rpy:332
-translate english evening_rina_cd96401d:
+translate english livio_f1eb1075:
 
-    # "Вона сміється, а тоді раптом затихає й хапає тебе за руку."
-    "She laughs, then suddenly goes quiet and grabs your hand."
+    # kaede "Я бачу його статус… Там самі навички рангу SSS! Навіть у столичних героїв такого немає!"
+    kaede "I can see his status… Every skill is SSS rank! Not even the heroes in the capital have that!"
 
 # game/story_01_prologue.rpy:333
-translate english evening_rina_eb1f24e1:
+translate english livio_48d423a6:
 
-    # rina thoughtful "Зажди. Скажи щось. Будь-що."
-    rina thoughtful "Wait. Say something. Anything."
+    # stranger "Навички такого рангу? Ти хто такий? Тебе підіслали «Білі ікла» чи гільдія?"
+    stranger "Skills of that rank? Who are you? Did the White Fangs send you, or the guild?"
 
 # game/story_01_prologue.rpy:334
-translate english evening_rina_ac508ad9:
+translate english livio_91623e63:
 
-    # rina sad "На мосту, коли ти… Мені здалося, що я згадала, як він сміявся."
-    rina sad "On the bridge, when you… I thought I remembered the way he laughed."
+    # "Хлопець затуляє Каеде собою, а його рука лягає на руків’я."
+    "He shields Kaede with his body, and his hand settles on the hilt."
 
-# game/story_01_prologue.rpy:335
-translate english evening_rina_c2837a03:
+# game/story_01_prologue.rpy:339
+translate english livio_b909ed00:
 
-    # "Її долоня тепла. Руки вона не забирає, доки не гасне останнє вікно."
-    "Her palm is warm. She doesn't let go until the last window goes dark."
+    # "Ти показуєш порожні руки. Він не відступає, але й меча не витягає."
+    "You show your empty hands. He doesn't back off, but he doesn't draw either."
 
-# game/story_01_prologue.rpy:342
-translate english evening_mira_251c2f57:
+# game/story_01_prologue.rpy:341
+translate english livio_658bf7bd:
 
-    # "Майстерня різьбярки. Міра не дивується. На столі вже дві чашки."
-    "The carver's workshop. Mira isn't surprised. There are already two cups on the table."
+    # kaede "Літери… змінюються просто на очах. «Селянин, рівень 5, любить ріпу»?"
+    kaede "The letters… they're changing before my eyes. “Peasant, level 5, likes turnips”?"
 
 # game/story_01_prologue.rpy:343
-translate english evening_mira_0365a1a6:
+translate english livio_903c4b38:
 
-    # mira thoughtful "Я сподівалася, що ви прийдете. І сподівалася, що ні."
-    mira thoughtful "I hoped you would come. And I hoped you wouldn't."
+    # stranger "Я жив у селі двадцять років. Селяни так не потіють."
+    stranger "I lived in a village for twenty years. Peasants don't sweat like that."
 
 # game/story_01_prologue.rpy:345
-translate english evening_mira_4cf1d06e:
+translate english livio_7cdf0bcd:
 
-    # mira joy "Ви спитали вголос. При всіх. Знаєте, скільки років ніхто не питав уголос?"
-    mira joy "You asked out loud. In front of everyone. Do you know how many years it's been since anyone did?"
-
-# game/story_01_prologue.rpy:347
-translate english evening_mira_5475789b:
-
-    # mira sad "Ви змовчали. Я весь вечір думаю, чи маю дякувати, чи боятися."
-    mira sad "You kept silent. All evening I've wondered whether to thank you or be afraid."
-
-# game/story_01_prologue.rpy:348
-translate english evening_mira_5e9fe871:
-
-    # "Вона кладе на стіл уламок. Пів літери, рівний свіжий зріз."
-    "She lays the chip on the table. Half a letter, a clean fresh cut."
-
-# game/story_01_prologue.rpy:349
-translate english evening_mira_496029ce:
-
-    # mira sad "Накази приходять знизу, з плити в старій залі. Без підпису. Я зробила це один раз."
-    mira sad "The orders come from below, on a slab in the old hall. No signature. I did it once."
+    # "Із цікавості ти вмикаєш Системний Огляд. Вікно починає блимати, тріщати завадами, і поверх нього розкривається чуже."
+    "Out of curiosity you use System Inspection. The window flickers, crackles with static, and another one opens on top of it."
 
 # game/story_01_prologue.rpy:350
-translate english evening_mira_6d6c37f5:
+translate english livio_793ec7be:
 
-    # mira cry "Один. І відтоді пам’ятаю лише те, що забула когось."
-    mira cry "Once. And since then all I remember is that I've forgotten someone."
+    # mind "[hero], ТРИСТА?! І раса Дракон?! Звідки в місцевого своя Система?! Я такої точно не видавала!"
+    mind "[hero], THREE HUNDRED?! And a Dragon?! How does a local have his own System?! I never issued that!"
+
+# game/story_01_prologue.rpy:351
+translate english livio_d771ee28:
+
+    # me "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!"
+    me "Hold on… an “Experience Bank” restoring, level three hundred… and you're a Dragon now?! Do you have your own separate System?!"
 
 # game/story_01_prologue.rpy:352
-translate english evening_mira_b6786342:
+translate english livio_7b0d2af4:
 
-    # "Вона вперше дивиться не за статутом. Наливає тобі чаю, і чашка дзенькає об блюдце."
-    "For the first time her eyes aren't following the charter. She pours your tea, and the cup rattles on its saucer."
+    # "Він завмирає як укопаний. Рука повільно сповзає з руків’я."
+    "He freezes on the spot. His hand slowly slides off the hilt."
 
 # game/story_01_prologue.rpy:353
-translate english evening_mira_95fee645:
+translate english livio_d1e4e96a:
 
-    # mira love "Не йдіть одразу. Прошу. Це… теж не за статутом."
-    mira love "Don't leave right away. Please. That's… not in the charter either."
+    # stranger "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!"
+    stranger "You said “Experience Bank”?! No one but Kaede has even seen my level. And nobody at all knows about my race!"
+
+# game/story_01_prologue.rpy:354
+translate english livio_639ffda4:
+
+    # me "Спокійно, я не від «Білих іклів». У мене теж є системне вікно. Тільки, схоже, від іншого постачальника. Мене звати [hero]."
+    me "Easy, I'm not with the White Fangs. I have a system window too. Just from another supplier, it seems. My name is [hero]."
+
+# game/story_01_prologue.rpy:355
+translate english livio_41cab0a2:
+
+    # toru "Гаразд… Хотів би напасти, давно б ударив. Я Тору Ейбан. Колишній воїн, а тепер просто мандрівник."
+    toru "All right… If you wanted to attack, you'd have struck by now. I'm Toru Eiban. Once a warrior, now just a wanderer."
+
+# game/story_01_prologue.rpy:356
+translate english livio_fd8a952d:
+
+    # kaede "А я Каеде… Дякую за допомогу, пане [hero]. Вибачте, що злякалася. Моя Оцінка ніколи не показувала нічого подібного…"
+    kaede "And I'm Kaede… Thank you for your help, sir [hero]. Sorry I got scared. My Appraisal has never shown anything like it…"
+
+# game/story_01_prologue.rpy:357
+translate english livio_e0fef801:
+
+    # me "Можна просто [hero], без «пане». До речі, Тору… здається, я знайшов дещо твоє на лузі за Бальсеєм."
+    me "Just [hero], no “sir”. By the way, Toru… I think I found something of yours in the meadow outside Balsey."
 
 # game/story_01_prologue.rpy:360
-translate english evening_tik_49afa36b:
+translate english livio_a1ef6bf1:
 
-    # "Тік стоїть навшпиньки й міряє долонями порожнє місце на Камені."
-    "Tik is on tiptoe, measuring an empty spot on the Stone with his hands."
+    # toru "Чорт… Я ж пожбурив її так далеко, як міг. Отже, ти бачив, як мене виставили з групи?"
+    toru "Damn… I threw it as far as I could. So you saw them kick me out of the party?"
 
 # game/story_01_prologue.rpy:361
-translate english evening_tik_0765251d:
+translate english livio_3e2cd5cb:
 
-    # tik joy "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!"
-    tik joy "It would fit here. “Tik” is short. Three letters, honest!"
+    # me "Саму сцену пропустив, але з Лізою та Сейном познайомився. Рідкісні зануди. Випадково обдав їх пилом за допомогою трьох демонічних псів."
+    me "I missed the scene itself, but I met Lisa and Sein. Dreadful bores. I accidentally covered them in dust with the help of three demon hounds."
+
+# game/story_01_prologue.rpy:362
+translate english livio_ec46ad96:
+
+    # "На губах Тору з’являється щира, жива усмішка. Каеде прикриває рота долонькою й тихо хихоче."
+    "A real, living smile appears on Toru's lips. Kaede covers her mouth and giggles quietly."
 
 # game/story_01_prologue.rpy:363
-translate english evening_tik_df9fe3e4:
+translate english livio_62d66c26:
 
-    # tik proud "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося."
-    tik proud "Listen… can I write on the map that we're friends? So it doesn't get forgotten."
+    # toru "Серйозно? Обдав Лізу пилом? Ха… За таке я точно винен тобі обід."
+    toru "Seriously? You covered Lisa in dust? Ha… I definitely owe you lunch for that."
 
-# game/story_01_prologue.rpy:365
-translate english evening_tik_88f321ca:
+# game/story_01_prologue.rpy:364
+translate english livio_53a2d732:
 
-    # tik sad "Мені кажуть: малий, зачекай. А якщо я не встигну?"
-    tik sad "They tell me: you're little, wait. But what if I run out of time?"
+    # kaede "Господар нарешті усміхнувся по-справжньому…"
+    kaede "Master finally smiled for real…"
 
-# game/story_01_prologue.rpy:366
-translate english evening_tik_2945f10b:
+# game/story_01_prologue.rpy:370
+translate english livio_cdec68dd:
 
-    # "Ти підсаджуєш його, щоб дістав вище. Він притискає вухо до Каменя й раптом завмирає."
-    "You boost him up so he can reach higher. He presses his ear to the Stone and suddenly freezes."
+    # "Із гір долинає громовий рев. У вікнах аптеки деренчать шибки, небом проноситься величезна червона тінь. Варта б’є на сполох."
+    "A thunderous roar comes from the mountains. The pharmacy windows rattle, a huge crimson shadow sweeps across the sky. The guards sound the alarm."
 
-# game/story_01_prologue.rpy:367
-translate english evening_tik_5aa1cdfc:
+# game/story_01_prologue.rpy:375
+translate english livio_07664c21:
 
-    # tik thoughtful "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху."
-    tik thoughtful "Wait, wait. Hear that? Tap. Tap. It's not coming from above."
+    # "Коліна тремтять, але стоять. Дракон першим відводить погляд."
+    "Your knees shake, but they hold. The dragon looks away first."
 
-# game/story_01_prologue.rpy:369
-translate english evening_tik_8bf9b623:
+# game/story_01_prologue.rpy:378
+translate english livio_18b271be:
 
-    # tik sad "Воно під містом. І карта там… порожня."
-    tik sad "It's under the city. And the map down there… is blank."
+    # toru "…Ти серйозно?"
+    toru "…Seriously?"
+
+# game/story_01_prologue.rpy:379
+translate english livio_c49175a1:
+
+    # me "Це називається тактика."
+    me "It's called tactics."
+
+# game/story_01_prologue.rpy:382
+translate english livio_dd00d245:
+
+    # toru "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
+    toru "The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
+
+# game/story_01_prologue.rpy:383
+translate english livio_a396c5c0:
+
+    # mind "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!"
+    mind "[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
+
+# game/story_01_prologue.rpy:384
+translate english livio_985c3f6c:
+
+    # me "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
+    me "So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
+
+# game/story_01_prologue.rpy:387
+translate english livio_4b653914:
+
+    # "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається."
+    "Party Sync glows softly. A golden thread stretches between you and Toru and hides at once."
+
+# game/story_01_prologue.rpy:388
+translate english livio_8651ae02:
+
+    # toru "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
+    toru "Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
+
+# game/story_01_prologue.rpy:389
+translate english livio_a19fb7d3:
+
+    # kaede "Бережіть себе, господарю… і ви теж, [hero]!"
+    kaede "Be careful, master… and you too, [hero]!"
 
 translate english strings:
 
     # game/story_01_prologue.rpy:7
-    old "Кай"
-    new "Kai"
+    old "Елія"
+    new "Elia"
 
     # game/story_01_prologue.rpy:8
-    old "Ріна"
-    new "Rina"
+    old "Богиня"
+    new "Goddess"
 
     # game/story_01_prologue.rpy:9
-    old "Тік"
-    new "Tik"
+    old "Елія · у думках"
+    new "Elia · in your head"
 
     # game/story_01_prologue.rpy:10
-    old "Міра"
-    new "Mira"
+    old "Герой"
+    new "Hero"
 
-    # game/story_01_prologue.rpy:11
-    old "Незнайомець"
-    new "Stranger"
+    # game/story_01_prologue.rpy:12
+    old "Тору"
+    new "Toru"
 
-    # game/story_01_prologue.rpy:23
-    old "Кай це запам’ятає"
-    new "Kai will remember that"
+    # game/story_01_prologue.rpy:13
+    old "Високий хлопець"
+    new "Tall young man"
 
-    # game/story_01_prologue.rpy:23
-    old "Ріна це запам’ятає"
-    new "Rina will remember that"
+    # game/story_01_prologue.rpy:14
+    old "Каеде"
+    new "Kaede"
 
-    # game/story_01_prologue.rpy:23
-    old "Тік це запам’ятає"
-    new "Tik will remember that"
+    # game/story_01_prologue.rpy:15
+    old "Біловолоса дівчина"
+    new "White-haired girl"
 
-    # game/story_01_prologue.rpy:23
-    old "Міра це запам’ятає"
-    new "Mira will remember that"
+    # game/story_01_prologue.rpy:16
+    old "Сейн"
+    new "Sein"
 
-    # game/story_01_prologue.rpy:56
-    old "Що ти відповіси?"
-    new "What do you answer?"
+    # game/story_01_prologue.rpy:17
+    old "Ліза"
+    new "Lisa"
 
-    # game/story_01_prologue.rpy:58
-    old "Пам’ятаю тільки воду. І чийсь голос."
-    new "I only remember water. And a voice."
+    # game/story_01_prologue.rpy:18
+    old "Неї"
+    new "Nei"
 
-    # game/story_01_prologue.rpy:62
-    old "Чому ти не здивувався?"
-    new "Why aren't you surprised?"
+    # game/story_01_prologue.rpy:19
+    old "Соара"
+    new "Soara"
 
-    # game/story_01_prologue.rpy:65
-    old "Це ти мені скажи, хто я."
-    new "You tell me who I am."
+    # game/story_01_prologue.rpy:20
+    old "Торговець"
+    new "Merchant"
 
-    # game/story_01_prologue.rpy:77
-    old "Клинок. Важкий, зазубрений, надійний."
-    new "The blade. Heavy, notched, honest."
+    # game/story_01_prologue.rpy:21
+    old "Гоблін"
+    new "Goblin"
 
-    # game/story_01_prologue.rpy:80
-    old "Посох. Теплий, хоч лежав у воді."
-    new "The staff. Warm, though it lay in water."
+    # game/story_01_prologue.rpy:26
+    old "Ім’я"
+    new "Name"
 
-    # game/story_01_prologue.rpy:111
-    old "Весло вже летить."
-    new "The oar is already falling."
+    # game/story_01_prologue.rpy:26
+    old "Тору Ейбан"
+    new "Toru Eiban"
 
-    # game/story_01_prologue.rpy:113
-    old "Затулити хлопця собою"
-    new "Shield the boy"
+    # game/story_01_prologue.rpy:26
+    old "Рівень"
+    new "Level"
 
-    # game/story_01_prologue.rpy:119
-    old "Крикнути Ріні: «Ліворуч!»"
-    new "Shout to Rina: “Left!”"
+    # game/story_01_prologue.rpy:26
+    old "Вік"
+    new "Age"
 
-    # game/story_01_prologue.rpy:124
-    old "Глянути на тріснутий ліхтар на веслі"
-    new "Look at the cracked lantern on the oar"
+    # game/story_01_prologue.rpy:26
+    old "Раса"
+    new "Race"
 
-    # game/story_01_prologue.rpy:160
-    old "Поруч із ким ти підеш?"
-    new "Who will you walk beside?"
+    # game/story_01_prologue.rpy:26
+    old "Дракон (фізична реконструкція завершена)"
+    new "Dragon (physical reconstruction complete)"
 
-    # game/story_01_prologue.rpy:162
-    old "З Каєм"
-    new "Kai"
+    # game/story_01_prologue.rpy:26
+    old "Клас"
+    new "Class"
 
-    # game/story_01_prologue.rpy:169
-    old "З Ріною"
-    new "Rina"
+    # game/story_01_prologue.rpy:26
+    old "Воїн"
+    new "Warrior"
 
-    # game/story_01_prologue.rpy:176
-    old "З Тіком"
-    new "Tik"
+    # game/story_01_prologue.rpy:33
+    old "Навички: Зниження шкоди (2), Покращення тіла (3), Скарбничка досвіду (Відновлення), Скарбничка магії (9), Скарбничка навичок (9), Збереження класу (8), Збереження навичок (8), Ефективна прокачка (10)."
+    new "Skills: Damage Reduction (2), Body Enhancement (3), Experience Bank (Restoring), Magic Bank (9), Skill Bank (9), Class Retention (8), Skill Retention (8), Efficient Levelling (10)."
 
-    # game/story_01_prologue.rpy:195
-    old "Дзвіночок гойдається в тумані."
-    new "The little bell sways in the mist."
+    # game/story_01_prologue.rpy:34
+    old "Майже герой"
+    new "Almost a hero"
 
-    # game/story_01_prologue.rpy:197
-    old "Чекати на відблиск і вдарити"
-    new "Wait for the glint, then strike"
+    # game/story_01_prologue.rpy:34
+    old "Пафос: 500. Приховано: боїться павуків."
+    new "Swagger: 500. Hidden: afraid of spiders."
 
-    # game/story_01_prologue.rpy:205
-    old "Показати йому карту Тіка"
-    new "Show him Tik's map"
+    # game/story_01_prologue.rpy:34
+    old "Відьма"
+    new "Witch"
 
-    # game/story_01_prologue.rpy:254
-    old "Вона знає, що ти бачиш."
-    new "She knows you saw it."
+    # game/story_01_prologue.rpy:34
+    old "Каблучка нова. Попередню викинули на луг."
+    new "The ring is new. The last one was thrown into a meadow."
 
-    # game/story_01_prologue.rpy:256
-    old "«Що у вас у рукаві?»"
-    new "“What's in your sleeve?”"
+    # game/story_01_prologue.rpy:34
+    old "Сокира важча за думки."
+    new "His axe outweighs his thoughts."
 
-    # game/story_01_prologue.rpy:263
-    old "Промовчати й не відвести очей"
-    new "Say nothing, and don't look away"
+    # game/story_01_prologue.rpy:34
+    old "Жрець"
+    new "Priest"
+
+    # game/story_01_prologue.rpy:34
+    old "Молиться переважно на дзеркало."
+    new "Prays mostly to his mirror."
+
+    # game/story_01_prologue.rpy:68
+    old "Вона щось приховує."
+    new "She is hiding something."
+
+    # game/story_01_prologue.rpy:70
+    old "«Не “ой-ой-ой”, а поясни нормально!»"
+    new "“Less ‘oh no’, more explaining!”"
+
+    # game/story_01_prologue.rpy:73
+    old "«Моя локшина. Де вона?»"
+    new "“My noodles. Where are they?”"
+
+    # game/story_01_prologue.rpy:98
+    old "Богиня тремтить."
+    new "The goddess is trembling."
+
+    # game/story_01_prologue.rpy:100
+    old "«Гаразд. Відчиняй своє сховище»"
+    new "“Fine. Open that vault”"
+
+    # game/story_01_prologue.rpy:102
+    old "«Наполовину. Другу половину відпрацюєш»"
+    new "“Halfway. You'll work off the rest”"
+
+    # game/story_01_prologue.rpy:110
+    old "Твоє ім’я"
+    new "Your name"
+
+    # game/story_01_prologue.rpy:180
+    old "Вони чекають, що ти вклонишся."
+    new "They expect you to bow."
+
+    # game/story_01_prologue.rpy:182
+    old "«Чому від великих іклів тхне дешевою показухою?»"
+    new "“Why do the great fangs reek of cheap showing-off?”"
+
+    # game/story_01_prologue.rpy:185
+    old "«Гарна каблучка. Стара теж була нічого»"
+    new "“Nice ring. The old one wasn't bad either”"
+
+    # game/story_01_prologue.rpy:187
+    old "Мовчки витягти соломинку з волосся й подарувати Сейну"
+    new "Silently pull a straw from your hair and present it to Sein"
+
+    # game/story_01_prologue.rpy:262
+    old "Гоблін тремтить так, що відро дзвенить."
+    new "The goblin shakes so hard that his bucket rings."
+
+    # game/story_01_prologue.rpy:264
+    old "Присісти поруч і спитати, навіщо йому трави"
+    new "Crouch down and ask why he needs the herbs"
+
+    # game/story_01_prologue.rpy:273
+    old "Грізно постукати по відру"
+    new "Knock on the bucket menacingly"
 
     # game/story_01_prologue.rpy:279
-    old "Як тебе звати?"
-    new "What is your name?"
+    old "«Гарне відро. Де брав?»"
+    new "“Nice bucket. Where'd you get it?”"
 
-    # game/story_01_prologue.rpy:291
-    old "Кого ти шукаєш серед вогнів?"
-    new "Who do you look for among the lights?"
+    # game/story_01_prologue.rpy:310
+    old "Дівчина важко дихає."
+    new "The girl is breathing hard."
 
-    # game/story_01_prologue.rpy:293
-    old "Кая. Він так і не сказав, чого злякався."
-    new "Kai. He never said what frightened him."
+    # game/story_01_prologue.rpy:312
+    old "Зібрати трави й заварити їй чаю просто тут"
+    new "Gather the herbs and brew her some tea right here"
 
-    # game/story_01_prologue.rpy:296
-    old "Ріну. Вона сміється надто голосно."
-    new "Rina. She's laughing too loudly."
+    # game/story_01_prologue.rpy:319
+    old "Зібрати трави й віддати згорток"
+    new "Gather the herbs and hand them back"
 
-    # game/story_01_prologue.rpy:299
-    old "Міру. Вона знала, що ти бачиш."
-    new "Mira. She knew you saw it."
+    # game/story_01_prologue.rpy:336
+    old "Треба якось пояснити шість божевільних навичок."
+    new "You need to explain some truly insane skills."
 
-    # game/story_01_prologue.rpy:302
-    old "Тіка. Він один стоїть біля Каменя."
-    new "Tik. He's alone by the Stone."
+    # game/story_01_prologue.rpy:338
+    old "Підняти долоні: «Спокійно, я не битися»"
+    new "Raise your hands: “Easy, I'm not here to fight”"
 
-    # game/story_01_prologue.rpy:390
-    old "Кінець проби"
-    new "End of the preview"
+    # game/story_01_prologue.rpy:340
+    old "«Це помилка друку! Я простий селянин!»"
+    new "“It's a typo! I'm a simple peasant!”"
 
-    # game/story_01_prologue.rpy:391
-    old "Попереду три дні в Тихограні. Спробуй ще раз: з іншою людиною вечір буде інший."
-    new "Three days in Tykhohran lie ahead. Try again: the evening changes with the person."
+    # game/story_01_prologue.rpy:372
+    old "Аура давить на плечі, ноги хочуть бігти."
+    new "The aura presses on your shoulders. Your legs want to run."
+
+    # game/story_01_prologue.rpy:374
+    old "Стояти й дивитися дракону просто в очі"
+    new "Stand still and look the dragon in the eye"
+
+    # game/story_01_prologue.rpy:377
+    old "Сховатися за того, хто сам дракон"
+    new "Hide behind someone who is a dragon himself"
+
+    # game/story_01_prologue.rpy:425
+    old "Кінець прологу"
+    new "End of the prologue"
+
+    # game/story_01_prologue.rpy:426
+    old "[hero] · рівень [level()] · монет: [coins]"
+    new "[hero] · level [level()] · coins: [coins]"
+
+    # game/story_01_prologue.rpy:432
+    old "Пробудилося в дорозі: [len(awakened)]"
+    new "Awakened on the way: [len(awakened)]"
+
+    # game/story_01_prologue.rpy:433
+    old "Розділ 1: «Серце червоного дракона». Далі буде."
+    new "Chapter 1: “Heart of the Red Dragon”. To be continued."
+
+    # game/story_01_prologue.rpy:434
+    old "У головне меню"
+    new "To the main menu"
 

@@ -1,9 +1,57 @@
-# Тексти меню, яких немає в стандартному перекладі Ren'Py: українська¦російська¦англійська
-Берег без імені¦Берег без имени¦Shore Without a Name
+# Тексти меню й Системи, яких немає в стандартному перекладі Ren'Py: українська¦російська¦англійська
+Не той призов, не та Система¦Не тот призыв, не та Система¦Wrong Summon, Wrong System
 Мова¦Язык¦Language
-Новела світу GameCon. Це проба: малюнки тимчасові.¦Новелла мира GameCon. Это проба: рисунки временные.¦A GameCon world novel. This is a preview: the art is temporary.
+Комедійна фентезі-новела. Це проба: малюнки тимчасові.¦Комедийная фэнтези-новелла. Это проба: рисунки временные.¦A comedic fantasy novel. This is a preview: the art is temporary.
 Продовжити¦Продолжить¦Continue
-Проба на 10 хвилин¦Проба на 10 минут¦10-minute preview
+Пролог¦Пролог¦Prologue
 Швидко зберегти¦Быстро сохранить¦Quick save
 Швидко завантажити¦Быстро загрузить¦Quick load
 Авто¦Авто¦Auto
+Лише шість. Торкнися обраної, щоб прибрати.¦Только шесть. Коснись выбранного, чтобы убрать.¦Only six. Tap a chosen one to remove it.
+Система¦Система¦System
+Рівень [level()]¦Уровень [level()]¦Level [level()]
+Нове завдання¦Новое задание¦New quest
+Завдання виконано¦Задание выполнено¦Quest complete
+[money] монет¦[money] монет¦[money] coins
+[gained] досвіду¦[gained] опыта¦[gained] experience
+Забрати¦Забрать¦Collect
+Сховище богині¦Хранилище богини¦The Goddess's Vault
+Випало 12 із 18. Обери від однієї до шести.¦Выпало 12 из 18. Выбери от одного до шести.¦12 of 18 appeared. Choose from one to six.
+Якщо не взяти, пробудиться так:¦Если не взять, пробудится так:¦If you skip it, it awakens like this:
+Підписати¦Подписать¦Sign
+Навичка пробудилася сама¦Навык пробудился сам¦A skill has awakened by itself
+Чужа Оцінка її поки не бачить.¦Чужая Оценка его пока не видит.¦Appraisal can't see it yet.
+Прийняти¦Принять¦Accept
+Стан¦Состояние¦Status
+Навички¦Навыки¦Skills
+Сумка¦Сумка¦Bag
+Завдання¦Задания¦Quests
+Рівень [level()] · Людина · Гість з іншого світу¦Уровень [level()] · Человек · Гость из другого мира¦Level [level()] · Human · Guest from another world
+Здоров’я [health] / 100¦Здоровье [health] / 100¦Health [health] / 100
+Здоров’я [health]¦Здоровье [health]¦Health [health]
+Досвід [xp % 60] / 60¦Опыт [xp % 60] / 60¦Experience [xp % 60] / 60
+Монети: [coins]¦Монеты: [coins]¦Coins: [coins]
+Споряджено¦Снаряжено¦Equipped
+Поки що нічого.¦Пока ничего.¦Nothing yet.
+Випити¦Выпить¦Drink
+У руках¦В руках¦In hand
+Узяти в руки¦Взять в руки¦Equip
+Торкнися меча й візьми його в руки. Зілля поверне здоров’я.¦Коснись меча и возьми его в руки. Зелье вернёт здоровье.¦Tap the sword and equip it. A potion restores health.
+Торкнися речі, щоб роздивитися.¦Коснись вещи, чтобы рассмотреть.¦Tap an item to look at it.
+У дорогу¦В дорогу¦Set off
+Закрити¦Закрыть¦Close
+Сумка новачка¦Сумка новичка¦Beginner's Bag
+Знайди три речі, що блищать: [len(found)] / 3¦Найди три блестящие вещи: [len(found)] / 3¦Find three shiny things: [len(found)] / 3
+Рівень [lv]¦Уровень [lv]¦Level [lv]
+Системний Огляд¦Системный Осмотр¦System Inspection
+Помилка. Ціль має власну Систему.¦Ошибка. У цели своя Система.¦Error. The target has its own System.
+ВИЯВЛЕНО СТОРОННЮ СИСТЕМУ¦ОБНАРУЖЕНА СТОРОННЯЯ СИСТЕМА¦FOREIGN SYSTEM DETECTED
+Удар¦Удар¦Strike
+Ухил¦Уклон¦Dodge
+Детектор: ліворуч пастка.¦Детектор: слева ловушка.¦Detector: there's a trap on the left.
+Детектор: праворуч нікого.¦Детектор: справа никого.¦Detector: nobody on the right.
+Ліворуч¦Налево¦Left
+Праворуч¦Направо¦Right
+Не туди. Гоблін виграв трохи часу.¦Не туда. Гоблин выиграл немного времени.¦Wrong way. The goblin has gained some time.
+Перехопи, коли мішок буде в золотому полі!¦Перехвати, когда мешок будет в золотом поле!¦Grab it when the sack is in the golden zone!
+Хапай!¦Хватай!¦Grab!

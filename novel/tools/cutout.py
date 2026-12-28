@@ -1,24 +1,27 @@
-"""Вирізає героя із зеленого тла (чудовисько — з рожевого) й готує спрайт 760×1000: python3 tools/cutout.py звідки.jpg game/images/kai/calm.webp
+"""Вирізає героя чи чудовисько із зеленого або рожевого тла.
 
-Тік молодший і нижчий за дорослих, тому в нього ширший кадр — третє слово tik.
-Чудовиська вищі за людей: третє слово monster, спрайт 820×1079.
+python3 tools/cutout.py elia.jpg game/images/elia.webp         — дорослий, спрайт 975×1040
+python3 tools/cutout.py kaede.jpg game/images/kaede.webp teen  — нижчі за дорослих: фігура дрібніша
+python3 tools/cutout.py dog.jpg game/images/dog.webp whole 800 — увесь малюнок, ширина 800
+python3 tools/cutout.py dragon.gif game/images/dragon whole 640 — кадри руху в теку: 00.webp, 01.webp…
+python3 tools/cutout.py dash.jpg game/images/skill/dash.png icon — круглий значок 256×256 без порожніх країв
 """
+import pathlib
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
-# Частка кадру: від маківки до середини стегна, фігура по центру. Однакова для всіх емоцій, щоб герой не стрибав.
-ADULT = (0.13, 0.05, 0.89, 0.80)
-TIK = (0.07, -0.10, 0.93, 0.7487)
-MONSTER = (0.07, 0.03, 0.93, 0.8787)
-SIZE = (760, 1000)
-FRAMES = {"tik": (TIK, SIZE), "monster": (MONSTER, (820, 1079))}
+# Частка кадру. Однакова для всіх емоцій, щоб герой не стрибав.
+ADULT = (0, 0.02, 1, 0.82)
+TEEN = (-0.04, -0.12, 1.04, 0.744)
+WHOLE = (0, 0, 1, 1)
+SIZE = (975, 1040)
 
 
 def cutout(source, frame=ADULT, size=SIZE):
-    image = np.asarray(Image.open(source).convert("RGB")).astype(np.float32)
-    key = np.median(image[:40].reshape(-1, 3), axis=0)
+    image = np.asarray(source.convert("RGB")).astype(np.float32)
+    key = np.median(image[:, :6].reshape(-1, 3), axis=0)
     red, green, blue = image[..., 0], image[..., 1], image[..., 2]
     pink = key[0] > key[1]
     # Наскільки колір тла переважає: 0 — герой, 1 — чисте тло. Краї прибираємо з запасом, щоб не лишалося шуму.
@@ -26,20 +29,22 @@ def cutout(source, frame=ADULT, size=SIZE):
         spill = (np.minimum(red, blue) - green) / (min(key[0], key[2]) - key[1])
     else:
         spill = (green - np.maximum(red, blue)) / (key[1] - max(key[0], key[2]))
-    alpha = 1 - np.clip((spill - 0.06) / 0.86, 0, 1)
+    # Бузковий одяг теж трохи «рожевий», тож для рожевого тла поріг вищий.
+    alpha = 1 - np.clip((spill - (0.16 if pink else 0.06)) / (0.78 if pink else 0.86), 0, 1)
     colour = (image - (1 - alpha[..., None]) * key) / np.maximum(alpha[..., None], 0.02)
     colour = np.clip(colour, 0, 255)
     if pink:
         # Рожевий відблиск на контурі, сітці й краплях гасимо до сірого.
-        excess = np.maximum(np.minimum(colour[..., 0], colour[..., 2]) - colour[..., 1], 0)
+        near = Image.fromarray(((alpha < 0.9) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))
+        excess = (np.asarray(near) > 0) * np.maximum(np.minimum(colour[..., 0], colour[..., 2]) - colour[..., 1], 0)
         colour[..., 0] -= excess
         colour[..., 2] -= excess
     else:
         # Напівпрозоре: лінія контуру без зеленого, сяйво ліхтаря — бурштинове, а не лимонне.
         edge = alpha < 0.995
-        limit = np.maximum(colour[..., 0] * 0.78, colour[..., 2])
+        limit = np.maximum(colour[..., 0] * 0.78, (colour[..., 0] + colour[..., 2]) / 2)
         colour[..., 1] = np.where(edge, np.minimum(colour[..., 1], limit), np.minimum(colour[..., 1], np.maximum(red, blue) + 12))
-        halo = (alpha < 0.6) & (colour[..., 0] > 150) & (colour[..., 1] > colour[..., 0] * 0.72)
+        halo = (alpha < 0.6) & (colour[..., 0] > colour[..., 2]) & (colour[..., 0] > 150) & (colour[..., 1] > colour[..., 0] * 0.72)
         colour[halo] = (255, 190, 104)
     # Множимо на прозорість перед зменшенням, інакше колір тла повертається каймою.
     flat = np.dstack([colour * alpha[..., None], alpha * 255])
@@ -55,4 +60,24 @@ def cutout(source, frame=ADULT, size=SIZE):
 
 
 if __name__ == "__main__":
-    cutout(sys.argv[1], *FRAMES.get("".join(sys.argv[3:]), (ADULT, SIZE))).save(sys.argv[2], quality=92, method=6)
+    source, target = Image.open(sys.argv[1]), pathlib.Path(sys.argv[2])
+    kind = sys.argv[3] if len(sys.argv) > 3 else "adult"
+    if kind == "icon":
+        frame, size = WHOLE, source.size
+    elif kind == "whole":
+        width = int(sys.argv[4])
+        frame, size = WHOLE, (width, round(width * source.height / source.width))
+    else:
+        frame, size = {"adult": ADULT, "teen": TEEN}[kind], SIZE
+    if kind == "icon":
+        icon = cutout(source, frame, size)
+        # Відблиски за межами медальйона майже прозорі, тож край шукаємо за щільною частиною.
+        icon = icon.crop(icon.getchannel("A").point(lambda a: 255 * (a > 200)).getbbox())
+        icon.resize((256, 256), Image.LANCZOS).save(target, optimize=True)
+    elif getattr(source, "n_frames", 1) > 1:
+        target.mkdir(parents=True, exist_ok=True)
+        for n in range(source.n_frames):
+            source.seek(n)
+            cutout(source, frame, size).save(target / f"{n:02}.webp", quality=88, method=6)
+    else:
+        cutout(source, frame, size).save(target, quality=92, method=6)

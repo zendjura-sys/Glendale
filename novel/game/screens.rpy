@@ -175,18 +175,18 @@ screen input(prompt):
     style_prefix "input"
 
     ## Вгорі: на телефоні нижню половину екрана закриває клавіатура.
-    window:
-        yalign 0.0
-        background "#0b1620e6"
+    frame at opening:
+        style "sys_panel"
+        align (0.5, 0.06)
+        xsize 1200
 
         vbox:
-            xanchor gui.dialogue_text_xalign
-            xpos gui.dialogue_xpos
-            xsize gui.dialogue_width
-            ypos gui.dialogue_ypos
+            xfill True
+            spacing 16
 
-            text prompt style "input_prompt"
-            input id "input"
+            text prompt style "sys_title" xalign 0.5
+            input id "input" style "sys_title" xalign 0.5 color "#ffffff" size 64
+            add Solid("#d8b063") xysize (640, 3) xalign 0.5
 
 style input_prompt is default
 
@@ -244,7 +244,7 @@ screen quick_menu():
     ## Переконайтеся, що воно показується поверх інших екранів.
     zorder 100
 
-    if quick_menu:
+    if quick_menu and not renpy.get_screen(WINDOWS):
 
         hbox:
             style_prefix "quick"
@@ -296,7 +296,7 @@ screen navigation():
         style_prefix "navigation"
 
         xpos (120 if renpy.get_screen("main_menu") else gui.navigation_xpos)
-        yalign (0.62 if renpy.get_screen("main_menu") else 0.5)
+        yalign (0.7 if renpy.get_screen("main_menu") else 0.5)
 
         spacing gui.navigation_spacing
 
@@ -363,8 +363,15 @@ screen main_menu():
 
     add gui.main_menu_background
 
-    add "fogbank"
     add "menu_shade"
+    add "images/magic_circle.png" at turning(90):
+        pos (1430, 540)
+        alpha 0.55
+    add "elia":
+        xanchor 0.5
+        xpos 1430
+        yalign 1.0
+    add "sparks"
 
     ## Оператор "use" включає інший екран усередині цього. Фактичний уміст
     ## головного меню знаходиться на екрані навігації.
@@ -373,8 +380,8 @@ screen main_menu():
     vbox:
         xpos 120
         ypos 96
-        text "[config.name!t]" style "main_menu_title"
-        text _("Проба на 10 хвилин") style "main_menu_version"
+        text "[config.name!t]" style "main_menu_title" xmaximum 1000 line_spacing -10 textalign 0.0
+        text _("Пролог") style "main_menu_version"
 
     use language_row
 
@@ -386,7 +393,7 @@ screen language_row():
         align (1.0, 1.0)
         offset (-36, -32)
         padding (12, 0)
-        background "#0b1620d9"
+        background "#120d2ed9"
         hbox:
             style_prefix "language"
             for code, name in LANGUAGES:
@@ -1312,8 +1319,9 @@ style notify_text is gui_text
 style notify_frame:
     ypos gui.notify_ypos
 
-    background Frame("gui/notify.png", gui.notify_frame_borders, tile=gui.frame_tile)
-    padding gui.notify_frame_borders.padding
+    background Frame("gui/sys/card_sss.png", 40, 40)
+    padding (44, 20, 44, 22)
+    xpos 22
 
 style notify_text:
     properties gui.text_properties("notify")
@@ -1546,7 +1554,7 @@ screen quick_menu():
 
     zorder 100
 
-    if quick_menu:
+    if quick_menu and not renpy.get_screen(WINDOWS):
 
         hbox:
             style "quick_menu"

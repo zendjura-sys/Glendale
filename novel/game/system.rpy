@@ -1,0 +1,1054 @@
+# Система: стан героя, навички, бій, погоня й усі її вікна. Слова — story/02-skills.txt і story/00-menu.txt.
+
+default skills = []        # обрані в богині
+default awakened = []      # пробудилися самі
+default offer = []         # дюжина, що випала цього разу
+default bag = {}
+default worn = []
+default health = 100
+default xp = 0
+default coins = 0
+default quest = 0
+default hud_on = False
+default fight = None
+
+define MAX_HEALTH = 100
+define PICK = 6
+# Поки відкрите одне з цих вікон, швидке меню й куток героя ховаються.
+define WINDOWS = ("skill_select", "awaken_window", "quest_done", "sys_menu", "search", "inspect", "conflict", "battle", "chase", "grab", "chapter_card", "input")
+define OFFER = 12
+
+init python:
+    import math
+    import random
+    import time
+
+    def level():
+        return 1 + store.xp // 60
+
+    def owns(key):
+        return key in store.skills or key in store.awakened
+
+    def deal():
+        """Дванадцять випадкових із вісімнадцяти; серед них завжди є обидва ранги."""
+        keys = list(SKILLS)
+        while True:
+            hand = renpy.random.sample(keys, OFFER)
+            if len({SKILLS[k][0] for k in hand}) == 2:
+                return sorted(hand, key=keys.index)
+
+    def pick(key):
+        if key in store.skills:
+            store.skills.remove(key)
+        elif len(store.skills) < PICK:
+            store.skills.append(key)
+        else:
+            renpy.notify(_("Лише шість. Торкнися обраної, щоб прибрати."))
+
+    def build():
+        """Що бачить чужа Оцінка: обране в богині. Пробуджене вона ще не помічає."""
+        ranks = {SKILLS[k][0] for k in store.skills}
+        return "both" if len(ranks) == 2 else ranks.pop() if ranks else "none"
+
+    def take(key, count=1):
+        if key in ITEMS:
+            store.bag[key] = store.bag.get(key, 0) + count
+
+    def drop(key):
+        store.bag[key] -= 1
+        if not store.bag[key]:
+            del store.bag[key]
+
+    def drink():
+        drop("potion")
+        store.health = min(MAX_HEALTH, store.health + (60 if owns("chef") else 40))
+        renpy.play("audio/splash.ogg", "sound")
+
+    def wear(key):
+        if key not in store.worn:
+            store.worn.append(key)
+            renpy.play("audio/chisel.ogg", "sound")
+
+    def finish_quest(number):
+        """Зараховує нагороду й повертає (досвід, монети) з урахуванням навичок."""
+        gained, money = QUESTS[number][3], QUESTS[number][4]
+        if number == 3 and owns("double"):
+            gained *= 2
+        if owns("charm"):
+            money = money * 13 // 10
+        store.xp += gained
+        store.coins += money
+        for key, name in QUESTS[number][2]:
+            if key not in store.bag:
+                take(key)
+        return gained, money
+
+    class Hound(object):
+        def __init__(self):
+            self.life = 40
+            self.open = False
+            self.shaken = 0
+
+    class Fight(object):
+        """Бій із трьома псами. Щоходу один готується: стрибок треба пропустити повз себе, укус — випередити."""
+        def __init__(self):
+            self.pack = [Hound(), Hound(), Hound()]
+            self.target = 1
+            self.attacker = 1
+            self.intent = "leap"
+            self.wait = {}
+            self.spent = set()
+            self.turn = 0
+            self.word = BATTLE["start"]
+            self.aside = ""  # буркотіння духа або переклад гарчання
+            self.hits = []
+            self.busy = False
+            self.slash = False
+
+        def alive(self):
+            return [i for i, h in enumerate(self.pack) if h.life > 0]
+
+        def over(self):
+            return not self.alive()
+
+        def aim(self, i):
+            self.target = i
+
+        def harm(self, i, amount):
+            hound = self.pack[i]
+            crit = hound.open
+            if crit:
+                amount *= 2
+                hound.open = False
+            hound.life = max(0, hound.life - amount)
+            hound.shaken += 1
+            self.hits.append((i, amount, crit))
+            return crit
+
+        def act(self, move):
+            """Хід гравця."""
+            self.hits = []
+            self.slash = move not in ("dodge", "potion", "tea")
+            self.wait = {k: v - 1 for k, v in self.wait.items() if v > 1}
+            if self.pack[self.target].life <= 0:
+                self.target = self.alive()[0]
+            self.word = BATTLE.get(move, "")
+            if move == "strike":
+                if self.harm(self.target, renpy.random.randint(14, 18)):
+                    self.word = BATTLE["crit"]
+            elif move == "blade":
+                self.harm(self.target, 34)
+                self.wait[move] = 3
+            elif move == "dash":
+                self.pack[self.target].open = True
+                self.harm(self.target, 14)
+                self.wait[move] = 2
+            elif move == "flurry":
+                for i in self.alive():
+                    self.harm(i, 18)
+                self.wait[move] = 4
+            elif move == "tea":
+                store.health = min(MAX_HEALTH, store.health + 45)
+                self.wait[move] = 4
+            elif move == "potion":
+                drink()
+
+        def answer(self, dodged):
+            """Відповідь пса. Повертає True, якщо герой упав."""
+            hound = self.pack[self.attacker]
+            self.hits = []
+            self.slash = False
+            if hound.life <= 0:
+                return False
+            if self.once("magnet"):
+                self.word = BATTLE["magnet"]
+                return False
+            if dodged and self.intent == "leap":
+                hound.open = True
+                hound.shaken += 1
+                self.word = BATTLE["crash"]
+                return False
+            if self.once("luck"):
+                self.word = BATTLE["luck"]
+                self.harm(self.attacker, 15)
+                return False
+            damage = 30 if self.intent == "leap" else 14
+            if dodged:
+                damage //= 2
+            if owns("dragon"):
+                damage = damage * 6 // 10
+            if damage >= store.health and self.once("truck"):
+                self.word = BATTLE["truck"]
+                self.harm(self.attacker, 40)
+                return False
+            store.health = max(0, store.health - damage)
+            self.word = BATTLE["graze" if dodged else "hurt"]
+            return store.health == 0
+
+        def once(self, key):
+            if owns(key) and key not in self.spent:
+                self.spent.add(key)
+                return True
+            return False
+
+        def prepare(self):
+            """Хто й що готує далі."""
+            self.aside = ""
+            self.turn += 1
+            self.hits = []
+            self.slash = False
+            ready = [i for i in self.alive() if not self.pack[i].open] or self.alive()
+            self.attacker = ready[self.turn % len(ready)]
+            self.intent = "leap" if self.turn % 2 == 0 else "bite"
+            stunned = [i for i in self.alive() if self.pack[i].open]
+            if stunned:
+                self.target = stunned[0]
+                self.word = BATTLE["open"]
+            else:
+                self.word = BATTLE[self.intent]
+            if self.pack[self.target].life <= 0:
+                self.target = self.attacker
+
+    def sway(started, slow):
+        """Де зараз бігунок перехоплення, 0…1."""
+        t = ((time.time() - started) / slow) % 2
+        return t if t < 1 else 2 - t
+
+    def caught(started, slow, wide):
+        return abs(sway(started, slow) - 0.5) <= wide
+
+    class Runner(renpy.Displayable):
+        def __init__(self, started, slow, **kwargs):
+            super(Runner, self).__init__(**kwargs)
+            self.started, self.slow = started, slow
+            self.mark = renpy.easy.displayable("images/item/bag.png")
+
+        def render(self, width, height, st, at):
+            out = renpy.Render(1200, 160)
+            out.blit(renpy.render(self.mark, 160, 160, st, at), (int(sway(self.started, self.slow) * 1040), 0))
+            renpy.redraw(self, 0)
+            return out
+
+        def visit(self):
+            return [self.mark]
+
+    config.overlay_screens.append("hud")
+
+
+################################################################################
+## Рух і стилі
+################################################################################
+
+image sparks = Fixed(
+    SnowBlossom("images/spark.png", count=26, yspeed=(-70, -24), xspeed=(-24, 24), start=2, fast=True),
+    SnowBlossom(Transform("images/spark.png", zoom=0.45), count=34, yspeed=(-46, -14), xspeed=(-14, 14), start=2, fast=True))
+
+transform turning(speed=70):
+    subpixel True
+    anchor (0.5, 0.5) rotate_pad False transform_anchor True
+    rotate 0
+    linear speed rotate 360
+    repeat
+
+transform opening(wait=0.0):
+    subpixel True
+    alpha 0.0 zoom 0.94
+    pause wait
+    easeout_cubic 0.28 alpha 1.0 zoom 1.0
+
+transform rising(wait=0.0):
+    subpixel True
+    alpha 0.0 yoffset 26
+    pause wait
+    easeout_cubic 0.3 alpha 1.0 yoffset 0
+
+transform beating:
+    subpixel True
+    anchor (0.5, 0.5)
+    ease 0.7 zoom 1.1
+    ease 0.7 zoom 1.0
+    repeat
+
+transform torn:
+    # Чужа Система рветься поверх нашої.
+    alpha 0.0 xoffset -90
+    linear 0.05 alpha 0.9 xoffset 60
+    linear 0.05 alpha 0.2 xoffset -40
+    linear 0.05 alpha 1.0 xoffset 24
+    linear 0.05 xoffset 0
+    block:
+        choice:
+            pause 1.6
+        choice:
+            pause 0.9
+        choice:
+            pause 2.3
+        xoffset 14 alpha 0.75
+        pause 0.05
+        xoffset -9 alpha 1.0
+        pause 0.05
+        xoffset 0
+        repeat
+
+transform dying:
+    # Наше вікно миготить перед розривом.
+    alpha 1.0
+    block:
+        alpha 0.35 xoffset -12
+        pause 0.07
+        alpha 0.9 xoffset 8
+        pause 0.09
+        alpha 0.5 xoffset 0
+        pause 0.05
+        alpha 1.0
+        pause 0.16
+        repeat
+
+transform hound_idle(wait):
+    subpixel True
+    yoffset 0
+    pause wait
+    block:
+        ease 0.8 yoffset 10
+        ease 0.8 yoffset 0
+        repeat
+
+transform hound_crouch:
+    subpixel True
+    yoffset 14 xoffset 0
+    block:
+        linear 0.06 xoffset -5
+        linear 0.06 xoffset 5
+        repeat
+
+transform hound_hit:
+    matrixcolor BrightnessMatrix(0.9)
+    xoffset 34
+    linear 0.08 xoffset -20
+    linear 0.1 matrixcolor BrightnessMatrix(0.0) xoffset 0
+
+transform fly_number:
+    subpixel True
+    alpha 1.0 yoffset 0 zoom 1.35
+    easeout 0.18 zoom 1.0
+    easeout 0.7 yoffset -110 alpha 0.0
+
+transform cut:
+    subpixel True
+    alpha 0.0 xzoom 0.2
+    easeout 0.12 alpha 1.0 xzoom 1.0
+    linear 0.25 alpha 0.0
+
+style sys_text is gui_text:
+    font gui.text_font
+    size 32
+    color "#efe8ff"
+
+style sys_small is sys_text:
+    size 28
+    color "#c3b9e6"
+
+style sys_title is sys_text:
+    font gui.name_text_font
+    size 54
+    color "#ffe3a0"
+    outlines [(2, "#1a103a", 0, 2)]
+
+style sys_head is sys_title:
+    size 40
+
+style sys_panel is default:
+    background Frame("gui/sys/panel.png", 100, 100)
+    padding (64, 54, 64, 54)
+
+style alien_text is sys_text:
+    font "DejaVuSans.ttf"
+    size 28
+    color "#ffd9c9"
+
+style sys_button is button:
+    background Frame("gui/sys/plate_[prefix_].png", 80, 40)
+    idle_background Frame("gui/sys/plate_idle.png", 80, 40)
+    hover_background Frame("gui/sys/plate_hover.png", 80, 40)
+    selected_background Frame("gui/sys/plate_hover.png", 80, 40)
+    insensitive_background Frame("gui/sys/plate_insensitive.png", 80, 40)
+    padding (84, 16, 84, 18)
+    minimum (280, 92)
+
+style sys_button_text is button_text:
+    font gui.name_text_font
+    size 38
+    align (0.5, 0.5)
+    textalign 0.5
+    idle_color "#f3ead0"
+    hover_color "#ffffff"
+    selected_color "#ffffff"
+    insensitive_color "#857d99"
+
+
+################################################################################
+## Вікна
+################################################################################
+
+# Тло будь-якого вікна Системи: темрява, магічне коло, іскри.
+screen sys_shade(dark="#0a0720c8"):
+    add dark
+    add "images/magic_circle.png" at turning:
+        pos (960, 540)
+        alpha 0.28
+    add "sparks"
+
+
+# Куток екрана: рівень, здоров'я, досвід. Дотик відкриває вікно Системи.
+screen hud():
+    zorder 60
+    if hud_on and not renpy.get_screen(WINDOWS):
+        button:
+            id "hud_button"
+            pos (22, 18)
+            padding (24, 14, 44, 14)
+            background Frame("gui/sys/card_sss.png", 40, 40)
+            hover_background Frame("gui/sys/card_sss_on.png", 40, 40)
+            action Show("sys_menu")
+            alt _("Система")
+            hbox:
+                spacing 18
+                add Transform("images/skill/spirit.png" if owns("spirit") else "images/item/coin.png", xysize=(76, 76)) yalign 0.5
+                vbox:
+                    yalign 0.5
+                    spacing 7
+                    text _("Рівень [level()]") style "sys_text" size 28
+                    use sys_bar(health, MAX_HEALTH, "#ff6b81", 200)
+                    use sys_bar(xp % 60, 60, "#6fd0ff", 200)
+
+
+screen sys_bar(value, full, color, wide, tall=10):
+    fixed:
+        xysize (wide, tall)
+        add Solid("#00000088")
+        add Solid(color) xsize max(1, int(wide * value / float(full)))
+
+
+screen quest_toast(number):
+    zorder 70
+    frame at rising:
+        align (1.0, 0.0)
+        offset (-26, 22)
+        xmaximum 820
+        style "sys_panel"
+        background Frame("gui/sys/card_ex.png", 40, 40)
+        padding (36, 20, 36, 22)
+        vbox:
+            spacing 4
+            text _("Нове завдання") style "sys_small"
+            text QUESTS[number][0] style "sys_head"
+            text QUESTS[number][1] style "sys_small"
+    timer 4.0 action Hide("quest_toast", dissolve)
+
+
+screen quest_done(number, gained, money):
+    modal True
+    zorder 80
+    use sys_shade
+    frame at opening:
+        style "sys_panel"
+        align (0.5, 0.46)
+        xsize 1100
+        vbox:
+            xfill True
+            spacing 22
+            text _("Завдання виконано") style "sys_small" xalign 0.5
+            text QUESTS[number][0] style "sys_title" xalign 0.5 textalign 0.5
+            hbox:
+                xalign 0.5
+                spacing 44
+                for n, (key, name) in enumerate(QUESTS[number][2]):
+                    vbox at rising(0.15 + n * 0.12):
+                        spacing 10
+                        xsize 300
+                        add "images/item/[key].png" xalign 0.5
+                        text name style "sys_small" xalign 0.5 textalign 0.5
+                if money:
+                    vbox at rising(0.35):
+                        spacing 10
+                        xsize 220
+                        add "images/item/coin.png" xalign 0.5
+                        text _("[money] монет") style "sys_small" xalign 0.5
+                if gained:
+                    vbox at rising(0.45):
+                        spacing 10
+                        xsize 220
+                        add "images/skill/double.png" xalign 0.5
+                        text _("[gained] досвіду") style "sys_small" xalign 0.5
+            textbutton _("Забрати") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()
+
+
+# Окно вибору: дванадцять карток ліворуч, пояснення праворуч.
+screen skill_select():
+    modal True
+    zorder 80
+    default seen = offer[0]
+    use sys_shade
+    hbox:
+        pos (60, 24)
+        spacing 30
+        text _("Сховище богині") style "sys_title"
+        text _("Випало 12 із 18. Обери від однієї до шести.") style "sys_small" yalign 0.65
+    grid 4 3:
+        pos (44, 116)
+        spacing 12
+        for n, key in enumerate(offer):
+            $ rank, name, about, how = SKILLS[key]
+            $ on = key in skills
+            button at rising(0.03 * n):
+                id "skill_%d" % n
+                xysize (306, 262)
+                padding (18, 18, 18, 14)
+                background Frame("gui/sys/card_%s%s.png" % (rank, "_on" if on else ""), 40, 40)
+                hover_foreground "#ffffff10"
+                action [SetScreenVariable("seen", key), Function(pick, key)]
+                add Transform("images/skill/%s.png" % key, xysize=(124, 124)) xalign 0.5
+                text rank.upper() style "sys_head" size 32 xalign 1.0 color ("#ffc46b" if rank == "ex" else "#b9a2ff")
+                text name style "sys_text" size 27 align (0.5, 1.0) textalign 0.5 line_spacing -4 adjust_spacing False
+    frame:
+        style "sys_panel"
+        pos (1330, 116)
+        xysize (546, 810)
+        padding (48, 44, 48, 40)
+        $ rank, name, about, how = SKILLS[seen]
+        vbox:
+            xfill True
+            spacing 16
+            add Transform("images/skill/%s.png" % seen, xysize=(150, 150)) xalign 0.5
+            text name style "sys_head" size 38 xalign 0.5 textalign 0.5
+            text about style "sys_text" size 30
+            text _("Якщо не взяти, пробудиться так:") style "sys_small" size 25 color "#8fd6ff"
+            text how style "sys_small" size 27
+    hbox:
+        pos (60, 954)
+        spacing 20
+        for n in range(PICK):
+            if n < len(skills):
+                add Transform("images/skill/%s.png" % skills[n], xysize=(88, 88)) at opening
+            else:
+                add Transform("images/item/lock.png", xysize=(88, 88), alpha=0.35)
+        text "%d / %d" % (len(skills), PICK) style "sys_title" yalign 0.5
+    textbutton _("Підписати"):
+        id "go"
+        style "sys_button"
+        text_style "sys_button_text"
+        pos (1330, 948)
+        xsize 546
+        sensitive bool(skills)
+        action Return()
+
+
+screen awaken_window(key):
+    modal True
+    zorder 85
+    use sys_shade
+    $ rank, name, about, how = SKILLS[key]
+    frame at opening:
+        style "sys_panel"
+        align (0.5, 0.45)
+        xsize 1120
+        vbox:
+            xfill True
+            spacing 20
+            text _("Навичка пробудилася сама") style "sys_small" xalign 0.5
+            fixed:
+                xysize (190, 190)
+                xalign 0.5
+                add "images/skill/[key].png" at beating:
+                    pos (95, 95)
+            text name style "sys_title" xalign 0.5 textalign 0.5
+            text about style "sys_text" xalign 0.5 textalign 0.5
+            text _("Чужа Оцінка її поки не бачить.") style "sys_small" xalign 0.5
+            textbutton _("Прийняти") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()
+
+
+# Вікно героя. У навчанні lesson=True: далі можна лише з мечем у руках.
+screen sys_menu(tab="state", lesson=False):
+    modal True
+    zorder 82
+    default page = tab
+    default seen = None
+    use sys_shade
+    frame at opening:
+        style "sys_panel"
+        align (0.5, 0.4)
+        xysize (1640, 830)
+        vbox:
+            spacing 26
+            hbox:
+                spacing 14
+                for code, name in (("state", _("Стан")), ("skills", _("Навички")), ("bag", _("Сумка")), ("quests", _("Завдання"))):
+                    textbutton name style "sys_button" text_style "sys_button_text" selected page == code action [SetScreenVariable("page", code), SetScreenVariable("seen", None)] xsize 366 id "tab_%s" % code
+            if page == "state":
+                hbox:
+                    spacing 50
+                    vbox:
+                        spacing 18
+                        xsize 660
+                        text (hero or _("Герой")) style "sys_title"
+                        text _("Рівень [level()] · Людина · Гість з іншого світу") style "sys_text"
+                        text _("Здоров’я [health] / 100") style "sys_text"
+                        use sys_bar(health, MAX_HEALTH, "#ff6b81", 640, 18)
+                        text _("Досвід [xp % 60] / 60") style "sys_text"
+                        use sys_bar(xp % 60, 60, "#6fd0ff", 640, 18)
+                        text _("Монети: [coins]") style "sys_text"
+                    vbox:
+                        spacing 18
+                        text _("Споряджено") style "sys_head"
+                        if worn:
+                            for key in worn:
+                                hbox:
+                                    spacing 20
+                                    add Transform("images/item/%s.png" % key, xysize=(100, 100))
+                                    text ITEMS[key][0] style "sys_text" yalign 0.5
+                        else:
+                            text _("Поки що нічого.") style "sys_small"
+                        null width 330
+                    add Crop((130, 0, 830, 1040), "images/hero.webp") zoom 0.57 yoffset 36
+            elif page == "skills":
+                viewport:
+                    mousewheel True
+                    draggable True
+                    scrollbars "vertical"
+                    ysize 560
+                    vbox:
+                        spacing 22
+                        for key in skills + awakened:
+                            hbox:
+                                spacing 26
+                                add Transform("images/skill/%s.png" % key, xysize=(110, 110))
+                                vbox:
+                                    xsize 1280
+                                    text SKILLS[key][1] style "sys_head" size 36 color ("#ffc46b" if SKILLS[key][0] == "ex" else "#b9a2ff")
+                                    text SKILLS[key][2] style "sys_text" size 29
+            elif page == "bag":
+                hbox:
+                    spacing 50
+                    vpgrid:
+                        cols 4
+                        spacing 18
+                        xsize 760
+                        ysize 400
+                        for key in bag:
+                            button:
+                                id "item_%s" % key
+                                xysize (170, 170)
+                                padding (0, 0)
+                                background None
+                                action SetScreenVariable("seen", key)
+                                add Transform("images/item/%s.png" % key, xysize=(150, 150)) align (0.5, 0.5)
+                                if seen == key:
+                                    add Transform("images/spark.png", xysize=(60, 60)) align (1.0, 0.0)
+                                if bag[key] > 1:
+                                    text "×%d" % bag[key] style "sys_text" align (0.95, 0.95) outlines [(3, "#120d2e", 0, 0)]
+                    vbox:
+                        xsize 660
+                        spacing 18
+                        if seen in bag:
+                            text ITEMS[seen][0] style "sys_title" size 46
+                            text ITEMS[seen][1] style "sys_text"
+                            if seen == "potion":
+                                textbutton _("Випити") style "sys_button" text_style "sys_button_text" sensitive health < MAX_HEALTH action Function(drink) id "use"
+                            elif seen == "sword":
+                                textbutton (_("У руках") if "sword" in worn else _("Узяти в руки")) style "sys_button" text_style "sys_button_text" sensitive "sword" not in worn action Function(wear, "sword") id "use"
+                        elif lesson:
+                            text _("Торкнися меча й візьми його в руки. Зілля поверне здоров’я.") style "sys_text"
+                        else:
+                            text _("Торкнися речі, щоб роздивитися.") style "sys_small"
+            else:
+                vbox:
+                    spacing 16
+                    for n, q in enumerate(QUESTS):
+                        if n <= quest:
+                            hbox:
+                                spacing 24
+                                add Transform("images/item/%s.png" % ("coin" if n < quest else "map"), xysize=(72, 72))
+                                vbox:
+                                    text q[0] style "sys_text" color ("#9d94bd" if n < quest else "#ffe3a0")
+                                    text q[1] style "sys_small" size 25
+    textbutton (_("У дорогу") if lesson else _("Закрити")):
+        id "go"
+        style "sys_button"
+        text_style "sys_button_text"
+        align (0.5, 0.95)
+        xsize 420
+        sensitive (not lesson or "sword" in worn)
+        action (Return() if lesson else Hide("sys_menu", dissolve))
+    if not lesson:
+        key "game_menu" action Hide("sys_menu")
+
+
+# Луг: торкнися трьох блискіток.
+screen search():
+    modal True
+    zorder 50
+    default found = []
+    for key, x, y in (("bag", 560, 800), ("sword", 250, 620), ("ring", 1130, 890)):
+        if key not in found:
+            button:
+                id "find_%s" % key
+                pos (x, y)
+                anchor (0.5, 0.5)
+                xysize (210, 210)
+                background None
+                action [AddToSet(found, key), Function(take, key), Play("sound", "audio/chime.ogg")]
+                alt ITEMS.get(key, (_("Сумка новачка"),))[0]
+                add Transform("images/spark.png", xysize=(170, 170)) at beating:
+                    pos (105, 105)
+                add Transform("images/item/%s.png" % key, xysize=(96, 96)) align (0.5, 0.5)
+    frame at rising:
+        align (0.5, 0.05)
+        background Frame("gui/sys/card_ex.png", 40, 40)
+        padding (46, 22, 46, 24)
+        text _("Знайди три речі, що блищать: [len(found)] / 3") style "sys_text" size 38
+    if len(found) == 3:
+        timer 0.6 action Return()
+
+
+# Де на малюнку обличчя: ліво, верх, ширина, висота.
+define FACES = {"sein": (315, 20, 344, 300), "lisa": (315, 120, 344, 300), "nei": (315, 90, 344, 300), "soara": (325, 60, 344, 300)}
+
+# Системний Огляд звичайних людей.
+screen inspect(rows):
+    modal True
+    zorder 80
+    add "#0a072088"
+    hbox at opening:
+        align (0.5, 0.42)
+        spacing 20
+        for face, name, lv, role, note in rows:
+            frame:
+                style "sys_panel"
+                xysize (436, 700)
+                padding (46, 40, 40, 40)
+                vbox:
+                    spacing 10
+                    add Crop(FACES[face], "images/%s.webp" % face) xalign 0.5
+                    text name style "sys_title" size 50
+                    text _("Рівень [lv]") style "sys_text" color "#8fd6ff"
+                    text role style "sys_text"
+                    text note style "sys_small"
+    textbutton _("Закрити") style "sys_button" text_style "sys_button_text" align (0.5, 0.9) id "go" action Return()
+
+
+# Чужа Система: інший колір, інший шрифт, і вона рве наше вікно.
+screen conflict(rows, talents):
+    modal True
+    zorder 80
+    add "#1a0408c8"
+    frame at dying:
+        style "sys_panel"
+        align (0.12, 0.2)
+        xysize (820, 460)
+        vbox:
+            spacing 16
+            text _("Системний Огляд") style "sys_title"
+            text _("Помилка. Ціль має власну Систему.") style "sys_text"
+            text "█▓▒░  ?? / ??  ░▒▓█" style "alien_text" color "#6fd0ff"
+    frame at torn:
+        background Frame("gui/sys/panel_alien.png", 100, 100)
+        align (0.62, 0.36)
+        xysize (1240, 680)
+        padding (70, 58, 60, 50)
+        vbox:
+            spacing 13
+            text _("ВИЯВЛЕНО СТОРОННЮ СИСТЕМУ") style "alien_text" size 38 color "#ff8a6b"
+            for label, value in rows:
+                hbox:
+                    fixed:
+                        xysize (230, 44)
+                        text label style "alien_text" yalign 0.5 color "#d18a80"
+                    text value style "alien_text" size (46 if value == "300" else 30) yalign 0.5
+            null height 4
+            text talents style "alien_text" size 26 line_spacing 4
+    textbutton _("Закрити") style "sys_button" text_style "sys_button_text" align (0.62, 0.86) id "go" action Return()
+
+
+################################################################################
+## Бій
+################################################################################
+
+screen battle():
+    zorder 50
+    modal True
+    $ f = fight
+    # Пси: торкнися, щоб обрати ціль.
+    for i, hound in enumerate(f.pack):
+        if hound.life > 0 or [h for h in f.hits if h[0] == i]:
+            $ x = 420 + i * 540
+            $ y = 420 if i == 1 else 500
+            button:
+                id "hound_%d" % i
+                pos (x, y)
+                anchor (0.5, 0.5)
+                xysize (600, 450)
+                background None
+                padding (0, 0)
+                action Function(f.aim, i)
+                sensitive not f.busy
+                if [h for h in f.hits if h[0] == i]:
+                    add Transform("images/dog.webp", zoom=0.74) at hound_hit:
+                        align (0.5, 1.0)
+                elif hound.open:
+                    add Transform("images/dog_leap.webp", zoom=0.74, rotate=14) align (0.5, 1.0) yoffset 60
+                elif i == f.attacker and f.intent == "leap" and not f.busy:
+                    add Transform("images/dog_leap.webp", zoom=0.74) at hound_crouch:
+                        align (0.5, 1.0)
+                else:
+                    add Transform("images/dog.webp", zoom=0.74) at hound_idle(i * 0.3):
+                        align (0.5, 1.0)
+            vbox:
+                pos (x, y - 250)
+                xanchor 0.5
+                spacing 8
+                if i == f.attacker and not f.busy and not hound.open:
+                    add Transform("images/item/%s.png" % f.intent, xysize=(92, 92)) xalign 0.5
+                elif hound.open:
+                    add Transform("images/item/coin.png", xysize=(92, 92)) xalign 0.5
+                else:
+                    null height 92
+                fixed:
+                    xysize (260, 20)
+                    xalign 0.5
+                    use sys_bar(hound.life, 40, "#ffe3a0" if i == f.target else "#c0596b", 260, 20)
+    for i, amount, crit in f.hits:
+        text ("%d!" % amount if crit else "%d" % amount) at fly_number:
+            style "sys_title"
+            size (110 if crit else 76)
+            color ("#ffcf4d" if crit else "#ffffff")
+            pos (420 + i * 540, 380)
+            xanchor 0.5
+        if f.slash:
+            add "images/slash.png" at cut:
+                pos (420 + i * 540, 470)
+                anchor (0.5, 0.5)
+    if owns("spirit"):
+        add "spirit" at hound_idle(0.2):
+            pos (1690, 20)
+            zoom 0.6
+    # Панель героя.
+    frame:
+        style "sys_panel"
+        background Frame("gui/sys/panel.png", 100, 100)
+        align (0.5, 1.0)
+        yoffset 24
+        xysize (1880, 370)
+        padding (84, 40, 64, 40)
+        vbox:
+            spacing 18
+            hbox:
+                spacing 40
+                vbox:
+                    spacing 8
+                    text _("Здоров’я [health]") style "sys_text"
+                    use sys_bar(health, MAX_HEALTH, "#ff6b81" if health > 30 else "#ff2b3f", 420, 22)
+                vbox:
+                    yalign 0.5
+                    xsize 1250
+                    text f.word style "sys_text" size 38
+                    if f.aside:
+                        text f.aside style "sys_small" color "#8fd6ff"
+            hbox:
+                spacing 14
+                textbutton _("Удар") style "sys_button" text_style "sys_button_text" action Return("strike") sensitive not f.busy id "act_strike"
+                textbutton _("Ухил") style "sys_button" text_style "sys_button_text" action Return("dodge") sensitive not f.busy id "act_dodge"
+                for key in ("blade", "dash", "flurry", "tea"):
+                    if owns(key):
+                        button:
+                            id "act_%s" % key
+                            style "sys_button"
+                            xysize (150, 124)
+                            padding (30, 6)
+                            sensitive not f.busy and key not in f.wait
+                            action Return(key)
+                            alt SKILLS[key][1]
+                            add Transform("images/skill/%s.png" % key, xysize=(110, 110), alpha=(0.35 if key in f.wait else 1.0)) align (0.5, 0.5)
+                            if key in f.wait:
+                                text "%d" % f.wait[key] style "sys_title" align (0.5, 0.5)
+                if bag.get("potion"):
+                    button:
+                        id "act_potion"
+                        style "sys_button"
+                        xysize (150, 124)
+                        padding (30, 6)
+                        sensitive not f.busy and health < MAX_HEALTH
+                        action Return("potion")
+                        alt ITEMS["potion"][0]
+                        add Transform("images/item/potion.png", xysize=(110, 110)) align (0.5, 0.5)
+                        text "×%d" % bag["potion"] style "sys_text" align (0.95, 0.95)
+
+
+# Бій: показує хід, відповідь пса й готує наступний. Поразка перемотує бій: на смерть богиня вже не має бланків.
+label battle_hounds:
+    $ quick_menu = False
+    window hide
+    $ before = dict(bag)
+    label .again:
+        $ fight = Fight()
+        $ health = MAX_HEALTH
+        show screen battle
+    label .turn:
+        $ renpy.block_rollback()
+        $ move = ui.interact()
+        $ fight.busy = True
+        $ fight.act(move)
+        if fight.slash:
+            play sound hit
+        elif move == "tea":
+            play sound chime
+        $ renpy.pause(0.55, modal=False)
+        if fight.over():
+            jump .won
+        $ wounded = health
+        $ fell = fight.answer(move == "dodge")
+        if health < wounded:
+            play sound wood
+            with hpunch
+        elif fight.word == BATTLE["crash"] or fight.hits:
+            play sound hit
+        $ renpy.pause(0.8, modal=False)
+        if fell:
+            jump .lost
+        if fight.over():
+            jump .won
+        $ fight.prepare()
+        $ fight.busy = False
+        if owns("spirit") and fight.turn in (1, 3, 5):
+            $ fight.aside = GRUMBLES[fight.turn // 2]
+        elif owns("language") and fight.turn in (1, 2, 4):
+            $ fight.aside = GROWLS[fight.turn // 2]
+        jump .turn
+    label .lost:
+        hide screen battle
+        call battle_rewind
+        $ bag = dict(before)
+        jump .again
+    label .won:
+        $ renpy.pause(0.4, modal=False)
+        hide screen battle
+        with dissolve
+        $ health = MAX_HEALTH
+        $ quick_menu = True
+        $ renpy.block_rollback()
+        return
+
+
+################################################################################
+## Погоня за гобліном
+################################################################################
+
+screen chase(step, lost):
+    modal True
+    zorder 50
+    $ clue, right = TRACKS[step]
+    add "#0a072066"
+    frame at opening:
+        style "sys_panel"
+        align (0.5, 0.36)
+        xsize 1360
+        vbox:
+            xfill True
+            spacing 30
+            hbox:
+                xalign 0.5
+                spacing 26
+                for n in range(len(TRACKS) + 1):
+                    add Transform("images/item/%s.png" % ("bag" if n == len(TRACKS) else "map"), xysize=(96, 96), alpha=(1.0 if n <= step else 0.4))
+            text clue style "sys_text" size 38 xalign 0.5 textalign 0.5
+            if owns("detector"):
+                text (_("Детектор: ліворуч пастка.") if right else _("Детектор: праворуч нікого.")) style "sys_text" color "#8fd6ff" xalign 0.5
+            hbox:
+                xalign 0.5
+                spacing 60
+                textbutton _("Ліворуч") style "sys_button" text_style "sys_button_text" xsize 420 action Return(0) id "way_0"
+                textbutton _("Праворуч") style "sys_button" text_style "sys_button_text" xsize 420 action Return(1) id "way_1"
+            if lost:
+                text _("Не туди. Гоблін виграв трохи часу.") style "sys_small" xalign 0.5
+
+
+screen grab(slow, wide):
+    modal True
+    zorder 50
+    default started = time.time()
+    frame at opening:
+        style "sys_panel"
+        align (0.5, 0.9)
+        xysize (1400, 470)
+        vbox:
+            xfill True
+            spacing 20
+            text _("Перехопи, коли мішок буде в золотому полі!") style "sys_text" size 38 xalign 0.5
+            fixed:
+                xysize (1200, 160)
+                xalign 0.5
+                add Solid("#00000077") pos (0, 60) xysize (1200, 40)
+                add Solid("#e7c06acc") pos (int(80 + 1040 * (0.5 - wide)), 40) xysize (int(2080 * wide), 80)
+                add Runner(started, slow)
+            textbutton _("Хапай!") style "sys_button" text_style "sys_button_text" xalign 0.5 xsize 460 id "go" action Function(caught, started, slow, wide)
+
+
+label chase_goblin:
+    $ quick_menu = False
+    $ step = 0
+    $ misses = 0
+    window hide
+    while step < len(TRACKS):
+        $ lost = False
+        label .fork:
+            call screen chase(step, lost)
+            if _return != TRACKS[step][1]:
+                $ lost = True
+                $ misses += 1
+                play sound wood
+                jump .fork
+        play sound chime
+        $ step += 1
+    show goblin at short with dissolve
+    $ tries = 0
+    if not owns("dash"):
+        label .grab:
+            call screen grab(1.1 + 0.3 * tries + (0.2 if misses == 0 else 0), 0.09 + 0.05 * tries)
+            if not _return and tries < 2:
+                $ tries += 1
+                play sound wood
+                with hpunch
+                jump .grab
+    play sound hit
+    with vpunch
+    $ quick_menu = True
+    $ renpy.block_rollback()
+    return
+
+
+################################################################################
+## Виклики з сюжету
+################################################################################
+
+label quest_open(number):
+    $ quest = number
+    play sound chime
+    show screen quest_toast(number)
+    return
+
+label quest_close(number):
+    hide screen quest_toast
+    $ gained, money = finish_quest(number)
+    play sound name_glow
+    window hide
+    call screen quest_done(number, gained, money)
+    $ renpy.block_rollback()
+    return
+
+label awaken(key):
+    if not owns(key):
+        $ awakened.append(key)
+        play sound name_glow
+        window hide
+        call screen awaken_window(key)
+        $ renpy.block_rollback()
+    return

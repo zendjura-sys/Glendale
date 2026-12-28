@@ -1,0 +1,415 @@
+
+translate english strings:
+
+    # game/story_02_skills.rpy:6
+    old "Анти-Вантажівка: Абсолютне Ухилення"
+    new "Anti-Truck: Absolute Evasion"
+
+    # game/story_02_skills.rpy:6
+    old "Раз за бій скасовує смертельний удар і зі смішним звуком відкидає тебе в безпечне місце."
+    new "Once per battle, cancels a lethal blow and flings you to safety with a silly noise."
+
+    # game/story_02_skills.rpy:6
+    old "Пережити прямий удар боса, маючи менше 10% здоров’я, і не відступити."
+    new "Survive a boss's direct hit with under 10% health without backing off."
+
+    # game/story_02_skills.rpy:6
+    old "Магніт Гарему"
+    new "Harem Magnet"
+
+    # game/story_02_skills.rpy:6
+    old "Довіра й симпатія дорослих супутниць ростуть утричі швидше. Ніякових сцен теж утричі більше."
+    new "Trust and affection of adult companions grow three times faster. So do the awkward scenes."
+
+    # game/story_02_skills.rpy:6
+    old "За один розділ урятувати або зачарувати двох і більше дівчат."
+    new "Save or charm two or more ladies within one chapter."
+
+    # game/story_02_skills.rpy:6
+    old "Перезапис Удачі"
+    new "Luck Rewrite"
+
+    # game/story_02_skills.rpy:6
+    old "Перетворює провал на абсурдну удачу: ворог спотикається, а пастка б’є по господарю."
+    new "Turns a failure into absurd luck: foes trip and traps hit their owners."
+
+    # game/story_02_skills.rpy:6
+    old "Вибратися з безнадійної засідки найдивнішим способом."
+    new "Escape a hopeless ambush in the weirdest way."
+
+    # game/story_02_skills.rpy:6
+    old "Клинок Небесної Помилки"
+    new "Blade of Heaven's Error"
+
+    # game/story_02_skills.rpy:6
+    old "Прикликає сяйний клинок. Проти хвальків і погрозників б’є вдвічі сильніше."
+    new "Summons a shining blade. Hits braggarts and bullies twice as hard."
+
+    # game/story_02_skills.rpy:6
+    old "Перемогти пихатого ворога, урвавши його промову ударом."
+    new "Beat an arrogant foe by cutting off their speech with a strike."
+
+    # game/story_02_skills.rpy:6
+    old "Бездонна Комора Богині"
+    new "Goddess's Bottomless Pantry"
+
+    # game/story_02_skills.rpy:6
+    old "Безмежна сумка, де стоїть час. Суп не холоне, а туша дракона влазить."
+    new "An endless bag where time stands still. Soup stays hot, and a whole dragon fits."
+
+    # game/story_02_skills.rpy:6
+    old "Спробувати винести з бою надто важку здобич."
+    new "Try to carry off loot that is far too heavy."
+
+    # game/story_02_skills.rpy:6
+    old "Синхронізація Загону"
+    new "Party Sync"
+
+    # game/story_02_skills.rpy:6
+    old "Ділиться твоєю силою із союзниками поруч і підсилює спільні атаки."
+    new "Shares your power with nearby allies and boosts joint attacks."
+
+    # game/story_02_skills.rpy:6
+    old "Битися пліч-о-пліч і прикрити напарника від удару."
+    new "Fight side by side and shield your partner from a blow."
+
+    # game/story_02_skills.rpy:6
+    old "Блискавичний Ривок"
+    new "Lightning Dash"
+
+    # game/story_02_skills.rpy:6
+    old "Мить — і ти за спиною цілі. Критичний удар гарантовано."
+    new "A blink, and you are behind the target. A critical hit is guaranteed."
+
+    # game/story_02_skills.rpy:6
+    old "Наздогнати втікача, поки він не сховався."
+    new "Catch a runaway before they vanish."
+
+    # game/story_02_skills.rpy:6
+    old "Мова Всіх Рас"
+    new "Tongue of All Races"
+
+    # game/story_02_skills.rpy:6
+    old "Розумієш людей, звіролюдей, демонів і навіть бурчання чудовиськ."
+    new "You understand humans, beastfolk, demons and even monster grumbling."
+
+    # game/story_02_skills.rpy:6
+    old "Домовитися з кимось іншої раси без бою."
+    new "Make peace with someone of another race."
+
+    # game/story_02_skills.rpy:6
+    old "Щит «Я Не Винен!»"
+    new "“It Wasn't Me!” Shield"
+
+    # game/story_02_skills.rpy:6
+    old "Повертає 80% чарів тому, хто їх кинув. Зі спалахом."
+    new "Sends 80% of a spell back to its caster. With a flash."
+
+    # game/story_02_skills.rpy:6
+    old "Закрити когось собою від чарів."
+    new "Take a spell meant for someone else."
+
+    # game/story_02_skills.rpy:6
+    old "Польовий Шеф-Кухар"
+    new "Field Chef"
+
+    # game/story_02_skills.rpy:6
+    old "Страви з чудовиськ дають довгу силу, а загін дружнішає за столом."
+    new "Monster dishes give lasting power, and the party bonds over dinner."
+
+    # game/story_02_skills.rpy:6
+    old "Приготувати вечерю для загону з упольованого м’яса."
+    new "Cook the party a dinner from what you hunted."
+
+    # game/story_02_skills.rpy:6
+    old "Прихований Профіль"
+    new "Hidden Profile"
+
+    # game/story_02_skills.rpy:6
+    old "Підробляє твій рівень, клас і навички для чужої Оцінки."
+    new "Fakes your level, class and skills for anyone using Appraisal."
+
+    # game/story_02_skills.rpy:6
+    old "Трапити на очі тому, хто має Оцінку, і спробувати приховати силу."
+    new "Get seen by someone with Appraisal and try to hide your power."
+
+    # game/story_02_skills.rpy:6
+    old "Шквал Клинків"
+    new "Blade Flurry"
+
+    # game/story_02_skills.rpy:6
+    old "П’ять стрімких ударів по всіх ворогах одразу."
+    new "Five rapid strikes at every enemy at once."
+
+    # game/story_02_skills.rpy:6
+    old "Самотужки відбитися від зграї з трьох чудовиськ."
+    new "Fight off a pack of three monsters alone."
+
+    # game/story_02_skills.rpy:6
+    old "Цілющий Чай Елії"
+    new "Elia's Healing Tea"
+
+    # game/story_02_skills.rpy:6
+    old "Миттєво заварює чай, що лікує рани, втому й отруту, а хворобі додає сорому."
+    new "Instantly brews tea that heals wounds, fatigue and poison, and shames any illness."
+
+    # game/story_02_skills.rpy:6
+    old "Допомогти хворому або пораненому в дорозі."
+    new "Help someone sick or wounded on the road."
+
+    # game/story_02_skills.rpy:6
+    old "Детектор Брехні й Пасток"
+    new "Lie and Trap Detector"
+
+    # game/story_02_skills.rpy:6
+    old "Підсвічує нещирі слова, пастки й таємні двері."
+    new "Highlights insincere words, traps and secret doors."
+
+    # game/story_02_skills.rpy:6
+    old "Викрити брехню торговця або столичну інтригу."
+    new "See through a merchant's lie or a court intrigue."
+
+    # game/story_02_skills.rpy:6
+    old "Подвійний Досвід Авантюриста"
+    new "Adventurer's Double Experience"
+
+    # game/story_02_skills.rpy:6
+    old "Удвічі більше досвіду за побічні доручення й підземелля."
+    new "Twice the experience for side jobs and dungeons."
+
+    # game/story_02_skills.rpy:6
+    old "Виконати поспіль три необов’язкові доручення."
+    new "Finish three optional jobs in a row."
+
+    # game/story_02_skills.rpy:6
+    old "Кишеньковий Дух-Буркотун"
+    new "Grumpy Pocket Spirit"
+
+    # game/story_02_skills.rpy:6
+    old "Світить у темряві, шукає скрині й уїдливо коментує ворогів."
+    new "Lights the dark, finds chests and mocks your enemies."
+
+    # game/story_02_skills.rpy:6
+    old "Заблукати в темряві й вийти без смолоскипа."
+    new "Get lost in the dark and find the way out without a torch."
+
+    # game/story_02_skills.rpy:6
+    old "Чарівність Скромняги"
+    new "Humble Charm"
+
+    # game/story_02_skills.rpy:6
+    old "Знижка 30% у торговців і щедріші нагороди."
+    new "A 30% discount at every shop and more generous rewards."
+
+    # game/story_02_skills.rpy:6
+    old "Вдало поторгуватися на ринку Лівіо."
+    new "Strike a good bargain at the Livio market."
+
+    # game/story_02_skills.rpy:6
+    old "Драконяча Витримка"
+    new "Dragon's Composure"
+
+    # game/story_02_skills.rpy:6
+    old "Вогонь, отруйний дим і страшна аура сильних чудовиськ тебе не беруть."
+    new "Fire, toxic fumes and the crushing aura of mighty monsters don't touch you."
+
+    # game/story_02_skills.rpy:6
+    old "Не здригнутися від реву Червоного дракона."
+    new "Stand firm before the Red Dragon's roar."
+
+    # game/story_02_skills.rpy:63
+    old "Помилка небесної канцелярії"
+    new "A Clerical Error in Heaven"
+
+    # game/story_02_skills.rpy:63
+    old "Чертог Богині"
+    new "Hall of the Goddess"
+
+    # game/story_02_skills.rpy:63
+    old "Навички й Сумка новачка"
+    new "Skills and a Beginner's Bag"
+
+    # game/story_02_skills.rpy:63
+    old "М’яка посадка в Бальсеї"
+    new "A Soft Landing in Balsey"
+
+    # game/story_02_skills.rpy:63
+    old "Луг за містом Бальсей"
+    new "Meadow outside Balsey"
+
+    # game/story_02_skills.rpy:63
+    old "Срібна каблучка"
+    new "Silver ring"
+
+    # game/story_02_skills.rpy:63
+    old "Меч новачка"
+    new "Beginner's sword"
+
+    # game/story_02_skills.rpy:63
+    old "Знайомство з іклами"
+    new "Meet the Fangs"
+
+    # game/story_02_skills.rpy:63
+    old "Дорога біля таверни"
+    new "Road by the tavern"
+
+    # game/story_02_skills.rpy:63
+    old "Ікло демонічного пса"
+    new "Demon hound fang"
+
+    # game/story_02_skills.rpy:63
+    old "Гоблін із чужим мішком"
+    new "The Goblin with Someone's Sack"
+
+    # game/story_02_skills.rpy:63
+    old "Тракт Бальсей — Арман"
+    new "Balsey–Arman road"
+
+    # game/story_02_skills.rpy:63
+    old "Мапа Армана"
+    new "Map of Arman"
+
+    # game/story_02_skills.rpy:63
+    old "Перепустка в Лівіо"
+    new "Pass to Livio"
+
+    # game/story_02_skills.rpy:63
+    old "Двоє із зайвим нулем"
+    new "Two People, One Zero Too Many"
+
+    # game/story_02_skills.rpy:63
+    old "Ворота Лівіо"
+    new "The gates of Livio"
+
+    # game/story_02_skills.rpy:76
+    old "Червоне зілля"
+    new "Red potion"
+
+    # game/story_02_skills.rpy:76
+    old "Повертає 40 здоров’я. На смак як вишня."
+    new "Restores 40 health. Tastes like cherry."
+
+    # game/story_02_skills.rpy:76
+    old "Трохи тупий, зате твій."
+    new "A bit dull, but it's yours."
+
+    # game/story_02_skills.rpy:76
+    old "Чужа. На ній слід мани. Хтось викинув її з люттю."
+    new "Someone else's. It holds a trace of mana. It was thrown away in rage."
+
+    # game/story_02_skills.rpy:76
+    old "Ще теплий. Торговці таке люблять."
+    new "Still warm. Merchants love these."
+
+    # game/story_02_skills.rpy:76
+    old "Лівіо обведено тричі. Там найкраще м’ясо."
+    new "Livio is circled three times. Best meat around."
+
+    # game/story_02_skills.rpy:76
+    old "Печатка справжня. Майже."
+    new "The seal is real. Mostly."
+
+    # game/story_02_skills.rpy:86
+    old "Пси кружляють. Стеж за тим, хто готується."
+    new "The hounds are circling. Watch the one getting ready."
+
+    # game/story_02_skills.rpy:86
+    old "Пес присів і гарчить: зараз стрибне. Ухиляйся!"
+    new "A hound crouches and growls: it's about to leap. Dodge!"
+
+    # game/story_02_skills.rpy:86
+    old "Пес вишкірився: буде кусати. Бий першим!"
+    new "A hound bares its teeth: it will bite. Strike first!"
+
+    # game/story_02_skills.rpy:86
+    old "Пес оглушений. Наступний удар буде критичним!"
+    new "A hound is stunned. The next strike will be critical!"
+
+    # game/story_02_skills.rpy:86
+    old "Пес пролітає повз і врізається мордою в землю!"
+    new "The hound flies past and ploughs into the dirt!"
+
+    # game/story_02_skills.rpy:86
+    old "Ухилитися вдалося лише наполовину."
+    new "You only half dodged that."
+
+    # game/story_02_skills.rpy:86
+    old "Боляче! Тримайся."
+    new "Ouch! Hang on."
+
+    # game/story_02_skills.rpy:86
+    old "БІ-БІП! Невидима вантажівка збиває пса замість тебе."
+    new "HONK! An invisible truck hits the hound instead of you."
+
+    # game/story_02_skills.rpy:86
+    old "Пес спотикається об власний хвіст. Удача переписана!"
+    new "The hound trips over its own tail. Luck rewritten!"
+
+    # game/story_02_skills.rpy:86
+    old "Магніт спрацював не на того: пес виляє хвостом і забув напасти."
+    new "The Magnet hit the wrong target: the hound wags its tail and forgets to attack."
+
+    # game/story_02_skills.rpy:86
+    old "Чашка чаю посеред бою. Пси чемно чекають."
+    new "A cup of tea mid-battle. The hounds wait politely."
+
+    # game/story_02_skills.rpy:86
+    old "Вишнева! Здоров’я повертається."
+    new "Cherry! Your health returns."
+
+    # game/story_02_skills.rpy:86
+    old "Клинок Небесної Помилки спалахує!"
+    new "The Blade of Heaven's Error blazes!"
+
+    # game/story_02_skills.rpy:86
+    old "Ривок! Ти вже в нього за спиною."
+    new "Dash! You're already behind it."
+
+    # game/story_02_skills.rpy:86
+    old "Шквал! П’ять ударів зливаються в один."
+    new "Flurry! Five strikes blur into one."
+
+    # game/story_02_skills.rpy:86
+    old "Удар! Непогано для першого бою."
+    new "A hit! Not bad for a first fight."
+
+    # game/story_02_skills.rpy:86
+    old "Критичний удар!"
+    new "Critical hit!"
+
+    # game/story_02_skills.rpy:106
+    old "«Я сьогодні не снідав!»"
+    new "“I skipped breakfast!”"
+
+    # game/story_02_skills.rpy:106
+    old "«Усі дивляться? Стрибаю красиво!»"
+    new "“Everyone watching? I'll leap in style!”"
+
+    # game/story_02_skills.rpy:106
+    old "«Чому завжди я перший…»"
+    new "“Why do I always go first…”"
+
+    # game/story_02_skills.rpy:112
+    old "Дух: «Оце стійка? Моя бабуся-привид страшніша»."
+    new "Spirit: “Call that a stance? My ghost granny is scarier.”"
+
+    # game/story_02_skills.rpy:112
+    old "Дух: «Лівий кульгає. Правий дурний. Середній — обидва разом»."
+    new "Spirit: “Left one limps. Right one's dim. Middle one's both.”"
+
+    # game/story_02_skills.rpy:112
+    old "Дух: «Бий уже, я на обід запізнююся»."
+    new "Spirit: “Hit it already, I'm late for lunch.”"
+
+    # game/story_02_skills.rpy:119
+    old "Стежка роздвоюється. Ліворуч зламана гілка й пучок трав. Праворуч тихо."
+    new "The path forks. A broken branch and a bunch of herbs to the left. Silence to the right."
+
+    # game/story_02_skills.rpy:119
+    old "Струмок. Ліворуч сухе каміння. Праворуч мокрі сліди маленьких ніг."
+    new "A stream. Dry stones to the left. Small wet footprints to the right."
+
+    # game/story_02_skills.rpy:119
+    old "Галявина. Праворуч дзвякнуло відро, а ліворуч лежить надто охайна купка листя."
+    new "A clearing. A bucket clanks on the right, and there's a suspiciously tidy pile of leaves on the left."
+

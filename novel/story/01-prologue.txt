@@ -1,30 +1,42 @@
-# Пролог «Берег без імені» — проба новели на 10 хвилин.
+# Пролог «Не той призов, не та Система» за сценарієм власника.
 # Рядок = українська¦російська¦англійська. Правимо лише тут, далі: python tools/story.py <тека Ren’Py SDK>.
-# Правила тексту: репліка до двох рядків; стать героя ніде не видно; з Тіком — лише дружба.
+# Правила тексту: репліка до двох рядків. Романтика — лише з дорослими; Каеде 16, з нею тільки дружба й турбота.
 
-define kai = Character(_("Кай¦Кай¦Kai"), image="kai", color="#8fc3d8")
-define rina = Character(_("Ріна¦Рина¦Rina"), image="rina", color="#f0936a")
-define tik = Character(_("Тік¦Тик¦Tik"), image="tik", color="#e3c98c")
-define mira = Character(_("Міра¦Мира¦Mira"), image="mira", color="#c3d3d9")
-define unknown = Character(_("Незнайомець¦Незнакомец¦Stranger"), color="#8fc3d8")
+define elia = Character(_("Елія¦Элия¦Elia"), image="elia", color="#ffe3a0")
+define goddess = Character(_("Богиня¦Богиня¦Goddess"), image="elia", color="#ffe3a0")
+define mind = Character(_("Елія · у думках¦Элия · в мыслях¦Elia · in your head"), color="#ffe3a0", what_italic=True)
+define soul = Character(_("Герой¦Герой¦Hero"), color="#a9d9ff")
+define me = Character("[hero]", color="#a9d9ff")
+define toru = Character(_("Тору¦Тору¦Toru"), image="toru", color="#f0a878")
+define stranger = Character(_("Високий хлопець¦Высокий парень¦Tall young man"), image="toru", color="#f0a878")
+define kaede = Character(_("Каеде¦Каэдэ¦Kaede"), image="kaede", color="#e2d3ff")
+define girl = Character(_("Біловолоса дівчина¦Беловолосая девушка¦White-haired girl"), image="kaede", color="#e2d3ff")
+define sein = Character(_("Сейн¦Сэйн¦Sein"), image="sein", color="#ffd66b")
+define lisa = Character(_("Ліза¦Лиза¦Lisa"), image="lisa", color="#ff9a86")
+define nei = Character(_("Неї¦Неи¦Nei"), image="nei", color="#b9c7d6")
+define soara = Character(_("Соара¦Соара¦Soara"), image="soara", color="#9fe0d2")
+define merchant = Character(_("Торговець¦Торговец¦Merchant"), image="merchant", color="#e8c48a")
+define goblin = Character(_("Гоблін¦Гоблин¦Goblin"), image="goblin", color="#b5e07a")
 
 default hero = ""
-default weapon = "blade"
-default trust = {"kai": 0, "rina": 0, "tik": 0, "mira": 0}
-default evening = None
-default told = False
+default goblin_way = ""
+
+define TORU_ROWS = [
+    (_("Ім’я¦Имя¦Name"), _("Тору Ейбан¦Тору Эйбан¦Toru Eiban")),
+    (_("Рівень¦Уровень¦Level"), "300"),
+    (_("Вік¦Возраст¦Age"), "25"),
+    (_("Раса¦Раса¦Race"), _("Дракон (фізична реконструкція завершена)¦Дракон (физическая реконструкция завершена)¦Dragon (physical reconstruction complete)")),
+    (_("Клас¦Класс¦Class"), _("Воїн¦Воин¦Warrior")),
+]
+define TORU_TALENTS = _("Навички: Зниження шкоди (2), Покращення тіла (3), Скарбничка досвіду (Відновлення), Скарбничка магії (9), Скарбничка навичок (9), Збереження класу (8), Збереження навичок (8), Ефективна прокачка (10).¦Навыки: Снижение урона (2), Улучшение тела (3), Копилка опыта (Восстановление), Копилка магии (9), Копилка навыков (9), Сохранение класса (8), Сохранение навыков (8), Эффективная прокачка (10).¦Skills: Damage Reduction (2), Body Enhancement (3), Experience Bank (Restoring), Magic Bank (9), Skill Bank (9), Class Retention (8), Skill Retention (8), Efficient Levelling (10).")
+define FANGS = [
+    ("sein", _("Сейн¦Сэйн¦Sein"), 45, _("Майже герой¦Почти герой¦Almost a hero"), _("Пафос: 500. Приховано: боїться павуків.¦Пафос: 500. Скрыто: боится пауков.¦Swagger: 500. Hidden: afraid of spiders.")),
+    ("lisa", _("Ліза¦Лиза¦Lisa"), 43, _("Відьма¦Ведьма¦Witch"), _("Каблучка нова. Попередню викинули на луг.¦Кольцо новое. Прошлое выбросили на луг.¦The ring is new. The last one was thrown into a meadow.")),
+    ("nei", _("Неї¦Неи¦Nei"), 42, _("Воїн¦Воин¦Warrior"), _("Сокира важча за думки.¦Топор тяжелее мыслей.¦His axe outweighs his thoughts.")),
+    ("soara", _("Соара¦Соара¦Soara"), 40, _("Жрець¦Жрец¦Priest"), _("Молиться переважно на дзеркало.¦Молится в основном на зеркало.¦Prays mostly to his mirror.")),
+]
 
 init python:
-    def closer(who, points=1):
-        """Довіра росте від учинків. Показуємо це словами, а не числом."""
-        trust[who] += points
-        renpy.notify({
-            "kai": _("Кай це запам’ятає¦Кай это запомнит¦Kai will remember that"),
-            "rina": _("Ріна це запам’ятає¦Рина это запомнит¦Rina will remember that"),
-            "tik": _("Тік це запам’ятає¦Тик это запомнит¦Tik will remember that"),
-            "mira": _("Міра це запам’ятає¦Мира это запомнит¦Mira will remember that"),
-        }[who])
-
     def clean_name(text):
         """Лише літери, дефіс, апостроф і пробіл, до 16 знаків."""
         text = "".join(c for c in text if c.isalpha() or c in " -'’")
@@ -33,372 +45,388 @@ init python:
 
 label start:
     scene black
-    play ambience surf fadein 3.0
-    pause 1.0
-    "Спершу є тільки вода.¦Сначала есть только вода.¦At first there is only water."
-    "Вона приходить, забирає щось твоє й відступає. І щоразу ти вже не знаєш, що саме.¦Она приходит, забирает что-то твоё и отступает. И каждый раз ты уже не знаешь, что именно.¦It comes in, takes something of yours and draws back. Each time you no longer know what it was."
-
-    scene bg shore with Dissolve(2.0)
-    show fogbank
-    play music shore_theme fadein 4.0
-
-    "Галька під щокою. Холод. Сірий ранок без жодного берега навпроти.¦Галька под щекой. Холод. Серое утро, и другого берега не видно.¦Pebbles against your cheek. Cold. A grey morning with no far shore."
-    unknown "Тихо, не сіпайся. Дихаєш — уже добре.¦Тихо, не дёргайся. Дышишь — уже хорошо.¦Easy, don't move. You're breathing. That's a good start."
-
-    show kai at center with dissolve
-    "Над тобою хтось у довгому плащі. У руці ліхтар, і туман обходить його світло, наче боїться.¦Над тобой кто-то в длинном плаще. В руке фонарь, и туман обходит его свет, будто боится.¦Someone in a long coat stands over you. The mist keeps clear of the lantern's light, as if afraid."
-    kai calm "Мене звуть Кай. Я тримаю ліхтарі на цьому березі.¦Меня зовут Кай. Я слежу за фонарями на этом берегу.¦My name's Kai. I keep the lanterns on this shore."
-    kai "А тебе як?¦А тебя как?¦And yours?"
-    "Ти відкриваєш рота. Слово має бути там, де завжди. Його немає.¦Ты открываешь рот. Слово должно быть там, где всегда. Его нет.¦You open your mouth. The word should be where it always is. It isn't."
-
-    menu:
-        "Що ти відповіси?¦Что ты ответишь?¦What do you answer?"
-        "Пам’ятаю тільки воду. І чийсь голос.¦Помню только воду. И чей-то голос.¦I only remember water. And a voice.":
-            $ closer("kai")
-            kai thoughtful "Голос — це багато. Дехто не приносить із собою й цього.¦Голос — это много. Некоторые не приносят с собой и этого.¦A voice is a lot. Some don't bring even that."
-            kai calm "Тримайся за нього. Не за слова, за звук. Слова Імла бере першими.¦Держись за него. Не за слова, за звук. Слова Мгла забирает первыми.¦Hold on to it. Not the words, the sound. The Haze takes words first."
-        "Чому ти не здивувався?¦Почему ты не удивился?¦Why aren't you surprised?":
-            kai sad "Бо ти не перша людина, кого я тут знаходжу.¦Потому что я не первый раз нахожу здесь человека.¦Because this isn't the first time I've found someone here."
-            kai "Просто решта… не всі встигли прокинутися.¦Просто остальные… не все успели проснуться.¦It's just that the others… not all of them woke in time."
-        "Це ти мені скажи, хто я.¦Это ты мне скажи, кто я.¦You tell me who I am.":
-            kai thoughtful "Не скажу. Чуже ім’я вигадувати не можна, від цього тільки гірше.¦Не скажу. Чужое имя выдумывать нельзя, от этого только хуже.¦I won't. You can't make up a name for someone. It only makes things worse."
-            kai joy "Але знаю, де його повертають.¦Но я знаю, где его возвращают.¦But I know where they give them back."
-
-    kai calm "Бачиш сіре над водою? Це Імла. Вона не вбиває. Вона забуває.¦Видишь серое над водой? Это Мгла. Она не убивает. Она забывает.¦See that grey over the water? That's the Haze. It doesn't kill. It forgets."
-    kai sad "Спершу ім’я. Потім обличчя. Потім виявляється, що тебе ніколи й не було.¦Сначала имя. Потом лицо. Потом оказывается, что тебя никогда и не было.¦First your name. Then your face. Then it turns out you never existed."
-
     play sound wood
-    "Хвиля б’є об гальку й викочує до ніг стару скриню. Мокре дерево, збитий замок.¦Волна бьёт о гальку и выкатывает к ногам старый сундук. Мокрое дерево, сбитый замок.¦A wave rolls an old chest up to your feet. Wet wood, broken lock."
-    kai thoughtful "Море іноді вертає борги. Диви, тут два тримачі: клинок і посох. Бери, що до руки.¦Море иногда возвращает долги. Смотри, здесь клинок и посох. Бери, что ближе к руке.¦Sometimes the sea pays its debts. Look: a blade and a staff. Take what fits your hand."
-
-    menu:
-        "Клинок. Важкий, зазубрений, надійний.¦Клинок. Тяжёлый, зазубренный, надёжный.¦The blade. Heavy, notched, honest.":
-            $ weapon = "blade"
-            "Руків’я лягає в долоню так, ніби чекало саме на неї.¦Рукоять ложится в ладонь так, будто ждала именно её.¦The grip settles into your palm as if it had been waiting."
-        "Посох. Теплий, хоч лежав у воді.¦Посох. Тёплый, хотя лежал в воде.¦The staff. Warm, though it lay in water.":
-            $ weapon = "staff"
-            "Під пальцями щось тихо гуде, і найближче пасмо туману відсахується.¦Под пальцами что-то тихо гудит, и ближняя прядь тумана отшатывается.¦Something hums under your fingers, and the nearest strand of mist shrinks away."
-
-    kai calm "Гаразд. У місті є Камінь. Покладеш долоню, назвешся, і він тебе триматиме.¦Ладно. В городе есть Камень. Положишь ладонь, назовёшься, и он будет тебя держать.¦All right. There's a Stone in the city. Lay your hand on it, say a name, and it will hold you."
-    kai "Я проведу. Однаково олія в ліхтарях закінчується.¦Я провожу. Всё равно масло в фонарях кончается.¦I'll take you. I'm running out of lamp oil anyway."
-    "Він каже це так спокійно, що ти майже віриш в олію.¦Он говорит это так спокойно, что ты почти веришь в масло.¦He says it so calmly that you almost believe him about the oil."
-
-    jump bridge
-
-
-label bridge:
-    stop music fadeout 2.0
-    scene bg bridge with Dissolve(1.5)
-    show fogbank
-    play ambience wind fadein 2.0
-    "Міст виринає з туману раптово. А потім хтось кричить.¦Мост выныривает из тумана внезапно. А потом кто-то кричит.¦The bridge rises out of the mist all at once. Then someone screams."
-
-    play music danger fadein 1.0
-    show tik at left with moveinleft
-    tik rage "Ой-ой, не підходь! Воно зараз міст веслом рознесе!¦Ой-ой, не подходи! Оно сейчас мост веслом разнесёт!¦Oh no, stay back! It's going to smash the bridge with that oar!"
-    show tyhoples at right with dissolve
-    "Високе, згорблене, у плащі з водоростей. Там, де мало б бути обличчя, крутиться туман.¦Высокое, сгорбленное, в плаще из водорослей. Там, где должно быть лицо, кружится туман.¦Tall, stooped, cloaked in seaweed. Where its face should be, mist is turning."
-    hide tik
-    show rina at left with moveinleft
-    rina rage "Гей! Зброя є? То чого стоїмо!¦Эй! Оружие есть? Тогда чего стоим!¦Hey! Got a weapon? Then why are we standing around!"
-    kai "Це Тихоплес. Диви під ноги: синє світло — отже, зараз ударить.¦Это Тихоплёс. Смотри под ноги: синий свет — значит, сейчас ударит.¦That's a Stillwater. Watch your feet: blue light means it's about to strike."
-
+    "Вереск гальм. Сліпучі фари. Глухий удар, і асфальт зникає з-під ніг.¦Визг тормозов. Ослепительные фары. Глухой удар, и асфальт исчезает из-под ног.¦Screeching brakes. Blinding headlights. A dull thud, and the asphalt is gone."
+    "Болю немає. Лише дивна невагомість і запах озону.¦Боли нет. Только странная невесомость и запах озона.¦There is no pain. Only a strange weightlessness and the smell of ozone."
+    play music shore_theme fadein 3.0
+    scene bg hall
+    show sparks
+    with Dissolve(1.6)
+    "Ані лікарні, ані дороги. Ти стоїш босоніж на гладкому мармурі посеред білої зали. Під стелею пливуть золоті годинники без стрілок.¦Ни больницы, ни дороги. Ты стоишь босиком на гладком мраморе посреди белого зала. Под потолком плывут золотые часы без стрелок.¦No hospital, no road. You stand barefoot on smooth marble in a white hall. Golden clocks without hands drift under the ceiling."
+    show elia at center with dissolve
+    "На троні з хмар срібноволоса дівчина гарячково гортає товсту сяйну книгу. Книга догори дриґом.¦На троне из облаков сереброволосая девушка судорожно листает толстую светящуюся книгу. Книга вверх ногами.¦On a throne of clouds, a silver-haired young woman frantically flips through a thick glowing book. It's upside down."
+    goddess "О! Ласкаво просимо до Чертога Переродження, благородна душе! Я — Елія, богиня доль і… кхм… стоп.¦О! Добро пожаловать в Чертог Перерождения, благородная душа! Я — Элия, богиня судеб и… кхм… стоп.¦Oh! Welcome to the Hall of Rebirth, noble soul! I am Elia, goddess of fates and… ahem… wait."
+    "Вона перевертає книгу правильним боком. Мружиться. Переводить погляд на тебе, і очі повільно ширшають.¦Она переворачивает книгу правильной стороной. Прищуривается. Переводит взгляд на тебя, и глаза медленно расширяются.¦She turns the book the right way up. Squints. Looks at you, and her eyes slowly widen."
+    elia "Чекай-но… А де твоя блідість? Де кашель? Де сліди невиліковної хвороби, що мала забрати тебе в розквіті сил?¦Погоди-ка… А где твоя бледность? Где кашель? Где следы неизлечимой болезни, которая должна была забрать тебя в расцвете сил?¦Hold on… Where's your pallor? Your cough? Any trace of the incurable illness that was to take you in your prime?"
+    soul "Чого?! Яка ще хвороба? Мене дві хвилини тому вантажівка збила! Я просто йшов додому з крамниці з локшиною!¦Чего?! Какая ещё болезнь? Меня две минуты назад грузовик сбил! Я просто шёл домой из магазина с лапшой!¦What?! What illness? A truck hit me two minutes ago! I was just walking home from the shop with noodles!"
+    elia "З… локшиною?! Ой. Ой-ой-ой…¦С… лапшой?! Ой. Ой-ой-ой…¦With… noodles?! Oh. Oh no, no, no…"
     play sound chime
-    "Дошки під тобою спалахують синім.¦Доски под тобой вспыхивают синим.¦The planks beneath you flare blue."
+    "Елія схоплюється, впускає книгу, ловить її й водить пальцем по рядках. У повітрі спалахують червоні хрестики.¦Элия вскакивает, роняет книгу, подхватывает её и водит пальцем по строчкам. В воздухе вспыхивают красные крестики.¦Elia jumps up, drops the book, catches it and runs a finger down the lines. Little red crosses flash in the air."
 
     menu:
-        "Весло вже летить.¦Весло уже летит.¦The oar is already falling."
-        "Затулити хлопця собою¦Заслонить мальчика собой¦Shield the boy":
-            $ closer("tik")
-            play sound hit
-            with hpunch
-            "Ти встигаєш відштовхнути його. Удар краєм чіпляє плече, але на ногах лишаєтеся обоє.¦Ты успеваешь оттолкнуть его. Удар краем задевает плечо, но на ногах остаётесь оба.¦You shove him clear. The blow clips your shoulder, but you both stay standing."
-            tik "Т-ти що! Воно ж могло тебе… Чесне слово, дякую!¦Т-ты что! Оно же могло тебя… Честное слово, спасибо!¦W-what are you doing! It could have… Honest, thank you!"
-        "Крикнути Ріні: «Ліворуч!»¦Крикнуть Рине: «Слева!»¦Shout to Rina: “Left!”":
-            $ closer("rina")
-            play sound hit
-            "Вона не перепитує. Два кроки, ривок — і весло б’є в порожнє.¦Она не переспрашивает. Два шага, рывок — и весло бьёт в пустоту.¦She doesn't ask twice. Two steps, a lunge, and the oar hits nothing."
-            rina joy "О, хтось уміє дивитися! Ще раз так — і він наш!¦О, кто-то умеет смотреть! Ещё раз так — и он наш!¦Oh, somebody has eyes! Do that again and it's ours!"
-        "Глянути на тріснутий ліхтар на веслі¦Посмотреть на треснувший фонарь на весле¦Look at the cracked lantern on the oar":
-            $ closer("kai")
-            "Ліхтар ледь жевріє. Навіщо чудовиську світло?¦Фонарь едва тлеет. Зачем чудовищу свет?¦The lantern barely glows. Why would a monster need a light?"
-            kai "Ти теж це бачиш. Він був човняр. Світив тим, хто плив уночі.¦Ты тоже это видишь. Он был лодочником. Светил тем, кто плыл ночью.¦You see it too. He was a ferryman. He lit the way for those who crossed at night."
+        "Вона щось приховує.¦Она что-то скрывает.¦She is hiding something."
+        "«Не “ой-ой-ой”, а поясни нормально!»¦«Не “ой-ой-ой”, а объясняй нормально!»¦“Less ‘oh no’, more explaining!”":
+            soul "Я що, помер? Чому ти дивишся на мене так, ніби переплутала замовлення в кафе?!¦Я что, умер? Почему ты смотришь на меня так, будто перепутала заказы в кафе?!¦Am I dead? Why are you looking at me like you mixed up two orders in a café?!"
+            elia "Т-технічно… я не переплутала замовлення… я переплутала… адресата.¦Т-технически… я не перепутала заказ… я перепутала… адресата.¦T-technically… I didn't mix up the order… I mixed up… the recipient."
+        "«Моя локшина. Де вона?»¦«Моя лапша. Где она?»¦“My noodles. Where are they?”":
+            elia "Локшина… теж загинула. Геройськи. Але річ не в ній! Я, здається, переплутала… адресата.¦Лапша… тоже погибла. Геройски. Но дело не в ней! Я, кажется, перепутала… адресата.¦The noodles… perished too. Heroically. But that's not the point! I think I mixed up… the recipient."
 
-    if weapon == "blade":
-        "Клинок входить у туман, як у воду. Опору він знаходить лише там, де колись було серце.¦Клинок входит в туман, как в воду. Опору он находит лишь там, где когда-то было сердце.¦The blade slides into the mist as into water. It meets something solid only where the heart used to be."
-    else:
-        "Посох спалахує теплим, і туман під каптуром на мить складається в обличчя. Старе, втомлене.¦Посох вспыхивает тёплым, и туман под капюшоном на миг складывается в лицо. Старое, усталое.¦The staff flares warm, and for a moment the mist under the hood gathers into a face. Old and tired."
+    soul "Що?!¦Что?!¦What?!"
+    elia "Пробач! Тільки не кричи, в мене від гучних звуків німб блимає! Поруч із тобою стояв інший хлопець. Йому лишалося жити кілька тижнів.¦Прости! Только не кричи, у меня от громких звуков нимб мигает! Рядом с тобой стоял другой парень. Ему оставалось жить пару недель.¦I'm sorry! Please don't shout, loud noises make my halo flicker! Another man stood beside you. He had only weeks to live."
+    elia "Я хотіла забрати його душу й подарувати йому другий шанс у світі меча й магії!¦Я хотела забрать его душу и подарить ему второй шанс в мире меча и магии!¦I meant to take his soul and give him a second chance in a world of sword and magic!"
+    soul "А я тут до чого?! Я вчора навіть медогляд пройшов, у мене аналізи кращі, ніж у космонавта!¦А я-то тут при чём?! Я вчера даже диспансеризацию прошёл, у меня анализы лучше, чем у космонавта!¦And what do I have to do with it?! I had a check-up yesterday! My results are better than an astronaut's!"
+    elia "Ти стояв за крок від нього! А хвиля мани у вас однакова, до сотої частки! Заклинання зачепило тебе, а тут ще й вантажівка з-за рогу…¦Ты стоял в шаге от него! А волна маны у вас одинаковая, до сотой доли! Заклинание зацепило тебя, а там ещё и грузовик из-за угла…¦You were one step away! And your mana waves match to a hundredth! The spell caught you, and then a truck came round the corner…"
+    soul "Тобто я загинув, бо ти промахнулася заклинанням?! Ти ж богиня! У вас там що, прицілу немає?!¦То есть я погиб, потому что ты промахнулась заклинанием?! Ты же богиня! У вас там что, прицела нет?!¦So I died because you missed with a spell?! You're a goddess! Don't you people have sights?!"
+    play sound wood
+    "Елія падає на коліна просто на мармур і схиляє голову так низько, що сріблясте волосся розсипається по підлозі.¦Элия бухается на колени прямо на мрамор и склоняет голову так низко, что серебристые волосы рассыпаются по полу.¦Elia drops to her knees on the marble and bows so low that her silver hair spills across the floor."
+    elia "П-пробач мені! Це моя провина! Того хлопця, до речі, врятували. Я йому тихенько підправила здоров’я, доживе до глибокої старості.¦П-прости меня! Это моя вина! Того парня, кстати, спасли. Я ему тихонько подправила здоровье, доживёт до глубокой старости.¦F-forgive me! It's all my fault! The other man was saved, by the way. I quietly fixed his health, he'll live to be very old."
+    elia "А от твоє тіло… е-е… вантажівка була надто важка. Повернути тебе на Землю я вже не можу.¦А вот твоё тело… э-э… грузовик был слишком тяжёлый. Вернуть тебя на Землю я уже не могу.¦But your body… um… it was a very heavy truck. I can't send you back to Earth."
+    soul "Чудово. Просто чудово. І тепер я маю сказати «ну гаразд» і піти далі?¦Прекрасно. Просто замечательно. И теперь я должен сказать «ну ладно» и пойти дальше?¦Great. Just great. And now I'm supposed to say “oh well” and move on?"
+    elia "Ні! Якщо старші боги дізнаються, мене на тисячу років зашлють перебирати архіви без вихідних! Тож я зроблю для тебе все, що можу!¦Нет! Если старшие боги узнают, меня на тысячу лет сошлют перебирать архивы без выходных! Поэтому я сделаю для тебя всё, что могу!¦No! If the elder gods find out, I'll be sorting archives for a thousand years with no days off! I'll do everything I can for you!"
+    elia "Я відправлю тебе у світ меча й магії, до королівств Бальсей і Арман. Там гарні міста, гільдії, пригоди… і багато чарівних дам, чесне слово!¦Я отправлю тебя в мир меча и магии, в королевства Бальсей и Арман. Там красивые города, гильдии, приключения… и много очаровательных дам, честное слово!¦I'll send you to a world of sword and magic, to the kingdoms of Balsey and Arman. Lovely cities, guilds, adventure… and many charming ladies, I promise!"
+    elia "А головне — я дам тобі власну Систему й відчиню закрите сховище навичок!¦А главное — я выдам тебе собственную Систему и открою закрытое хранилище навыков!¦And most of all, I'll give you your own System and open the sealed vault of skills!"
+    soul "І що там? Звичайне «розпалювання багаття» й «носіння мішків»?¦И что там? Обычное «разжигание костра» и «переноска мешков»?¦And what's in there? The usual “campfire lighting” and “sack carrying”?"
+    elia "Ображаєш! Лише ранги EX і SSS! Найрідкісніші, зламані, до абсурду сильні! Обереш цілих шість!¦Обижаешь! Только ранги EX и SSS! Самые редкие, сломанные, абсурдно сильные! Выберешь целых шесть!¦I'm hurt! Only EX and SSS ranks! The rarest, most broken, absurdly strong ones! You may pick a whole six!"
+    soul "Шість навичок найвищого рангу. І в чому каверза?¦Шесть навыков высшего ранга. И в чём подвох?¦Six top-rank skills. What's the catch?"
+    elia "Маленький технічний нюанс… Через кривий призов сховище трохи збоїть. Навичок вісімнадцять, а покаже воно лише дванадцять. Випадкових.¦Маленький технический нюанс… Из-за кривого призыва хранилище слегка сбоит. Навыков восемнадцать, а покажет оно только двенадцать. Случайных.¦A tiny technicality… The crooked summoning broke the vault a little. There are eighteen skills, but it will show only twelve. At random."
+    soul "Тобто ще й лотерея? А решта зникне назавжди?¦То есть ещё и лотерея? А остальные пропадут навсегда?¦So it's a lottery too? And the rest are lost forever?"
+    elia "Не зовсім! Система пам’ятає все. Утнеш щось божевільне в потрібну мить — і навичка пробудиться сама! А Системний Огляд буде з тобою завжди.¦Не совсем! Система помнит всё. Провернёшь что-то безумное в нужный момент — и навык пробудится сам! А Системный Осмотр будет с тобой всегда.¦Not quite! The System remembers them all. Do something crazy at the right moment and a skill will awaken by itself! And System Inspection is always yours."
+    elia "Ну… пробачиш мені хоча б наполовину?¦Ну… простишь меня хотя бы наполовину?¦So… will you forgive me? At least halfway?"
 
+    menu:
+        "Богиня тремтить.¦Богиня дрожит.¦The goddess is trembling."
+        "«Гаразд. Відчиняй своє сховище»¦«Ладно. Открывай своё хранилище»¦“Fine. Open that vault”":
+            soul "Дороги назад немає, тож беремо по максимуму. Відчиняй, поки я не передумав.¦Раз обратно дороги нет, будем брать по максимуму. Открывай, пока я не передумал.¦There's no way back, so I'm taking all I can get. Open it before I change my mind."
+        "«Наполовину. Другу половину відпрацюєш»¦«Наполовину. Вторую половину отработаешь»¦“Halfway. You'll work off the rest”":
+            elia "Відпрацюю! Буду голосом у твоїй голові! Безкоштовно! Цілодобово!¦Отработаю! Буду голосом у тебя в голове! Бесплатно! Круглосуточно!¦I will! I'll be the voice in your head! Free of charge! Day and night!"
+            soul "…Я вже шкодую.¦…Я уже жалею.¦…I regret this already."
+
+    "Елія підскакує, витирає куточки очей і дістає золоте перо.¦Элия вскакивает, вытирает уголки глаз и достаёт золотое перо.¦Elia springs up, wipes the corners of her eyes and takes out a golden quill."
+    elia "Ура! Дякую! Тільки спершу… кхм… у моїй книзі досі записано чуже ім’я. Назви своє справжнє, щоб цього разу без промахів!¦Ура! Спасибо! Только сначала… кхм… в моей книге до сих пор записано чужое имя. Назови своё настоящее, чтобы в этот раз без промахов!¦Hooray! Thank you! But first… ahem… my book still has someone else's name in it. Tell me your real one, so I don't miss this time!"
+
+label ask_name:
+    $ hero = clean_name(renpy.input(_("Твоє ім’я¦Твоё имя¦Your name"), length=16))
+    if not hero:
+        elia "Не розчула. У мене ще дзвенить у вухах від твого крику. Ще раз?¦Не расслышала. У меня ещё звенит в ушах от твоего крика. Ещё раз?¦I didn't catch that. My ears are still ringing from your shouting. Once more?"
+        jump ask_name
+    play sound name_glow
+    "Вона старанно виводить літери. Рядок спалахує м’яким золотом.¦Она аккуратно выводит буквы. Строчка вспыхивает мягким золотом.¦She writes the letters with great care. The line glows a soft gold."
+    elia "[hero]! Гарне ім’я, тепер точно не переплутаю! А тепер — Вікно Системи! Обирай з розумом!¦[hero]! Красивое имя, теперь точно не перепутаю! А теперь — Окно Системы! Выбирай с умом!¦[hero]! A lovely name, I'll never mix it up now! And now, the System Window! Choose wisely!"
+    $ offer = deal()
+    $ skills = []
+    window hide
+    call screen skill_select
+    $ renpy.block_rollback()
+    play sound name_glow
+    elia "Чудово, підпис є! Стрибай у портал, поки старші не помітили!¦Отлично, подпись есть! Прыгай в портал, пока старшие не заметили!¦Perfect, it's signed! Jump into the portal before the elders notice!"
+    call quest_close(0)
+    elia "І постарайся не зламати там місцевий сюжет… ой, пізно, ти вже летиш!¦И постарайся не сломать там местный сюжет… ой, поздно, ты уже летишь!¦And try not to break the local plot… oh, too late, you're already falling!"
     play sound splash
-    hide tyhoples with Dissolve(1.5)
-    stop music fadeout 2.5
-    "Він осідає водою крізь дошки. На мосту лишається тільки ліхтар.¦Он уходит водой сквозь доски. На мосту остаётся только фонарь.¦It runs away as water between the planks. Only the lantern is left on the bridge."
-    show rina at left
-    show tik at right with dissolve
-    rina joy "Ну ти даєш! Як на перший бій — чисто. Я Ріна, «Мідний Ліхтар».¦Ну ты даёшь! Для первого боя — чисто. Я Рина, «Медный Фонарь».¦Look at you! Clean work for a first fight. I'm Rina, of the Copper Lantern."
-    rina laugh "А це Тік, наш кур’єр. Йому казали чекати біля воріт.¦А это Тик, наш курьер. Ему говорили ждать у ворот.¦And this is Tik, our courier. He was told to wait at the gate."
-    tik thoughtful "Я й чекав! Просто… трохи далі від воріт!¦Я и ждал! Просто… немного дальше от ворот!¦I did wait! Just… a bit further from the gate!"
-    rina joy "А тебе як звати?¦А тебя как зовут?¦And what do they call you?"
-    show kai at center with dissolve
-    kai calm "Поки ніяк. Ми саме до Каменя.¦Пока никак. Мы как раз к Камню.¦Nothing yet. We're on our way to the Stone."
-    show rina sad with Dissolve(0.25)
-    "Ріна перестає усміхатися. Лише на мить, але ти помічаєш.¦Рина перестаёт улыбаться. Только на миг, но ты замечаешь.¦Rina stops smiling. Only for a moment, but you notice."
-    rina calm "Тоді йдемо разом. Далі тракт дикий.¦Тогда идём вместе. Дальше тракт дикий.¦Then we go together. The road's wild from here."
+    with vpunch
+    jump meadow
 
+
+label meadow:
+    stop music fadeout 1.5
+    $ health = 72
+    scene black with Dissolve(0.6)
+    play sound hit
+    scene bg meadow
+    with vpunch
+    play ambience wind fadein 2.0
+    play music road_theme fadein 3.0
+    $ hud_on = True
+    call quest_open(1)
+    "Бух. Приземлення виходить не надто героїчним: ти падаєш у стіг сіна неподалік від воріт Бальсея. Назовні стирчить один черевик.¦Бух. Приземление выходит не слишком героическим: ты падаешь в стог сена неподалёку от ворот Бальсея. Наружу торчит один ботинок.¦Thump. Not the most heroic landing: you drop into a haystack near the gates of Balsey. A single shoe sticks out."
+    mind "Кхм… [hero], живий? Поправка на вітер! Десь поруч твоя Сумка новачка. Вилазь, поки корови не сприйняли тебе за вечерю!¦Кхм… [hero], живой? Поправка на ветер! Где-то рядом твоя Сумка новичка. Вылезай, пока коровы не приняли тебя за ужин!¦Ahem… [hero], alive? Slight wind error! Your Beginner's Bag is nearby. Get out before the cows take you for dinner!"
+    window hide
+    call screen search
+    $ take("potion", 2)
+    "Під сумкою лежить меч. А трохи далі, у прим’ятій траві, — тонка срібна каблучка. Поруч свіжі сліди: хтось жбурнув її з усієї сили.¦Под сумкой лежит меч. А чуть дальше, в примятой траве, — тонкое серебряное кольцо. Рядом свежие следы: кто-то швырнул его изо всех сил.¦A sword lies under the bag. A little further, in the trampled grass, is a thin silver ring. Fresh footprints: someone hurled it with all their might."
+    mind "Ого, каблучка! Ще й зі слідом чужої мани… Хтось недавно влаштував тут драму. Забирай! Викинуті каблучки завжди ведуть до гарного сюжету.¦Ого, кольцо! Да ещё со следом чужой маны… Кто-то недавно устроил здесь драму. Забирай! Выброшенные кольца всегда ведут к хорошему сюжету.¦Ooh, a ring! With a trace of someone's mana… There was drama here recently. Take it! Discarded rings always lead to a good plot."
+    mind "А тепер зазирни в Систему. Візьми меч у руки й випий зілля, бо ти забився.¦А теперь загляни в Систему. Возьми меч в руки и выпей зелье, ты же ушибся.¦Now open the System. Take the sword in hand and drink a potion, you're bruised."
+    window hide
+    call screen sys_menu(tab="bag", lesson=True)
+    $ renpy.block_rollback()
+    call quest_close(1)
+    jump fangs
+
+
+label fangs:
+    scene bg tavern with Dissolve(0.8)
+    call quest_open(2)
+    "Далі по дорозі, біля таверни, лунає гучний самовдоволений сміх. На ґанок виходить четвірка в начищених обладунках і дорогих мантіях.¦Дальше по дороге, у таверны, раздаётся громкий самодовольный смех. На крыльцо выходит четвёрка в начищенных доспехах и дорогих мантиях.¦Further down the road, loud smug laughter comes from the tavern. Four people in polished armour and costly robes step onto the porch."
+    show lisa at right
+    show sein at center
+    with dissolve
+    "Попереду красунчик із мечем у золотих піхвах. Руда відьма тримає його під руку й поправляє нову каблучку на пальці.¦Впереди смазливый парень с мечом в золотых ножнах. Рыжая ведьма держит его под руку и поправляет новое кольцо на пальце.¦In front, a pretty boy with a sword in a golden scabbard. A red-haired witch holds his arm and adjusts the new ring on her finger."
+    lisa "Нарешті позбулися цього тягаря! Уявляєш, Сейне, він справді думав, що піде з нами в похід героїв зі своїм двадцятим рівнем!¦Наконец-то избавились от этой обузы! Представляешь, Сэйн, он правда думал, что пойдёт с нами в поход героев со своим двадцатым уровнем!¦Finally rid of that dead weight! Imagine, Sein, he truly thought he'd join our heroes' quest at level twenty!"
+    sein "Тихіше, Лізо. Тору все ж був нашим другом дитинства. Хай повернеться в село й милується нашими перемогами здалеку.¦Тише, Лиза. Тору всё-таки был нашим другом детства. Пусть вернётся в деревню и любуется нашими победами издалека.¦Hush, Lisa. Toru was our childhood friend, after all. Let him go back to the village and admire our victories from afar."
+    show nei at left with dissolve
+    nei "Та годі, Сейне, ти й так надто м’який. Він сам винен, що застряг на місці.¦Да ладно, Сэйн, ты и так слишком мягкий. Он сам виноват, что застрял на месте.¦Come on, Sein, you're too soft as it is. It's his own fault he got stuck."
+    hide nei
+    show soara at left
+    with dissolve
+    soara "Згоден. Без нього ми лише сильніші. О, гляньте, якийсь волоцюга в сіні порпається.¦Согласен. Без него мы только сильнее. О, смотрите, какой-то бродяга в сене копошится.¦Agreed. We're stronger without him. Oh look, some tramp is rolling in the hay."
+    lisa "Фу. Гей, хлопче, з дороги! Перед тобою майбутній Герой Сейн і великі «Білі ікла»!¦Фу. Эй, парень, отойди с дороги! Перед тобой будущий Герой Сэйн и великие «Белые клыки»!¦Ugh. Hey, boy, out of the way! Before you stand the future Hero Sein and the great White Fangs!"
+    mind "Ану ввімкни Системний Огляд. Просто цікаво.¦Ну-ка включи Системный Осмотр. Просто интересно.¦Go on, use System Inspection. Just out of curiosity."
+    window hide
+    play sound chime
+    call screen inspect(FANGS)
+    "Рівні сорок із гаком, а пафосу на всі п’ятсот. Ти ледве стримуєш смішок.¦Уровни сорок с небольшим, а пафоса на все пятьсот. Ты с трудом сдерживаешь смешок.¦Levels in the forties, swagger for five hundred. You barely hold back a laugh."
+
+    menu:
+        "Вони чекають, що ти вклонишся.¦Они ждут, что ты поклонишься.¦They expect you to bow."
+        "«Чому від великих іклів тхне дешевою показухою?»¦«Почему от великих клыков пахнет дешёвой показухой?»¦“Why do the great fangs reek of cheap showing-off?”":
+            me "І ви, часом, нікого тут недавно не кинули?¦И вы, случайно, никого тут недавно не кинули?¦And you didn't happen to ditch anyone here lately?"
+            lisa "Щ-що ти сказав?! Та як ти смієш так говорити з нареченою Героя!¦Ч-что ты сказал?! Да как ты смеешь так разговаривать с невестой Героя!¦W-what did you say?! How dare you speak that way to the Hero's fiancée!"
+        "«Гарна каблучка. Стара теж була нічого»¦«Красивое кольцо. Старое тоже было ничего»¦“Nice ring. The old one wasn't bad either”":
+            lisa "З-звідки ти… Сейне! Він хамить нареченій Героя!¦О-откуда ты… Сэйн! Он хамит невесте Героя!¦H-how do you… Sein! He's insulting the Hero's fiancée!"
+        "Мовчки витягти соломинку з волосся й подарувати Сейну¦Молча вытащить соломинку из волос и подарить Сэйну¦Silently pull a straw from your hair and present it to Sein":
+            sein "Це… що?¦Это… что?¦What… is this?"
+            me "Автограф. Продаси, коли я стану відомим.¦Автограф. Продашь, когда я стану известным.¦My autograph. You can sell it when I'm famous."
+            lisa "Та він знущається з нареченого… тобто з Героя!¦Да он издевается над женихом… то есть над Героем!¦He's mocking my fiancé… I mean, the Hero!"
+
+    if owns("magnet"):
+        play sound chime
+        "Магніт Гарему тихо дзенькає. Ліза раптом шаріється, злиться на себе й ховається за капелюхом.¦Магнит Гарема тихо звякает. Лиза вдруг краснеет, злится на себя и прячется за шляпой.¦The Harem Magnet gives a quiet ding. Lisa suddenly blushes, gets angry at herself and hides behind her hat."
+        mind "Ой. Ні. Не на цю! Вимкни, вимкни!¦Ой. Нет. Не на эту! Выключи, выключи!¦Oh. No. Not her! Switch it off, switch it off!"
+    if owns("shield"):
+        lisa "Ось тобі за нахабство! Іскро!¦Вот тебе за наглость! Искра!¦This is for your cheek! Spark!"
+        play sound name_glow
+        with hpunch
+        "Щит «Я Не Винен!» чемно повертає іскру власниці. Криси капелюха димлять.¦Щит «Я Не Виноват!» вежливо возвращает искру владелице. Поля шляпы дымятся.¦The “It Wasn't Me!” Shield politely returns the spark to its owner. The brim of her hat is smoking."
+        me "Я не винен!¦Я не виноват!¦It wasn't me!"
+
+    play music danger fadein 0.6
+    play sound wood
+    "Сейн картинно кладе руку на руків’я. Але тут із кущів із хрипким риком вискакують три чорні демонічні пси.¦Сэйн картинно кладёт руку на рукоять. Но тут из кустов с хриплым рыком выпрыгивают три чёрных демонических пса.¦Sein theatrically puts a hand on his hilt. But three black demon hounds burst from the bushes with a hoarse growl."
+    lisa "Чудовиська, так близько до міста?! Сейне, не бруднися. Хай цей нахаба сам із ними розбирається!¦Монстры, так близко к городу?! Сэйн, не пачкайся. Пусть этот нахал сам с ними разбирается!¦Monsters, so close to the city?! Sein, don't get dirty. Let this lout deal with them himself!"
+    sein "Гм. Чудовий урок чемності. Ходімо, не заважатимемо новому знайомому годувати псів.¦Хм. Отличный урок вежливости. Идём, не будем мешать новому знакомому кормить псов.¦Hm. A fine lesson in manners. Come, let's not keep our new friend from feeding the dogs."
+    hide soara
+    hide lisa
+    hide sein
+    with dissolve
+    mind "Запам’ятай: присів і гарчить — зараз стрибне, тож ухиляйся. Вискалив зуби — бий першим!¦Запомни: присел и рычит — сейчас прыгнет, уклоняйся. Оскалился — бей первым!¦Remember: if it crouches and growls, it will leap, so dodge. If it bares its teeth, strike first!"
+    call battle_hounds
+    play music road_theme fadein 2.0
+    show lisa at right
+    show sein at center
+    with dissolve
+    play sound hit
+    with vpunch
+    "Останній пес перекидом летить просто до ніг Лізи й обдає її хмарою пилу.¦Последний пёс кувырком летит прямо к ногам Лизы и обдаёт её облаком пыли.¦The last hound tumbles right to Lisa's feet and covers her in a cloud of dust."
+    lisa "Кх-кх! Моя мантія!! Звідки в якогось селюка така сила?!¦Кх-кх! Моя мантия!! Откуда у какого-то деревенщины такая сила?!¦Cough! My robe!! How is some bumpkin this strong?!"
+    sein "Тц… Дешевий одноразовий артефакт, не інакше. Ходімо, нема чого на нього час гаяти!¦Тц… Дешёвый одноразовый артефакт, не иначе. Уходим, нечего на него время тратить!¦Tch… A cheap one-use artefact, no doubt. We're leaving, he's not worth our time!"
+    hide lisa
+    hide sein
+    with moveoutright
+    if owns("storage"):
+        $ take("fang", 5)
+        "Бездонна Комора жадібно ковтає ще п’ять іклів. Місця ще — безмежність.¦Бездонная Кладовая жадно проглатывает ещё пять клыков. Места ещё — бесконечность.¦The Bottomless Pantry greedily swallows five more fangs. Room left: infinite."
+    mind "Ха-ха-ха! [hero], бачив її обличчя?! Просто бальзам на душу!¦Ха-ха-ха! [hero], видел её лицо?! Прямо бальзам на душу!¦Ha ha ha! [hero], did you see her face?! Balm for the soul!"
+    call quest_close(2)
+    call awaken("flurry")
+    mind "Дорога на схід веде в Арман, до міста Лівіо. Передчуваю, що власник каблучки пішов саме туди!¦Дорога на восток ведёт в Арман, в город Ливио. Предчувствую, что владелец кольца пошёл именно туда!¦The road east leads to Arman, to the town of Livio. I have a feeling the ring's owner went there!"
     jump road
 
 
-label road:
-    scene bg road with Dissolve(1.5)
-    show fogbank
-    play music road_theme fadein 3.0
-    "Ліхтарний тракт. Одні вогні горять, інші ні, і між ними темрява густіша, ніж мала б бути.¦Фонарный тракт. Одни огни горят, другие нет, и тьма между ними гуще, чем должна быть.¦The Lantern Road. Some lights burn, some don't, and the dark between them is thicker than it should be."
-    "Стежка вузька, йти можна лише по двоє.¦Тропа узкая, идти можно только по двое.¦The path is narrow. You can only walk two by two."
-
-    menu:
-        "Поруч із ким ти підеш?¦Рядом с кем ты пойдёшь?¦Who will you walk beside?"
-        "З Каєм¦С Каем¦Kai":
-            $ closer("kai")
-            show kai at center with dissolve
-            "Ви йдете мовчки. Біля кожного ліхтаря він торкається стовпа двома пальцями, ніби вітається.¦Вы идёте молча. У каждого фонаря он касается столба двумя пальцами, будто здоровается.¦You walk in silence. At every lantern he touches the post with two fingers, as if greeting it."
-            kai thoughtful "У мене сестра. Мала ще. Без місця на камені гільдії їй у місті довго не можна.¦У меня сестра. Маленькая ещё. Без места на камне гильдии ей в городе долго нельзя.¦I have a sister. She's still little. Without a place on a guild stone she can't stay in the city long."
-            kai sad "Тож я запалюю ліхтарі, а вони записують, скільки. Колись вистачить.¦Вот я и зажигаю фонари, а они записывают сколько. Когда-нибудь хватит.¦So I light the lanterns and they keep count. One day it'll be enough."
-            "Він каже «колись» так, як інші кажуть «ніколи».¦Он говорит «когда-нибудь» так, как другие говорят «никогда».¦He says “one day” the way others say “never”."
-        "З Ріною¦С Риной¦Rina":
-            $ closer("rina")
-            show rina at center with dissolve
-            rina thoughtful "Питай уже. Усі питають, чого я по туману вештаюся.¦Спрашивай уже. Все спрашивают, чего я по туману брожу.¦Go on, ask. Everyone asks why I wander about in the mist."
-            "Вона крутить на шнурку мідний жетон. Він порожній: жодної літери.¦Она крутит на шнурке медный жетон. Он пустой: ни одной буквы.¦She turns a copper tag on a cord. It's blank: not a single letter."
-            rina sad "Це братів. Ім’я зникло навесні. А тепер я й голос його згадую… не щодня.¦Это брата. Имя исчезло весной. А теперь я и голос его вспоминаю… не каждый день.¦My brother's. The name vanished in spring. And now I remember his voice… but not every day."
-            rina joy "Гей, тільки не роби таке обличчя! Знайду — сам мені нагадає.¦Эй, только не делай такое лицо! Найду — сам мне напомнит.¦Hey, don't look at me like that! When I find him, he'll remind me himself."
-        "З Тіком¦С Тиком¦Tik":
-            $ closer("tik")
-            show tik at center with dissolve
-            tik joy "Диви, це моя карта! Тут усі ліхтарі. Ну, майже. Ну, ті, де я не злякався.¦Смотри, это моя карта! Тут все фонари. Ну, почти. Ну, те, где я не испугался.¦Look, that's my map! It's got every lantern. Well, nearly. Well, the ones where I didn't get scared."
-            tik sad "А ось тут стежка щоразу інша. Я малюю, а вона… посувається. Мені не вірять.¦А вот тут тропа каждый раз другая. Я рисую, а она… сдвигается. Мне не верят.¦But here the path is different every time. I draw it and it… shifts. Nobody believes me."
-            "На полях дрібно виведено: «Тік». Багато разів, усе рівніше й рівніше.¦На полях мелко выведено: «Тик». Много раз, всё ровнее и ровнее.¦In the margin, in tiny letters: “Tik”. Over and over, neater each time."
-
-    play sound bell
-    stop music fadeout 1.5
-    "Дзвін. Тихий, надбитий, десь зовсім поруч.¦Звон. Тихий, надтреснутый, где-то совсем рядом.¦A bell. Quiet, cracked, somewhere very close."
-    scene bg road
-    show lystobrid at center
-    show fogbank
-    show rina at left
-    show tik at right
-    with dissolve
-    rina thoughtful "Листоброд. Нікому не рухатись.¦Листоброд. Никому не двигаться.¦A Leafwalker. Nobody move."
-    tik thoughtful "Він увесь у клаптях… Стоп-стоп. Це ж карти. Він теж малював карти!¦Он весь в клочьях… Стоп-стоп. Это же карты. Он тоже рисовал карты!¦He's covered in scraps… Wait, wait. Those are maps. He drew maps too!"
-
-    menu:
-        "Дзвіночок гойдається в тумані.¦Колокольчик качается в тумане.¦The little bell sways in the mist."
-        "Чекати на відблиск і вдарити¦Дождаться отблеска и ударить¦Wait for the glint, then strike":
-            $ closer("rina")
-            play sound hit
-            with hpunch
-            hide lystobrid with Dissolve(1.2)
-            "Золотий відблиск. Удар. Клапті карт розлітаються й гаснуть у калюжах.¦Золотой отблеск. Удар. Клочья карт разлетаются и гаснут в лужах.¦A golden glint. A strike. Scraps of maps scatter and fade in the puddles."
-            rina calm "На льоту хапаєш.¦На лету схватываешь.¦You're a quick study."
-            "Вона каже це без усмішки. На дзвіночок ніхто не дивиться.¦Она говорит это без улыбки. На колокольчик никто не смотрит.¦She says it without a smile. Nobody looks at the bell."
-        "Показати йому карту Тіка¦Показать ему карту Тика¦Show him Tik's map":
-            $ closer("tik")
-            $ closer("kai")
-            play sound chime
-            "Ти розгортаєш карту. Туман завмирає. Довгий палець торкається одного роздоріжжя й веде правіше.¦Ты разворачиваешь карту. Туман замирает. Длинный палец касается одной развилки и ведёт правее.¦You unfold the map. The mist goes still. A long finger touches one fork in the road and traces it to the right."
-            tik proud "Там… там помилка? Він мене виправив?¦Там… там ошибка? Он меня исправил?¦Is that… a mistake? Did he just correct me?"
-            hide lystobrid with Dissolve(1.2)
-            "Дзвін віддаляється. Уперше за ранок ніхто не кличе це чудовиськом.¦Звон удаляется. Впервые за утро никто не зовёт это чудовищем.¦The bell moves away. For the first time that morning, nobody calls it a monster."
-
-    show kai at center with dissolve
-    kai joy "Вогні. Дійшли.¦Огни. Дошли.¦Lights. We made it."
-    jump gate
-
-
-label gate:
-    scene bg gate with Dissolve(1.5)
-    play ambience wind
-    play music stone_theme fadein 3.0
-    "Тихогрань. Перед воротами стоїть світлий камінь, вищий за трьох людей. На ньому сотні імен.¦Тихогрань. Перед воротами стоит светлый камень в три человеческих роста. На нём сотни имён.¦Tykhohran. Before the gate stands a pale stone, taller than three people. Hundreds of names are cut into it."
-    show mira at center with dissolve
-    mira calm "Прошу по одному. Хто без запису?¦Прошу по одному. Кто без записи?¦One at a time, please. Who is without a record?"
-    show rina at left with dissolve
-    rina joy "Міро, не бурчи. Ми щойно з Імли.¦Мира, не ворчи. Мы только что из Мглы.¦Mira, don't fuss. We've just come out of the Haze."
-    mira calm "За статутом порядок один для всіх. Навіть для «Мідного Ліхтаря».¦По уставу порядок один для всех. Даже для «Медного Фонаря».¦The charter says one order for all. Even for the Copper Lantern."
-    "Вона дивиться на твоє мокре плече. Мовчки знімає з гачка сухий плащ і подає тобі.¦Она смотрит на твоё мокрое плечо. Молча снимает с крючка сухой плащ и подаёт тебе.¦She looks at your wet shoulder. Without a word she takes a dry cloak from its hook and hands it to you."
-    mira thoughtful "Цього в статуті немає. Долоню на Камінь, прошу. І назвіться.¦Этого в уставе нет. Ладонь на Камень, прошу. И назовитесь.¦That is not in the charter. Your palm on the Stone, please. And say your name."
-
-    "Камінь холодний, а тоді вже ні. Звідкись здалеку, крізь воду, хтось кличе.¦Камень холодный, а потом уже нет. Откуда-то издалека, сквозь воду, кто-то зовёт.¦The Stone is cold, and then it isn't. From far away, through water, someone is calling."
-    "І цього разу ти чуєш слово.¦И на этот раз ты слышишь слово.¦And this time you hear the word."
-
-    call ask_name from _call_ask_name
-
+label battle_rewind:
     play sound name_glow
-    show glow_burst
-    pause 1.2
-    "[hero].¦[hero].¦[hero]."
-    "Літери проступають золотом. Вони тут, і ти тут.¦Буквы проступают золотом. Они здесь, и ты здесь.¦The letters rise in gold. They are here, and so are you."
-    mira calm "Запис внесено. Вітаю в Тихограні, [hero].¦Запись внесена. Добро пожаловать в Тихогрань, [hero].¦The record is made. Welcome to Tykhohran, [hero]."
-
-    stop music fadeout 1.0
-    play sound chisel
-    hide glow_burst
-    "Тієї ж миті вгорі гасне інший рядок. Сіра крихта сиплеться тобі на рукав.¦В тот же миг наверху гаснет другая строка. Серая крошка сыплется тебе на рукав.¦At that same moment another line goes dark above. Grey dust falls on your sleeve."
-    show tik at right with dissolve
-    tik sad "Ой-ой… Чого це він? Біля воріт же немає Імли!¦Ой-ой… Чего это он? У ворот же нет Мглы!¦Oh no… What's it doing? There's no Haze at the gate!"
-    rina thoughtful "Стривай… Це не туман. Це свіжий слід різця.¦Постой… Это не туман. Это свежий след резца.¦Wait… That's not the mist. That's a fresh chisel mark."
-    show mira thoughtful with Dissolve(0.25)
-    "Міра ховає щось у рукав. Швидко, але ти стоїш найближче: уламок каменя з недобитою літерою.¦Мира прячет что-то в рукав. Быстро, но ты стоишь ближе всех: осколок камня с недобитой буквой.¦Mira slips something into her sleeve. Quick, but you're the closest: a chip of stone with half a letter on it."
-
-    menu:
-        "Вона знає, що ти бачиш.¦Она знает, что ты видишь.¦She knows you saw it."
-        "«Що у вас у рукаві?»¦«Что у вас в рукаве?»¦“What's in your sleeve?”":
-            $ told = True
-            $ closer("rina")
-            mira angry "Службова річ. Прошу проходити.¦Служебная вещь. Прошу проходить.¦An official matter. Please move along."
-            rina angry "Міро. Чиє це було ім’я?¦Мира. Чьё это было имя?¦Mira. Whose name was that?"
-            show mira sad with Dissolve(0.25)
-            "Міра не відповідає. Її пальці, завжди рівні, тремтять.¦Мира не отвечает. Её пальцы, всегда спокойные, дрожат.¦Mira doesn't answer. Her fingers, always so steady, are shaking."
-        "Промовчати й не відвести очей¦Промолчать и не отвести глаз¦Say nothing, and don't look away":
-            $ closer("mira")
-            show mira sad with Dissolve(0.25)
-            "Вона витримує твій погляд. А тоді ледь помітно хитає головою: не тут.¦Она выдерживает твой взгляд. А потом едва заметно качает головой: не здесь.¦She holds your gaze. Then, barely, she shakes her head: not here."
-
-    show kai sad at center
-    hide mira
-    with dissolve
-    "Кай стоїть осторонь, блідий. Він дивиться не на Камінь, а на руки людей довкола.¦Кай стоит в стороне, бледный. Он смотрит не на Камень, а на руки людей вокруг.¦Kai stands apart, pale. He isn't looking at the Stone. He's looking at people's hands."
-    kai thoughtful "Ворота зачиняють на заході. Ходімо.¦Ворота закрывают на закате. Пойдём.¦They close the gate at sunset. Come on."
-    "Крізь щілину між стулками, зсередини міста, виповзає тонка біла стрічка.¦Сквозь щель между створками, изнутри города, выползает тонкая белая лента.¦Through the gap in the gate, from inside the city, creeps a thin white ribbon of mist."
-
-    jump first_evening
-
-
-label ask_name:
-    $ hero = clean_name(renpy.input(_("Як тебе звати?¦Как тебя зовут?¦What is your name?"), length=16, exclude="{}[]%"))
-    if not hero:
-        mira calm "Не чую. Прошу ще раз, чітко.¦Не слышу. Прошу ещё раз, чётко.¦I didn't hear you. Once more, please, clearly."
-        jump ask_name
+    scene bg tavern with Dissolve(0.5)
+    mind "Стоп-стоп-стоп! Бланки на смерть скінчилися, я перемотаю! Ніхто не бачив!¦Стоп-стоп-стоп! Бланки на смерть закончились, я перемотаю! Никто не видел!¦Stop, stop, stop! I'm out of death forms, let me rewind! Nobody saw that!"
+    mind "Присів — ухиляйся. Оглушений — бий. І не забувай про зілля!¦Присел — уклоняйся. Оглушён — бей. И не забывай про зелье!¦Crouching: dodge. Stunned: strike. And don't forget the potion!"
+    window hide
     return
 
 
-label first_evening:
-    scene bg street with fade
-    play music evening_theme fadein 3.0
-    "Перший вечір у місті, де в тебе є ім’я.¦Первый вечер в городе, где у тебя есть имя.¦Your first evening in a city where you have a name."
+label road:
+    scene bg road with Dissolve(1.0)
+    call quest_open(3)
+    show merchant at right with dissolve
+    "За кордоном, біля зламаного воза, гірко зітхає торговець.¦За границей, у сломанной телеги, горько вздыхает торговец.¦Across the border, a merchant sighs bitterly beside a broken cart."
+    merchant "Мішок із травами для аптеки! Потягнув якийсь гоблін із відром на голові! А в Лівіо на ці трави чекають хворі…¦Мешок с травами для аптеки! Утащил какой-то гоблин с ведром на голове! А в Ливио эти травы ждут больные…¦My sack of herbs for the pharmacy! Some goblin with a bucket on his head ran off with it! And sick people in Livio are waiting…"
+    if owns("detector"):
+        "Детектор Брехні мовчить: торговець каже правду. Лише про ціну мішка трохи перебільшує.¦Детектор Лжи молчит: торговец говорит правду. Только про цену мешка слегка привирает.¦The Lie Detector is silent: the merchant is honest. He only exaggerates the price a little."
+    me "Відро, кажете? Далеко не втече.¦Ведро, говорите? Далеко не убежит.¦A bucket, you say? He won't get far."
+    hide merchant with dissolve
+    call chase_goblin
+    if owns("dash"):
+        "Блискавичний Ривок — і ти вже стоїш у гобліна на дорозі. Він в’їжджає відром тобі в груди.¦Молниеносный Рывок — и ты уже стоишь у гоблина на пути. Он въезжает ведром тебе в грудь.¦Lightning Dash, and you're already in the goblin's way. He rams his bucket into your chest."
+    else:
+        "Ти хапаєш мішок. Гоблін ще кілька кроків біжить на місці й лише тоді помічає.¦Ты хватаешь мешок. Гоблин ещё несколько шагов бежит на месте и только потом замечает.¦You grab the sack. The goblin runs on the spot for a few steps before he notices."
+    goblin "Ґик! Не їж Бубу! Буба невинний! Відро саме наділося!¦Гык! Не ешь Бубу! Буба невиновен! Ведро само наделось!¦Eek! No eat Buba! Buba innocent! Bucket put itself on!"
 
     menu:
-        "Кого ти шукаєш серед вогнів?¦Кого ты ищешь среди огней?¦Who do you look for among the lights?"
-        "Кая. Він так і не сказав, чого злякався.¦Кая. Он так и не сказал, чего испугался.¦Kai. He never said what frightened him.":
-            $ evening = "kai"
-            jump evening_kai
-        "Ріну. Вона сміється надто голосно.¦Рину. Она смеётся слишком громко.¦Rina. She's laughing too loudly.":
-            $ evening = "rina"
-            jump evening_rina
-        "Міру. Вона знала, що ти бачиш.¦Миру. Она знала, что ты видишь.¦Mira. She knew you saw it.":
-            $ evening = "mira"
-            jump evening_mira
-        "Тіка. Він один стоїть біля Каменя.¦Тика. Он один стоит у Камня.¦Tik. He's alone by the Stone.":
-            $ evening = "tik"
-            jump evening_tik
+        "Гоблін тремтить так, що відро дзвенить.¦Гоблин дрожит так, что ведро звенит.¦The goblin shakes so hard that his bucket rings."
+        "Присісти поруч і спитати, навіщо йому трави¦Присесть рядом и спросить, зачем ему травы¦Crouch down and ask why he needs the herbs":
+            $ goblin_way = "talk"
+            if owns("language"):
+                goblin "Мала захворіла… Кашляє. Буба бачив: люди п’ють зелене й не кашляють.¦Мелкая заболела… Кашляет. Буба видел: люди пьют зелёное и не кашляют.¦Little one is sick… Coughs. Buba saw: humans drink green, no cough."
+            else:
+                goblin "Мала. Кхе-кхе. Зелене — не кхе-кхе!¦Мелкая. Кхе-кхе. Зелёное — не кхе-кхе!¦Little one. Cough-cough. Green, no cough-cough!"
+            "Ти відсипаєш йому жменю трав. Гоблін довго думає, а тоді віддає тобі найкоштовніше: блискучий ґудзик.¦Ты отсыпаешь ему горсть трав. Гоблин долго думает, а потом отдаёт тебе самое дорогое: блестящую пуговицу.¦You pour him a handful of herbs. The goblin thinks for a long time, then gives you his greatest treasure: a shiny button."
+            hide goblin with dissolve
+            call awaken("language")
+        "Грізно постукати по відру¦Грозно постучать по ведру¦Knock on the bucket menacingly":
+            $ goblin_way = "knock"
+            play sound bell
+            with hpunch
+            "Бо-о-ом. Гоблін робить три кола на місці, віддає мішок, свій обід і зникає в кущах.¦Бо-о-ом. Гоблин делает три круга на месте, отдаёт мешок, свой обед и исчезает в кустах.¦Bo-o-ong. The goblin spins around three times, hands over the sack and his own lunch, and vanishes into the bushes."
+            hide goblin with moveoutleft
+        "«Гарне відро. Де брав?»¦«Хорошее ведро. Где брал?»¦“Nice bucket. Where'd you get it?”":
+            $ goblin_way = "bucket"
+            goblin "Правда?! Усі сміються, а ти… Тримай мішок! Буба запам’ятає доброго!¦Правда?! Все смеются, а ты… Держи мешок! Буба запомнит доброго!¦Really?! Everyone laughs, but you… Take the sack! Buba will remember the kind one!"
+            hide goblin with moveoutleft
+    call awaken("dash")
+
+    show merchant at right with dissolve
+    merchant "Мої трави! Рятівнику! Ось мапа, перепустка в Лівіо й вісімдесят монет. Від щирого серця!¦Мои травы! Спаситель! Вот карта, пропуск в Ливио и восемьдесят монет. От чистого сердца!¦My herbs! My saviour! Here's a map, a pass to Livio and eighty coins. From the bottom of my heart!"
+    if owns("charm"):
+        "Ти скромно відмахуєшся. Чарівність Скромняги діє: торговець червоніє й додає ще жменю.¦Ты скромно отмахиваешься. Обаяние Скромняги действует: торговец краснеет и добавляет ещё горсть.¦You wave it off modestly. Humble Charm works: the merchant blushes and adds another handful."
+    call quest_close(3)
+    jump livio
 
 
-label evening_kai:
-    scene bg wall with Dissolve(1.2)
-    show kai thoughtful at center with dissolve
-    "Він на мурі, чистить ліхтар, який і так чистий.¦Он на стене, чистит фонарь, который и так чистый.¦He's up on the wall, cleaning a lantern that is already clean."
-    kai calm "Не спиться? Перша ніч з іменем завжди гучна.¦Не спится? Первая ночь с именем всегда громкая.¦Can't sleep? The first night with a name is always loud."
-    if trust["kai"] >= 2:
-        kai love "Я… радий, що це тебе я знайшов сьогодні. Дивно таке казати, мабуть.¦Я… рад, что нашёл сегодня именно тебя. Странно такое говорить, наверное.¦I'm… glad it was you I found today. That's probably a strange thing to say."
+label livio:
+    stop ambience fadeout 2.0
+    play music stone_theme fadein 2.0
+    scene bg gate with Dissolve(1.0)
+    call quest_open(4)
+    "Лівіо гомінке й живе. Пахне смаженим м’ясом і спеціями, торговці зазивають покупців, а над дахами видніються зелені гори.¦Ливио шумный и живой. Пахнет жареным мясом и специями, торговцы зазывают покупателей, а над крышами виднеются зелёные горы.¦Livio is loud and alive. It smells of roast meat and spices, merchants call out to buyers, and green mountains rise over the roofs."
+    if owns("chef"):
+        "Польовий Шеф-Кухар шепоче: «М’ясо пересолене. Чебрецю мало». Ти вже знаєш, що приготуєш на вечерю.¦Полевой Шеф-Повар шепчет: «Мясо пересолено. Чабреца мало». Ты уже знаешь, что приготовишь на ужин.¦Field Chef whispers: “Too much salt. Not enough thyme.” You already know what you'll cook tonight."
+    show toru at right
+    show kaede at center
+    with dissolve
+    "Біля аптеки стоять високий хлопець із потертим мечем і худенька біловолоса дівчина з вертикальними зіницями. Вона тулить до себе згорток трав.¦У аптеки стоят высокий парень с потёртым мечом и худенькая беловолосая девушка с вертикальными зрачками. Она прижимает к себе свёрток с травами.¦By the pharmacy stand a tall young man with a worn sword and a thin white-haired girl with slit pupils. She hugs a bundle of herbs."
+    play sound wood
+    girl "Кх-кх… Ой! Пробачте, будь ласка… я зараз зберу…¦Кх-кх… Ой! Простите, пожалуйста… я сейчас соберу…¦Cough… Oh! I'm so sorry… I'll pick them up…"
+    stranger "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам.¦Тише, Каэдэ, не наклоняйся так резко, у тебя ещё жар. Я сам.¦Easy, Kaede, don't bend so fast, you still have a fever. I'll do it."
+    "Згорток падає просто тобі під ноги. Ти нахиляєшся першим.¦Свёрток падает прямо тебе под ноги. Ты наклоняешься первым.¦The bundle lands right at your feet. You bend down first."
+
+    menu:
+        "Дівчина важко дихає.¦Девушка тяжело дышит.¦The girl is breathing hard."
+        "Зібрати трави й заварити їй чаю просто тут¦Собрать травы и заварить ей чаю прямо здесь¦Gather the herbs and brew her some tea right here":
+            if owns("tea"):
+                "Чашка з’являється в руці сама, гаряча й запашна. Каеде робить ковток, і на щоках проступає колір.¦Чашка появляется в руке сама, горячая и ароматная. Каэдэ делает глоток, и на щеках проступает цвет.¦A cup appears in your hand, hot and fragrant. Kaede takes a sip, and colour returns to her cheeks."
+            else:
+                "Аптекарка дає окріп, ти кидаєш у чашку дрібку трав. Вода раптом спалахує золотом.¦Аптекарша даёт кипяток, ты бросаешь в чашку щепотку трав. Вода вдруг вспыхивает золотом.¦The pharmacist lends you hot water, you drop in a pinch of herbs. Suddenly the water glows gold."
+                call awaken("tea")
+            girl "Тепло… Дякую вам. Кашель відступив.¦Тепло… Спасибо вам. Кашель отступил.¦It's warm… Thank you. The cough is easing."
+        "Зібрати трави й віддати згорток¦Собрать травы и отдать свёрток¦Gather the herbs and hand them back":
+            me "Тримай, усе ціле, навіть пил не потрапив. Тобі б гарячого чаю й нормально відпочити.¦Держи, всё цело, даже пыль не попала. Тебе бы горячего чаю и нормально отдохнуть.¦Here, all safe, not a speck of dust. You could use some hot tea and proper rest."
+
+    "Каеде підводить погляд, і її зіниці різко звужуються. Вона відступає й чіпляється за рукав супутника.¦Каэдэ поднимает взгляд, и её зрачки резко сужаются. Она отступает и вцепляется в рукав спутника.¦Kaede looks up, and her pupils narrow sharply. She steps back and clutches her companion's sleeve."
+    kaede "Г-господарю… Стривайте… Ця людина…¦Х-хозяин… Постойте… Этот человек…¦M-master… Wait… This person…"
+    stranger "Що таке, Каеде? Він же просто допоміг нам.¦Что такое, Каэдэ? Он же просто помог нам.¦What is it, Kaede? He only helped us."
+    if owns("hidden"):
+        kaede "Там написано: «Звичайний селянин, рівень 1. Точно не підозрілий». Але літери тремтять, а під ними…¦Там написано: «Обычный крестьянин, уровень 1. Точно не подозрительный». Но буквы дрожат, а под ними…¦It says: “Ordinary peasant, level 1. Definitely not suspicious.” But the letters are shaking, and underneath…"
+    if build() == "both":
+        kaede "Я бачу його статус… Там одразу й EX, і SSS! Я таких літер поруч зроду не бачила!¦Я вижу его статус… Там сразу и EX, и SSS! Я таких букв рядом в жизни не видела!¦I can see his status… Both EX and SSS ranks! I've never seen those letters side by side in my life!"
+    elif build() == "ex":
+        kaede "Я бачу його статус… Там самі навички рангу EX! Жодної звичайної, лише EX!¦Я вижу его статус… Там сплошные навыки ранга EX! Ни одного обычного — только EX!¦I can see his status… Nothing but EX-rank skills! Not a single ordinary one, only EX!"
     else:
-        kai joy "Сідай. Я погана компанія, зате тут не дме.¦Садись. Собеседник из меня плохой, зато тут не дует.¦Sit down. I'm poor company, but there's no wind here."
-    "Ви сидите поруч. Його рукав торкається твого, і ніхто не відсувається.¦Вы сидите рядом. Его рукав касается твоего, и никто не отодвигается.¦You sit side by side. His sleeve touches yours, and neither of you moves away."
-    kai love "[hero]. Гарно звучить. Я просто… перевіряю, що пам’ятаю.¦[hero]. Хорошо звучит. Я просто… проверяю, что помню.¦[hero]. It sounds good. I'm just… checking that I remember."
-    "Він мовчить довго. А тоді каже зовсім тихо:¦Он долго молчит. А потом говорит совсем тихо:¦He is quiet for a long time. Then, very softly:"
-    kai sad "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця.¦Я видел ту руку. С резцом. И если скажу чья — моя сестра не дождётся своего места.¦I saw that hand. The one with the chisel. And if I say whose it was, my sister will never get her place."
-    jump probe_end
+        kaede "Я бачу його статус… Там самі навички рангу SSS! Навіть у столичних героїв такого немає!¦Я вижу его статус… Там одни навыки ранга SSS! Даже у столичных героев такого нет!¦I can see his status… Every skill is SSS rank! Not even the heroes in the capital have that!"
+    stranger "Навички такого рангу? Ти хто такий? Тебе підіслали «Білі ікла» чи гільдія?¦Навыки такого ранга? Ты кто такой? Тебя подослали «Белые клыки» или гильдия?¦Skills of that rank? Who are you? Did the White Fangs send you, or the guild?"
+    "Хлопець затуляє Каеде собою, а його рука лягає на руків’я.¦Парень заслоняет собой Каэдэ, а его рука ложится на рукоять.¦He shields Kaede with his body, and his hand settles on the hilt."
 
+    menu:
+        "Треба якось пояснити шість божевільних навичок.¦Надо как-то объяснить шесть безумных навыков.¦You need to explain some truly insane skills."
+        "Підняти долоні: «Спокійно, я не битися»¦Поднять ладони: «Спокойно, я не драться»¦Raise your hands: “Easy, I'm not here to fight”":
+            "Ти показуєш порожні руки. Він не відступає, але й меча не витягає.¦Ты показываешь пустые руки. Он не отступает, но и меч не достаёт.¦You show your empty hands. He doesn't back off, but he doesn't draw either."
+        "«Це помилка друку! Я простий селянин!»¦«Это опечатка! Я простой крестьянин!»¦“It's a typo! I'm a simple peasant!”":
+            kaede "Літери… змінюються просто на очах. «Селянин, рівень 5, любить ріпу»?¦Буквы… меняются прямо на глазах. «Крестьянин, уровень 5, любит репу»?¦The letters… they're changing before my eyes. “Peasant, level 5, likes turnips”?"
+            call awaken("hidden")
+            stranger "Я жив у селі двадцять років. Селяни так не потіють.¦Я жил в деревне двадцать лет. Крестьяне так не потеют.¦I lived in a village for twenty years. Peasants don't sweat like that."
 
-label evening_rina:
-    scene bg street with Dissolve(1.2)
-    show rina joy at center with dissolve
-    "Вона знаходить тебе перша й тицяє в руки гарячий пиріжок.¦Она находит тебя первой и суёт в руки горячий пирожок.¦She finds you first and pushes a hot pie into your hands."
-    rina laugh "Їж! За ім’я годиться з’їсти щось гаряче. Я це щойно вигадала.¦Ешь! За имя полагается съесть что-то горячее. Я это только что придумала.¦Eat! You have to eat something hot for a new name. I just made that up."
-    if trust["rina"] >= 2:
-        rina love "Знаєш… з тобою сьогодні було не страшно. А мені завжди страшно, тільки цсс.¦Знаешь… с тобой сегодня было не страшно. А мне всегда страшно, только тсс.¦You know… I wasn't scared today, with you there. And I'm always scared, but shh."
-    else:
-        rina joy "І не думай, що я така добра до всіх. Просто два пиріжки дешевше.¦И не думай, что я такая добрая ко всем. Просто два пирожка дешевле.¦And don't think I'm this nice to everyone. Two pies were cheaper, that's all."
-    "Вона сміється, а тоді раптом затихає й хапає тебе за руку.¦Она смеётся, а потом вдруг затихает и хватает тебя за руку.¦She laughs, then suddenly goes quiet and grabs your hand."
-    rina thoughtful "Зажди. Скажи щось. Будь-що.¦Подожди. Скажи что-нибудь. Что угодно.¦Wait. Say something. Anything."
-    rina sad "На мосту, коли ти… Мені здалося, що я згадала, як він сміявся.¦На мосту, когда ты… Мне показалось, что я вспомнила, как он смеялся.¦On the bridge, when you… I thought I remembered the way he laughed."
-    "Її долоня тепла. Руки вона не забирає, доки не гасне останнє вікно.¦Её ладонь тёплая. Руки она не убирает, пока не гаснет последнее окно.¦Her palm is warm. She doesn't let go until the last window goes dark."
-    jump probe_end
-
-
-label evening_mira:
-    scene bg workshop with Dissolve(1.2)
-    show mira at center with dissolve
-    "Майстерня різьбярки. Міра не дивується. На столі вже дві чашки.¦Мастерская резчицы. Мира не удивляется. На столе уже две чашки.¦The carver's workshop. Mira isn't surprised. There are already two cups on the table."
-    mira thoughtful "Я сподівалася, що ви прийдете. І сподівалася, що ні.¦Я надеялась, что вы придёте. И надеялась, что нет.¦I hoped you would come. And I hoped you wouldn't."
-    if told:
-        mira joy "Ви спитали вголос. При всіх. Знаєте, скільки років ніхто не питав уголос?¦Вы спросили вслух. При всех. Знаете, сколько лет никто не спрашивал вслух?¦You asked out loud. In front of everyone. Do you know how many years it's been since anyone did?"
-    else:
-        mira sad "Ви змовчали. Я весь вечір думаю, чи маю дякувати, чи боятися.¦Вы промолчали. Я весь вечер думаю, благодарить мне или бояться.¦You kept silent. All evening I've wondered whether to thank you or be afraid."
-    "Вона кладе на стіл уламок. Пів літери, рівний свіжий зріз.¦Она кладёт на стол осколок. Половина буквы, ровный свежий срез.¦She lays the chip on the table. Half a letter, a clean fresh cut."
-    mira sad "Накази приходять знизу, з плити в старій залі. Без підпису. Я зробила це один раз.¦Приказы приходят снизу, с плиты в старом зале. Без подписи. Я сделала это один раз.¦The orders come from below, on a slab in the old hall. No signature. I did it once."
-    mira cry "Один. І відтоді пам’ятаю лише те, що забула когось.¦Один. И с тех пор помню только то, что кого-то забыла.¦Once. And since then all I remember is that I've forgotten someone."
-    show mira love with Dissolve(0.25)
-    "Вона вперше дивиться не за статутом. Наливає тобі чаю, і чашка дзенькає об блюдце.¦Она впервые смотрит не по уставу. Наливает тебе чаю, и чашка звякает о блюдце.¦For the first time her eyes aren't following the charter. She pours your tea, and the cup rattles on its saucer."
-    mira love "Не йдіть одразу. Прошу. Це… теж не за статутом.¦Не уходите сразу. Прошу. Это… тоже не по уставу.¦Don't leave right away. Please. That's… not in the charter either."
-    jump probe_end
-
-
-label evening_tik:
-    scene bg stone with Dissolve(1.2)
-    show tik at center with dissolve
-    "Тік стоїть навшпиньки й міряє долонями порожнє місце на Камені.¦Тик стоит на цыпочках и меряет ладонями пустое место на Камне.¦Tik is on tiptoe, measuring an empty spot on the Stone with his hands."
-    tik joy "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!¦Тут бы влезло. «Тик» — это же коротко. Три буквы, честное слово!¦It would fit here. “Tik” is short. Three letters, honest!"
-    if trust["tik"] >= 2:
-        tik proud "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося.¦Слушай… а можно, я на карте напишу, что мы друзья? Чтобы не забылось.¦Listen… can I write on the map that we're friends? So it doesn't get forgotten."
-    else:
-        tik sad "Мені кажуть: малий, зачекай. А якщо я не встигну?¦Мне говорят: маленький, подожди. А если я не успею?¦They tell me: you're little, wait. But what if I run out of time?"
-    "Ти підсаджуєш його, щоб дістав вище. Він притискає вухо до Каменя й раптом завмирає.¦Ты подсаживаешь его, чтобы достал выше. Он прижимает ухо к Камню и вдруг замирает.¦You boost him up so he can reach higher. He presses his ear to the Stone and suddenly freezes."
-    tik thoughtful "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху.¦Стоп-стоп. Слышишь? Туп. Туп. Оно не сверху.¦Wait, wait. Hear that? Tap. Tap. It's not coming from above."
+    "Із цікавості ти вмикаєш Системний Огляд. Вікно починає блимати, тріщати завадами, і поверх нього розкривається чуже.¦Из любопытства ты включаешь Системный Осмотр. Окно начинает мигать, трещать помехами, и поверх него открывается чужое.¦Out of curiosity you use System Inspection. The window flickers, crackles with static, and another one opens on top of it."
+    window hide
     play sound chisel
-    tik sad "Воно під містом. І карта там… порожня.¦Оно под городом. А карта там… пустая.¦It's under the city. And the map down there… is blank."
-    jump probe_end
+    with hpunch
+    call screen conflict(TORU_ROWS, TORU_TALENTS)
+    mind "[hero], ТРИСТА?! І раса Дракон?! Звідки в місцевого своя Система?! Я такої точно не видавала!¦[hero], ТРИСТА?! И раса Дракон?! Откуда у местного своя Система?! Я такого точно не выдавала!¦[hero], THREE HUNDRED?! And a Dragon?! How does a local have his own System?! I never issued that!"
+    me "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!¦Погоди… «Копилка опыта» на восстановлении, трёхсотый уровень… и ты теперь Дракон?! У тебя что, своя отдельная Система?!¦Hold on… an “Experience Bank” restoring, level three hundred… and you're a Dragon now?! Do you have your own separate System?!"
+    "Він завмирає як укопаний. Рука повільно сповзає з руків’я.¦Он замирает как вкопанный. Рука медленно соскальзывает с рукояти.¦He freezes on the spot. His hand slowly slides off the hilt."
+    stranger "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!¦Ты назвал «Копилку опыта»?! Никто, кроме Каэдэ, не видел даже мой уровень. А про расу вообще никто не знает!¦You said “Experience Bank”?! No one but Kaede has even seen my level. And nobody at all knows about my race!"
+    me "Спокійно, я не від «Білих іклів». У мене теж є системне вікно. Тільки, схоже, від іншого постачальника. Мене звати [hero].¦Спокойно, я не от «Белых клыков». У меня тоже есть системное окно. Только, похоже, от другого поставщика. Меня зовут [hero].¦Easy, I'm not with the White Fangs. I have a system window too. Just from another supplier, it seems. My name is [hero]."
+    toru "Гаразд… Хотів би напасти, давно б ударив. Я Тору Ейбан. Колишній воїн, а тепер просто мандрівник.¦Ладно… Хотел бы напасть, давно бы ударил. Я Тору Эйбан. Бывший воин, а теперь просто странник.¦All right… If you wanted to attack, you'd have struck by now. I'm Toru Eiban. Once a warrior, now just a wanderer."
+    kaede "А я Каеде… Дякую за допомогу, пане [hero]. Вибачте, що злякалася. Моя Оцінка ніколи не показувала нічого подібного…¦А я Каэдэ… Спасибо за помощь, господин [hero]. Извините, что испугалась. Моя Оценка никогда не показывала ничего подобного…¦And I'm Kaede… Thank you for your help, sir [hero]. Sorry I got scared. My Appraisal has never shown anything like it…"
+    me "Можна просто [hero], без «пане». До речі, Тору… здається, я знайшов дещо твоє на лузі за Бальсеєм.¦Можно просто [hero], без «господина». Кстати, Тору… кажется, я нашёл кое-что твоё на лугу за Бальсеем.¦Just [hero], no “sir”. By the way, Toru… I think I found something of yours in the meadow outside Balsey."
+    $ drop("ring")
+    play sound chime
+    toru "Чорт… Я ж пожбурив її так далеко, як міг. Отже, ти бачив, як мене виставили з групи?¦Чёрт… Я же зашвырнул его так далеко, как смог. Значит, ты видел, как меня выставили из группы?¦Damn… I threw it as far as I could. So you saw them kick me out of the party?"
+    me "Саму сцену пропустив, але з Лізою та Сейном познайомився. Рідкісні зануди. Випадково обдав їх пилом за допомогою трьох демонічних псів.¦Саму сцену пропустил, но с Лизой и Сэйном познакомился. Редкостные зануды. Случайно обдал их пылью с помощью трёх демонических псов.¦I missed the scene itself, but I met Lisa and Sein. Dreadful bores. I accidentally covered them in dust with the help of three demon hounds."
+    "На губах Тору з’являється щира, жива усмішка. Каеде прикриває рота долонькою й тихо хихоче.¦На губах Тору появляется искренняя, живая улыбка. Каэдэ прикрывает рот ладошкой и тихо хихикает.¦A real, living smile appears on Toru's lips. Kaede covers her mouth and giggles quietly."
+    toru "Серйозно? Обдав Лізу пилом? Ха… За таке я точно винен тобі обід.¦Серьёзно? Обдал Лизу пылью? Ха… За такое я точно должен угостить тебя обедом.¦Seriously? You covered Lisa in dust? Ha… I definitely owe you lunch for that."
+    kaede "Господар нарешті усміхнувся по-справжньому…¦Хозяин наконец-то улыбнулся по-настоящему…¦Master finally smiled for real…"
 
+    play music danger fadein 0.5
+    play sound hit
+    with vpunch
+    show dragon behind toru, kaede at overhead
+    "Із гір долинає громовий рев. У вікнах аптеки деренчать шибки, небом проноситься величезна червона тінь. Варта б’є на сполох.¦Со стороны гор раздаётся громовой рёв. В окнах аптеки дребезжат стёкла, по небу проносится огромная алая тень. Стража бьёт в набат.¦A thunderous roar comes from the mountains. The pharmacy windows rattle, a huge crimson shadow sweeps across the sky. The guards sound the alarm."
 
-label probe_end:
-    stop ambience fadeout 4.0
-    pause 1.0
-    scene black with Dissolve(2.0)
-    show screen probe_card
-    with dissolve
-    pause
-    hide screen probe_card
-    stop music fadeout 2.0
-    with dissolve
+    menu:
+        "Аура давить на плечі, ноги хочуть бігти.¦Аура давит на плечи, ноги хотят бежать.¦The aura presses on your shoulders. Your legs want to run."
+        "Стояти й дивитися дракону просто в очі¦Стоять и смотреть дракону прямо в глаза¦Stand still and look the dragon in the eye":
+            "Коліна тремтять, але стоять. Дракон першим відводить погляд.¦Колени дрожат, но стоят. Дракон первым отводит взгляд.¦Your knees shake, but they hold. The dragon looks away first."
+            call awaken("dragon")
+        "Сховатися за того, хто сам дракон¦Спрятаться за того, кто сам дракон¦Hide behind someone who is a dragon himself":
+            toru "…Ти серйозно?¦…Ты серьёзно?¦…Seriously?"
+            me "Це називається тактика.¦Это называется тактика.¦It's called tactics."
+
+    hide dragon
+    toru "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася.¦Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась.¦The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
+    mind "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!¦[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!¦[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
+    me "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно.¦Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно.¦So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
+    if owns("sync"):
+        play sound name_glow
+        "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається.¦Синхронизация Отряда тихо вспыхивает. Между тобой и Тору протягивается золотая нить и сразу прячется.¦Party Sync glows softly. A golden thread stretches between you and Toru and hides at once."
+    toru "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!¦Договорились, [hero]. Каэдэ, жди нас в гостинице и прими лекарство. Мы быстро!¦Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
+    kaede "Бережіть себе, господарю… і ви теж, [hero]!¦Будьте осторожны, хозяин… и вы тоже, [hero]!¦Be careful, master… and you too, [hero]!"
+    call quest_close(4)
+
+label prologue_end:
+    $ quick_menu = False
+    $ hud_on = False
+    window hide
+    stop music fadeout 3.0
+    scene bg mountains
+    show sparks
+    with Dissolve(1.2)
+    call screen chapter_card
+    $ quick_menu = True
     return
 
 
-screen probe_card():
-    vbox:
+transform overhead:
+    subpixel True
+    anchor (0.5, 0.5)
+    pos (-700, 360)
+    easeout_quad 1.4 pos (600, 360)
+    block:
+        ease 1.4 yoffset 16
+        ease 1.4 yoffset 0
+        repeat
+
+screen chapter_card():
+    modal True
+    use sys_shade
+    frame at opening:
+        style "sys_panel"
         align (0.5, 0.45)
-        spacing 24
-        text _("Кінець проби¦Конец пробы¦End of the preview") style "card_title"
-        text _("Попереду три дні в Тихограні. Спробуй ще раз: з іншою людиною вечір буде інший.¦Впереди три дня в Тихограни. Попробуй ещё раз: с другим человеком вечер будет другим.¦Three days in Tykhohran lie ahead. Try again: the evening changes with the person.") style "card_text"
-
-style card_title:
-    font gui.name_text_font
-    size 84
-    color gui.accent_color
-    xalign 0.5
-    textalign 0.5
-
-style card_text:
-    font gui.text_font
-    size 36
-    color "#dfe8eb"
-    xalign 0.5
-    xmaximum 1100
-    textalign 0.5
+        xsize 1300
+        vbox:
+            xfill True
+            spacing 22
+            text _("Кінець прологу¦Конец пролога¦End of the prologue") style "sys_title" size 76 xalign 0.5
+            text _("[hero] · рівень [level()] · монет: [coins]¦[hero] · уровень [level()] · монет: [coins]¦[hero] · level [level()] · coins: [coins]") style "sys_text" xalign 0.5
+            hbox:
+                xalign 0.5
+                spacing 14
+                for key in skills + awakened:
+                    add Transform("images/skill/%s.png" % key, xysize=(96, 96))
+            text _("Пробудилося в дорозі: [len(awakened)]¦Пробудилось в пути: [len(awakened)]¦Awakened on the way: [len(awakened)]") style "sys_text" xalign 0.5
+            text _("Розділ 1: «Серце червоного дракона». Далі буде.¦Глава 1: «Сердце красного дракона». Продолжение следует.¦Chapter 1: “Heart of the Red Dragon”. To be continued.") style "sys_small" xalign 0.5 textalign 0.5
+            textbutton _("У головне меню¦В главное меню¦To the main menu") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()

@@ -43,9 +43,8 @@ jobs:
         env:
           L: ${{ matrix.lang }}
         run: |
-          xvfb-run -a -s "-screen 0 1920x1080x24" "$SDK/renpy.sh" novel test routes.names \
-            "routes.route(lang=$L,choice=0,ending='kai')" "routes.route(lang=$L,choice=1,ending='rina')" \
-            "routes.route(lang=$L,choice=2,ending='mira')" "routes.route(lang=$L,choice=0,ending='tik')"
+          xvfb-run -a -s "-screen 0 1920x1080x24" "$SDK/renpy.sh" novel test routes.names routes.passive routes.defeat \
+            "routes.route(lang=$L,way=0)" "routes.route(lang=$L,way=1)" "routes.route(lang=$L,way=2)"
 
   android:
     needs: test
