@@ -382,13 +382,15 @@ screen main_menu():
 ## Мови — одразу на першому екрані: гравець не мусить шукати їх у налаштуваннях.
 screen language_row():
 
-    hbox:
+    frame:
         align (1.0, 1.0)
-        offset (-48, -36)
-        spacing 12
-        style_prefix "language"
-        for code, name in LANGUAGES:
-            textbutton name action Language(code)
+        offset (-36, -32)
+        padding (12, 0)
+        background "#0b1620d9"
+        hbox:
+            style_prefix "language"
+            for code, name in LANGUAGES:
+                textbutton name action Language(code)
 
 
 style language_button:

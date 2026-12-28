@@ -1,6 +1,6 @@
 # A street in Tykhohran, evening
 
-Draw ONE image: a background for a visual novel, `bg street-night.jpg`. No people and no creatures in it.
+Draw ONE image: a background for a visual novel, `bg street.jpg`. No people and no creatures in it.
 
 ## Scene
 A small cobbled street of an old fantasy town in the evening. A closed bakery stall, wooden shutters, lit windows, string of small lanterns.

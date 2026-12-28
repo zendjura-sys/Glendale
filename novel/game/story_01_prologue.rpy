@@ -277,8 +277,7 @@ label ask_name:
 
 
 label first_evening:
-    scene bg gate with fade
-    show evening_tint
+    scene bg street with fade
     play music evening_theme fadein 3.0
     "Перший вечір у місті, де в тебе є ім’я."
 
@@ -299,6 +298,7 @@ label first_evening:
 
 
 label evening_kai:
+    scene bg wall with Dissolve(1.2)
     show kai at center with dissolve
     "Він на мурі, чистить ліхтар, який і так чистий."
     kai "Не спиться? Перша ніч з іменем завжди гучна."
@@ -314,6 +314,7 @@ label evening_kai:
 
 
 label evening_rina:
+    scene bg street with Dissolve(1.2)
     show rina at center with dissolve
     "Вона знаходить тебе перша й тицяє в руки гарячий пиріжок."
     rina "Їж! За ім’я годиться з’їсти щось гаряче. Я це щойно вигадала."
@@ -329,6 +330,7 @@ label evening_rina:
 
 
 label evening_mira:
+    scene bg workshop with Dissolve(1.2)
     show mira at center with dissolve
     "Майстерня різьбярки. Міра не дивується. На столі вже дві чашки."
     mira "Я сподівалася, що ви прийдете. І сподівалася, що ні."
@@ -345,6 +347,7 @@ label evening_mira:
 
 
 label evening_tik:
+    scene bg stone with Dissolve(1.2)
     show tik at center with dissolve
     "Тік стоїть навшпиньки й міряє долонями порожнє місце на Камені."
     tik "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!"

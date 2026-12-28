@@ -1,6 +1,6 @@
 # The Stone at night
 
-Draw ONE image: a background for a visual novel, `bg stone-night.jpg`. No people and no creatures in it.
+Draw ONE image: a background for a visual novel, `bg stone.jpg`. No people and no creatures in it.
 
 ## Scene
 The same pale stone monolith in front of the city wall and closed arched gate, seen closer, at night. Rows of small carved lines, some glowing gold, some dark. One spot low on the stone is still empty.

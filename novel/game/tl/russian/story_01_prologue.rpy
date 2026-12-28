@@ -545,7 +545,7 @@ translate russian ask_name_7f8d8609:
     # mira "Не чую. Прошу ще раз, чітко."
     mira "Не слышу. Прошу ещё раз, чётко."
 
-# game/story_01_prologue.rpy:283
+# game/story_01_prologue.rpy:282
 translate russian first_evening_5770d22e:
 
     # "Перший вечір у місті, де в тебе є ім’я."
@@ -599,145 +599,145 @@ translate russian evening_kai_70cca403:
     # kai "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця."
     kai "Я видел ту руку. С резцом. И если скажу чья — моя сестра не дождётся своего места."
 
-# game/story_01_prologue.rpy:318
+# game/story_01_prologue.rpy:319
 translate russian evening_rina_580daa18:
 
     # "Вона знаходить тебе перша й тицяє в руки гарячий пиріжок."
     "Она находит тебя первой и суёт в руки горячий пирожок."
 
-# game/story_01_prologue.rpy:319
+# game/story_01_prologue.rpy:320
 translate russian evening_rina_a2518c9c:
 
     # rina "Їж! За ім’я годиться з’їсти щось гаряче. Я це щойно вигадала."
     rina "Ешь! За имя полагается съесть что-то горячее. Я это только что придумала."
 
-# game/story_01_prologue.rpy:321
+# game/story_01_prologue.rpy:322
 translate russian evening_rina_0b415bf5:
 
     # rina "Знаєш… з тобою сьогодні було не страшно. А мені завжди страшно, тільки цсс."
     rina "Знаешь… с тобой сегодня было не страшно. А мне всегда страшно, только тсс."
 
-# game/story_01_prologue.rpy:323
+# game/story_01_prologue.rpy:324
 translate russian evening_rina_401a0f2b:
 
     # rina "І не думай, що я така добра до всіх. Просто два пиріжки дешевше."
     rina "И не думай, что я такая добрая ко всем. Просто два пирожка дешевле."
 
-# game/story_01_prologue.rpy:324
+# game/story_01_prologue.rpy:325
 translate russian evening_rina_cd96401d:
 
     # "Вона сміється, а тоді раптом затихає й хапає тебе за руку."
     "Она смеётся, а потом вдруг затихает и хватает тебя за руку."
 
-# game/story_01_prologue.rpy:325
+# game/story_01_prologue.rpy:326
 translate russian evening_rina_221b9aff:
 
     # rina "Зажди. Скажи щось. Будь-що."
     rina "Подожди. Скажи что-нибудь. Что угодно."
 
-# game/story_01_prologue.rpy:326
+# game/story_01_prologue.rpy:327
 translate russian evening_rina_fa4a286a:
 
     # rina "На мосту, коли ти… Мені здалося, що я згадала, як він сміявся."
     rina "На мосту, когда ты… Мне показалось, что я вспомнила, как он смеялся."
 
-# game/story_01_prologue.rpy:327
+# game/story_01_prologue.rpy:328
 translate russian evening_rina_c2837a03:
 
     # "Її долоня тепла. Руки вона не забирає, доки не гасне останнє вікно."
     "Её ладонь тёплая. Руки она не убирает, пока не гаснет последнее окно."
 
-# game/story_01_prologue.rpy:333
+# game/story_01_prologue.rpy:335
 translate russian evening_mira_251c2f57:
 
     # "Майстерня різьбярки. Міра не дивується. На столі вже дві чашки."
     "Мастерская резчицы. Мира не удивляется. На столе уже две чашки."
 
-# game/story_01_prologue.rpy:334
+# game/story_01_prologue.rpy:336
 translate russian evening_mira_174380c8:
 
     # mira "Я сподівалася, що ви прийдете. І сподівалася, що ні."
     mira "Я надеялась, что вы придёте. И надеялась, что нет."
 
-# game/story_01_prologue.rpy:336
+# game/story_01_prologue.rpy:338
 translate russian evening_mira_de84c82b:
 
     # mira "Ви спитали вголос. При всіх. Знаєте, скільки років ніхто не питав уголос?"
     mira "Вы спросили вслух. При всех. Знаете, сколько лет никто не спрашивал вслух?"
 
-# game/story_01_prologue.rpy:338
+# game/story_01_prologue.rpy:340
 translate russian evening_mira_dfce3f0e:
 
     # mira "Ви змовчали. Я весь вечір думаю, чи маю дякувати, чи боятися."
     mira "Вы промолчали. Я весь вечер думаю, благодарить мне или бояться."
 
-# game/story_01_prologue.rpy:339
+# game/story_01_prologue.rpy:341
 translate russian evening_mira_5e9fe871:
 
     # "Вона кладе на стіл уламок. Пів літери, рівний свіжий зріз."
     "Она кладёт на стол осколок. Половина буквы, ровный свежий срез."
 
-# game/story_01_prologue.rpy:340
+# game/story_01_prologue.rpy:342
 translate russian evening_mira_2f179300:
 
     # mira "Накази приходять знизу, з плити в старій залі. Без підпису. Я зробила це один раз."
     mira "Приказы приходят снизу, с плиты в старом зале. Без подписи. Я сделала это один раз."
 
-# game/story_01_prologue.rpy:341
+# game/story_01_prologue.rpy:343
 translate russian evening_mira_f6d108e1:
 
     # mira "Один. І відтоді пам’ятаю лише те, що забула когось."
     mira "Один. И с тех пор помню только то, что кого-то забыла."
 
-# game/story_01_prologue.rpy:342
+# game/story_01_prologue.rpy:344
 translate russian evening_mira_b6786342:
 
     # "Вона вперше дивиться не за статутом. Наливає тобі чаю, і чашка дзенькає об блюдце."
     "Она впервые смотрит не по уставу. Наливает тебе чаю, и чашка звякает о блюдце."
 
-# game/story_01_prologue.rpy:343
+# game/story_01_prologue.rpy:345
 translate russian evening_mira_5f16f9bb:
 
     # mira "Не йдіть одразу. Прошу. Це… теж не за статутом."
     mira "Не уходите сразу. Прошу. Это… тоже не по уставу."
 
-# game/story_01_prologue.rpy:349
+# game/story_01_prologue.rpy:352
 translate russian evening_tik_49afa36b:
 
     # "Тік стоїть навшпиньки й міряє долонями порожнє місце на Камені."
     "Тик стоит на цыпочках и меряет ладонями пустое место на Камне."
 
-# game/story_01_prologue.rpy:350
+# game/story_01_prologue.rpy:353
 translate russian evening_tik_6e49d8a1:
 
     # tik "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!"
     tik "Тут бы влезло. «Тик» — это же коротко. Три буквы, честное слово!"
 
-# game/story_01_prologue.rpy:352
+# game/story_01_prologue.rpy:355
 translate russian evening_tik_4ee476f4:
 
     # tik "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося."
     tik "Слушай… а можно, я на карте напишу, что мы друзья? Чтобы не забылось."
 
-# game/story_01_prologue.rpy:354
+# game/story_01_prologue.rpy:357
 translate russian evening_tik_e4e12aae:
 
     # tik "Мені кажуть: малий, зачекай. А якщо я не встигну?"
     tik "Мне говорят: маленький, подожди. А если я не успею?"
 
-# game/story_01_prologue.rpy:355
+# game/story_01_prologue.rpy:358
 translate russian evening_tik_2945f10b:
 
     # "Ти підсаджуєш його, щоб дістав вище. Він притискає вухо до Каменя й раптом завмирає."
     "Ты подсаживаешь его, чтобы достал выше. Он прижимает ухо к Камню и вдруг замирает."
 
-# game/story_01_prologue.rpy:356
+# game/story_01_prologue.rpy:359
 translate russian evening_tik_32aa7111:
 
     # tik "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху."
     tik "Стоп-стоп. Слышишь? Туп. Туп. Оно не сверху."
 
-# game/story_01_prologue.rpy:358
+# game/story_01_prologue.rpy:361
 translate russian evening_tik_ef872eca:
 
     # tik "Воно під містом. І карта там… порожня."
@@ -865,31 +865,31 @@ translate russian strings:
     old "Як тебе звати?"
     new "Как тебя зовут?"
 
-    # game/story_01_prologue.rpy:285
+    # game/story_01_prologue.rpy:284
     old "Кого ти шукаєш серед вогнів?"
     new "Кого ты ищешь среди огней?"
 
-    # game/story_01_prologue.rpy:287
+    # game/story_01_prologue.rpy:286
     old "Кая. Він так і не сказав, чого злякався."
     new "Кая. Он так и не сказал, чего испугался."
 
-    # game/story_01_prologue.rpy:290
+    # game/story_01_prologue.rpy:289
     old "Ріну. Вона сміється надто голосно."
     new "Рину. Она смеётся слишком громко."
 
-    # game/story_01_prologue.rpy:293
+    # game/story_01_prologue.rpy:292
     old "Міру. Вона знала, що ти бачиш."
     new "Миру. Она знала, что ты видишь."
 
-    # game/story_01_prologue.rpy:296
+    # game/story_01_prologue.rpy:295
     old "Тіка. Він один стоїть біля Каменя."
     new "Тика. Он один стоит у Камня."
 
-    # game/story_01_prologue.rpy:379
+    # game/story_01_prologue.rpy:382
     old "Кінець проби"
     new "Конец пробы"
 
-    # game/story_01_prologue.rpy:380
+    # game/story_01_prologue.rpy:383
     old "Попереду три дні в Тихограні. Спробуй ще раз: з іншою людиною вечір буде інший."
     new "Впереди три дня в Тихограни. Попробуй ещё раз: с другим человеком вечер будет другим."
 

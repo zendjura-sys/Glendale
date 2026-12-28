@@ -275,8 +275,7 @@ label ask_name:
 
 
 label first_evening:
-    scene bg gate with fade
-    show evening_tint
+    scene bg street with fade
     play music evening_theme fadein 3.0
     "Перший вечір у місті, де в тебе є ім’я.¦Первый вечер в городе, где у тебя есть имя.¦Your first evening in a city where you have a name."
 
@@ -297,6 +296,7 @@ label first_evening:
 
 
 label evening_kai:
+    scene bg wall with Dissolve(1.2)
     show kai at center with dissolve
     "Він на мурі, чистить ліхтар, який і так чистий.¦Он на стене, чистит фонарь, который и так чистый.¦He's up on the wall, cleaning a lantern that is already clean."
     kai "Не спиться? Перша ніч з іменем завжди гучна.¦Не спится? Первая ночь с именем всегда громкая.¦Can't sleep? The first night with a name is always loud."
@@ -312,6 +312,7 @@ label evening_kai:
 
 
 label evening_rina:
+    scene bg street with Dissolve(1.2)
     show rina at center with dissolve
     "Вона знаходить тебе перша й тицяє в руки гарячий пиріжок.¦Она находит тебя первой и суёт в руки горячий пирожок.¦She finds you first and pushes a hot pie into your hands."
     rina "Їж! За ім’я годиться з’їсти щось гаряче. Я це щойно вигадала.¦Ешь! За имя полагается съесть что-то горячее. Я это только что придумала.¦Eat! You have to eat something hot for a new name. I just made that up."
@@ -327,6 +328,7 @@ label evening_rina:
 
 
 label evening_mira:
+    scene bg workshop with Dissolve(1.2)
     show mira at center with dissolve
     "Майстерня різьбярки. Міра не дивується. На столі вже дві чашки.¦Мастерская резчицы. Мира не удивляется. На столе уже две чашки.¦The carver's workshop. Mira isn't surprised. There are already two cups on the table."
     mira "Я сподівалася, що ви прийдете. І сподівалася, що ні.¦Я надеялась, что вы придёте. И надеялась, что нет.¦I hoped you would come. And I hoped you wouldn't."
@@ -343,6 +345,7 @@ label evening_mira:
 
 
 label evening_tik:
+    scene bg stone with Dissolve(1.2)
     show tik at center with dissolve
     "Тік стоїть навшпиньки й міряє долонями порожнє місце на Камені.¦Тик стоит на цыпочках и меряет ладонями пустое место на Камне.¦Tik is on tiptoe, measuring an empty spot on the Stone with his hands."
     tik "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!¦Тут бы влезло. «Тик» — это же коротко. Три буквы, честное слово!¦It would fit here. “Tik” is short. Three letters, honest!"

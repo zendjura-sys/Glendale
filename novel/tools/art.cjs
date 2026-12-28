@@ -1,4 +1,4 @@
-// Тимчасові малюнки проби: тла, силуети, туман. NODE_PATH=$(npm root -g) node art.cjs <тека images>
+// Тимчасові силуети, туман, деталі меню й значок. Тла — справжні, їх тут немає. NODE_PATH=$(npm root -g) node art.cjs <тека images>
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -15,62 +15,6 @@ const defs = `
 <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c475b"/><stop offset="1" stop-color="#0f1d2a"/></linearGradient>`;
 
 const sky = (id, ...stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-const ridge = (y, amp, step, color, op = 1) => {
-    let d = `M-40 ${H} L-40 ${y}`;
-    for (let x = -40; x <= W + step; x += step) {
-        const ny = y + (rnd() - 0.5) * amp;
-        d += ` S${x + step * 0.4} ${ny} ${x + step} ${y + (rnd() - 0.5) * amp}`;
-    }
-    return `<path d="${d} L${W + 200} ${H} Z" fill="${color}" opacity="${op}"/>`;
-};
-const mist = (y, h, color, op) => {
-    let s = '';
-    for (let i = 0; i < 9; i++) s += `<ellipse cx="${rnd() * W}" cy="${y + (rnd() - 0.5) * h}" rx="${260 + rnd() * 380}" ry="${24 + rnd() * h * 0.45}" fill="${color}" opacity="${op * (0.4 + rnd() * 0.6)}" filter="url(#b40)"/>`;
-    return s;
-};
-const lantern = (x, y, s = 1, lit = true) => `<g transform="translate(${x} ${y}) scale(${s})">
-${lit ? '<circle r="330" fill="url(#glow)" opacity=".85"/>' : ''}
-<path d="M-6 60 L-10 560 L10 560 L6 60Z M0 -64 q34 0 34 30 M-46 -34 L46 -34 L34 -52 L-34 -52Z M-36 58 L36 58 L30 72 L-30 72Z" fill="#0b151f"/>
-<path d="M-32 -32 L32 -32 L28 58 L-28 58Z" fill="${lit ? '#ffd58a' : '#1d2c3a'}"/><path d="M-32 -32 L-28 58 M32 -32 L28 58 M0 -32 L0 58" stroke="#0b151f" stroke-width="7"/>
-${lit ? '<path d="M0 46 q-20 -22 0 -58 q20 36 0 58Z" fill="#fff6dc"/>' : ''}</g>`;
-const pines = (y, n, min, max, color) => {
-    let s = '';
-    for (let i = 0; i < n; i++) {
-        const x = (i + rnd()) * (W / n), h = min + rnd() * (max - min), w = h * 0.2;
-        s += `<path d="M${x} ${y - h} l${w * 0.5} ${h * 0.36} l${-w * 0.22} -8 l${w * 0.55} ${h * 0.34} l${-w * 0.3} -10 l${w * 0.6} ${h * 0.36} L${x - w * 1.13} ${y + 10} l${w * 0.6} ${-h * 0.36} l${-w * 0.3} 10 l${w * 0.55} ${-h * 0.34} l${-w * 0.22} 8Z" fill="${color}"/>`;
-    }
-    return s;
-};
-const stones = (y, n, c) => Array.from({ length: n }, () => `<ellipse cx="${rnd() * W}" cy="${y + rnd() * (H - y)}" rx="${14 + rnd() * 52}" ry="${7 + rnd() * 18}" fill="${c}" opacity="${0.35 + rnd() * 0.5}"/>`).join('');
-
-const scenes = {
-    shore: () => `${sky('s', [0, '#152c40'], [0.42, '#47738a'], [0.55, '#c9b79a'], [0.56, '#2d5568'], [1, '#132838'])}
-<rect width="${W}" height="${H}" fill="url(#s)"/><circle cx="1320" cy="560" r="420" fill="url(#glow)" opacity=".5"/>
-<rect y="596" width="${W}" height="250" fill="#2a5366"/>${Array.from({ length: 60 }, () => { const y = 604 + rnd() * 220; return `<rect x="${rnd() * W}" y="${y}" width="${50 + (y - 590) * 1.1 * rnd()}" height="${1.5 + (y - 600) / 60}" rx="2" fill="#dcd2ba" opacity="${0.12 + rnd() * 0.32}"/>`; }).join('')}
-${mist(590, 120, '#cfdadd', 0.55)}<path d="M0 846 Q420 770 900 826 T1920 780 V1080 H0Z" fill="#1c303d"/><path d="M0 846 Q420 770 900 826 T1920 780 V796 Q1400 860 900 842 T0 864Z" fill="#b9cbcf" opacity=".55"/>
-${stones(860, 90, '#0e1b26')}<path d="M130 900 Q160 770 330 744 Q520 716 690 790 Q600 850 440 872 Q250 900 130 900Z" fill="#0f1f2b"/><path d="M150 880 Q340 830 660 794 M200 818 Q360 780 590 764" stroke="#29475a" stroke-width="6" fill="none"/><path d="M560 770 L760 700 L770 712 L590 790Z" fill="#0c1822"/>
-${lantern(1520, 440, 0.86)}${mist(800, 90, '#aebfc6', 0.3)}`,
-    bridge: () => `${sky('s', [0, '#122638'], [0.6, '#4a7081'], [1, '#1a3140'])}<rect width="${W}" height="${H}" fill="url(#s)"/>
-${ridge(520, 130, 240, '#2c4c5e', 0.8)}${pines(660, 22, 160, 330, '#1b3444')}${mist(640, 170, '#c4d2d6', 0.6)}
-<path d="M-40 700 Q960 560 1960 700 L1960 770 Q960 640 -40 770Z" fill="#0d1a25"/><path d="M-40 1080 L-40 860 Q960 700 1960 860 L1960 1080Z" fill="#162834"/>
-${Array.from({ length: 17 }, (_, i) => { const x = i * 120, y = 700 - 70 * Math.sin((x / W) * Math.PI); return `<path d="M${x} ${y - 6} l0 ${170 - 0.0 * i} l22 0 l0 -176Z" fill="#0d1a25"/>`; }).join('')}
-${Array.from({ length: 26 }, (_, i) => `<path d="M${960 + (i - 13) * 62} 800 L${960 + (i - 13) * 122} 1080" stroke="#0c1821" stroke-width="6" opacity=".8"/>`).join('')}
-${lantern(300, 420, 0.7)}${lantern(1650, 420, 0.7, false)}${mist(960, 120, '#9fb4bd', 0.35)}`,
-    road: () => `${sky('s', [0, '#0e1f2f'], [0.55, '#3b6172'], [1, '#13242f'])}<rect width="${W}" height="${H}" fill="url(#s)"/>
-${pines(720, 26, 260, 520, '#264556')}${mist(660, 200, '#b9cad0', 0.6)}${pines(800, 12, 420, 720, '#132938')}
-<path d="M880 700 Q1010 740 960 800 T700 1080 L1420 1080 Q1200 860 1060 790 T980 700Z" fill="#54707a"/><path d="M0 800 Q500 740 900 780 L700 1080 H0Z M1920 790 Q1500 740 1060 780 Q1220 880 1420 1080 H1920Z" fill="#0e1c26"/>
-${lantern(1250, 560, 0.52)}${lantern(610, 560, 0.62)}${lantern(1015, 640, 0.22)}${lantern(1700, 500, 0.98, false)}${mist(850, 130, '#a9bdc5', 0.4)}`,
-    gate: () => `${sky('s', [0, '#152437'], [0.5, '#476377'], [1, '#141f2b'])}<rect width="${W}" height="${H}" fill="url(#s)"/>
-<path d="M0 300 H300 V210 H380 V300 H640 V150 H720 V110 H760 V150 H1160 V110 H1200 V150 H1280 V300 H1540 V210 H1620 V300 H1920 V860 H0Z" fill="#1b2d3c"/>
-${Array.from({ length: 150 }, () => `<rect x="${rnd() * W}" y="${330 + rnd() * 480}" width="${40 + rnd() * 50}" height="20" rx="3" fill="#2a4152" opacity="${0.25 + rnd() * 0.4}"/>`).join('')}
-<path d="M790 860 V480 Q960 280 1130 480 V860Z" fill="#0a141d"/><path d="M806 860 V488 Q880 392 954 384 V860Z M966 860 V384 Q1040 392 1114 488 V860Z" fill="#2c1f18"/>
-${[560, 660, 760].map((y) => `<rect x="806" y="${y}" width="308" height="14" fill="#0d1115"/>`).join('')}<rect x="954" y="384" width="12" height="476" fill="#cfe0e4" opacity=".55" filter="url(#b4)"/>
-${lantern(700, 520, 0.6)}${lantern(1220, 520, 0.6)}<path d="M0 860 H1920 V1080 H0Z" fill="#18262f"/>${stones(870, 60, '#0e1a23')}
-<path d="M1420 930 L1460 250 Q1540 170 1630 250 L1680 930Z" fill="#8fa3aa"/><path d="M1590 215 Q1620 225 1630 250 L1680 930 L1610 930Z" fill="#5b717b"/>
-${Array.from({ length: 22 }, (_, i) => { const y = 310 + i * 26; return `<rect x="${1476 - i * 1.2 + rnd() * 10}" y="${y}" width="${70 + rnd() * 66}" height="7" rx="3" fill="${rnd() > 0.35 ? '#ffd589' : '#54676f'}" opacity="${0.6 + rnd() * 0.4}"/>`; }).join('')}
-<circle cx="1545" cy="560" r="380" fill="url(#glow)" opacity=".28"/>${mist(900, 90, '#b4c5cb', 0.3)}`,
-};
-
 // Силуети: форма, один знайомий предмет і тепле світло збоку. Облич немає навмисно — це тимчасові малюнки.
 const rim = (d) => `<path d="${d}" fill="url(#ink)"/><path d="${d}" fill="none" stroke="#f2b45c" stroke-width="7" opacity=".95" mask="url(#side)"/>`;
 const sprite = (body, extra) => `<mask id="side"><linearGradient id="sg"><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><rect width="760" height="1000" fill="url(#sg)"/></mask>${body}${extra}`;
@@ -110,32 +54,31 @@ const people = {
 (async () => {
     fs.mkdirSync(out, { recursive: true });
     const browser = await chromium.launch();
-    const shot = async (name, w, h, svg, transparent, dir = out) => {
+    const shot = async (name, w, h, svg, dir = out) => {
         const page = await browser.newPage({ viewport: { width: w, height: h } });
         await page.setContent(`<style>*{margin:0}body{overflow:hidden}</style><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs}</defs>${svg}</svg>`);
-        await page.screenshot(transparent ? { path: path.join(dir, name + '.png'), omitBackground: true } : { path: path.join(dir, name + '.jpg'), quality: 90 });
+        await page.screenshot({ path: path.join(dir, name + '.png'), omitBackground: true });
         await page.close();
     };
-    for (const [name, make] of Object.entries(scenes)) await shot(`bg ${name}`, W, H, make(), false);
-    for (const [name, make] of Object.entries(people)) await shot(name, 760, 1000, make(), true);
+    for (const [name, make] of Object.entries(people)) await shot(name, 760, 1000, make());
     // Смуга туману вдвічі ширша за екран, краї збігаються — її можна крутити по колу.
     let fog = '';
     for (let i = 0; i < 20; i++) {
         const x = rnd() * W, y = 170 + rnd() * 160, rx = 200 + rnd() * 260, ry = 40 + rnd() * 60, o = 0.12 + rnd() * 0.2;
         for (const dx of [-W, 0, W]) fog += `<ellipse cx="${x + dx}" cy="${y}" rx="${rx}" ry="${ry}" fill="#dbe6e9" opacity="${o}" filter="url(#b40)"/>`;
     }
-    await shot('fog', W, 500, fog, true);
-    await shot('glow', 700, 700, '<circle cx="350" cy="350" r="350" fill="url(#glow)"/>', true);
+    await shot('fog', W, 500, fog);
+    await shot('glow', 700, 700, '<circle cx="350" cy="350" r="350" fill="url(#glow)"/>');
     // Деталі меню: поле тексту, кнопка вибору, затінення.
     const gui = path.join(out, '../gui');
     const fade = (id, x2, y2, ...s) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${s.map(([o, a]) => `<stop offset="${o}" stop-color="#0b1620" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
-    for (const [dir, h] of [[gui, 320], [path.join(gui, 'phone'), 400]]) await shot('textbox', W, h, `${fade('t', 0, 1, [0, 0], [0.22, 0.82], [1, 0.95])}<rect width="${W}" height="${h}" fill="url(#t)"/>`, true, dir);
-    await shot('shade', W, H, `${fade('m', 1, 0, [0, 0.86], [0.42, 0.45], [0.75, 0])}<rect width="${W}" height="${H}" fill="url(#m)"/>`, true, gui);
+    for (const [dir, h] of [[gui, 320], [path.join(gui, 'phone'), 400]]) await shot('textbox', W, h, `${fade('t', 0, 1, [0, 0], [0.22, 0.82], [1, 0.95])}<rect width="${W}" height="${h}" fill="url(#t)"/>`, dir);
+    await shot('shade', W, H, `${fade('m', 1, 0, [0, 0.86], [0.42, 0.45], [0.75, 0])}<rect width="${W}" height="${H}" fill="url(#m)"/>`, gui);
     for (const [dir, w] of [[path.join(gui, 'button'), 1185], [path.join(gui, 'phone/button'), 1500]])
-        for (const [state, bg, bar] of [['idle', '#0f1f2bde', '#4b6a7a'], ['hover', '#1d3646f2', '#f2b45c']]) await shot(`choice_${state}_background`, w, 90, `<rect width="${w}" height="90" rx="10" fill="${bg}"/><rect x="16" y="22" width="6" height="46" rx="3" fill="${bar}"/>`, true, dir);
+        for (const [state, bg, bar] of [['idle', '#0f1f2bde', '#4b6a7a'], ['hover', '#1d3646f2', '#f2b45c']]) await shot(`choice_${state}_background`, w, 90, `<rect width="${w}" height="90" rx="10" fill="${bg}"/><rect x="16" y="22" width="6" height="46" rx="3" fill="${bar}"/>`, dir);
     // Значок застосунку: ліхтар у нічній синяві.
     const root = path.join(out, '../..');
-    await shot('android-icon_foreground', 432, 432, '<g transform="translate(216 214) scale(1.15)"><circle r="170" fill="url(#glow)" opacity=".8"/><path d="M0 -92 q24 0 22 32 M-46 -44 L46 -44 L34 -64 L-34 -64Z M-36 56 L36 56 L30 72 L-30 72Z" fill="#0b151f"/><path d="M-32 -42 L32 -42 L28 56 L-28 56Z" fill="#ffd58a"/><path d="M-32 -42 L-28 56 M32 -42 L28 56" stroke="#0b151f" stroke-width="8"/><path d="M0 42 q-22 -24 0 -62 q22 38 0 62Z" fill="#fff6dc"/></g>', true, root);
-    await shot('android-icon_background', 432, 432, `${sky('i', [0, '#1b3a50'], [1, '#0b1620'])}<rect width="432" height="432" fill="url(#i)"/>`, true, root);
+    await shot('android-icon_foreground', 432, 432, '<g transform="translate(216 214) scale(1.15)"><circle r="170" fill="url(#glow)" opacity=".8"/><path d="M0 -92 q24 0 22 32 M-46 -44 L46 -44 L34 -64 L-34 -64Z M-36 56 L36 56 L30 72 L-30 72Z" fill="#0b151f"/><path d="M-32 -42 L32 -42 L28 56 L-28 56Z" fill="#ffd58a"/><path d="M-32 -42 L-28 56 M32 -42 L28 56" stroke="#0b151f" stroke-width="8"/><path d="M0 42 q-22 -24 0 -62 q22 38 0 62Z" fill="#fff6dc"/></g>', root);
+    await shot('android-icon_background', 432, 432, `${sky('i', [0, '#1b3a50'], [1, '#0b1620'])}<rect width="432" height="432" fill="url(#i)"/>`, root);
     await browser.close();
 })();

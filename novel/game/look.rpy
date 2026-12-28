@@ -29,7 +29,7 @@ image glow_burst:
     "glow"
     subpixel True
     anchor (0.5, 0.5)
-    pos (1545, 520)
+    pos (1594, 566)
     alpha 0.0 zoom 0.6
     easeout 1.2 alpha 1.0 zoom 1.7
     block:
@@ -37,7 +37,6 @@ image glow_burst:
         ease 1.8 alpha 1.0
         repeat
 
-image evening_tint = Solid("#0a1230a0")
 image menu_shade = Transform("gui/shade.png", xysize=(1920, 1080))
 image game_menu_shade = Solid("#0a141ee6")
 

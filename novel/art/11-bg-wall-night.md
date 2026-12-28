@@ -1,6 +1,6 @@
 # On top of the city wall, night
 
-Draw ONE image: a background for a visual novel, `bg wall-night.jpg`. No people and no creatures in it.
+Draw ONE image: a background for a visual novel, `bg wall.jpg`. No people and no creatures in it.
 
 ## Scene
 A walkway on top of a stone city wall at night. Below are the roofs and warm windows of a small old town, behind it a sea of moonlit fog.
