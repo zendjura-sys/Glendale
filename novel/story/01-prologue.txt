@@ -4,7 +4,7 @@
 
 define kai = Character(_("Кай¦Кай¦Kai"), image="kai", color="#8fc3d8")
 define rina = Character(_("Ріна¦Рина¦Rina"), image="rina", color="#f0936a")
-define tik = Character(_("Тік¦Тик¦Tik"), color="#e3c98c")
+define tik = Character(_("Тік¦Тик¦Tik"), image="tik", color="#e3c98c")
 define mira = Character(_("Міра¦Мира¦Mira"), image="mira", color="#c3d3d9")
 define unknown = Character(_("Незнайомець¦Незнакомец¦Stranger"), color="#8fc3d8")
 
@@ -95,7 +95,7 @@ label bridge:
 
     play music danger fadein 1.0
     show tik at left with moveinleft
-    tik "Ой-ой, не підходь! Воно зараз міст веслом рознесе!¦Ой-ой, не подходи! Оно сейчас мост веслом разнесёт!¦Oh no, stay back! It's going to smash the bridge with that oar!"
+    tik rage "Ой-ой, не підходь! Воно зараз міст веслом рознесе!¦Ой-ой, не подходи! Оно сейчас мост веслом разнесёт!¦Oh no, stay back! It's going to smash the bridge with that oar!"
     show tyhoples at right with dissolve
     "Високе, згорблене, у плащі з водоростей. Там, де мало б бути обличчя, крутиться туман.¦Высокое, сгорбленное, в плаще из водорослей. Там, где должно быть лицо, кружится туман.¦Tall, stooped, cloaked in seaweed. Where its face should be, mist is turning."
     hide tik
@@ -137,7 +137,7 @@ label bridge:
     show tik at right with dissolve
     rina joy "Ну ти даєш! Як на перший бій — чисто. Я Ріна, «Мідний Ліхтар».¦Ну ты даёшь! Для первого боя — чисто. Я Рина, «Медный Фонарь».¦Look at you! Clean work for a first fight. I'm Rina, of the Copper Lantern."
     rina laugh "А це Тік, наш кур’єр. Йому казали чекати біля воріт.¦А это Тик, наш курьер. Ему говорили ждать у ворот.¦And this is Tik, our courier. He was told to wait at the gate."
-    tik "Я й чекав! Просто… трохи далі від воріт!¦Я и ждал! Просто… немного дальше от ворот!¦I did wait! Just… a bit further from the gate!"
+    tik thoughtful "Я й чекав! Просто… трохи далі від воріт!¦Я и ждал! Просто… немного дальше от ворот!¦I did wait! Just… a bit further from the gate!"
     rina joy "А тебе як звати?¦А тебя как зовут?¦And what do they call you?"
     show kai at center with dissolve
     kai calm "Поки ніяк. Ми саме до Каменя.¦Пока никак. Мы как раз к Камню.¦Nothing yet. We're on our way to the Stone."
@@ -174,8 +174,8 @@ label road:
         "З Тіком¦С Тиком¦Tik":
             $ closer("tik")
             show tik at center with dissolve
-            tik "Диви, це моя карта! Тут усі ліхтарі. Ну, майже. Ну, ті, де я не злякався.¦Смотри, это моя карта! Тут все фонари. Ну, почти. Ну, те, где я не испугался.¦Look, that's my map! It's got every lantern. Well, nearly. Well, the ones where I didn't get scared."
-            tik "А ось тут стежка щоразу інша. Я малюю, а вона… посувається. Мені не вірять.¦А вот тут тропа каждый раз другая. Я рисую, а она… сдвигается. Мне не верят.¦But here the path is different every time. I draw it and it… shifts. Nobody believes me."
+            tik joy "Диви, це моя карта! Тут усі ліхтарі. Ну, майже. Ну, ті, де я не злякався.¦Смотри, это моя карта! Тут все фонари. Ну, почти. Ну, те, где я не испугался.¦Look, that's my map! It's got every lantern. Well, nearly. Well, the ones where I didn't get scared."
+            tik sad "А ось тут стежка щоразу інша. Я малюю, а вона… посувається. Мені не вірять.¦А вот тут тропа каждый раз другая. Я рисую, а она… сдвигается. Мне не верят.¦But here the path is different every time. I draw it and it… shifts. Nobody believes me."
             "На полях дрібно виведено: «Тік». Багато разів, усе рівніше й рівніше.¦На полях мелко выведено: «Тик». Много раз, всё ровнее и ровнее.¦In the margin, in tiny letters: “Tik”. Over and over, neater each time."
 
     play sound bell
@@ -187,7 +187,7 @@ label road:
     show tik at right
     with dissolve
     rina thoughtful "Листоброд. Нікому не рухатись.¦Листоброд. Никому не двигаться.¦A Leafwalker. Nobody move."
-    tik "Він увесь у клаптях… Стоп-стоп. Це ж карти. Він теж малював карти!¦Он весь в клочьях… Стоп-стоп. Это же карты. Он тоже рисовал карты!¦He's covered in scraps… Wait, wait. Those are maps. He drew maps too!"
+    tik thoughtful "Він увесь у клаптях… Стоп-стоп. Це ж карти. Він теж малював карти!¦Он весь в клочьях… Стоп-стоп. Это же карты. Он тоже рисовал карты!¦He's covered in scraps… Wait, wait. Those are maps. He drew maps too!"
 
     menu:
         "Дзвіночок гойдається в тумані.¦Колокольчик качается в тумане.¦The little bell sways in the mist."
@@ -203,7 +203,7 @@ label road:
             $ closer("kai")
             play sound chime
             "Ти розгортаєш карту. Туман завмирає. Довгий палець торкається одного роздоріжжя й веде правіше.¦Ты разворачиваешь карту. Туман замирает. Длинный палец касается одной развилки и ведёт правее.¦You unfold the map. The mist goes still. A long finger touches one fork in the road and traces it to the right."
-            tik "Там… там помилка? Він мене виправив?¦Там… там ошибка? Он меня исправил?¦Is that… a mistake? Did he just correct me?"
+            tik proud "Там… там помилка? Він мене виправив?¦Там… там ошибка? Он меня исправил?¦Is that… a mistake? Did he just correct me?"
             "Дзвін віддаляється. Уперше за ранок ніхто не кличе це чудовиськом.¦Звон удаляется. Впервые за утро никто не зовёт это чудовищем.¦The bell moves away. For the first time that morning, nobody calls it a monster."
 
     show kai at center with dissolve
@@ -241,7 +241,7 @@ label gate:
     hide glow_burst
     "Тієї ж миті вгорі гасне інший рядок. Сіра крихта сиплеться тобі на рукав.¦В тот же миг наверху гаснет другая строка. Серая крошка сыплется тебе на рукав.¦At that same moment another line goes dark above. Grey dust falls on your sleeve."
     show tik at right with dissolve
-    tik "Ой-ой… Чого це він? Біля воріт же немає Імли!¦Ой-ой… Чего это он? У ворот же нет Мглы!¦Oh no… What's it doing? There's no Haze at the gate!"
+    tik sad "Ой-ой… Чого це він? Біля воріт же немає Імли!¦Ой-ой… Чего это он? У ворот же нет Мглы!¦Oh no… What's it doing? There's no Haze at the gate!"
     rina thoughtful "Стривай… Це не туман. Це свіжий слід різця.¦Постой… Это не туман. Это свежий след резца.¦Wait… That's not the mist. That's a fresh chisel mark."
     show mira thoughtful with Dissolve(0.25)
     "Міра ховає щось у рукав. Швидко, але ти стоїш найближче: уламок каменя з недобитою літерою.¦Мира прячет что-то в рукав. Быстро, но ты стоишь ближе всех: осколок камня с недобитой буквой.¦Mira slips something into her sleeve. Quick, but you're the closest: a chip of stone with half a letter on it."
@@ -353,15 +353,15 @@ label evening_tik:
     scene bg stone with Dissolve(1.2)
     show tik at center with dissolve
     "Тік стоїть навшпиньки й міряє долонями порожнє місце на Камені.¦Тик стоит на цыпочках и меряет ладонями пустое место на Камне.¦Tik is on tiptoe, measuring an empty spot on the Stone with his hands."
-    tik "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!¦Тут бы влезло. «Тик» — это же коротко. Три буквы, честное слово!¦It would fit here. “Tik” is short. Three letters, honest!"
+    tik joy "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!¦Тут бы влезло. «Тик» — это же коротко. Три буквы, честное слово!¦It would fit here. “Tik” is short. Three letters, honest!"
     if trust["tik"] >= 2:
-        tik "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося.¦Слушай… а можно, я на карте напишу, что мы друзья? Чтобы не забылось.¦Listen… can I write on the map that we're friends? So it doesn't get forgotten."
+        tik proud "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося.¦Слушай… а можно, я на карте напишу, что мы друзья? Чтобы не забылось.¦Listen… can I write on the map that we're friends? So it doesn't get forgotten."
     else:
-        tik "Мені кажуть: малий, зачекай. А якщо я не встигну?¦Мне говорят: маленький, подожди. А если я не успею?¦They tell me: you're little, wait. But what if I run out of time?"
+        tik sad "Мені кажуть: малий, зачекай. А якщо я не встигну?¦Мне говорят: маленький, подожди. А если я не успею?¦They tell me: you're little, wait. But what if I run out of time?"
     "Ти підсаджуєш його, щоб дістав вище. Він притискає вухо до Каменя й раптом завмирає.¦Ты подсаживаешь его, чтобы достал выше. Он прижимает ухо к Камню и вдруг замирает.¦You boost him up so he can reach higher. He presses his ear to the Stone and suddenly freezes."
-    tik "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху.¦Стоп-стоп. Слышишь? Туп. Туп. Оно не сверху.¦Wait, wait. Hear that? Tap. Tap. It's not coming from above."
+    tik thoughtful "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху.¦Стоп-стоп. Слышишь? Туп. Туп. Оно не сверху.¦Wait, wait. Hear that? Tap. Tap. It's not coming from above."
     play sound chisel
-    tik "Воно під містом. І карта там… порожня.¦Оно под городом. А карта там… пустая.¦It's under the city. And the map down there… is blank."
+    tik sad "Воно під містом. І карта там… порожня.¦Оно под городом. А карта там… пустая.¦It's under the city. And the map down there… is blank."
     jump probe_end
 
 

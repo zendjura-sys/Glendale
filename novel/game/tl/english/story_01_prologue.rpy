@@ -144,10 +144,10 @@ translate english bridge_c6141da1:
     "The bridge rises out of the mist all at once. Then someone screams."
 
 # game/story_01_prologue.rpy:100
-translate english bridge_f165d66e:
+translate english bridge_bf257eb3:
 
-    # tik "Ой-ой, не підходь! Воно зараз міст веслом рознесе!"
-    tik "Oh no, stay back! It's going to smash the bridge with that oar!"
+    # tik rage "Ой-ой, не підходь! Воно зараз міст веслом рознесе!"
+    tik rage "Oh no, stay back! It's going to smash the bridge with that oar!"
 
 # game/story_01_prologue.rpy:102
 translate english bridge_78d6f96e:
@@ -240,10 +240,10 @@ translate english bridge_cef92d23:
     rina laugh "And this is Tik, our courier. He was told to wait at the gate."
 
 # game/story_01_prologue.rpy:142
-translate english bridge_51f5d793:
+translate english bridge_f3932bd1:
 
-    # tik "Я й чекав! Просто… трохи далі від воріт!"
-    tik "I did wait! Just… a bit further from the gate!"
+    # tik thoughtful "Я й чекав! Просто… трохи далі від воріт!"
+    tik thoughtful "I did wait! Just… a bit further from the gate!"
 
 # game/story_01_prologue.rpy:143
 translate english bridge_6ea034ea:
@@ -330,16 +330,16 @@ translate english road_4ec30108:
     rina joy "Hey, don't look at me like that! When I find him, he'll remind me himself."
 
 # game/story_01_prologue.rpy:179
-translate english road_e19c12f6:
+translate english road_f205d945:
 
-    # tik "Диви, це моя карта! Тут усі ліхтарі. Ну, майже. Ну, ті, де я не злякався."
-    tik "Look, that's my map! It's got every lantern. Well, nearly. Well, the ones where I didn't get scared."
+    # tik joy "Диви, це моя карта! Тут усі ліхтарі. Ну, майже. Ну, ті, де я не злякався."
+    tik joy "Look, that's my map! It's got every lantern. Well, nearly. Well, the ones where I didn't get scared."
 
 # game/story_01_prologue.rpy:180
-translate english road_72761eb1:
+translate english road_6082f4ab:
 
-    # tik "А ось тут стежка щоразу інша. Я малюю, а вона… посувається. Мені не вірять."
-    tik "But here the path is different every time. I draw it and it… shifts. Nobody believes me."
+    # tik sad "А ось тут стежка щоразу інша. Я малюю, а вона… посувається. Мені не вірять."
+    tik sad "But here the path is different every time. I draw it and it… shifts. Nobody believes me."
 
 # game/story_01_prologue.rpy:181
 translate english road_062459af:
@@ -360,10 +360,10 @@ translate english road_c120f80d:
     rina thoughtful "A Leafwalker. Nobody move."
 
 # game/story_01_prologue.rpy:192
-translate english road_c402242d:
+translate english road_b88ebf67:
 
-    # tik "Він увесь у клаптях… Стоп-стоп. Це ж карти. Він теж малював карти!"
-    tik "He's covered in scraps… Wait, wait. Those are maps. He drew maps too!"
+    # tik thoughtful "Він увесь у клаптях… Стоп-стоп. Це ж карти. Він теж малював карти!"
+    tik thoughtful "He's covered in scraps… Wait, wait. Those are maps. He drew maps too!"
 
 # game/story_01_prologue.rpy:200
 translate english road_60308300:
@@ -390,10 +390,10 @@ translate english road_6ae5e4df:
     "You unfold the map. The mist goes still. A long finger touches one fork in the road and traces it to the right."
 
 # game/story_01_prologue.rpy:208
-translate english road_5540bbfc:
+translate english road_e1774b55:
 
-    # tik "Там… там помилка? Він мене виправив?"
-    tik "Is that… a mistake? Did he just correct me?"
+    # tik proud "Там… там помилка? Він мене виправив?"
+    tik proud "Is that… a mistake? Did he just correct me?"
 
 # game/story_01_prologue.rpy:209
 translate english road_41fbdac0:
@@ -480,10 +480,10 @@ translate english gate_914d5a97:
     "At that same moment another line goes dark above. Grey dust falls on your sleeve."
 
 # game/story_01_prologue.rpy:246
-translate english gate_c1b7c1f8:
+translate english gate_5fe55058:
 
-    # tik "Ой-ой… Чого це він? Біля воріт же немає Імли!"
-    tik "Oh no… What's it doing? There's no Haze at the gate!"
+    # tik sad "Ой-ой… Чого це він? Біля воріт же немає Імли!"
+    tik sad "Oh no… What's it doing? There's no Haze at the gate!"
 
 # game/story_01_prologue.rpy:247
 translate english gate_aa8731dc:
@@ -708,22 +708,22 @@ translate english evening_tik_49afa36b:
     "Tik is on tiptoe, measuring an empty spot on the Stone with his hands."
 
 # game/story_01_prologue.rpy:358
-translate english evening_tik_6e49d8a1:
+translate english evening_tik_0765251d:
 
-    # tik "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!"
-    tik "It would fit here. “Tik” is short. Three letters, honest!"
+    # tik joy "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!"
+    tik joy "It would fit here. “Tik” is short. Three letters, honest!"
 
 # game/story_01_prologue.rpy:360
-translate english evening_tik_4ee476f4:
+translate english evening_tik_df9fe3e4:
 
-    # tik "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося."
-    tik "Listen… can I write on the map that we're friends? So it doesn't get forgotten."
+    # tik proud "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося."
+    tik proud "Listen… can I write on the map that we're friends? So it doesn't get forgotten."
 
 # game/story_01_prologue.rpy:362
-translate english evening_tik_e4e12aae:
+translate english evening_tik_88f321ca:
 
-    # tik "Мені кажуть: малий, зачекай. А якщо я не встигну?"
-    tik "They tell me: you're little, wait. But what if I run out of time?"
+    # tik sad "Мені кажуть: малий, зачекай. А якщо я не встигну?"
+    tik sad "They tell me: you're little, wait. But what if I run out of time?"
 
 # game/story_01_prologue.rpy:363
 translate english evening_tik_2945f10b:
@@ -732,16 +732,16 @@ translate english evening_tik_2945f10b:
     "You boost him up so he can reach higher. He presses his ear to the Stone and suddenly freezes."
 
 # game/story_01_prologue.rpy:364
-translate english evening_tik_32aa7111:
+translate english evening_tik_5aa1cdfc:
 
-    # tik "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху."
-    tik "Wait, wait. Hear that? Tap. Tap. It's not coming from above."
+    # tik thoughtful "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху."
+    tik thoughtful "Wait, wait. Hear that? Tap. Tap. It's not coming from above."
 
 # game/story_01_prologue.rpy:366
-translate english evening_tik_ef872eca:
+translate english evening_tik_8bf9b623:
 
-    # tik "Воно під містом. І карта там… порожня."
-    tik "It's under the city. And the map down there… is blank."
+    # tik sad "Воно під містом. І карта там… порожня."
+    tik sad "It's under the city. And the map down there… is blank."
 
 translate english strings:
 

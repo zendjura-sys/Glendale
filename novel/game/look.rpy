@@ -55,7 +55,7 @@ transform center:
 transform right:
     xanchor 0.5 xpos 0.76 yalign 1.0
 
-# Намальовані герої: обличчя міняється реплікою — kai sad "…". Ті самі назви в усіх, лють (rage) є в Ріни й Міри.
+# Намальовані герої: обличчя міняється реплікою — kai sad "…". Ті самі назви в усіх; лють (rage) є в усіх, крім Кая, а в Тіка замість love — proud.
 layeredimage kai:
     at breathe
     image_format "images/kai/{image}.webp"
@@ -97,8 +97,21 @@ layeredimage mira:
         attribute angry "angry"
         attribute rage "rage"
 
+layeredimage tik:
+    at breathe
+    image_format "images/tik/{image}.webp"
+    group face:
+        attribute calm default "calm"
+        attribute thoughtful "thoughtful"
+        attribute sad "sad"
+        attribute cry "cry"
+        attribute joy "joy"
+        attribute laugh "laugh"
+        attribute proud "proud"
+        attribute angry "angry"
+        attribute rage "rage"
+
 define config.say_attribute_transition = Dissolve(0.25)
 define config.say_attribute_transition_layer = "master"
 
-image tik = At("images/tik.png", breathe)
 image tyhoples = At("images/tyhoples.png", breathe)

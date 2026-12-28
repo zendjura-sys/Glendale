@@ -1,15 +1,19 @@
-"""Вирізає героя із зеленого тла й готує спрайт 760×1000: python3 tools/cutout.py звідки.jpg game/images/kai/calm.webp"""
+"""Вирізає героя із зеленого тла й готує спрайт 760×1000: python3 tools/cutout.py звідки.jpg game/images/kai/calm.webp
+
+Тік молодший і нижчий за дорослих, тому в нього ширший кадр — третє слово tik.
+"""
 import sys
 
 import numpy as np
 from PIL import Image
 
 # Частка кадру: від маківки до середини стегна, фігура по центру. Однакова для всіх емоцій, щоб герой не стрибав.
-LEFT, TOP, RIGHT, BOTTOM = 0.13, 0.05, 0.89, 0.80
+ADULT = (0.13, 0.05, 0.89, 0.80)
+TIK = (0.07, -0.10, 0.93, 0.7487)
 SIZE = (760, 1000)
 
 
-def cutout(source):
+def cutout(source, frame=ADULT):
     image = np.asarray(Image.open(source).convert("RGB")).astype(np.float32)
     key = np.median(image[:40].reshape(-1, 3), axis=0)
     red, green, blue = image[..., 0], image[..., 1], image[..., 2]
@@ -27,7 +31,8 @@ def cutout(source):
     # Множимо на прозорість перед зменшенням, інакше колір тла повертається каймою.
     flat = np.dstack([colour * alpha[..., None], alpha * 255])
     height, width = alpha.shape
-    box = tuple(round(v) for v in (LEFT * width, TOP * height, RIGHT * width, BOTTOM * height))
+    left, top, right, bottom = frame
+    box = tuple(round(v) for v in (left * width, top * height, right * width, bottom * height))
     small = np.dstack([
         np.asarray(Image.fromarray(flat[..., i]).crop(box).resize(SIZE, Image.LANCZOS)) for i in range(4)
     ])
@@ -37,4 +42,4 @@ def cutout(source):
 
 
 if __name__ == "__main__":
-    cutout(sys.argv[1]).save(sys.argv[2], quality=92, method=6)
+    cutout(sys.argv[1], TIK if sys.argv[3:] == ["tik"] else ADULT).save(sys.argv[2], quality=92, method=6)

@@ -144,10 +144,10 @@ translate russian bridge_c6141da1:
     "Мост выныривает из тумана внезапно. А потом кто-то кричит."
 
 # game/story_01_prologue.rpy:100
-translate russian bridge_f165d66e:
+translate russian bridge_bf257eb3:
 
-    # tik "Ой-ой, не підходь! Воно зараз міст веслом рознесе!"
-    tik "Ой-ой, не подходи! Оно сейчас мост веслом разнесёт!"
+    # tik rage "Ой-ой, не підходь! Воно зараз міст веслом рознесе!"
+    tik rage "Ой-ой, не подходи! Оно сейчас мост веслом разнесёт!"
 
 # game/story_01_prologue.rpy:102
 translate russian bridge_78d6f96e:
@@ -240,10 +240,10 @@ translate russian bridge_cef92d23:
     rina laugh "А это Тик, наш курьер. Ему говорили ждать у ворот."
 
 # game/story_01_prologue.rpy:142
-translate russian bridge_51f5d793:
+translate russian bridge_f3932bd1:
 
-    # tik "Я й чекав! Просто… трохи далі від воріт!"
-    tik "Я и ждал! Просто… немного дальше от ворот!"
+    # tik thoughtful "Я й чекав! Просто… трохи далі від воріт!"
+    tik thoughtful "Я и ждал! Просто… немного дальше от ворот!"
 
 # game/story_01_prologue.rpy:143
 translate russian bridge_6ea034ea:
@@ -330,16 +330,16 @@ translate russian road_4ec30108:
     rina joy "Эй, только не делай такое лицо! Найду — сам мне напомнит."
 
 # game/story_01_prologue.rpy:179
-translate russian road_e19c12f6:
+translate russian road_f205d945:
 
-    # tik "Диви, це моя карта! Тут усі ліхтарі. Ну, майже. Ну, ті, де я не злякався."
-    tik "Смотри, это моя карта! Тут все фонари. Ну, почти. Ну, те, где я не испугался."
+    # tik joy "Диви, це моя карта! Тут усі ліхтарі. Ну, майже. Ну, ті, де я не злякався."
+    tik joy "Смотри, это моя карта! Тут все фонари. Ну, почти. Ну, те, где я не испугался."
 
 # game/story_01_prologue.rpy:180
-translate russian road_72761eb1:
+translate russian road_6082f4ab:
 
-    # tik "А ось тут стежка щоразу інша. Я малюю, а вона… посувається. Мені не вірять."
-    tik "А вот тут тропа каждый раз другая. Я рисую, а она… сдвигается. Мне не верят."
+    # tik sad "А ось тут стежка щоразу інша. Я малюю, а вона… посувається. Мені не вірять."
+    tik sad "А вот тут тропа каждый раз другая. Я рисую, а она… сдвигается. Мне не верят."
 
 # game/story_01_prologue.rpy:181
 translate russian road_062459af:
@@ -360,10 +360,10 @@ translate russian road_c120f80d:
     rina thoughtful "Листоброд. Никому не двигаться."
 
 # game/story_01_prologue.rpy:192
-translate russian road_c402242d:
+translate russian road_b88ebf67:
 
-    # tik "Він увесь у клаптях… Стоп-стоп. Це ж карти. Він теж малював карти!"
-    tik "Он весь в клочьях… Стоп-стоп. Это же карты. Он тоже рисовал карты!"
+    # tik thoughtful "Він увесь у клаптях… Стоп-стоп. Це ж карти. Він теж малював карти!"
+    tik thoughtful "Он весь в клочьях… Стоп-стоп. Это же карты. Он тоже рисовал карты!"
 
 # game/story_01_prologue.rpy:200
 translate russian road_60308300:
@@ -390,10 +390,10 @@ translate russian road_6ae5e4df:
     "Ты разворачиваешь карту. Туман замирает. Длинный палец касается одной развилки и ведёт правее."
 
 # game/story_01_prologue.rpy:208
-translate russian road_5540bbfc:
+translate russian road_e1774b55:
 
-    # tik "Там… там помилка? Він мене виправив?"
-    tik "Там… там ошибка? Он меня исправил?"
+    # tik proud "Там… там помилка? Він мене виправив?"
+    tik proud "Там… там ошибка? Он меня исправил?"
 
 # game/story_01_prologue.rpy:209
 translate russian road_41fbdac0:
@@ -480,10 +480,10 @@ translate russian gate_914d5a97:
     "В тот же миг наверху гаснет другая строка. Серая крошка сыплется тебе на рукав."
 
 # game/story_01_prologue.rpy:246
-translate russian gate_c1b7c1f8:
+translate russian gate_5fe55058:
 
-    # tik "Ой-ой… Чого це він? Біля воріт же немає Імли!"
-    tik "Ой-ой… Чего это он? У ворот же нет Мглы!"
+    # tik sad "Ой-ой… Чого це він? Біля воріт же немає Імли!"
+    tik sad "Ой-ой… Чего это он? У ворот же нет Мглы!"
 
 # game/story_01_prologue.rpy:247
 translate russian gate_aa8731dc:
@@ -708,22 +708,22 @@ translate russian evening_tik_49afa36b:
     "Тик стоит на цыпочках и меряет ладонями пустое место на Камне."
 
 # game/story_01_prologue.rpy:358
-translate russian evening_tik_6e49d8a1:
+translate russian evening_tik_0765251d:
 
-    # tik "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!"
-    tik "Тут бы влезло. «Тик» — это же коротко. Три буквы, честное слово!"
+    # tik joy "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!"
+    tik joy "Тут бы влезло. «Тик» — это же коротко. Три буквы, честное слово!"
 
 # game/story_01_prologue.rpy:360
-translate russian evening_tik_4ee476f4:
+translate russian evening_tik_df9fe3e4:
 
-    # tik "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося."
-    tik "Слушай… а можно, я на карте напишу, что мы друзья? Чтобы не забылось."
+    # tik proud "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося."
+    tik proud "Слушай… а можно, я на карте напишу, что мы друзья? Чтобы не забылось."
 
 # game/story_01_prologue.rpy:362
-translate russian evening_tik_e4e12aae:
+translate russian evening_tik_88f321ca:
 
-    # tik "Мені кажуть: малий, зачекай. А якщо я не встигну?"
-    tik "Мне говорят: маленький, подожди. А если я не успею?"
+    # tik sad "Мені кажуть: малий, зачекай. А якщо я не встигну?"
+    tik sad "Мне говорят: маленький, подожди. А если я не успею?"
 
 # game/story_01_prologue.rpy:363
 translate russian evening_tik_2945f10b:
@@ -732,16 +732,16 @@ translate russian evening_tik_2945f10b:
     "Ты подсаживаешь его, чтобы достал выше. Он прижимает ухо к Камню и вдруг замирает."
 
 # game/story_01_prologue.rpy:364
-translate russian evening_tik_32aa7111:
+translate russian evening_tik_5aa1cdfc:
 
-    # tik "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху."
-    tik "Стоп-стоп. Слышишь? Туп. Туп. Оно не сверху."
+    # tik thoughtful "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху."
+    tik thoughtful "Стоп-стоп. Слышишь? Туп. Туп. Оно не сверху."
 
 # game/story_01_prologue.rpy:366
-translate russian evening_tik_ef872eca:
+translate russian evening_tik_8bf9b623:
 
-    # tik "Воно під містом. І карта там… порожня."
-    tik "Оно под городом. А карта там… пустая."
+    # tik sad "Воно під містом. І карта там… порожня."
+    tik sad "Оно под городом. А карта там… пустая."
 
 translate russian strings:
 

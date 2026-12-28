@@ -19,12 +19,6 @@ const sky = (id, ...stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y
 const rim = (d) => `<path d="${d}" fill="url(#ink)"/><path d="${d}" fill="none" stroke="#f2b45c" stroke-width="7" opacity=".95" mask="url(#side)"/>`;
 const sprite = (body, extra) => `<mask id="side"><linearGradient id="sg"><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><rect width="760" height="1000" fill="url(#sg)"/></mask>${body}${extra}`;
 const people = {
-    tik: () => sprite(
-        rim('M284 1000 L296 760 Q272 610 334 548 L370 526 L370 490 L430 490 L430 526 L466 548 Q522 610 500 760 L514 1000Z') +
-        rim('M314 404 Q314 318 398 318 Q484 318 484 404 Q484 498 398 508 Q314 498 314 404Z') +
-        rim('M296 390 Q292 288 398 282 Q506 288 500 384 L556 404 Q540 424 486 408 Q396 384 304 412Z') +
-        rim('M480 580 Q560 620 574 700 L532 760 L500 740 L524 700 Q500 650 470 640Z'),
-        `<path d="M340 540 L486 800 L462 812 L318 566Z" fill="#7b5638"/><path d="M430 770 H560 V900 H430Z" fill="#8a603c"/><path d="M430 770 H560 L495 830Z" fill="#6d4a2e"/><g fill="#e8d6ab"><rect x="446" y="690" width="22" height="90" rx="6"/><rect x="478" y="668" width="22" height="110" rx="6"/><rect x="512" y="700" width="22" height="80" rx="6"/></g>`),
     tyhoples: () => sprite(
         `<ellipse cx="380" cy="940" rx="330" ry="50" fill="#5fc4ff" opacity=".4" filter="url(#b14)"/>` +
         rim('M150 1000 Q170 560 250 400 Q300 290 420 300 Q560 320 590 520 Q640 760 640 1000 L590 930 L560 1000 L500 920 L450 1000 L390 930 L330 1000 L270 920 L210 1000Z') +
