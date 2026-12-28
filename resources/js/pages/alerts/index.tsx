@@ -230,6 +230,17 @@ export default function Alerts(props: {
                 ALERT_TYPES[b.alert ?? 'AIR'].priority -
                 ALERT_TYPES[a.alert ?? 'AIR'].priority,
         );
+    // Без офіційних даних не кажемо «тривог немає»: людина може не піти в укриття.
+    const summary =
+        active.length > 0
+            ? tr('Зараз тривога в {n} регіонах', { n: active.length })
+            : alerting.length > 0
+              ? tr('Регіонів із загрозою за відкритими джерелами: {n}', {
+                    n: alerting.length,
+                })
+              : state.stale
+                ? tr('Офіційних даних про тривоги зараз немає')
+                : tr('Зараз тривог немає');
     const mine = state.regions.find((r) => r.slug === prefs.region) ?? null;
     const legend = legendOf(state, now);
 
@@ -237,21 +248,14 @@ export default function Alerts(props: {
         <>
             <Head title={tr('Мапа тривог')} />
             <div className="space-y-4">
-                <header className="gc-solid rounded-2xl p-3.5">
+                <header className="gc-page-head px-1 pt-2">
                     <div className="flex flex-wrap items-start gap-4">
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-red-500/15">
-                            <Siren className="size-6 text-red-400" />
-                        </span>
                         <div className="min-w-0 flex-1">
-                            <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
+                            <h1 className="gc-page-title">
                                 {tr('Мапа тривог')}
                             </h1>
                             <p className="mt-1 text-sm text-white/60">
-                                {active.length > 0
-                                    ? tr('Зараз тривога в {n} регіонах', {
-                                          n: active.length,
-                                      })
-                                    : tr('Зараз тривог немає')}
+                                {summary}
                                 {' · '}
                                 {tr('оновлено о {t}', {
                                     t: clock(state.updated_at),
@@ -562,7 +566,11 @@ export default function Alerts(props: {
                             </h2>
                             {alerting.length === 0 && (
                                 <p className="text-sm text-white/45">
-                                    {tr('Тривог немає.')}
+                                    {state.stale
+                                        ? tr(
+                                              'Офіційних даних про тривоги зараз немає',
+                                          )
+                                        : tr('Тривог немає.')}
                                 </p>
                             )}
                             <ul className="space-y-1.5">

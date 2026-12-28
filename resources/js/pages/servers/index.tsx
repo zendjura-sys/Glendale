@@ -4,7 +4,6 @@ import {
     Crown,
     Monitor,
     Plus,
-    SearchX,
     Search,
     Server,
     Smartphone,
@@ -168,19 +167,11 @@ export default function Servers({
         <>
             <Head title={tr('Сервери GTA')} />
             <div className="space-y-3.5">
-                <section className="gc-solid relative overflow-hidden rounded-2xl p-3.5 sm:p-7">
-                    <div className="pointer-events-none absolute -top-24 -right-16 size-96 rounded-full bg-[#facc15]/15 blur-3xl" />
-                    <div className="pointer-events-none absolute -bottom-36 -left-10 size-96 rounded-full bg-[#2563eb]/25 blur-3xl" />
+                <section className="gc-page-head relative px-1 pt-2">
                     <div className="relative flex flex-wrap items-start justify-between gap-3.5">
                         <div className="max-w-xl">
-                            <span className="inline-flex items-center gap-2 rounded-chip border-[#facc15]/25 bg-[#facc15]/10 px-3 py-1 text-xs font-semibold text-[#fde68a]">
-                                {tr('🇺🇦 Зроблено в Україні')}
-                            </span>
-                            <h1 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">
-                                {heading ?? tr('Усі')}{' '}
-                                <span className="text-gradient">
-                                    {tr('GTA RP сервери')}
-                                </span>
+                            <h1 className="gc-page-title">
+                                {heading ?? tr('Усі')} {tr('GTA RP сервери')}
                             </h1>
                             <p className="mt-2 text-sm leading-relaxed text-white/55">
                                 {tr(
@@ -439,7 +430,6 @@ export default function Servers({
 
                 {servers.length === 0 ? (
                     <EmptyState
-                        icon={SearchX}
                         title={tr('Серверів не знайдено')}
                         text={tr(
                             'Спробуйте інший запит або запропонуйте сервер, якого бракує.',

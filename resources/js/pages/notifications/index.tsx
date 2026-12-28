@@ -102,10 +102,9 @@ export default function NotificationsPage() {
         <>
             <Head title={tr('Сповіщення')} />
             <div className="mx-auto max-w-3xl space-y-3.5">
-                <section className="gc-solid space-y-3 rounded-2xl p-4">
+                <section className="gc-page-head space-y-3 px-1 pt-2">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h1 className="flex flex-1 items-center gap-2 font-display text-2xl font-bold text-white">
-                            <Bell className="size-6 text-sky-400" />{' '}
+                        <h1 className="gc-page-title flex-1">
                             {tr('Сповіщення')}
                         </h1>
                         {(section === '' ? unread > 0 : sectionUnread) && (

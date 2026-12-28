@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { BadgeCheck, Check, Copy, KeyRound, LogIn, Trash2 } from 'lucide-react';
+import { BadgeCheck, Check, Copy, KeyRound, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -186,7 +186,6 @@ export function ServerApps({
         <section className="gc-solid space-y-4 rounded-2xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                    <LogIn className="size-5 text-sky-400" />
                     {tr('Увійти через GameCon')}
                 </h2>
                 {developersOn && (

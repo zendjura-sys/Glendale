@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Trash2 } from 'lucide-react';
+
 import { useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { HungryTrashIcon } from '@/components/gc/animated-icons';
@@ -24,7 +24,6 @@ export function DeleteZone({
     return (
         <section className="gc-solid mt-4 rounded-2xl p-4">
             <h3 className="flex items-center gap-2 font-display text-base font-bold text-red-400">
-                <Trash2 className="size-4" />
                 {title}
             </h3>
             <p className="mt-1 text-sm text-white/55">{description}</p>

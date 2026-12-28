@@ -221,7 +221,7 @@ export default function DeveloperPro({ pro }: { pro: Pro }) {
                             />
                             GameCon Dev Pro
                         </p>
-                        <h1 className="font-display text-3xl leading-tight font-bold text-balance text-white md:text-4xl">
+                        <h1 className="gc-page-title text-balance">
                             {tr(
                                 'Більше простору для ваших ботів, застосунків і інтеграцій',
                             )}

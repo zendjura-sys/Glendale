@@ -4,7 +4,6 @@ import { formatText } from '@/components/gc/inline-format';
 import { Link, router, useForm } from '@inertiajs/react';
 import {
     CircleHelp,
-    CalendarDays,
     ArrowRight,
     Check,
     Clapperboard,
@@ -294,7 +293,7 @@ export function EventList({ events }: { events: CalendarEvent[] }) {
             {[...days.entries()].map(([day, items]) => (
                 <section key={day}>
                     <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-white/70 first-letter:uppercase">
-                        <CalendarDays className="size-4 text-sky-400" /> {day}
+                        {day}
                     </h2>
                     <div className="space-y-2">
                         {items.map((e) => (

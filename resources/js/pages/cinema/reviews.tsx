@@ -1,5 +1,5 @@
 import { Head, InfiniteScroll, Link } from '@inertiajs/react';
-import { MessageSquareQuote } from 'lucide-react';
+
 import { ReviewCard } from '@/components/cinema/movie-extras';
 import type { MovieReview } from '@/components/cinema/movie-extras';
 import { ListSkeleton } from '@/components/gc/skeletons';
@@ -54,7 +54,6 @@ export default function Reviews({
                 </div>
                 {reviews.data.length === 0 ? (
                     <EmptyState
-                        icon={MessageSquareQuote}
                         title={
                             tab === 'friends'
                                 ? tr('Друзі ще не писали рецензій')

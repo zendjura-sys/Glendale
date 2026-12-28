@@ -243,7 +243,6 @@ export default function Vitals({ days, device, report, starts }: Props) {
 
             {report.pages.length === 0 ? (
                 <EmptyState
-                    icon={Gauge}
                     title={tr('Замірів ще немає')}
                     text={tr('Вони з’являться, щойно люди відкриють сайт.')}
                 />
@@ -329,7 +328,6 @@ function AppStarts({ starts }: { starts: Start[] }) {
             </p>
             {starts.length === 0 ? (
                 <EmptyState
-                    icon={Timer}
                     title={tr('Замірів ще немає')}
                     text={tr('Вони з’являться, коли люди оновлять застосунок.')}
                 />

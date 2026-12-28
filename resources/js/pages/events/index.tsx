@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Bell, CalendarDays, CalendarPlus, Copy, X } from 'lucide-react';
+import { Bell, CalendarPlus, Copy, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { DayStrip, MonthGrid } from '@/components/events/day-picker';
@@ -58,10 +58,7 @@ export default function EventsIndex({
         <>
             <Head title={tr('Календар подій')} />
             <div className="mb-4">
-                <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                    <CalendarDays className="size-6 text-sky-400" />{' '}
-                    {tr('Календар подій')}
-                </h1>
+                <h1 className="gc-page-title">{tr('Календар подій')}</h1>
                 <p className="text-sm text-white/50">
                     {tr('Події ваших {what}.', {
                         what: listWords([
@@ -122,7 +119,6 @@ export default function EventsIndex({
                     )}
                     {shown.length === 0 ? (
                         <EmptyState
-                            icon={CalendarDays}
                             title={
                                 day === null
                                     ? tr('Найближчих подій немає')

@@ -365,9 +365,7 @@ export default function BotDocs({
                     >
                         ← {tr('Розробникам')}
                     </Link>
-                    <h1 className="font-display text-3xl font-bold text-white">
-                        {tr('Боти GameCon')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Боти GameCon')}</h1>
                     <p className="text-white/60">
                         {tr(
                             'Боти працюють у сім’ях, кланах, гільдіях, спільнотах і в особистих повідомленнях: команди «/», картки, кнопки, модерація й події в реальному часі. Пишіть будь-якою мовою або беріть готову бібліотеку gamecon.js.',

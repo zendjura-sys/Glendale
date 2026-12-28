@@ -7,7 +7,6 @@ import {
     Clapperboard,
     Smartphone,
     Users,
-    Video,
 } from 'lucide-react';
 import { useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -79,11 +78,8 @@ export default function LiveCastIndex({
         <>
             <Head title="LiveCast" />
             <div className="mx-auto w-full max-w-4xl space-y-4 px-1 py-2 pb-28">
-                <header className="flex flex-wrap items-end gap-3">
-                    <h1 className="flex items-center gap-2 font-display text-3xl font-bold text-white">
-                        <Video className="size-7 text-rose-400" />
-                        LiveCast
-                    </h1>
+                <header className="gc-page-head flex flex-wrap items-end gap-3">
+                    <h1 className="gc-page-title">LiveCast</h1>
                     <span className="pb-1 text-sm text-white/55">
                         {tr('{n} в ефірі · {v} дивляться', {
                             n: pulse.live,

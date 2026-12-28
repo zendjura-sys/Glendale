@@ -24,8 +24,7 @@ const listLabel: Record<FriendList, string> = {
 export function PersonCard({ person }: { person: Person }) {
     const { modules } = usePage().props;
     return (
-        <div className="gc-solid group relative flex flex-col items-center overflow-hidden rounded-2xl p-3 text-center transition hover:-translate-y-0.5 hover:border-white/15 sm:p-3.5">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-gc-indigo/20 to-transparent opacity-0 transition group-hover:opacity-100" />
+        <div className="gc-solid group relative flex flex-col items-center overflow-hidden rounded-2xl p-3 text-center transition sm:p-3.5">
             <Link
                 href={`/${person.username}`}
                 prefetch={contentPrefetch()}
@@ -99,6 +98,7 @@ export function PersonCard({ person }: { person: Person }) {
                         username={person.username}
                         relation={person.relation}
                         size="sm"
+                        quiet
                         className="w-full"
                     />
                     {person.markable && <FriendMarkForm person={person} />}

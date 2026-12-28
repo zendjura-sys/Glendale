@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { BadgeCheck, Check, Copy, ShieldCheck, X } from 'lucide-react';
+import { BadgeCheck, Check, Copy, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { tr } from '@/lib/i18n';
@@ -67,7 +67,6 @@ export function ServerVerificationPanel({
     return (
         <section className="gc-solid space-y-3 rounded-2xl p-5">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <ShieldCheck className="size-5 text-sky-400" />
                 {tr('Значок перевіреного сервера')}
             </h2>
             {data.verified ? (

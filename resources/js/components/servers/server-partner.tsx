@@ -73,7 +73,6 @@ export function ServerPartnershipPanel({
         <section className="gc-solid space-y-4 rounded-[20px] p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-2">
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                    <Handshake className="size-5 text-sky-400" />
                     {tr('Партнерство з GameCon')}
                 </h2>
                 {data.active && <ServerPartnerBadge />}

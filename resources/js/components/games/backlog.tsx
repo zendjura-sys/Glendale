@@ -166,7 +166,7 @@ export function BacklogWidget({
     }
 
     return (
-        <Widget title={tr('Ігри')} icon={Gamepad2} href={data.href}>
+        <Widget title={tr('Ігри')} href={data.href}>
             {playing.length > 0 ? (
                 <div className="mb-3 grid grid-cols-2 gap-2">
                     {playing.map((game) => (

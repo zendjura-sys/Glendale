@@ -81,7 +81,7 @@ export default function StartMode({
             >
                 <Logo />
                 <header className="mt-10 mb-7 max-w-2xl sm:mt-14">
-                    <h1 className="font-display text-[clamp(1.9rem,5vw,3rem)] leading-[1.08] font-bold tracking-tight text-balance">
+                    <h1 className="gc-page-title text-balance">
                         {tr('Яким буде ваш GameCon?')}
                     </h1>
                     <p className="mt-3 text-base text-[var(--gc-text-2)]">

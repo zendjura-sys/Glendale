@@ -1,12 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import {
-    ArrowDown,
-    ArrowUp,
-    ClipboardList,
-    ListChecks,
-    Plus,
-    Trash2,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, ClipboardList, Plus, Trash2 } from 'lucide-react';
 import { Panel, btnGhost, btnPrimary } from '@/components/families/ui';
 import { Toggle } from '@/components/gc/admin';
 import { inputClass } from '@/components/servers/server-form';
@@ -195,7 +188,6 @@ export function OnboardingSettings({
 
                 <section className="space-y-2">
                     <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-                        <ListChecks className="size-4 text-emerald-400" />
                         {tr('Чек-лист новачка')}
                     </h3>
                     <p className="text-xs text-white/45">

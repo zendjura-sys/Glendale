@@ -173,6 +173,7 @@ export function FriendListRow({ person }: { person: Person }) {
                             <FriendRowMenu person={person} />
                         ) : person.relation ? (
                             <FriendButton
+                                quiet
                                 username={person.username}
                                 relation={person.relation}
                                 size="sm"

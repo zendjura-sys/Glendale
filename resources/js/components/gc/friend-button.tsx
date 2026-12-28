@@ -15,6 +15,8 @@ type Props = {
     username: string;
     relation: Relation;
     size?: 'sm' | 'md';
+    /** У сітці людей: спокійна кнопка, щоб сторінка не була стіною синього. */
+    quiet?: boolean;
     className?: string;
 };
 
@@ -22,6 +24,7 @@ export function FriendButton({
     username,
     relation,
     size = 'md',
+    quiet = false,
     className,
 }: Props) {
     const [busy, setBusy] = useState(false);
@@ -130,7 +133,12 @@ export function FriendButton({
             type="button"
             disabled={busy}
             onClick={() => router.post(`/friends/${username}`, {}, options)}
-            className={cn(base, 'btn-glow')}
+            className={cn(
+                base,
+                quiet
+                    ? 'gc-solid-2 text-white hover:bg-[var(--gc-l3)]'
+                    : 'btn-glow',
+            )}
         >
             <UserPlus className="size-4" /> {tr('Додати в друзі')}
         </button>

@@ -1,14 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import {
-    CalendarHeart,
-    Clapperboard,
-    Film,
-    Gamepad2,
-    Music,
-    PenLine,
-    Sparkles,
-    UserPlus,
-} from 'lucide-react';
+import { Film, Music } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PlayBalanceCard } from '@/components/recaps/play-balance';
 import type { Balance } from '@/components/recaps/play-balance';
@@ -106,18 +97,9 @@ function MonthCard({ month }: { month: Month }) {
     );
 }
 
-function Tile({
-    icon,
-    value,
-    label,
-}: {
-    icon: ReactNode;
-    value: ReactNode;
-    label: string;
-}) {
+function Tile({ value, label }: { value: ReactNode; label: string }) {
     return (
         <div className="gc-solid flex flex-col gap-1 rounded-2xl p-4">
-            <span className="text-sky-300 [&_svg]:size-5">{icon}</span>
             <span className="font-display text-3xl font-bold text-white tabular-nums">
                 {value}
             </span>
@@ -134,38 +116,18 @@ export default function MyWeekPage({ week }: { week: Week }) {
         <>
             <Head title={tr('Мій тиждень')} />
             <div className="mx-auto max-w-3xl space-y-3.5">
-                <section className="gc-solid rounded-2xl p-5">
-                    <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-white">
-                        <CalendarHeart className="size-6 text-pink-300" />{' '}
-                        {tr('Мій тиждень')}
-                    </h1>
+                <section className="gc-page-head px-1 pt-2">
+                    <h1 className="gc-page-title">{tr('Мій тиждень')}</h1>
                     <p className="mt-1 text-sm text-white/55">{range}</p>
                 </section>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Tile
-                        icon={<Gamepad2 />}
-                        value={week.play_days}
-                        label="Днів у грі"
-                    />
-                    <Tile
-                        icon={<UserPlus />}
-                        value={week.friends}
-                        label="Нових друзів"
-                    />
-                    <Tile
-                        icon={<Clapperboard />}
-                        value={week.moments}
-                        label="Моментів"
-                    />
-                    <Tile
-                        icon={<PenLine />}
-                        value={week.posts}
-                        label="Записів"
-                    />
+                    <Tile value={week.play_days} label="Днів у грі" />
+                    <Tile value={week.friends} label="Нових друзів" />
+                    <Tile value={week.moments} label="Моментів" />
+                    <Tile value={week.posts} label="Записів" />
                 </div>
                 <section className="gc-solid rounded-2xl p-5">
                     <h2 className="mb-3 flex items-center gap-2 font-semibold text-white">
-                        <Sparkles className="size-4 text-amber-300" />{' '}
                         {tr('Рівень {level}', { level: week.level })}
                     </h2>
                     <p className="text-sm text-white/70">

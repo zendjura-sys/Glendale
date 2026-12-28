@@ -92,9 +92,7 @@ export default function PublicEntity({ entity }: { entity: Entity }) {
                             )}
                         </div>
                         <div className="min-w-0 flex-1">
-                            <h1 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                                {entity.title}
-                            </h1>
+                            <h1 className="gc-page-title">{entity.title}</h1>
                             {entity.subtitle && (
                                 <p className="mt-1 text-white/60">
                                     {entity.subtitle}

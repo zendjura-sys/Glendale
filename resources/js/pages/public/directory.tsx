@@ -97,9 +97,7 @@ export default function PublicDirectory({
             <div className="mx-auto w-full max-w-5xl space-y-4 px-1 py-4">
                 <Crumbs items={d.crumbs.slice(1)} />
                 <header>
-                    <h1 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                        {tr(d.title)}
-                    </h1>
+                    <h1 className="gc-page-title">{tr(d.title)}</h1>
                     {d.items.length > 0 && (
                         <p className="mt-2 max-w-2xl text-sm text-white/65">
                             {d.lead}
@@ -115,7 +113,6 @@ export default function PublicDirectory({
                     </ul>
                 ) : (
                     <EmptyState
-                        icon={ICONS[d.kind]}
                         title={tr('Тут поки порожньо')}
                         text={tr(
                             'Щойно з’являться перші записи, ви побачите їх тут.',

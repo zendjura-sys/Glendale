@@ -1,5 +1,5 @@
 import { plural } from '@/lib/format';
-import { Clapperboard } from 'lucide-react';
+
 import { Widget } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
 
@@ -25,7 +25,7 @@ export function CinemaStats({ data }: { data: CinemaStatsData }) {
     ];
 
     return (
-        <Widget title={tr('Кіно')} icon={Clapperboard}>
+        <Widget title={tr('Кіно')}>
             <div className="grid grid-cols-3 gap-1.5 px-1">
                 {tiles.map(([value, label]) => (
                     <div key={label} className="gc-stat-tile">

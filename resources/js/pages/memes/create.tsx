@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Download, ImagePlus, Laugh, Send } from 'lucide-react';
+import { Download, ImagePlus, Send } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { tr } from '@/lib/i18n';
@@ -138,10 +138,7 @@ export default function MemeCreate() {
         <>
             <Head title={tr('Мемогенератор')} />
             <div className="mx-auto max-w-5xl">
-                <h1 className="mb-1 flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                    <Laugh className="size-6 text-sky-400" />
-                    {tr('Мемогенератор')}
-                </h1>
+                <h1 className="gc-page-title">{tr('Мемогенератор')}</h1>
                 <p className="mb-3.5 text-sm text-white/55">
                     {tr(
                         'Скриншот із гри чи будь-яке фото — текст згори й знизу, і мем готовий.',

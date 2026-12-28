@@ -127,9 +127,7 @@ export default function ServerManage(props: Props) {
                     <ArrowLeft className="size-4" />
                     {server.name}
                 </Link>
-                <h1 className="font-display text-xl font-semibold text-white">
-                    {tr('Кабінет власника')}
-                </h1>
+                <h1 className="gc-page-title">{tr('Кабінет власника')}</h1>
                 <div
                     role="tablist"
                     aria-label={tr('Кабінет власника')}

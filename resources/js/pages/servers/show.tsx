@@ -10,7 +10,6 @@ import type { VerificationData } from '@/components/servers/server-verified';
 import { EmbedButton } from '@/components/gc/embed-button';
 import {
     ArrowLeft,
-    CalendarDays,
     Handshake,
     MessageCircle,
     Plus,
@@ -412,7 +411,6 @@ export default function ServerShow({
                     )}
                 <section className="gc-solid rounded-2xl p-3.5">
                     <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold text-white">
-                        <CalendarDays className="size-5 text-sky-400" />{' '}
                         {tr('Події сервера')}
                     </h2>
                     {events.length === 0 ? (

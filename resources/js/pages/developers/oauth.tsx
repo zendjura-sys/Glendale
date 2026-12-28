@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { LogIn } from 'lucide-react';
+
 import { SCOPE_LABELS } from '@/components/servers/server-apps';
 import { tr } from '@/lib/i18n';
 
@@ -37,8 +37,7 @@ export default function DevelopersOAuth({ scopes, base }: Props) {
             <Head title={tr('Увійти через GameCon — для серверів')} />
             <div className="mx-auto max-w-3xl space-y-3.5">
                 <header className="space-y-2">
-                    <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                        <LogIn className="size-6 text-sky-400" />
+                    <h1 className="gc-page-title">
                         {tr('Увійти через GameCon')}
                     </h1>
                     <p className="text-sm leading-relaxed text-white/60">

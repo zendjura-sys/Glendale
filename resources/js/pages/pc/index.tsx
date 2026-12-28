@@ -267,7 +267,6 @@ export default function PcPage({
                             )}
                             {library.games.length === 0 ? (
                                 <EmptyState
-                                    icon={Gamepad2}
                                     title={tr('Ігор ще немає')}
                                     text={tr(
                                         'Відкрийте ПК-програму: вона знайде ігри з лаунчерів і покаже їх тут.',

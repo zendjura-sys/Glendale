@@ -150,7 +150,6 @@ export default function Links({ items, filters, sources, stats }: Props) {
 
             {items.data.length === 0 ? (
                 <EmptyState
-                    icon={CheckCircle2}
                     title={
                         filters.tab === 'broken'
                             ? tr('Битих посилань немає')

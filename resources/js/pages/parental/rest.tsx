@@ -9,9 +9,7 @@ export default function ParentalRest({ until }: { until: string | null }) {
             <Head title={tr('Час відпочити')} />
             <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[var(--gc-page)] px-6 text-center">
                 <Moon className="size-12 text-[var(--gc-accent)]" aria-hidden />
-                <h1 className="font-display text-3xl font-bold text-[var(--gc-text)]">
-                    {tr('Час відпочити')}
-                </h1>
+                <h1 className="gc-page-title">{tr('Час відпочити')}</h1>
                 <p className="max-w-sm text-[15px] text-[var(--gc-text-2)]">
                     {until
                         ? tr(

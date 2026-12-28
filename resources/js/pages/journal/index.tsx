@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, router, useForm } from '@inertiajs/react';
-import { BookOpen, Clock, Lock, Trash2 } from 'lucide-react';
+import { Clock, Lock, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { GameSearch } from '@/components/gc/game-search';
@@ -102,7 +102,7 @@ export default function Journal({
             />
             <div className="mx-auto max-w-2xl space-y-4">
                 <header>
-                    <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
+                    <h1 className="gc-page-title">
                         {mine
                             ? tr('Ігровий щоденник')
                             : tr('Щоденник · {name}', { name: owner.name })}
@@ -210,7 +210,6 @@ export default function Journal({
 
                 {entries.data.length === 0 ? (
                     <EmptyState
-                        icon={BookOpen}
                         title={
                             mine
                                 ? tr('Щоденник порожній')

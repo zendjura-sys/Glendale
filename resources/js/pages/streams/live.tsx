@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ExternalLink, Radio, Users } from 'lucide-react';
+import { ExternalLink, Users } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { LiveBadge } from '@/components/streams/stream';
@@ -28,10 +28,7 @@ export default function LiveNow({ streams, games, game }: Props) {
             <Head title={tr('Зараз в ефірі')} />
             <div className="mx-auto max-w-5xl space-y-3.5">
                 <header className="flex flex-wrap items-end gap-3">
-                    <h1 className="flex items-center gap-2 font-display text-3xl font-bold text-white">
-                        <Radio className="size-7 text-red-400" />
-                        {tr('Зараз в ефірі')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Зараз в ефірі')}</h1>
                     <span className="pb-1 text-sm text-white/55">
                         {tr('{n} стрімерів GameCon на Twitch і YouTube', {
                             n: streams.length,

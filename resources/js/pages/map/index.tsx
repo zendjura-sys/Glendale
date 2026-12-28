@@ -80,9 +80,7 @@ export default function PlayersMap({ countries }: { countries: Row[] }) {
             <Head title={tr('Карта гравців')} />
             <div className="mx-auto max-w-5xl space-y-4">
                 <header>
-                    <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                        {tr('Карта гравців')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Карта гравців')}</h1>
                     <p className="mt-1 text-sm text-white/50">
                         {tr(
                             'Звідки гравці GameCon — за країною в профілі. Лише кількість, без імен.',
@@ -113,7 +111,7 @@ export default function PlayersMap({ countries }: { countries: Row[] }) {
                                     onMouseEnter={() => setHover(row ?? null)}
                                     onMouseLeave={() => setHover(null)}
                                     className={cn(
-                                        'stroke-white/10 transition-[fill]',
+                                        'stroke-(--gc-l1) transition-[fill]',
                                         row && row.count > 0
                                             ? 'cursor-pointer'
                                             : '',
@@ -123,7 +121,7 @@ export default function PlayersMap({ countries }: { countries: Row[] }) {
                                         fill:
                                             row && row.count > 0
                                                 ? `rgba(56, 189, 248, ${0.25 + share * 0.7})`
-                                                : 'rgba(255, 255, 255, 0.06)',
+                                                : 'var(--gc-l3)',
                                     }}
                                 />
                             );

@@ -234,7 +234,6 @@ export function MovieReviews({ slug }: { slug: string }) {
         <section className="glass rounded-2xl p-5">
             <div className="mb-3 flex items-center gap-2">
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                    <Star className="size-5 text-amber-300" />
                     {tr('Рецензії')}
                 </h2>
                 {data && data.summary.count > 0 && (

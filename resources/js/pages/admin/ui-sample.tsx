@@ -3,12 +3,10 @@ import {
     Bell,
     Copy,
     Heart,
-    Inbox,
     MoreHorizontal,
     Pencil,
     Plus,
     Trash2,
-    Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -297,7 +295,7 @@ export default function UiSample() {
                     )}
                 >
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Widget icon={Users} title={tr('Друзі в мережі')}>
+                        <Widget title={tr('Друзі в мережі')}>
                             <div className="flex items-center gap-3 p-3">
                                 <UserAvatar
                                     user={{ name: 'Олена К', avatar_url: null }}
@@ -406,7 +404,6 @@ export default function UiSample() {
                     )}
                 >
                     <EmptyState
-                        icon={Inbox}
                         title={tr('Ще немає заявок')}
                         text={tr('Тут з’являться люди, які хочуть до вас.')}
                         action={<Button>{tr('Запросити друзів')}</Button>}

@@ -391,7 +391,6 @@ export default function PlayReviews({
 
                     {reviews.length === 0 ? (
                         <EmptyState
-                            icon={MessageSquareReply}
                             title={
                                 summary.total === 0
                                     ? tr('Нових відгуків немає')

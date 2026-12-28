@@ -175,7 +175,6 @@ export default function AppErrors({
 
             {groups.length === 0 ? (
                 <EmptyState
-                    icon={CircleCheck}
                     title={
                         status === 'open'
                             ? tr('Відкритих помилок немає')

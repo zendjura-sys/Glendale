@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Clock, Flame, Medal, Target, Ticket, Trophy } from 'lucide-react';
+import { Clock, Medal, Ticket } from 'lucide-react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { QuestList } from '@/components/quests/quest-list';
 import type { Quest } from '@/components/quests/quest-list';
@@ -53,11 +53,10 @@ export default function Quests({
         <>
             <Head title={tr('Завдання й сезон')} />
             <div className="mx-auto max-w-3xl space-y-3.5">
-                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
+                <header className="gc-page-head px-1 pt-2">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                            <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                                <Target className="size-6 text-sky-400" />
+                            <h1 className="gc-page-title">
                                 {tr('Завдання дня')}
                             </h1>
                             <p className="mt-1 flex items-center gap-1.5 text-sm text-white/50">
@@ -71,16 +70,15 @@ export default function Quests({
                             {tr('Виконано всього: {n}', { n: completed })}
                         </span>
                     </div>
-                    <div className="mt-4">
-                        <QuestList quests={quests} />
-                    </div>
+                </header>
+                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
+                    <QuestList quests={quests} />
                 </section>
 
                 {weekly.length > 0 && (
                     <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                                <Flame className="size-5 text-orange-300" />
                                 {tr('Челенджі тижня')}
                             </h2>
                             <span className="text-xs text-white/45">
@@ -98,7 +96,6 @@ export default function Quests({
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                            <Trophy className="size-5 text-amber-300" />
                             {tr('Сезон: {month}', { month })}
                         </h2>
                         <span className="text-xs text-white/45">

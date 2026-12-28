@@ -252,6 +252,11 @@ html:root:root[data-skin='gamecon'] .gc-page-title {
     line-height: 1.1;
     letter-spacing: -0.02em;
 }
+/* Поля й кнопки біля заголовка лежать просто на тлі: у світлій темі білі, інакше зливаються з ним. */
+html:root[data-theme='light'] .gc-page-head {
+    --gc-l2: #ffffff;
+    --gc-surface-slot: #ffffff;
+}
 :root[data-skin='gamecon'] ::selection {
     background: color-mix(in oklab, var(--gc-accent) 32%, transparent);
 }
@@ -1637,6 +1642,20 @@ html:not([data-theme='light']) .gc-phone {
     color: var(--gc-text-2);
     font-size: 0.9375rem;
     text-align: left;
+}
+/* Усередині сайту: рядок посилань без картки. */
+.gc-site-footer--line {
+    padding: 16px 4px 0;
+    font-size: 0.8125rem;
+}
+.gc-site-footer--line nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+}
+.gc-site-footer--line p {
+    margin-top: 6px;
+    color: var(--gc-text-3);
 }
 .gc-site-footer__card {
     max-width: 1240px;

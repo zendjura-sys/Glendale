@@ -509,7 +509,12 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                         <NavigationSkeleton>
                             <PageTransition>{children}</PageTransition>
                         </NavigationSkeleton>
-                        {!chatImmersive && <SiteFooter className="mb-4" />}
+                        {!chatImmersive && (
+                            <SiteFooter
+                                className="mb-4"
+                                compact={!!auth.user}
+                            />
+                        )}
                     </main>
                 </div>
                 {/* Є нижнє меню — панель розмови живе в його ряду (LiveDock). */}

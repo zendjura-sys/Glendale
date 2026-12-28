@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { MousePointerClick } from 'lucide-react';
+
 import { useState } from 'react';
 import { StackedTable } from '@/components/admin/stacked-table';
 import { PageHeader } from '@/components/gc/admin';
@@ -47,7 +47,6 @@ export default function Usage({
             />
             {report.visits === 0 ? (
                 <EmptyState
-                    icon={MousePointerClick}
                     title={tr('Ще не рахували')}
                     text={tr(
                         'Перші числа з’являться, щойно люди відкриють сайт.',
@@ -79,7 +78,6 @@ export default function Usage({
                     </div>
                     {rows.length === 0 ? (
                         <EmptyState
-                            icon={MousePointerClick}
                             title={
                                 report.enough
                                     ? tr('Усім користуються')

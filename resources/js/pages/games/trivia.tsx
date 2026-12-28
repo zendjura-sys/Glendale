@@ -58,9 +58,7 @@ export default function Trivia({
             <Head title={tr('Вікторина дня')} />
             <div className="mx-auto max-w-2xl space-y-4">
                 <header>
-                    <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                        {tr('Вікторина дня')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Вікторина дня')}</h1>
                     <p className="mt-1 text-sm text-white/50">
                         {tr(
                             'П’ять питань про ігри — однакові для всіх. Одна спроба, нові питання завтра.',
@@ -70,7 +68,6 @@ export default function Trivia({
 
                 {questions.length === 0 ? (
                     <EmptyState
-                        icon={Trophy}
                         title={tr('Сьогодні вікторини немає')}
                         text={tr(
                             'У каталозі ігор поки замало даних для питань.',

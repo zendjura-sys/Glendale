@@ -87,9 +87,8 @@ export default function ServerSeek({
                     <ArrowLeft className="size-4" />
                     {tr('Сервери')}
                 </Link>
-                <section className="gc-solid rounded-2xl p-4">
-                    <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white">
-                        <Search className="size-5 text-indigo-300" />
+                <section className="gc-page-head px-1 pt-2">
+                    <h1 className="gc-page-title">
                         {tr('Шукаємо сервер / бізнес')}
                     </h1>
                     <p className="mt-1 text-sm text-white/55">

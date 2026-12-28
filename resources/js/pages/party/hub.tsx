@@ -1,21 +1,6 @@
 import { thumb } from '@/lib/thumb';
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    CalendarClock,
-    Copy,
-    Dumbbell,
-    Flame,
-    Gamepad2,
-    IdCard,
-    Loader2,
-    MapPin,
-    PenTool,
-    Search,
-    Swords,
-    Trophy,
-    UserPlus,
-    Users,
-} from 'lucide-react';
+import { Copy, Flame, Gamepad2, Loader2, PenTool, Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -145,14 +130,12 @@ function errorText(e: unknown): string {
 
 function Section({
     id,
-    icon,
     title,
     hint,
     children,
     aside,
 }: {
     id: string;
-    icon: ReactNode;
     title: string;
     hint?: string;
     children: ReactNode;
@@ -165,8 +148,7 @@ function Section({
         >
             <div className="mb-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white [&_svg]:size-5 [&_svg]:text-indigo-300">
-                        {icon}
+                    <h2 className="font-display text-lg font-semibold text-white">
                         {tr(title)}
                     </h2>
                     {hint && (
@@ -1439,11 +1421,10 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
             <Head title={tr('Разом із друзями')} />
             <div className="space-y-3.5">
                 <PartyTabs />
-                <header className="gc-solid rounded-2xl p-5">
+                <header className="gc-page-head px-1 pt-2">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-white">
-                                <Users className="size-6 text-indigo-300" />
+                            <h1 className="gc-page-title">
                                 {tr('Разом із друзями')}
                             </h1>
                             <p className="mt-1 text-sm text-white/55">
@@ -1480,18 +1461,13 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                 </header>
 
                 {hub.friends_playing && (
-                    <Section
-                        id="friends"
-                        icon={<Gamepad2 />}
-                        title="Друзі грають, а ви ні"
-                    >
+                    <Section id="friends" title="Друзі грають, а ви ні">
                         <FriendsPlaying list={hub.friends_playing} />
                     </Section>
                 )}
                 {hub.hours && (
                     <Section
                         id="hours"
-                        icon={<CalendarClock />}
                         title={tr('Коли я вільний')}
                         hint={tr(
                             'Позначте години для гри — підкажемо найкращий час для паті.',
@@ -1503,7 +1479,6 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                 {hub.trainings && (
                     <Section
                         id="trainings"
-                        icon={<Dumbbell />}
                         title={tr('Тренування з друзями')}
                         hint={tr(
                             'Серія росте, лише коли прийшли всі. Пропуск бачать усі.',
@@ -1519,7 +1494,6 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                 {hub.challenges && (
                     <Section
                         id="challenges"
-                        icon={<Trophy />}
                         title={tr('Виклики між друзями')}
                         hint={tr('Переможця покажемо у стрічці.')}
                     >
@@ -1534,7 +1508,6 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                 {hub.boards && (
                     <Section
                         id="boards"
-                        icon={<Swords />}
                         title="Тактична дошка"
                         hint={tr(
                             'Малюйте всією паті наживо: стрілки, точки, гранати.',
@@ -1546,7 +1519,6 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                 {hub.nearby && (
                     <Section
                         id="nearby"
-                        icon={<MapPin />}
                         title={tr('Хто поруч')}
                         hint={tr(
                             'Гравці з вашого міста й сервера: паті з низьким пінгом і зустрічі.',
@@ -1558,7 +1530,6 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                 {has.has('friend_finder') && (
                     <Section
                         id="finder"
-                        icon={<UserPlus />}
                         title={tr('Знайти друзів зі Steam, Discord, Xbox')}
                     >
                         <Finder platforms={hub.platforms} />
@@ -1567,7 +1538,6 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                 {hub.accounts && (
                     <Section
                         id="ids"
-                        icon={<IdCard />}
                         title={tr('ID в іграх')}
                         hint={tr(
                             'Показуються на профілі — друзі копіюють одним натисканням.',
@@ -1582,7 +1552,6 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                 {hub.recruit && (
                     <Section
                         id="recruit"
-                        icon={<Users />}
                         title={tr('Анкета гравця')}
                         hint={tr(
                             'Ролі, ранги й години — клани й сім’ї кличуть за анкетою.',

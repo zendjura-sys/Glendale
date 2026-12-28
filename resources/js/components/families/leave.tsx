@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { DoorOpen } from 'lucide-react';
+
 import { useState } from 'react';
 import {
     Dialog,
@@ -115,7 +115,6 @@ export function LeaveReasonsCard({ data }: { data: LeaveSummary }) {
     return (
         <section className="gc-solid rounded-2xl p-4">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[var(--gc-text)]">
-                <DoorOpen className="size-4.5" />
                 {tr('Чому йшли з сім’ї')}
             </h2>
             <p className="mt-0.5 mb-3 text-[13px] text-[var(--gc-text-2)]">

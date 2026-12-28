@@ -430,7 +430,6 @@ export default function Banners({ banners, placements, tones }: Props) {
 
             {banners.length === 0 ? (
                 <EmptyState
-                    icon={FlaskConical}
                     title={tr('Тестів ще не було')}
                     text={tr('Створіть банер із двома варіантами вище.')}
                 />

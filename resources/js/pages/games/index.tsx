@@ -9,7 +9,6 @@ import {
     ListChecks,
     Gamepad2,
     Monitor,
-    SearchX,
     Smartphone,
     Tv,
     LayoutList,
@@ -318,15 +317,10 @@ export default function GamesIndex({
     return (
         <>
             <Head title={tr('Каталог ігор')} />
-            <header className="gc-solid mb-3 space-y-4 rounded-2xl p-3.5 sm:p-4">
+            <header className="gc-page-head mb-3 space-y-4 px-1 pt-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
-                        <Gamepad2 className="size-6" />
-                    </span>
                     <div className="min-w-0 flex-1">
-                        <h1 className="font-display text-2xl leading-tight font-bold text-white">
-                            {tr('Каталог ігор')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Каталог ігор')}</h1>
                         <p className="text-sm text-white/50">
                             {tr(
                                 '{n} мультиплеєрних ігор — від ПК до телефонів',
@@ -583,7 +577,6 @@ export default function GamesIndex({
 
             {games.data.length === 0 ? (
                 <EmptyState
-                    icon={SearchX}
                     title={tr('Нічого не знайшли')}
                     text={tr('Спробуйте іншу назву або розділ.')}
                 />

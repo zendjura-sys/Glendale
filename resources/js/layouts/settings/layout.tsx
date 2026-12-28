@@ -52,9 +52,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     if (home)
         return (
             <div className="mx-auto max-w-[980px]">
-                <h1 className="mb-4 font-display text-2xl font-bold text-white">
-                    {title}
-                </h1>
+                <h1 className="gc-page-title mb-4">{title}</h1>
                 <SettingsSearch pages={pages} className="mb-7" />
                 {children}
             </div>
@@ -157,9 +155,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     <SaveState />
                 </div>
                 <div className="mb-5 pr-28">
-                    <h1 className="font-display text-2xl font-bold text-white">
-                        {title}
-                    </h1>
+                    <h1 className="gc-page-title">{title}</h1>
                     {section && (
                         <p className="mt-1 text-sm text-white/50">
                             {section.description}

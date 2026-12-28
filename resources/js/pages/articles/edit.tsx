@@ -169,7 +169,7 @@ export default function ArticleEdit({ article }: Props) {
                 title={article ? tr('Редагування статті') : tr('Нова стаття')}
             />
             <div className="mb-4 flex items-center gap-3">
-                <h1 className="min-w-0 flex-1 font-display text-xl font-semibold text-white sm:text-2xl">
+                <h1 className="gc-page-title min-w-0 flex-1">
                     {article ? tr('Редагування статті') : tr('Нова стаття')}
                 </h1>
                 <Link

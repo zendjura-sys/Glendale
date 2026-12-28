@@ -1,6 +1,6 @@
 import { StickerMedia } from '@/components/gc/stickers';
 import { Head, Link, router } from '@inertiajs/react';
-import { ChevronLeft, Sticker, Trash2, Upload } from 'lucide-react';
+import { ChevronLeft, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { EmptyState } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
@@ -53,7 +53,7 @@ export default function CommunityStickers({
                 </Link>
                 <header className="flex flex-wrap items-end gap-3">
                     <div className="min-w-0 flex-1">
-                        <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
+                        <h1 className="gc-page-title">
                             {tr('Стікери спільноти')}
                         </h1>
                         <p className="mt-1 text-sm text-white/50">
@@ -94,7 +94,6 @@ export default function CommunityStickers({
                 )}
                 {stickers.length === 0 ? (
                     <EmptyState
-                        icon={Sticker}
                         title={tr('Набору ще немає')}
                         text={
                             can_manage

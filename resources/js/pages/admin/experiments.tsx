@@ -392,7 +392,7 @@ export default function Experiments({
             <NewExperiment slots={slots} modes={modes} />
             <section className="gc-solid mt-4 rounded-2xl">
                 {experiments.length === 0 ? (
-                    <EmptyState icon={Split} title={tr('Тестів ще немає')} />
+                    <EmptyState title={tr('Тестів ще немає')} />
                 ) : (
                     <ul className="divide-y divide-white/[0.06]">
                         {experiments.map((item) => (

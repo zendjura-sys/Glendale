@@ -38,9 +38,7 @@ export default function Changelog({
         <>
             <Head title={tr('Що нового')} />
             <div className="mx-auto max-w-3xl px-4 py-6 sm:px-0">
-                <h1 className="font-display text-3xl font-bold text-[var(--gc-text)]">
-                    {tr('Що нового')}
-                </h1>
+                <h1 className="gc-page-title">{tr('Що нового')}</h1>
                 <p className="mt-1.5 text-[15px] text-[var(--gc-text-2)]">
                     {tr(
                         'Одна історія для сайту, застосунку й програми для ПК.',

@@ -3,10 +3,8 @@ import {
     CalendarSync,
     Copy,
     Image as ImageIcon,
-    Newspaper,
     PenTool,
     Share2,
-    Star,
     Ticket,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -216,7 +214,6 @@ export function PartyExtras({
             {data.review && data.review.mates.length > 0 && (
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                     <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                        <Star className="size-5 text-indigo-300" />
                         {tr('Як зіграли тімейти?')}
                     </h2>
                     <p className="mb-2 text-sm text-white/50">
@@ -258,7 +255,6 @@ export function PartyExtras({
                 <section className="gc-solid flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5 sm:p-4">
                     <div className="min-w-0">
                         <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                            <Newspaper className="size-5 text-indigo-300" />
                             {tr('Підсумок паті')}
                         </h2>
                         <p className="text-sm text-white/50">

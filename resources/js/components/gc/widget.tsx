@@ -1,26 +1,17 @@
 import { Link } from '@inertiajs/react';
-import { Group, Header, Placeholder } from '@vkontakte/vkui';
-import type { LucideIcon } from 'lucide-react';
+import { Group, Header } from '@vkontakte/vkui';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { tr } from '@/lib/i18n';
 
 type Props = PropsWithChildren<{
     title: string;
-    icon?: LucideIcon;
     href?: string;
     action?: ReactNode;
     className?: string;
 }>;
 
-/** Блок бічної колонки чи сторінки — Group з VKUI: заголовок Header (іконка, «Усі» праворуч) і вміст. */
-export function Widget({
-    title,
-    icon: Icon,
-    href,
-    action,
-    className,
-    children,
-}: Props) {
+/** Блок бічної колонки чи сторінки — Group з VKUI: заголовок Header («Усі» праворуч) і вміст. */
+export function Widget({ title, href, action, className, children }: Props) {
     const group = (
         <Group
             mode="card"
@@ -29,14 +20,6 @@ export function Widget({
             header={
                 <Header
                     size="m"
-                    before={
-                        Icon && (
-                            <Icon
-                                aria-hidden
-                                className="size-4 text-[var(--vkui--color_icon_accent)]"
-                            />
-                        )
-                    }
                     after={
                         action ??
                         (href && (
@@ -77,15 +60,13 @@ export function WidgetSkeleton({ rows = 3 }: { rows?: number }) {
     );
 }
 
-/** Порожній стан — Placeholder з VKUI: іконка в акцентному колі, заголовок, пояснення й дія. */
+/** Порожній стан: назва, одне речення й дія — одним спокійним рядком, без значка й великої порожнечі. */
 export function EmptyState({
-    icon: Icon,
     title,
     text,
     action,
     link,
 }: {
-    icon: LucideIcon;
     title: string;
     text?: string;
     action?: ReactNode;
@@ -93,28 +74,24 @@ export function EmptyState({
     link?: { href: string; label: string };
 }) {
     return (
-        <Group mode="card" separator="hide" className="gc-vk-group">
-            <Placeholder
-                icon={
-                    <span className="flex size-16 items-center justify-center rounded-full bg-[var(--vkui--color_background_accent)]/10 text-[var(--vkui--color_icon_accent)]">
-                        <Icon aria-hidden className="size-8" />
-                    </span>
-                }
-                title={title}
-                action={
-                    action ??
-                    (link && (
-                        <Link
-                            href={link.href}
-                            className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-                        >
-                            {link.label}
-                        </Link>
-                    ))
-                }
-            >
-                {text}
-            </Placeholder>
-        </Group>
+        <div className="gc-solid flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl p-4 text-left sm:p-5">
+            <div className="max-w-prose min-w-0">
+                <p className="font-semibold text-(--gc-text)">{title}</p>
+                {text && (
+                    <p className="mt-1 text-sm text-pretty text-(--gc-text-2)">
+                        {text}
+                    </p>
+                )}
+            </div>
+            {action ??
+                (link && (
+                    <Link
+                        href={link.href}
+                        className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                    >
+                        {link.label}
+                    </Link>
+                ))}
+        </div>
     );
 }

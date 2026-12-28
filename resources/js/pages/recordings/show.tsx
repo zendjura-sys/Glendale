@@ -1,7 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Bookmark,
     Check,
     Clapperboard,
     Link2,
@@ -254,7 +253,6 @@ export default function RecordingShow(props: Props) {
 
                 <section className="gc-solid space-y-3 rounded-2xl p-4">
                     <h2 className="flex items-center gap-2 font-semibold text-white">
-                        <Bookmark className="size-4 text-primary" />
                         {tr('Таймкоди')}
                     </h2>
                     {marks.length === 0 ? (

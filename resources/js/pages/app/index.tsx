@@ -281,7 +281,7 @@ export default function AppDownload({
             <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6">
                 <section className="grid items-center gap-10 lg:grid-cols-[2fr_3fr]">
                     <div>
-                        <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-balance text-[var(--gc-text)] sm:text-[42px]">
+                        <h1 className="gc-page-title text-balance">
                             {main || device === 'ios'
                                 ? tr('GameCon для {device}', { device: name })
                                 : tr('GameCon на телефоні й комп’ютері')}

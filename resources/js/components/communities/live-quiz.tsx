@@ -1,4 +1,4 @@
-import { Check, Crown, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, Crown, Plus, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -124,7 +124,7 @@ export function LiveQuiz({ slug }: { slug: string }) {
                 : tr('Наступне питання');
 
     return (
-        <Widget title={tr('Вікторина')} icon={Sparkles}>
+        <Widget title={tr('Вікторина')}>
             {data.community_id > 0 && (
                 <QuizRealtime id={data.community_id} onUpdate={load} />
             )}

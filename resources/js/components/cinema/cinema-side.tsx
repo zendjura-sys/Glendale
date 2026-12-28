@@ -2,15 +2,7 @@ import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Deferred, Link } from '@inertiajs/react';
 import { m, useReducedMotion } from 'motion/react';
-import {
-    Clapperboard,
-    Compass,
-    Flame,
-    MessagesSquare,
-    MessageCircle,
-    PanelRightOpen,
-    Shuffle,
-} from 'lucide-react';
+import { Clapperboard, PanelRightOpen, Shuffle } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { MoviePoster } from '@/components/cinema/movie-tile';
@@ -38,22 +30,10 @@ export type CinemaSideData = {
 };
 
 /** Заголовок віджета: значок в акцентному квадраті, назва і коротка риска під нею. */
-function SideTitle({
-    icon,
-    children,
-}: {
-    icon: ReactNode;
-    children: ReactNode;
-}) {
+function SideTitle({ children }: { children: ReactNode }) {
     return (
-        <h2 className="mb-4 flex items-center gap-2.5 font-display text-[17px] font-semibold text-white">
-            <span className="flex size-8 items-center justify-center rounded-xl bg-primary/15 text-primary [&_svg]:size-4">
-                {icon}
-            </span>
-            <span className="relative">
-                {children}
-                <span className="absolute -bottom-1.5 left-0 h-[3px] w-6 rounded-full bg-primary" />
-            </span>
+        <h2 className="mb-3 font-display text-[17px] font-semibold text-white">
+            {children}
         </h2>
     );
 }
@@ -101,7 +81,7 @@ function Navigation({ side }: { side: CinemaSideData }) {
 
     return (
         <Box>
-            <SideTitle icon={<Compass />}>{tr('Навігація')}</SideTitle>
+            <SideTitle>{tr('Навігація')}</SideTitle>
             {side.genres.length > 0 && (
                 <Group title={tr('Жанри')} cols="grid-cols-2">
                     {side.genres.map((g) => (
@@ -162,7 +142,7 @@ function Navigation({ side }: { side: CinemaSideData }) {
 function RandomPick({ movie }: { movie: MovieCard }) {
     return (
         <Box>
-            <SideTitle icon={<Shuffle />}>{tr('Випадкове')}</SideTitle>
+            <SideTitle>{tr('Випадкове')}</SideTitle>
             <Link
                 href={movie.href}
                 className="group relative block overflow-hidden rounded-xl"
@@ -206,7 +186,7 @@ function Popular({ popular }: { popular: CinemaSideData['popular'] }) {
 
     return (
         <Box>
-            <SideTitle icon={<Flame />}>{tr('Найпопулярніше')}</SideTitle>
+            <SideTitle>{tr('Найпопулярніше')}</SideTitle>
             <div className="mb-3 grid grid-cols-2 rounded-xl bg-white/[0.06] p-1 text-xs font-semibold">
                 {(['week', 'month'] as const).map((key) => (
                     <button
@@ -269,7 +249,7 @@ function Trailers({ items }: { items: CinemaSideData['trailers'] }) {
 
     return (
         <Box>
-            <SideTitle icon={<Clapperboard />}>{tr('Трейлери')}</SideTitle>
+            <SideTitle>{tr('Трейлери')}</SideTitle>
             <div className="space-y-4">
                 {items.map((movie) => (
                     <Link
@@ -311,7 +291,7 @@ function Comments({ items }: { items: CinemaSideData['comments'] }) {
 
     return (
         <Box>
-            <SideTitle icon={<MessageCircle />}>{tr('Коментарі')}</SideTitle>
+            <SideTitle>{tr('Коментарі')}</SideTitle>
             <div className="space-y-3">
                 {items.map((c, i) => (
                     <Link
@@ -349,9 +329,7 @@ function Discussed({ items }: { items: CinemaSideData['discussed'] }) {
 
     return (
         <Box>
-            <SideTitle icon={<MessagesSquare />}>
-                {tr('Найобговорюване')}
-            </SideTitle>
+            <SideTitle>{tr('Найобговорюване')}</SideTitle>
             <ol className="space-y-2">
                 {items.map((item) => (
                     <li key={item.href}>

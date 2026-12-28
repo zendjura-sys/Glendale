@@ -1,14 +1,5 @@
 import { Link } from '@inertiajs/react';
-import {
-    BarChart3,
-    Handshake,
-    KeyRound,
-    Lightbulb,
-    Plus,
-    Tags,
-    Trash2,
-    ChevronDown,
-} from 'lucide-react';
+import { KeyRound, Lightbulb, Plus, Trash2, ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Widget } from '@/components/gc/widget';
@@ -180,7 +171,7 @@ export function CommunityRoles({ slug }: { slug: string }) {
     };
 
     return (
-        <Widget title={tr('Ролі')} icon={Tags}>
+        <Widget title={tr('Ролі')}>
             <div className="space-y-3 px-1">
                 {data.onboarding && (
                     <div className="rounded-2xl bg-[var(--gc-accent)]/10 p-3 text-sm text-[var(--gc-text)]">
@@ -461,7 +452,7 @@ export function CommunityPartners({ slug }: { slug: string }) {
             .catch(fail);
 
     return (
-        <Widget title={tr('Партнери')} icon={Handshake}>
+        <Widget title={tr('Партнери')}>
             <div className="space-y-3 px-1 text-sm">
                 {data.incoming.map((p) => (
                     <div
@@ -607,7 +598,7 @@ export function CommunityInsights({
     const max = Math.max(1, ...data.joins.map((j) => j.count));
 
     return (
-        <Widget title={tr('Статистика спільноти')} icon={BarChart3}>
+        <Widget title={tr('Статистика спільноти')}>
             <div className="space-y-3 px-1">
                 <div className="grid grid-cols-3 gap-2">
                     {numbers().map(([key, label]) => (

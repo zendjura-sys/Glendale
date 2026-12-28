@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Archive, ArchiveRestore, Timer } from 'lucide-react';
+import { ArchiveRestore, Timer } from 'lucide-react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -65,9 +65,7 @@ export default function PostArchivePage({
             <div className="mx-auto max-w-[640px] space-y-4">
                 <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
                     <div>
-                        <h1 className="font-display text-xl font-semibold text-white sm:text-2xl">
-                            {tr('Архів записів')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Архів записів')}</h1>
                         <p className="mt-1 text-sm text-white/45">
                             {tr(
                                 'Записи зі стіни, які ви сховали. Їх бачите лише ви — повернути можна будь-коли.',
@@ -126,7 +124,6 @@ export default function PostArchivePage({
 
                 {items.length === 0 ? (
                     <EmptyState
-                        icon={Archive}
                         title={tr('Архів порожній')}
                         text={tr(
                             'У меню «…» свого запису оберіть «В архів» — він зникне зі стіни, але не видалиться.',

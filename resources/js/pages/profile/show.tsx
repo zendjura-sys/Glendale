@@ -15,11 +15,9 @@ import {
     Pin,
     Camera,
     Cake,
-    Lock,
     MessageCircle,
     PenLine,
     UserPlus,
-    Gamepad2,
 } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { FriendButton } from '@/components/gc/friend-button';
@@ -489,7 +487,6 @@ export default function ProfileShow({
             {!canSeeContent ? (
                 <div className="mt-5">
                     <EmptyState
-                        icon={Lock}
                         title={
                             limited
                                 ? tr('Перегляд обмежено')
@@ -520,7 +517,6 @@ export default function ProfileShow({
                                 resetKey={`${section}:${profile.username}`}
                                 fallback={
                                     <EmptyState
-                                        icon={Gamepad2}
                                         title={tr('Не вдалося відкрити розділ')}
                                         text={tr(
                                             'Спробуйте ще раз або поверніться на Головне.',
@@ -626,7 +622,6 @@ export default function ProfileShow({
 
                                 {(safePosts.data?.length ?? 0) === 0 ? (
                                     <EmptyState
-                                        icon={PenLine}
                                         title={tr('На стіні поки порожньо')}
                                         text={
                                             isSelf
@@ -679,7 +674,7 @@ export default function ProfileShow({
                                                         (safePosts.data ?? [])[
                                                             i - 1
                                                         ]?.is_pinned && (
-                                                            <p className="px-1 pt-2 text-xs font-semibold text-white/50">
+                                                            <p className="gc-page-head px-1 pt-2 text-xs font-semibold text-white/50">
                                                                 {tr(
                                                                     'Усі записи',
                                                                 )}

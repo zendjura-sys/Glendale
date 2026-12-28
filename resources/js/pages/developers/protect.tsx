@@ -67,7 +67,7 @@ export default function Protect({
                 <header className="flex flex-wrap items-center gap-4">
                     <GcIdShield className="h-16" />
                     <div className="min-w-0 flex-1">
-                        <h1 className="font-display text-3xl font-bold text-(color:--gc-text-primary)">
+                        <h1 className="gc-page-title">
                             GC ID Protect Certification
                         </h1>
                         <p className={`mt-1 max-w-2xl ${text}`}>

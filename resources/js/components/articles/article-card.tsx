@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
@@ -28,15 +29,13 @@ export function ArticleCardView({ article }: { article: ArticleCard }) {
             href={`/articles/${article.slug}`}
             className="gc-solid group flex flex-col overflow-hidden rounded-2xl transition hover:bg-[var(--gc-l3)]"
         >
-            {article.cover ? (
+            {article.cover && (
                 <img
                     src={thumb(article.cover, 1280)}
                     alt=""
                     loading="lazy"
                     className="aspect-[16/9] w-full object-cover"
                 />
-            ) : (
-                <div className="aspect-[16/9] w-full bg-[radial-gradient(circle_at_25%_30%,rgba(99,102,241,.45),transparent_55%),radial-gradient(circle_at_80%_70%,rgba(34,211,238,.25),transparent_55%)]" />
             )}
             <div className="flex flex-1 flex-col gap-2 p-4">
                 {article.game && (
@@ -44,7 +43,12 @@ export function ArticleCardView({ article }: { article: ArticleCard }) {
                         {article.game.name}
                     </span>
                 )}
-                <h2 className="font-display text-lg leading-snug font-semibold break-words text-white">
+                <h2
+                    className={cn(
+                        'font-display leading-snug font-semibold break-words text-white',
+                        article.cover ? 'text-lg' : 'text-2xl',
+                    )}
+                >
                     {article.title}
                 </h2>
                 {article.excerpt && (

@@ -4,13 +4,11 @@ import {
     Code2,
     Copy,
     Gamepad2,
-    KeyRound,
     Layers,
     MessageCircle,
     Monitor,
     QrCode,
     Server,
-    SlidersHorizontal,
     Swords,
     UserCog,
 } from 'lucide-react';
@@ -151,9 +149,7 @@ window.postMessage({ target: 'gamecon-sdk', cmd: 'setBusy', args: [true] }, '*')
                             <Layers className="size-6" />
                         </span>
                         <div className="min-w-0">
-                            <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                                GameCon SDK
-                            </h1>
+                            <h1 className="gc-page-title">GameCon SDK</h1>
                             <p className="text-sm text-white/55">
                                 {tr(
                                     'Друзі, паті, чат, голос, сім’я й музика — прозорим оверлеєм просто у вашій грі.',
@@ -384,7 +380,6 @@ window.postMessage({ target: 'gamecon-sdk', cmd: 'setBusy', args: [true] }, '*')
                 >
                     <div className="min-w-0 space-y-3">
                         <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                            <SlidersHorizontal className="size-5 text-primary" />
                             {tr('Перемикач у налаштуваннях гри')}
                         </h2>
                         <p className="text-sm leading-relaxed text-white/60">
@@ -446,7 +441,6 @@ overlay.postMessage({ target: 'gamecon-sdk', cmd: 'disable' }, '*');`}
 
                 <section className="gc-solid min-w-0 space-y-3 rounded-2xl p-3.5 sm:p-4">
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                        <KeyRound className="size-5 text-primary" />
                         {tr('Адреси')}
                     </h2>
                     <dl className="grid min-w-0 gap-2">

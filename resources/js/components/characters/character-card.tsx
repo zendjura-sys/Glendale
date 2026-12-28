@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Drama, Plus, Star } from 'lucide-react';
+import { Plus, Star } from 'lucide-react';
 import { Widget } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -131,7 +131,6 @@ export function CharactersWidget({
     return (
         <Widget
             title={tr('Персонажі RP')}
-            icon={Drama}
             action={
                 isSelf && (
                     <Link

@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { AlarmClock, Star } from 'lucide-react';
+import { AlarmClock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/gc/widget';
@@ -90,13 +90,10 @@ export default function SavedMessages({ items }: { items: Item[] }) {
         <>
             <Head title={tr('Обрані')} />
             <div className="mx-auto w-full max-w-xl space-y-4">
-                <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                    {tr('Обрані повідомлення')}
-                </h1>
+                <h1 className="gc-page-title">{tr('Обрані повідомлення')}</h1>
                 {remindersOn && <MyReminders />}
                 {items.length === 0 ? (
                     <EmptyState
-                        icon={Star}
                         title={tr('Обраних ще немає')}
                         text={tr('Зірочка на повідомленні збереже його тут.')}
                         link={{ href: '/messages', label: tr('До чатів') }}

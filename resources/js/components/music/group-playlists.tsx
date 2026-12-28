@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ListMusic, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { PlaylistCover } from '@/components/music/playlist-card';
 import { api } from '@/lib/api';
@@ -57,7 +57,6 @@ export function GroupPlaylists({
     return (
         <section className="gc-solid rounded-2xl p-3.5" data-group-playlists>
             <h2 className="mb-2.5 flex items-center gap-2 font-display text-sm font-semibold text-[var(--gc-text)]">
-                <ListMusic className="size-4 text-[var(--gc-accent)]" />
                 {tr('Спільні плейлисти')}
             </h2>
             {rows.length === 0 ? (

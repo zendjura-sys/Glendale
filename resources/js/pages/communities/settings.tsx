@@ -147,7 +147,7 @@ export default function CommunitySettings({
                     </Link>
                     <CommunityAvatar community={community} size="md" />
                     <div className="min-w-0 flex-1">
-                        <h1 className="font-display text-xl font-bold text-white">
+                        <h1 className="gc-page-title">
                             {tr('Керування спільнотою')}
                         </h1>
                         <p className="text-sm text-white/50">

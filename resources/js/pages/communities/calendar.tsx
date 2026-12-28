@@ -183,10 +183,7 @@ export default function CommunityCalendar({
                     </Link>
                     <CommunityAvatar community={community} size="md" />
                     <div className="min-w-0 flex-1">
-                        <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white">
-                            <CalendarDays className="size-5 text-sky-400" />
-                            {tr('Календар')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Календар')}</h1>
                         <p className="truncate text-sm text-white/50">
                             {community.name}
                         </p>

@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Plus, UserRoundSearch, X, Mic, SlidersHorizontal } from 'lucide-react';
+import { Plus, X, Mic, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { selectClass } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
@@ -301,7 +301,6 @@ export default function PartyBoard({
 
                 {parties.length === 0 ? (
                     <EmptyState
-                        icon={UserRoundSearch}
                         title={tr('Поки ніхто не шукає')}
                         text={tr(
                             'Створіть оголошення першим — друзі й гравці побачать його тут.',

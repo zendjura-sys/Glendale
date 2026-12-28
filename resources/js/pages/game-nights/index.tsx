@@ -83,10 +83,7 @@ export default function GameNightsIndex({
             <div className="mx-auto w-full max-w-3xl px-4 py-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                            <CalendarClock className="size-6 text-sky-400" />
-                            {tr('Ігровий вечір')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Ігровий вечір')}</h1>
                         <p className="mt-1 text-sm text-white/50">
                             {tr(
                                 'Покличте друзів, запропонуйте кілька варіантів часу й гри — оберіть те, що зручно всім.',
@@ -319,7 +316,6 @@ export default function GameNightsIndex({
                     </h2>
                     {upcoming.length === 0 ? (
                         <EmptyState
-                            icon={CalendarClock}
                             title={tr('Поки нічого не заплановано')}
                             text={tr(
                                 'Створіть вечір — друзі проголосують за час і гру.',

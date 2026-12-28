@@ -60,7 +60,6 @@ export function GameVote({
         return (
             <section className="gc-solid space-y-3 rounded-2xl p-4">
                 <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                    <Vote className="size-5 text-primary" />
                     {tr('Кліп тижня в іграх')}
                 </h2>
                 <p className="text-sm text-white/55">
@@ -70,7 +69,6 @@ export function GameVote({
                 </p>
                 {games === null ? null : games.length === 0 ? (
                     <EmptyState
-                        icon={Vote}
                         title={tr('Цього тижня ще немає кліпів з іграми')}
                         text={tr(
                             'Додайте «Момент» і вкажіть гру — він потрапить у голосування.',
@@ -129,7 +127,6 @@ export function GameVote({
             </div>
             {board.candidates.length === 0 ? (
                 <EmptyState
-                    icon={Vote}
                     title={tr('За цю гру поки немає кліпів тижня')}
                     text={tr('Голосування почнеться з першого «Моменту».')}
                 />

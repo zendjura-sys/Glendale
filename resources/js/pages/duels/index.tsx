@@ -63,10 +63,7 @@ export default function Duels({
             <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                            <Swords className="size-6 text-sky-400" />
-                            {tr('Дуелі')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Дуелі')}</h1>
                         <p className="mt-1 text-sm text-white/50">
                             {tr(
                                 'Викличте друга 1 на 1 — результат підтверджують обоє.',

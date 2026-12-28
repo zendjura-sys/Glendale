@@ -9,7 +9,6 @@ import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Clock3,
-    Crown,
     Plus,
     Search,
     ShieldCheck,
@@ -262,7 +261,6 @@ export default function Families({
                         </Deferred>
                     ) : families.data.length === 0 ? (
                         <EmptyState
-                            icon={Crown}
                             title={
                                 filters.tab === 'recruiting'
                                     ? tr('Зараз ніхто не набирає людей')
@@ -397,7 +395,6 @@ function SeasonTop({ rows }: { rows: TopRow[] }) {
     if (rows.length === 0) {
         return (
             <EmptyState
-                icon={Trophy}
                 title={tr('Рейтинг ще порожній')}
                 text={tr(
                     'Бали нараховуються за підтверджені звіти. Перші з’являться, щойно сім’ї почнуть звітувати цього місяця.',

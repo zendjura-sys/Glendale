@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Clapperboard, Headphones, Loader2, Play } from 'lucide-react';
+import { Headphones, Loader2, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { EmptyState } from '@/components/gc/widget';
 import { api } from '@/lib/api';
@@ -87,7 +87,6 @@ export function RecordingsList({
     if (items.length === 0) {
         return hideEmpty ? null : (
             <EmptyState
-                icon={Clapperboard}
                 title={tr('Записів поки немає')}
                 text={tr(
                     'Ведучі вмикають «Записувати ефір» на старті — записи з’являться тут після завершення.',

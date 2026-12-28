@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Drama, ImagePlus, Star } from 'lucide-react';
+import { ArrowLeft, ImagePlus, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { selectClass } from '@/components/gc/admin';
 import { tr } from '@/lib/i18n';
@@ -129,7 +129,6 @@ export default function CharacterEdit({
 
                 <section className="gc-solid space-y-3.5 rounded-2xl p-3.5 sm:p-4">
                     <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white">
-                        <Drama className="size-5 text-sky-400" />
                         {character
                             ? tr('Редагувати персонажа')
                             : tr('Новий персонаж')}

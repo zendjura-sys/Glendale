@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { ArrowRight, History, RotateCcw, TriangleAlert } from 'lucide-react';
+import { ArrowRight, RotateCcw, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader, Pagination } from '@/components/gc/admin';
@@ -120,7 +120,6 @@ export default function Changes({
             </div>
             {changes.data.length === 0 ? (
                 <EmptyState
-                    icon={History}
                     title={tr('Змін ще немає')}
                     text={tr(
                         'Журнал почався з цього оновлення: раніші зміни сюди не потрапили.',

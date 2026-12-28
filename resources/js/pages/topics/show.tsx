@@ -62,7 +62,6 @@ export default function TopicShow({
                 </div>
                 {posts.data.length === 0 ? (
                     <EmptyState
-                        icon={Hash}
                         title={tr('Тут поки тихо')}
                         text={tr('Напишіть перший запис з #{tag}.', { tag })}
                     />

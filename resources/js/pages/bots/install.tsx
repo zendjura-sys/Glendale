@@ -1,7 +1,7 @@
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, router } from '@inertiajs/react';
-import { Bot, Check, ExternalLink, Flag, Shield, Users } from 'lucide-react';
+import { Bot, Check, ExternalLink, Flag, Users } from 'lucide-react';
 import { useState } from 'react';
 import { plural } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -153,7 +153,6 @@ export default function BotInstall({
 
                     <div className="space-y-2">
                         <h2 className="flex items-center gap-1.5 text-sm font-semibold text-(color:--gc-text-primary)">
-                            <Shield className="size-4" />
                             {tr('Права бота')}
                         </h2>
                         <div className="grid gap-1">

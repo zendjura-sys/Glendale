@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/gc/widget';
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
@@ -62,12 +63,9 @@ export default function BotCatalog({ bots, categories, filters }: Props) {
         <>
             <Head title={tr('Каталог ботів')} />
             <div className="mx-auto max-w-5xl space-y-5 py-4">
-                <header className="flex flex-wrap items-end justify-between gap-4">
+                <header className="gc-page-head flex flex-wrap items-end justify-between gap-4">
                     <div>
-                        <h1 className="flex items-center gap-2 font-display text-3xl font-bold text-(color:--gc-text-primary)">
-                            <Bot className="size-7 text-primary" />
-                            {tr('Каталог ботів')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Каталог ботів')}</h1>
                         <p className="mt-1 max-w-xl text-sm text-(color:--gc-text-secondary)">
                             {tr(
                                 'Модерація, міні-ігри, ролі й сповіщення в чаті сім’ї, клану, гільдії чи спільноти.',
@@ -143,21 +141,20 @@ export default function BotCatalog({ bots, categories, filters }: Props) {
                 </div>
 
                 {bots.data.length === 0 ? (
-                    <div className="gc-solid rounded-2xl px-6 py-12 text-center">
-                        <Bot className="mx-auto size-10 text-(color:--gc-text-secondary)" />
-                        <p className="mt-3 font-semibold text-(color:--gc-text-primary)">
-                            {filters.q || filters.category
+                    <EmptyState
+                        title={
+                            filters.q || filters.category
                                 ? tr('Нічого не знайшли')
-                                : tr('У каталозі ще немає ботів')}
-                        </p>
-                        <p className="mt-1 text-sm text-(color:--gc-text-secondary)">
-                            {filters.q || filters.category
+                                : tr('У каталозі ще немає ботів')
+                        }
+                        text={
+                            filters.q || filters.category
                                 ? tr('Спробуйте інше слово чи категорію.')
                                 : tr(
                                       'Зберіть першого бота в конструкторі — це кілька хвилин.',
-                                  )}
-                        </p>
-                    </div>
+                                  )
+                        }
+                    />
                 ) : (
                     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {bots.data.map((bot) => (

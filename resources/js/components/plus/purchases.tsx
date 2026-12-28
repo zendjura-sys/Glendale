@@ -1,5 +1,5 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { Megaphone, Phone, Tag, Wallet } from 'lucide-react';
+import { Megaphone, Phone, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { titleColor, UserTitle } from '@/components/gc/user-title';
 import { useKind } from '@/lib/billing';
@@ -103,7 +103,6 @@ export function TitleForm({ title }: { title: Props['title'] }) {
     return (
         <section className="gc-solid rounded-2xl p-3.5">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <Tag className="size-5 text-sky-300" />
                 {tr('Власна роль')}
             </h2>
             <p className="mt-1 text-sm text-white/55">

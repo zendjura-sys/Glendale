@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Check, Gamepad2, Lock, UserPlus } from 'lucide-react';
+import { Check, Lock, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -64,7 +64,7 @@ export function SteamImport() {
     if (result?.status === 'off') return null;
 
     return (
-        <Widget title={tr('Друзі зі Steam')} icon={Gamepad2}>
+        <Widget title={tr('Друзі зі Steam')}>
             {result === null ? (
                 <div className="flex flex-wrap items-center gap-3 px-1">
                     <p className="min-w-0 flex-1 text-sm text-white/60">

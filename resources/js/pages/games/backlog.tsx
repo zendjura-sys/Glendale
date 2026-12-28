@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Gamepad2, X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -85,10 +85,7 @@ export default function GameBacklog({ owner, mine, board, friends }: Props) {
             <div className="mb-4 flex items-center gap-3">
                 {!mine && <UserAvatar user={owner} size="md" />}
                 <div className="min-w-0">
-                    <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                        {mine && (
-                            <Gamepad2 className="size-6 shrink-0 text-sky-400" />
-                        )}
+                    <h1 className="gc-page-title">
                         {mine
                             ? tr('Мій беклог')
                             : tr('Ігри {name}', { name: owner.first_name })}

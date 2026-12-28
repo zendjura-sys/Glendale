@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Flame, Gamepad2, Heart, Images, Sparkles } from 'lucide-react';
+import { Flame, Gamepad2, Heart, Sparkles } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/gc/widget';
@@ -65,9 +65,8 @@ export default function Screenshots({
                 }
             />
             <div className="space-y-4">
-                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
-                    <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                        <Images className="size-6 text-sky-400" />
+                <section className="gc-page-head px-1 pt-2">
+                    <h1 className="gc-page-title">
                         {game
                             ? tr('Скриншоти · {game}', { game: game.name })
                             : tr('Скриншоти')}
@@ -149,7 +148,6 @@ export default function Screenshots({
                 {photos.length === 0 ? (
                     <section className="gc-solid rounded-2xl p-3.5">
                         <EmptyState
-                            icon={Images}
                             title={tr('Скриншотів ще немає')}
                             text={tr(
                                 'Створіть альбом, оберіть для нього гру й завантажте кадри — вони з’являться тут.',

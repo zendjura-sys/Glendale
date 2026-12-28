@@ -7,7 +7,6 @@ import {
     Film,
     Gamepad2,
     Headphones,
-    MessageCircleQuestion,
     Mic,
     Pause,
     Play,
@@ -397,7 +396,6 @@ export function ProfileSocialBlocks({
                 >
                     <header className="mb-3 flex items-center justify-between">
                         <h2 className="flex items-center gap-1.5 text-sm font-semibold text-white">
-                            <MessageCircleQuestion className="size-4 text-white/50" />
                             {tr('Анонімні питання')}
                         </h2>
                         {isSelf && (

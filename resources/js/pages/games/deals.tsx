@@ -65,10 +65,7 @@ export default function GameDeals({ giveaways, subscribed, wishlist }: Props) {
             <Head title={tr('Роздачі й знижки')} />
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="min-w-0 flex-1">
-                    <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                        <Gift className="size-6 shrink-0 text-sky-400" />{' '}
-                        {tr('Роздачі й знижки')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Роздачі й знижки')}</h1>
                     <p className="text-sm text-white/50">
                         {tr(
                             'Ігри, які зараз віддають безкоштовно в Epic Games, Steam і GOG, і ваш список бажаного.',

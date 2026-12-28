@@ -1,5 +1,5 @@
 import { Head, InfiniteScroll, Link } from '@inertiajs/react';
-import { Eye, LayoutList, Plus } from 'lucide-react';
+import { Eye, Plus } from 'lucide-react';
 import { TIER_COLORS } from '@/components/games/tier-colors';
 import { GridSkeleton } from '@/components/gc/skeletons';
 import { EmptyState } from '@/components/gc/widget';
@@ -36,8 +36,7 @@ export default function TierListsIndex({
             <div className="mx-auto w-full max-w-5xl px-4 py-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                            <LayoutList className="size-6 text-sky-400" />
+                        <h1 className="gc-page-title">
                             {game
                                 ? tr('Тір-листи: {game}', { game: game.name })
                                 : tr('Тір-листи')}
@@ -82,7 +81,6 @@ export default function TierListsIndex({
                 {lists.data.length === 0 ? (
                     <div className="mt-6">
                         <EmptyState
-                            icon={LayoutList}
                             title={tr('Тут поки порожньо')}
                             text={tr('Створіть перший тір-лист.')}
                         />

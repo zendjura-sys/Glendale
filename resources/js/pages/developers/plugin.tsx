@@ -1,13 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    Check,
-    Copy,
-    Download,
-    KeyRound,
-    Link2,
-    Terminal,
-} from 'lucide-react';
+import { ArrowLeft, Check, Copy, Download, KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { tr } from '@/lib/i18n';
@@ -147,7 +139,6 @@ export default function DeveloperPlugin({
                         {plugin.installable && (
                             <section className="gc-solid space-y-3 rounded-2xl p-3.5">
                                 <h2 className="flex items-center gap-2 font-semibold text-white">
-                                    <Terminal className="size-4 text-primary" />
                                     {tr('Встановлення командою')}
                                 </h2>
                                 {plugin.install ? (
@@ -209,7 +200,6 @@ export default function DeveloperPlugin({
                         {engine ? (
                             <section className="gc-solid space-y-2 rounded-2xl p-3.5">
                                 <h2 className="flex items-center gap-2 font-semibold text-white">
-                                    <Link2 className="size-4 text-primary" />
                                     {tr('Вхід кодом пристрою')}
                                 </h2>
                                 <p className="text-sm leading-relaxed text-white/70">
@@ -221,7 +211,6 @@ export default function DeveloperPlugin({
                         ) : (
                             <section className="gc-solid space-y-3 rounded-2xl p-3.5">
                                 <h2 className="flex items-center gap-2 font-semibold text-white">
-                                    <Link2 className="size-4 text-primary" />
                                     {tr('Адреса повернення')}
                                 </h2>
                                 {!native && (

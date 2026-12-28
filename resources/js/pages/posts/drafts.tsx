@@ -16,9 +16,7 @@ export default function Drafts({ drafts }: { drafts: Draft[] }) {
             <Head title={tr('Чернетки')} />
             <section className="mx-auto max-w-2xl space-y-4">
                 <div className="flex items-center justify-between">
-                    <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                        {tr('Чернетки')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Чернетки')}</h1>
                     <Link
                         href="/feed"
                         className="text-sm text-white/50 hover:text-white"

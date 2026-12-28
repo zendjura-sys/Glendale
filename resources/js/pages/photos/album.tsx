@@ -168,7 +168,6 @@ export default function PhotoAlbum({
                             className="absolute inset-0 size-full scale-110 object-cover opacity-25 blur-2xl"
                         />
                     )}
-                    <div className="pointer-events-none absolute -top-28 -right-10 size-80 rounded-full bg-gc-purple/20 blur-3xl" />
                     <div className="relative flex flex-wrap items-end gap-4 p-5 sm:p-6">
                         <div className="min-w-0 flex-1">
                             <Link
@@ -176,7 +175,9 @@ export default function PhotoAlbum({
                                 className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white"
                             >
                                 <ArrowLeft className="size-3.5" />
-                                {tr('Фотографії')} {album.owner.name}
+                                {tr('Фото · {name}', {
+                                    name: album.owner.name,
+                                })}
                             </Link>
                             <h1 className="mt-1 font-display text-xl font-bold text-white sm:text-2xl sm:text-3xl">
                                 {album.title}
@@ -383,10 +384,7 @@ export default function PhotoAlbum({
                             </span>
                         </button>
                     ) : (
-                        <EmptyState
-                            icon={ImagePlus}
-                            title={tr('Альбом поки порожній')}
-                        />
+                        <EmptyState title={tr('Альбом поки порожній')} />
                     )
                 ) : (
                     <section className="gc-solid rounded-2xl p-3 sm:p-4">

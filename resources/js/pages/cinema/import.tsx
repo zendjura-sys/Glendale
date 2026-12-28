@@ -1,6 +1,6 @@
 import { thumb } from '@/lib/thumb';
 import { Head, router, useForm } from '@inertiajs/react';
-import { FileUp, ListPlus } from 'lucide-react';
+import { FileUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -127,7 +127,6 @@ export default function AnimeImport({ preview }: Props) {
             <div className="mx-auto max-w-3xl space-y-3.5">
                 <section className="gc-solid space-y-4 rounded-2xl p-3.5">
                     <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                        <ListPlus className="size-6 text-sky-400" />
                         {tr('Імпорт списків кіно й аніме')}
                     </h1>
                     <p className="text-sm text-white/60">

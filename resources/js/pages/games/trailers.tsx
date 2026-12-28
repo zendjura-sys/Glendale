@@ -1,5 +1,5 @@
 import { Head, InfiniteScroll, Link } from '@inertiajs/react';
-import { Clapperboard, Play, X } from 'lucide-react';
+import { Play, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { ListSkeleton } from '@/components/gc/skeletons';
@@ -23,16 +23,13 @@ export default function Trailers({
             <Head title={tr('Трейлери')} />
             <div className="space-y-4">
                 <header>
-                    <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                        {tr('Трейлери')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Трейлери')}</h1>
                     <p className="mt-1 text-sm text-white/50">
                         {tr('Свіжі трейлери ігор з каталогу GameCon.')}
                     </p>
                 </header>
                 {games.data.length === 0 ? (
                     <EmptyState
-                        icon={Clapperboard}
                         title={tr('Трейлерів поки немає')}
                         link={{ href: '/games', label: tr('До каталогу ігор') }}
                     />

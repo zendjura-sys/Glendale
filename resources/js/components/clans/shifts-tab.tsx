@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { CalendarClock, Hand, Trash2, Undo2, UserRound } from 'lucide-react';
+import { Hand, Trash2, Undo2, UserRound } from 'lucide-react';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
@@ -71,7 +71,6 @@ export function ShiftsTab({
             {canManage && (
                 <section className="rounded-3xl bg-white/[0.04] p-4">
                     <h3 className="mb-3 flex items-center gap-2 font-semibold text-white">
-                        <CalendarClock className="size-4 text-sky-400" />
                         {tr('Нова зміна')}
                     </h3>
                     <form

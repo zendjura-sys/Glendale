@@ -1,5 +1,5 @@
 import { Form, router } from '@inertiajs/react';
-import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
+import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { Toggle } from '@/components/gc/admin';
@@ -97,7 +97,6 @@ export default function TwoFactorRecoveryCodes({
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                    <LockKeyhole className="size-4" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                         {tr('Коди відновлення 2FA')}
                     </span>

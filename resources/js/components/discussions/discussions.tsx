@@ -145,7 +145,6 @@ export function Discussions({
         >
             <div className="mb-3 flex flex-wrap items-center gap-2">
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                    <MessageSquare className="size-5 text-white/60" />{' '}
                     {tr('Обговорення')}
                     {list && (
                         <span className="text-sm font-normal text-white/45">

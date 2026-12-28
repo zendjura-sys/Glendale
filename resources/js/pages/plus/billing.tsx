@@ -4,7 +4,6 @@ import {
     Clock,
     CreditCard,
     ExternalLink,
-    RefreshCw,
     Trash2,
     XCircle,
 } from 'lucide-react';
@@ -126,7 +125,6 @@ export default function BillingPage({
 
                 <section className="gc-solid rounded-2xl p-3.5">
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                        <RefreshCw className="size-4 text-indigo-300" />
                         {tr('Автопродовження')}
                     </h2>
                     <p className="mt-1 text-sm text-white/50">
@@ -147,7 +145,6 @@ export default function BillingPage({
 
                 <section className="gc-solid rounded-2xl p-3.5">
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                        <CreditCard className="size-4 text-indigo-300" />
                         {tr('Збережені картки')}
                     </h2>
                     {cards.length === 0 ? (

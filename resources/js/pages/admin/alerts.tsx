@@ -282,7 +282,6 @@ export default function Alerts({
                 </div>
                 {now.length === 0 ? (
                     <EmptyState
-                        icon={Siren}
                         title={tr('Тривог немає')}
                         text={tr('Зараз по всій Україні тихо.')}
                     />
@@ -346,10 +345,7 @@ export default function Alerts({
                     {tr('Останні розсилки')}
                 </h2>
                 {recent.length === 0 ? (
-                    <EmptyState
-                        icon={BellRing}
-                        title={tr('За дві доби розсилок не було')}
-                    />
+                    <EmptyState title={tr('За дві доби розсилок не було')} />
                 ) : (
                     <ul className="gc-solid divide-y divide-white/[0.06] rounded-2xl">
                         {recent.map((r, i) => (

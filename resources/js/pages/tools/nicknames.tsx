@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Copy, RefreshCw, Shield, UserRound } from 'lucide-react';
+import { Copy, RefreshCw, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -226,9 +226,7 @@ export default function Nicknames() {
             <Head title={tr('Генератор ніків')} />
             <div className="mx-auto w-full max-w-3xl space-y-3.5 px-4 py-6">
                 <div>
-                    <h1 className="font-display text-xl font-semibold text-white sm:text-2xl">
-                        {tr('Генератор ніків')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Генератор ніків')}</h1>
                     <p className="mt-1 text-sm text-white/50">
                         {tr(
                             'Нік для гри й назва клану з тегом. Позначка «вільна» — адреса на GameCon не зайнята.',
@@ -299,7 +297,6 @@ export default function Nicknames() {
                 <section className="gc-solid space-y-3 rounded-2xl p-4">
                     <div className="flex items-center justify-between">
                         <h2 className="flex items-center gap-2 font-display text-base font-semibold text-white">
-                            <Shield className="size-4 text-sky-400" />
                             {tr('Назва клану')}
                         </h2>
                         <button

@@ -8,7 +8,6 @@ import {
     PhoneMissed,
     PhoneOutgoing,
     Repeat2,
-    ShieldCheck,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -328,10 +327,7 @@ export default function PhonePage(props: Props) {
                     />
 
                     {/* Приватність */}
-                    <Widget
-                        title={tr('Хто може дзвонити й писати за номером')}
-                        icon={ShieldCheck}
-                    >
+                    <Widget title={tr('Хто може дзвонити й писати за номером')}>
                         <div
                             className="grid grid-cols-3 gap-1.5"
                             role="radiogroup"
@@ -390,10 +386,9 @@ export default function PhonePage(props: Props) {
             )}
 
             {/* Історія дзвінків */}
-            <Widget title={tr('Останні дзвінки')} icon={Phone} className="mt-4">
+            <Widget title={tr('Останні дзвінки')} className="mt-4">
                 {props.history.length === 0 ? (
                     <EmptyState
-                        icon={PhoneMissed}
                         title={tr('Дзвінків ще не було')}
                         text={tr(
                             'Наберіть номер друга або подзвоніть із чату.',

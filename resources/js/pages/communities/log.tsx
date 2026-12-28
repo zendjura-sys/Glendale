@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Download, History } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { EmptyState } from '@/components/gc/widget';
@@ -54,9 +54,7 @@ export default function CommunityLogPage({
                     </Link>
                     <CommunityAvatar community={community} size="md" />
                     <div>
-                        <h1 className="font-display text-xl font-bold text-white">
-                            {tr('Журнал дій')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Журнал дій')}</h1>
                         <p className="text-sm text-white/50">
                             {tr(
                                 'Хто з керівників кого прийняв чи вигнав, змінив ролі, видалив повідомлення, додав ботів і що змінив у налаштуваннях.',
@@ -97,7 +95,6 @@ export default function CommunityLogPage({
                 </div>
                 {entries.length === 0 ? (
                     <EmptyState
-                        icon={History}
                         title={tr('Поки порожньо')}
                         text={tr(
                             'Тут з’являтимуться дії адміністраторів і редакторів.',

@@ -28,7 +28,7 @@ export default function FamilyCharterPublic({
                     >
                         <ArrowLeft className="size-5" />
                     </Link>
-                    <h1 className="font-display text-xl font-bold text-white">
+                    <h1 className="gc-page-title">
                         {tr('Статут [{tag}] {name}', {
                             tag: family.tag,
                             name: family.name,

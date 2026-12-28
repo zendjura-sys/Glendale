@@ -1,4 +1,4 @@
-import { BarChart3, TrendingDown, TrendingUp } from 'lucide-react';
+import { TrendingDown, TrendingUp } from 'lucide-react';
 import { formatDate, shortNumber } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -57,7 +57,6 @@ export function ServerAnalytics({ data }: { data: ServerAnalyticsData }) {
         <section className="gc-solid rounded-2xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                    <BarChart3 className="size-5 text-sky-400" />
                     {tr('Аналітика за 30 днів')}
                 </h2>
                 {delta !== null && (

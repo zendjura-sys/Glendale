@@ -446,7 +446,7 @@ export default function PlusCompare(props: Props) {
                 <PlusTabs current="compare" />
 
                 <header className="px-1">
-                    <h1 className="font-display text-2xl font-bold text-balance text-(--gc-text) sm:text-3xl">
+                    <h1 className="gc-page-title text-balance">
                         {tr('Яка підписка для чого')}
                     </h1>
                     <p className="mt-2 max-w-2xl text-(--gc-text-2)">

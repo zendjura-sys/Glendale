@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { BookmarkCheck, Check, Clock } from 'lucide-react';
+import { BookmarkCheck, Check } from 'lucide-react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { PostCard } from '@/components/gc/post-card';
@@ -23,7 +23,7 @@ export default function ReadLater({ posts }: { posts: PostItem[] }) {
             <div className="mx-auto max-w-[640px] space-y-4">
                 <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
                     <div>
-                        <h1 className="font-display text-xl font-semibold text-white sm:text-2xl">
+                        <h1 className="gc-page-title">
                             {tr('Прочитати пізніше')}
                         </h1>
                         <p className="mt-1 text-sm text-white/45">
@@ -41,7 +41,6 @@ export default function ReadLater({ posts }: { posts: PostItem[] }) {
                 </div>
                 {items.length === 0 ? (
                     <EmptyState
-                        icon={Clock}
                         title={tr('Список порожній')}
                         text={tr(
                             'У меню «…» будь-якого запису оберіть «Прочитати пізніше».',

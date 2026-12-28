@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Clapperboard, Database, Tv } from 'lucide-react';
+import { ArrowDown, ArrowUp, Clapperboard } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Pill, Toggle, selectClass } from '@/components/gc/admin';
@@ -100,7 +100,6 @@ export function PlayersPanel({ data }: { data: PlayersData }) {
         <form onSubmit={save} className="glass space-y-4 rounded-2xl p-5">
             <header>
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                    <Tv className="size-5 text-gc-lilac-400" />
                     {tr('Плеєри')}
                 </h2>
                 <p className="mt-1 text-sm text-white/50">
@@ -310,7 +309,6 @@ export function TmdbPanel({ data }: { data: TmdbData }) {
             <header className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 flex-1">
                     <h2 className="flex flex-wrap items-center gap-2 font-display text-lg font-semibold text-white">
-                        <Database className="size-5 text-gc-lilac-400" />
                         {tr('Автопарсинг TMDB')}
                         {data.configured ? (
                             <Pill tone="green">

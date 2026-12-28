@@ -1,4 +1,4 @@
-import { BarChart3, Crown, TrendingDown, TrendingUp } from 'lucide-react';
+import { Crown, TrendingDown, TrendingUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatDate, shortNumber } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -122,7 +122,6 @@ export function BotStats({ appId }: { appId: number }) {
         <section className="space-y-4 rounded-2xl bg-white/[0.03] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <BarChart3 className="size-4 text-white/60" />
                     {tr('Статистика бота')}
                     {delta !== null && (
                         <span

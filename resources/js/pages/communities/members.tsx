@@ -10,7 +10,6 @@ import {
     ShieldCheck,
     Tag,
     UserMinus,
-    UsersRound,
     X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -229,7 +228,6 @@ export default function CommunityMembers({
 
                 {members.data.length === 0 ? (
                     <EmptyState
-                        icon={UsersRound}
                         title={
                             tab === 'requests'
                                 ? tr('Нових заявок немає')

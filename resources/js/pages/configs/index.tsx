@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, Link, router, useForm } from '@inertiajs/react';
-import { Check, Copy, Crosshair, Heart, Plus, Trash2 } from 'lucide-react';
+import { Check, Copy, Heart, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { GameSearch } from '@/components/gc/game-search';
@@ -99,8 +99,7 @@ export default function ConfigsIndex({
             <div className="mx-auto w-full max-w-3xl px-4 py-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                            <Crosshair className="size-6 text-sky-400" />
+                        <h1 className="gc-page-title">
                             {tr('Конфіги й приціли')}
                         </h1>
                         <p className="mt-1 text-sm text-white/50">
@@ -237,7 +236,6 @@ export default function ConfigsIndex({
                 {configs.data.length === 0 ? (
                     <div className="mt-6">
                         <EmptyState
-                            icon={Crosshair}
                             title={tr('Тут поки порожньо')}
                             text={tr(
                                 'Поділіться своїм прицілом чи конфігом першим.',

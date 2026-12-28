@@ -267,7 +267,6 @@ export function ForumChannel({
                 ))}
                 {topics?.data.length === 0 && (
                     <EmptyState
-                        icon={MessagesSquare}
                         title={
                             query
                                 ? tr('Нічого не знайдено')

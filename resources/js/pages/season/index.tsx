@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Clock, Plus, Shirt, Target } from 'lucide-react';
+import { Clock, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
     LevelTrack,
@@ -97,26 +97,12 @@ export default function SeasonPass({
         <>
             <Head title={tr('Сезонний пропуск')} />
             <div className="mx-auto max-w-4xl space-y-3.5">
-                <section
-                    data-on-dark
-                    className="relative overflow-hidden rounded-xl p-5 sm:p-7"
-                    style={{
-                        backgroundImage: `linear-gradient(120deg, ${season.colors.join(', ')})`,
-                    }}
-                >
-                    <span
-                        aria-hidden
-                        className="pointer-events-none absolute -right-4 -bottom-10 font-display text-[160px] leading-none font-black text-white/[0.07] select-none sm:text-[200px]"
-                    >
-                        {level}
-                    </span>
+                <section className="gc-solid rounded-xl p-5 sm:p-6">
                     <div className="relative">
                         <p className="text-sm text-white/70">
                             {tr('Сезонний пропуск')}
                         </p>
-                        <h1 className="mt-1 font-display text-3xl font-bold text-white sm:text-4xl">
-                            {season.title}
-                        </h1>
+                        <h1 className="gc-page-title mt-1">{season.title}</h1>
                         <p className="mt-2 flex items-center gap-1.5 text-sm text-white/75">
                             <Clock className="size-4" />
                             {tr('До кінця сезону: {d} дн. {h} год {m} хв', {
@@ -146,10 +132,13 @@ export default function SeasonPass({
                                 </span>
                             )}
                         </div>
-                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/30">
+                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-(--gc-l3)">
                             <div
-                                className="h-full rounded-full bg-white"
+                                className="h-full rounded-full"
                                 style={{
+                                    background:
+                                        season.colors.at(-1) ??
+                                        'var(--gc-accent)',
                                     width: `${done ? 100 : need > 0 ? (into / need) * 100 : 0}%`,
                                 }}
                             />
@@ -194,7 +183,6 @@ export default function SeasonPass({
                 <div className="grid gap-3.5 md:grid-cols-[1fr_1.4fr]">
                     <section className="gc-solid rounded-xl p-4 sm:p-5">
                         <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                            <Target className="size-5 text-primary" />
                             {tr('Як заробляти очки')}
                         </h2>
                         <p className="mt-2 text-sm text-white/65">
@@ -221,7 +209,6 @@ export default function SeasonPass({
 
                     <section className="gc-solid rounded-xl p-4 sm:p-5">
                         <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                            <Shirt className="size-5 text-primary" />
                             {tr('Інвентар')}
                         </h2>
                         {inventory.length === 0 ? (

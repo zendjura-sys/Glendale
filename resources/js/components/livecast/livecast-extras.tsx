@@ -2,7 +2,6 @@ import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
-    CalendarClock,
     Check,
     Copy,
     ImagePlus,
@@ -1139,7 +1138,6 @@ export function ScheduleSection({ upcoming }: { upcoming: ScheduleItem[] }) {
     return (
         <section className="space-y-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-white/70">
-                <CalendarClock className="size-4" />
                 {tr('Розклад ефірів')}
             </h2>
             {upcoming.length > 0 && (

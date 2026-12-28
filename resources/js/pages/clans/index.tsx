@@ -8,7 +8,7 @@ import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import { ClanLogo } from '@/components/clans/clan-logo';
 import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Head, Link, router } from '@inertiajs/react';
-import { Bell, Plus, Swords, Trophy, X, Medal } from 'lucide-react';
+import { Bell, Plus, Trophy, X, Medal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Pagination } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
@@ -239,7 +239,6 @@ export default function ClansIndex({
                 </p>
             ) : clans.data.length === 0 ? (
                 <EmptyState
-                    icon={Swords}
                     title={tr('Кланів не знайдено')}
                     text={tr('Створіть свій — оберіть гру й потрібні розділи.')}
                 />

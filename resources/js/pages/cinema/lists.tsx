@@ -1,5 +1,5 @@
 import { Head, InfiniteScroll, Link } from '@inertiajs/react';
-import { ListVideo } from 'lucide-react';
+
 import { ListCard } from '@/components/cinema/list-card';
 import type { MovieListCard } from '@/components/cinema/list-card';
 import { ListSkeleton } from '@/components/gc/skeletons';
@@ -56,7 +56,6 @@ export default function Lists({
                 </div>
                 {lists.data.length === 0 ? (
                     <EmptyState
-                        icon={ListVideo}
                         title={
                             tab === 'mine'
                                 ? tr('У вас ще немає добірок')

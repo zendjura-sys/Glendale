@@ -70,7 +70,7 @@ export default function StatusPage({
                         />
                     )}
                     <div className="min-w-0">
-                        <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
+                        <h1 className="gc-page-title">
                             {overallLabel(overall)}
                         </h1>
                         <p className="mt-1 text-sm text-white/45">

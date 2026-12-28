@@ -504,7 +504,8 @@ class _AlertsScreenState extends SafeState<AlertsScreen> {
     final activeCard = Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             CardTitle(tr('Тривога зараз'), icon: LucideIcons.siren),
-            if (alerting.isEmpty) Text(tr('Тривог немає.'), style: body(14, color: muted)),
+            if (alerting.isEmpty)
+              Text(d['stale'] == true ? tr('Офіційних даних про тривоги зараз немає') : tr('Тривог немає.'), style: body(14, color: muted)),
             for (final r in alerting)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -665,7 +666,7 @@ class _AlertsScreenState extends SafeState<AlertsScreen> {
         PageTitle(
           tr('Мапа тривог'),
           subtitle: [
-            active.isEmpty ? tr('Зараз тривог немає') : tr('Зараз тривога в {n} регіонах', {'n': '${active.length}'}),
+            alertSummary(active: active.length, threatened: alerting.length, stale: d['stale'] == true),
             tr('оновлено о {t}', {'t': clock(d['updated_at'])}),
           ].join(' · '),
         ),
@@ -681,6 +682,13 @@ class _AlertsScreenState extends SafeState<AlertsScreen> {
       ],
     );
   }
+}
+
+/// Рядок під заголовком мапи. Без офіційних даних не кажемо «тривог немає»: людина може не піти в укриття.
+String alertSummary({required int active, required int threatened, required bool stale}) {
+  if (active > 0) return tr('Зараз тривога в {n} регіонах', {'n': '$active'});
+  if (threatened > 0) return tr('Регіонів із загрозою за відкритими джерелами: {n}', {'n': '$threatened'});
+  return stale ? tr('Офіційних даних про тривоги зараз немає') : tr('Зараз тривог немає');
 }
 
 /// Кнопка «Мапа тривог» (як на сайті): контур України в кольорах прапора, області з тривогою

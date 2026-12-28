@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Head, router } from '@inertiajs/react';
-import { Hourglass, Lock, Mail, Trash2 } from 'lucide-react';
+import { Lock, Mail, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -79,7 +79,6 @@ export default function CapsulesPage({
             <div className="mx-auto max-w-3xl space-y-3.5">
                 <section className="gc-solid space-y-3 rounded-2xl p-5">
                     <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-white">
-                        <Hourglass className="size-6 text-amber-300" />{' '}
                         {tr('Капсула часу')}
                     </h1>
                     <p className="text-sm text-white/55">

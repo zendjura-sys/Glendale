@@ -7,7 +7,6 @@ import {
     FileAudio,
     Headphones,
     Trash2,
-    Upload,
 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '@/lib/api';
@@ -140,7 +139,6 @@ export default function PodcastShow({
                         className="gc-solid space-y-3 rounded-2xl p-4"
                     >
                         <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                            <Upload className="size-4" />
                             {tr('Новий випуск')}
                         </h2>
                         <input

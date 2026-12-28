@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Download, Gamepad2, Lock, Share2 } from 'lucide-react';
+import { Download, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/gc/widget';
@@ -69,9 +69,7 @@ export default function DayCardPage(props: Props) {
             <Head title={tr('Картка дня')} />
             <div className="mx-auto max-w-[860px] space-y-4">
                 <header className="px-1">
-                    <h1 className="font-display text-2xl font-bold text-[var(--gc-text)]">
-                        {tr('Картка дня')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Картка дня')}</h1>
                     <p className="mt-1 text-sm text-[var(--gc-text-2)]">
                         {tr(
                             'Картинка для сторіс: у що грали, з ким і під яку музику.',
@@ -80,7 +78,6 @@ export default function DayCardPage(props: Props) {
                 </header>
                 {props.empty ? (
                     <EmptyState
-                        icon={props.closed ? Lock : Gamepad2}
                         title={
                             props.closed
                                 ? tr('Ваш профіль закритий')

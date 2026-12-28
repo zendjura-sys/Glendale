@@ -25,8 +25,11 @@ export function SiteFooter({
     className,
     labels,
     lang,
+    compact = false,
 }: {
     className?: string;
+    /** Усередині сайту — один рядок посилань; повний підвал бачать гості. */
+    compact?: boolean;
     /** На юридичних сторінках — підписи мовою документа. */
     labels?: Partial<
         Record<
@@ -91,6 +94,53 @@ export function SiteFooter({
     ];
     const link =
         'inline-flex min-h-11 items-center text-left text-(--gc-text-2) transition-colors hover:text-(--gc-text) md:min-h-9';
+
+    if (compact) {
+        const quiet =
+            'inline-flex min-h-9 items-center transition-colors hover:text-(--gc-text)';
+        return (
+            <footer
+                className={cn('gc-site-footer gc-site-footer--line', className)}
+            >
+                <nav aria-label={tr('Посилання футера')}>
+                    <Link href="/app" className={quiet}>
+                        {appLabel}
+                    </Link>
+                    {groups
+                        .flatMap((group) => group.links)
+                        .map((item) =>
+                            item.href ? (
+                                <Link
+                                    key={item.label}
+                                    href={item.href}
+                                    className={quiet}
+                                >
+                                    {item.label}
+                                </Link>
+                            ) : (
+                                <button
+                                    key={item.label}
+                                    type="button"
+                                    onClick={item.onClick}
+                                    className={quiet}
+                                >
+                                    {item.label}
+                                </button>
+                            ),
+                        )}
+                </nav>
+                <p>
+                    © {footer.year} {name || 'GameCon'}
+                    {site.release && (
+                        <span className="tabular-nums">
+                            {' '}
+                            · {site.release.version} · {site.release.codename}
+                        </span>
+                    )}
+                </p>
+            </footer>
+        );
+    }
 
     return (
         <footer className={cn('gc-site-footer', className)}>

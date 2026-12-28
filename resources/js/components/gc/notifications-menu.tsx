@@ -351,8 +351,8 @@ export function NotificationRow({
                 href={item.url ?? '#'}
                 onClick={onOpen}
                 className={cn(
-                    item.can_snooze && onSnoozed && 'pr-12',
                     'flex gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-white/5',
+                    item.can_snooze && onSnoozed && 'pr-12',
                     !item.read && 'bg-gc-blue/[0.06]',
                 )}
             >
@@ -379,16 +379,25 @@ export function NotificationRow({
                             showOnline={false}
                         />
                     ) : (
-                        <span className="block size-11 rounded-full bg-white/5" />
+                        <span
+                            className={cn(
+                                'flex size-11 items-center justify-center rounded-full',
+                                meta.className,
+                            )}
+                        >
+                            <Icon className="size-5 text-white" />
+                        </span>
                     )}
-                    <span
-                        className={cn(
-                            'absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full ring-2 ring-(--gc-l1)',
-                            meta.className,
-                        )}
-                    >
-                        <Icon className="size-3 text-white" />
-                    </span>
+                    {item.actor && (
+                        <span
+                            className={cn(
+                                'absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full ring-2 ring-(--gc-l1)',
+                                meta.className,
+                            )}
+                        >
+                            <Icon className="size-3 text-white" />
+                        </span>
+                    )}
                 </span>
                 <span className="min-w-0 flex-1 text-sm leading-snug break-words">
                     {groupedLine(item) ?? (

@@ -168,9 +168,7 @@ export default function Transparency({ quarters, report }: Props) {
             <Head title={tr('Звіт прозорості')} />
             <div className="mx-auto max-w-4xl space-y-3.5 px-4 py-6 sm:px-0">
                 <header className="space-y-2">
-                    <h1 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                        {tr('Звіт прозорості')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Звіт прозорості')}</h1>
                     <p className="max-w-2xl text-sm text-white/65">
                         {tr(
                             'Як працює модерація GameCon: скільки скарг надійшло, які рішення ухвалено, скільки апеляцій задоволено. Лише загальні числа — без імен і текстів.',

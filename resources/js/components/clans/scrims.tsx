@@ -1,6 +1,6 @@
 import { ZoneNote } from '@/components/events/zone-note';
 import { router } from '@inertiajs/react';
-import { CalendarClock, Plus, Swords } from 'lucide-react';
+import { CalendarClock, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ClanLogo } from '@/components/clans/clan-logo';
 import { EmptyState } from '@/components/gc/widget';
@@ -322,7 +322,6 @@ export function ScrimsTab({
             )}
             {board.items.length === 0 ? (
                 <EmptyState
-                    icon={Swords}
                     title={tr('Скрімів ще немає')}
                     text={
                         board.can_manage

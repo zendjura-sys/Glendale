@@ -1,5 +1,5 @@
 import { thumb } from '@/lib/thumb';
-import { Crosshair, Eye, EyeOff, Share2, Swords, Package } from 'lucide-react';
+import { Eye, EyeOff, Share2, Swords, Package } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { RowSkeleton } from '@/components/gc/skeletons';
@@ -373,7 +373,7 @@ export function MatchStatsBlock({
     if (data && !data.cs2 && !data.dota) return null;
 
     return (
-        <Widget title={tr('Статистика матчів')} icon={Crosshair}>
+        <Widget title={tr('Статистика матчів')}>
             <div className="space-y-4 px-1">
                 {data === null ? (
                     <>
@@ -475,7 +475,6 @@ export function Cs2InventoryBlock({ username }: { username: string }) {
     return (
         <Widget
             title={tr('Інвентар CS2')}
-            icon={Package}
             action={
                 data?.own ? (
                     <button

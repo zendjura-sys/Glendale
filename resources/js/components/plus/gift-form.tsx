@@ -1,6 +1,6 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { m, useReducedMotion } from 'motion/react';
-import { Gift, Sparkles, Ticket } from 'lucide-react';
+import { Gift, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { periodLabel, useKind } from '@/lib/billing';
 import { tr } from '@/lib/i18n';
@@ -69,7 +69,6 @@ export function GiftForm({
                 id="gift"
                 className="flex scroll-mt-28 items-center gap-2 font-display text-lg font-bold text-white"
             >
-                <Gift className="size-5 text-indigo-300" />
                 {tr('Подарувати підписку')}
             </h2>
             <GiftToTabs value={to} onChange={setTo} groups={groups} />
@@ -341,7 +340,6 @@ export function RedeemForm() {
             }}
         >
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <Ticket className="size-5 text-indigo-300" />
                 {tr('Промокод')}
             </h2>
             <p className="text-sm text-white/55">

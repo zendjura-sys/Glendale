@@ -1,14 +1,7 @@
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    Clock3,
-    Lock,
-    ShieldCheck,
-    UserPlus,
-    Users,
-} from 'lucide-react';
+import { ArrowLeft, Clock3, ShieldCheck, Users } from 'lucide-react';
 import { DonationJarCard } from '@/components/gc/donation-jar';
 import type { DonationJar } from '@/components/gc/donation-jar';
 import { FamilyLogo } from '@/components/families/family-logo';
@@ -118,7 +111,7 @@ export default function FamilyPublic({
                             className="gc-art-landing -mt-12 ring-4 ring-(--gc-l1)"
                         />
                         <div className="min-w-[14rem] flex-1 pt-3">
-                            <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-bold text-white sm:text-3xl">
+                            <h1 className="gc-page-title flex flex-wrap items-center gap-2">
                                 <span className="text-amber-400">
                                     [{family.tag}]
                                 </span>
@@ -161,7 +154,6 @@ export default function FamilyPublic({
                     <div className="space-y-4">
                         {minimal ? (
                             <EmptyState
-                                icon={Lock}
                                 title={tr('Це закрита сім’я')}
                                 text={tr(
                                     'Склад, опис і справи бачать лише свої. Вступити можна за запрошенням від керівництва.',
@@ -260,7 +252,6 @@ export default function FamilyPublic({
                         ) : canApply ? (
                             <div className="space-y-3">
                                 <h2 className="flex items-center gap-2 font-display font-semibold text-white">
-                                    <UserPlus className="size-4 text-amber-400" />
                                     {tr('Вступити до сім’ї')}
                                 </h2>
                                 {application?.status === 'declined' && (

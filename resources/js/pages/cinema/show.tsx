@@ -4,7 +4,6 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     Popcorn,
     ArrowLeft,
-    MessageCircle,
     Pause,
     Play,
     Plus,
@@ -692,7 +691,6 @@ export default function CinemaShow({
                                     className="glass scroll-mt-24 rounded-2xl p-3.5"
                                 >
                                     <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold text-white">
-                                        <MessageCircle className="size-5 text-gc-lilac-400" />
                                         {tr('Обговорення')}
                                         <span className="text-sm font-normal text-white/40">
                                             {commentsCount}

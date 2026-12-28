@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Check, Trophy, Vote } from 'lucide-react';
+import { Check, Vote } from 'lucide-react';
 import { useState } from 'react';
 import { ServerIcon } from '@/components/servers/server-icon';
 import { formatDate, shortNumber } from '@/lib/format';
@@ -50,7 +50,6 @@ export function VoteTops({
         <section className="gc-solid rounded-2xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                    <Trophy className="size-5 text-amber-300" />
                     {tr('Топ за голосами')}
                 </h2>
                 <div className="gc-solid-2 flex gap-1 rounded-xl p-1">
@@ -163,7 +162,6 @@ export function VotePanel({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                        <Vote className="size-5 text-sky-400" />
                         {tr('Голосування')}
                     </h2>
                     <p className="mt-1 text-sm text-white/50">

@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
-import { CalendarClock, Check, Gift, Users } from 'lucide-react';
+import { CalendarClock, Check, Users } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { RewardIcon, rewardKind } from '@/components/season/level-track';
@@ -202,7 +202,6 @@ export default function SiteEventPage({ event, past, next }: Props) {
 
                         <section className="gc-solid rounded-xl p-4 sm:p-5">
                             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                                <Gift className="size-5 text-primary" />
                                 {tr('Нагорода')}
                             </h2>
                             <ul className="mt-3 grid gap-2 sm:grid-cols-2">

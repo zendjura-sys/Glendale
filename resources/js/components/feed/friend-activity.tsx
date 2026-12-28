@@ -168,7 +168,6 @@ export function FriendActivity() {
     if (items.length === 0) {
         return (
             <EmptyState
-                icon={Activity}
                 title={tr('Друзі поки нічого не робили')}
                 text={tr(
                     'Тут з’являтимуться їхні ігри, відгуки, добірки й нові знайомства за тиждень.',

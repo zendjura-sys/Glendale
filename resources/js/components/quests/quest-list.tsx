@@ -11,7 +11,6 @@ import {
     UserPlus,
     UserRoundSearch,
     Vote,
-    Flame,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -203,7 +202,6 @@ export function WeeklyChallenges({ quests }: { quests: Quest[] }) {
         <section className="gc-solid rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
                 <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold text-white/90">
-                    <Flame className="size-4 text-orange-300" />
                     {tr('Челенджі тижня')}
                 </h2>
                 <Link

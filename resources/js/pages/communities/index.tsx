@@ -9,11 +9,9 @@ import {
     Flame,
     LogIn,
     Plus,
-    SearchX,
     Shield,
     Sparkles,
     TrendingUp,
-    Megaphone,
     Trophy,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -255,7 +253,6 @@ export default function Communities({
                 {promoted.length > 0 && (
                     <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                         <h2 className="flex items-center gap-2 font-display text-base font-semibold text-white">
-                            <Megaphone className="size-4 text-sky-400" />
                             {tr('Просуваються')}
                             <span className="ml-auto text-xs font-normal text-white/40">
                                 {tr('Реклама')}
@@ -293,7 +290,6 @@ export default function Communities({
 
                 {communities.data.length === 0 ? (
                     <EmptyState
-                        icon={SearchX}
                         title={
                             tab === 'mine'
                                 ? tr('Ви ще не вступили до жодної спільноти')

@@ -64,13 +64,11 @@ export default function ClansFollowing({ clans, upcoming, results }: Props) {
                     <ArrowLeft className="size-4" />
                     {tr('Клани й гільдії')}
                 </Link>
-                <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                    <Bell className="size-6 text-sky-400" />
+                <h1 className="gc-page-title">
                     {tr('Команди, за якими стежу')}
                 </h1>
                 {clans.length === 0 ? (
                     <EmptyState
-                        icon={Bell}
                         title={tr('Ви ще ні за ким не стежите')}
                         text={tr(
                             'Відкрийте клан і натисніть «Стежити» — тут з’являться його матчі, результати й нагадування перед грою.',

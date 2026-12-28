@@ -57,6 +57,8 @@ function sourceLabel(key: string): string {
             return tr('Влучні прогнози на матчі ліги');
         case 'tournament_mvp':
             return tr('MVP турнірів');
+        case 'server_quest_xp':
+            return tr('Завдання серверів');
         default:
             return key;
     }
@@ -132,9 +134,7 @@ export default function LevelPage({
                         <p className="text-sm text-white/60">
                             {tr('Рівень профілю')}
                         </p>
-                        <h1 className="font-display text-3xl font-bold text-white">
-                            {tr(title)}
-                        </h1>
+                        <h1 className="gc-page-title">{tr(title)}</h1>
                         <p className="mt-1 text-sm text-white/65">
                             {tr('{xp} досвіду · до рівня {n}: ще {left}', {
                                 xp: shortNumber(xp),

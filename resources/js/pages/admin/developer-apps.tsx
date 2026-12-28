@@ -122,10 +122,7 @@ export default function DeveloperApps({
                 </p>
             )}
             {apps.data.length === 0 ? (
-                <EmptyState
-                    icon={AppWindow}
-                    title={tr('Застосунків ще немає')}
-                />
+                <EmptyState title={tr('Застосунків ще немає')} />
             ) : (
                 <ul className="gc-solid divide-y divide-white/[0.06] rounded-2xl">
                     {apps.data.map((app) => (

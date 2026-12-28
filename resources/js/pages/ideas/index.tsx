@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, Link, router, useForm } from '@inertiajs/react';
-import { ChevronUp, Lightbulb, Plus } from 'lucide-react';
+import { ChevronUp, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ListSkeleton } from '@/components/gc/skeletons';
@@ -87,10 +87,7 @@ export default function IdeasIndex({
             <div className="mx-auto w-full max-w-3xl px-4 py-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                            <Lightbulb className="size-6 text-sky-400" />
-                            {tr('Дошка ідей')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Дошка ідей')}</h1>
                         <p className="mt-1 text-sm text-white/50">
                             {tr(
                                 'Що додати в GameCon? Найпопулярніше беремо в роботу.',
@@ -199,7 +196,6 @@ export default function IdeasIndex({
                 {ideas.data.length === 0 ? (
                     <div className="mt-6">
                         <EmptyState
-                            icon={Lightbulb}
                             title={tr('Тут поки порожньо')}
                             text={tr('Запропонуйте першу ідею.')}
                         />

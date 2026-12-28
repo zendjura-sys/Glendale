@@ -1,13 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import {
-    Check,
-    Copy,
-    Gift,
-    Medal,
-    Share2,
-    Trophy,
-    UserPlus,
-} from 'lucide-react';
+import { Check, Copy, Medal, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { plural } from '@/lib/format';
@@ -93,7 +85,6 @@ export default function Invite({
             <div className="mx-auto max-w-3xl space-y-3.5">
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                     <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                        <UserPlus className="size-6 text-sky-400" />
                         {tr('Запросити друзів')}
                     </h1>
                     <p className="mt-1 text-sm text-white/55">
@@ -151,7 +142,6 @@ export default function Invite({
 
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                        <Gift className="size-5 text-amber-300" />
                         {tr('Нагороди')}
                     </h2>
                     {next ? (
@@ -235,7 +225,6 @@ export default function Invite({
                     <section className="gc-solid rounded-2xl p-3.5">
                         <div className="flex flex-wrap items-center gap-3">
                             <h2 className="flex flex-1 items-center gap-2 font-display text-lg font-bold text-white">
-                                <Trophy className="size-5 text-amber-300" />
                                 {tr('Лідери запрошень')}
                             </h2>
                             <div className="gc-solid-2 flex rounded-xl p-1 text-sm">

@@ -331,7 +331,7 @@ export default function TacticBoardPage({
                         <ArrowLeft className="size-4" />
                         {board.party_id ? tr('До паті') : tr('Назад')}
                     </Link>
-                    <h1 className="font-display text-lg font-semibold text-[var(--gc-text)]">
+                    <h1 className="gc-page-title">
                         {board.title}{' '}
                         <span className="text-[var(--gc-text-2)]">
                             {!board.room && `· ${board.map_label}`}

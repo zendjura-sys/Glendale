@@ -6,7 +6,6 @@ import {
     ChevronUp,
     Heart,
     ListOrdered,
-    ListVideo,
     Lock,
     Pencil,
     Trash2,
@@ -236,7 +235,6 @@ export default function List({
 
                 {movies.length === 0 ? (
                     <EmptyState
-                        icon={ListVideo}
                         title={tr('Добірка порожня')}
                         text={tr(
                             'Додайте тайтли кнопкою «У добірку» на сторінці фільму.',
@@ -442,7 +440,6 @@ function SharedMembers({
         <section className="gc-solid space-y-3 rounded-2xl p-4">
             <div>
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                    <UserPlus className="size-5 text-primary" />
                     {tr('Подивитися разом')}
                 </h2>
                 <p className="text-sm text-white/55">

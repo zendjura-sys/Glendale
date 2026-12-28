@@ -1,11 +1,5 @@
 import { formatText } from '@/components/gc/inline-format';
-import {
-    ChevronUp,
-    MessageCircleQuestion,
-    Pin,
-    Plus,
-    Trash2,
-} from 'lucide-react';
+import { ChevronUp, Pin, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -74,7 +68,7 @@ export function CommunityAma({ slug }: { slug: string }) {
     if (!data || (data.amas.length === 0 && !data.can_manage)) return null;
 
     return (
-        <Widget title={tr('AMA')} icon={MessageCircleQuestion}>
+        <Widget title={tr('AMA')}>
             <div className="space-y-4 px-1">
                 {data.amas.map((ama) => (
                     <AmaCard

@@ -1,4 +1,4 @@
-import { MessagesSquare, Pin, StickyNote, X } from 'lucide-react';
+import { MessagesSquare, Pin, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -244,7 +244,6 @@ export function NoteDialog({
                 onClick={(e) => e.stopPropagation()}
             >
                 <h2 className="flex items-center gap-2 font-semibold text-white">
-                    <StickyNote className="size-4 text-sky-400" />
                     {tr('Нотатка до чату')}
                 </h2>
                 <p className="text-xs text-white/50">

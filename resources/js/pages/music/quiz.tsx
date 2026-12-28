@@ -98,11 +98,9 @@ export default function MusicQuiz({
     return (
         <>
             <Head title={tr('Вгадай пісню')} />
-            <div className="mx-auto max-w-2xl space-y-4 px-1 pt-2 pb-8">
+            <div className="gc-page-head mx-auto max-w-2xl space-y-4 px-1 pt-2 pb-8">
                 <header>
-                    <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                        {tr('Вгадай пісню')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Вгадай пісню')}</h1>
                     <p className="mt-1 text-sm text-white/50">
                         {tr(
                             'П’ять уривків по {clip} секунд — оберіть, що звучить.',

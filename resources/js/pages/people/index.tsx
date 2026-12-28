@@ -1,6 +1,6 @@
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
 import { ListSkeleton } from '@/components/gc/skeletons';
-import { Globe2, MapPin, Radio, Search, SearchX } from 'lucide-react';
+import { Globe2, MapPin, Radio, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { PersonCard } from '@/components/gc/person-card';
 import { EmptyState } from '@/components/gc/widget';
@@ -56,13 +56,9 @@ export default function People({ filters, saved, total, users }: Props) {
         <>
             <Head title={tr('Пошук людей')} />
             <div className="space-y-3.5">
-                <section className="gc-solid relative overflow-hidden rounded-2xl p-3.5 sm:p-4">
-                    <div className="pointer-events-none absolute -top-24 right-0 size-72 rounded-full bg-gc-blue/20 blur-3xl" />
-                    <h1 className="relative font-display text-xl font-bold text-white sm:text-2xl">
-                        {tr('Знайдіть')}{' '}
-                        <span className="text-gradient">
-                            {tr('своїх людей')}
-                        </span>
+                <section className="gc-page-head relative px-1 pt-2">
+                    <h1 className="gc-page-title">
+                        {tr('Знайдіть')} {tr('своїх людей')}
                     </h1>
                     <p className="relative mt-1 text-sm text-white/50">
                         {total} {plural(total, ['людина', 'людини', 'людей'])}{' '}
@@ -206,7 +202,6 @@ export default function People({ filters, saved, total, users }: Props) {
 
                 {users.data.length === 0 ? (
                     <EmptyState
-                        icon={SearchX}
                         title={tr('Нікого не знайдено')}
                         text={tr(
                             'Спробуйте змінити запит або прибрати фільтри.',

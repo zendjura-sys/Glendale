@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { LifeBuoy, MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlus } from 'lucide-react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { ConnectionCheckButton } from '@/components/gc/connection-check-button';
@@ -52,11 +52,9 @@ export default function Support({
         <>
             <Head title={tr('Підтримка')} />
             <div className="mx-auto max-w-[760px] space-y-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="gc-page-head flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="font-display text-xl font-semibold text-white sm:text-2xl">
-                            {tr('Підтримка')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Підтримка')}</h1>
                         <p className="mt-1 text-sm text-white/50">
                             {tr(
                                 'Опишіть проблему — відповімо тут і надішлемо сповіщення. Часті питання є в',
@@ -198,10 +196,7 @@ export default function Support({
 
                 {tickets.length === 0 ? (
                     !creating && (
-                        <EmptyState
-                            icon={LifeBuoy}
-                            title={tr('Звернень поки немає')}
-                        />
+                        <EmptyState title={tr('Звернень поки немає')} />
                     )
                 ) : (
                     <ul className="gc-solid divide-y divide-white/[0.06] overflow-hidden rounded-2xl">

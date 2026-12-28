@@ -70,9 +70,7 @@ export default function CompareServers({ left, right, servers }: Props) {
                 >
                     <ArrowLeft className="size-4" /> {tr('Усі сервери')}
                 </Link>
-                <h1 className="font-display text-3xl font-bold text-white">
-                    {tr('Порівняння серверів')}
-                </h1>
+                <h1 className="gc-page-title">{tr('Порівняння серверів')}</h1>
                 <div className="grid gap-4 sm:grid-cols-2">
                     {(['a', 'b'] as const).map((side) => {
                         const chosen = side === 'a' ? left : right;

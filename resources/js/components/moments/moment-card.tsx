@@ -375,10 +375,10 @@ export function MomentCard({
                         )}
                     </div>
                 )}
-                <div className="mt-auto flex items-center gap-2">
+                <div className="mt-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1.5">
                     <Link
                         href={`/${moment.user.username}`}
-                        className="flex min-w-0 flex-1 items-center gap-2"
+                        className="flex min-w-0 flex-1 basis-32 items-center gap-2"
                     >
                         <UserAvatar
                             user={moment.user}

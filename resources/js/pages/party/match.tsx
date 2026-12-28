@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Radar, Settings2, UsersRound, X } from 'lucide-react';
+import { Radar, Settings2, X } from 'lucide-react';
 import { useState } from 'react';
 import { TeammateFinder } from '@/components/ai/teammate-finder';
 import { selectClass } from '@/components/gc/admin';
@@ -294,7 +294,7 @@ export default function TeammateMatch({
                 <PartyTabs />
                 <header className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="font-display text-3xl font-bold text-white">
+                        <h1 className="gc-page-title">
                             {tr('Підбір тімейтів')}
                         </h1>
                         <p className="mt-1 max-w-xl text-sm text-white/55">
@@ -421,7 +421,6 @@ export default function TeammateMatch({
                         {matches.length === 0 ? (
                             <div className="mt-4">
                                 <EmptyState
-                                    icon={UsersRound}
                                     title={tr('Поки нікого')}
                                     text={tr(
                                         'Додайте більше ігор в анкету або увімкніть «Шукаю зараз» — інші побачать вас першими.',

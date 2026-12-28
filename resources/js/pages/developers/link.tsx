@@ -48,7 +48,7 @@ export default function DeveloperLink({ code, error, done }: Props) {
                             ) : (
                                 <ShieldX className="mx-auto size-12 text-rose-300" />
                             )}
-                            <h1 className="font-display text-xl font-bold text-white">
+                            <h1 className="gc-page-title">
                                 {done.approved
                                     ? tr('Готово! Поверніться до гри')
                                     : tr('Вхід скасовано')}
@@ -71,7 +71,7 @@ export default function DeveloperLink({ code, error, done }: Props) {
                                 <Gamepad2 className="size-7" />
                             </span>
                             <div>
-                                <h1 className="font-display text-xl font-bold text-white">
+                                <h1 className="gc-page-title">
                                     {tr('Вхід у гру за кодом')}
                                 </h1>
                                 <p className="mt-1 text-sm text-white/55">

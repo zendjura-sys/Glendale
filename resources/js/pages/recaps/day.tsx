@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Image as ImageIcon, MoonStar } from 'lucide-react';
+import { Image as ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { EmptyState } from '@/components/gc/widget';
 import {
@@ -36,9 +36,7 @@ export default function DayRecapPage({ day: initial }: { day: Day }) {
             <Head title={tr('Підсумок дня')} />
             <div className="mx-auto max-w-3xl space-y-3">
                 <header className="px-1">
-                    <h1 className="font-display text-2xl font-bold text-white">
-                        {tr('Підсумок дня')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Підсумок дня')}</h1>
                     <p className="mt-1 text-sm text-white/60">{date}</p>
                 </header>
                 {day.ready ? (
@@ -59,7 +57,6 @@ export default function DayRecapPage({ day: initial }: { day: Day }) {
                     </div>
                 ) : day.enabled ? (
                     <EmptyState
-                        icon={MoonStar}
                         title={tr('Підсумку поки немає')}
                         text={tr(
                             'Він збирається після {h}:00, якщо за день сталося щось нове.',
@@ -68,7 +65,6 @@ export default function DayRecapPage({ day: initial }: { day: Day }) {
                     />
                 ) : (
                     <EmptyState
-                        icon={MoonStar}
                         title={tr('Підсумок дня вимкнено')}
                         text={tr(
                             'Увімкнути його можна в налаштуваннях сповіщень.',

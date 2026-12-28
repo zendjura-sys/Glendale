@@ -10,13 +10,11 @@ import { ListSkeleton } from '@/components/gc/skeletons';
 import {
     Briefcase,
     Clapperboard,
-    Inbox,
     LayoutGrid,
     List,
     MessageCircleOff,
     Search,
     Send,
-    Sparkles,
     Swords,
     UsersRound,
 } from 'lucide-react';
@@ -124,7 +122,7 @@ function ZoneTitle({
               : [tr('Не в мережі'), counts.all - counts.online];
 
     return (
-        <h2 className="col-span-full flex items-baseline gap-2 px-1 pt-2 text-sm font-semibold text-[var(--gc-text)] first:pt-0">
+        <h2 className="gc-page-head col-span-full flex items-baseline gap-2 px-1 pt-2 text-sm font-semibold text-[var(--gc-text)] first:pt-0">
             {label}
             <span className="font-medium text-[var(--gc-text-2)] tabular-nums">
                 {count}
@@ -265,7 +263,6 @@ export default function Friends({
                     >
                         {users.data.length === 0 ? (
                             <EmptyState
-                                icon={tab === 'requests' ? Inbox : UsersRound}
                                 title={empty[tab].title}
                                 text={empty[tab].text}
                                 action={
@@ -343,7 +340,7 @@ export default function Friends({
 
                 {steam_import && <SteamImport />}
 
-                <Widget title={tr('Можливо, ви знайомі')} icon={Sparkles}>
+                <Widget title={tr('Можливо, ви знайомі')}>
                     <Deferred
                         data="suggestions"
                         fallback={<WidgetSkeleton rows={2} />}

@@ -1,5 +1,5 @@
 import { thumb } from '@/lib/thumb';
-import { Layers } from 'lucide-react';
+
 import { useState } from 'react';
 import { Widget } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
@@ -199,7 +199,6 @@ export function CardShowcase({
     return (
         <Widget
             title={tr('Найдорожчі картки')}
-            icon={Layers}
             href={isSelf ? '/cards' : undefined}
         >
             <div className="grid grid-cols-5 gap-1.5 px-1">

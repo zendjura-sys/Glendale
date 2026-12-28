@@ -1,4 +1,3 @@
-import { HeartPulse } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -51,7 +50,6 @@ export function PlayBalanceCard({ initial }: { initial: Balance }) {
     return (
         <section className="gc-solid rounded-2xl p-5">
             <h2 className="mb-1 flex items-center gap-2 font-semibold text-white">
-                <HeartPulse className="size-4 text-emerald-300" />
                 {tr('Баланс гри й життя')}
             </h2>
             {!b.enabled ? (

@@ -112,8 +112,8 @@ export default function Shop({ items }: { items: Item[] }) {
             <Head title={tr('Магазин оформлення')} />
             <div className="mx-auto max-w-4xl space-y-3.5">
                 <PlusTabs current="shop" />
-                <section className="gc-solid rounded-2xl p-3.5 sm:p-6">
-                    <h1 className="font-display text-2xl font-bold text-white">
+                <section className="gc-page-head px-1 pt-2">
+                    <h1 className="gc-page-title">
                         {tr('Магазин оформлення')}
                     </h1>
                     <p className="mt-1 max-w-2xl text-sm text-white/60">

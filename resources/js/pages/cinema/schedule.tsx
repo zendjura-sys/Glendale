@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { CalendarDays } from 'lucide-react';
+
 import { useState } from 'react';
 import { CinemaNav } from '@/components/cinema/cinema-nav';
 import { CinemaShell } from '@/components/cinema/cinema-side';
@@ -77,7 +77,6 @@ export default function CinemaSchedule({
                     />
                     {!group || group.movies.length === 0 ? (
                         <EmptyState
-                            icon={CalendarDays}
                             title={tr('Цього дня нових серій немає')}
                             text={tr(
                                 'Тут з’являться серіали й аніме, у яких зараз виходять нові серії.',

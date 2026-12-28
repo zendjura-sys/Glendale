@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Newspaper, PenLine } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 import { Pagination } from '@/components/gc/admin';
 import { ArticleCardView } from '@/components/articles/article-card';
 import type { ArticleCard } from '@/components/articles/article-card';
@@ -19,8 +19,7 @@ export default function ArticlesIndex({ articles, drafts, game }: Props) {
             <Head title={tr('Статті')} />
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="min-w-0 flex-1">
-                    <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                        <Newspaper className="size-6 shrink-0 text-sky-400" />
+                    <h1 className="gc-page-title">
                         {game
                             ? tr('Статті про {game}', { game: game.name })
                             : tr('Статті')}

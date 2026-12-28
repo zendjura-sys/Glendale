@@ -1,5 +1,5 @@
 import { Head, InfiniteScroll, Link } from '@inertiajs/react';
-import { Bookmark } from 'lucide-react';
+
 import { CinemaNav } from '@/components/cinema/cinema-nav';
 import { CinemaShell } from '@/components/cinema/cinema-side';
 import type { CinemaSideData } from '@/components/cinema/cinema-side';
@@ -79,7 +79,6 @@ export default function CinemaMy({
                         </div>
                     ) : (
                         <EmptyState
-                            icon={Bookmark}
                             title={tr('Колекцій поки немає')}
                             text={tr(
                                 'Відкрийте фільм і додайте його в нову добірку.',
@@ -96,7 +95,6 @@ export default function CinemaMy({
                     )
                 ) : movies.data.length === 0 ? (
                     <EmptyState
-                        icon={Bookmark}
                         title={tr('Тут поки порожньо')}
                         text={tr(
                             'Відкрийте фільм і натисніть «Додати до списку».',

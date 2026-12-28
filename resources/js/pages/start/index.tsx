@@ -112,7 +112,7 @@ export default function Start({
             <Head title={tr('З чого почати')} />
             <div className="mx-auto max-w-3xl space-y-8">
                 <div>
-                    <h1 className="font-display text-3xl font-semibold text-white">
+                    <h1 className="gc-page-title">
                         {tr('Оберіть, у що граєте')}
                     </h1>
                     <p className="mt-2 text-sm text-[var(--gc-text-2)]">

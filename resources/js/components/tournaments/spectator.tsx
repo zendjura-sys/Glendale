@@ -85,7 +85,6 @@ export function BroadcastPanel({
     return (
         <section className="gc-solid space-y-3 rounded-xl p-4 sm:p-5">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                <Radio className="size-5 text-red-400" />
                 {tr('Наживо')}
             </h2>
             {broadcast?.player && (
@@ -311,7 +310,6 @@ export function TournamentMoments({
         <section className="gc-solid rounded-xl p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2">
                 <h2 className="flex flex-1 items-center gap-2 font-display text-lg font-semibold text-white">
-                    <Clapperboard className="size-5 text-white/60" />
                     {tr('Моменти турніру')}
                 </h2>
                 {canAdd && !adding && (
@@ -478,7 +476,6 @@ export function MvpVote({
     return (
         <section className="gc-solid rounded-xl p-4 sm:p-5">
             <h2 className="mb-1 flex items-center gap-2 font-display text-lg font-semibold text-white">
-                <Crown className="size-5 text-amber-300" />
                 {tr('MVP турніру')}
             </h2>
             <p className="mb-3 text-xs text-white/50">

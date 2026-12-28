@@ -96,8 +96,8 @@ export default function PlusPage({
             <Head title="GameCon+" />
             <div className="mx-auto max-w-4xl space-y-3.5">
                 <PlusTabs current="plus" />
-                <section className="gc-solid rounded-2xl p-3.5 sm:p-7">
-                    <h1 className="flex items-center gap-2.5 font-display text-xl font-bold text-(--gc-text) sm:text-3xl">
+                <section className="gc-page-head px-1 pt-2">
+                    <h1 className="gc-page-title flex flex-wrap items-center gap-2">
                         <PlusBadge detail className="size-7" />
                         GameCon+
                     </h1>

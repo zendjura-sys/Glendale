@@ -15,7 +15,7 @@ import {
 } from '@inertiajs/react';
 import { NewcomerWeek } from '@/components/onboarding/newcomer-week';
 import type { NewcomerData } from '@/components/onboarding/newcomer-week';
-import { Cake, Globe, Compass, Newspaper, Radio, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import type { TomorrowEvent } from '@/components/gc/feed-extras';
 import { NoMatches } from '@/components/party/teammates';
 import { FriendButton } from '@/components/gc/friend-button';
@@ -181,7 +181,6 @@ export default function Feed({
                     <div key={key}>
                         <Widget
                             title={tr('Зараз онлайн')}
-                            icon={Radio}
                             href="/friends?tab=online"
                         >
                             <Deferred
@@ -220,7 +219,6 @@ export default function Feed({
                     <div key={key}>
                         <Widget
                             title={tr('Можливо, ви знайомі')}
-                            icon={UserPlus}
                             href="/friends"
                         >
                             <Deferred
@@ -253,10 +251,7 @@ export default function Feed({
                     <div key={key}>
                         <Deferred data="birthdays" fallback={<span hidden />}>
                             {birthdays && birthdays.length > 0 ? (
-                                <Widget
-                                    title={tr('Дні народження')}
-                                    icon={Cake}
-                                >
+                                <Widget title={tr('Дні народження')}>
                                     <div className="space-y-0.5">
                                         {birthdays.map((person) => (
                                             <PersonRow
@@ -864,13 +859,6 @@ export default function Feed({
                 {postsOn && tab === 'activity' && <FriendActivity />}
                 {postsOn && tab !== 'activity' && posts.data.length === 0 && (
                     <EmptyState
-                        icon={
-                            tab === 'country'
-                                ? Globe
-                                : tab === 'friends'
-                                  ? Newspaper
-                                  : Compass
-                        }
                         title={tr('Стрічка поки порожня')}
                         text={tr('Напишіть перший запис або знайдіть друзів.')}
                         action={

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Download, Link2 } from 'lucide-react';
+import { Link2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { BACKLOG_META, BACKLOG_STATUSES } from '@/components/games/backlog';
 import type { BacklogStatus } from '@/components/games/backlog';
@@ -61,9 +61,8 @@ export default function SteamImport({
         <>
             <Head title={tr('Імпорт бібліотеки Steam')} />
             <div className="mx-auto max-w-4xl space-y-3.5">
-                <section className="gc-solid rounded-2xl p-3.5">
-                    <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                        <Download className="size-6 text-sky-400" />
+                <section className="gc-page-head px-1 pt-2">
+                    <h1 className="gc-page-title">
                         {tr('Імпорт бібліотеки Steam')}
                     </h1>
                     <p className="mt-1 text-sm text-white/60">

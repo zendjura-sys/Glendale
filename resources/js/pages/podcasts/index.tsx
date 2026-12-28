@@ -73,10 +73,7 @@ export default function Podcasts({
             <div className="mx-auto w-full max-w-5xl space-y-3.5 px-4 py-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                            <Mic2 className="size-6 text-sky-400" />
-                            {tr('Подкасти')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Подкасти')}</h1>
                         <p className="mt-1 text-sm text-white/50">
                             {tr(
                                 'Слухайте гравців і стрімерів — або запишіть свій.',
@@ -230,7 +227,6 @@ export default function Podcasts({
 
                 {podcasts.length === 0 ? (
                     <EmptyState
-                        icon={Mic2}
                         title={tr('Подкастів поки немає')}
                         text={tr('Створіть перший і додайте випуск.')}
                     />

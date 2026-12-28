@@ -73,12 +73,9 @@ export default function LeaderDesk({ groups }: { groups: Group[] }) {
         <>
             <Head title={tr('Панель лідера')} />
             <div className="mx-auto w-full max-w-5xl space-y-4">
-                <h1 className="font-display text-2xl font-bold text-white">
-                    {tr('Панель лідера')}
-                </h1>
+                <h1 className="gc-page-title">{tr('Панель лідера')}</h1>
                 {!group ? (
                     <EmptyState
-                        icon={UsersRound}
                         title={tr('Ви ще нічим не керуєте')}
                         text={tr(
                             'Тут будуть заявки, події та справи вашої сім’ї, клану чи спільноти.',

@@ -5,7 +5,6 @@ import {
     ListVideo,
     MessageSquareQuote,
     Bookmark,
-    Film,
     SlidersHorizontal,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -370,7 +369,6 @@ export default function CinemaIndex({
                 {lookup && <TmdbLookup query={filters.q} />}
                 {movies.data.length === 0 ? (
                     <EmptyState
-                        icon={Film}
                         title={
                             filtered
                                 ? tr('Нічого не знайдено')

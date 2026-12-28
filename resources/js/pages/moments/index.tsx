@@ -1,12 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import {
-    Clapperboard,
-    Flame,
-    Plus,
-    Sparkles,
-    UsersRound,
-    Vote,
-} from 'lucide-react';
+import { Flame, Plus, Sparkles, UsersRound, Vote } from 'lucide-react';
 import { useState } from 'react';
 import { selectClass } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
@@ -102,13 +95,10 @@ export default function Moments({
                 }
             />
             <div className="space-y-3.5">
-                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
+                <section className="gc-page-head px-1 pt-2">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                         <div className="min-w-0 flex-1">
-                            <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                                <Clapperboard className="size-6 text-sky-400" />
-                                {tr('Моменти')}
-                            </h1>
+                            <h1 className="gc-page-title">{tr('Моменти')}</h1>
                             <p className="mt-1 text-sm text-white/50">
                                 {tr(
                                     'Найкращі кліпи гравців: посилання YouTube, Twitch чи Medal — або свій запис, обрізаний прямо тут.',
@@ -184,7 +174,6 @@ export default function Moments({
                     />
                 ) : moments.length === 0 ? (
                     <EmptyState
-                        icon={Clapperboard}
                         title={
                             filters.tab === 'friends'
                                 ? tr('Друзі ще не ділилися моментами')

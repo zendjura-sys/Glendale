@@ -1,6 +1,6 @@
 import { Head, InfiniteScroll, Link } from '@inertiajs/react';
 import { GridSkeleton } from '@/components/gc/skeletons';
-import { ArrowLeft, Camera, FolderPlus, Images } from 'lucide-react';
+import { ArrowLeft, FolderPlus } from 'lucide-react';
 import { useState } from 'react';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -58,16 +58,14 @@ export default function PhotosIndex({
 
     const title =
         owner.type === 'community'
-            ? tr('Фотографії спільноти {name}', { name: owner.name })
-            : tr('Фотографії {name}', { name: owner.name });
+            ? tr('Фото спільноти {name}', { name: owner.name })
+            : tr('Фото · {name}', { name: owner.name });
 
     return (
         <>
             <Head title={title} />
             <div className="space-y-3.5">
-                <section className="gc-solid relative overflow-hidden rounded-2xl p-3.5 sm:p-4">
-                    <div className="pointer-events-none absolute -top-28 -right-10 size-80 rounded-full bg-gc-cyan/15 blur-3xl" />
-                    <div className="pointer-events-none absolute -bottom-32 left-16 size-72 rounded-full bg-gc-purple/20 blur-3xl" />
+                <section className="gc-page-head px-1 pt-2">
                     <div className="relative flex flex-wrap items-center gap-4">
                         <Link href={owner.href} className="shrink-0">
                             {owner.community ? (
@@ -90,11 +88,8 @@ export default function PhotosIndex({
                                     ? tr('До спільноти')
                                     : tr('До профілю')}
                             </Link>
-                            <h1 className="mt-0.5 font-display text-xl leading-tight font-bold break-words text-white sm:text-2xl">
-                                <span className="text-gradient">
-                                    {tr('Фотографії')}
-                                </span>{' '}
-                                {owner.name}
+                            <h1 className="gc-page-title mt-0.5 break-words">
+                                {title}
                             </h1>
                             <p className="mt-0.5 text-sm text-white/50">
                                 {albums.length}{' '}
@@ -131,7 +126,6 @@ export default function PhotosIndex({
 
                 {albums.length === 0 ? (
                     <EmptyState
-                        icon={Camera}
                         title={tr('Тут поки немає альбомів')}
                         text={
                             can.create
@@ -170,7 +164,6 @@ export default function PhotosIndex({
                         {photos.data.length > 0 && (
                             <section className="gc-solid rounded-2xl p-3 sm:p-4">
                                 <h2 className="mb-3 flex items-center gap-2 px-1 font-display text-[13px] font-semibold text-white/70">
-                                    <Images className="size-4 text-sky-400" />
                                     {tr('Усі фотографії')}
                                 </h2>
                                 <InfiniteScroll

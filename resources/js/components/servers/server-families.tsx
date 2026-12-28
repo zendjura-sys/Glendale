@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Crown, Plus, UserPlus, UsersRound } from 'lucide-react';
+import { Plus, UserPlus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { FamilyLogo } from '@/components/families/family-logo';
 import { Segmented } from '@/components/families/ui';
@@ -23,7 +23,6 @@ export function ServerFamilies({
         <section className="gc-solid rounded-[20px] p-3.5 sm:p-4">
             <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                    <Crown className="size-5 text-amber-400" />
                     {tr('Сім’ї цього сервера')}
                 </h2>
                 {families.length > 0 && (
@@ -43,7 +42,6 @@ export function ServerFamilies({
             </header>
             {families.length === 0 ? (
                 <EmptyState
-                    icon={Crown}
                     title={tr('Тут ще немає сімей')}
                     text={tr(
                         'Станьте першими: створіть сім’ю й ведіть звіти, банк і склад на GameCon.',

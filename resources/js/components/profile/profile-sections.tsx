@@ -1,12 +1,6 @@
 import { thumb } from '@/lib/thumb';
 import { Link, router } from '@inertiajs/react';
-import {
-    Clock,
-    Gamepad2,
-    Heart,
-    Sparkles,
-    Gift as GiftIcon,
-} from 'lucide-react';
+import { Clock, Gamepad2, Sparkles, Gift as GiftIcon } from 'lucide-react';
 import { m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -273,7 +267,6 @@ function ActivityView({ data }: { data: Activity }) {
     if (empty) {
         return (
             <EmptyState
-                icon={Gamepad2}
                 title={tr('Поки тихо')}
                 text={tr(
                     'Тут з’являться ігри, у які людина грає, і години зі Steam.',
@@ -529,7 +522,6 @@ function WishlistView({
             )}
             {games.length === 0 ? (
                 <EmptyState
-                    icon={Heart}
                     title={tr('Вішлист порожній')}
                     text={tr('Тут з’являться ігри, які людина хоче купити.')}
                 />
@@ -599,7 +591,6 @@ export function ProfileSectionBody({
     if (failed) {
         return (
             <EmptyState
-                icon={section === 'wishlist' ? Heart : Gamepad2}
                 title={tr('Розділ недоступний')}
                 text={tr(
                     section === 'wishlist'

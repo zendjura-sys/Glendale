@@ -9,7 +9,6 @@ import {
     MessageCircle,
     Pause,
     Play,
-    Popcorn,
     Send,
     UserPlus,
     Users,
@@ -367,7 +366,6 @@ export default function WatchParty({
                 </Link>
                 <div className="min-w-0 flex-1">
                     <h1 className="flex items-center gap-2 truncate font-display text-lg font-semibold text-white">
-                        <Popcorn className="size-5 shrink-0 text-gc-lilac-200" />
                         <span className="truncate">{movie.title}</span>
                     </h1>
                     <p className="truncate text-xs text-white/50">

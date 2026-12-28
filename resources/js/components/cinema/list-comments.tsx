@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
-import { MessageCircle, Send, Trash2 } from 'lucide-react';
+import { Send, Trash2 } from 'lucide-react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -91,7 +91,6 @@ export function ListComments({
     return (
         <section className="gc-solid rounded-2xl p-4 sm:p-5">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <MessageCircle className="size-5 text-primary" />
                 {tr('Обговорення')}
                 {count > 0 && (
                     <span className="text-sm font-medium text-white/45 tabular-nums">

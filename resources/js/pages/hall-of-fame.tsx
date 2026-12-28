@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Crown, Medal, Trophy } from 'lucide-react';
+
 import type { ReactNode } from 'react';
 import { ClanLogo } from '@/components/clans/clan-logo';
 import { FamilyLogo } from '@/components/families/family-logo';
@@ -181,7 +181,6 @@ export default function HallOfFame({ families, league, mine }: Props) {
 
                 {empty && (
                     <EmptyState
-                        icon={Trophy}
                         title={tr('Перші імена ще попереду')}
                         text={tr(
                             'Найкращі сім’ї з’являться тут наприкінці місяця, а чемпіони ліги — після завершення сезону.',
@@ -196,7 +195,6 @@ export default function HallOfFame({ families, league, mine }: Props) {
                 {families && families.current.length > 0 && (
                     <section className="space-y-3">
                         <h2 className="gc-lobby-label">
-                            <Crown className="size-4 text-amber-400" />
                             {tr('Лідирують цього місяця')}
                         </h2>
                         <div className="grid gap-3 sm:grid-cols-3">
@@ -228,10 +226,7 @@ export default function HallOfFame({ families, league, mine }: Props) {
 
                 {families && families.months.length > 0 && (
                     <section className="space-y-3">
-                        <h2 className="gc-lobby-label">
-                            <Trophy className="size-4 text-amber-400" />
-                            {tr('Сім’ї місяця')}
-                        </h2>
+                        <h2 className="gc-lobby-label">{tr('Сім’ї місяця')}</h2>
                         <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
                             {families.months.map((m) => (
                                 <Block key={m.period} title={month(m.period)}>
@@ -273,7 +268,6 @@ export default function HallOfFame({ families, league, mine }: Props) {
                 {league && league.length > 0 && (
                     <section className="space-y-3">
                         <h2 className="gc-lobby-label">
-                            <Medal className="size-4 text-amber-400" />
                             {tr('Чемпіони ліги кланів')}
                         </h2>
                         <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">

@@ -26,7 +26,7 @@ import {
 } from '@/components/profile/match-stats';
 import { SteamAchievements } from '@/components/profile/steam-achievements';
 import { ProfileVisitorsCarousel } from '@/components/profile/profile-visitors';
-import { ImageIcon, Music2, UsersRound } from 'lucide-react';
+import { Music2 } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { Widget } from '@/components/gc/widget';
@@ -383,7 +383,6 @@ export function ProfileSide({
                         friends: (
                             <Widget
                                 title={tr('Друзі')}
-                                icon={UsersRound}
                                 action={
                                     safeStats.mutual > 0 ? (
                                         <span className="text-xs text-white/45">
@@ -425,7 +424,6 @@ export function ProfileSide({
                         photos: safePhotos.length > 0 && (
                             <Widget
                                 title={tr('Фото')}
-                                icon={ImageIcon}
                                 action={
                                     photosHref ? (
                                         <Link

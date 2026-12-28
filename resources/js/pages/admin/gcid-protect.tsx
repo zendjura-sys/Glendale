@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { FileKey2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageHeader, Pagination } from '@/components/gc/admin';
@@ -114,10 +114,7 @@ export default function GcIdProtectAdmin({
                 />
             </form>
             {certificates.data.length === 0 ? (
-                <EmptyState
-                    icon={FileKey2}
-                    title={tr('Сертифікатів ще немає')}
-                />
+                <EmptyState title={tr('Сертифікатів ще немає')} />
             ) : (
                 <ul className="gc-solid divide-y divide-white/[0.06] rounded-2xl">
                     {certificates.data.map((c) => (

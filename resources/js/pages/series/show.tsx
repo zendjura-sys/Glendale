@@ -67,7 +67,6 @@ export default function SeriesShow({
                 </section>
                 {posts.length === 0 ? (
                     <EmptyState
-                        icon={ListOrdered}
                         title={tr('У серії поки немає записів')}
                         text={tr(
                             'Автор додає записи в серію з меню «…» на записі.',

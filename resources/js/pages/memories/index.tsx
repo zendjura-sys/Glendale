@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Flame, History, Repeat2 } from 'lucide-react';
+import { Flame, Repeat2 } from 'lucide-react';
 import { PostCard } from '@/components/gc/post-card';
 import { EmptyState } from '@/components/gc/widget';
 import { formatDate, plural } from '@/lib/format';
@@ -23,9 +23,7 @@ export default function Memories({
             <Head title={tr('Цього дня')} />
             <div className="mx-auto max-w-2xl space-y-4">
                 <header>
-                    <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                        {tr('Цього дня')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Цього дня')}</h1>
                     <p className="mt-1 text-sm text-white/50">
                         {formatDate(date, false)}
                         {streak && streak.days > 0 && (
@@ -46,7 +44,6 @@ export default function Memories({
                 </header>
                 {posts.length === 0 ? (
                     <EmptyState
-                        icon={History}
                         title={tr('Сьогодні спогадів немає')}
                         text={tr(
                             'Тут з’являться ваші записи, опубліковані цієї дати в минулі роки.',

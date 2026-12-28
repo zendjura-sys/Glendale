@@ -5,7 +5,6 @@ import {
     Mic2,
     Radio,
     SlidersHorizontal,
-    TrendingUp,
     Users,
     X,
 } from 'lucide-react';
@@ -84,11 +83,9 @@ export default function ShowsIndex({
         <>
             <Head title="GameCast" />
             <div className="mx-auto w-full max-w-5xl space-y-6 px-1 py-2">
-                <header className="flex flex-wrap items-end gap-3">
+                <header className="gc-page-head flex flex-wrap items-end gap-3">
                     <div className="min-w-0 flex-1 basis-full sm:basis-0">
-                        <h1 className="font-display text-3xl font-bold text-white">
-                            GameCast
-                        </h1>
+                        <h1 className="gc-page-title">GameCast</h1>
                         <p className="mt-1 text-sm text-white/55">
                             {tr(
                                 'Розмови наживо. Підніміть руку, і ведучий дасть хвилину на питання.',
@@ -146,7 +143,6 @@ export default function ShowsIndex({
                         {(trends.length > 0 || topic) && (
                             <section aria-label={tr('Теми в тренді')}>
                                 <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-white/60">
-                                    <TrendingUp className="size-4 text-primary" />
                                     {tr('У тренді')}
                                 </h2>
                                 <div className="flex flex-wrap gap-2">
@@ -175,7 +171,6 @@ export default function ShowsIndex({
                             </h2>
                             {live.length === 0 ? (
                                 <EmptyState
-                                    icon={Radio}
                                     title={tr('Зараз ніхто не в ефірі')}
                                     text={tr(
                                         'Почніть перше шоу — воно з’явиться тут для всіх.',

@@ -1,6 +1,6 @@
 import { thumb } from '@/lib/thumb';
 import { Head, Link } from '@inertiajs/react';
-import { Clapperboard, Gamepad2, Hourglass, Users } from 'lucide-react';
+import { Clapperboard, Gamepad2, Users } from 'lucide-react';
 import { CinemaNav } from '@/components/cinema/cinema-nav';
 import { LOCALE, tr } from '@/lib/i18n';
 
@@ -35,7 +35,6 @@ export default function Waiting({ items }: { items: Item[] }) {
                 <CinemaNav active="waiting" />
                 <section className="gc-solid space-y-2 rounded-2xl p-3.5">
                     <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                        <Hourglass className="size-6 text-amber-300" />
                         {tr('Чекаю')}
                     </h1>
                     <p className="text-sm text-white/60">

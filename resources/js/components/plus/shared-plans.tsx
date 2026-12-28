@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { Users, UsersRound } from 'lucide-react';
+
 import { useState } from 'react';
 import { FamilyLogo } from '@/components/families/family-logo';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -74,7 +74,6 @@ export function HouseholdPlans({
                 id="household"
                 className="flex scroll-mt-28 items-center gap-2 font-display text-lg font-bold text-white"
             >
-                <UsersRound className="size-5 text-indigo-300" />
                 {tr('GameCon+ на 5 акаунтів')}
             </h2>
             <p className="mt-1 text-sm text-white/55">
@@ -261,7 +260,6 @@ export function FamilyPlans({
                 id="family"
                 className="flex scroll-mt-28 items-center gap-2 font-display text-lg font-bold text-white"
             >
-                <Users className="size-5 text-indigo-300" />
                 {tr('GameCon+ для сім’ї')}
             </h2>
             <p className="mt-1 text-sm text-white/55">

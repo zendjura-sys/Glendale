@@ -6,7 +6,7 @@ import {
 } from '@/components/communities/community-growth';
 import { LiveQuiz } from '@/components/communities/live-quiz';
 import { Link } from '@inertiajs/react';
-import { BookOpenText, CalendarDays, Medal, Sticker } from 'lucide-react';
+import { BookOpenText, Sticker } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { Widget } from '@/components/gc/widget';
@@ -80,7 +80,6 @@ export function CommunityHub({ slug }: { slug: string }) {
             {showEvents && (
                 <Widget
                     title={tr('Події')}
-                    icon={CalendarDays}
                     action={
                         <Link
                             href={`/c/${slug}/calendar`}
@@ -147,7 +146,7 @@ export function CommunityHub({ slug }: { slug: string }) {
                 </Link>
             )}
             {hub.top && hub.top.length > 0 && (
-                <Widget title={tr('Найактивніші')} icon={Medal}>
+                <Widget title={tr('Найактивніші')}>
                     <ol className="space-y-1.5 px-1">
                         {hub.top.map((m, i) => (
                             <li key={m.id}>

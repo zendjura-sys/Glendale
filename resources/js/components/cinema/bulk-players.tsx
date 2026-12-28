@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Layers, Loader2, Plus, RefreshCw, Square } from 'lucide-react';
+import { Loader2, Plus, RefreshCw, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
     Dialog,
@@ -98,7 +98,6 @@ export function BulkPlayersPanel({
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                        <Layers className="size-5 text-gc-sky" />
                         {tr('Призначення плеєрів')}
                     </h2>
                     <p className="mt-1 max-w-xl text-sm text-white/50">

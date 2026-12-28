@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Gamepad2, Loader2, MessageCircle, Power, Zap } from 'lucide-react';
+import { Gamepad2, Loader2, MessageCircle, Power } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -102,11 +102,7 @@ export function ReadyToPlayCard({
     };
 
     return (
-        <Widget
-            title={tr('Готові грати зараз')}
-            icon={Zap}
-            className={className}
-        >
+        <Widget title={tr('Готові грати зараз')} className={className}>
             {mine ? (
                 <div className="mb-3 flex items-center gap-2.5 rounded-xl bg-emerald-400/10 p-2.5">
                     <span className="relative flex size-2.5 shrink-0">

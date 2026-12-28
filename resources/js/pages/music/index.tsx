@@ -99,11 +99,8 @@ export default function MusicIndex({
                                 <Music2 className="size-3.5 text-sky-400" />
                                 {tr('Музика GameCon')}
                             </span>
-                            <h1 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">
-                                {tr('Ваш')}{' '}
-                                <span className="text-gradient">
-                                    {tr('звук')}
-                                </span>
+                            <h1 className="gc-page-title mt-3">
+                                {tr('Ваш')} {tr('звук')}
                                 {tr(', ваші правила')}
                             </h1>
                             <p className="mt-2 max-w-lg text-sm text-white/55">
@@ -216,7 +213,6 @@ export default function MusicIndex({
                 {showTracks &&
                     (tracks.data.length === 0 ? (
                         <EmptyState
-                            icon={tab === 'mine' ? Headphones : Compass}
                             title={
                                 q
                                     ? tr('Нічого не знайдено')
@@ -297,7 +293,6 @@ export default function MusicIndex({
                 {tab === 'playlists' &&
                     (playlists.length === 0 ? (
                         <EmptyState
-                            icon={ListMusic}
                             title={tr('Плейлистів ще немає')}
                             text={tr(
                                 'Зберіть треки під настрій: для катки, для дороги чи для сну.',

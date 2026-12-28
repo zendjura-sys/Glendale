@@ -1,6 +1,6 @@
 import { thumb } from '@/lib/thumb';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Lock, MapPinned } from 'lucide-react';
+import { ArrowLeft, Lock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EmptyState } from '@/components/gc/widget';
 import { formatDate } from '@/lib/format';
@@ -47,7 +47,6 @@ export default function PhotosMap({ places }: { places: Place[] }) {
                         <ArrowLeft className="size-3.5" /> {tr('До фото')}
                     </Link>
                     <h1 className="mt-1 flex items-center gap-2 font-display text-2xl font-bold text-white">
-                        <MapPinned className="size-6 text-primary" />
                         {tr('Карта спогадів')}
                     </h1>
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-white/55">
@@ -59,7 +58,6 @@ export default function PhotosMap({ places }: { places: Place[] }) {
                 </section>
                 {places.length === 0 ? (
                     <EmptyState
-                        icon={MapPinned}
                         title={tr('Поки немає фото з місцем')}
                         text={tr(
                             'Тут будуть фото з геомітками. Їх додає камера, коли увімкнено місце зйомки.',

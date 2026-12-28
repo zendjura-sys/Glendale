@@ -1,15 +1,6 @@
 import { plural } from '@/lib/format';
 import { Head, router } from '@inertiajs/react';
-import {
-    Gem,
-    Gift,
-    Layers,
-    Package,
-    Pin,
-    Sparkles,
-    Wand2,
-    X,
-} from 'lucide-react';
+import { Gem, Gift, Package, Pin, Sparkles, Wand2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -252,17 +243,11 @@ export default function CardsAlbum({
                     initial={reduce ? false : { opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={motionOr(reduce, RISE)}
-                    data-on-dark
-                    className="relative overflow-hidden rounded-2xl p-3.5 text-white sm:p-7"
-                    style={{
-                        background:
-                            'radial-gradient(120% 140% at 0% 0%, #4338ca 0%, transparent 55%), radial-gradient(90% 120% at 100% 100%, #7c3aed 0%, transparent 60%), #0b1220',
-                    }}
+                    className="gc-page-head px-1 pt-2 text-(--gc-text)"
                 >
                     <div className="relative flex flex-wrap items-center gap-6">
                         <div className="min-w-0 flex-1">
-                            <h1 className="flex items-center gap-2 font-display text-3xl font-bold">
-                                <Layers className="size-7 text-indigo-300" />
+                            <h1 className="gc-page-title">
                                 {tr('Колекційні картки')}
                             </h1>
                             <p className="mt-1 max-w-xl text-sm text-white/70">
@@ -402,7 +387,6 @@ export default function CardsAlbum({
                 {drops.length > 0 && (
                     <section className="gc-solid space-y-3 rounded-xl p-4">
                         <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                            <Gift className="size-5 text-primary" />
                             {tr('Отримані картки')}
                             <span className="rounded-full bg-primary px-2 text-xs text-white">
                                 {drops.length}

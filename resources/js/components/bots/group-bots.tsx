@@ -64,7 +64,6 @@ export function GroupBots({
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold text-(color:--gc-text-primary)">
-                        <Bot className="size-5 text-primary" />
                         {tr('Боти')}
                     </h2>
                     <p className="text-sm text-(color:--gc-text-secondary)">

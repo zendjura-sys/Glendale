@@ -58,9 +58,7 @@ export default function Today({
             <Head title={tr('Сьогодні')} />
             <div className="mx-auto max-w-[640px] space-y-4">
                 <header>
-                    <h1 className="font-display text-xl font-semibold text-white sm:text-2xl">
-                        {tr('Сьогодні')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Сьогодні')}</h1>
                     <p className="mt-1 text-sm text-white/45 first-letter:uppercase">
                         {day}
                     </p>
@@ -114,7 +112,6 @@ export default function Today({
 
                 {facts.length === 0 ? (
                     <EmptyState
-                        icon={CalendarDays}
                         title={tr('Сьогодні тихо')}
                         text={tr(
                             'Подій, змін і непрочитаного немає. Загляньте в стрічку або знайдіть, з ким пограти.',

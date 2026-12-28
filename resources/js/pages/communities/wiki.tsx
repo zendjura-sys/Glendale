@@ -67,10 +67,7 @@ export default function CommunityWiki({
                     </Link>
                     <CommunityAvatar community={community} size="md" />
                     <div className="min-w-0 flex-1">
-                        <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white">
-                            <BookOpenText className="size-5 text-sky-400" />
-                            {tr('Вікі')}
-                        </h1>
+                        <h1 className="gc-page-title">{tr('Вікі')}</h1>
                         <p className="truncate text-sm text-white/50">
                             {community.name}
                         </p>

@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { useForm } from '@inertiajs/react';
-import { HandHeart, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { money } from '@/lib/billing';
@@ -36,7 +36,6 @@ export function DonationJarCard({
     return (
         <section className="gc-solid rounded-2xl p-5">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <HandHeart className="size-5 text-red-400" />
                 {title}
             </h2>
             {jar.title && (
@@ -109,7 +108,6 @@ export function DonationJarForm({
             className="gc-solid space-y-3 rounded-2xl p-5"
         >
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <HandHeart className="size-5 text-red-400" />
                 {tr('Банка Monobank')}
             </h2>
             <p className="text-sm text-white/50">{hint}</p>

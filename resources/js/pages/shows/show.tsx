@@ -290,7 +290,6 @@ export default function ShowPage(initial: State) {
                     show.status === 'live' && (
                         <section className="gc-solid mt-4 rounded-2xl p-4">
                             <h2 className="flex items-center gap-2 font-display text-base font-bold text-white">
-                                <Hand className="size-4 text-amber-300" />
                                 {tr('Підняті руки')}
                             </h2>
                             <ul className="mt-3 space-y-2">
@@ -345,7 +344,6 @@ export default function ShowPage(initial: State) {
                 {(state.recent_gifts?.length ?? 0) > 0 && (
                     <section className="gc-solid mt-4 rounded-2xl p-4">
                         <h2 className="mb-2 flex items-center gap-2 font-display text-base font-bold text-white">
-                            <Gift className="size-4 text-amber-300" />
                             {tr('Подарунки в ефірі')}
                         </h2>
                         {state.gift_spotlight && (

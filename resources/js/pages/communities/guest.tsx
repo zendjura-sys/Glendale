@@ -118,7 +118,7 @@ export default function CommunityGuest({
                             className="-mt-16 shrink-0 sm:-mt-20"
                         />
                         <div className="min-w-0 flex-1">
-                            <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
+                            <h1 className="gc-page-title flex flex-wrap items-center gap-2">
                                 <span className="break-words">
                                     {community.name}
                                 </span>

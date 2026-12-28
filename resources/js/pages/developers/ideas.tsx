@@ -251,9 +251,7 @@ export default function DeveloperIdeas({
                     {tr('Розробникам')}
                 </Link>
                 <header>
-                    <h1 className="font-display text-3xl font-bold text-white">
-                        {tr('Ідеї інтеграцій')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Ідеї інтеграцій')}</h1>
                     <p className="mt-2 max-w-2xl text-white/65">
                         {tr(
                             'Готові сценарії: що гравці отримають від GameCon у вашій грі, на сервері, сайті чи в боті — і з чого почати.',

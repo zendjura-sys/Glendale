@@ -3,7 +3,6 @@ import {
     CalendarClock,
     Check,
     Clapperboard,
-    Popcorn,
     Search,
     Users,
     X,
@@ -96,7 +95,6 @@ export default function MovieNights({
                 <section className="gc-solid flex flex-wrap items-center gap-3 rounded-2xl p-3.5">
                     <div className="min-w-0 flex-1">
                         <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                            <Popcorn className="size-6 text-amber-300" />
                             {tr('Кіновечір')}
                         </h1>
                         <p className="text-sm text-white/60">

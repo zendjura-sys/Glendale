@@ -1,6 +1,6 @@
 import { thumb } from '@/lib/thumb';
 import { Head, Link, router } from '@inertiajs/react';
-import { BellRing, ExternalLink, Newspaper, Wrench } from 'lucide-react';
+import { BellRing, ExternalLink, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/gc/widget';
 import { api } from '@/lib/api';
@@ -57,9 +57,7 @@ export default function GameNews({ items, next, games, mode, patches }: Props) {
             <Head title={tr('Новини моїх ігор')} />
             <div className="mx-auto max-w-3xl space-y-4">
                 <header>
-                    <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
-                        {tr('Новини моїх ігор')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Новини моїх ігор')}</h1>
                     <p className="text-sm text-white/55">
                         {tr(
                             'Патчі й анонси розробників у Steam для {n} ігор з вашої бібліотеки й підписок.',
@@ -120,7 +118,6 @@ export default function GameNews({ items, next, games, mode, patches }: Props) {
 
                 {list.length === 0 ? (
                     <EmptyState
-                        icon={Newspaper}
                         title={tr('Новин поки немає')}
                         text={tr(
                             'Імпортуйте бібліотеку Steam або додайте ігри в «Хочу / Граю», щоб бачити їхні патчі.',

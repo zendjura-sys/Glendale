@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Palette } from 'lucide-react';
+
 import type { FormEvent, ReactNode } from 'react';
 import { loadNameFont, PlusBadge, plusNameProps } from '@/components/gc/plus';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -97,7 +97,6 @@ export function StyleEditor({
             className="gc-solid space-y-4 rounded-2xl p-3.5"
         >
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <Palette className="size-5 text-indigo-300" />
                 {tr('Оформлення')}
             </h2>
             <div className="gc-solid-2 flex items-center gap-3 rounded-2xl p-3">

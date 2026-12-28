@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Check, Gem, Gift, Package, Sparkles } from 'lucide-react';
+import { Check, Gem, Package, Sparkles } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -89,10 +89,9 @@ export default function RewardsCalendar({
         <>
             <Head title={tr('Нагороди за вхід')} />
             <div className="mx-auto max-w-3xl space-y-3.5">
-                <section className="gc-solid flex flex-wrap items-center gap-4 rounded-xl p-5">
-                    <div className="min-w-0 flex-1">
-                        <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
-                            <Gift className="size-6 text-primary" />
+                <section className="gc-page-head flex flex-wrap items-center gap-4 px-1 pt-2">
+                    <div className="min-w-0 flex-1 basis-72">
+                        <h1 className="gc-page-title">
                             {tr('Нагороди за вхід')}
                         </h1>
                         <p className="mt-1 text-sm text-white/60">

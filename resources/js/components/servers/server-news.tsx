@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { Megaphone, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { formatText } from '@/components/gc/inline-format';
 import { FieldError } from '@/components/servers/server-form';
 import { Button } from '@/components/ui/button';
@@ -37,7 +37,6 @@ export function ServerNews({
     return (
         <div className="space-y-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                <Megaphone className="size-5 text-sky-400" />
                 {partner
                     ? tr('Офіційні новини сервера')
                     : tr('Новини власника')}

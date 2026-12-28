@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Gift, Loader2, Package } from 'lucide-react';
+import { ArrowLeft, Loader2, Package } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
@@ -71,9 +71,7 @@ export default function GiftShop({ packs, inventory, balance }: Props) {
                 >
                     <ArrowLeft className="size-4" /> GameCast
                 </Link>
-                <h1 className="font-display text-2xl font-bold text-white">
-                    {tr('Паки подарунків')}
-                </h1>
+                <h1 className="gc-page-title">{tr('Паки подарунків')}</h1>
                 <p className="mt-1 text-sm text-white/55">
                     {tr(
                         'Купуйте паки з балансу GameCon. Усередині — від сміття до божественних і унікальних подарунків для ведучих і гостей.',
@@ -154,7 +152,6 @@ export default function GiftShop({ packs, inventory, balance }: Props) {
                 {inv.length > 0 && (
                     <section className="mt-6">
                         <h3 className="mb-3 flex items-center gap-2 font-display font-bold text-white">
-                            <Gift className="size-4 text-amber-300" />
                             {tr('Інвентар')}
                         </h3>
                         <div className="flex flex-wrap gap-2">

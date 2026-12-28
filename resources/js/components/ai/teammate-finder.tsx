@@ -71,7 +71,6 @@ export function TeammateFinder({
     return (
         <section className="gc-solid rounded-xl p-4 sm:p-5" data-ai-teammates>
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                <Sparkles className="size-5 text-primary" />
                 {tr('Опишіть, кого шукаєте')}
             </h2>
             <p className="mt-1 text-sm text-white/55">

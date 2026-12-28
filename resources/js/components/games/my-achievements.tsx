@@ -1,4 +1,3 @@
-import { Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { RowSkeleton } from '@/components/gc/skeletons';
 import { AchievementProgress } from '@/components/profile/steam-achievements';
@@ -29,7 +28,6 @@ export function MyGameAchievements({ slug }: { slug: string }) {
     return (
         <section className="gc-solid mt-4 rounded-2xl p-4 sm:p-5">
             <h2 className="mb-3 flex items-center gap-2 font-display text-base font-semibold text-white">
-                <Trophy className="size-4 text-amber-300" />
                 {tr('Мої досягнення')}
             </h2>
             {data === undefined ? (

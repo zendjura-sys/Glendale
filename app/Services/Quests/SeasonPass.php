@@ -11,6 +11,7 @@ use App\Models\UserCosmetic;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -40,6 +41,14 @@ class SeasonPass
         return $this->quests->season();
     }
 
+    /** «Грудень 2026» замість службового ключа 2026-12. */
+    private function monthTitle(string $key): string
+    {
+        $month = preg_match('/\A\d{4}-(0[1-9]|1[0-2])\z/', $key) === 1 ? Carbon::createFromFormat('!Y-m', $key) : null;
+
+        return $month ? Str::ucfirst($month->settings(['locale' => 'uk'])->translatedFormat('F Y')) : 'Сезон '.$key;
+    }
+
     /** Сезон за ключем Y-m (без запису — з типовими значеннями). */
     public function find(?string $key = null): Season
     {
@@ -47,7 +56,7 @@ class SeasonPass
 
         return Season::query()->where('key', $key)->first() ?? new Season([
             'key' => $key,
-            'title' => 'Сезон '.$key,
+            'title' => $this->monthTitle($key),
             'theme' => array_key_first((array) config('season_pass.themes')) ?? 'neon',
         ]);
     }

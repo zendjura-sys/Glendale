@@ -290,7 +290,6 @@ export default function AdminCinemaImport({ providers }: Props) {
 
             {!loading && results !== null && results.length === 0 && (
                 <EmptyState
-                    icon={Search}
                     title={tr('Нічого не знайдено')}
                     text={tr('Спробуйте іншу назву або пошук за ID.')}
                 />

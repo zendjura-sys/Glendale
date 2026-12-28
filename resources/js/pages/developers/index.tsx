@@ -306,9 +306,7 @@ export default function Developers({
             <Head title={tr('Розробникам')} />
             <div className="mx-auto max-w-4xl space-y-3.5">
                 <header className="space-y-2">
-                    <h1 className="font-display text-3xl font-bold text-white">
-                        {tr('Розробникам')}
-                    </h1>
+                    <h1 className="gc-page-title">{tr('Розробникам')}</h1>
                     <p className="text-white/60">
                         {tr(
                             '«Увійти через GameCon» на вашому сайті, боти й інтеграції: застосунки з власними ключами, OAuth 2.1 з PKCE і публічний API.',

@@ -127,10 +127,7 @@ export default function ClanLeague({
                 >
                     <ArrowLeft className="size-4" />
                 </Link>
-                <h1 className="flex flex-1 items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                    <Trophy className="size-6 text-amber-300" />
-                    {tr('Ліга кланів')}
-                </h1>
+                <h1 className="gc-page-title flex-1">{tr('Ліга кланів')}</h1>
                 {seasons.length > 1 && (
                     <select
                         aria-label={tr('Сезон')}
@@ -156,7 +153,6 @@ export default function ClanLeague({
             {!season ? (
                 <>
                     <EmptyState
-                        icon={Trophy}
                         title={tr('Сезон ліги ще не оголошено')}
                         text={tr(
                             'Щойно адміністрація відкриє сезон, лідери й офіцери зможуть подати заявку клану.',

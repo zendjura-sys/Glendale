@@ -20,17 +20,12 @@ import {
     Crown,
     Globe,
     Hash,
-    ImageIcon,
-    Info,
-    Lock,
     MapPin,
     Megaphone,
-    PenLine,
     Scale,
     ScrollText,
     Settings,
     Sticker,
-    ShieldCheck,
     Tag,
     Timer,
     UsersRound,
@@ -554,7 +549,6 @@ export default function CommunityShow({
             {!can.view ? (
                 <div className="mt-3.5">
                     <EmptyState
-                        icon={Lock}
                         title={tr('Це закрита група')}
                         text={tr(
                             'Записи та учасників бачать лише учасники. Подайте заявку — адміністратори розглянуть її найближчим часом.',
@@ -598,7 +592,7 @@ export default function CommunityShow({
                             {(community.description ||
                                 rules.rules ||
                                 rules.handbook) && (
-                                <Widget title={tr('Інформація')} icon={Info}>
+                                <Widget title={tr('Інформація')}>
                                     {community.description && (
                                         <p className="px-1 text-sm leading-relaxed whitespace-pre-line text-white/75">
                                             {formatText(community.description)}
@@ -638,7 +632,6 @@ export default function CommunityShow({
                                 (photos.count > 0 || photos.can_create) && (
                                     <Widget
                                         title={tr('Фотографії')}
-                                        icon={ImageIcon}
                                         action={
                                             <Link
                                                 href={`/c/${community.slug}/photos`}
@@ -693,7 +686,6 @@ export default function CommunityShow({
                                 title={
                                     isPublic ? tr('Підписники') : tr('Учасники')
                                 }
-                                icon={UsersRound}
                                 action={
                                     <Link
                                         href={`/c/${community.slug}/members`}
@@ -734,10 +726,7 @@ export default function CommunityShow({
                             </Widget>
 
                             {managers.length > 0 && (
-                                <Widget
-                                    title={tr('Керівники')}
-                                    icon={ShieldCheck}
-                                >
+                                <Widget title={tr('Керівники')}>
                                     <div className="space-y-1">
                                         {managers.map((manager) => (
                                             <Link
@@ -810,7 +799,6 @@ export default function CommunityShow({
                                             className="gc-solid space-y-3 rounded-2xl p-3.5 sm:p-4"
                                         >
                                             <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                                                <ClipboardCheck className="size-4 text-gc-amber" />
                                                 {tr('Черга на перевірку')}
                                                 <span className="rounded-chip bg-gc-amber/15 px-2 text-xs leading-5 text-gc-amber">
                                                     {queue.length}
@@ -960,7 +948,6 @@ export default function CommunityShow({
 
                                     {posts.data.length === 0 ? (
                                         <EmptyState
-                                            icon={PenLine}
                                             title={tr('Тут поки тихо')}
                                             text={
                                                 can.post
