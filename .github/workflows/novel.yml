@@ -76,6 +76,6 @@ jobs:
           ls -la "$GITHUB_WORKSPACE/out"
       - uses: actions/upload-artifact@v4
         with:
-          name: bereh-bez-imeni-android
+          name: ne-toy-pryzov-android
           path: out/*.apk
           if-no-files-found: error

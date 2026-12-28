@@ -25,7 +25,7 @@ testsuite routes:
         # Три збірки: лише EX, лише SSS, обидва ранги.
         run SetVariable("skills", {0: [k for k in SKILLS if SKILLS[k][0] == "ex"], 1: [k for k in SKILLS if SKILLS[k][0] == "sss"][:6], 2: ["truck", "dash", "language", "detector", "charm", "spirit"]}[way])
         assert eval len(offer) == 12 and len({SKILLS[k][0] for k in offer}) == 2
-        assert eval build() == ["ex", "sss", "both"][way]
+        assert eval loadout() == ["ex", "sss", "both"][way]
         pause 0.5
         click id "go"
         skip until screen "quest_done" timeout 20
@@ -131,6 +131,8 @@ testsuite routes:
 
     # Навички, що спрацьовують самі.
     testcase passive:
+        # Наша функція з іменем build уже ламала збірку для Android.
+        assert eval hasattr(build, "dump")
         $ skills = ["truck", "luck", "magnet"]; health = 10; fight = Fight()
         assert eval not fight.answer(False) and fight.word == BATTLE["magnet"] and health == 10
         assert eval not fight.answer(False) and fight.word == BATTLE["luck"] and fight.pack[1].life == 25

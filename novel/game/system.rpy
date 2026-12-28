@@ -45,7 +45,7 @@ init python:
         else:
             renpy.notify(_("Лише шість. Торкнися обраної, щоб прибрати."))
 
-    def build():
+    def loadout():
         """Що бачить чужа Оцінка: обране в богині. Пробуджене вона ще не помічає."""
         ranks = {SKILLS[k][0] for k in store.skills}
         return "both" if len(ranks) == 2 else ranks.pop() if ranks else "none"

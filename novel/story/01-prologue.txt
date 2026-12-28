@@ -322,9 +322,9 @@ label livio:
     stranger "Що таке, Каеде? Він же просто допоміг нам.¦Что такое, Каэдэ? Он же просто помог нам.¦What is it, Kaede? He only helped us."
     if owns("hidden"):
         kaede "Там написано: «Звичайний селянин, рівень 1. Точно не підозрілий». Але літери тремтять, а під ними…¦Там написано: «Обычный крестьянин, уровень 1. Точно не подозрительный». Но буквы дрожат, а под ними…¦It says: “Ordinary peasant, level 1. Definitely not suspicious.” But the letters are shaking, and underneath…"
-    if build() == "both":
+    if loadout() == "both":
         kaede "Я бачу його статус… Там одразу й EX, і SSS! Я таких літер поруч зроду не бачила!¦Я вижу его статус… Там сразу и EX, и SSS! Я таких букв рядом в жизни не видела!¦I can see his status… Both EX and SSS ranks! I've never seen those letters side by side in my life!"
-    elif build() == "ex":
+    elif loadout() == "ex":
         kaede "Я бачу його статус… Там самі навички рангу EX! Жодної звичайної, лише EX!¦Я вижу его статус… Там сплошные навыки ранга EX! Ни одного обычного — только EX!¦I can see his status… Nothing but EX-rank skills! Not a single ordinary one, only EX!"
     else:
         kaede "Я бачу його статус… Там самі навички рангу SSS! Навіть у столичних героїв такого немає!¦Я вижу его статус… Там одни навыки ранга SSS! Даже у столичных героев такого нет!¦I can see his status… Every skill is SSS rank! Not even the heroes in the capital have that!"
