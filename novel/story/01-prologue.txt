@@ -182,6 +182,7 @@ label road:
     stop music fadeout 1.5
     "Дзвін. Тихий, надбитий, десь зовсім поруч.¦Звон. Тихий, надтреснутый, где-то совсем рядом.¦A bell. Quiet, cracked, somewhere very close."
     scene bg road
+    show lystobrid at center
     show fogbank
     show rina at left
     show tik at right
@@ -195,6 +196,7 @@ label road:
             $ closer("rina")
             play sound hit
             with hpunch
+            hide lystobrid with Dissolve(1.2)
             "Золотий відблиск. Удар. Клапті карт розлітаються й гаснуть у калюжах.¦Золотой отблеск. Удар. Клочья карт разлетаются и гаснут в лужах.¦A golden glint. A strike. Scraps of maps scatter and fade in the puddles."
             rina calm "На льоту хапаєш.¦На лету схватываешь.¦You're a quick study."
             "Вона каже це без усмішки. На дзвіночок ніхто не дивиться.¦Она говорит это без улыбки. На колокольчик никто не смотрит.¦She says it without a smile. Nobody looks at the bell."
@@ -204,6 +206,7 @@ label road:
             play sound chime
             "Ти розгортаєш карту. Туман завмирає. Довгий палець торкається одного роздоріжжя й веде правіше.¦Ты разворачиваешь карту. Туман замирает. Длинный палец касается одной развилки и ведёт правее.¦You unfold the map. The mist goes still. A long finger touches one fork in the road and traces it to the right."
             tik proud "Там… там помилка? Він мене виправив?¦Там… там ошибка? Он меня исправил?¦Is that… a mistake? Did he just correct me?"
+            hide lystobrid with Dissolve(1.2)
             "Дзвін віддаляється. Уперше за ранок ніхто не кличе це чудовиськом.¦Звон удаляется. Впервые за утро никто не зовёт это чудовищем.¦The bell moves away. For the first time that morning, nobody calls it a monster."
 
     show kai at center with dissolve

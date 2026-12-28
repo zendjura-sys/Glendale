@@ -1,4 +1,4 @@
-// Тимчасові силуети, туман, деталі меню й значок. Тла — справжні, їх тут немає. NODE_PATH=$(npm root -g) node art.cjs <тека images>
+// Туман, сяйво, деталі меню й значок. Тла, герої й чудовиська — справжні, їх тут немає. NODE_PATH=$(npm root -g) node art.cjs <тека images>
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -8,23 +8,11 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const W = 1920, H = 1080;
 
 const defs = `
-<filter id="b4"><feGaussianBlur stdDeviation="4"/></filter>
-<filter id="b14" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
 <filter id="b40" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="40"/></filter>
 <radialGradient id="glow"><stop offset="0" stop-color="#ffe2a6"/><stop offset=".18" stop-color="#f7b95e" stop-opacity=".75"/><stop offset=".5" stop-color="#d98238" stop-opacity=".22"/><stop offset="1" stop-color="#d98238" stop-opacity="0"/></radialGradient>
-<linearGradient id="ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c475b"/><stop offset="1" stop-color="#0f1d2a"/></linearGradient>`;
+`;
 
 const sky = (id, ...stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-// Силуети: форма, один знайомий предмет і тепле світло збоку. Облич немає навмисно — це тимчасові малюнки.
-const rim = (d) => `<path d="${d}" fill="url(#ink)"/><path d="${d}" fill="none" stroke="#f2b45c" stroke-width="7" opacity=".95" mask="url(#side)"/>`;
-const sprite = (body, extra) => `<mask id="side"><linearGradient id="sg"><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><rect width="760" height="1000" fill="url(#sg)"/></mask>${body}${extra}`;
-const people = {
-    tyhoples: () => sprite(
-        `<ellipse cx="380" cy="940" rx="330" ry="50" fill="#5fc4ff" opacity=".4" filter="url(#b14)"/>` +
-        rim('M150 1000 Q170 560 250 400 Q300 290 420 300 Q560 320 590 520 Q640 760 640 1000 L590 930 L560 1000 L500 920 L450 1000 L390 930 L330 1000 L270 920 L210 1000Z') +
-        rim('M300 430 Q270 270 390 236 Q530 250 510 440 Q460 520 390 516 Q320 500 300 430Z'),
-        `<ellipse cx="398" cy="396" rx="78" ry="92" fill="#c9d8dc" opacity=".8" filter="url(#b14)"/><path d="M80 150 L110 140 L300 960 L270 970Z" fill="#0b151f"/><path d="M40 60 Q110 -10 130 150 L90 170Z" fill="#0b151f"/><circle cx="238" cy="560" r="120" fill="url(#glow)" opacity=".6"/><path d="M212 520 h52 l-6 80 h-40Z" fill="#e2a95b"/>${Array.from({ length: 16 }, (_, i) => `<path d="M${230 + i * 22} ${480 + (i % 4) * 40} q14 90 -8 ${180 + (i % 5) * 40}" stroke="#2e5a50" stroke-width="9" fill="none"/>`).join('')}`),
-};
 
 (async () => {
     fs.mkdirSync(out, { recursive: true });
@@ -35,7 +23,6 @@ const people = {
         await page.screenshot({ path: path.join(dir, name + '.png'), omitBackground: true });
         await page.close();
     };
-    for (const [name, make] of Object.entries(people)) await shot(name, 760, 1000, make());
     // Смуга туману вдвічі ширша за екран, краї збігаються — її можна крутити по колу.
     let fog = '';
     for (let i = 0; i < 20; i++) {

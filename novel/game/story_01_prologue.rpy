@@ -184,6 +184,7 @@ label road:
     stop music fadeout 1.5
     "Дзвін. Тихий, надбитий, десь зовсім поруч."
     scene bg road
+    show lystobrid at center
     show fogbank
     show rina at left
     show tik at right
@@ -197,6 +198,7 @@ label road:
             $ closer("rina")
             play sound hit
             with hpunch
+            hide lystobrid with Dissolve(1.2)
             "Золотий відблиск. Удар. Клапті карт розлітаються й гаснуть у калюжах."
             rina calm "На льоту хапаєш."
             "Вона каже це без усмішки. На дзвіночок ніхто не дивиться."
@@ -206,6 +208,7 @@ label road:
             play sound chime
             "Ти розгортаєш карту. Туман завмирає. Довгий палець торкається одного роздоріжжя й веде правіше."
             tik proud "Там… там помилка? Він мене виправив?"
+            hide lystobrid with Dissolve(1.2)
             "Дзвін віддаляється. Уперше за ранок ніхто не кличе це чудовиськом."
 
     show kai at center with dissolve

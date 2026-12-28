@@ -1,4 +1,4 @@
-# Вигляд проби: туман, силуети, мови. Справжні малюнки просто замінять файли в images/ з тими самими назвами.
+# Вигляд: туман, герої, чудовиська, мови.
 
 define LANGUAGES = [(None, "Українська"), ("russian", "Русский"), ("english", "English")]
 
@@ -40,7 +40,7 @@ image glow_burst:
 image menu_shade = Transform("gui/shade.png", xysize=(1920, 1080))
 image game_menu_shade = Solid("#0a141ee6")
 
-# Силует трохи дихає, інакше сцена мертва.
+# Герой трохи дихає, інакше сцена мертва.
 transform breathe:
     subpixel True
     yoffset 0
@@ -114,4 +114,5 @@ layeredimage tik:
 define config.say_attribute_transition = Dissolve(0.25)
 define config.say_attribute_transition_layer = "master"
 
-image tyhoples = At("images/tyhoples.png", breathe)
+image tyhoples = At("images/tyhoples.webp", breathe)
+image lystobrid = At("images/lystobrid.webp", breathe)
