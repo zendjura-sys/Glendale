@@ -191,7 +191,7 @@ init python:
     build.classify('story/**', None)
     build.classify('tools/**', None)
     build.classify('README.md', None)
-    build.classify('art-prompts.md', None)
+    build.classify('art/**', None)
     build.classify('game/testcases.rpy*', None)
 
     ## Для архівації файлів, класифікуйте їх як «archive».
