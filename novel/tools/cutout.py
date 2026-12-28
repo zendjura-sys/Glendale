@@ -32,12 +32,17 @@ def cutout(source, frame=ADULT, size=None):
         spill = (green - np.maximum(red, blue)) / (key[1] - max(key[0], key[2]))
     # Бузковий одяг теж трохи «рожевий», тож для рожевого тла поріг вищий.
     alpha = 1 - np.clip((spill - (0.16 if pink else 0.06)) / (0.78 if pink else 0.86), 0, 1)
+    if pink:
+        # Фіолетовий пояс усередині фігури — не тло: прозорим буває лише тонкий край біля справжнього тла.
+        back = (spill > 0.42) & (red > 195) & (blue > 195)
+        beside = np.asarray(Image.fromarray((back * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 0
+        alpha = np.where(beside, alpha, 1)
     colour = (image - (1 - alpha[..., None]) * key) / np.maximum(alpha[..., None], 0.02)
     colour = np.clip(colour, 0, 255)
     if pink:
-        # Рожевий відблиск на контурі, сітці й краплях гасимо до сірого.
-        near = Image.fromarray(((alpha < 0.9) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))
-        excess = (np.asarray(near) > 0) * np.maximum(np.minimum(colour[..., 0], colour[..., 2]) - colour[..., 1], 0)
+        # Рожевий відблиск на контурі гасимо, лишаючи бузковий відтінок волосся й сукні.
+        near = Image.fromarray(((alpha < 0.9) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
+        excess = (np.asarray(near) > 0) * np.maximum(np.minimum(colour[..., 0], colour[..., 2]) - colour[..., 1] - 30, 0)
         colour[..., 0] -= excess
         colour[..., 2] -= excess
     else:

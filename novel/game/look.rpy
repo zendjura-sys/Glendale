@@ -32,8 +32,8 @@ transform right:
 # Емоції: тіло одне, а обличчя з images/face/<герой>/<емоція>.webp лягає зверху. Вирізає їх tools/faces.py,
 # він же друкує місце. Жест чи поворот голови — цілий малюнок images/pose/<герой>/<емоція>.webp.
 # У сценарії емоція стоїть перед реплікою: elia sad "…". CALM — як зветься обличчя самого тіла.
-define FACES_AT = {"elia": (360, 157), "toru": (394, 78)}
-define CALM = {"elia": "worried", "toru": "calm"}
+define FACES_AT = {"elia": (360, 157), "toru": (394, 78), "kaede": (381, 278)}
+define CALM = {"elia": "worried", "toru": "calm", "kaede": "worried"}
 define config.say_attribute_transition = Dissolve(0.18)
 
 init python:
@@ -58,7 +58,6 @@ init python:
         head = Transform(body, crop=(290, 46, 400, 400), xysize=(236, 236))
         renpy.image("side mind " + mood, Fixed(AlphaMask(head, "gui/sys/medal_mask.png"), "gui/sys/medal.png", xysize=(236, 236)))
 
-image kaede = At("images/kaede.webp", breathe)
 image sein = At("images/sein.webp", breathe)
 image lisa = At("images/lisa.webp", breathe)
 image nei = At("images/nei.webp", breathe)

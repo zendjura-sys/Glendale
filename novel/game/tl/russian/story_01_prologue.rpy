@@ -588,10 +588,10 @@ translate russian livio_9ed7406e:
     "У аптеки стоят высокий парень с потёртым мечом и худенькая беловолосая девушка с вертикальными зрачками. Она прижимает к себе свёрток с травами."
 
 # game/story_01_prologue.rpy:319
-translate russian livio_35aad244:
+translate russian livio_353b5e91:
 
-    # girl "Кх-кх… Ой! Пробачте, будь ласка… я зараз зберу…"
-    girl "Кх-кх… Ой! Простите, пожалуйста… я сейчас соберу…"
+    # girl tired "Кх-кх… Ой! Пробачте, будь ласка… я зараз зберу…"
+    girl tired "Кх-кх… Ой! Простите, пожалуйста… я сейчас соберу…"
 
 # game/story_01_prologue.rpy:320
 translate russian livio_1bb18d91:
@@ -618,10 +618,10 @@ translate russian livio_ba792865:
     "Аптекарша даёт кипяток, ты бросаешь в чашку щепотку трав. Вода вдруг вспыхивает золотом."
 
 # game/story_01_prologue.rpy:331
-translate russian livio_138fe70f:
+translate russian livio_81edfe5b:
 
-    # girl "Тепло… Дякую вам. Кашель відступив."
-    girl "Тепло… Спасибо вам. Кашель отступил."
+    # girl grateful "Тепло… Дякую вам. Кашель відступив."
+    girl grateful "Тепло… Спасибо вам. Кашель отступил."
 
 # game/story_01_prologue.rpy:333
 translate russian livio_bdf0ad45:
@@ -636,10 +636,10 @@ translate russian livio_0f8fd316:
     "Каэдэ поднимает взгляд, и её зрачки резко сужаются. Она отступает и вцепляется в рукав спутника."
 
 # game/story_01_prologue.rpy:336
-translate russian livio_f886fcb7:
+translate russian livio_f0c5ded1:
 
-    # kaede "Г-господарю… Стривайте… Ця людина…"
-    kaede "Х-хозяин… Постойте… Этот человек…"
+    # kaede scared "Г-господарю… Стривайте… Ця людина…"
+    kaede scared "Х-хозяин… Постойте… Этот человек…"
 
 # game/story_01_prologue.rpy:337
 translate russian livio_8d3c8adf:
@@ -648,28 +648,28 @@ translate russian livio_8d3c8adf:
     stranger confused "Что такое, Каэдэ? Он же просто помог нам."
 
 # game/story_01_prologue.rpy:339
-translate russian livio_cf5cb3b9:
+translate russian livio_fa9ca3e1:
 
-    # kaede "Там написано: «Звичайний селянин, рівень 1. Точно не підозрілий». Але літери тремтять, а під ними…"
-    kaede "Там написано: «Обычный крестьянин, уровень 1. Точно не подозрительный». Но буквы дрожат, а под ними…"
+    # kaede confused "Там написано: «Звичайний селянин, рівень 1. Точно не підозрілий». Але літери тремтять, а під ними…"
+    kaede confused "Там написано: «Обычный крестьянин, уровень 1. Точно не подозрительный». Но буквы дрожат, а под ними…"
 
 # game/story_01_prologue.rpy:341
-translate russian livio_95ffe5ca:
+translate russian livio_38b1bba7:
 
-    # kaede "Я бачу його статус… Там одразу й EX, і SSS! Я таких літер поруч зроду не бачила!"
-    kaede "Я вижу его статус… Там сразу и EX, и SSS! Я таких букв рядом в жизни не видела!"
+    # kaede shock "Я бачу його статус… Там одразу й EX, і SSS! Я таких літер поруч зроду не бачила!"
+    kaede shock "Я вижу его статус… Там сразу и EX, и SSS! Я таких букв рядом в жизни не видела!"
 
 # game/story_01_prologue.rpy:343
-translate russian livio_fc1a3ec8:
+translate russian livio_23273de0:
 
-    # kaede "Я бачу його статус… Там самі навички рангу EX! Жодної звичайної, лише EX!"
-    kaede "Я вижу его статус… Там сплошные навыки ранга EX! Ни одного обычного — только EX!"
+    # kaede shock "Я бачу його статус… Там самі навички рангу EX! Жодної звичайної, лише EX!"
+    kaede shock "Я вижу его статус… Там сплошные навыки ранга EX! Ни одного обычного — только EX!"
 
 # game/story_01_prologue.rpy:345
-translate russian livio_f1eb1075:
+translate russian livio_db79c10e:
 
-    # kaede "Я бачу його статус… Там самі навички рангу SSS! Навіть у столичних героїв такого немає!"
-    kaede "Я вижу его статус… Там одни навыки ранга SSS! Даже у столичных героев такого нет!"
+    # kaede shock "Я бачу його статус… Там самі навички рангу SSS! Навіть у столичних героїв такого немає!"
+    kaede shock "Я вижу его статус… Там одни навыки ранга SSS! Даже у столичных героев такого нет!"
 
 # game/story_01_prologue.rpy:346
 translate russian livio_d6819f16:
@@ -690,10 +690,10 @@ translate russian livio_b909ed00:
     "Ты показываешь пустые руки. Он не отступает, но и меч не достаёт."
 
 # game/story_01_prologue.rpy:354
-translate russian livio_658bf7bd:
+translate russian livio_268df364:
 
-    # kaede "Літери… змінюються просто на очах. «Селянин, рівень 5, любить ріпу»?"
-    kaede "Буквы… меняются прямо на глазах. «Крестьянин, уровень 5, любит репу»?"
+    # kaede shock "Літери… змінюються просто на очах. «Селянин, рівень 5, любить ріпу»?"
+    kaede shock "Буквы… меняются прямо на глазах. «Крестьянин, уровень 5, любит репу»?"
 
 # game/story_01_prologue.rpy:356
 translate russian livio_bfadfdd2:
@@ -744,10 +744,10 @@ translate russian livio_7241aa3d:
     toru calm "Ладно… Хотел бы напасть, давно бы ударил. Я Тору Эйбан. Бывший воин, а теперь просто странник."
 
 # game/story_01_prologue.rpy:369
-translate russian livio_fd8a952d:
+translate russian livio_50ea59d5:
 
-    # kaede "А я Каеде… Дякую за допомогу, пане [hero]. Вибачте, що злякалася. Моя Оцінка ніколи не показувала нічого подібного…"
-    kaede "А я Каэдэ… Спасибо за помощь, господин [hero]. Извините, что испугалась. Моя Оценка никогда не показывала ничего подобного…"
+    # kaede grateful "А я Каеде… Дякую за допомогу, пане [hero]. Вибачте, що злякалася. Моя Оцінка ніколи не показувала нічого подібного…"
+    kaede grateful "А я Каэдэ… Спасибо за помощь, господин [hero]. Извините, что испугалась. Моя Оценка никогда не показывала ничего подобного…"
 
 # game/story_01_prologue.rpy:370
 translate russian livio_e0fef801:
@@ -780,70 +780,70 @@ translate russian livio_0716e13d:
     toru laugh "Серьёзно? Обдал Лизу пылью? Ха… За такое я точно должен угостить тебя обедом."
 
 # game/story_01_prologue.rpy:377
-translate russian livio_53a2d732:
+translate russian livio_e01d3158:
 
-    # kaede "Господар нарешті усміхнувся по-справжньому…"
-    kaede "Хозяин наконец-то улыбнулся по-настоящему…"
+    # kaede joy "Господар нарешті усміхнувся по-справжньому…"
+    kaede joy "Хозяин наконец-то улыбнулся по-настоящему…"
 
-# game/story_01_prologue.rpy:383
+# game/story_01_prologue.rpy:385
 translate russian livio_cdec68dd:
 
     # "Із гір долинає громовий рев. У вікнах аптеки деренчать шибки, небом проноситься величезна червона тінь. Варта б’є на сполох."
     "Со стороны гор раздаётся громовой рёв. В окнах аптеки дребезжат стёкла, по небу проносится огромная алая тень. Стража бьёт в набат."
 
-# game/story_01_prologue.rpy:388
+# game/story_01_prologue.rpy:390
 translate russian livio_07664c21:
 
     # "Коліна тремтять, але стоять. Дракон першим відводить погляд."
     "Колени дрожат, но стоят. Дракон первым отводит взгляд."
 
-# game/story_01_prologue.rpy:391
+# game/story_01_prologue.rpy:393
 translate russian livio_ec563934:
 
     # toru indifferent "…Ти серйозно?"
     toru indifferent "…Ты серьёзно?"
 
-# game/story_01_prologue.rpy:392
+# game/story_01_prologue.rpy:394
 translate russian livio_c49175a1:
 
     # me "Це називається тактика."
     me "Это называется тактика."
 
-# game/story_01_prologue.rpy:395
+# game/story_01_prologue.rpy:397
 translate russian livio_fee3a450:
 
     # toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
     toru thoughtful "Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась."
 
-# game/story_01_prologue.rpy:396
+# game/story_01_prologue.rpy:398
 translate russian livio_d0656ef3:
 
     # mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!"
     mind joy "[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!"
 
-# game/story_01_prologue.rpy:397
+# game/story_01_prologue.rpy:399
 translate russian livio_985c3f6c:
 
     # me "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
     me "Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно."
 
-# game/story_01_prologue.rpy:400
+# game/story_01_prologue.rpy:402
 translate russian livio_4b653914:
 
     # "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається."
     "Синхронизация Отряда тихо вспыхивает. Между тобой и Тору протягивается золотая нить и сразу прячется."
 
-# game/story_01_prologue.rpy:401
+# game/story_01_prologue.rpy:403
 translate russian livio_ddbd61f4:
 
     # toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
     toru smile "Договорились, [hero]. Каэдэ, жди нас в гостинице и прими лекарство. Мы быстро!"
 
-# game/story_01_prologue.rpy:402
-translate russian livio_a19fb7d3:
+# game/story_01_prologue.rpy:404
+translate russian livio_f0943806:
 
-    # kaede "Бережіть себе, господарю… і ви теж, [hero]!"
-    kaede "Будьте осторожны, хозяин… и вы тоже, [hero]!"
+    # kaede smile "Бережіть себе, господарю… і ви теж, [hero]!"
+    kaede smile "Будьте осторожны, хозяин… и вы тоже, [hero]!"
 
 translate russian strings:
 
@@ -1055,43 +1055,43 @@ translate russian strings:
     old "«Це помилка друку! Я простий селянин!»"
     new "«Это опечатка! Я простой крестьянин!»"
 
-    # game/story_01_prologue.rpy:385
+    # game/story_01_prologue.rpy:387
     old "Аура давить на плечі, ноги хочуть бігти."
     new "Аура давит на плечи, ноги хотят бежать."
 
-    # game/story_01_prologue.rpy:387
+    # game/story_01_prologue.rpy:389
     old "Стояти й дивитися дракону просто в очі"
     new "Стоять и смотреть дракону прямо в глаза"
 
-    # game/story_01_prologue.rpy:390
+    # game/story_01_prologue.rpy:392
     old "Сховатися за того, хто сам дракон"
     new "Спрятаться за того, кто сам дракон"
 
-    # game/story_01_prologue.rpy:411
+    # game/story_01_prologue.rpy:413
     old "Розділ 1"
     new "Глава 1"
 
-    # game/story_01_prologue.rpy:411
+    # game/story_01_prologue.rpy:413
     old "Серце червоного дракона"
     new "Сердце красного дракона"
 
-    # game/story_01_prologue.rpy:411
+    # game/story_01_prologue.rpy:413
     old "Далі буде"
     new "Продолжение следует"
 
-    # game/story_01_prologue.rpy:445
+    # game/story_01_prologue.rpy:447
     old "Кінець прологу"
     new "Конец пролога"
 
-    # game/story_01_prologue.rpy:446
+    # game/story_01_prologue.rpy:448
     old "[hero] · рівень [level()] · монет: [coins]"
     new "[hero] · уровень [level()] · монет: [coins]"
 
-    # game/story_01_prologue.rpy:452
+    # game/story_01_prologue.rpy:454
     old "Пробудилося в дорозі: [len(awakened)]"
     new "Пробудилось в пути: [len(awakened)]"
 
-    # game/story_01_prologue.rpy:453
+    # game/story_01_prologue.rpy:455
     old "Далі"
     new "Дальше"
 
