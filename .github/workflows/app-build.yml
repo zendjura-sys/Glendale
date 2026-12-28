@@ -1,0 +1,177 @@
+# Збірка Android-застосунку GameCon (online.gamecon.app) у GitHub Actions.
+#
+# Коли запускається:
+#   - push, що змінює mobile/pubspec.yaml (тобто підняли версію) — у будь-якій гілці;
+#   - вручну: Actions → «App build» → Run workflow (кнопка з'являється, коли файл є в main;
+#     до того — через `gh workflow run app-build.yml --ref <гілка>` не вийде, тож піднімайте версію
+#     або запуште цей файл після оновлення секретів підпису).
+#   Пуш цього файлу без зміни pubspec збирає поточну версію з pubspec.yaml.
+#
+# Секрети репозиторію (Settings → Secrets and variables → Actions):
+#   GAMECON_KEYSTORE_BASE64  — base64 від gamecon-upload.jks (`base64 -w0 gamecon-upload.jks`)
+#   GAMECON_STORE_PASSWORD   — пароль сховища
+#   GAMECON_KEY_ALIAS        — gamecon
+#   GAMECON_KEY_PASSWORD     — пароль ключа
+# Без ключа реліз не збирається: APK з дебаг-підписом не встановиться поверх наявного застосунку.
+#
+# Результат: артефакт «gamecon-<версія>» з .apk, .aab і SHA-1 підпису (Actions → прогін → Artifacts).
+name: App build
+
+on:
+  push:
+    paths:
+      - mobile/pubspec.yaml
+      - mobile/android/**
+      - .github/workflows/app-build.yml
+  workflow_dispatch:
+
+concurrency:
+  group: app-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # Видалення старих збірок після нової (див. крок «Прибрати старі збірки»).
+  actions: write
+
+jobs:
+  android:
+    if: github.repository == 'zendjura-sys/Glendale'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          # Кеш Gradle (дистрибутив обгортки й залежності): збірка менше залежить від того, чи відповідає
+          # github.com з архівом Gradle (8.11.2026 він двічі віддав 504 й зірвав збірку).
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/*.gradle.kts
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Version
+        id: version
+        run: |
+          v=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
+          # Версія для людей Г.ГГММ.X.Y (gamecon_version); pubspec version лишається semver для Dart.
+          gv=$(grep -E '^gamecon_version:' pubspec.yaml | awk '{print $2}')
+          gv=${gv:-$(echo "$v" | cut -d+ -f1)}
+          build=$(echo "$v" | cut -s -d+ -f2)
+          echo "gv=$gv" >> "$GITHUB_OUTPUT"
+          echo "full=$gv+$build" >> "$GITHUB_OUTPUT"
+          echo "name=$(echo "$gv" | tr . _)" >> "$GITHUB_OUTPUT"
+          echo "Версія: $gv (збірка $build)"
+
+      # Раннер має 16 ГБ пам’яті: Gradle з 8 ГБ, демон Kotlin і нативна збірка WebRTC його вичерпували,
+      # і GitHub вимикав машину посеред збірки. Обмежуємо пам’ять і звільняємо диск.
+      - name: Ресурси для Gradle
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'PROPS'
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m
+          org.gradle.workers.max=2
+          kotlin.daemon.jvmargs=-Xmx2g
+          PROPS
+          df -h / | tail -1
+          free -h | head -2
+
+      - run: flutter pub get
+
+      - run: flutter analyze
+
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GAMECON_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Немає секрету GAMECON_KEYSTORE_BASE64 — реліз без ключа підпису не збираю."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gamecon-upload.jks"
+          echo "GAMECON_STORE_FILE=$RUNNER_TEMP/gamecon-upload.jks" >> "$GITHUB_ENV"
+
+      # Порядок як у ручній збірці: спершу APK, потім AAB.
+      - name: Build APK
+        env:
+          GAMECON_STORE_PASSWORD: ${{ secrets.GAMECON_STORE_PASSWORD }}
+          GAMECON_KEY_ALIAS: ${{ secrets.GAMECON_KEY_ALIAS }}
+          GAMECON_KEY_PASSWORD: ${{ secrets.GAMECON_KEY_PASSWORD }}
+        # Повтор лише тоді, коли сервер Gradle/Maven відповів 5xx (збій мережі), а не при помилці в коді.
+        run: |
+          for i in 1 2 3; do
+            set +e
+            flutter build apk --release --flavor phone --dart-define=GC_DIRECT_APK=true --build-name=${{ steps.version.outputs.gv }} 2>&1 | tee "$RUNNER_TEMP/apk.log"
+            code=${PIPESTATUS[0]}
+            set -e
+            [ "$code" -eq 0 ] && exit 0
+            grep -Eq 'HTTP response code: 5[0-9]{2}|status code 5[0-9]{2}|Gateway Time-out|downloading artifacts from the network' "$RUNNER_TEMP/apk.log" || exit "$code"
+            echo "Сервер залежностей недоступний (спроба $i), чекаю 90 с…"; sleep 90
+          done
+          exit 1
+
+      - name: Build AAB
+        env:
+          GAMECON_STORE_PASSWORD: ${{ secrets.GAMECON_STORE_PASSWORD }}
+          GAMECON_KEY_ALIAS: ${{ secrets.GAMECON_KEY_ALIAS }}
+          GAMECON_KEY_PASSWORD: ${{ secrets.GAMECON_KEY_PASSWORD }}
+        run: flutter build appbundle --release --flavor phone --build-name=${{ steps.version.outputs.gv }}
+
+      # Wear OS: окрема збірка для годинників (той самий застосунок у Play, свій versionCode +100000).
+      - name: Build Wear OS (AAB + APK)
+        env:
+          GAMECON_STORE_PASSWORD: ${{ secrets.GAMECON_STORE_PASSWORD }}
+          GAMECON_KEY_ALIAS: ${{ secrets.GAMECON_KEY_ALIAS }}
+          GAMECON_KEY_PASSWORD: ${{ secrets.GAMECON_KEY_PASSWORD }}
+        run: |
+          flutter build appbundle --release --flavor wear --dart-define=GC_WEAR=true --build-name=${{ steps.version.outputs.gv }}
+          flutter build apk --release --flavor wear --dart-define=GC_WEAR=true --build-name=${{ steps.version.outputs.gv }}
+
+      - name: Collect
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          n=gamecon_${{ steps.version.outputs.name }}
+          cp build/app/outputs/flutter-apk/app-phone-release.apk "$RUNNER_TEMP/out/$n.apk"
+          cp build/app/outputs/bundle/phoneRelease/app-phone-release.aab "$RUNNER_TEMP/out/$n.aab"
+          # Годинники: окремий AAB для доріжки Wear OS у Play і APK для встановлення вручну.
+          cp build/app/outputs/bundle/wearRelease/app-wear-release.aab "$RUNNER_TEMP/out/${n}_wear.aab"
+          cp build/app/outputs/flutter-apk/app-wear-release.apk "$RUNNER_TEMP/out/${n}_wear.apk"
+          # keytool -printcert мовчить для підпису v2/v3, тож читаємо сертифікат через apksigner.
+          # Має збігатися з 24:E9:3E:4D:A8:AE:34:57:3E:7F:C0:2B:F0:E4:84:B6:FE:41:35:82
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$RUNNER_TEMP/out/$n.apk" | grep -E 'SHA-1|SHA-256' | tee "$RUNNER_TEMP/out/signature.txt"
+          if ! test -s "$RUNNER_TEMP/out/signature.txt"; then
+            echo "::error::apksigner не показав відбитки підпису — перевірте збірку."
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/out/signature.txt" >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$GAMECON_STORE_FILE"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamecon-${{ steps.version.outputs.full }}
+          path: ${{ runner.temp }}/out/
+          retention-days: 30
+
+      # Старі версії лише займають сховище Actions: лишаємо дві останні збірки застосунку.
+      - name: Прибрати старі збірки
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select(.name | startswith("gamecon-"))] | sort_by(.created_at) | reverse | .[2:] | .[].id' \
+          | while read -r id; do
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" && echo "Видалено збірку $id"
+            done

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Віджет музики, малий: обкладинка на всю плитку й капсула кнопок (MusicWidgetProvider.kt). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/music_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/music_widget_open">
+
+    <ImageView
+        android:id="@+id/music_back"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_background"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:id="@+id/music_bar"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom"
+        android:layout_margin="8dp"
+        android:background="@drawable/music_widget_bar"
+        android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/music_prev"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/music_widget_prev"
+                android:scaleType="centerInside"
+                android:padding="11dp"
+                android:src="@drawable/music_prev" />
+
+            <ImageView
+                android:id="@+id/music_play"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/music_widget_play"
+                android:scaleType="centerInside"
+                android:padding="11dp"
+                android:src="@drawable/music_play" />
+
+            <ImageView
+                android:id="@+id/music_next"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/music_widget_next"
+                android:scaleType="centerInside"
+                android:padding="11dp"
+                android:src="@drawable/music_next" />
+    </LinearLayout>
+</FrameLayout>

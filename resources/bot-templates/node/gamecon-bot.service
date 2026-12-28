@@ -1,0 +1,14 @@
+# systemd: sudo cp gamecon-bot.service /etc/systemd/system/ && sudo systemctl enable --now gamecon-bot
+[Unit]
+Description=GameCon bot
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/gamecon-bot
+EnvironmentFile=/opt/gamecon-bot/.env
+ExecStart=/usr/bin/node src/index.js
+Restart=always
+User=www-data
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,84 @@
+/* Розділ «Музика» (.am) зберігає власну шкалу кутів iOS — і для діалогів, що відкриваються з нього. */
+:root[data-skin='gamecon']:has(.am:not(.am-in-site)) {
+    --radius: 0.75rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 0.875rem;
+    --radius-3xl: 1.125rem;
+    --radius-chip: 0.625rem;
+    --radius-control: 0.75rem;
+    --radius-dialog: 0.75rem;
+    --radius-menu: 0.625rem;
+    --gc-toast-radius: 18px;
+}
+/* Основна палітра стилю — неоновий синій (інші палітри учасника мають свій акцент). */
+:root[data-skin='gamecon'][data-palette='aurora'] {
+    --primary: #6b8afd;
+    --ring: #8fa5ff;
+    --sidebar-primary: #6b8afd;
+    --color-gc-blue: #6b8afd;
+    --color-gc-indigo: #6b8afd;
+    --color-gc-cyan: #8fa5ff;
+    --color-gc-sky: #b3c2ff;
+    --color-gc-lilac-200: #dde5ff;
+    --color-gc-lilac-300: #b3c2ff;
+    --color-gc-lilac-400: #8fa5ff;
+    --color-gc-lilac-500: #6b8afd;
+    --color-gc-violet-300: #b3c2ff;
+    --color-gc-violet-400: #8fa5ff;
+    --gc-gradient: linear-gradient(120deg, #6b8afd 0%, #5b78ea 100%);
+}
+
+/*
+ * Один акцент — неоновий синій. Декоративні фіолетові, пурпурні й рожеві відтінки (indigo/violet/
+ * purple/fuchsia, gc-purple, gc-pink) у стилі «GameCon» стають синіми й крижаними. Смислові кольори
+ * (червоний — небезпека, зелений — успіх, бурштиновий — попередження) не змінюються.
+ */
+:root[data-skin='gamecon'] {
+    /* «Лобі»: декоративні фіолетові/пурпурні/рожеві відтінки зводяться до одного індиго. */
+    --color-gc-purple: #6b8afd;
+    --color-gc-pink: #8fa5ff;
+    --color-gc-indigo: #6b8afd;
+    --color-gc-sky: #b3c2ff;
+    --color-gc-cyan: #8fa5ff;
+    --color-gc-lilac-200: #dde5ff;
+    --color-gc-lilac-300: #b3c2ff;
+    --color-gc-violet-300: #b3c2ff;
+    --color-gc-violet-400: #8fa5ff;
+    --color-indigo-100: #e6ecff;
+    --color-indigo-200: #cfd9ff;
+    --color-indigo-300: #b3c2ff;
+    --color-indigo-400: #8fa5ff;
+    --color-indigo-500: #6b8afd;
+    --color-indigo-600: #5b78ea;
+    --color-violet-200: #cfd9ff;
+    --color-violet-300: #b3c2ff;
+    --color-violet-400: #8fa5ff;
+    --color-violet-500: #6b8afd;
+    --color-violet-600: #5b78ea;
+    --color-purple-300: #b3c2ff;
+    --color-purple-400: #8fa5ff;
+    --color-purple-500: #6b8afd;
+    --color-fuchsia-300: #b3c2ff;
+    --color-fuchsia-400: #8fa5ff;
+    --color-fuchsia-500: #6b8afd;
+    --color-pink-500: #8fa5ff;
+}
+:root[data-skin='gamecon'][data-theme='dark']
+    :is(
+        [class~='text-[#c4b5fd]'],
+        [class~='text-[#d3b0ff]'],
+        [class~='text-[#cfa8ff]'],
+        [class~='text-[#c7c0ff]'],
+        [class~='text-[#c58bff]'],
+        [class~='text-[#b9b0ff]'],
+        [class~='text-[#aab2ff]'],
+        [class~='text-[#9aa6ff]'],
+        [class~='text-[#8b9bff]'],
+        [class~='text-[#b3bcff]'],
+        [class~='text-[#9fb0ff]'],
+        [class~='text-[#a9b6ff]'],
+        [class~='text-[#b9c3ff]'],
+        [class~='text-[#c3caff]']
+    ) {
+    color: var(--color-gc-lilac-300);
+}

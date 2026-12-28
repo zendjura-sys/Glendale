@@ -1,0 +1,24 @@
+# GameCon
+
+> GameCon (gamecon.online) — українська соцмережа для гравців: друзі, чати й голосові кімнати, сім’ї та клани, спільноти, каталог ігор і серверів GTA.
+
+## Відкриті розділи
+
+- [Каталог ігор](https://gamecon.online/games): ігри з жанрами, платформами й оцінками гравців GameCon
+- [Сервери GTA](https://gamecon.online/servers): українські сервери, онлайн і сім’ї на них
+- [Сім’ї](https://gamecon.online/families): відкриті сім’ї GTA RP
+- [Клани](https://gamecon.online/clans): клани за іграми
+- [Спільноти](https://gamecon.online/communities): відкриті спільноти
+
+## Про сервіс
+
+- [Довідка](https://gamecon.online/help): відповіді на питання про акаунт, чати, сім’ї й безпеку
+- [Застосунок](https://gamecon.online/app): Android і Windows
+- [GameCon+ і ціни](https://gamecon.online/pricing)
+- [Розробникам](https://gamecon.online/developers): API, OAuth, боти й віджети
+- [Безпека дітей](https://gamecon.online/child-safety)
+- [Контакти](https://gamecon.online/contacts)
+
+## Карта сайту
+
+- https://gamecon.online/sitemap.xml

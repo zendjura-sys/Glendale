@@ -1,0 +1,64 @@
+{
+  "project_info": {
+    "project_number": "142512043248",
+    "firebase_url": "https://gamedev-f1e84-default-rtdb.firebaseio.com",
+    "project_id": "gamedev-f1e84",
+    "storage_bucket": "gamedev-f1e84.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:142512043248:android:36c718519654e5a0ac7e35",
+        "android_client_info": {
+          "package_name": "online.gamecon.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "142512043248-0n7doia9eofv2up79t2h9eiumteresqi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "online.gamecon.app",
+            "certificate_hash": "e04d4b5b8e02711c07eeadd71c0df1eaff2f503b"
+          }
+        },
+        {
+          "client_id": "142512043248-0svjfjs276b95n2rnqsq2vvp419c00s5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "online.gamecon.app",
+            "certificate_hash": "e1259bdc0e64c72c5a480d71b51626310f12797c"
+          }
+        },
+        {
+          "client_id": "142512043248-n00879botnkei6cmhjgl30l30lo8skvi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "online.gamecon.app",
+            "certificate_hash": "24e93e4da8ae34573e7fc02bf0e484b6fe413582"
+          }
+        },
+        {
+          "client_id": "142512043248-9aa67rq1ki4lucintlei0fena6hm98iq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfGBz_2pXbPqYQaE3rpS3mqKGx7V1l1mY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "142512043248-9aa67rq1ki4lucintlei0fena6hm98iq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

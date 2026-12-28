@@ -1,0 +1,19 @@
+name: gc_overlay_picker
+description: Системний вибір фото, відео й файлів з ігрового оверлею GameCon (де немає Activity).
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: online.gamecon.overlay_picker
+        pluginClass: OverlayPickerPlugin

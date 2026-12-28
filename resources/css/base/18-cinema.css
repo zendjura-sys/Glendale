@@ -1,0 +1,125 @@
+/* Горизонтальний сенсорний екран: постер уже закріплений ліворуч — у верхньому блоці його не дублюємо. */
+.gc-title-desk {
+    margin-bottom: 1.25rem;
+}
+@media (orientation: landscape) and (pointer: coarse) {
+    .gc-td-poster {
+        display: none;
+    }
+    .gc-td-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+/* Горизонтальний телефон/планшет: постер на всю висоту екрана, «назад» і «додати» — поверх постера. */
+.gc-title-rail {
+    display: none;
+}
+.gc-title-aside-in {
+    position: relative;
+}
+@media (orientation: landscape) and (pointer: coarse) {
+    .gc-title {
+        grid-template-columns: minmax(200px, 32%) minmax(0, 1fr);
+    }
+    .gc-title-aside-in {
+        width: fit-content;
+        max-width: 100%;
+        margin-inline: auto;
+    }
+    .gc-title-aside-in > :last-child {
+        height: min(calc(100dvh - 104px - env(safe-area-inset-top)), 150vw);
+        width: auto;
+        max-width: 100%;
+        aspect-ratio: 2 / 3;
+        margin-inline: auto;
+    }
+    .gc-title-rail {
+        position: absolute;
+        inset: 12px 12px auto;
+        z-index: 1;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .gc-title-rail > button {
+        border: 0;
+        border-radius: 999px;
+        background: rgb(0 0 0 / 0.45);
+        backdrop-filter: blur(12px);
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+        color: #fff;
+        font-size: 0;
+    }
+}
+
+/* Кінопортал на ПК: ширша оболонка — вміст і бічна колонка навігації/віджетів поруч. */
+@media (min-width: 1280px) {
+    :root.gc-vk:has(.gc-cinema-shell) {
+        --gc-shell-max: 1440px;
+    }
+}
+/* Кнопки дій під таблицею тайтлу — без рамок, м'яке тло. */
+.gc-flat-actions :is(button, a) {
+    border-color: transparent !important;
+    background-color: rgb(127 127 127 / 0.1) !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================================================
+   Spatial Arctic UI (останній шар — перекриває VK-тему вище).
+   Скло (розмиття + напівпрозорість) — ЛИШЕ на трьох плаваючих елементах, під якими йде скрол:
+   шапка-острів, навбар (нижня панель на телефоні / перемикач розділів) і капсула музичного плеєра.
+   Усе інше — 100% непрозорі матові поверхні, щоб текст не зливався з тлом під час прокрутки.
+   Без рамок і тіней: ієрархія — щільністю відтінків і відступами. Акцент — небесний (sky).
+   ========================================================================== */
+/* Arena Black cascade — Spotify charcoal surfaces across the whole app. */
+html:root.gc-vk[data-theme] {
+    /* «Лобі v2» — Графіт + Індиго (docs/plans/lobby-v2-redesign.md). Шрифт обох тем — Onest.
+       Смарагд, бурштин і троянда — лише для статусів. */
+    --gc-font: 'Onest Variable';
+    --gc-page: #0b0d11;
+    --gc-l1: #13161d;
+    --gc-l2: #1a1e27;
+    --gc-l3: #202531;
+    --gc-input: #0f1218;
+    --gc-active: rgb(99 102 241 / 0.15);
+    --gc-text: #f3f4f6;
+    --gc-text-2: #9ca3af;
+    --gc-text-3: #6b7280;
+    --gc-hairline: rgb(255 255 255 / 0.08);
+    --gc-hairline-strong: rgb(255 255 255 / 0.12);
+    --gc-accent: #818cf8;
+    --gc-accent-strong: #6366f1;
+    --gc-accent-soft: rgb(99 102 241 / 0.15);
+    --gc-success: #10b981;
+    --gc-warning: #f59e0b;
+    --gc-alert: #f43f5e;
+    --gc-card: var(--gc-l1);
+    --gc-elevated: var(--gc-l2);
+    --gc-ink-2: #d1d5db;
+    --gc-glass-bg: rgb(19 22 29 / 0.85);
+    --vkui--color_background: var(--gc-page);
+    --vkui--color_background_content: var(--gc-l1);
+    --vkui--color_background_secondary: var(--gc-l2);
+    --vkui--color_background_secondary_alpha: var(--gc-l2);
+    --vkui--color_background_tertiary: var(--gc-l2);
+    --vkui--color_background_modal: var(--gc-l2);
+    --vkui--color_field_background: var(--gc-l2);
+    --vkui--color_field_border_alpha: var(--gc-hairline);
+    --vkui--color_separator_primary: var(--gc-hairline);
+    --vkui--color_text_primary: var(--gc-text);
+    --vkui--color_text_secondary: var(--gc-text-2);
+    --vkui--color_text_subhead: var(--gc-text-2);
+    --vkui--color_icon_secondary: var(--gc-text-2);
+    --vkui--color_icon_accent: var(--gc-accent);
+    --vkui--color_text_accent: var(--gc-accent);
+    --vkui--color_background_accent: var(--gc-accent-strong);
+    --vkui--color_stroke_accent: var(--gc-accent-strong);
+    --primary: var(--gc-accent-strong);
+    --ring: var(--gc-accent);
+    --color-gc-lilac-400: var(--gc-accent);
+    --color-gc-lilac-300: var(--gc-accent);
+}
