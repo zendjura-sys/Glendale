@@ -21,16 +21,28 @@ import { useNav } from '@/lib/nav';
 import { SocialSettings } from '@/components/ProfileSocial';
 import type { ReactNode } from 'react';
 import { useEscape } from '@/lib/escape';
+import account from '@/assets/gcid/centers/account.svg';
+import protect from '@/assets/gcid/centers/protect.svg';
+import style from '@/assets/gcid/centers/style.svg';
+import media from '@/assets/gcid/centers/media.svg';
+import pc from '@/assets/gcid/centers/pc.svg';
+import community from '@/assets/gcid/centers/community.svg';
 
-/** Те, що змінюють на сайті: назви — як у меню налаштувань там. */
-const ON_SITE = [
-    ['Приватність', '/settings/privacy-check'],
-    ['Безпека', '/settings/security'],
-    ['Акаунт', '/settings/account'],
-    ['Сповіщення', '/settings/notifications'],
-    ['Стрічка', '/settings/feed'],
-    ['Профіль', '/settings/profile'],
-] as const;
+/** Те, що змінюють на сайті: назви й центри — як у налаштуваннях там. */
+const ON_SITE = {
+    account: [
+        ['Профіль', '/settings/profile'],
+        ['Акаунт', '/settings/account'],
+    ],
+    protect: [
+        ['Безпека', '/settings/security'],
+        ['Приватність', '/settings/privacy-check'],
+    ],
+    community: [
+        ['Сповіщення', '/settings/notifications'],
+        ['Стрічка', '/settings/feed'],
+    ],
+} as const;
 
 const SITE = 'https://gamecon.online';
 
@@ -39,7 +51,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     const [settings, update] = useSettings();
     const nav = useNav();
     const { sections, plugins } = useMe();
-    /** Після скидання вибір у групі «Під вас» перечитується з акаунта. */
+    /** Після скидання вибір у «Центрі вигляду» перечитується з акаунта. */
     const [version, setVersion] = useState(0);
     useEscape(onClose);
     if (!settings) return null;
@@ -60,24 +72,33 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                         <X size={16} />
                     </button>
                 </div>
-                <Group title="Про вас" first>
+                <Group mark={account} title="Центр керування акаунтом" brand="GC ID Account" first>
                     <GcIdCard />
+                    <SiteLinks of="account" />
+                    <PartnerCard />
+                </Group>
+                <Group mark={protect} title="Центр безпеки" brand="GC ID Protect">
+                    <SiteLinks of="protect" />
+                    <TrashButton />
+                </Group>
+                <Group mark={community} title="Ком’юніті-центр" brand="GC ID Community">
                     <Row title="Мережевий статус">
                         <PresencePicker />
                     </Row>
                     <Row title="Пауза сповіщень">
                         <PausePicker />
                     </Row>
-                    <Row title="Скін профілю">
-                        <ProfileSkinPicker />
-                    </Row>
                     {social && (
                         <Row title="Статус і вітрина" hint="Голосовий статус, «дивлюся» й «слухаю», вітрина з приватністю блоків, значок для Discord і Steam.">
                             <SocialSettings />
                         </Row>
                     )}
+                    <SiteLinks of="community" />
                 </Group>
-                <Group key={version} title="Під вас">
+                <Group key={version} mark={style} title="Центр вигляду" brand="GC ID Style">
+                    <Row title="Скін профілю">
+                        <ProfileSkinPicker />
+                    </Row>
                     <Row title="Тема" hint="Студія ефіру, дзвінок і вікна поверх гри завжди темні.">
                         <ThemePicker />
                     </Row>
@@ -103,22 +124,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                         </div>
                     </Row>
                 </Group>
-                <Group title="Приватність і безпека">
-                    <p className="text-xs text-ink/65">Ці налаштування спільні для сайту, телефона й програми. Відкриються в браузері.</p>
-                    <div className="grid grid-cols-2 gap-1.5">
-                        {ON_SITE.map(([label, path]) => (
-                            <button key={path} type="button" onClick={() => window.open(SITE + path)} className="flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm ring-1 ring-ink/5 hover:bg-ink/5">
-                                {label}
-                                <ExternalLink size={13} className="shrink-0 text-ink/65" />
-                            </button>
-                        ))}
-                    </div>
-                    <TrashButton />
-                </Group>
-                <Group title="Підписки й сервіси">
-                    <PartnerCard />
-                </Group>
-                <Group title="Звук і зв’язок">
+                <Group mark={media} title="Медіацентр" brand="GC ID Media">
                     <Row title="Мікрофон і динамік" hint="Чи чути вас у дзвінках і голосових кімнатах, через який мікрофон і навушники.">
                         <SoundCheckButton />
                     </Row>
@@ -126,7 +132,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                         <ConnectionCheckButton />
                     </Row>
                 </Group>
-                <Group title="Програма">
+                <Group mark={pc} title="Центр програми" brand="GC ID PC">
                     <Row title="Оверлей у грі">
                         <div className="space-y-1">
                             {overlay.map(([value, label]) => (
@@ -230,12 +236,39 @@ function MenuOrder() {
     );
 }
 
-function Group({ title, first, children }: { title: string; first?: boolean; children: ReactNode }) {
+/** Центри налаштувань: ті самі назви й знаки, що на сайті й у телефоні. Група без знака — дрібний розділ програми. */
+function Group({ title, brand, mark, first, children }: { title: string; brand?: string; mark?: string; first?: boolean; children: ReactNode }) {
     return (
         <section className={first ? '' : 'mt-6'}>
-            <h3 className="mb-2 px-1 text-[13px] font-semibold text-ink/70">{title}</h3>
+            <h3 className="mb-2 flex items-center gap-2.5 px-1 text-[13px] font-semibold text-ink/70">
+                {mark && <img src={mark} alt="" draggable={false} className="size-8 shrink-0" />}
+                <span>
+                    <span className={brand ? 'block text-[15px] text-ink' : ''}>{title}</span>
+                    {brand && <span className="block text-xs font-medium">{brand}</span>}
+                </span>
+            </h3>
             <div className="space-y-4 rounded-2xl bg-ink/[0.025] p-3.5 ring-1 ring-ink/5">{children}</div>
         </section>
+    );
+}
+
+/** Сторінки налаштувань, спільні з сайтом і телефоном: відкриваються в браузері. */
+function SiteLinks({ of }: { of: keyof typeof ON_SITE }) {
+    return (
+        <div className="grid grid-cols-2 gap-1.5">
+            {ON_SITE[of].map(([label, path]) => (
+                <button
+                    key={path}
+                    type="button"
+                    title="Відкриється в браузері"
+                    onClick={() => window.open(SITE + path)}
+                    className="flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm ring-1 ring-ink/5 hover:bg-ink/5"
+                >
+                    {label}
+                    <ExternalLink size={13} className="shrink-0 text-ink/65" />
+                </button>
+            ))}
+        </div>
     );
 }
 

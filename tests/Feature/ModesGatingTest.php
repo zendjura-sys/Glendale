@@ -42,16 +42,16 @@ class ModesGatingTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('section-hidden')->where('section.key', 'games'));
         $this->actingAs($user)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get('/feed')->assertInertia(fn (Assert $page) => $page
             ->where('modules', fn ($modules) => ! collect($modules)->contains('games') && collect($modules)->contains('music'))
-            ->where('plugins.ready_to_play', false)
-            ->where('plugins.clip_of_week', false)
-            ->where('plugins.game_backlog', false));
+            ->where('pluginsOn.ready_to_play', false)
+            ->where('pluginsOn.clip_of_week', false)
+            ->where('pluginsOn.game_backlog', false));
         $this->actingAs($user)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get('/events')->assertInertia(fn (Assert $page) => $page
             ->where('kinds', fn ($kinds) => ! collect($kinds)->has('game') && ! collect($kinds)->has('server'))
             ->where('releasesOn', false));
 
         // Той самий сайт у режимі «Усе включено» — усе на місці.
         $all = User::factory()->create();
-        $this->actingAs($all)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get('/feed')->assertInertia(fn (Assert $page) => $page->where('plugins.ready_to_play', true));
+        $this->actingAs($all)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get('/feed')->assertInertia(fn (Assert $page) => $page->where('pluginsOn.ready_to_play', true));
     }
 
     public function test_command_palette_actions_follow_the_mode_on_site_and_bridge(): void

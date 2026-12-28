@@ -163,7 +163,7 @@ function RandomCard({
                     </div>
                 ) : (
                     <span className="text-sm text-white/40">
-                        {tr('Натисніть кнопку — і номер ваш')}
+                        {tr('Натисніть кнопку, щоб отримати номер')}
                     </span>
                 )}
             </div>

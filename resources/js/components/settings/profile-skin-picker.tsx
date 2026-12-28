@@ -195,7 +195,7 @@ export function ProfileSkinPicker() {
                         checked={data.listen}
                         onChange={(v) => setMusic('listen', v)}
                         label={tr('Слухати музику скінів інших')}
-                        hint={tr('Вимкніть — і на чужих сторінках буде тихо.')}
+                        hint={tr('Вимкнено — на чужих сторінках тихо.')}
                     />
                     {data.listen && (
                         <MusicToggle

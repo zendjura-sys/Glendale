@@ -165,6 +165,7 @@ class HelpCenterTest extends TestCase
         $this->assertNotContains('buy-site', $slugs);
         $this->assertNotContains('shop', $slugs);
         $this->assertContains('in-app', $slugs);
+        $this->assertDoesNotMatchRegularExpression('/кіно|фільм|серіал/ui', (string) json_encode($this->getJson('/api/v1/help')->json('categories'), JSON_UNESCAPED_UNICODE));
         $this->getJson('/api/v1/help/plus/shop')->assertNotFound();
         $this->get('/help/plus/shop')->assertOk();
     }

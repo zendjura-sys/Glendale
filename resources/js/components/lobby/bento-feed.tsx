@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ModuleIcon } from '@/components/gc/module-icon';
-import { CATEGORY_ICON, lineOf } from '@/lib/lines';
+import { lineOf } from '@/lib/lines';
 import type { PostItem } from '@/types';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
@@ -138,7 +137,7 @@ export function LiveBlock({
     full?: boolean;
     /** На ПК і планшеті це вже показує смуга «Свої поруч». */
     phoneOnly?: boolean;
-    /** Категорія лобі: дає колір лінії й піктограму знака. */
+    /** Категорія лобі: дає колір лінії. */
     category?: string;
     children: ReactNode;
 }) {
@@ -187,15 +186,6 @@ export function LiveBlock({
             <div ref={ref} className="gc-live-block">
                 {(badge || isNew) && (
                     <span className="gc-live-badge">
-                        {category && CATEGORY_ICON[category] && (
-                            <span className="gc-bullet" aria-hidden>
-                                <ModuleIcon
-                                    name={CATEGORY_ICON[category]}
-                                    size={13}
-                                    strokeWidth={2.5}
-                                />
-                            </span>
-                        )}
                         {/* «New!» на широких блоках; на вузьких — компактна червона крапка в мітці. */}
                         {isNew && (wide || !badge) && (
                             <span className="gc-new-tag">New!</span>

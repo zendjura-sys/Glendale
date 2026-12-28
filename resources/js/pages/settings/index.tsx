@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
+import { CenterMark } from '@/components/settings/center-mark';
 import { useSettingsGroups } from '@/components/settings/sections';
 import { tr } from '@/lib/i18n';
 
@@ -14,8 +15,16 @@ export default function SettingsHome() {
                         key={group.title}
                         className="break-inside-avoid md:pb-7"
                     >
-                        <h2 className="mb-2 px-1 text-[15px] font-semibold text-white">
-                            {group.title}
+                        <h2 className="mb-2.5 flex items-center gap-3 px-1">
+                            <CenterMark center={group.key} />
+                            <span className="min-w-0">
+                                <span className="block text-base leading-tight font-semibold text-white">
+                                    {group.title}
+                                </span>
+                                <span className="block text-[13px] text-white/50">
+                                    {group.brand}
+                                </span>
+                            </span>
                         </h2>
                         <div className="gc-group overflow-hidden p-1.5">
                             {group.items.map(

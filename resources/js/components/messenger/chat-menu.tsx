@@ -14,10 +14,10 @@ import {
     Megaphone,
     MoreHorizontal,
     Pin,
-    Sparkles,
     StickyNote,
     Volume2,
     Wallpaper,
+    ScrollText,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -290,7 +290,7 @@ export function ChatMenu({
         ),
         onSummary && (
             <DropdownMenuItem key="summary" onSelect={onSummary}>
-                <Sparkles className="size-4" />
+                <ScrollText className="size-4" />
                 {tr('Підсумок від ШІ')}
             </DropdownMenuItem>
         ),

@@ -257,7 +257,7 @@ class DayRecap
                 ->where('play_days.user_id', $user->id)->where('play_days.kind', PlayedPlace::GAME)
                 ->where('play_days.day', $day->toDateString())->orderBy('games.name')->pluck('games.name');
             if ($games->isNotEmpty()) {
-                $rows[] = ['kind' => 'games', 'n' => $games->count(), 'names' => $games->take(3)->values()->all(), 'href' => '/my-week'];
+                $rows[] = ['kind' => 'games', 'n' => $games->count(), 'names' => $games->take(3)->values()->all(), 'href' => app(Plugins::class)->on('my_week') ? '/my-week' : '/games'];
             }
         }
         $streak = app(Streaks::class)->state($user);

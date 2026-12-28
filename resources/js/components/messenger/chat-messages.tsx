@@ -5,7 +5,6 @@ import type { useMessageSelection } from './message-selection';
 import type { RefObject } from 'react';
 import type { ChatViewProps } from './chat-view-types';
 import { BubblesSkeleton } from '@/components/gc/skeletons';
-import { Sparkles } from 'lucide-react';
 import { holdLinks } from './message-request';
 import { cn } from '@/lib/utils';
 import type { ChatMessage, OutgoingMessage } from '@/types';
@@ -123,7 +122,6 @@ export function ChatMessages({
                             }
                             className="gc-solid mt-5 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-medium text-white transition hover:border-white/20"
                         >
-                            <Sparkles className="size-4 text-gc-gold" />
                             {tr('Надіслати 👋')}
                         </button>
                     )}

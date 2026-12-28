@@ -20,7 +20,7 @@ class ModuleController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin/modules', [
-            'modules' => $this->modules->all()->values()->all(),
+            'sections' => $this->modules->all()->values()->all(),
             'maintenance' => Maintenance::all(),
         ]);
     }

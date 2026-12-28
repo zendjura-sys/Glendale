@@ -27,7 +27,7 @@ class _AiWriterButtonState extends SafeState<AiWriterButton> {
   bool busy = false;
 
   List<(String, String, IconData)> get _modes => [
-    ('improve', tr('Покращити текст'), LucideIcons.wandSparkles),
+    ('improve', tr('Покращити текст'), LucideIcons.penLine),
     ('fix', tr('Виправити помилки'), LucideIcons.spellCheck),
     ('shorter', tr('Скоротити'), LucideIcons.minimize2),
     ('friendly', tr('Дружніше'), LucideIcons.smile),
@@ -80,7 +80,7 @@ class _AiWriterButtonState extends SafeState<AiWriterButton> {
       onPressed: busy ? null : _open,
       icon: busy
           ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: ink))
-          : const _IceIcon(LucideIcons.sparkles),
+          : const _IceIcon(LucideIcons.penLine),
     );
   }
 }
@@ -128,7 +128,7 @@ class _AiTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: padding,
     child: Row(children: [
-      const _IceIcon(LucideIcons.sparkles, size: 20),
+      const _IceIcon(LucideIcons.penLine, size: 20),
       const SizedBox(width: 10),
       Expanded(child: Text(title, style: display(18))),
     ]),

@@ -84,11 +84,11 @@ declare module '@inertiajs/core' {
             billing: SharedBilling;
             nav: NavEntry[];
             modules: string[];
-            plugins: Record<string, boolean>;
+            pluginsOn: Record<string, boolean>;
             /** Можливості інтерфейсу за режимом соцмережі: stories, live, playing. */
-            features?: Record<string, boolean>;
+            featuresOn?: Record<string, boolean>;
             /** Сезонні прикраси (App\\Support\\Seasons): newyear, valentine, easter, independence, halloween. */
-            season?: string | null;
+            holiday?: string | null;
             /** Розширення легких копій картинок (lib/thumb.ts). */
             thumbExt?: string;
             /** Новорічний сніг: сезон активний і людина його не вимкнула. */

@@ -117,7 +117,7 @@ class _AppUpdateCardState extends SafeState<AppUpdateCard> {
         child: Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Icon(LucideIcons.sparkles, size: 20, color: soft),
+              Icon(LucideIcons.download, size: 20, color: soft),
               const SizedBox(width: 10),
               Expanded(
                 // Крупний шрифт: номер переходить під заголовок, а не стискає його.

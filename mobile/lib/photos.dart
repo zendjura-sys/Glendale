@@ -277,7 +277,7 @@ class _PhotosScreenState extends SafeState<PhotosScreen> {
               Row(children: [
                 Expanded(child: GhostButton(label: busy == 'upload' ? tr('Завантажуємо…') : tr('Завантажити фото'), icon: LucideIcons.upload, onPressed: busy == null ? _quickUpload : null)),
                 const SizedBox(width: 8),
-                Expanded(child: GhostButton(label: busy == 'sort' ? tr('Розкладаємо…') : tr('Розкласти ШІ'), icon: LucideIcons.sparkles, onPressed: busy == null ? _sort : null)),
+                Expanded(child: GhostButton(label: busy == 'sort' ? tr('Розкладаємо…') : tr('Розкласти ШІ'), icon: LucideIcons.folderTree, onPressed: busy == null ? _sort : null)),
               ]),
             ],
             if (data['signature'] is Map) ...[const SizedBox(height: 8), PhotoSignButton(value: mapOf(data['signature']))],
@@ -944,7 +944,7 @@ class MemoryMapScreen extends StatelessWidget {
         return ScreenScroll(onRefresh: reload, children: [
           PageTitle(tr('Карта спогадів'), subtitle: tr('Лише для вас: місце й дата беруться з фото, які ви завантажили.')),
           if (places.isEmpty)
-            EmptyState(icon: LucideIcons.mapPinned, title: tr('Поки немає фото з місцем'), text: tr('Завантажте фото з телефона, де увімкнено геомітки в камері, — і вони з’являться тут.')),
+            EmptyState(icon: LucideIcons.mapPinned, title: tr('Поки немає фото з місцем'), text: tr('Тут будуть фото з геомітками. Їх додає камера, коли увімкнено місце зйомки.')),
           for (final p in places)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),

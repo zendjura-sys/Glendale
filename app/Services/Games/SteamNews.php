@@ -205,7 +205,7 @@ class SteamNews
     /** Текст новини без BBCode, HTML і посилань на картинки. */
     public static function excerpt(string $contents): ?string
     {
-        $text = (string) preg_replace('/\{STEAM_CLAN_IMAGE\}\S*|\[img[^\]]*\].*?\[\/img\]/is', ' ', $contents);
+        $text = (string) preg_replace('/\{STEAM_[A-Z_]+\}\S*|\[img[^\]]*\].*?\[\/img\]/is', ' ', $contents);
         $text = (string) preg_replace('/\[\/?[a-z0-9*]+(?:=[^\]]*)?\]/i', ' ', $text);
         $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5);
         $text = trim((string) preg_replace('/\s+/u', ' ', $text));

@@ -175,7 +175,7 @@ export default function Invite({
                                 />
                             </div>
                             <p className="mt-1.5 text-xs text-white/50">
-                                {tr('Ще {n} {friends} — і нагорода ваша.', {
+                                {tr('До нагороди ще {n} {friends}.', {
                                     n: next.left,
                                     friends: plural(next.left, [
                                         'активний друг',
@@ -270,7 +270,7 @@ export default function Invite({
                                       n: leaderboard.me.count,
                                   })
                                 : tr(
-                                      'Запросіть першого друга — і ви з’явитесь у рейтингу.',
+                                      'У рейтингу ті, хто запросив хоча б одного друга.',
                                   )}
                         </p>
                         {leaderboard.top.length === 0 ? (

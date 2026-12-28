@@ -399,7 +399,7 @@ class _JoinButtonState extends SafeState<JoinButton> {
       context,
       form: true,
       title: tr('Спільнота з паролем'),
-      subtitle: tr('Введіть пароль, який дала адміністрація, — і одразу станете учасником.'),
+      subtitle: tr('Введіть пароль від адміністрації спільноти.'),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) {
           Future<void> submit() async {

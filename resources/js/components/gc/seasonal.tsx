@@ -128,7 +128,7 @@ function Pumpkin({ className }: { className: string }) {
 }
 
 export function Seasonal() {
-    const { season = null, snow = false } = usePage().props;
+    const { holiday: season = null, snow = false } = usePage().props;
 
     if (!season) return null;
 

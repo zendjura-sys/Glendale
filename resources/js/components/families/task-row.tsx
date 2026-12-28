@@ -9,7 +9,7 @@ import {
     UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
-import { btnGhost, btnPrimary, kyivDate } from '@/components/families/ui';
+import { btnGhost, kyivDate } from '@/components/families/ui';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import {
     DropdownMenu,
@@ -135,7 +135,7 @@ export function TaskRow({
                         type="button"
                         disabled={busy}
                         onClick={() => act('take')}
-                        className={btnPrimary}
+                        className={btnGhost}
                     >
                         <Hand className="size-4" />
                         {tr('Візьму')}
@@ -146,7 +146,7 @@ export function TaskRow({
                         type="button"
                         disabled={busy}
                         onClick={() => act('done')}
-                        className={task.mine ? btnPrimary : btnGhost}
+                        className={btnGhost}
                     >
                         {tr('Готово')}
                     </button>

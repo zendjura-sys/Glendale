@@ -825,7 +825,7 @@ class _ClanTeamStatsPanelState extends SafeState<ClanTeamStatsPanel> {
           ),
         ),
       table(cs ? tr('Мапи') : tr('Герої'), [for (final m in maps(d['maps'])) ('${m['name']}', intOf(m['games']), intOf(m['win_rate']), (m['kd'] as num?) ?? 0)], tr('Ще немає матчів зі статистикою.')),
-      table(tr('Ролі'), [for (final r in maps(d['by_role'])) ('${r['label']} · ${r['players']}', intOf(r['games']), intOf(r['win_rate']), (r['kd'] as num?) ?? 0)], tr('Призначте гравцям ролі — і тут з’явиться порівняння.')),
+      table(tr('Ролі'), [for (final r in maps(d['by_role'])) ('${r['label']} · ${r['players']}', intOf(r['games']), intOf(r['win_rate']), (r['kd'] as num?) ?? 0)], tr('Порівняння з’явиться, коли призначите гравцям ролі.')),
     ]);
   }
 }

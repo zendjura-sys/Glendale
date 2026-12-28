@@ -84,7 +84,7 @@ export function UserAvatar({
 }: Props) {
     const palette = palettes[(user.id ?? user.name.length) % palettes.length];
     // Новий рік: шапка Санти на аватарах (крім найменших — там її не розгледіти).
-    const santa = usePage().props.season === 'newyear' && size !== 'xs';
+    const santa = usePage().props.holiday === 'newyear' && size !== 'xs';
     // Рамка свята (ввімкнула сама людина), інакше GameCon+, інакше — вдягнута з сезонного пропуску.
     const frame =
         user.event_frame && EVENT_FRAMES[user.event_frame]

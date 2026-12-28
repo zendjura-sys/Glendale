@@ -90,7 +90,7 @@ class _NicknamesScreenState extends SafeState<NicknamesScreen> {
           const SizedBox(height: 10),
           GcField(controller: seed, label: tr('Основа (необов’язково): ваше ім’я чи слово')),
           const SizedBox(height: 10),
-          PrimaryButton(label: tr('Згенерувати'), icon: LucideIcons.sparkles, onPressed: _generate),
+          PrimaryButton(label: tr('Згенерувати'), icon: LucideIcons.dices, onPressed: _generate),
           if (nicks.isNotEmpty) const SizedBox(height: 12),
           for (final n in nicks)
             ListTile(

@@ -5,9 +5,9 @@ import {
     CheckCircle2,
     Clock3,
     Coins,
-    Sparkles,
     Swords,
     XCircle,
+    MoreHorizontal,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { timeAgo } from '@/lib/format';
@@ -21,7 +21,7 @@ export const reportIcons: Record<ReportType, LucideIcon> = {
     bizwar: Swords,
     contract: Briefcase,
     investment: Coins,
-    other: Sparkles,
+    other: MoreHorizontal,
 };
 
 const tierLabels = {

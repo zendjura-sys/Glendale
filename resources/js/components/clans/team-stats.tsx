@@ -269,7 +269,7 @@ export function ClanTeamStatsPanel({ slug }: { slug: string }) {
                 <StatTable
                     title={tr('Ролі')}
                     empty={tr(
-                        'Призначте гравцям ролі — і тут з’явиться порівняння.',
+                        'Порівняння з’явиться, коли призначите гравцям ролі.',
                     )}
                     head={[tr('Роль'), tr('Матчів'), tr('Перемог'), kdLabel]}
                     rows={data.by_role.map((r) => [

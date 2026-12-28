@@ -26,20 +26,19 @@ export function FamilyForumLink() {
             current = false;
         };
     }, []);
+    // Порожній форум не займає місця в лобі.
+    const topic = topics?.data[0];
+    if (!topic) return null;
+
     return (
         <Link href="/discussions?forum=families" className="block">
             <span className="block px-5 pt-2 pb-5">
-                <strong className="block text-xl leading-tight">
-                    {tr('Форум сімей')}
+                <strong className="line-clamp-2 text-xl leading-tight">
+                    {topic.title}
                 </strong>
-                <span className="mt-2 block text-sm text-(--gc-text-2)">
-                    {tr('Взаємодопомога, партнерство та події між сім’ями')}
+                <span className="mt-1.5 block text-sm text-(--gc-text-2)">
+                    {topic.category_label}
                 </span>
-                {topics?.data[0] && (
-                    <span className="mt-2 block truncate text-sm font-medium">
-                        {topics.data[0].category_label} · {topics.data[0].title}
-                    </span>
-                )}
                 <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-(--gc-accent)">
                     {tr('Відкрити форум')}
                     <ArrowUpRight className="size-4" />

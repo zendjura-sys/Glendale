@@ -185,13 +185,7 @@ export function ContactsRow({ data }: { data: RailData }) {
     if (data.contacts.length === 0) return null;
 
     return (
-        <section className="p-4">
-            <h3 className="mb-3 flex items-center gap-2 text-[15px] font-semibold">
-                {tr('Контакти')}
-                <span className="text-sm font-normal text-[var(--gc-text-2)] tabular-nums">
-                    {data.contacts_total}
-                </span>
-            </h3>
+        <section className="px-4 pt-6 pb-4" aria-label={tr('Друзі')}>
             <ul className="gc-contacts-row">
                 {data.contacts.map((contact) => (
                     <li key={contact.id}>

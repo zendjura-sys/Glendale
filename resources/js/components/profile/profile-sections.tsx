@@ -3,10 +3,9 @@ import { Link, router } from '@inertiajs/react';
 import {
     Clock,
     Gamepad2,
-    Gift as GiftIcon,
     Heart,
-    Home,
     Sparkles,
+    Gift as GiftIcon,
 } from 'lucide-react';
 import { m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -32,11 +31,11 @@ export function ProfileSectionTabs({
     wishlist: boolean;
 }) {
     const reduce = useReducedMotion();
-    const tabs: { key: ProfileSection; label: string; icon: typeof Home }[] = [
-        { key: 'main', label: 'Головне', icon: Home },
-        { key: 'activity', label: 'Активність', icon: Gamepad2 },
+    const tabs: { key: ProfileSection; label: string }[] = [
+        { key: 'main', label: 'Головне' },
+        { key: 'activity', label: 'Активність' },
         ...(wishlist
-            ? [{ key: 'wishlist' as const, label: tr('Вішлист'), icon: Heart }]
+            ? [{ key: 'wishlist' as const, label: tr('Вішлист') }]
             : []),
     ];
 
@@ -78,7 +77,6 @@ export function ProfileSectionTabs({
                             className="absolute inset-0 rounded-xl bg-[var(--gc-text)]"
                         />
                     )}
-                    <t.icon className="relative size-4" />
                     <span className="relative">{tr(t.label)}</span>
                 </button>
             ))}

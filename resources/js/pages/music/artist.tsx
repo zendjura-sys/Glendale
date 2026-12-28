@@ -26,6 +26,7 @@ import { LOCALE, tr } from '@/lib/i18n';
 import { playQueue, playStation, shuffled } from '@/lib/player';
 import { cn } from '@/lib/utils';
 import type { AlbumCard, ArtistCard, LocalTrack, StationCard } from '@/types';
+import { goBack } from '@/lib/go-back';
 
 type Artist = {
     name: string;
@@ -269,7 +270,7 @@ export default function MusicArtist({ artist }: { artist: Artist }) {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/25" />
                 <button
                     type="button"
-                    onClick={() => history.back()}
+                    onClick={() => goBack('/music')}
                     aria-label={tr('Назад')}
                     className="am-glass absolute top-[calc(env(safe-area-inset-top)+10px)] left-4 flex size-9 items-center justify-center rounded-full text-[var(--am-label)] lg:hidden"
                 >

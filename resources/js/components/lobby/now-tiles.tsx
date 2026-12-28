@@ -22,7 +22,6 @@ export function FriendAchievements({
 }) {
     return (
         <div className="gc-now-tile gc-now-tile--list">
-            <span className="gc-now-tile__kicker">{tr('Друзі відкрили')}</span>
             <ul className="mt-1 space-y-1">
                 {items.slice(0, 4).map((item) => {
                     const Icon = BADGE_ICONS[item.icon] ?? Award;

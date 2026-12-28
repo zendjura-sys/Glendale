@@ -23,6 +23,7 @@ import { api } from '@/lib/api';
 import type { GameOption } from '@/components/party/party-start';
 import { PartyTabs } from '@/components/party/party-tabs';
 import { LOCALE, tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 
 type Card = {
     id: number;
@@ -1430,6 +1431,7 @@ const NAV: { id: string; label: string; feature: string }[] = [
 
 /** «Паті й гра з друзями»: усе, щоб швидко зібратися й грати разом. */
 export default function PartyHubPage({ hub }: { hub: Hub }) {
+    const nightsOn = usePlugin('game_nights');
     const has = useMemo(() => new Set(hub.features), [hub.features]);
 
     return (
@@ -1466,12 +1468,14 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                                 {tr(n.label)}
                             </a>
                         ))}
-                        <Link
-                            href="/game-nights"
-                            className="shrink-0 rounded-full bg-white/[0.05] px-3 py-1.5 text-sm text-white/75 ring-1 ring-white/10 hover:bg-white/10"
-                        >
-                            {tr('Ігровий вечір')}
-                        </Link>
+                        {nightsOn && (
+                            <Link
+                                href="/game-nights"
+                                className="shrink-0 rounded-full bg-white/[0.05] px-3 py-1.5 text-sm text-white/75 ring-1 ring-white/10 hover:bg-white/10"
+                            >
+                                {tr('Ігровий вечір')}
+                            </Link>
+                        )}
                     </nav>
                 </header>
 

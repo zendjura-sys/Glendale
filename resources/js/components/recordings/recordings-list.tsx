@@ -163,7 +163,7 @@ function RecordingTile({ recording: r }: { recording: RecordingCard }) {
 /** Живий блок лобі: свіжі записи ефірів (до трьох). */
 export function LobbyRecordings({ items }: { items: RecordingCard[] }) {
     return (
-        <div className="space-y-2">
+        <div className="space-y-2 px-5 pt-3 pb-4">
             <p className="text-sm font-semibold text-white">
                 {tr('Нові записи ефірів')}
             </p>

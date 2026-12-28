@@ -51,13 +51,13 @@ void main() {
         Future<void> shot(String name) async {
           if (out == null) return;
           await tester.runAsync(() async {
-            final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 1);
+            final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 2);
             File('$out/$name-$mode.png').writeAsBytesSync((await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
           });
         }
 
         await settle();
-        expect(find.text('Про вас'), findsOneWidget);
+        expect(find.text('Центр керування акаунтом'), findsOneWidget);
         await expectReadable(tester);
         await shot('home');
 
@@ -68,7 +68,7 @@ void main() {
           await tester.tap(find.text(name));
           await settle();
           expect(find.byType(SettingsGroupLabel), name == 'Приватність' ? findsNothing : findsWidgets, reason: name);
-          expect(find.text('Про вас'), findsNothing, reason: name);
+          expect(find.text('Центр керування акаунтом'), findsNothing, reason: name);
           if (name == 'Безпека' || name == 'Приватність' || name == 'Вигляд') await shot(name);
           router.pop();
           await settle();
@@ -81,6 +81,14 @@ void main() {
         await tester.tap(find.text('Пароль'));
         await settle();
         expect(find.text('Змінити пароль'), findsOneWidget);
+        router.pop();
+        await settle();
+        // Центр знаходиться і за новою назвою, і за колишньою.
+        for (final (word, row) in [('GC ID Support', 'Мої скарги'), ('приватність і безпека', 'Батьківський контроль')]) {
+          await tester.enterText(find.byType(TextField).first, word);
+          await settle();
+          expect(find.text(row), findsOneWidget, reason: word);
+        }
         await tester.pumpWidget(const SizedBox());
       }, () => MockClient((_) async => http.Response('{}', 200, headers: {'content-type': 'application/json'})));
     });

@@ -50,10 +50,11 @@ function CompactToggle() {
             role="switch"
             aria-checked={on}
             onClick={toggle}
-            className={cn('gc-ghost-btn', on && 'text-[var(--gc-text)]')}
+            aria-label={tr('Компактно')}
+            title={tr('Компактно')}
+            className={cn('gc-ghost-btn', on && 'bg-(--gc-active)!')}
         >
             <Rows3 className="size-4" />
-            {on ? tr('Компактно') : tr('Просторо')}
         </button>
     );
 }

@@ -312,8 +312,8 @@ class RewardIcon extends StatelessWidget {
       'name' => colors.length > 1
           ? ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: (r) => LinearGradient(colors: colors).createShader(r), child: Text('Aa', style: body(16, weight: FontWeight.w800, color: Colors.white)))
           : Text('Aa', style: body(16, weight: FontWeight.w800, color: colors.first)),
-      'badge' => Icon(seasonBadgeIcons[text(reward['icon'])] ?? LucideIcons.sparkles, size: size * 0.5, color: _hex(reward['color']) ?? primary),
-      'header' => Icon(LucideIcons.sparkles, size: size * 0.5, color: primary),
+      'badge' => Icon(seasonBadgeIcons[text(reward['icon'])] ?? LucideIcons.award, size: size * 0.5, color: _hex(reward['color']) ?? primary),
+      'header' => Icon(LucideIcons.image, size: size * 0.5, color: primary),
       'stickers' => Icon(LucideIcons.smile, size: size * 0.5, color: primary),
       _ => Text('+${intOf(reward['xp'])}', style: body(12, weight: FontWeight.w800)),
     };

@@ -200,7 +200,7 @@ class _NewTab extends StatelessWidget {
       final empty = featured.isEmpty && latest.isEmpty && albums.isEmpty && charts.isEmpty;
       return MusicList(onRefresh: reload, children: [
         LargeTitle(tr('Нове')),
-        if (empty) MusicEmpty(icon: LucideIcons.sparkles, title: tr('Тут поки тихо'), text: tr('Щойно на GameCon з’являться треки, тут будуть новинки й чарти.')),
+        if (empty) MusicEmpty(icon: LucideIcons.music, title: tr('Тут поки тихо'), text: tr('Щойно на GameCon з’являться треки, тут будуть новинки й чарти.')),
         if (featured.isNotEmpty) Shelf(children: [for (final p in featured) PlaylistTile(playlist: p, width: tileWidth(context) * 1.5)]),
         if (latest.isNotEmpty) ...[
           SectionHeader(tr('Нові пісні')),

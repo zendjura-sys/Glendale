@@ -161,7 +161,7 @@ Gradient get glassGradient => (palette.isLight ? ArcticGlassThemeExtension.dayli
 /// (tabular-nums): таймери, онлайн, FPS і лічильники не «стрибають» при зміні значення.
 const _tabular = [FontFeature.tabularFigures()];
 ///
-/// «Легке читання» (Налаштування → Під вас): GC Read з виразними літерами — замість Onest усюди в інтерфейсі,
+/// «Легке читання» (Налаштування → Центр вигляду): GC Read з виразними літерами — замість Onest усюди в інтерфейсі,
 /// з більшим проміжком між літерами й рядками. Вмикає ThemeController.
 bool easyReading = false;
 String get appFont => easyReading ? 'GC Read' : 'Onest';

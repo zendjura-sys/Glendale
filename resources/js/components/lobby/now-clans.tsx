@@ -1,11 +1,11 @@
 import { Link } from '@inertiajs/react';
 import {
-    Sparkles,
     Swords,
     Target,
     MessageSquare,
     MessagesSquare,
     Server,
+    Play,
 } from 'lucide-react';
 import { LOCALE, tr } from '@/lib/i18n';
 import type { NowData } from '@/components/lobby/use-now';
@@ -64,7 +64,7 @@ export function clanTiles(tiles: LiveBlockData[], now: NowData | null) {
                         {quiz.title}
                     </span>
                     <span className="gc-now-tile__cta mt-auto">
-                        <Sparkles className="size-4" />
+                        <Play className="size-4" />
                         {tr('Грати')}
                     </span>
                 </Link>

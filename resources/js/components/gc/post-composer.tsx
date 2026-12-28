@@ -22,7 +22,6 @@ import {
     Music2,
     Laugh,
     Smile,
-    Sparkles,
     UsersRound,
     X,
     SlidersHorizontal,
@@ -30,7 +29,6 @@ import {
     Swords,
     Briefcase,
     PenLine,
-    Wand2,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -441,7 +439,7 @@ export function PostComposer({
                   {
                       key: 'cover',
                       label: covering ? tr('Малюємо…') : tr('ШІ-обкладинка'),
-                      icon: Wand2,
+                      icon: ImagePlus,
                       tone: 'text-violet-400',
                       onSelect: () => {
                           if (!covering) makeCover();
@@ -666,22 +664,24 @@ export function PostComposer({
                             ))}
                         </div>
                     )}
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-white/70">
-                        {form.data.carousel_poster?.name ??
-                            tr('Картинка для каруселі, 1320 × 600')}
-                        <input
-                            key={form.data.carousel_poster?.name ?? 'empty'}
-                            type="file"
-                            className="sr-only"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={(event) =>
-                                form.setData(
-                                    'carousel_poster',
-                                    event.target.files?.[0] ?? null,
-                                )
-                            }
-                        />
-                    </label>
+                    {(attachOpen || form.data.carousel_poster) && (
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-white/70">
+                            {form.data.carousel_poster?.name ??
+                                tr('Картинка для каруселі, 1320 × 600')}
+                            <input
+                                key={form.data.carousel_poster?.name ?? 'empty'}
+                                type="file"
+                                className="sr-only"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={(event) =>
+                                    form.setData(
+                                        'carousel_poster',
+                                        event.target.files?.[0] ?? null,
+                                    )
+                                }
+                            />
+                        </label>
+                    )}
                     {form.data.carousel_poster && (
                         <button
                             type="button"
@@ -1349,7 +1349,7 @@ export function PostComposer({
                         {scheduling && publishAt ? (
                             <CalendarClock className="size-4" />
                         ) : (
-                            <Sparkles className="size-4" />
+                            <Send className="size-4" />
                         )}
                         <span>
                             {scheduling && publishAt

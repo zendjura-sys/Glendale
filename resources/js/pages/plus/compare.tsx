@@ -10,6 +10,7 @@ import { annualSavings, openPurchase } from '@/lib/billing';
 import { formatDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { usePlugin } from '@/lib/plugins';
 
 type Kind = 'plus' | 'family' | 'household' | 'clan' | 'studio' | 'dev';
 type Product = {
@@ -192,6 +193,7 @@ function GroupAction({ list, type }: { list: GiftClan[]; type: Subscription }) {
 
 /** «Усі підписки»: кому яка, скільки коштує й що змінює — простими словами, без дрібного шрифту. */
 export default function PlusCompare(props: Props) {
+    const livecastOn = usePlugin('livecast');
     const { products, limits, state, dev } = props;
     const price = (key: string) =>
         products.find((p) => p.key === key)?.price ?? null;
@@ -393,7 +395,7 @@ export default function PlusCompare(props: Props) {
                 tr('Студія+'),
                 tr('Для стримерів: ефір одразу на кілька платформ.'),
                 price('studio_month'),
-                '/livecast?tab=plus',
+                livecastOn ? '/livecast?tab=plus' : '/plus',
             ],
         ] as (false | [string, string, number | null, string])[]
     ).filter((row) => row !== false);

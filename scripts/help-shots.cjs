@@ -172,30 +172,30 @@ const SHOTS = [
         device: PC,
         prepare: async (p) => {
             const post = p
-                .locator('article', { hasText: 'Збираємо вечір' })
+                .locator('article', { hasText: /Збираємо(сь| вечір)/ })
                 .first();
             await post.scrollIntoViewIfNeeded();
             await p.evaluate(() => window.scrollBy(0, -120));
             await p.waitForTimeout(600);
         },
         clip: (p) =>
-            p.locator('article', { hasText: 'Збираємо вечір' }).first(),
+            p.locator('article', { hasText: /Збираємо(сь| вечір)/ }).first(),
         regions: {
             author: (p) =>
                 p
-                    .locator('article', { hasText: 'Збираємо вечір' })
+                    .locator('article', { hasText: /Збираємо(сь| вечір)/ })
                     .first()
                     .locator('a.font-semibold')
                     .first(),
             more: (p) =>
                 p
-                    .locator('article', { hasText: 'Збираємо вечір' })
+                    .locator('article', { hasText: /Збираємо(сь| вечір)/ })
                     .first()
                     .locator('button:has(svg.lucide-ellipsis)')
                     .first(),
             actions: (p) =>
                 p
-                    .locator('article', { hasText: 'Збираємо вечір' })
+                    .locator('article', { hasText: /Збираємо(сь| вечір)/ })
                     .first()
                     .locator('footer, [data-post-actions]')
                     .first(),
@@ -444,7 +444,7 @@ const SHOTS = [
         regions: {
             messages: CARD('Хто може писати вам'),
             calls: CARD('Хто може дзвонити вам'),
-            groups: CARD('Групові бесіди'),
+            groups: CARD('Групові чати'),
         },
     },
     {
@@ -898,7 +898,7 @@ const SHOTS = [
         regions: {
             menu: L('Профіль'),
             main: CARD('Основне'),
-            save: B('Зберегти зміни'),
+            save: B(/^Зберегти/),
         },
     },
     {
@@ -964,7 +964,7 @@ const SHOTS = [
     },
     {
         id: 'post-menu-own',
-        url: '/mark',
+        url: '/olena.kovalenko',
         device: PC,
         prepare: async (p) => {
             const post = p.locator('article').first();
@@ -983,23 +983,23 @@ const SHOTS = [
     },
     {
         id: 'messages',
-        url: '/messages/2',
+        url: '/messages/7',
         device: PC,
         regions: {
             new: B('Нове повідомлення'),
-            list: L(/GameCon Cup/),
+            list: L(/Scaletta/),
             attach: B('Прикріпити'),
-            info: B('Інформація про бесіду'),
+            info: B(/Інформація про (бесіду|чат)/),
         },
     },
     {
         id: 'chat-header',
-        url: '/messages/2',
+        url: '/messages/7',
         device: PC,
         regions: {
             search: B('Пошук у чаті'),
             more: B('Ще'),
-            info: B('Інформація про бесіду'),
+            info: B(/Інформація про (бесіду|чат)/),
         },
     },
     {
@@ -1013,7 +1013,7 @@ const SHOTS = [
     },
     {
         id: 'chat-voice',
-        url: '/messages/2',
+        url: '/messages/7',
         device: PC,
         regions: {
             voice: B('Записати голосове'),
@@ -1034,7 +1034,7 @@ const SHOTS = [
     },
     {
         id: 'chat-pins',
-        url: '/messages/2',
+        url: '/messages/7',
         device: PC,
         prepare: async (p) => {
             await B('Ще')(p).click();
@@ -1165,7 +1165,10 @@ const SHOTS = [
         },
         regions: {
             status: (p) =>
-                p.getByRole('menu').getByText('Засновник GameCon').first(),
+                p
+                    .getByRole('menu')
+                    .getByText(/Стрімлю/)
+                    .first(),
         },
     },
     {
@@ -1265,6 +1268,8 @@ const SHOTS = [
                 p.getByRole('button', { name: 'Текст пісні' }).first(),
             volume: (p) => p.getByRole('slider', { name: 'Гучність' }).first(),
             next: (p) => p.getByRole('button', { name: 'Наступний' }).first(),
+            together: (p) =>
+                p.getByRole('button', { name: /Слухати разом/ }).first(),
         },
     },
     {
@@ -1373,7 +1378,7 @@ const SHOTS = [
         device: PC,
         regions: {
             title: H('Вікторина дня'),
-            answer: BT('Виживання'),
+            answer: (p) => p.locator('main [role=radio], main button').nth(1),
         },
     },
     {
@@ -1467,7 +1472,7 @@ const SHOTS = [
     },
     {
         id: 'video-cover',
-        url: '/mark',
+        url: '/olena.kovalenko',
         device: PC,
         prepare: async (p) => {
             await p
@@ -1507,7 +1512,8 @@ const SHOTS = [
         regions: {
             view: (p) =>
                 p.getByRole('button', { name: 'Комп’ютер' }).locator('..'),
-            shots: (p) => p.getByRole('button', { name: 'Знімок 1' }).first(),
+            shots: (p) =>
+                p.getByRole('button', { name: /(Знімок|Скриншот) 1/ }).first(),
         },
     },
     {
@@ -1682,7 +1688,7 @@ const SHOTS = [
         url: '/settings/account',
         device: PC,
         regions: {
-            copy: B('Скопіювати номер GC ID'),
+            copy: B('Копіювати номер GC ID'),
         },
     },
     {
@@ -1727,7 +1733,7 @@ const SHOTS = [
     },
     {
         id: 'photo-tools',
-        url: '/photos/u/mark',
+        url: '/photos/u/olena.kovalenko',
         device: PC,
         regions: {
             sort: B(/Розкласти/),
@@ -1765,10 +1771,10 @@ const SHOTS = [
     },
     {
         id: 'chat-info',
-        url: '/messages/2',
+        url: '/messages/7',
         device: PC,
         prepare: async (p) => {
-            await B('Інформація про бесіду')(p).click();
+            await B(/Інформація про (бесіду|чат)/)(p).click();
             await p.waitForTimeout(1500);
         },
         regions: {
@@ -1946,6 +1952,7 @@ const SHOTS = [
         device: PC,
         regions: {
             tabs: BT('Записи'),
+            list: H('Зараз в ефірі'),
             plan: H('Розклад ефірів'),
             kit: L('Медіакит'),
         },
@@ -2114,14 +2121,57 @@ const SHOTS = [
             dnd: H('«Не турбувати» в грі'),
         },
     },
+    {
+        id: 'settings-centers',
+        url: '/settings/profile',
+        device: PC,
+        regions: {
+            account: T('Центр керування акаунтом'),
+            protect: T('Центр безпеки'),
+            community: T('Ком’юніті-центр'),
+        },
+    },
+    {
+        id: 'privacy-check',
+        url: '/settings/privacy-check',
+        device: PC,
+        regions: { first: (p) => p.locator('main section').first() },
+    },
+    // Перший вхід бачить лише новий акаунт: HELP_NEW_EMAIL — той, хто ще не обрав режим.
+    {
+        id: 'start-own',
+        url: '/start/mode',
+        device: PC,
+        newcomer: true,
+        prepare: async (p) => {
+            await BT('Зібрати свій')(p).click();
+            await p.waitForTimeout(900);
+        },
+        regions: {
+            own: BT('Зібрати свій'),
+            people: T('Люди й розмови'),
+        },
+    },
+    {
+        id: 'start-path',
+        url: '/start/mode',
+        device: PC,
+        newcomer: true,
+        prepare: async (p) => {
+            await BT('Усе включено')(p).click();
+            await p.waitForTimeout(900);
+            await scrollTo(T('Відкривати поступово'), 260)(p);
+        },
+        regions: { path: (p) => p.locator('[aria-label="Сім днів"]').first() },
+    },
 ];
 
 /** Входимо один раз і ділимо сесію між кадрами (вхід має ліміт спроб). */
-async function login(browser) {
+async function login(browser, email = EMAIL) {
     const ctx = await browser.newContext({ ...PC, serviceWorkers: 'block' });
     const p = await ctx.newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
-    await p.fill('input[name=email]', EMAIL);
+    await p.fill('input[name=email]', email);
     await p.fill('input[name=password]', PASSWORD);
     await p.press('input[name=password]', 'Enter');
     // Без входу всі кадри були б сторінкою входу — краще зупинитися одразу.
@@ -2163,12 +2213,21 @@ void (async () => {
           )()
         : {};
     const browser = await chromium.launch();
-    const state = await login(browser);
+    let state = await login(browser);
+    const newcomer = process.env.HELP_NEW_EMAIL
+        ? await login(browser, process.env.HELP_NEW_EMAIL)
+        : null;
 
     for (const shot of SHOTS) {
         if (only.length && !only.includes(shot.id)) continue;
+        if (shot.newcomer && !newcomer) continue;
         try {
-            await capture(browser, state, shot, manifest);
+            await capture(
+                browser,
+                shot.newcomer ? newcomer : state,
+                shot,
+                manifest,
+            );
             save(manifest);
         } catch (e) {
             console.error(`${shot.id}: ${e.message.split('\n')[0]}`);
@@ -2199,6 +2258,11 @@ async function capture(browser, state, shot, manifest) {
         if (await p.getByText('Сторінку не знайдено').count()) {
             await ctx.close();
             throw new Error('сторінки немає в демо-даних');
+        }
+        // Сесія закінчилася: інакше кадром стала б сторінка входу.
+        if (!shot.guest && new URL(p.url()).pathname === '/login') {
+            await ctx.close();
+            throw new Error('LOGIN');
         }
         // Довідка живе весь рік — без святкових прикрас.
         await p.addStyleTag({
@@ -2260,6 +2324,16 @@ async function capture(browser, state, shot, manifest) {
                 w: pct((x2 - x1) / clip.width),
                 h: pct((y2 - y1) / clip.height),
             };
+        }
+
+        // Кадр із меншою кількістю міток гірший за попередній: лишаємо старий.
+        const had = Object.keys(manifest[shot.id]?.regions ?? {});
+        const lost = had.filter((name) => shot.regions[name] && !regions[name]);
+        if (lost.length) {
+            await ctx.close();
+            throw new Error(
+                `лишився старий кадр, зникли мітки: ${lost.join(', ')}`,
+            );
         }
 
         const png = path.join(OUT, `${shot.id}.png`);

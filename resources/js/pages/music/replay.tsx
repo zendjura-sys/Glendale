@@ -102,7 +102,7 @@ export default function MusicReplay({ replay }: { replay: Replay }) {
                 </>
             ) : (
                 <p className="am-subhead px-[var(--am-gutter)] pt-6 text-[var(--am-label2)]">
-                    {tr('Слухайте музику в GameCon — і тут з’явиться ваш топ.')}
+                    {tr('Топ збереться з музики, яку ви слухаєте в GameCon.')}
                 </p>
             )}
 

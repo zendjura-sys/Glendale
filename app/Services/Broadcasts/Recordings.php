@@ -155,7 +155,13 @@ class Recordings
      */
     public function list(?string $kind = null, ?int $userId = null, ?User $viewer = null, int $limit = 30): array
     {
-        $query = BroadcastRecording::query()->with('user')->latest('id')->limit($limit);
+        // Розділ вимкнено — його записи не відкриються, тож і в списку їх немає.
+        $plugins = app(Plugins::class);
+        $kinds = array_keys(array_filter([
+            BroadcastRecording::LIVECAST => $plugins->on('livecast'),
+            BroadcastRecording::SHOW => $plugins->on('live_shows'),
+        ]));
+        $query = BroadcastRecording::query()->with('user')->whereIn('kind', $kinds)->latest('id')->limit($limit);
         if ($kind !== null) {
             $query->where('kind', $kind);
         }

@@ -165,7 +165,7 @@ class _TeammatesScreenState extends SafeState<TeammatesScreen> {
             Text(tr('Пошук паті'), style: body(14, color: muted)),
           ]),
           const SizedBox(height: 10),
-          PageTitle(tr('Підбір тімейтів'), subtitle: tr('Спільні ігри, мова, час і рівень — і ви бачите, з ким найзручніше грати.')),
+          PageTitle(tr('Підбір тімейтів'), subtitle: tr('Показуємо, з ким збігаються ігри, мова, час і рівень.')),
           const SizedBox(height: 12),
           if (profile != null)
             looking
@@ -191,7 +191,7 @@ class _TeammatesScreenState extends SafeState<TeammatesScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               CardTitle(tr('Моя анкета'), icon: LucideIcons.idCard, trailing: profile == null ? null : tr('Змінити'), onTrailing: () => _edit(profile, options, reload)),
               if (profile == null) ...[
-                Text(tr('Заповніть анкету — і ми покажемо, з ким вам буде найзручніше грати.'), style: body(13.5, color: soft)),
+                Text(tr('Заповніть анкету, щоб знайти людей із тими самими іграми й часом.'), style: body(13.5, color: soft)),
                 const SizedBox(height: 10),
                 PrimaryButton(label: tr('Заповнити анкету'), icon: LucideIcons.pencil, onPressed: () => _edit(null, options, reload)),
               ] else

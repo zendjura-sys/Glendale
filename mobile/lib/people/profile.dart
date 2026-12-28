@@ -545,7 +545,7 @@ class _ProfileScreenState extends SafeState<ProfileScreen> {
                             if (plus != null)
                               GestureDetector(
                                 onTap: () => showProFeatures(context),
-                                child: Pill(label: 'GameCon+', icon: LucideIcons.sparkles, color: primary),
+                                child: Pill(label: 'GameCon+', icon: LucideIcons.gem, color: primary),
                               ),
                           ],
                         ),

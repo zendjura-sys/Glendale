@@ -52,7 +52,7 @@ class _TrashScreenState extends SafeState<TrashScreen> {
             PageTitle(tr('Кошик'),
                 subtitle: tr('Видалені вами записи й фото лежать тут {days} днів, а потім зникають назавжди. Бачите їх лише ви.', {'days': d['days'] ?? 30})),
             if (rows.isEmpty)
-              QuietEmpty(icon: LucideIcons.trash2, text: tr('Кошик порожній. Видалите запис чи фото — і ще місяць зможете все повернути.'))
+              QuietEmpty(icon: LucideIcons.trash2, text: tr('Кошик порожній. Видалені записи й фото лежать тут місяць.'))
             else ...[
               for (final r in rows) Padding(padding: const EdgeInsets.only(bottom: 8), child: _row(r, reload)),
               const SizedBox(height: 4),

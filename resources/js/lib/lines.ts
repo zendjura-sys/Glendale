@@ -56,32 +56,6 @@ const BY_KEY = new Map<string, Line>(
     ),
 );
 
-/** Піктограма категорії лобі (імена — components/gc/module-icon.tsx). */
-export const CATEGORY_ICON: Record<string, string> = {
-    messages: 'message-circle',
-    friends: 'users-round',
-    feed: 'newspaper',
-    profile: 'user-round',
-    discussions: 'messages-square',
-    phone: 'phone',
-    communities: 'shield',
-    photos: 'image',
-    families: 'crown',
-    clans: 'swords',
-    servers: 'server',
-    music: 'music',
-    cinema: 'film',
-    games: 'gamepad-2',
-    party: 'user-round-search',
-    events: 'calendar-days',
-    quests: 'target',
-    moments: 'clapperboard',
-    articles: 'newspaper',
-    voice: 'mic',
-    live: 'radio',
-    alerts: 'bell',
-};
-
 export function lineOf(key: string | undefined): Line {
     return (key && BY_KEY.get(key)) || 'home';
 }

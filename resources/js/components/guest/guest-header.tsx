@@ -5,7 +5,9 @@ import { Logo } from '@/components/gc/logo';
 import { ThemeButton } from '@/components/gc/theme-toggle';
 import { SheenPillButton } from '@/components/ui/sheen-pill-button';
 import { tr } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
+
+const quiet =
+    'inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap text-(--gc-text-2) transition hover:bg-white/5 hover:text-white sm:px-4';
 
 /**
  * Шапка для гостей: суцільна смуга з рейкою внизу, як у тих, хто ввійшов.
@@ -44,26 +46,28 @@ export function GuestHeader() {
                         </Link>
                     ) : (
                         <>
-                            <Link
-                                href="/login"
-                                className={cn(
-                                    'inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition sm:px-4',
-                                    path === '/login'
-                                        ? 'bg-(--gc-l2) text-(--gc-text)'
-                                        : 'text-(--gc-text-2) hover:bg-white/5 hover:text-white',
-                                )}
-                            >
-                                {tr('Увійти')}
-                            </Link>
-                            {open && (
-                                <SheenPillButton
-                                    href="/register"
-                                    tone="primary"
-                                    className="!h-10 !px-4 text-sm"
-                                >
-                                    {tr('Реєстрація')}
-                                </SheenPillButton>
+                            {path !== '/login' && (
+                                <Link href="/login" className={quiet}>
+                                    {tr('Увійти')}
+                                </Link>
                             )}
+                            {/* На сторінці входу головна дія одна — «Увійти» у формі. */}
+                            {open && path === '/login' && (
+                                <Link href="/register" className={quiet}>
+                                    {tr('Реєстрація')}
+                                </Link>
+                            )}
+                            {open &&
+                                path !== '/login' &&
+                                path !== '/register' && (
+                                    <SheenPillButton
+                                        href="/register"
+                                        tone="primary"
+                                        className="!h-10 !px-4 text-sm"
+                                    >
+                                        {tr('Реєстрація')}
+                                    </SheenPillButton>
+                                )}
                         </>
                     )}
                 </nav>

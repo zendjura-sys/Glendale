@@ -7,6 +7,7 @@ import { VkProvider } from '@/components/vk/vk-provider';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { motionOr, RISE } from '@/lib/motion';
+import { goBack } from '@/lib/go-back';
 
 type Section = { key: string; name: string; description: string };
 
@@ -89,7 +90,7 @@ export default function SectionHidden({ section }: { section: Section }) {
                         </Link>
                         <button
                             type="button"
-                            onClick={() => window.history.back()}
+                            onClick={() => goBack()}
                             className="inline-flex h-10 items-center justify-center gap-2 rounded-full text-sm text-white/55 hover:text-white"
                         >
                             <ArrowLeft className="size-4" />

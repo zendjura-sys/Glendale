@@ -23,7 +23,7 @@ type Feature = {
 type Props = {
     countries: { code: string; name: string }[];
     restrictions: Record<string, Entry>;
-    modules: Feature[];
+    sections: Feature[];
     plugins: (Feature & { group: string })[];
     tags: Record<string, string>;
     recommended: Record<string, Recommendation>;
@@ -47,7 +47,7 @@ const NO_RECOMMENDATION: Recommendation = {
 export default function AdminGeoRestrictions({
     countries,
     restrictions,
-    modules,
+    sections: modules,
     plugins,
     tags,
     recommended,

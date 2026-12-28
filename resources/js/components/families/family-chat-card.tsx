@@ -1,5 +1,5 @@
 import { formatText } from '@/components/gc/inline-format';
-import { ChevronDown, MessageSquareText, Sparkles, Wand2 } from 'lucide-react';
+import { ChevronDown, MessageSquareText, ScrollText } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { TextSkeleton } from '@/components/gc/skeletons';
@@ -116,7 +116,7 @@ export function FamilyChatCard({
                         aria-expanded={open}
                         className="flex w-full items-center gap-3 rounded-2xl bg-[var(--gc-accent-strong)]/10 px-4 py-3 text-left transition hover:bg-[var(--gc-accent-strong)]/15"
                     >
-                        <Wand2 className="size-5 shrink-0 text-[var(--gc-accent)]" />
+                        <ScrollText className="size-5 shrink-0 text-[var(--gc-accent)]" />
                         <span className="min-w-0 flex-1">
                             <span className="block text-sm font-bold text-[var(--gc-accent)]">
                                 {tr('Зробити ШІ-підсумок чату')}
@@ -150,7 +150,7 @@ export function FamilyChatCard({
                             >
                                 <div className="gc-solid-2 mt-3 rounded-2xl p-4">
                                     <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--gc-accent)]">
-                                        <Sparkles className="size-3.5" />
+                                        <ScrollText className="size-3.5" />
                                         {tr('Коротке зведення від ШІ')}
                                     </p>
                                     {busy ? (

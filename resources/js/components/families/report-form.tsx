@@ -6,11 +6,11 @@ import {
     Coins,
     FilePen,
     ImagePlus,
-    Sparkles,
     Swords,
     User,
     UserPlus,
     X,
+    MoreHorizontal,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
@@ -51,7 +51,7 @@ const typeIcons: Record<ReportType, LucideIcon> = {
     bizwar: Swords,
     contract: Briefcase,
     investment: Coins,
-    other: Sparkles,
+    other: MoreHorizontal,
 };
 
 const dayOptions = (min: string, today: string) => {

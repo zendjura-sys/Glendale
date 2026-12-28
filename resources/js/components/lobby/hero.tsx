@@ -153,7 +153,7 @@ export function LobbyHero({
             ? tr('Друзі вже в грі.')
             : online > 0
               ? tr('Друзі поруч.')
-              : tr('Чим займемось сьогодні?');
+              : null;
     const facts = [
         online > 0 &&
             `${online} ${plural(online, ['друг', 'друзі', 'друзів'])} ${tr('онлайн')}`,
@@ -180,8 +180,15 @@ export function LobbyHero({
                 <div className="min-w-0">
                     <h1 className="gc-lobby-hero__title">
                         {greeting(new Date().getHours())},{' '}
-                        {auth.user.first_name}.{' '}
-                        <span className="gc-lobby-hero__muted">{second}</span>
+                        {auth.user.first_name}
+                        {second && (
+                            <>
+                                .{' '}
+                                <span className="gc-lobby-hero__muted">
+                                    {second}
+                                </span>
+                            </>
+                        )}
                     </h1>
                     {facts.length > 0 && (
                         <p className="gc-lobby-hero__facts">

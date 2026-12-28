@@ -148,8 +148,8 @@ html:root:root.gc-vk[data-theme] .gc-mini-player {
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
-    margin: 0 -4px;
-    padding: 0 4px 2px;
+    margin: -14px -4px 0;
+    padding: 14px 4px 2px;
 }
 .gc-contacts-row::-webkit-scrollbar {
     display: none;

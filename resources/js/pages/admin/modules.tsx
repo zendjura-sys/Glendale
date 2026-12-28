@@ -23,10 +23,10 @@ type ModuleItem = {
 };
 
 export default function AdminModules({
-    modules,
+    sections: modules,
     maintenance = {},
 }: {
-    modules: ModuleItem[];
+    sections: ModuleItem[];
     maintenance?: Record<string, string>;
 }) {
     const { visible, toolbar } = useCatalogFilter(modules);

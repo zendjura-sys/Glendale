@@ -103,15 +103,15 @@ class SkinsAndSeasonsTest extends TestCase
 
         $this->actingAs($admin)->post('/admin/design/seasonal', ['seasonal' => 'newyear'])->assertSessionHasNoErrors();
         $this->assertSame('newyear', app(SiteSettings::class)->get(Seasons::SETTING));
-        $this->actingAs($member)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('season', 'newyear'));
+        $this->actingAs($member)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('holiday', 'newyear'));
         $this->actingAs($admin)->get('/admin/design')->assertInertia(fn (Assert $page) => $page->where('seasonal', 'newyear')->has('seasons', 6));
 
         $this->actingAs($member)->put('/settings/appearance', $this->appearance(['seasonal' => false]))->assertSessionHasNoErrors();
-        $this->actingAs($member)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('season', null));
+        $this->actingAs($member)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('holiday', null));
         $this->actingAs($member)->get('/settings/appearance')->assertInertia(fn (Assert $page) => $page->where('seasonal', false));
 
         $this->actingAs($admin)->post('/admin/design/seasonal', ['seasonal' => 'off']);
-        $this->actingAs($admin)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('season', null));
+        $this->actingAs($admin)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('holiday', null));
     }
 
     public function test_member_turns_off_only_the_snow(): void
@@ -119,11 +119,11 @@ class SkinsAndSeasonsTest extends TestCase
         app(SiteSettings::class)->put([Seasons::SETTING => 'newyear']);
         $member = User::factory()->create();
 
-        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('season', 'newyear')->where('snow', false));
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('holiday', 'newyear')->where('snow', false));
         $this->actingAs($member)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('snow', true));
         $this->actingAs($member)->put('/settings/snow', ['snow' => 'так'])->assertSessionHasErrors('snow');
         $this->actingAs($member)->put('/settings/snow', ['snow' => false])->assertSessionHasNoErrors();
-        $this->actingAs($member->fresh())->get('/feed')->assertInertia(fn (Assert $page) => $page->where('season', 'newyear')->where('snow', false));
+        $this->actingAs($member->fresh())->get('/feed')->assertInertia(fn (Assert $page) => $page->where('holiday', 'newyear')->where('snow', false));
 
         // Поза зимовим сезоном снігу немає й тоді, коли він увімкнений.
         $this->actingAs($member->fresh())->putJson('/settings/snow', ['snow' => true])->assertOk()->assertJson(['snow' => true]);

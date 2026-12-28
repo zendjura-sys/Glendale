@@ -42,7 +42,7 @@ class _TopicScreenState extends SafeState<TopicScreen> {
                   : PrimaryButton(label: tr('Стежити за темою'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => _toggle(api, on)),
             ),
             const SizedBox(height: 12),
-            if (posts.isEmpty) EmptyState(icon: LucideIcons.hash, title: tr('Поки що тут порожньо'), text: tr('Додайте #{tag} у свій запис — і він з’явиться тут.', {'tag': widget.tag})),
+            if (posts.isEmpty) EmptyState(icon: LucideIcons.hash, title: tr('Поки що тут порожньо'), text: tr('Тут будуть записи з #{tag}.', {'tag': widget.tag})),
             for (final post in posts) Padding(padding: const EdgeInsets.only(bottom: 12), child: PostCard(key: ValueKey('post-${post['id']}'), post: post)),
           ],
         );

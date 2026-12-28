@@ -24,13 +24,13 @@ use App\Support\Plugins\Plugins;
 class HelpCatalog
 {
     /** Дата останнього перегляду текстів (показується під статтею). */
-    public const UPDATED = '2026-12-25';
+    public const UPDATED = '2026-12-28';
 
     /**
      * Версія довідки: головне число — велика переробка, друге — нові статті, третє — правки.
      * Показується на головній довідки й під кожною статтею (сайт і застосунок).
      */
-    public const VERSION = '3.0.0';
+    public const VERSION = '3.1.0';
 
     /** Статті про ціни й оплату на сайті: застосунок їх не показує (правила Google Play). */
     private const WEB_ONLY = ['plus/buy-site', 'plus/cancel', 'plus/compare', 'plus/shop', 'creator/author-subscriptions'];
@@ -79,27 +79,52 @@ class HelpCatalog
         ));
 
         return array_map(fn (array $category) => [...$category, 'articles' => array_values(array_filter(
-            $category['articles'],
+            array_map(fn (array $article) => $this->withFeatures($category['slug'].'/'.$article['slug'], $article), $category['articles']),
             fn (array $article) => ! isset(self::NEEDS[$category['slug'].'/'.$article['slug']])
                 || $this->plugins->on(self::NEEDS[$category['slug'].'/'.$article['slug']]),
         ))], $open);
     }
 
     /**
-     * Довідка для застосунку: без статей і блоків про ціни та оплату на сайті.
+     * Рядки про окремі функції внизу статті: лише ті, що ввімкнені зараз.
+     *
+     * @param  Article  $article
+     * @return Article
+     */
+    private function withFeatures(string $key, array $article): array
+    {
+        $lines = array_filter(
+            HelpFeatures::LINES[$key] ?? [],
+            fn (string $plugin) => $this->plugins->on($plugin) && ! (request()->is('api/*') && in_array($plugin, HelpFeatures::WEB_ONLY, true)),
+            ARRAY_FILTER_USE_KEY,
+        );
+        if ($lines !== []) {
+            $article['blocks'] = [...$article['blocks'], ['type' => 'h', 'text' => 'Що ще вміє GameCon'], ['type' => 'list', 'items' => array_values($lines)]];
+        }
+
+        return $article;
+    }
+
+    /**
+     * Довідка для застосунку: без кіно (його там немає), статей і блоків про ціни та оплату на сайті.
      *
      * @param  list<Category>  $categories
      * @return list<Category>
      */
     private static function forApp(array $categories): array
     {
+        $keep = fn (?string $text) => preg_match('/кіно|фільм|серіал/ui', (string) $text) !== 1;
+
         return array_map(fn (array $category) => [...$category, 'articles' => array_values(array_map(
-            fn (array $article) => [...$article, 'blocks' => array_values(array_filter(
-                $article['blocks'],
-                fn (array $block) => ! ($block['web'] ?? false) && ! str_starts_with($block['shot'] ?? '', 'plus'),
+            fn (array $article) => [...$article, 'blocks' => array_values(array_map(
+                fn (array $block) => isset($block['items']) ? [...$block, 'items' => array_values(array_filter($block['items'], $keep))] : $block,
+                array_filter(
+                    $article['blocks'],
+                    fn (array $block) => ! ($block['web'] ?? false) && ! str_starts_with($block['shot'] ?? '', 'plus') && $keep($block['text'] ?? null),
+                ),
             ))],
             array_filter($category['articles'], fn (array $article) => ! in_array($category['slug'].'/'.$article['slug'], self::WEB_ONLY, true)),
-        ))], $categories);
+        ))], array_values(array_filter($categories, fn (array $category) => $category['slug'] !== 'cinema')));
     }
 
     /** @return Category|null */

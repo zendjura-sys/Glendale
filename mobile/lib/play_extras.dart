@@ -372,7 +372,7 @@ class _TierListsScreenState extends SafeState<TierListsScreen> {
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            PageTitle(tr('Тір-листи'), subtitle: tr('Розставте ігри, героїв чи зброю по рівнях S, A, B — і порівняйте з іншими.')),
+            PageTitle(tr('Тір-листи'), subtitle: tr('Розставте ігри, героїв чи зброю по рівнях S, A, B і порівняйте з іншими.')),
             Row(children: [
               Expanded(
                 child: Segmented(

@@ -1658,7 +1658,7 @@ class _ChatScreenState extends SafeState<ChatScreen> with _Past, _UnreadTrail, _
           if (session.pluginOn('chat_notes')) SheetAction(icon: LucideIcons.stickyNote, label: tr('Нотатка до чату'), onTap: () => Navigator.pop(sheet, 'note')),
           if (session.pluginOn('read_receipts')) SheetAction(icon: LucideIcons.checkCheck, label: chat['share_receipts'] == false ? tr('Показувати, що я прочитав') : tr('Не показувати, що я прочитав'), onTap: () => Navigator.pop(sheet, 'receipts')),
           if (bots) SheetAction(icon: LucideIcons.bot, label: tr('Боти чату'), onTap: () => Navigator.pop(sheet, 'bots')),
-          if (summary) SheetAction(icon: LucideIcons.sparkles, label: tr('Підсумок від ШІ'), color: cyan, onTap: () => Navigator.pop(sheet, 'summary')),
+          if (summary) SheetAction(icon: LucideIcons.scrollText, label: tr('Підсумок від ШІ'), color: cyan, onTap: () => Navigator.pop(sheet, 'summary')),
           if (group) SheetAction(icon: LucideIcons.info, label: tr('Учасники й налаштування'), onTap: () => Navigator.pop(sheet, 'members')),
         ]),
       ),

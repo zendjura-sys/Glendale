@@ -854,7 +854,7 @@ class _ConnectSheetState extends SafeState<_ConnectSheet> {
   Future<void> _castTo(DlnaRenderer renderer) async {
     final player = connect.player;
     if (player.current == null) {
-      toast(context, tr('Спершу увімкніть трек — і він заграє на {name}.', {'name': renderer.name}));
+      toast(context, tr('Увімкніть трек, щоб він заграв на {name}.', {'name': renderer.name}));
       return;
     }
     if (player.current!.source == 'radio') {

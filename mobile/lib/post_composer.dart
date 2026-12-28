@@ -613,7 +613,7 @@ class _ComposerState extends SafeState<Composer> {
                   ),
                 ),
               const SizedBox(width: 6),
-              PrimaryButton(label: publishAt != null ? tr('Запланувати') : tr('Опублікувати'), icon: LucideIcons.sparkles, onPressed: ready ? _publish : null, busy: busy, expand: false, compact: true),
+              PrimaryButton(label: publishAt != null ? tr('Запланувати') : tr('Опублікувати'), icon: LucideIcons.send, onPressed: ready ? _publish : null, busy: busy, expand: false, compact: true),
             ],
           ),
         ],
@@ -699,7 +699,7 @@ class _CardPickerState extends SafeState<_CardPicker> {
           const SizedBox(height: 8),
           Expanded(
             child: hits.isEmpty
-                ? QuietEmpty(icon: LucideIcons.sparkles, text: tr('Почніть вводити назву гри, сервера чи події.'))
+                ? QuietEmpty(icon: LucideIcons.search, text: tr('Почніть вводити назву гри, сервера чи події.'))
                 : ListView(
                     children: [
                       for (final hit in hits)

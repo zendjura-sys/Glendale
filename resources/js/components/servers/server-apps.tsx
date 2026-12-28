@@ -3,6 +3,7 @@ import { BadgeCheck, Check, Copy, KeyRound, LogIn, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { usePlugin } from '@/lib/plugins';
 
 export type ServerApp = {
     id: number;
@@ -179,6 +180,7 @@ export function ServerApps({
     apps: ServerApp[];
 }) {
     const form = useForm({ name: '', redirect_uris: '' });
+    const developersOn = usePlugin('developers');
 
     return (
         <section className="gc-solid space-y-4 rounded-2xl p-5">
@@ -187,12 +189,14 @@ export function ServerApps({
                     <LogIn className="size-5 text-sky-400" />
                     {tr('Увійти через GameCon')}
                 </h2>
-                <Link
-                    href="/developers"
-                    className="text-sm font-medium text-sky-400 hover:text-white"
-                >
-                    {tr('Документація')}
-                </Link>
+                {developersOn && (
+                    <Link
+                        href="/developers"
+                        className="text-sm font-medium text-sky-400 hover:text-white"
+                    >
+                        {tr('Документація')}
+                    </Link>
+                )}
             </div>
             <p className="text-sm text-white/55">
                 {tr(

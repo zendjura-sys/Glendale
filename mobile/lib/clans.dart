@@ -548,7 +548,7 @@ class _ClanScreenState extends SafeState<ClanScreen> with FirstLoad {
       if (text(clan['rules']) != null) SegmentOption('rules', tr('Статут'), icon: LucideIcons.scrollText),
       if (me != null) SegmentOption('members', tr('Учасники'), icon: LucideIcons.usersRound, count: applications.isEmpty ? null : applications.length),
       if (can['settings.manage'] == true) SegmentOption('settings', tr('Налаштування'), icon: LucideIcons.settings),
-      if (d['plus_pack'] is Map) SegmentOption('plus', clan['type'] == 'guild' ? tr('Гільдія+') : tr('Клан+'), icon: LucideIcons.sparkles),
+      if (d['plus_pack'] is Map) SegmentOption('plus', clan['type'] == 'guild' ? tr('Гільдія+') : tr('Клан+'), icon: LucideIcons.gem),
     ];
     final current = tabs.any((t) => t.id == tab) || const ['chat', 'voice', 'listen'].contains(tab) ? tab : 'overview';
     final game = mapOf(clan['game']);

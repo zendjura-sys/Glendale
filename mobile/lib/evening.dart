@@ -165,7 +165,7 @@ class _EveningSheetState extends SafeState<EveningSheet> {
               Text(tr('Хто вільний'), style: label),
               const SizedBox(height: 4),
               if (people.isEmpty)
-                Text(rest.isEmpty ? tr('Поки немає кого кликати. Додайте друзів — і вони з’являться тут.') : tr('Зараз ніхто не вільний. Оберіть, кого покликати.'), style: body(13.5, color: muted)),
+                Text(rest.isEmpty ? tr('Поки немає кого кликати: спершу додайте друзів.') : tr('Зараз ніхто не вільний. Оберіть, кого покликати.'), style: body(13.5, color: muted)),
               for (final f in people)
                 _row(
                   leading: Avatar(url: text(f['avatar_url']), name: text(f['name']) ?? '', size: 38, online: f['is_online'] == true),

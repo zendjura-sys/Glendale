@@ -402,7 +402,7 @@ export function ProfileSide({
                                         {tr('Поки немає друзів.')}
                                     </p>
                                 ) : (
-                                    <div className="grid grid-cols-3 gap-2">
+                                    <div className="grid grid-cols-3 gap-2 pt-2">
                                         {safeFriends.map((friend) => (
                                             <Link
                                                 key={friend.id}

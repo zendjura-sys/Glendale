@@ -80,7 +80,7 @@ class _FamilyChatCardState extends SafeState<FamilyChatCard> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(18)),
                 child: Row(children: [
-                  const Icon(LucideIcons.wandSparkles, size: 19, color: _sky),
+                  const Icon(LucideIcons.scrollText, size: 19, color: _sky),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -105,7 +105,7 @@ class _FamilyChatCardState extends SafeState<FamilyChatCard> {
                       decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(18)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
-                          const Icon(LucideIcons.sparkles, size: 14, color: _sky),
+                          const Icon(LucideIcons.scrollText, size: 14, color: _sky),
                           const SizedBox(width: 6),
                           Text(tr('Коротке зведення від ШІ'), style: body(12.5, color: _sky, weight: FontWeight.w800)),
                         ]),

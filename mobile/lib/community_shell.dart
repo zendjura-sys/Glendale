@@ -340,7 +340,7 @@ class _CommunityVerificationCardState extends SafeState<CommunityVerificationCar
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Row(children: [
-                        Icon(entry.key == 'plus' ? LucideIcons.sparkles : LucideIcons.badgeCheck, size: 18, color: accent),
+                        Icon(entry.key == 'plus' ? LucideIcons.gem : LucideIcons.badgeCheck, size: 18, color: accent),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -209,7 +209,7 @@ class HomeNavigation {
 List<NavItem> personalLinks(Set<String>? modules, bool Function(String) pluginOn) {
   NavItem link(String path, String label, IconData icon) => NavItem(path, label, label, icon, icon);
   return [
-    link('/today', tr('Зведення дня'), LucideIcons.sparkles),
+    link('/today', tr('Зведення дня'), LucideIcons.newspaper),
     link('/later', tr('Прочитати пізніше'), LucideIcons.clock),
     link('/archive', tr('Архів записів'), LucideIcons.archive),
     link('/drafts', tr('Чернетки'), LucideIcons.filePen),
@@ -238,7 +238,7 @@ List<NavItem> extraSections(Set<String>? modules, bool Function(String) pluginOn
     if (pluginOn('game_journal')) go(LucideIcons.bookOpen, tr('Ігровий щоденник'), '/journal'),
     if (pluginOn('music_quiz')) go(LucideIcons.music2, tr('Вгадай пісню'), '/music/quiz'),
     if (pluginOn('players_map')) go(LucideIcons.globe, tr('Карта гравців'), '/map'),
-    if (pluginOn('nick_generator')) go(LucideIcons.wandSparkles, tr('Генератор ніків'), '/tools/nicknames'),
+    if (pluginOn('nick_generator')) go(LucideIcons.dices, tr('Генератор ніків'), '/tools/nicknames'),
     if (modules?.contains('articles') ?? false) go(LucideIcons.bookOpen, tr('Статті'), '/articles'),
     go(LucideIcons.mic, tr('Подкасти'), '/podcasts'),
     if (pluginOn('ideas_board')) go(LucideIcons.lightbulb, tr('Дошка ідей'), '/ideas'),

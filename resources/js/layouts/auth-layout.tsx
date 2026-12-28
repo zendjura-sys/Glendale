@@ -44,7 +44,7 @@ function hero(mode: Mode, greeting: string): { title: string; text: string } {
     }
     if (mode === 'complete') {
         return {
-            title: tr('Ще крок — і ваш GC ID готовий'),
+            title: tr('Лишився один крок'),
             text: tr(
                 'Оберіть нік, перевірте ім’я й вкажіть дату народження. Входити зможете і через соцмережу, і поштою.',
             ),
@@ -54,7 +54,7 @@ function hero(mode: Mode, greeting: string): { title: string; text: string } {
         return {
             title: greeting,
             text: tr(
-                'Увійдіть з GC ID — і продовжимо з того місця, де ви зупинилися.',
+                'Той самий акаунт — на сайті, у застосунку, на годиннику й у ПК-програмі.',
             ),
         };
     }
@@ -133,7 +133,10 @@ export default function AuthLayout({
                     <AnimatePresence mode="wait" initial={false}>
                         <m.div key={component} {...fade}>
                             <div className="flex flex-col items-start gap-3">
-                                <GcIdLogo size="md" className="-mt-3 -ml-1" />
+                                <GcIdLogo
+                                    size="md"
+                                    className="-mt-3 -ml-1 lg:hidden"
+                                />
                                 <h1 className="font-display text-[26px] leading-tight font-semibold tracking-[-0.04em] text-white sm:text-[28px]">
                                     {title}
                                 </h1>

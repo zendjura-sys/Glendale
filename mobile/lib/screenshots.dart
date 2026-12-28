@@ -158,7 +158,7 @@ class _ScreenshotsScreenState extends SafeState<ScreenshotsScreen> {
             const SizedBox(height: 14),
             Segmented(
               options: [
-                SegmentOption('new', tr('Нові'), icon: LucideIcons.sparkles),
+                SegmentOption('new', tr('Нові'), icon: LucideIcons.clock),
                 SegmentOption('top', tr('Популярні'), icon: LucideIcons.flame),
               ],
               selected: sort,

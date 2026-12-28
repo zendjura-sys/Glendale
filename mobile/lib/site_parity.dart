@@ -37,7 +37,7 @@ class MyLookScreen extends StatelessWidget {
         return ScreenScroll(onRefresh: reload, children: [
           PageTitle(tr('Моє оформлення'), subtitle: tr('Куплене оформлення — вдягайте й знімайте будь-коли.')),
           if (owned.isEmpty)
-            EmptyState(icon: LucideIcons.sparkles, title: tr('Поки нічого немає'), text: tr('Рамки, кольори ніку й значки з’являться тут, щойно вони будуть у вас.')),
+            EmptyState(icon: LucideIcons.palette, title: tr('Поки нічого немає'), text: tr('Рамки, кольори ніку й значки з’являться тут, щойно вони будуть у вас.')),
           for (final (type, label) in _groups)
             if (owned.any((i) => i['type'] == type)) ...[
               const SizedBox(height: 8),

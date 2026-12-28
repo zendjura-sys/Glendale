@@ -499,7 +499,7 @@ class _MoreInGameConState extends SafeState<MoreInGameCon> {
     return Glass(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(LucideIcons.sparkles, size: 16, color: primary),
+          Icon(LucideIcons.layoutGrid, size: 16, color: primary),
           const SizedBox(width: 8),
           Text(tr('Ще в GameCon'), style: body(15, weight: FontWeight.w700)),
         ]),

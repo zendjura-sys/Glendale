@@ -282,6 +282,12 @@
 }
 
 /* ---------- «Готовий грати» у привітанні ---------- */
+@media (max-width: 639px) {
+    .gc-lobby-hero .gc-ready-toggle {
+        flex: 1 1 100%;
+        justify-content: space-between;
+    }
+}
 .gc-ready-toggle {
     display: flex;
     align-items: center;

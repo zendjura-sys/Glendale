@@ -401,7 +401,7 @@ class _BackgroundPickerState extends SafeState<BackgroundPicker> {
           }),
           if (!plus) ...[
             const SizedBox(height: 10),
-            GhostButton(label: tr('Відкрити GameCon+'), icon: LucideIcons.sparkles, onPressed: () => showProFeatures(context)),
+            GhostButton(label: tr('Відкрити GameCon+'), icon: LucideIcons.gem, onPressed: () => showProFeatures(context)),
           ],
         ],
       ]),

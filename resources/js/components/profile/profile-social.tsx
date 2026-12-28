@@ -320,6 +320,15 @@ export function ProfileSocialBlocks({
     const [yearsOpen, setYearsOpen] = useState(1);
     if (!data) return null;
 
+    // Сім’ї й клани вже є в «Шляху гравця» — вдруге їх не переказуємо.
+    const twice = data.path?.length ? ['clan', 'family'] : [];
+    const timeline = (data.timeline ?? [])
+        .map((year) => ({
+            ...year,
+            events: year.events.filter((e) => !twice.includes(e.kind)),
+        }))
+        .filter((year) => year.events.some((e) => e.kind !== 'joined'));
+
     const send = async () => {
         if (ask.trim().length < 3 || sending) return;
         setSending(true);
@@ -455,13 +464,13 @@ export function ProfileSocialBlocks({
                 <PlayerPathCard rows={data.path} />
             )}
 
-            {data.timeline && data.timeline.length > 0 && (
+            {timeline.length > 0 && (
                 <section className="gc-solid rounded-2xl p-4 ring-1 ring-white/[0.05]">
                     <h2 className="mb-3 text-sm font-semibold text-white">
                         {tr('Хронологія')}
                     </h2>
                     <ol className="space-y-4">
-                        {data.timeline.slice(0, yearsOpen).map((year) => (
+                        {timeline.slice(0, yearsOpen).map((year) => (
                             <li key={year.year}>
                                 <p className="font-display text-lg font-bold text-white/80 tabular-nums">
                                     {year.year}
@@ -493,7 +502,7 @@ export function ProfileSocialBlocks({
                             </li>
                         ))}
                     </ol>
-                    {data.timeline.length > yearsOpen && (
+                    {timeline.length > yearsOpen && (
                         <button
                             type="button"
                             onClick={() => setYearsOpen((n) => n + 2)}

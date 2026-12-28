@@ -34,7 +34,7 @@ type PluginItem = {
  */
 export default function AdminModes({
     config,
-    modules,
+    sections: modules,
     plugins,
     features,
     icons,
@@ -42,7 +42,7 @@ export default function AdminModes({
     stats,
 }: {
     config: Config;
-    modules: ModuleItem[];
+    sections: ModuleItem[];
     plugins: PluginItem[];
     features: string[];
     icons: string[];

@@ -130,7 +130,7 @@ class JoinGuide extends StatelessWidget {
       _ => tr('Спільнота — люди зі спільним інтересом: записи, канали, голос і події.'),
     };
     final steps = switch (mode) {
-      'closed' => [tr('Набір зараз закрито: попросіть запрошення в керівництва'), tr('Відкрийте посилання-запрошення — і ви в складі')],
+      'closed' => [tr('Набір зараз закрито: попросіть запрошення в керівництва'), tr('За посиланням-запрошенням')],
       'open' => [tr('Натисніть «Вступити» — приймають одразу'), tr('Привітайтеся в чаті й загляньте в події')],
       _ => [
         kind == 'family' ? tr('Подайте заявку: RP-нік і Static ID з гри') : tr('Подайте заявку й скажіть кілька слів про себе'),
@@ -178,7 +178,7 @@ class _LeaderScreenState extends SafeState<LeaderScreen> {
       final groups = maps(data['groups']);
       if (groups.isEmpty) {
         return ScreenScroll(onRefresh: reload, children: [
-          EmptyState(icon: LucideIcons.usersRound, title: tr('Ви ще нічим не керуєте'), text: tr('Створіть сім’ю, клан чи спільноту — і тут з’являться заявки, події та справи.')),
+          EmptyState(icon: LucideIcons.usersRound, title: tr('Ви ще нічим не керуєте'), text: tr('Тут будуть заявки, події та справи вашої сім’ї, клану чи спільноти.')),
         ]);
       }
       final group = groups.firstWhere((g) => _key(g) == chosen, orElse: () => groups.first);

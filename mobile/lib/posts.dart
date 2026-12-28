@@ -969,7 +969,7 @@ class _PostCardLink extends StatelessWidget {
           SizedBox(
             width: 48,
             height: 48,
-            child: image != null ? NetImage(image, radius: 12) : CoverPlaceholder(seed: card['title'] ?? '', radius: 12, icon: LucideIcons.sparkles),
+            child: image != null ? NetImage(image, radius: 12) : CoverPlaceholder(seed: card['title'] ?? '', radius: 12, icon: LucideIcons.image),
           ),
           const SizedBox(width: 12),
           Expanded(

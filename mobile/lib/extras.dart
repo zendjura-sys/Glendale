@@ -572,7 +572,7 @@ class _QuestTile extends StatelessWidget {
       ], label: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Flexible(child: Text(title, style: body(14, weight: FontWeight.w600))),
-              if (quest['bonus'] == true) ...[const SizedBox(width: 6), const Icon(LucideIcons.sparkles, size: 14, color: gold)],
+              if (quest['bonus'] == true) ...[const SizedBox(width: 6), const Icon(LucideIcons.gift, size: 14, color: gold)],
             ]),
             const SizedBox(height: 6),
             ClipRRect(
@@ -1238,7 +1238,7 @@ class _InviteScreenState extends SafeState<InviteScreen> with _SitePage {
               ),
               const SizedBox(height: 6),
               Text(
-                tr('Ще {n} {friends} — і нагорода ваша.', {'n': next['left'], 'friends': plural(intOf(next['left']), 'активний друг', 'активні друзі', 'активних друзів')}),
+                tr('До нагороди ще {n} {friends}.', {'n': next['left'], 'friends': plural(intOf(next['left']), 'активний друг', 'активні друзі', 'активних друзів')}),
                 style: body(12, color: muted),
               ),
               const SizedBox(height: 10),

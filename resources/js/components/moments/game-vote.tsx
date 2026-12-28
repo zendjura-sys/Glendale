@@ -131,9 +131,7 @@ export function GameVote({
                 <EmptyState
                     icon={Vote}
                     title={tr('За цю гру поки немає кліпів тижня')}
-                    text={tr(
-                        'Додайте свій «Момент» — і голосування почнеться.',
-                    )}
+                    text={tr('Голосування почнеться з першого «Моменту».')}
                 />
             ) : (
                 <div
@@ -168,7 +166,7 @@ export type LobbyClip = {
 /** Живий блок лобі для всіх: переможці «Кліпу тижня» в іграх. */
 export function LobbyClipGames({ items }: { items: LobbyClip[] }) {
     return (
-        <div className="space-y-2">
+        <div className="space-y-2 px-5 pt-3 pb-4">
             <p className="flex items-center gap-1.5 text-sm font-semibold text-white">
                 <Trophy className="size-4 text-amber-300" />
                 {tr('Кліп тижня в іграх')}

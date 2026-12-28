@@ -4,6 +4,7 @@ import { m, useReducedMotion } from 'motion/react';
 import { Fragment, useRef } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { PageTransition } from '@/components/gc/page-transition';
+import { CenterMark } from '@/components/settings/center-mark';
 import { PageMap, useSettingsBlock } from '@/components/settings/page-map';
 import {
     ResetSection,
@@ -25,7 +26,21 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     useFound(region, url);
     const [version, rebuild] = useSectionVersion();
 
-    const pages = groups.flatMap((group) => group.items);
+    const pages = groups.flatMap((group) =>
+        group.items.map((item) => ({
+            ...item,
+            words: `${group.title} ${group.brand} ${group.was}`,
+        })),
+    );
+    // У бічному меню — лише окремі сторінки, без посилань на блоки всередині них.
+    const menu = groups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter(
+                (item) => !item.deep && item.href.startsWith('/settings/'),
+            ),
+        }))
+        .filter((group) => group.items.length > 0);
     const path = url.split(/[?#]/)[0];
     const sub = SUBPAGES[path];
     const active = sub?.parent ?? path;
@@ -60,7 +75,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         className="gc-group max-h-[calc(100dvh-var(--gc-stick)-7.5rem)] overflow-y-auto p-1.5"
                         aria-label={tr('Налаштування')}
                     >
-                        {groups.map((group, gi) => (
+                        {menu.map((group, gi) => (
                             <div
                                 key={group.title}
                                 role="group"
@@ -68,10 +83,14 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                             >
                                 <p
                                     className={cn(
-                                        'px-2.5 pb-1 text-xs font-semibold text-(--gc-text-2)',
+                                        'flex items-center gap-2 px-2 pb-1 text-xs font-semibold text-(--gc-text-2)',
                                         gi > 0 ? 'pt-3' : 'pt-1.5',
                                     )}
                                 >
+                                    <CenterMark
+                                        center={group.key}
+                                        className="size-5"
+                                    />
                                     {group.title}
                                 </p>
                                 {group.items.map(

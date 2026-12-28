@@ -14,7 +14,7 @@ import 'widgets.dart';
 /// Вкладка «Назва+» у розділі («Студія+», «Клан+»): що дає пакет і покупка для поточної збірки.
 /// Пакет уже діє — сіра неактивна кнопка «Активно».
 class PackPlusPanel extends StatefulWidget {
-  const PackPlusPanel({required this.title, this.pack, this.input = const {}, this.icon = LucideIcons.sparkles, this.mark, super.key});
+  const PackPlusPanel({required this.title, this.pack, this.input = const {}, this.icon = LucideIcons.gem, this.mark, super.key});
 
   final String title;
 

@@ -221,7 +221,7 @@ class _ServerCommunityPanelState extends SafeState<ServerCommunityPanel> {
       if (h['admin_rating'] is Map) SegmentOption('admin', tr('Адмінка'), icon: LucideIcons.shieldCheck),
       if (h['whitelist'] is Map) SegmentOption('whitelist', tr('Вайтлист'), icon: LucideIcons.clipboardCheck),
       if (h['quests'] is List) SegmentOption('quests', tr('Квести'), icon: LucideIcons.target),
-      if (h['backstory'] == true) SegmentOption('backstory', tr('Квента'), icon: LucideIcons.sparkles),
+      if (h['backstory'] == true) SegmentOption('backstory', tr('Квента'), icon: LucideIcons.penLine),
       if (h['uptime'] is Map || h['ping'] is Map) SegmentOption('status', tr('Стан'), icon: LucideIcons.activity),
     ];
     if (tabs.isEmpty) return const SizedBox.shrink();
@@ -548,7 +548,7 @@ class _ServerCommunityPanelState extends SafeState<ServerCommunityPanel> {
       const SizedBox(height: 8),
       PrimaryButton(
         label: tr('Написати квенту'),
-        icon: LucideIcons.sparkles,
+        icon: LucideIcons.penLine,
         compact: true,
         onPressed: () async {
           final api = AppScope.read(context).session.api;

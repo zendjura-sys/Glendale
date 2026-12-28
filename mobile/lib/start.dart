@@ -47,7 +47,7 @@ class _StartScreenState extends SafeState<StartScreen> {
         final api = session.api;
         final skip = TextButton(onPressed: busy ? null : () => _run(() => api.post(Api.site('/start/skip'))), child: Text(tr('Пропустити'), style: body(14, color: muted)));
         return ScreenScroll(children: [
-          PageTitle(tr('Ласкаво просимо в GameCon!'), subtitle: tr('Два кроки — і лобі буде саме для вас.')),
+          PageTitle(tr('Ласкаво просимо в GameCon!'), subtitle: tr('Два кроки, щоб налаштувати лобі.')),
           _Steps(step: step),
           const SizedBox(height: 12),
           switch (step) {

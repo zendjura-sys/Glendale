@@ -45,7 +45,7 @@ class SideWidgets
             'continue' => $this->continue($user, $modules),
             'music' => $modules->enabled('music') ? $this->music($user) : null,
             'cinema' => $modules->enabled('cinema') ? app(AiPicks::class)->for($user) : null,
-            'giveaways' => $modules->enabled('games') ? Cache::remember('widgets:giveaways', 600, fn () => app(Giveaways::class)->active(3)
+            'giveaways' => $modules->enabled('games') && $plugins->on('game_giveaways') ? Cache::remember('widgets:giveaways', 600, fn () => app(Giveaways::class)->active(3)
                 ->map(fn (GameGiveaway $g) => $g->toCard())->values()->all()) : null,
             'gamecast' => $plugins->on('live_shows') ? $this->gamecast() : null,
             'livecast' => $plugins->on('livecast') ? $this->livecast() : null,

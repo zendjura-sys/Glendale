@@ -209,7 +209,7 @@ class _Teaser extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(LucideIcons.sparkles, size: 40, color: Colors.white70),
+              const Icon(LucideIcons.hourglass, size: 40, color: Colors.white70),
               const SizedBox(height: 16),
               Text(tr('Підсумки року ще готуються'), textAlign: TextAlign.center, style: display(28, color: Colors.white)),
               const SizedBox(height: 12),
@@ -417,7 +417,7 @@ class _StoryState extends SafeState<_Story> with SingleTickerProviderStateMixin 
         Text(tr('Твій {year} у GameCon', {'year': year}), style: display(42, color: Colors.white)),
         const SizedBox(height: 16),
         Text(
-          w['joined_this_year'] == true ? tr('Твій перший рік з нами — і вже стільки досягнень!') : tr('Згадаймо, яким він був.'),
+          w['joined_this_year'] == true ? tr('Твій перший рік на GameCon') : tr('Згадаймо, яким він був.'),
           style: body(19, color: Colors.white.withValues(alpha: 0.8)),
         ),
         if (activeDays > 0) ...[
@@ -433,7 +433,7 @@ class _StoryState extends SafeState<_Story> with SingleTickerProviderStateMixin 
       slides.add((
         key: 'posts',
         build: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _Kicker(LucideIcons.sparkles, tr('Стрічка')),
+          _Kicker(LucideIcons.newspaper, tr('Стрічка')),
           const SizedBox(height: 24),
           _Big(value: postCount, label: _n(postCount, tr('запис за рік'), tr('записи за рік'), tr('записів за рік'))),
           const SizedBox(height: 22),
@@ -794,7 +794,7 @@ class _WrappedBannerState extends SafeState<WrappedBanner> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
-                  child: Icon(LucideIcons.sparkles, color: ink),
+                  child: Icon(LucideIcons.calendarHeart, color: ink),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

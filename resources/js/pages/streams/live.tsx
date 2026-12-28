@@ -74,7 +74,7 @@ export default function LiveNow({ streams, games, game }: Props) {
                     <section className="gc-solid rounded-2xl p-8 text-center">
                         <p className="text-white/70">
                             {tr(
-                                'Зараз ніхто не стрімить. Додайте свій канал у налаштуваннях — і ваш ефір з’явиться тут.',
+                                'Зараз ніхто не стрімить. Свій канал можна додати в налаштуваннях.',
                             )}
                         </p>
                     </section>

@@ -167,6 +167,13 @@ class BroadcastRecordingsTest extends TestCase
 
     public function test_plugin_off_hides_recordings(): void
     {
+        $host = User::factory()->create();
+        BroadcastRecording::query()->create(['user_id' => $host->id, 'kind' => BroadcastRecording::SHOW, 'source_id' => 1, 'title' => 'Вечірнє шоу', 'status' => BroadcastRecording::READY]);
+        $this->actingAs($host)->getJson('/recordings?user='.$host->id)->assertJsonCount(1, 'recordings');
+        // Вимкнено сам розділ — у профілі немає посилання на запис, який не відкриється.
+        app(Plugins::class)->set('live_shows', false);
+        $this->actingAs($host)->getJson('/recordings?user='.$host->id)->assertJsonCount(0, 'recordings');
+
         app(Plugins::class)->set('broadcast_recordings', false);
         $this->actingAs(User::factory()->create())->getJson('/recordings')->assertNotFound();
     }

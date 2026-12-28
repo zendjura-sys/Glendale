@@ -128,7 +128,7 @@ class _GameCastScreenState extends SafeState<GameCastScreen> with FirstLoad {
       children: [
         PageTitle(
           'GameCast',
-          subtitle: tr('Розмови наживо: ведучі на сцені, слухачі піднімають руку — і отримують хвилину на питання.'),
+          subtitle: tr('Розмови наживо. Підніміть руку, і ведучий дасть хвилину на питання.'),
           trailing: RoundIcon(icon: LucideIcons.plus, onTap: _create),
         ),
         if (recordingsOn(context)) LiveRecordingsTabs(value: tab, onChange: (v) => setState(() => tab = v)),

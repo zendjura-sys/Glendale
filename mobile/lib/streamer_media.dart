@@ -60,7 +60,7 @@ class _LiveHighlightsBoxState extends SafeState<LiveHighlightsBox> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Icon(LucideIcons.sparkles, size: 16, color: primary),
+        Icon(LucideIcons.listOrdered, size: 16, color: primary),
         const SizedBox(width: 6),
         Expanded(child: Text(tr('ШІ-таймкоди'), style: body(14, weight: FontWeight.w700))),
         TextButton(onPressed: busy ? null : _again, child: Text(busy ? tr('Шукаємо…') : tr('Знайти ще раз'), style: body(12.5, color: muted))),
@@ -314,7 +314,7 @@ class _GameVoteSectionState extends SafeState<GameVoteSection> {
       ),
       const SizedBox(height: 12),
       if (candidates.isEmpty)
-        EmptyState(icon: LucideIcons.vote, title: tr('За цю гру поки немає кліпів тижня'), text: tr('Додайте свій «Момент» — і голосування почнеться.')),
+        EmptyState(icon: LucideIcons.vote, title: tr('За цю гру поки немає кліпів тижня'), text: tr('Голосування почнеться з першого «Моменту».')),
       for (final m in candidates)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),

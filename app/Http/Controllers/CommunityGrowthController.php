@@ -37,7 +37,10 @@ class CommunityGrowthController extends Controller
             $items[] = $this->role($role, $mine);
         }
         $channels = [];
-        foreach ($community->channels()->where('is_private', false)->orderBy('position')->limit(12)->get() as $channel) {
+        $open = app(Plugins::class)->on('community_channels')
+            ? $community->channels()->where('is_private', false)->orderBy('position')->limit(12)->get()
+            : [];
+        foreach ($open as $channel) {
             $channels[] = ['id' => $channel->id, 'name' => $channel->name, 'type' => $channel->type, 'topic' => $channel->topic];
         }
 

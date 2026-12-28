@@ -713,7 +713,7 @@ class _LiveNowScreenState extends _SiteScreenState<LiveNowScreen> {
     return ScreenScroll(onRefresh: load, children: [
       PageTitle(tr('В ефірі'), subtitle: tr('Стріми людей GameCon просто зараз')),
       if (streams.isEmpty)
-        EmptyState(icon: LucideIcons.radio, title: tr('Зараз ніхто не стрімить'), text: tr('Підключіть Twitch у налаштуваннях — і друзі побачать, коли ви в ефірі.'))
+        EmptyState(icon: LucideIcons.radio, title: tr('Зараз ніхто не стрімить'), text: tr('Підключіть Twitch у налаштуваннях, щоб друзі бачили, коли ви в ефірі.'))
       else
         for (final s in streams) ...[
           Glass(

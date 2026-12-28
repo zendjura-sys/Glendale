@@ -25,7 +25,7 @@ class ModesController extends Controller
     {
         return Inertia::render('admin/modes', [
             'config' => $this->modes->config(),
-            'modules' => $modules->all()->values()->map(fn (array $module) => [
+            'sections' => $modules->all()->values()->map(fn (array $module) => [
                 'key' => $module['key'],
                 'name' => $module['name'],
                 'core' => $module['core'],

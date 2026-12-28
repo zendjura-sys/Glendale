@@ -7,7 +7,7 @@ import { thumb } from '@/lib/thumb';
 /** Блок лобі для лідера: у яких групах чекають заявки, звіти чи записи. */
 export function LobbyLeader({ items }: { items: LeaderWaiting[] }) {
     return (
-        <Link href="/leader" className="group block">
+        <Link href="/leader" className="group block px-5 pt-3 pb-4">
             <span className="flex items-center text-sm font-semibold text-white">
                 <span className="flex-1">{tr('Панель лідера')}</span>
                 <ChevronRight className="size-4 text-white/40 group-hover:text-white" />

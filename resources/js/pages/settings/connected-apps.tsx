@@ -8,6 +8,7 @@ import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { GroupBots } from '@/components/bots/group-bots';
 import { cn } from '@/lib/utils';
+import { usePlugin } from '@/lib/plugins';
 
 type ConnectedApp = {
     id: number;
@@ -25,6 +26,7 @@ type ConnectedApp = {
 /** Налаштування → Застосунки: кому дано доступ через «Увійти через GameCon». */
 export default function ConnectedApps({ apps }: { apps: ConnectedApp[] }) {
     const { auth } = usePage().props;
+    const developersOn = usePlugin('developers');
     const [open, setOpen] = useState<number | null>(null);
     const disconnect = (app: ConnectedApp) => {
         if (
@@ -154,13 +156,15 @@ export default function ConnectedApps({ apps }: { apps: ConnectedApp[] }) {
                         ))}
                     </ul>
                 )}
-                <a
-                    href="/developers"
-                    className="mt-4 inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
-                >
-                    <Code2 className="size-4" />
-                    {tr('Створити свій застосунок — для розробників')}
-                </a>
+                {developersOn && (
+                    <a
+                        href="/developers"
+                        className="mt-4 inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+                    >
+                        <Code2 className="size-4" />
+                        {tr('Створити свій застосунок — для розробників')}
+                    </a>
+                )}
             </SettingsCard>
             <div className="mt-4">
                 <GroupBots type="user" id={auth.user.id} />

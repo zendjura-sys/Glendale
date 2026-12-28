@@ -551,7 +551,7 @@ export function SeasonCard({ rail }: { rail: RailData | null }) {
                 {streak > 0 && (
                     <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-sky-400">
                         <Flame className="size-3.5 text-amber-400" />
-                        {tr('Стрік {n} {word}', {
+                        {tr('Серія: {n} {word}', {
                             n: streak,
                             word: days(streak),
                         })}

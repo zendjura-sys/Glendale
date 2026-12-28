@@ -1,5 +1,5 @@
 import { formatText } from '@/components/gc/inline-format';
-import { RefreshCw, Sparkles } from 'lucide-react';
+import { RefreshCw, ScrollText } from 'lucide-react';
 import { TextSkeleton } from '@/components/gc/skeletons';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -52,7 +52,7 @@ export function AiSummaryDialog({
             <DialogContent className="gap-4 sm:max-w-lg">
                 <div>
                     <DialogTitle className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                        <Sparkles className="size-5 text-sky-400" />
+                        <ScrollText className="size-5 text-sky-400" />
                         {tr('Підсумок від ШІ')}
                     </DialogTitle>
                     <DialogDescription className="mt-1 text-sm text-white/50">

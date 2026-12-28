@@ -137,7 +137,7 @@ class Session extends ChangeNotifier {
   }
 
   /// «Живе скло»: вікна виростають з кнопок, шапка профілю стискається в капсулу. Для всіх — плагін (типово вимкнено);
-  /// адміністратор може перевірити рух на своєму телефоні раніше: Налаштування → Під вас.
+  /// адміністратор може перевірити рух на своєму телефоні раніше: Налаштування → Центр вигляду.
   bool get glassMotion => pluginOn('glass_motion') || glassMotionTrial;
   bool get glassMotionTrial => isAdmin && prefs.getBool('glass.motion') == true;
   void setGlassMotionTrial(bool on) {

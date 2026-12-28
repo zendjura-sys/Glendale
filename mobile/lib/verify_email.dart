@@ -96,7 +96,7 @@ class _VerifyEmailScreenState extends SafeState<VerifyEmailScreen> with WidgetsB
                 Text(tr('Підтвердіть пошту'), textAlign: TextAlign.center, style: body(24, weight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Text(
-                  tr('Ми надіслали лист на {v}. Відкрийте посилання з нього — і повертайтеся сюди.', {'v': email}),
+                  tr('Ми надіслали лист на {v}. Відкрийте посилання з нього й поверніться сюди.', {'v': email}),
                   textAlign: TextAlign.center,
                   style: body(15, color: soft),
                 ),

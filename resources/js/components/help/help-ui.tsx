@@ -30,6 +30,7 @@ import type { ReactNode } from 'react';
 import { PublicShell } from '@/layouts/public-layout';
 import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { usePlugin } from '@/lib/plugins';
 
 /** Блок статті довідки (App\Support\Help\HelpCatalog). */
 export type HelpBlock =
@@ -348,6 +349,7 @@ export function HelpRow({
 /** «Не знайшли відповідь?» — відгук адмінам (увійшли) або контакти. */
 export function HelpContact({ onFeedback }: { onFeedback?: () => void }) {
     const user = usePage().props.auth.user;
+    const supportOn = usePlugin('support_tickets');
 
     return (
         <section className="gc-group mt-10 flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
@@ -380,10 +382,12 @@ export function HelpContact({ onFeedback }: { onFeedback?: () => void }) {
                         </button>
                     )}
                     <Link
-                        href="/support"
+                        href={supportOn ? '/support' : '/contacts'}
                         className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
                     >
-                        {tr('Написати в підтримку')}
+                        {supportOn
+                            ? tr('Написати в підтримку')
+                            : tr('Контакти')}
                     </Link>
                 </div>
             ) : (

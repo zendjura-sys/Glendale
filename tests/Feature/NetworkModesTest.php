@@ -49,7 +49,7 @@ class NetworkModesTest extends TestCase
 
         $this->actingAs($user)->get('/settings/appearance')->assertInertia(fn ($page) => $page
             ->where('auth.user.network_mode', 'minimal')
-            ->where('features.stories', false)
+            ->where('featuresOn.stories', false)
             ->where('modules', fn ($modules) => ! collect($modules)->contains('music')));
     }
 

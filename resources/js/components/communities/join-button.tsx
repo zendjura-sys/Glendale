@@ -308,9 +308,7 @@ function PasswordDialog({
                         {tr('Спільнота з паролем')}
                     </DialogTitle>
                     <DialogDescription className="mt-1 text-sm text-white/50">
-                        {tr(
-                            'Введіть пароль, який дала адміністрація, — і одразу станете учасником.',
-                        )}
+                        {tr('Введіть пароль від адміністрації спільноти.')}
                     </DialogDescription>
                 </div>
                 <form onSubmit={submit} className="space-y-3">

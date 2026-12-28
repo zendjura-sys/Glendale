@@ -1443,7 +1443,7 @@ class _VoiceBarState extends SafeState<VoiceBar> {
                     })),
                   ),
                 if (call.status == 'connected' && call.liveKey != null)
-                  _BarButton(icon: LucideIcons.sparkles, tooltip: tr('Кімната наживо'), onTap: () => unawaited(showVoiceLive(context))),
+                  _BarButton(icon: LucideIcons.partyPopper, tooltip: tr('Кімната наживо'), onTap: () => unawaited(showVoiceLive(context))),
                 _BarButton(icon: LucideIcons.phoneOff, tooltip: call.kind == 'call' ? tr('Покласти слухавку') : tr('Вийти з кімнати'), leave: true, onTap: call.leave),
               ]),
             ),

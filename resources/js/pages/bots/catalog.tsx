@@ -70,7 +70,7 @@ export default function BotCatalog({ bots, categories, filters }: Props) {
                         </h1>
                         <p className="mt-1 max-w-xl text-sm text-(color:--gc-text-secondary)">
                             {tr(
-                                'Модерація, міні-ігри, ролі й сповіщення для сім’ї, клану, гільдії чи спільноти. Додайте бота — і він працюватиме в чаті групи.',
+                                'Модерація, міні-ігри, ролі й сповіщення в чаті сім’ї, клану, гільдії чи спільноти.',
                             )}
                         </p>
                     </div>

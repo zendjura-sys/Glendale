@@ -20,7 +20,7 @@ export function authGreeting(hour: number, seed: number): string {
                   ]
                 : [
                       tr('Нічна зміна? Ми теж не спимо'),
-                      tr('Ще одна гра — і спати?'),
+                      tr('Остання на сьогодні?'),
                   ];
     phrases.push(tr('Готові до нової гри?'));
 

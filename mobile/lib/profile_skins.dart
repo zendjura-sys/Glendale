@@ -136,7 +136,7 @@ class _ProfileSkinPickerState extends SafeState<ProfileSkinPicker> {
         if (skins.any((s) => s['track'] != null)) ...[
           const SizedBox(height: 8),
           _musicSwitch(tr('Музика скіна на моїй сторінці'), tr('Гості чують саундтрек вашого скіна (якщо в нього є трек).'), 'music', d['music'] == true),
-          _musicSwitch(tr('Слухати музику скінів інших'), tr('Вимкніть — і на чужих сторінках буде тихо.'), 'listen', d['listen'] != false),
+          _musicSwitch(tr('Слухати музику скінів інших'), tr('Вимкнено — на чужих сторінках тихо.'), 'listen', d['listen'] != false),
           if (d['listen'] != false) _musicSwitch(tr('Автоплей'), tr('Музика вмикається сама, щойно відкрито сторінку; інакше — кнопкою ▶.'), 'autoplay', d['autoplay'] != false),
         ],
       ]),

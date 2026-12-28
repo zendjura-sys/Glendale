@@ -49,7 +49,7 @@ class GeoRestrictionController extends Controller
         return Inertia::render('admin/geo-restrictions', [
             'countries' => $countries,
             'restrictions' => (object) $this->restrictions->all(),
-            'modules' => array_map(fn (array $module) => [
+            'sections' => array_map(fn (array $module) => [
                 'key' => $module['key'],
                 'name' => $module['name'],
                 'description' => $module['description'],

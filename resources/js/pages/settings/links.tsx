@@ -58,31 +58,34 @@ export default function LinksSettings({
                         'Одна адреса для біо в Instagram, TikTok чи Twitch — з усіма вашими посиланнями.',
                     )}
                 >
-                    <div className="gc-solid-2 mb-4 flex items-center gap-2 rounded-xl p-3 text-sm">
-                        <span className="min-w-0 flex-1 truncate text-white/80">
-                            {url}
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                void navigator.clipboard?.writeText(url);
-                                toast.success(tr('Скопійовано'));
-                            }}
-                            aria-label={tr('Копіювати')}
-                            className="flex size-8 items-center justify-center rounded-lg text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
-                        >
-                            <Copy className="size-4" />
-                        </button>
-                        <a
-                            href={url}
-                            target="_blank"
-                            rel="noopener"
-                            aria-label={tr('Відкрити')}
-                            className="flex size-8 items-center justify-center rounded-lg text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
-                        >
-                            <ExternalLink className="size-4" />
-                        </a>
-                    </div>
+                    {/* Поки посилань немає, сторінка ще не існує — показувати її адресу рано. */}
+                    {links.length > 0 && (
+                        <div className="gc-solid-2 mb-4 flex items-center gap-2 rounded-xl p-3 text-sm">
+                            <span className="min-w-0 flex-1 truncate text-white/80">
+                                {url}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    void navigator.clipboard?.writeText(url);
+                                    toast.success(tr('Скопійовано'));
+                                }}
+                                aria-label={tr('Копіювати')}
+                                className="flex size-8 items-center justify-center rounded-lg text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
+                            >
+                                <Copy className="size-4" />
+                            </button>
+                            <a
+                                href={url}
+                                target="_blank"
+                                rel="noopener"
+                                aria-label={tr('Відкрити')}
+                                className="flex size-8 items-center justify-center rounded-lg text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
+                            >
+                                <ExternalLink className="size-4" />
+                            </a>
+                        </div>
+                    )}
                     <div className="space-y-2">
                         {form.data.links.map((link, i) => (
                             <div

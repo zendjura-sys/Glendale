@@ -133,7 +133,7 @@ class LiveRecordingsTabs extends StatelessWidget {
       options: [
         SegmentOption('live', tr('Ефіри'), icon: LucideIcons.radio),
         if (recordings) SegmentOption('recordings', tr('Записи'), icon: LucideIcons.clapperboard),
-        if (plus != null) SegmentOption('plus', plus!, icon: LucideIcons.sparkles),
+        if (plus != null) SegmentOption('plus', plus!, icon: LucideIcons.gem),
       ],
       selected: value,
       onSelect: onChange,

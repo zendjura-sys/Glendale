@@ -112,7 +112,7 @@ export default function PixelAvatar() {
                     {tr('Піксельний аватар')}
                 </h2>
                 <p className="mt-1 text-sm text-white/50">
-                    {tr('Намалюйте себе 16×16 — і поставте на аватар.')}
+                    {tr('Намалюйте себе 16×16 і поставте на аватар.')}
                 </p>
                 <div className="mt-3.5 grid gap-3.5 lg:grid-cols-[1fr_16rem]">
                     <div

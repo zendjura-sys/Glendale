@@ -60,7 +60,7 @@ class _TodayScreenState extends SafeState<TodayScreen> {
               Glass(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Icon(LucideIcons.sparkles, size: 18, color: primary),
+                    Icon(LucideIcons.penLine, size: 18, color: primary),
                     const SizedBox(width: 8),
                     Expanded(child: Text(tr('Зведення дня'), style: body(14.5, weight: FontWeight.w600))),
                     RoundIcon(
@@ -266,12 +266,12 @@ class _TeammateFinderCardState extends SafeState<TeammateFinderCard> {
     return Glass(
       radius: 12,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CardTitle(tr('Опишіть, кого шукаєте'), icon: LucideIcons.sparkles),
+        CardTitle(tr('Опишіть, кого шукаєте'), icon: LucideIcons.userRoundSearch),
         Text(tr('Словами, як другу: гра, час, рівень, мікрофон. ШІ знайде, хто підходить, і пояснить чому.'), style: body(12.5, color: muted)),
         const SizedBox(height: 10),
         GcField(controller: _query, label: tr('Напр.: двоє в CS2 ввечері, з мікрофоном, без токсиків'), onSubmit: _find, maxLines: 2, minLines: 1),
         const SizedBox(height: 8),
-        PrimaryButton(label: tr('Підібрати'), icon: LucideIcons.sparkles, busy: _busy, onPressed: _busy ? null : _find),
+        PrimaryButton(label: tr('Підібрати'), icon: LucideIcons.search, busy: _busy, onPressed: _busy ? null : _find),
         if (_result != null) ...[
           const SizedBox(height: 10),
           if (chips.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: [for (final chip in chips) Pill(label: chip)]),
@@ -289,7 +289,7 @@ class _TeammateFinderCardState extends SafeState<TeammateFinderCard> {
                 Padding(
                   padding: const EdgeInsets.only(left: 4, bottom: 8),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(LucideIcons.sparkles, size: 14, color: primary),
+                    Icon(LucideIcons.check, size: 14, color: primary),
                     const SizedBox(width: 6),
                     Expanded(child: Text(text(m['why'])!, style: body(13, color: soft))),
                   ]),

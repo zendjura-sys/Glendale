@@ -73,7 +73,7 @@ function Logo({ badge, size }: { badge: AffiliationBadge; size: number }) {
 /**
  * Значки біля ніка: зменшені логотипи сім'ї (і її сервера ГТА), клану чи гільдії (і гри клану),
  * гри, у яку людина зараз грає. Наведення — картка з назвою, роллю й відомостями, натискання —
- * перехід у розділ. На телефоні видно лише першу групу (порядок людина обирає в налаштуваннях),
+ * перехід у розділ. Видно лише першу групу (порядок людина обирає в налаштуваннях),
  * решта — за кнопкою «+N» зі списком і описами.
  */
 export function AffiliationBadges({
@@ -88,22 +88,18 @@ export function AffiliationBadges({
     if (!badges || badges.length === 0) return null;
     const first = badges[0].group;
     const rest = badges.filter((b) => b.group !== first);
+    const lead = badges.filter((b) => b.group === first);
 
     return (
         <span
             className={cn('inline-flex items-center', className)}
             style={{ columnGap: Math.max(4, TARGET - size) }}
         >
-            {badges.map((badge) => (
+            {lead.map((badge) => (
                 <BadgeTip
                     key={`${badge.kind}-${badge.href}-${badge.name}`}
                     badge={badge}
                     size={size}
-                    className={
-                        badge.group !== first
-                            ? 'hidden sm:inline-flex'
-                            : undefined
-                    }
                 />
             ))}
             {rest.length > 0 && <MoreBadges badges={rest} size={size} />}
@@ -111,7 +107,7 @@ export function AffiliationBadges({
     );
 }
 
-/** «+N» на телефоні: список решти значків з описами; дотик — перехід у розділ. */
+/** «+N»: список решти значків з описами; дотик — перехід у розділ. */
 function MoreBadges({
     badges,
     size,
@@ -123,7 +119,7 @@ function MoreBadges({
         <DropdownMenu>
             <DropdownMenuTrigger
                 aria-label={tr('+{n}: усі значки', { n: badges.length })}
-                className="inline-flex items-center justify-center rounded-md bg-sky-500/15 px-1.5 text-[11px] font-bold text-sky-400 tabular-nums focus-visible:outline-2 focus-visible:outline-sky-400 sm:hidden"
+                className="inline-flex items-center justify-center rounded-md bg-sky-500/15 px-1.5 text-[11px] font-bold text-sky-400 tabular-nums focus-visible:outline-2 focus-visible:outline-sky-400"
                 style={{
                     height: Math.max(size, 24),
                     minWidth: Math.max(size, 24),

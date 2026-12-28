@@ -414,7 +414,7 @@ class _MapTabState extends SafeState<MapTab> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           QuietEmpty(
             icon: LucideIcons.map,
-            text: manage ? tr('Додайте картинку мапи свого сервера — і сім’я ставитиме на ній мітки: збір, майно, небезпека.') : tr('Мапи ще немає. Її додає керівництво сім’ї.'),
+            text: manage ? tr('Додайте картинку мапи свого сервера, щоб ставити на ній мітки: збір, майно, небезпека.') : tr('Мапи ще немає. Її додає керівництво сім’ї.'),
           ),
           if (add) ...[const SizedBox(height: 10), PrimaryButton(label: tr('Додати мапу'), icon: LucideIcons.plus, onPressed: () => _editMap(null))],
         ]),

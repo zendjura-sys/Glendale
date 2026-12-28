@@ -8,6 +8,7 @@ import { useAppLabel } from '@/lib/app-platforms';
 import { tr } from '@/lib/i18n';
 import type { Line } from '@/lib/lines';
 import { cn } from '@/lib/utils';
+import { usePlugin } from '@/lib/plugins';
 
 const LINES: Line[] = ['home', 'talk', 'club', 'play', 'media', 'event'];
 
@@ -37,6 +38,7 @@ export function SiteFooter({
     lang?: string;
 }) {
     const { footer, name, site } = usePage().props;
+    const developersOn = usePlugin('developers');
     const appLabel = useAppLabel();
     const t = { ...footer, ...labels };
     const q = lang ? `?lang=${lang}` : '';
@@ -55,7 +57,9 @@ export function SiteFooter({
                 { href: '/help', label: tr('Довідка') },
                 { href: `/pricing${q}`, label: short(t.pricing) },
                 { href: `/contacts${q}`, label: short(t.contacts) },
-                { href: '/developers', label: tr('Розробникам') },
+                ...(developersOn
+                    ? [{ href: '/developers', label: tr('Розробникам') }]
+                    : []),
                 {
                     href: '/transparency',
                     label: tr('Прозорість'),
@@ -78,7 +82,10 @@ export function SiteFooter({
                     href: `/child-safety${q}`,
                     label: tr('Безпека дітей'),
                 },
-                { label: tr('Cookie'), onClick: reopenConsent },
+                // Без аналітики обирати нічого: лишаємо пояснення в документі.
+                site?.analytics
+                    ? { label: tr('Cookie'), onClick: reopenConsent }
+                    : { href: `/privacy${q}`, label: tr('Cookie') },
             ],
         },
     ];

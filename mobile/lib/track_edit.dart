@@ -617,7 +617,7 @@ class _TrackEditorState extends SafeState<_TrackEditor> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        GhostButton(label: searching ? tr('Шукаю метадані…') : tr('Заповнити автоматично'), icon: LucideIcons.wandSparkles, onPressed: searching || busy ? null : _autofill),
+        GhostButton(label: searching ? tr('Шукаю метадані…') : tr('Заповнити автоматично'), icon: LucideIcons.search, onPressed: searching || busy ? null : _autofill),
         Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 10),
           child: Text(note ?? tr('Теги файлу, AcoustID, MusicBrainz, Discogs, Spotify, Last.fm і каталог iTunes: назва, виконавець, альбом, жанр і обкладинка.'), style: body(12, color: note == null ? faint : muted)),

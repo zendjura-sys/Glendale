@@ -52,7 +52,7 @@ export default function RecoveryVouch({
                 <p className="flex items-start gap-2 text-sm text-amber-200">
                     <ShieldAlert className="mt-0.5 size-4 shrink-0" />
                     {tr(
-                        'Шахраї можуть видавати себе за друга. Спершу зателефонуйте або поговоріть наживо — і лише тоді продиктуйте код.',
+                        'Шахраї можуть видавати себе за друга. Диктуйте код лише після дзвінка чи зустрічі.',
                     )}
                 </p>
                 {!state.active ? (

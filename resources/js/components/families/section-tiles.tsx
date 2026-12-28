@@ -40,6 +40,9 @@ export type SectionTab<S extends string = FamilySection> = {
 
 export type Live = { value: string; note: string; hot?: boolean };
 
+/** У розділі зараз нічого не чекає — під назвою порожньо. */
+const QUIET: Live = { value: '', note: '' };
+
 const when = (iso: string) => `${dayLabel(iso)}, ${clockTime(iso)}`;
 
 /** Що зараз у розділі — одне головне число чи подія й коротке пояснення. */
@@ -48,7 +51,7 @@ function live(
     props?: Pick<FamilyShellProps, 'family' | 'badges' | 'pulse'>,
 ): Live {
     if (tab.info) return tab.info;
-    if (!props) return { value: '—', note: '' };
+    if (!props) return QUIET;
     const p = props.pulse;
     const b = props.badges;
     const n = (count: number, forms: [string, string, string]): Live => ({
@@ -58,13 +61,13 @@ function live(
     });
     switch (tab.section) {
         case 'chat':
-            return { value: '—', note: tr('Розмова всієї сім’ї') };
+            return QUIET;
         case 'voice':
-            return { value: '—', note: tr('Голосові кімнати сім’ї') };
+            return QUIET;
         case 'listen':
-            return { value: '—', note: tr('Музика разом у кімнаті') };
+            return QUIET;
         case 'overview':
-            return { value: tr('Головне'), note: tr('Тиждень, чат, голос') };
+            return QUIET;
         case 'reports':
             return b?.my_pending
                 ? n(b.my_pending, [
@@ -72,7 +75,7 @@ function live(
                       'мої звіти на перевірці',
                       'моїх звітів на перевірці',
                   ])
-                : { value: tr('Подати'), note: tr('Звіт за роботу чи внесок') };
+                : QUIET;
         case 'queue':
             return b?.queue
                 ? n(b.queue, [
@@ -80,7 +83,7 @@ function live(
                       'чекають рішення',
                       'чекають рішення',
                   ])
-                : { value: '0', note: tr('Черга порожня') };
+                : QUIET;
         case 'bank':
             return {
                 value: uah(props.family.treasury ?? 0),
@@ -99,11 +102,11 @@ function live(
                       'позиції закінчуються',
                       'позицій закінчується',
                   ])
-                : { value: tr('Норма'), note: tr('Запасів вистачає') };
+                : QUIET;
         case 'assets':
             return p?.assets_mine
                 ? { value: String(p.assets_mine), note: tr('видано мені') }
-                : { value: '—', note: tr('Авто, будинки, бізнеси') };
+                : QUIET;
         case 'shifts':
             if (p?.shift)
                 return { value: when(p.shift.starts_at), note: p.shift.title };
@@ -113,7 +116,7 @@ function live(
                       'шукають заміну',
                       'шукають заміну',
                   ])
-                : { value: '—', note: tr('Змін для вас немає') };
+                : QUIET;
         case 'members':
             return b?.applications
                 ? n(b.applications, [
@@ -141,7 +144,7 @@ function live(
                             'справ чекають охочого',
                         ]),
                     }
-                  : { value: '0', note: tr('Відкритих справ немає') };
+                  : QUIET;
         case 'promotions':
             return p?.promotions
                 ? n(p.promotions, [
@@ -149,7 +152,7 @@ function live(
                       'чекають підвищення',
                       'чекають підвищення',
                   ])
-                : { value: '—', note: tr('Умови до наступного рангу') };
+                : QUIET;
         case 'discipline':
             return p?.warns
                 ? n(p.warns, [
@@ -157,13 +160,13 @@ function live(
                       'діючі покарання у вас',
                       'діючих покарань у вас',
                   ])
-                : { value: tr('Чисто'), note: tr('Покарань немає') };
+                : QUIET;
         case 'events':
             return p?.event
                 ? { value: when(p.event.starts_at), note: p.event.title }
-                : { value: '—', note: tr('Подій не заплановано') };
+                : QUIET;
         case 'rating':
-            return { value: tr('Топ'), note: tr('Хто найбільше вклався') };
+            return QUIET;
         case 'charter':
             return p?.charter
                 ? {
@@ -174,7 +177,7 @@ function live(
                           'редакцій',
                       ]),
                   }
-                : { value: '—', note: tr('Статут ще не написано') };
+                : QUIET;
         case 'wiki':
             return p?.wiki
                 ? {
@@ -185,7 +188,7 @@ function live(
                           'сторінок',
                       ]),
                   }
-                : { value: '—', note: tr('Інструкції сім’ї') };
+                : QUIET;
         case 'polls':
             return p?.polls
                 ? n(p.polls, [
@@ -193,7 +196,7 @@ function live(
                       'голосування тривають',
                       'голосувань триває',
                   ])
-                : { value: '0', note: tr('Відкритих голосувань немає') };
+                : QUIET;
         case 'map':
             return p?.map_marks
                 ? {
@@ -204,28 +207,27 @@ function live(
                           'міток на мапі',
                       ]),
                   }
-                : { value: '—', note: tr('Збір, майно, небезпека') };
+                : QUIET;
         case 'relations':
             return {
-                value: '—',
-                note:
-                    [
-                        p?.alliances &&
-                            `${p.alliances} ${plural(p.alliances, ['союз', 'союзи', 'союзів'])}`,
-                        p?.wars &&
-                            `${p.wars} ${plural(p.wars, ['війна', 'війни', 'воєн'])}`,
-                    ]
-                        .filter(Boolean)
-                        .join(', ') || tr('Ні союзів, ні воєн'),
+                value: '',
+                note: [
+                    p?.alliances &&
+                        `${p.alliances} ${plural(p.alliances, ['союз', 'союзи', 'союзів'])}`,
+                    p?.wars &&
+                        `${p.wars} ${plural(p.wars, ['війна', 'війни', 'воєн'])}`,
+                ]
+                    .filter(Boolean)
+                    .join(', '),
             };
         case 'history':
-            return { value: tr('Літопис'), note: tr('Важливі моменти сім’ї') };
+            return QUIET;
         case 'audit':
-            return { value: tr('Журнал'), note: tr('Усі дії в сім’ї') };
+            return QUIET;
         case 'settings':
-            return { value: tr('Доступи'), note: tr('Ранги й розділи') };
+            return QUIET;
         default:
-            return { value: '', note: '' };
+            return QUIET;
     }
 }
 
@@ -245,6 +247,9 @@ const isDaily = (t: SectionTab<string>) => t.wide ?? DAILY.includes(t.section);
 /** Рядок під назвою: «4 сторінки», «2 650 000 ₴ у скарбниці», «#1 · Сезон 1»; число гарячого розділу — у лічильнику праворуч. */
 function describe(info: Live): string {
     const { value, note, hot } = info;
+    // Лише те, що справді відбувається: назва розділу пояснює себе сама.
+    if (!/\d/.test(value + note) || (value === '0' && !/\d/.test(note)))
+        return '';
     if (!/\d/.test(value) || value === '0' || (hot && /^\d+$/.test(value)))
         return note;
     if (!note) return value;
@@ -367,6 +372,7 @@ export function SectionTiles<S extends string = FamilySection>({
 
     const row = (t: SectionTab<S>) => {
         const info = live(t, props);
+        const line = describe(info);
         const count = info.hot && /^\d+$/.test(info.value) ? info.value : null;
         const current = opened
             ? opened.section === t.section
@@ -400,10 +406,8 @@ export function SectionTiles<S extends string = FamilySection>({
                 <Mark icon={t.icon} />
                 <span className="gc-hub__text">
                     <span className="gc-hub__label">{t.label}</span>
-                    {!opened && (
-                        <span className="gc-hub__note">
-                            {formatText(describe(info))}
-                        </span>
+                    {!opened && line && (
+                        <span className="gc-hub__note">{formatText(line)}</span>
                     )}
                 </span>
                 {count && <span className="gc-hub__count">{count}</span>}

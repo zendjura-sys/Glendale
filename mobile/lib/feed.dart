@@ -315,7 +315,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
           EmptyState(
             icon: tab == 'discover' ? LucideIcons.compass : LucideIcons.newspaper,
             title: tab == 'discover' ? tr('Тут ще нічого немає') : tr('Стрічка поки порожня'),
-            text: tr('Напишіть перший запис або знайдіть друзів — і стрічка оживе.'),
+            text: tr('Напишіть перший запис або знайдіть друзів.'),
             action: tr('Знайти друзів'),
             actionIcon: LucideIcons.userRoundPlus,
             onAction: () => context.push('/people'),

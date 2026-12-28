@@ -45,7 +45,7 @@ class PatchNewsAndPartyVoiceTest extends TestCase
     {
         return [
             'gid' => $gid, 'title' => $title, 'url' => "https://steamstore-a.akamaihd.net/news/{$gid}",
-            'contents' => '[p]Виправлено [b]баги[/b] на Mirage.[/p] {STEAM_CLAN_IMAGE}/1/x.png <br> Більше FPS.',
+            'contents' => '[p]Виправлено [b]баги[/b] на Mirage.[/p] {STEAM_CLAN_IMAGE}/1/x.png {STEAM_CLAN_LOC_IMAGE}/1/y.png <br> Більше FPS.',
             'date' => now()->subDays($daysAgo)->getTimestamp(), 'tags' => $tags,
         ];
     }

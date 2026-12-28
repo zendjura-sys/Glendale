@@ -6,6 +6,7 @@ import { MaintenanceScene } from '@/components/gc/maintenance-scene';
 import { VkProvider } from '@/components/vk/vk-provider';
 import { tr } from '@/lib/i18n';
 import { motionOr, RISE } from '@/lib/motion';
+import { goBack } from '@/lib/go-back';
 
 /**
  * Сторінка помилки (403, 404, 410, 429, 500, 503) у стилі сайту.
@@ -114,7 +115,7 @@ export default function ErrorPage({
                         )}
                         <button
                             type="button"
-                            onClick={() => window.history.back()}
+                            onClick={() => goBack()}
                             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/[0.06] px-5 text-sm font-medium text-white/80 transition hover:bg-white/[0.1]"
                         >
                             <ArrowLeft className="size-4" />

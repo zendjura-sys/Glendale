@@ -10,7 +10,7 @@ import 'ui/flat_glass.dart';
 import 'ui/glass_button.dart';
 import 'widgets.dart';
 
-/// Налаштування → Під вас: вигляд і щільність скла. Мініатюри — справжнє скло, а не малюнки.
+/// Налаштування → Центр вигляду: вигляд і щільність скла. Мініатюри — справжнє скло, а не малюнки.
 class GlassLookPicker extends StatefulWidget {
   const GlassLookPicker({super.key});
 

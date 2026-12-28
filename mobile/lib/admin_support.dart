@@ -305,7 +305,7 @@ class _AdminTicketScreenState extends SafeState<AdminTicketScreen> {
                     Expanded(
                       child: GhostButton(
                         label: busy == 'draft' ? tr('Пишемо…') : tr('Чернетка ШІ'),
-                        icon: LucideIcons.sparkles,
+                        icon: LucideIcons.penLine,
                         compact: true,
                         onPressed: busy != null
                             ? null

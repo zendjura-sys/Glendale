@@ -1,4 +1,4 @@
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -62,7 +62,7 @@ export function AiWriter({
                 {busy ? (
                     <Loader2 className="size-5 animate-spin" />
                 ) : (
-                    <Sparkles className="size-5" />
+                    <PenLine className="size-5" />
                 )}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="top" className="w-56">

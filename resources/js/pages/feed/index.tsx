@@ -721,7 +721,7 @@ export default function Feed({
     // Поки дані їдуть, смуга вже тримає своє місце, щоб стрічка не стрибала.
     const near =
         shownIn(selected, 'friends', 'nearby') &&
-        (!rail || nearbyFriends(rail).length > 0);
+        (!rail || nearbyFriends(rail, userId).length > 0);
 
     const grid = (
         <>
@@ -732,6 +732,7 @@ export default function Feed({
                         <NearbyFriends
                             data={rail}
                             party={modules.includes('party')}
+                            me={userId}
                         />
                     )}
                     <MobileSections />
@@ -802,7 +803,7 @@ export default function Feed({
             {modules.includes('families') &&
                 modules.includes('discussions') &&
                 shownIn(selected, 'families', 'forum') && (
-                    <LiveBlock category="families" badge={tr('Форум')}>
+                    <LiveBlock category="families" badge={tr('Форум сімей')}>
                         <FamilyForumLink />
                     </LiveBlock>
                 )}
@@ -871,9 +872,7 @@ export default function Feed({
                                   : Compass
                         }
                         title={tr('Стрічка поки порожня')}
-                        text={tr(
-                            'Напишіть перший запис або знайдіть друзів — і стрічка оживе.',
-                        )}
+                        text={tr('Напишіть перший запис або знайдіть друзів.')}
                         action={
                             <Link
                                 href="/people"

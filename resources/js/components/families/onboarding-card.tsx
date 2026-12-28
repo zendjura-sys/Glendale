@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Check, ExternalLink, Sparkles } from 'lucide-react';
+import { Check, ExternalLink, ListChecks } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { Panel } from '@/components/families/ui';
 import { tr } from '@/lib/i18n';
@@ -24,7 +24,7 @@ export function OnboardingCard({
     return (
         <Panel
             title={tr('Старт новачка')}
-            icon={Sparkles}
+            icon={ListChecks}
             tone="text-emerald-400"
             actions={
                 <span className="text-xs font-semibold text-white/55 tabular-nums">

@@ -296,6 +296,13 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
       for (final item in _index)
         if (words.every('${item.$1} ${item.$2}'.toLowerCase().contains)) item,
     ];
+    // Назва центру (нова, повна чи колишня) показує все, що в ньому.
+    for (final center in _centers) {
+      for (final (_, title, hint, route) in center.rows) {
+        if (hits.any((hit) => hit.$1 == title)) continue;
+        if (words.every('$title $hint ${center.title} ${center.brand} ${center.was}'.toLowerCase().contains)) hits.add((title, hint, route));
+      }
+    }
     if (hits.isEmpty) return [EmptyState(icon: LucideIcons.search, title: tr('Такого налаштування немає'), text: tr('Спробуйте інше слово.'))];
     return [
       Glass(
@@ -456,47 +463,76 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
     ];
   }
 
-  /// Перелік розділів. Ті самі групи, назви й порядок, що на сайті (components/settings/sections.ts);
-  /// «Цей телефон» — лише тут.
-  List<Widget> _home() {
-    Widget tabLink(IconData icon, String id, String hint) => _link(icon, _titles[id]!, '/settings?tab=$id', hint: hint);
-    final groups = [
-      (tr('Про вас'), [
-        _link(LucideIcons.userRound, tr('Профіль'), '/profile/edit', hint: tr('Ім’я, адреса сторінки, про себе')),
-        tabLink(LucideIcons.sparkles, 'page', tr('Вітрина, блоки, стиль, статус')),
-        if (session.pluginOn('bio_links')) _link(LucideIcons.link2, tr('Посилання'), '/settings/links', hint: tr('Своя сторінка /l/нік')),
-        if (session.pluginOn('account_types')) _link(LucideIcons.badgeCheck, tr('Тип акаунта'), '/settings/account-type', hint: tr('Спецакаунт, склад, верифікація')),
-      ]),
-      (tr('Під вас'), [
-        tabLink(LucideIcons.palette, 'appearance', tr('Тема, фон, скло, легке читання')),
-        tabLink(LucideIcons.panelBottom, 'menu', tr('Що є в меню і в якому порядку')),
-        _link(LucideIcons.bellRing, tr('Сповіщення й стрічка'), '/settings/notifications', hint: tr('Про що, коли й чого не показувати')),
-      ]),
-      (tr('Приватність і безпека'), [
-        tabLink(LucideIcons.eye, 'privacy', tr('Що бачать інші, з порадами')),
-        tabLink(LucideIcons.keyRound, 'security', tr('Пароль, 2FA, PIN і відбиток')),
-        tabLink(LucideIcons.monitorSmartphone, 'account', tr('GC ID, пристрої, входи, свої дані')),
-        _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental', hint: tr('Нічна пауза й заявки в друзі для підлітка')),
-        _link(LucideIcons.flag, tr('Мої скарги'), '/settings/reports', hint: tr('На що скаржилися й що вирішили')),
-        if (session.pluginOn('trash')) _link(LucideIcons.trash2, tr('Кошик'), '/settings/trash', hint: tr('Видалені записи й фото, 30 днів')),
-      ]),
-      (tr('Підписки й сервіси'), [
-        if (session.pluginOn('author_subscriptions')) _link(LucideIcons.heartHandshake, tr('Підписки'), '/settings/subscriptions', hint: tr('Платні рівні й ваші підписки')),
-        _link(LucideIcons.appWindow, tr('Застосунки'), '/settings/connected-apps', hint: tr('Підключені сайти й боти')),
-        _link(LucideIcons.usersRound, tr('Сімейний план GameCon+'), '/settings/household'),
-      ]),
-      (tr('Цей телефон'), [
-        tabLink(LucideIcons.smartphone, 'app', tr('Віджети, звуки, жести, оверлей')),
-        if (isAndroid) _link(LucideIcons.hardDrive, tr('Сховище'), '/settings/storage', hint: tr('Скільки місця займає застосунок')),
-      ]),
-    ];
+  /// Центри налаштувань. Ті самі назви, знаки й порядок, що на сайті (components/settings/sections.ts);
+  /// «Центр пристрою» — лише тут. [was] — колишня назва групи: пошук знаходить і її.
+  List<({String mark, String title, String brand, String was, List<(IconData, String, String, String)> rows})> get _centers {
+    (IconData, String, String, String) tab(IconData icon, String id, String hint) => (icon, _titles[id]!, hint, '/settings?tab=$id');
     return [
-      for (final (i, (label, rows)) in groups.indexed) ...[
-        SettingsGroupLabel(label, first: i == 0),
-        Glass(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8), child: Column(children: rows)),
-      ],
+      (mark: 'account', title: tr('Центр керування акаунтом'), brand: 'GC ID Account', was: tr('Про вас'), rows: [
+        (LucideIcons.userRound, tr('Профіль'), tr('Ім’я, адреса сторінки, про себе'), '/profile/edit'),
+        tab(LucideIcons.layoutTemplate, 'page', tr('Вітрина, блоки, стиль, статус')),
+        if (session.pluginOn('bio_links')) (LucideIcons.link2, tr('Посилання'), tr('Своя сторінка /l/нік'), '/settings/links'),
+        if (session.pluginOn('account_types')) (LucideIcons.badgeCheck, tr('Тип акаунта'), tr('Спецакаунт, склад, верифікація'), '/settings/account-type'),
+        tab(LucideIcons.monitorSmartphone, 'account', tr('GC ID, пристрої, входи, свої дані')),
+        if (session.pluginOn('author_subscriptions')) (LucideIcons.heartHandshake, tr('Підписки'), tr('Платні рівні й ваші підписки'), '/settings/subscriptions'),
+        (LucideIcons.usersRound, tr('Сімейний план GameCon+'), '', '/settings/household'),
+      ]),
+      (mark: 'protect', title: tr('Центр безпеки'), brand: 'GC ID Protect', was: tr('Приватність і безпека'), rows: [
+        tab(LucideIcons.keyRound, 'security', tr('Пароль, 2FA, PIN і відбиток')),
+        tab(LucideIcons.eye, 'privacy', tr('Що бачать інші, з порадами')),
+        (LucideIcons.shieldCheck, tr('Батьківський контроль'), tr('Нічна пауза й заявки в друзі для підлітка'), '/settings/parental'),
+        (LucideIcons.appWindow, tr('Застосунки'), tr('Підключені сайти й боти'), '/settings/connected-apps'),
+      ]),
+      (mark: 'community', title: tr('Ком’юніті-центр'), brand: 'GC ID Community', was: tr('Під вас'), rows: [
+        (LucideIcons.bellRing, tr('Сповіщення й стрічка'), tr('Про що, коли й чого не показувати'), '/settings/notifications'),
+        if (['voice_status', 'profile_questions', 'profile_showcase'].any(session.pluginOn)) (LucideIcons.messageCircleQuestionMark, tr('Статус і вітрина'), tr('Голосовий статус, питання, вітрина, аватар, значок'), '/settings/social'),
+      ]),
+      (mark: 'games', title: tr('Ігровий центр'), brand: 'GC ID Games', was: tr('Ігри й оверлей'), rows: [
+        (LucideIcons.gamepad2, tr('Граю в…'), tr('Хто бачить вашу гру й сервер'), '/playing'),
+        (LucideIcons.swords, tr('Вигляд профілю'), tr('Блоки сторінки й тема за грою'), '/settings/profile-look'),
+      ]),
+      (mark: 'media', title: tr('Медіацентр'), brand: 'GC ID Media', was: tr('Відео, музика, звук'), rows: [
+        (LucideIcons.mic, tr('Мікрофон і динамік'), tr('Перевірити перед дзвінком'), '/settings/notifications'),
+        if (session.pluginOn('stream_schedule')) (LucideIcons.calendarClock, tr('Розклад стрімів'), tr('Коли ви в ефірі — глядачі бачать найближчий стрім'), '/settings/stream-schedule'),
+      ]),
+      (mark: 'style', title: tr('Центр вигляду'), brand: 'GC ID Style', was: tr('Під вас'), rows: [
+        tab(LucideIcons.palette, 'appearance', tr('Тема, фон, скло, легке читання')),
+        tab(LucideIcons.panelBottom, 'menu', tr('Що є в меню і в якому порядку')),
+      ]),
+      (mark: 'device', title: tr('Центр пристрою'), brand: 'GC ID Device', was: tr('Цей телефон'), rows: [
+        tab(LucideIcons.smartphone, 'app', tr('Віджети, звуки, жести, оверлей')),
+        if (isAndroid) (LucideIcons.hardDrive, tr('Сховище'), tr('Скільки місця займає застосунок'), '/settings/storage'),
+      ]),
+      (mark: 'support', title: tr('Центр підтримки'), brand: 'GC ID Support', was: tr('Підтримка'), rows: [
+        (LucideIcons.lifeBuoy, tr('Довідка'), tr('Відповіді на часті питання'), '/help'),
+        if (session.pluginOn('support_tickets')) (LucideIcons.headset, tr('Написати в підтримку'), tr('Ваші звернення й відповіді'), '/support'),
+        (LucideIcons.flag, tr('Мої скарги'), tr('На що скаржилися й що вирішили'), '/settings/reports'),
+        if (session.pluginOn('trash')) (LucideIcons.trash2, tr('Кошик'), tr('Видалені записи й фото, 30 днів'), '/settings/trash'),
+      ]),
     ];
   }
+
+  List<Widget> _home() => [
+        for (final (i, center) in _centers.indexed) ...[
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 20, bottom: 10, left: 4),
+            child: Row(children: [
+              Image.asset('assets/gcid/centers/${center.mark}.png', width: 34, height: 34, filterQuality: FilterQuality.medium, excludeFromSemantics: true),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(center.title, style: body(15.5, weight: FontWeight.w600)),
+                  Text(center.brand, style: body(12.5, color: muted)),
+                ]),
+              ),
+            ]),
+          ),
+          Glass(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+            child: Column(children: [for (final (icon, title, hint, route) in center.rows) _link(icon, title, route, hint: hint.isEmpty ? null : hint)]),
+          ),
+        ],
+      ];
 
   List<Widget> _pageSettings() {
     return [
@@ -508,10 +544,10 @@ class _SettingsScreenState extends SafeState<SettingsScreen> {
         child: Column(children: [
           _link(LucideIcons.layoutTemplate, tr('Вигляд профілю'), '/settings/profile-look', hint: tr('Блоки сторінки й тема за грою')),
           if (['voice_status', 'profile_questions', 'profile_showcase', 'game_avatar', 'status_badge'].any(session.pluginOn))
-            _link(LucideIcons.sparkles, tr('Статус і вітрина'), '/settings/social', hint: tr('Голосовий статус, питання, вітрина, аватар, значок')),
+            _link(LucideIcons.messageCircle, tr('Статус і вітрина'), '/settings/social', hint: tr('Голосовий статус, питання, вітрина, аватар, значок')),
           if (session.pluginOn('pixel_avatar')) _link(LucideIcons.grid3x3, tr('Піксельна аватарка'), '/settings/pixel-avatar'),
           ListTile(leading: Icon(LucideIcons.shield, color: accent), title: Text(tr('Значки біля ніка'), style: body(14.5, weight: FontWeight.w600)), subtitle: Text(tr('Який логотип показувати першим'), style: body(12, color: faint)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => showBadgeOrder(context)),
-          if (session.pluginOn('cosmetics_shop')) _link(LucideIcons.sparkles, tr('Моє оформлення'), '/settings/my-look'),
+          if (session.pluginOn('cosmetics_shop')) _link(LucideIcons.palette, tr('Моє оформлення'), '/settings/my-look'),
         ]),
       ),
       const SizedBox(height: 12),

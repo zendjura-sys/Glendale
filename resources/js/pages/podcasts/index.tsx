@@ -232,7 +232,7 @@ export default function Podcasts({
                     <EmptyState
                         icon={Mic2}
                         title={tr('Подкастів поки немає')}
-                        text={tr('Створіть перший — і додайте випуск.')}
+                        text={tr('Створіть перший і додайте випуск.')}
                     />
                 ) : (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

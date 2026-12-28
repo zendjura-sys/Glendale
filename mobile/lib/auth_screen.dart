@@ -374,7 +374,7 @@ class _AuthScreenState extends SafeState<AuthScreen> {
         Text(tr('Завершіть реєстрацію'), textAlign: TextAlign.center, style: display(22, color: ink)),
         const SizedBox(height: 6),
         Text(
-          tr('Вхід через {provider} підтверджено. Ще кілька даних — і GC ID готовий.', {'provider': text(regProfile?['label']) ?? text(regProfile?['provider']) ?? ''}),
+          tr('Вхід через {provider} підтверджено. Лишилося заповнити кілька полів.', {'provider': text(regProfile?['label']) ?? text(regProfile?['provider']) ?? ''}),
           textAlign: TextAlign.center,
           style: body(13.5, color: soft),
         ),

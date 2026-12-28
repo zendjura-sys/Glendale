@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -59,7 +59,7 @@ export function QuietBlocks({
             data-test="quiet-blocks"
             className="flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--gc-l2)] p-4"
         >
-            <Sparkles className="size-5 shrink-0" aria-hidden />
+            <EyeOff className="size-5 shrink-0" aria-hidden />
             <div className="min-w-0 flex-1 basis-64">
                 <h2 className="text-[15px] font-semibold">
                     {tr('Прибрати те, що ви не відкриваєте?')}

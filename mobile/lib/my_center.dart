@@ -81,7 +81,7 @@ class _MyCenterScreenState extends SafeState<MyCenterScreen> {
       title: tr('Про GameCon'),
       subtitle: tr('Версія {v}', {'v': whatsNewVersion}),
       builder: (sheet) => SheetActions(children: [
-        SheetAction(icon: LucideIcons.sparkles, label: tr('Що нового'), onTap: () => Navigator.pop(sheet, true)),
+        SheetAction(icon: LucideIcons.megaphone, label: tr('Що нового'), onTap: () => Navigator.pop(sheet, true)),
       ]),
     );
     if (updates == true && mounted) await showWhatsNew(context, session.prefs, force: true);

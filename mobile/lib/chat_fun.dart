@@ -259,7 +259,7 @@ class _SmartReplyChipsState extends SafeState<SmartReplyChips> {
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ActionChip(
-                avatar: const Icon(LucideIcons.sparkles, size: 14),
+                avatar: const Icon(LucideIcons.messageSquareText, size: 14),
                 label: Text(r),
                 onPressed: () {
                   setState(() => replies = const []);

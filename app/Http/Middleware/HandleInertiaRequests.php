@@ -219,12 +219,13 @@ class HandleInertiaRequests extends Middleware
             // Режим соцмережі ховає частину розділів і функцій (лише в інтерфейсі цієї людини).
             'nav' => $user ? fn () => $this->visibleNav($user) : [],
             'modules' => fn () => app(NetworkModes::class)->modulesFor($user),
-            'plugins' => fn () => app(NetworkModes::class)->pluginsFor($user),
-            'features' => fn () => app(NetworkModes::class)->featuresFor($user),
+            // Імена з «On»: сторінки мають свої plugins, features і season, а однакове ім’я затерло б спільне.
+            'pluginsOn' => fn () => app(NetworkModes::class)->pluginsFor($user),
+            'featuresOn' => fn () => app(NetworkModes::class)->featuresFor($user),
             // Сезонні прикраси (Новий рік, Великдень…) або null.
             // Розширення легких копій картинок (lib/thumb.ts).
             'thumbExt' => ImageThumbs::extension(),
-            'season' => fn () => app(Seasons::class)->for($user),
+            'holiday' => fn () => app(Seasons::class)->for($user),
             'snow' => fn () => app(Seasons::class)->snow($user),
             // Поточна сезонна подія сайту (банер у стрічці) або null.
             'siteEvent' => fn () => $user ? app(SiteEvents::class)->banner() : null,

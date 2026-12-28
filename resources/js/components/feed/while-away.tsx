@@ -1,13 +1,5 @@
 import { Link } from '@inertiajs/react';
-import {
-    Bell,
-    Heart,
-    Music,
-    Newspaper,
-    Sparkles,
-    UserPlus,
-    X,
-} from 'lucide-react';
+import { Bell, Heart, Music, Newspaper, UserPlus, X } from 'lucide-react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -88,7 +80,7 @@ export function WhileAway({ data }: { data: WhileAwayData | null }) {
                                 className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
                                 data-today-link
                             >
-                                <Sparkles className="size-3.5" />
+                                <Newspaper className="size-3.5" />
                                 {tr('Зведення дня')}
                             </Link>
                         </div>

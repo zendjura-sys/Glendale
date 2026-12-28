@@ -73,7 +73,7 @@ class _MemeScreenState extends SafeState<MemeScreen> {
   @override
   Widget build(BuildContext context) {
     return ScreenScroll(children: [
-      PageTitle(tr('Мем'), subtitle: tr('Картинка й підпис — і мем одразу у вашій стрічці.')),
+      PageTitle(tr('Мем'), subtitle: tr('Мем із картинки й підпису, одразу у стрічку.')),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           RepaintBoundary(

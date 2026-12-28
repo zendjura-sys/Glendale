@@ -270,9 +270,7 @@ function buildSlides(w: Wrapped): Slide[] {
                 <Rise i={2}>
                     <p className="text-xl text-white/80">
                         {w.joined_this_year
-                            ? tr(
-                                  'Твій перший рік з нами — і вже стільки досягнень!',
-                              )
+                            ? tr('Твій перший рік на GameCon')
                             : tr('Згадаймо, яким він був.')}
                     </p>
                 </Rise>

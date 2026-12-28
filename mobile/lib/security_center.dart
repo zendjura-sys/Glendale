@@ -97,7 +97,7 @@ class _TrustedFriendsState extends SafeState<_TrustedFriends> {
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         CardTitle(tr('Довірені друзі'), icon: LucideIcons.usersRound),
-        Text(tr('Оберіть 3–5 друзів. Якщо забудете пароль, вони дадуть коди — і ви повернете акаунт. Доступу до акаунта друзі не мають.'), style: body(12.5, color: muted)),
+        Text(tr('Оберіть 3–5 друзів. Якщо забудете пароль, вони дадуть коди для входу. Доступу до акаунта друзі не мають.'), style: body(12.5, color: muted)),
         const SizedBox(height: 10),
         if (friends.isEmpty) Text(tr('Спершу додайте друзів.'), style: body(13, color: muted)),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -141,7 +141,7 @@ class RecoveryVouchScreen extends StatelessWidget {
           PageTitle(tr('Допомогти відновити акаунт'), subtitle: tr('Ви серед довірених друзів цієї людини')),
           if (user != null) UserTile(user: user),
           const SizedBox(height: 10),
-          Text(tr('Шахраї можуть видавати себе за друга. Спершу зателефонуйте або поговоріть наживо — і лише тоді продиктуйте код.'), style: body(13.5, color: gold)),
+          Text(tr('Шахраї можуть видавати себе за друга. Диктуйте код лише після дзвінка чи зустрічі.'), style: body(13.5, color: gold)),
           const SizedBox(height: 16),
           if (data['active'] != true)
             Text(tr('Запит уже неактивний.'), style: body(14, color: muted))

@@ -51,7 +51,7 @@ class CompatibilityChip extends StatelessWidget {
             ]),
           ),
         ),
-        child: Pill(label: label, icon: LucideIcons.sparkles, color: intOf(data['score']) >= 70 ? green : cyan),
+        child: Pill(label: label, icon: LucideIcons.heartHandshake, color: intOf(data['score']) >= 70 ? green : cyan),
       ),
     );
   }

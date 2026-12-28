@@ -73,7 +73,7 @@ export default function AccountTypePage({
                     <SettingsCard
                         title={tr('Вас додали до складу')}
                         description={tr(
-                            'Підтвердіть — і вас покажуть на сторінці агенції, команди чи студії.',
+                            'Після підтвердження вас покажуть на сторінці агенції, команди чи студії.',
                         )}
                     >
                         <ul className="space-y-2">

@@ -187,7 +187,7 @@ export default function MyWeekPage({ week }: { week: Week }) {
                     {week.games.length === 0 ? (
                         <p className="text-sm text-white/50">
                             {tr(
-                                'Цього тижня ігор не було. Увімкніть статус гри в ПК-програмі чи Steam — і вони з’являться тут.',
+                                'Цього тижня ігор не було. Їх додає статус гри в ПК-програмі чи Steam.',
                             )}
                         </p>
                     ) : (

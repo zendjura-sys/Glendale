@@ -1,10 +1,9 @@
-import { ModuleIcon } from '@/components/gc/module-icon';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Keyboard,
     Lightbulb,
     MessageSquareHeart,
-    Sparkles,
+    Megaphone,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -63,7 +62,7 @@ export function ReleaseLine({
             )}
         >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-sky-400">
-                <Sparkles className="size-4" />
+                <Megaphone className="size-4" />
             </span>
             <div className="min-w-0">
                 <p className="text-sm font-semibold text-white">
@@ -118,7 +117,7 @@ export function WhatsNewButton({
             {rail ? (
                 <>
                     <span className="gc-rail__icon">
-                        <ModuleIcon name="sparkles" animated size={21} />
+                        <Megaphone size={21} strokeWidth={1.9} />
                         {unseen && (
                             <span aria-hidden className="gc-rail__dot" />
                         )}
@@ -127,7 +126,7 @@ export function WhatsNewButton({
                 </>
             ) : (
                 <>
-                    <ModuleIcon name="sparkles" animated size={19} />
+                    <Megaphone size={19} strokeWidth={1.9} />
                     {labeled && tr('Що нового')}
                 </>
             )}
@@ -172,7 +171,7 @@ export function WhatsNewDialog() {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent className="glass-strong flex max-h-[calc(100dvh-196px)] flex-col gap-0 overflow-hidden rounded-dialog p-0 text-white sm:max-w-lg md:max-h-[85dvh]">
                 <div className="flex items-center gap-2 px-6 pt-6 pb-3">
-                    <Sparkles className="size-5 text-sky-400" />
+                    <Megaphone className="size-5 text-sky-400" />
                     <DialogTitle className="font-display text-lg">
                         {tr('Що нового')}
                     </DialogTitle>

@@ -10,7 +10,7 @@ import type { UserCard } from '@/types';
 type Near = { user: UserCard; line: Line; text: string; href: string };
 
 /** Хто з друзів поруч і чим зайнятий: голос, гра, музика, просто онлайн. Кожен один раз, цікавіше попереду. */
-export function nearbyFriends(data: RailData): Near[] {
+export function nearbyFriends(data: RailData, me?: number): Near[] {
     const chat = new Map(data.contacts.map((c) => [c.id, c.chat_id]));
     const talk = (user: UserCard) => {
         const id = chat.get(user.id);
@@ -48,7 +48,8 @@ export function nearbyFriends(data: RailData): Near[] {
                 href: talk(c),
             })),
     ];
-    const seen = new Set<number>();
+    // Себе серед своїх не показуємо.
+    const seen = new Set<number>(me ? [me] : []);
 
     return list.filter(({ user }) => {
         if (seen.has(user.id)) return false;
@@ -61,11 +62,14 @@ export function nearbyFriends(data: RailData): Near[] {
 export function NearbyFriends({
     data,
     party,
+    me,
 }: {
     /** null — ще завантажується. */
     data: RailData | null;
     /** Розділ «Пошук паті» є в режимі людини. */
     party: boolean;
+    /** Хто дивиться. */
+    me?: number;
 }) {
     if (!data) {
         return (
@@ -87,7 +91,7 @@ export function NearbyFriends({
             </section>
         );
     }
-    const people = nearbyFriends(data).slice(0, 8);
+    const people = nearbyFriends(data, me).slice(0, 8);
     const room = data.voice?.find((r) => r.count > 0);
     if (people.length === 0) return null;
 

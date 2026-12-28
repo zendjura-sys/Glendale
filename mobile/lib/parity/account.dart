@@ -141,7 +141,7 @@ class _AccountTypeScreenState extends SafeState<AccountTypeScreen> {
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            PageTitle(tr('Тип акаунта'), subtitle: tr('Стрімер, команда, бізнес — і відповідна позначка в профілі.')),
+            PageTitle(tr('Тип акаунта'), subtitle: tr('Стрімер, команда чи бізнес: позначка в профілі.')),
             if (maps(d['invitations']).isNotEmpty) ...[
               Glass(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -531,7 +531,7 @@ class _AlbumState extends SafeState<_Album> {
               : intOf(quota['next_in']) > 0
               ? '${tr('Ще дій до картки')}: ${intOf(quota['next_in'])}'
               : tr('На сьогодні все — до завтра'),
-          icon: LucideIcons.sparkles,
+          icon: LucideIcons.galleryVerticalEnd,
           busy: busy,
           onPressed: available > 0 ? _pull : null,
         ),
@@ -991,7 +991,7 @@ class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> with Fi
                         height: 96,
                         color: raised,
                         child: avatar == null
-                            ? Icon(LucideIcons.wand, color: faint)
+                            ? Icon(LucideIcons.imagePlus, color: faint)
                             : Image.network(
                                 text(avatar!['url']) ?? '',
                                 fit: BoxFit.cover,
@@ -1017,7 +1017,7 @@ class _SocialSettingsScreenState extends SafeState<SocialSettingsScreen> with Fi
                   runSpacing: 8,
                   children: [
                     GhostButton(label: tr('З фото'), icon: LucideIcons.image, expand: false, compact: true, onPressed: busy ? null : () => _makeAvatar(photo: true)),
-                    PrimaryButton(label: busy ? tr('Створюємо…') : tr('Створити'), icon: LucideIcons.wand, expand: false, compact: true, onPressed: busy ? null : _makeAvatar),
+                    PrimaryButton(label: busy ? tr('Створюємо…') : tr('Створити'), icon: LucideIcons.imagePlus, expand: false, compact: true, onPressed: busy ? null : _makeAvatar),
                     if (avatar != null) GhostButton(label: tr('Поставити'), icon: LucideIcons.check, expand: false, compact: true, onPressed: _applyAvatar),
                   ],
                 ),

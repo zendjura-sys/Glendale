@@ -591,7 +591,7 @@ class _SupportTicketScreenState extends SafeState<SupportTicketScreen> {
             const SizedBox(height: 12),
             Glass(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                GcField(controller: reply, label: status == 'closed' ? tr('Написати — і звернення відкриється знову') : tr('Ваша відповідь'), maxLines: 5, minLines: 2),
+                GcField(controller: reply, label: status == 'closed' ? tr('Нове повідомлення знову відкриє звернення') : tr('Ваша відповідь'), maxLines: 5, minLines: 2),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   for (final f in files) Pill(label: f.name, icon: LucideIcons.image),
@@ -840,7 +840,7 @@ class _KeywordAlertsScreenState extends SafeState<KeywordAlertsScreen> {
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            PageTitle(tr('Сповіщення за словами'), subtitle: tr('Назва гри, нік стримера, тема — і ви дізнаєтеся про нові публічні записи з цим словом.')),
+            PageTitle(tr('Сповіщення за словами'), subtitle: tr('Сповістимо про нові публічні записи з цим словом: назва гри, нік стримера, тема.')),
             Glass(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 GcField(controller: field, label: tr('Наприклад: cs2, патч, турнір'), enabled: words.length < max),

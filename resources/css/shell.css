@@ -634,6 +634,10 @@
     }
 
     /* ---------- Плеєр і розмова: посередині сторінки, а не екрана ---------- */
+    /* Чати коротшають, поки внизу грає музика: інакше плеєр закриває поле повідомлення. */
+    html:root:root:root[data-skin='gamecon'][data-theme]:has(.gc-player-dock) {
+        --gc-work-h: calc(100dvh - var(--shell-top) - var(--shell-gap) - 80px);
+    }
     .gc-player-dock {
         left: calc(var(--shell-rail-now) + var(--shell-gap) * 2);
         right: var(--shell-gap);

@@ -58,7 +58,7 @@ class CountryRestrictionsTest extends TestCase
         $this->fromIp('5.6.7.8')->actingAs($user)->get('/feed')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('modules', fn ($modules) => ! collect($modules)->contains('cinema') && collect($modules)->contains('music'))
-                ->where('plugins.polls', false)
+                ->where('pluginsOn.polls', false)
                 ->where('nav', fn ($nav) => ! collect($nav)->pluck('key')->contains('cinema')));
         $this->fromIp('5.6.7.8')->actingAs($user)->get('/cinema')->assertForbidden()
             ->assertInertia(fn (Assert $page) => $page->component('error')->where('message', CountryRestrictions::MESSAGE));
@@ -72,7 +72,7 @@ class CountryRestrictionsTest extends TestCase
         $this->fromIp('1.2.3.4')->actingAs($user)->get('/cinema')->assertOk();
         $this->fromIp('9.9.9.9')->actingAs($user)->get('/cinema')->assertOk();
         $this->fromIp('1.2.3.4')->actingAs($user)->get('/feed')
-            ->assertInertia(fn (Assert $page) => $page->where('modules', fn ($modules) => collect($modules)->contains('cinema'))->where('plugins.polls', true));
+            ->assertInertia(fn (Assert $page) => $page->where('modules', fn ($modules) => collect($modules)->contains('cinema'))->where('pluginsOn.polls', true));
     }
 
     public function test_admins_are_never_restricted(): void
@@ -120,7 +120,7 @@ class CountryRestrictionsTest extends TestCase
         $this->actingAs($admin)->get('/admin/geo/restrictions')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('admin/geo-restrictions')
                 ->where('recommended.CN.modules', fn ($modules) => collect($modules)->contains('cinema'))
-                ->where('modules', fn ($modules) => ! collect($modules)->pluck('key')->contains('profile')));
+                ->where('sections', fn ($modules) => ! collect($modules)->pluck('key')->contains('profile')));
 
         // Модуль ядра й невідомий плагін не приймаються.
         $this->actingAs($admin)->put('/admin/geo/restrictions/CN', ['modules' => ['profile'], 'plugins' => []])->assertSessionHasErrors('modules.0');

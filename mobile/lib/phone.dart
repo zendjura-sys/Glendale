@@ -520,7 +520,7 @@ class _MyNumberState extends SafeState<_MyNumber> {
                         ),
                       ],
                     ])
-                  : Text(tr('Натисніть кнопку — і номер ваш'), style: body(13.5, color: faint)),
+                  : Text(tr('Натисніть кнопку, щоб отримати номер'), style: body(13.5, color: faint)),
         ),
         if (!purchased) ...[
           SizedBox(height: 12),
@@ -535,7 +535,7 @@ class _MyNumberState extends SafeState<_MyNumber> {
           ]),
           SizedBox(height: 14),
           SecondaryAction(
-            icon: rolling ? null : LucideIcons.sparkles,
+            icon: rolling ? null : LucideIcons.dices,
             busy: rolling,
             label: phone == null ? tr('Отримати номер') : tr('Змінити безкоштовно'),
             onTap: rolling || locked ? null : _roll,
@@ -620,7 +620,7 @@ Future<Map<String, dynamic>?> pickFriend(BuildContext context, List<Map<String, 
     builder: (sheet) => friends.isEmpty
         ? Padding(
             padding: EdgeInsets.all(20),
-            child: EmptyState(icon: LucideIcons.usersRound, title: tr('Поки немає друзів'), text: tr('Додайте друзів — і вони з’являться тут.'), boxed: false),
+            child: EmptyState(icon: LucideIcons.usersRound, title: tr('Поки немає друзів'), text: tr('Тут будуть друзі, яких ви додасте.'), boxed: false),
           )
         : Column(children: [
             for (final friend in friends)

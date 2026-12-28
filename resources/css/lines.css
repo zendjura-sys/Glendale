@@ -575,6 +575,24 @@ html:root:root[data-skin='gamecon'][data-theme] .gc-lobby-hero__muted {
     top: 0;
     left: 0;
     z-index: 3;
+    padding: 16px 20px 0;
+    pointer-events: none;
+}
+:root[data-skin='gamecon'] .gc-lobby-bento .gc-media-block {
+    border-radius: 20px;
+}
+/* Назва блоку читається на будь-якому фото: світлий текст на м’якому затемненні зверху. */
+:root[data-skin='gamecon']
+    .gc-lobby-bento
+    .gc-live-badge
+    + .gc-media-block::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 88px;
+    background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+    pointer-events: none;
 }
 html:root:root[data-skin='gamecon'][data-theme] .gc-live-badge__pill {
     height: 22px;
@@ -587,6 +605,11 @@ html:root:root[data-skin='gamecon'][data-theme] .gc-live-badge__pill {
     font-weight: 600;
     letter-spacing: 0;
 }
+html:root:root[data-skin='gamecon'][data-theme]
+    .gc-live-block:has(> .gc-media-block)
+    .gc-live-badge__pill {
+    color: #fff;
+}
 html:root:root[data-skin='gamecon'][data-theme] .gc-live-badge--live {
     color: var(--gc-live);
 }
@@ -595,13 +618,6 @@ html:root:root[data-skin='gamecon'][data-theme='dark'] .gc-live-badge--alert {
 }
 html:root:root[data-skin='gamecon'][data-theme='light'] .gc-live-badge--alert {
     color: var(--gc-alert);
-}
-.gc-live-badge .gc-bullet {
-    font-size: 14px;
-}
-.gc-live-badge .gc-bullet svg {
-    width: 13px;
-    height: 13px;
 }
 :root[data-skin='gamecon'] .gc-now-tile {
     min-height: 0;

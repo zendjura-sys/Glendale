@@ -4,7 +4,13 @@ import { useEffect, useState } from 'react';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-type Page = { title: string; description: string; href: string };
+type Page = {
+    title: string;
+    description: string;
+    href: string;
+    /** Назви центру: нова, повна й колишня. */
+    words: string;
+};
 type Hit = { label: string; page: string; href: string };
 
 const MAX = 8;
@@ -38,7 +44,7 @@ export function SettingsSearch({
         words.length === 0
             ? []
             : pages.flatMap((page) => [
-                  ...(fits(`${page.title} ${page.description}`)
+                  ...(fits(`${page.title} ${page.description} ${page.words}`)
                       ? [
                             {
                                 label: page.title,

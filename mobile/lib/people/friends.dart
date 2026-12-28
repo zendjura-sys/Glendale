@@ -210,7 +210,7 @@ class _FriendsScreenState extends SafeState<FriendsScreen> {
           const SteamImportCard(),
           const SizedBox(height: 4),
           NotchedCard(
-            title: NotchTitle(tr('Можливо, ви знайомі'), icon: LucideIcons.sparkles),
+            title: NotchTitle(tr('Можливо, ви знайомі'), icon: LucideIcons.usersRound),
             actions: [NotchAction(tr('Усі'), onTap: () => context.push('/people'))],
             badge: NotchBadge(tr('Люди')),
             child: Column(

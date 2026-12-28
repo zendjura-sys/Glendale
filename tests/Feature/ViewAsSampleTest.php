@@ -99,7 +99,7 @@ class ViewAsSampleTest extends TestCase
             ->where('modules', fn (Collection $modules) => ! $modules->contains('cinema') && $modules->contains('music')));
         $this->assertNotSame(200, $this->page('/cinema')->getStatusCode());
         app(Plugins::class)->set('chat_save', false);
-        $this->page('/feed')->assertInertia(fn (Assert $p) => $p->where('plugins.chat_save', false));
+        $this->page('/feed')->assertInertia(fn (Assert $p) => $p->where('pluginsOn.chat_save', false));
         // Режим вимкнули посеред перегляду — повертаємось до себе.
         SampleViewer::choose(str_repeat('a', 40), 'mode:nemaie');
         $this->page('/feed')->assertInertia(fn (Assert $p) => $p->where('viewAs', null));

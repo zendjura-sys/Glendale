@@ -6,6 +6,7 @@ import {
     AuthSwitch,
 } from '@/components/auth/auth-field';
 import { AppLoginButton } from '@/components/auth/app-login';
+import { AuthDivider } from '@/components/auth/auth-divider';
 import { SocialLogin } from '@/components/auth/social-login';
 import { HumanCheck } from '@/components/auth/human-check';
 import InputError from '@/components/input-error';
@@ -32,11 +33,6 @@ export default function Login({ status }: Props) {
                     {status}
                 </div>
             )}
-
-            <div className="mb-6 grid gap-2.5">
-                <AppLoginButton />
-                <SocialLogin mode="login" />
-            </div>
 
             <Form
                 {...store.form()}
@@ -107,23 +103,30 @@ export default function Login({ status }: Props) {
                                     {processing && <Spinner />}
                                     {tr('Увійти')}
                                 </AuthSubmit>
-                                {registrationOpen && (
-                                    <AuthSwitch href="/register">
-                                        {tr('Немає акаунта? Зареєструватися')}
-                                    </AuthSwitch>
-                                )}
                             </div>
                         </div>
                     </>
                 )}
             </Form>
+
+            <div className="mt-6 grid gap-2.5">
+                <AuthDivider>{tr('або')}</AuthDivider>
+                <div className="mt-3.5 grid gap-2.5">
+                    <AppLoginButton />
+                    <SocialLogin mode="login" divider={false} />
+                </div>
+                {registrationOpen && (
+                    <div className="mt-3.5 flex justify-center">
+                        <AuthSwitch href="/register">
+                            {tr('Немає акаунта? Зареєструватися')}
+                        </AuthSwitch>
+                    </div>
+                )}
+            </div>
         </>
     );
 }
 
 Login.layout = {
     title: tr('Вхід'),
-    description: tr(
-        'Той самий акаунт — на сайті, у застосунку, на годиннику й у ПК-програмі.',
-    ),
 };

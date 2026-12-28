@@ -10,7 +10,6 @@ import {
     ListMusic,
     Play,
     Podcast,
-    Sparkles,
     Ticket,
     Video,
 } from 'lucide-react';
@@ -277,7 +276,7 @@ function CinemaCard({
 
     return (
         <Card
-            icon={Sparkles}
+            icon={Clapperboard}
             tone="text-violet-300"
             title={tr('Що подивитися')}
             href="/cinema"
@@ -396,44 +395,31 @@ function GameCastCard({
                 ) : undefined
             }
         >
-            {data.shows.length === 0 ? (
-                <Link
-                    href="/shows"
-                    className="block rounded-xl bg-white/[0.04] p-3 text-sm text-white/60 transition hover:bg-white/[0.07] hover:text-white"
-                >
-                    {tr('Зараз тихо — почніть першу розмову')}
-                </Link>
-            ) : (
-                <ul className="space-y-2">
-                    {data.shows.map((s) => (
-                        <li key={s.id}>
-                            <Link
-                                href={`/shows/${s.id}`}
-                                className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-2.5 transition hover:bg-white/[0.07]"
-                            >
-                                {s.host && (
-                                    <UserAvatar user={s.host} size="sm" />
-                                )}
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm font-semibold text-white">
-                                        {s.title}
-                                    </span>
-                                    <span className="block truncate text-xs text-white/50">
-                                        {s.topics.length > 0
-                                            ? s.topics
-                                                  .map((t) => `#${t}`)
-                                                  .join(' ')
-                                            : s.host?.name}
-                                    </span>
+            <ul className="space-y-2">
+                {data.shows.map((s) => (
+                    <li key={s.id}>
+                        <Link
+                            href={`/shows/${s.id}`}
+                            className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-2.5 transition hover:bg-white/[0.07]"
+                        >
+                            {s.host && <UserAvatar user={s.host} size="sm" />}
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-white">
+                                    {s.title}
                                 </span>
-                                <span className="shrink-0 text-xs text-white/50 tabular-nums">
-                                    {tr('{n} слух.', { n: s.listeners })}
+                                <span className="block truncate text-xs text-white/50">
+                                    {s.topics.length > 0
+                                        ? s.topics.map((t) => `#${t}`).join(' ')
+                                        : s.host?.name}
                                 </span>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            )}
+                            </span>
+                            <span className="shrink-0 text-xs text-white/50 tabular-nums">
+                                {tr('{n} слух.', { n: s.listeners })}
+                            </span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
         </Card>
     );
 }
@@ -462,49 +448,38 @@ function LiveCastCard({
                 ) : undefined
             }
         >
-            {data.streams.length === 0 ? (
-                <Link
-                    href="/livecast"
-                    className="block rounded-xl bg-white/[0.04] p-3 text-sm text-white/60 transition hover:bg-white/[0.07] hover:text-white"
-                >
-                    {tr('Поки ніхто не стрімить — відкрийте LiveCast')}
-                </Link>
-            ) : (
-                <ul className="space-y-2">
-                    {data.streams.map((s) => (
-                        <li key={s.id}>
-                            <Link
-                                href={`/livecast/${s.id}`}
-                                className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-emerald-500/10 to-transparent p-2.5 transition hover:from-emerald-500/20"
-                            >
-                                {s.host && (
-                                    <UserAvatar user={s.host} size="sm" />
-                                )}
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm font-semibold text-white">
-                                        {s.title}
-                                    </span>
-                                    <span className="block truncate text-xs text-white/50">
-                                        {s.cohosts && s.cohosts.length > 0
-                                            ? tr('Спільний ефір: {names}', {
-                                                  names: [s.host, ...s.cohosts]
-                                                      .map((u) => u?.name)
-                                                      .filter(Boolean)
-                                                      .join(' × '),
-                                              })
-                                            : s.category
-                                              ? s.category
-                                              : (s.host?.name ?? tr('Стрім'))}
-                                    </span>
+            <ul className="space-y-2">
+                {data.streams.map((s) => (
+                    <li key={s.id}>
+                        <Link
+                            href={`/livecast/${s.id}`}
+                            className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-emerald-500/10 to-transparent p-2.5 transition hover:from-emerald-500/20"
+                        >
+                            {s.host && <UserAvatar user={s.host} size="sm" />}
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-white">
+                                    {s.title}
                                 </span>
-                                <span className="shrink-0 text-xs text-emerald-300/80 tabular-nums">
-                                    {tr('{n} гляд.', { n: s.viewers })}
+                                <span className="block truncate text-xs text-white/50">
+                                    {s.cohosts && s.cohosts.length > 0
+                                        ? tr('Спільний ефір: {names}', {
+                                              names: [s.host, ...s.cohosts]
+                                                  .map((u) => u?.name)
+                                                  .filter(Boolean)
+                                                  .join(' × '),
+                                          })
+                                        : s.category
+                                          ? s.category
+                                          : (s.host?.name ?? tr('Стрім'))}
                                 </span>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            )}
+                            </span>
+                            <span className="shrink-0 text-xs text-emerald-300/80 tabular-nums">
+                                {tr('{n} гляд.', { n: s.viewers })}
+                            </span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
         </Card>
     );
 }
@@ -654,7 +629,8 @@ export function SideWidgets({
                             />
                         ) : null;
                     case 'gamecast':
-                        return data.gamecast ? (
+                        return data.gamecast &&
+                            data.gamecast.shows.length > 0 ? (
                             <GameCastCard
                                 key={key}
                                 data={data.gamecast}
@@ -662,7 +638,8 @@ export function SideWidgets({
                             />
                         ) : null;
                     case 'livecast':
-                        return data.livecast ? (
+                        return data.livecast &&
+                            data.livecast.streams.length > 0 ? (
                             <LiveCastCard
                                 key={key}
                                 data={data.livecast}

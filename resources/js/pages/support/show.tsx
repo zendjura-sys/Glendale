@@ -10,6 +10,7 @@ import type {
     TicketCard,
     TicketMessage,
 } from '@/components/support/support-ui';
+import { usePlugin } from '@/lib/plugins';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -25,19 +26,22 @@ export default function SupportTicketPage({
         body: '',
         files: [],
     });
+    const listOn = usePlugin('support_tickets');
     const [rating, setRating] = useState(ticket.rating ?? 0);
 
     return (
         <>
             <Head title={`#${ticket.id} · ${ticket.subject}`} />
             <div className="mx-auto max-w-[760px] space-y-4">
-                <Link
-                    href="/support"
-                    className="inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white"
-                >
-                    <ArrowLeft className="size-4" />
-                    {tr('Мої звернення')}
-                </Link>
+                {listOn && (
+                    <Link
+                        href="/support"
+                        className="inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white"
+                    >
+                        <ArrowLeft className="size-4" />
+                        {tr('Мої звернення')}
+                    </Link>
+                )}
                 <div className="gc-solid rounded-2xl p-3.5 sm:p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -108,7 +112,9 @@ export default function SupportTicketPage({
                         maxLength={5000}
                         placeholder={
                             ticket.status === 'closed'
-                                ? tr('Написати — і звернення відкриється знову')
+                                ? tr(
+                                      'Нове повідомлення знову відкриє звернення',
+                                  )
                                 : tr('Ваша відповідь')
                         }
                         className="input-glass w-full resize-y rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none"

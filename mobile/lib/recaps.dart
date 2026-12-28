@@ -295,7 +295,7 @@ class MyWeekScreen extends StatelessWidget {
           Glass(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
-              const Icon(LucideIcons.sparkles, size: 18, color: Color(0xFFFCD34D)),
+              const Icon(LucideIcons.scrollText, size: 18, color: Color(0xFFFCD34D)),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

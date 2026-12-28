@@ -1,7 +1,7 @@
 import { familyTiles } from '@/components/lobby/now-family';
 import { clanTiles } from '@/components/lobby/now-clans';
 import { gameTiles } from '@/components/lobby/now-games';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { CalendarClock, Headphones, Play } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { TomorrowEvent } from '@/components/gc/feed-extras';
@@ -43,7 +43,11 @@ export function useNowBlocks({
     } | null;
 }) {
     const now = useNow();
-    const room = rail?.voice?.find((r) => r.count > 0);
+    const me = usePage().props.auth.user?.id;
+    // Кімната, де сидите лише ви, — не новина.
+    const room = rail?.voice?.find(
+        (r) => r.count > 0 && !(r.count === 1 && r.people[0]?.id === me),
+    );
     const stream = streams.find((s) => s.live);
     const event = events[0];
     const tiles: LiveBlockData[] = [];
@@ -67,12 +71,14 @@ export function useNowBlocks({
                             : `${tr('Голосова')} · ${room.name}`}
                     </span>
                     <span className="gc-now-tile__title">
-                        {room.people[0]
-                            ? tr('{name} і ще {count}', {
-                                  name: room.people[0].first_name,
-                                  count: Math.max(0, room.count - 1),
-                              })
-                            : tr('{count} у кімнаті', { count: room.count })}
+                        {room.people[0] && room.count === 1
+                            ? room.people[0].first_name
+                            : room.people[0]
+                              ? tr('{name} і ще {count}', {
+                                    name: room.people[0].first_name,
+                                    count: room.count - 1,
+                                })
+                              : tr('{count} у кімнаті', { count: room.count })}
                     </span>
                     <span className="mt-auto flex items-end justify-between gap-3">
                         <span className="flex -space-x-2">
@@ -169,7 +175,7 @@ export function useNowBlocks({
             key: 'achievements',
             category: 'friends',
             sub: 'achievements',
-            badge: tr('Досягнення'),
+            badge: tr('Друзі відкрили'),
             tone: 'accent',
             node: <FriendAchievements items={unlocks} />,
         });

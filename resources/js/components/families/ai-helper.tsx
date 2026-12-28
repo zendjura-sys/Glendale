@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -54,7 +54,7 @@ export function FamilyAiHelper<T>({
     return (
         <div className="gc-ai-helper">
             <div className="flex items-center gap-2 text-sm font-semibold">
-                <Sparkles className="size-4 text-[var(--gc-accent)]" />
+                <PenLine className="size-4 text-[var(--gc-accent)]" />
                 {label}
             </div>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-start">
@@ -87,7 +87,7 @@ export function FamilyAiHelper<T>({
                     disabled={busy}
                     className="gc-primary-btn h-11 shrink-0 px-4"
                 >
-                    <Sparkles className="size-4" />
+                    <PenLine className="size-4" />
                     {busy ? tr('Пишу…') : button}
                 </button>
             </div>

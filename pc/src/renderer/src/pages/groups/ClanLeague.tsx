@@ -544,7 +544,7 @@ export function ClanTeamStatsTab({ slug }: { slug: string }) {
                 ))}
             </Card>
             <Card title={cs ? 'Мапи' : 'Герої'}>{rows(d.maps, 'Ще немає матчів зі статистикою.')}</Card>
-            <Card title="Ролі">{rows(d.by_role.map((r) => ({ ...r, name: `${r.label} · ${r.players}` })), 'Призначте гравцям ролі — і тут з’явиться порівняння.')}</Card>
+            <Card title="Ролі">{rows(d.by_role.map((r) => ({ ...r, name: `${r.label} · ${r.players}` })), 'Порівняння з’явиться, коли призначите гравцям ролі.')}</Card>
         </Masonry>
     );
 }
