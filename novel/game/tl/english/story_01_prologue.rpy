@@ -414,10 +414,10 @@ translate english gate_b9c31b49:
     "Tykhohran. Before the gate stands a pale stone, taller than three people. Hundreds of names are cut into it."
 
 # game/story_01_prologue.rpy:222
-translate english gate_0f68a804:
+translate english gate_12a3a69d:
 
-    # mira "Прошу по одному. Хто без запису?"
-    mira "One at a time, please. Who is without a record?"
+    # mira calm "Прошу по одному. Хто без запису?"
+    mira calm "One at a time, please. Who is without a record?"
 
 # game/story_01_prologue.rpy:224
 translate english gate_bb9155fd:
@@ -426,10 +426,10 @@ translate english gate_bb9155fd:
     rina joy "Mira, don't fuss. We've just come out of the Haze."
 
 # game/story_01_prologue.rpy:225
-translate english gate_5d0aae9e:
+translate english gate_047a89e3:
 
-    # mira "За статутом порядок один для всіх. Навіть для «Мідного Ліхтаря»."
-    mira "The charter says one order for all. Even for the Copper Lantern."
+    # mira calm "За статутом порядок один для всіх. Навіть для «Мідного Ліхтаря»."
+    mira calm "The charter says one order for all. Even for the Copper Lantern."
 
 # game/story_01_prologue.rpy:226
 translate english gate_f231817b:
@@ -438,10 +438,10 @@ translate english gate_f231817b:
     "She looks at your wet shoulder. Without a word she takes a dry cloak from its hook and hands it to you."
 
 # game/story_01_prologue.rpy:227
-translate english gate_4248911e:
+translate english gate_071bfaed:
 
-    # mira "Цього в статуті немає. Долоню на Камінь, прошу. І назвіться."
-    mira "That is not in the charter. Your palm on the Stone, please. And say your name."
+    # mira thoughtful "Цього в статуті немає. Долоню на Камінь, прошу. І назвіться."
+    mira thoughtful "That is not in the charter. Your palm on the Stone, please. And say your name."
 
 # game/story_01_prologue.rpy:229
 translate english gate_fcf4c801:
@@ -468,10 +468,10 @@ translate english gate_0c048070:
     "The letters rise in gold. They are here, and so are you."
 
 # game/story_01_prologue.rpy:239
-translate english gate_99f3f015:
+translate english gate_24c2d73d:
 
-    # mira "Запис внесено. Вітаю в Тихограні, [hero]."
-    mira "The record is made. Welcome to Tykhohran, [hero]."
+    # mira calm "Запис внесено. Вітаю в Тихограні, [hero]."
+    mira calm "The record is made. Welcome to Tykhohran, [hero]."
 
 # game/story_01_prologue.rpy:244
 translate english gate_914d5a97:
@@ -491,253 +491,253 @@ translate english gate_aa8731dc:
     # rina thoughtful "Стривай… Це не туман. Це свіжий слід різця."
     rina thoughtful "Wait… That's not the mist. That's a fresh chisel mark."
 
-# game/story_01_prologue.rpy:248
+# game/story_01_prologue.rpy:249
 translate english gate_c4dffc95:
 
     # "Міра ховає щось у рукав. Швидко, але ти стоїш найближче: уламок каменя з недобитою літерою."
     "Mira slips something into her sleeve. Quick, but you're the closest: a chip of stone with half a letter on it."
 
-# game/story_01_prologue.rpy:255
-translate english gate_845b10d7:
-
-    # mira "Службова річ. Прошу проходити."
-    mira "An official matter. Please move along."
-
 # game/story_01_prologue.rpy:256
+translate english gate_b330ff0c:
+
+    # mira angry "Службова річ. Прошу проходити."
+    mira angry "An official matter. Please move along."
+
+# game/story_01_prologue.rpy:257
 translate english gate_c14d5605:
 
     # rina angry "Міро. Чиє це було ім’я?"
     rina angry "Mira. Whose name was that?"
 
-# game/story_01_prologue.rpy:257
+# game/story_01_prologue.rpy:259
 translate english gate_14844b7e:
 
     # "Міра не відповідає. Її пальці, завжди рівні, тремтять."
     "Mira doesn't answer. Her fingers, always so steady, are shaking."
 
-# game/story_01_prologue.rpy:260
+# game/story_01_prologue.rpy:263
 translate english gate_599e2065:
 
     # "Вона витримує твій погляд. А тоді ледь помітно хитає головою: не тут."
     "She holds your gaze. Then, barely, she shakes her head: not here."
 
-# game/story_01_prologue.rpy:265
+# game/story_01_prologue.rpy:268
 translate english gate_9871095f:
 
     # "Кай стоїть осторонь, блідий. Він дивиться не на Камінь, а на руки людей довкола."
     "Kai stands apart, pale. He isn't looking at the Stone. He's looking at people's hands."
 
-# game/story_01_prologue.rpy:266
+# game/story_01_prologue.rpy:269
 translate english gate_892adcff:
 
     # kai thoughtful "Ворота зачиняють на заході. Ходімо."
     kai thoughtful "They close the gate at sunset. Come on."
 
-# game/story_01_prologue.rpy:267
+# game/story_01_prologue.rpy:270
 translate english gate_3bb029b5:
 
     # "Крізь щілину між стулками, зсередини міста, виповзає тонка біла стрічка."
     "Through the gap in the gate, from inside the city, creeps a thin white ribbon of mist."
 
-# game/story_01_prologue.rpy:275
-translate english ask_name_7f8d8609:
+# game/story_01_prologue.rpy:278
+translate english ask_name_1a93d43a:
 
-    # mira "Не чую. Прошу ще раз, чітко."
-    mira "I didn't hear you. Once more, please, clearly."
+    # mira calm "Не чую. Прошу ще раз, чітко."
+    mira calm "I didn't hear you. Once more, please, clearly."
 
-# game/story_01_prologue.rpy:283
+# game/story_01_prologue.rpy:286
 translate english first_evening_5770d22e:
 
     # "Перший вечір у місті, де в тебе є ім’я."
     "Your first evening in a city where you have a name."
 
-# game/story_01_prologue.rpy:304
+# game/story_01_prologue.rpy:307
 translate english evening_kai_452f3dc7:
 
     # "Він на мурі, чистить ліхтар, який і так чистий."
     "He's up on the wall, cleaning a lantern that is already clean."
 
-# game/story_01_prologue.rpy:305
+# game/story_01_prologue.rpy:308
 translate english evening_kai_86d236ad:
 
     # kai calm "Не спиться? Перша ніч з іменем завжди гучна."
     kai calm "Can't sleep? The first night with a name is always loud."
 
-# game/story_01_prologue.rpy:307
+# game/story_01_prologue.rpy:310
 translate english evening_kai_b64ca0ac:
 
     # kai love "Я… радий, що це тебе я знайшов сьогодні. Дивно таке казати, мабуть."
     kai love "I'm… glad it was you I found today. That's probably a strange thing to say."
 
-# game/story_01_prologue.rpy:309
+# game/story_01_prologue.rpy:312
 translate english evening_kai_5f094f64:
 
     # kai joy "Сідай. Я погана компанія, зате тут не дме."
     kai joy "Sit down. I'm poor company, but there's no wind here."
 
-# game/story_01_prologue.rpy:310
+# game/story_01_prologue.rpy:313
 translate english evening_kai_9485d4cb:
 
     # "Ви сидите поруч. Його рукав торкається твого, і ніхто не відсувається."
     "You sit side by side. His sleeve touches yours, and neither of you moves away."
 
-# game/story_01_prologue.rpy:311
+# game/story_01_prologue.rpy:314
 translate english evening_kai_79bb3fb7:
 
     # kai love "[hero]. Гарно звучить. Я просто… перевіряю, що пам’ятаю."
     kai love "[hero]. It sounds good. I'm just… checking that I remember."
 
-# game/story_01_prologue.rpy:312
+# game/story_01_prologue.rpy:315
 translate english evening_kai_16cf5436:
 
     # "Він мовчить довго. А тоді каже зовсім тихо:"
     "He is quiet for a long time. Then, very softly:"
 
-# game/story_01_prologue.rpy:313
+# game/story_01_prologue.rpy:316
 translate english evening_kai_4d353d16:
 
     # kai sad "Я бачив ту руку. З різцем. І якщо скажу чия — моя сестра не дочекається свого місця."
     kai sad "I saw that hand. The one with the chisel. And if I say whose it was, my sister will never get her place."
 
-# game/story_01_prologue.rpy:320
+# game/story_01_prologue.rpy:323
 translate english evening_rina_580daa18:
 
     # "Вона знаходить тебе перша й тицяє в руки гарячий пиріжок."
     "She finds you first and pushes a hot pie into your hands."
 
-# game/story_01_prologue.rpy:321
+# game/story_01_prologue.rpy:324
 translate english evening_rina_d2ad81a5:
 
     # rina laugh "Їж! За ім’я годиться з’їсти щось гаряче. Я це щойно вигадала."
     rina laugh "Eat! You have to eat something hot for a new name. I just made that up."
 
-# game/story_01_prologue.rpy:323
+# game/story_01_prologue.rpy:326
 translate english evening_rina_d488cdfd:
 
     # rina love "Знаєш… з тобою сьогодні було не страшно. А мені завжди страшно, тільки цсс."
     rina love "You know… I wasn't scared today, with you there. And I'm always scared, but shh."
 
-# game/story_01_prologue.rpy:325
+# game/story_01_prologue.rpy:328
 translate english evening_rina_def70699:
 
     # rina joy "І не думай, що я така добра до всіх. Просто два пиріжки дешевше."
     rina joy "And don't think I'm this nice to everyone. Two pies were cheaper, that's all."
 
-# game/story_01_prologue.rpy:326
+# game/story_01_prologue.rpy:329
 translate english evening_rina_cd96401d:
 
     # "Вона сміється, а тоді раптом затихає й хапає тебе за руку."
     "She laughs, then suddenly goes quiet and grabs your hand."
 
-# game/story_01_prologue.rpy:327
+# game/story_01_prologue.rpy:330
 translate english evening_rina_eb1f24e1:
 
     # rina thoughtful "Зажди. Скажи щось. Будь-що."
     rina thoughtful "Wait. Say something. Anything."
 
-# game/story_01_prologue.rpy:328
+# game/story_01_prologue.rpy:331
 translate english evening_rina_ac508ad9:
 
     # rina sad "На мосту, коли ти… Мені здалося, що я згадала, як він сміявся."
     rina sad "On the bridge, when you… I thought I remembered the way he laughed."
 
-# game/story_01_prologue.rpy:329
+# game/story_01_prologue.rpy:332
 translate english evening_rina_c2837a03:
 
     # "Її долоня тепла. Руки вона не забирає, доки не гасне останнє вікно."
     "Her palm is warm. She doesn't let go until the last window goes dark."
 
-# game/story_01_prologue.rpy:336
+# game/story_01_prologue.rpy:339
 translate english evening_mira_251c2f57:
 
     # "Майстерня різьбярки. Міра не дивується. На столі вже дві чашки."
     "The carver's workshop. Mira isn't surprised. There are already two cups on the table."
 
-# game/story_01_prologue.rpy:337
-translate english evening_mira_174380c8:
+# game/story_01_prologue.rpy:340
+translate english evening_mira_0365a1a6:
 
-    # mira "Я сподівалася, що ви прийдете. І сподівалася, що ні."
-    mira "I hoped you would come. And I hoped you wouldn't."
-
-# game/story_01_prologue.rpy:339
-translate english evening_mira_de84c82b:
-
-    # mira "Ви спитали вголос. При всіх. Знаєте, скільки років ніхто не питав уголос?"
-    mira "You asked out loud. In front of everyone. Do you know how many years it's been since anyone did?"
-
-# game/story_01_prologue.rpy:341
-translate english evening_mira_dfce3f0e:
-
-    # mira "Ви змовчали. Я весь вечір думаю, чи маю дякувати, чи боятися."
-    mira "You kept silent. All evening I've wondered whether to thank you or be afraid."
+    # mira thoughtful "Я сподівалася, що ви прийдете. І сподівалася, що ні."
+    mira thoughtful "I hoped you would come. And I hoped you wouldn't."
 
 # game/story_01_prologue.rpy:342
+translate english evening_mira_4cf1d06e:
+
+    # mira joy "Ви спитали вголос. При всіх. Знаєте, скільки років ніхто не питав уголос?"
+    mira joy "You asked out loud. In front of everyone. Do you know how many years it's been since anyone did?"
+
+# game/story_01_prologue.rpy:344
+translate english evening_mira_5475789b:
+
+    # mira sad "Ви змовчали. Я весь вечір думаю, чи маю дякувати, чи боятися."
+    mira sad "You kept silent. All evening I've wondered whether to thank you or be afraid."
+
+# game/story_01_prologue.rpy:345
 translate english evening_mira_5e9fe871:
 
     # "Вона кладе на стіл уламок. Пів літери, рівний свіжий зріз."
     "She lays the chip on the table. Half a letter, a clean fresh cut."
 
-# game/story_01_prologue.rpy:343
-translate english evening_mira_2f179300:
+# game/story_01_prologue.rpy:346
+translate english evening_mira_496029ce:
 
-    # mira "Накази приходять знизу, з плити в старій залі. Без підпису. Я зробила це один раз."
-    mira "The orders come from below, on a slab in the old hall. No signature. I did it once."
+    # mira sad "Накази приходять знизу, з плити в старій залі. Без підпису. Я зробила це один раз."
+    mira sad "The orders come from below, on a slab in the old hall. No signature. I did it once."
 
-# game/story_01_prologue.rpy:344
-translate english evening_mira_f6d108e1:
+# game/story_01_prologue.rpy:347
+translate english evening_mira_6d6c37f5:
 
-    # mira "Один. І відтоді пам’ятаю лише те, що забула когось."
-    mira "Once. And since then all I remember is that I've forgotten someone."
+    # mira cry "Один. І відтоді пам’ятаю лише те, що забула когось."
+    mira cry "Once. And since then all I remember is that I've forgotten someone."
 
-# game/story_01_prologue.rpy:345
+# game/story_01_prologue.rpy:349
 translate english evening_mira_b6786342:
 
     # "Вона вперше дивиться не за статутом. Наливає тобі чаю, і чашка дзенькає об блюдце."
     "For the first time her eyes aren't following the charter. She pours your tea, and the cup rattles on its saucer."
 
-# game/story_01_prologue.rpy:346
-translate english evening_mira_5f16f9bb:
+# game/story_01_prologue.rpy:350
+translate english evening_mira_95fee645:
 
-    # mira "Не йдіть одразу. Прошу. Це… теж не за статутом."
-    mira "Don't leave right away. Please. That's… not in the charter either."
+    # mira love "Не йдіть одразу. Прошу. Це… теж не за статутом."
+    mira love "Don't leave right away. Please. That's… not in the charter either."
 
-# game/story_01_prologue.rpy:353
+# game/story_01_prologue.rpy:357
 translate english evening_tik_49afa36b:
 
     # "Тік стоїть навшпиньки й міряє долонями порожнє місце на Камені."
     "Tik is on tiptoe, measuring an empty spot on the Stone with his hands."
 
-# game/story_01_prologue.rpy:354
+# game/story_01_prologue.rpy:358
 translate english evening_tik_6e49d8a1:
 
     # tik "Тут би влізло. «Тік» — це ж коротко. Три літери, чесне слово!"
     tik "It would fit here. “Tik” is short. Three letters, honest!"
 
-# game/story_01_prologue.rpy:356
+# game/story_01_prologue.rpy:360
 translate english evening_tik_4ee476f4:
 
     # tik "Слухай… а можна, я на карті напишу, що ми друзі? Щоб не забулося."
     tik "Listen… can I write on the map that we're friends? So it doesn't get forgotten."
 
-# game/story_01_prologue.rpy:358
+# game/story_01_prologue.rpy:362
 translate english evening_tik_e4e12aae:
 
     # tik "Мені кажуть: малий, зачекай. А якщо я не встигну?"
     tik "They tell me: you're little, wait. But what if I run out of time?"
 
-# game/story_01_prologue.rpy:359
+# game/story_01_prologue.rpy:363
 translate english evening_tik_2945f10b:
 
     # "Ти підсаджуєш його, щоб дістав вище. Він притискає вухо до Каменя й раптом завмирає."
     "You boost him up so he can reach higher. He presses his ear to the Stone and suddenly freezes."
 
-# game/story_01_prologue.rpy:360
+# game/story_01_prologue.rpy:364
 translate english evening_tik_32aa7111:
 
     # tik "Стоп-стоп. Чуєш? Туп. Туп. Воно не зверху."
     tik "Wait, wait. Hear that? Tap. Tap. It's not coming from above."
 
-# game/story_01_prologue.rpy:362
+# game/story_01_prologue.rpy:366
 translate english evening_tik_ef872eca:
 
     # tik "Воно під містом. І карта там… порожня."
@@ -849,47 +849,47 @@ translate english strings:
     old "Показати йому карту Тіка"
     new "Show him Tik's map"
 
-    # game/story_01_prologue.rpy:250
+    # game/story_01_prologue.rpy:251
     old "Вона знає, що ти бачиш."
     new "She knows you saw it."
 
-    # game/story_01_prologue.rpy:252
+    # game/story_01_prologue.rpy:253
     old "«Що у вас у рукаві?»"
     new "“What's in your sleeve?”"
 
-    # game/story_01_prologue.rpy:258
+    # game/story_01_prologue.rpy:260
     old "Промовчати й не відвести очей"
     new "Say nothing, and don't look away"
 
-    # game/story_01_prologue.rpy:273
+    # game/story_01_prologue.rpy:276
     old "Як тебе звати?"
     new "What is your name?"
 
-    # game/story_01_prologue.rpy:285
+    # game/story_01_prologue.rpy:288
     old "Кого ти шукаєш серед вогнів?"
     new "Who do you look for among the lights?"
 
-    # game/story_01_prologue.rpy:287
+    # game/story_01_prologue.rpy:290
     old "Кая. Він так і не сказав, чого злякався."
     new "Kai. He never said what frightened him."
 
-    # game/story_01_prologue.rpy:290
+    # game/story_01_prologue.rpy:293
     old "Ріну. Вона сміється надто голосно."
     new "Rina. She's laughing too loudly."
 
-    # game/story_01_prologue.rpy:293
+    # game/story_01_prologue.rpy:296
     old "Міру. Вона знала, що ти бачиш."
     new "Mira. She knew you saw it."
 
-    # game/story_01_prologue.rpy:296
+    # game/story_01_prologue.rpy:299
     old "Тіка. Він один стоїть біля Каменя."
     new "Tik. He's alone by the Stone."
 
-    # game/story_01_prologue.rpy:383
+    # game/story_01_prologue.rpy:387
     old "Кінець проби"
     new "End of the preview"
 
-    # game/story_01_prologue.rpy:384
+    # game/story_01_prologue.rpy:388
     old "Попереду три дні в Тихограні. Спробуй ще раз: з іншою людиною вечір буде інший."
     new "Three days in Tykhohran lie ahead. Try again: the evening changes with the person."
 

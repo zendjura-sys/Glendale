@@ -5,7 +5,7 @@
 define kai = Character(_("Кай¦Кай¦Kai"), image="kai", color="#8fc3d8")
 define rina = Character(_("Ріна¦Рина¦Rina"), image="rina", color="#f0936a")
 define tik = Character(_("Тік¦Тик¦Tik"), color="#e3c98c")
-define mira = Character(_("Міра¦Мира¦Mira"), color="#c3d3d9")
+define mira = Character(_("Міра¦Мира¦Mira"), image="mira", color="#c3d3d9")
 define unknown = Character(_("Незнайомець¦Незнакомец¦Stranger"), color="#8fc3d8")
 
 default hero = ""
@@ -217,12 +217,12 @@ label gate:
     play music stone_theme fadein 3.0
     "Тихогрань. Перед воротами стоїть світлий камінь, вищий за трьох людей. На ньому сотні імен.¦Тихогрань. Перед воротами стоит светлый камень в три человеческих роста. На нём сотни имён.¦Tykhohran. Before the gate stands a pale stone, taller than three people. Hundreds of names are cut into it."
     show mira at center with dissolve
-    mira "Прошу по одному. Хто без запису?¦Прошу по одному. Кто без записи?¦One at a time, please. Who is without a record?"
+    mira calm "Прошу по одному. Хто без запису?¦Прошу по одному. Кто без записи?¦One at a time, please. Who is without a record?"
     show rina at left with dissolve
     rina joy "Міро, не бурчи. Ми щойно з Імли.¦Мира, не ворчи. Мы только что из Мглы.¦Mira, don't fuss. We've just come out of the Haze."
-    mira "За статутом порядок один для всіх. Навіть для «Мідного Ліхтаря».¦По уставу порядок один для всех. Даже для «Медного Фонаря».¦The charter says one order for all. Even for the Copper Lantern."
+    mira calm "За статутом порядок один для всіх. Навіть для «Мідного Ліхтаря».¦По уставу порядок один для всех. Даже для «Медного Фонаря».¦The charter says one order for all. Even for the Copper Lantern."
     "Вона дивиться на твоє мокре плече. Мовчки знімає з гачка сухий плащ і подає тобі.¦Она смотрит на твоё мокрое плечо. Молча снимает с крючка сухой плащ и подаёт тебе.¦She looks at your wet shoulder. Without a word she takes a dry cloak from its hook and hands it to you."
-    mira "Цього в статуті немає. Долоню на Камінь, прошу. І назвіться.¦Этого в уставе нет. Ладонь на Камень, прошу. И назовитесь.¦That is not in the charter. Your palm on the Stone, please. And say your name."
+    mira thoughtful "Цього в статуті немає. Долоню на Камінь, прошу. І назвіться.¦Этого в уставе нет. Ладонь на Камень, прошу. И назовитесь.¦That is not in the charter. Your palm on the Stone, please. And say your name."
 
     "Камінь холодний, а тоді вже ні. Звідкись здалеку, крізь воду, хтось кличе.¦Камень холодный, а потом уже нет. Откуда-то издалека, сквозь воду, кто-то зовёт.¦The Stone is cold, and then it isn't. From far away, through water, someone is calling."
     "І цього разу ти чуєш слово.¦И на этот раз ты слышишь слово.¦And this time you hear the word."
@@ -234,7 +234,7 @@ label gate:
     pause 1.2
     "[hero].¦[hero].¦[hero]."
     "Літери проступають золотом. Вони тут, і ти тут.¦Буквы проступают золотом. Они здесь, и ты здесь.¦The letters rise in gold. They are here, and so are you."
-    mira "Запис внесено. Вітаю в Тихограні, [hero].¦Запись внесена. Добро пожаловать в Тихогрань, [hero].¦The record is made. Welcome to Tykhohran, [hero]."
+    mira calm "Запис внесено. Вітаю в Тихограні, [hero].¦Запись внесена. Добро пожаловать в Тихогрань, [hero].¦The record is made. Welcome to Tykhohran, [hero]."
 
     stop music fadeout 1.0
     play sound chisel
@@ -243,6 +243,7 @@ label gate:
     show tik at right with dissolve
     tik "Ой-ой… Чого це він? Біля воріт же немає Імли!¦Ой-ой… Чего это он? У ворот же нет Мглы!¦Oh no… What's it doing? There's no Haze at the gate!"
     rina thoughtful "Стривай… Це не туман. Це свіжий слід різця.¦Постой… Это не туман. Это свежий след резца.¦Wait… That's not the mist. That's a fresh chisel mark."
+    show mira thoughtful with Dissolve(0.25)
     "Міра ховає щось у рукав. Швидко, але ти стоїш найближче: уламок каменя з недобитою літерою.¦Мира прячет что-то в рукав. Быстро, но ты стоишь ближе всех: осколок камня с недобитой буквой.¦Mira slips something into her sleeve. Quick, but you're the closest: a chip of stone with half a letter on it."
 
     menu:
@@ -250,11 +251,13 @@ label gate:
         "«Що у вас у рукаві?»¦«Что у вас в рукаве?»¦“What's in your sleeve?”":
             $ told = True
             $ closer("rina")
-            mira "Службова річ. Прошу проходити.¦Служебная вещь. Прошу проходить.¦An official matter. Please move along."
+            mira angry "Службова річ. Прошу проходити.¦Служебная вещь. Прошу проходить.¦An official matter. Please move along."
             rina angry "Міро. Чиє це було ім’я?¦Мира. Чьё это было имя?¦Mira. Whose name was that?"
+            show mira sad with Dissolve(0.25)
             "Міра не відповідає. Її пальці, завжди рівні, тремтять.¦Мира не отвечает. Её пальцы, всегда спокойные, дрожат.¦Mira doesn't answer. Her fingers, always so steady, are shaking."
         "Промовчати й не відвести очей¦Промолчать и не отвести глаз¦Say nothing, and don't look away":
             $ closer("mira")
+            show mira sad with Dissolve(0.25)
             "Вона витримує твій погляд. А тоді ледь помітно хитає головою: не тут.¦Она выдерживает твой взгляд. А потом едва заметно качает головой: не здесь.¦She holds your gaze. Then, barely, she shakes her head: not here."
 
     show kai sad at center
@@ -270,7 +273,7 @@ label gate:
 label ask_name:
     $ hero = clean_name(renpy.input(_("Як тебе звати?¦Как тебя зовут?¦What is your name?"), length=16, exclude="{}[]%"))
     if not hero:
-        mira "Не чую. Прошу ще раз, чітко.¦Не слышу. Прошу ещё раз, чётко.¦I didn't hear you. Once more, please, clearly."
+        mira calm "Не чую. Прошу ще раз, чітко.¦Не слышу. Прошу ещё раз, чётко.¦I didn't hear you. Once more, please, clearly."
         jump ask_name
     return
 
@@ -332,16 +335,17 @@ label evening_mira:
     scene bg workshop with Dissolve(1.2)
     show mira at center with dissolve
     "Майстерня різьбярки. Міра не дивується. На столі вже дві чашки.¦Мастерская резчицы. Мира не удивляется. На столе уже две чашки.¦The carver's workshop. Mira isn't surprised. There are already two cups on the table."
-    mira "Я сподівалася, що ви прийдете. І сподівалася, що ні.¦Я надеялась, что вы придёте. И надеялась, что нет.¦I hoped you would come. And I hoped you wouldn't."
+    mira thoughtful "Я сподівалася, що ви прийдете. І сподівалася, що ні.¦Я надеялась, что вы придёте. И надеялась, что нет.¦I hoped you would come. And I hoped you wouldn't."
     if told:
-        mira "Ви спитали вголос. При всіх. Знаєте, скільки років ніхто не питав уголос?¦Вы спросили вслух. При всех. Знаете, сколько лет никто не спрашивал вслух?¦You asked out loud. In front of everyone. Do you know how many years it's been since anyone did?"
+        mira joy "Ви спитали вголос. При всіх. Знаєте, скільки років ніхто не питав уголос?¦Вы спросили вслух. При всех. Знаете, сколько лет никто не спрашивал вслух?¦You asked out loud. In front of everyone. Do you know how many years it's been since anyone did?"
     else:
-        mira "Ви змовчали. Я весь вечір думаю, чи маю дякувати, чи боятися.¦Вы промолчали. Я весь вечер думаю, благодарить мне или бояться.¦You kept silent. All evening I've wondered whether to thank you or be afraid."
+        mira sad "Ви змовчали. Я весь вечір думаю, чи маю дякувати, чи боятися.¦Вы промолчали. Я весь вечер думаю, благодарить мне или бояться.¦You kept silent. All evening I've wondered whether to thank you or be afraid."
     "Вона кладе на стіл уламок. Пів літери, рівний свіжий зріз.¦Она кладёт на стол осколок. Половина буквы, ровный свежий срез.¦She lays the chip on the table. Half a letter, a clean fresh cut."
-    mira "Накази приходять знизу, з плити в старій залі. Без підпису. Я зробила це один раз.¦Приказы приходят снизу, с плиты в старом зале. Без подписи. Я сделала это один раз.¦The orders come from below, on a slab in the old hall. No signature. I did it once."
-    mira "Один. І відтоді пам’ятаю лише те, що забула когось.¦Один. И с тех пор помню только то, что кого-то забыла.¦Once. And since then all I remember is that I've forgotten someone."
+    mira sad "Накази приходять знизу, з плити в старій залі. Без підпису. Я зробила це один раз.¦Приказы приходят снизу, с плиты в старом зале. Без подписи. Я сделала это один раз.¦The orders come from below, on a slab in the old hall. No signature. I did it once."
+    mira cry "Один. І відтоді пам’ятаю лише те, що забула когось.¦Один. И с тех пор помню только то, что кого-то забыла.¦Once. And since then all I remember is that I've forgotten someone."
+    show mira love with Dissolve(0.25)
     "Вона вперше дивиться не за статутом. Наливає тобі чаю, і чашка дзенькає об блюдце.¦Она впервые смотрит не по уставу. Наливает тебе чаю, и чашка звякает о блюдце.¦For the first time her eyes aren't following the charter. She pours your tea, and the cup rattles on its saucer."
-    mira "Не йдіть одразу. Прошу. Це… теж не за статутом.¦Не уходите сразу. Прошу. Это… тоже не по уставу.¦Don't leave right away. Please. That's… not in the charter either."
+    mira love "Не йдіть одразу. Прошу. Це… теж не за статутом.¦Не уходите сразу. Прошу. Это… тоже не по уставу.¦Don't leave right away. Please. That's… not in the charter either."
     jump probe_end
 
 
