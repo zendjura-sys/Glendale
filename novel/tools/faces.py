@@ -1,6 +1,7 @@
 """Емоції героя: з малюнків у тій самій позі лишає самі обличчя, тіло в грі одне.
 
 python3 tools/faces.py <тека з elia.png, elia_sad.png…> elia adult 425 185 735 490
+Де голова повернута чи руки інші, обличчя мало: тоді скрипт кладе цілий малюнок у images/pose/<герой>/.
 Числа — прямокутник голови на вихідному малюнку: чоло, щоки, підборіддя. Далі той самий рядок скрипт друкує для FACES_AT у look.rpy.
 """
 import pathlib
@@ -22,8 +23,8 @@ def shift(base, other, box):
     ring = np.ones((bottom - top, right - left), bool)
     ring[30:-30, 45:-45] = False
     best = None
-    for dy in range(-6, 7):
-        for dx in range(-6, 7):
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
             gap = np.abs(a[top:bottom, left:right] - b[top + dy:bottom + dy, left + dx:right + dx])[ring].mean()
             best = min(best or (gap, dx, dy), (gap, dx, dy))
     return best
@@ -38,17 +39,28 @@ if __name__ == "__main__":
     base = Image.open(folder / f"{name}.png").convert("RGB")
     scale = SIZE[0] / ((frame[2] - frame[0]) * base.width)
     small = [round((box[i] - frame[i % 2] * base.size[i % 2]) * scale) for i in range(4)]
+    solid = lambda image: np.asarray(cutout(image, frame).getchannel("A")).astype(int) > 128
+    shape = solid(base)
+    poses = out.parent.parent / "pose" / name
     mask = Image.new("L", SIZE)
     ImageDraw.Draw(mask).rounded_rectangle((small[0] + SOFT, small[1] + SOFT, small[2] - SOFT, small[3] - SOFT), 70, 255)
     mask = np.asarray(mask.filter(ImageFilter.GaussianBlur(SOFT / 2))).astype(np.float32) / 255
     for path in sorted(folder.glob(f"{name}_*.png")):
         source = Image.open(path).convert("RGB")
+        mood = path.stem[len(name) + 1:]
         gap, dx, dy = shift(base, source, box)
+        # Скільки точок силуету змінилося: однакова поза дає лише тонку межу.
+        moved_shape = Image.fromarray((shape ^ solid(source)).astype(np.uint8) * 255).filter(ImageFilter.MinFilter(5))
+        changed = int((np.asarray(moved_shape) > 0).sum())
+        if changed > 30:
+            poses.mkdir(parents=True, exist_ok=True)
+            cutout(source, frame).save(poses / f"{mood}.webp", quality=90, method=6)
+            print(mood, "інша поза, малюнок цілий; змінилося точок", changed)
+            continue
         moved = Image.new("RGB", source.size, source.getpixel((2, 2)))
         moved.paste(source, (-dx, -dy))
         face = np.asarray(cutout(moved, frame)).copy()
         face[..., 3] = (face[..., 3] * mask).round()
-        mood = path.stem[len(name) + 1:]
         Image.fromarray(face).crop(small).save(out / f"{mood}.webp", quality=92, method=6)
-        print(mood, "зсув", dx, dy, "різниця", round(float(gap), 1))
+        print(mood, "зсув", dx, dy, "різниця", round(float(gap), 1), "силует", changed)
     print(f'"{name}": ({small[0]}, {small[1]}),')

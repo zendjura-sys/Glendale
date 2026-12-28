@@ -594,10 +594,10 @@ translate russian livio_35aad244:
     girl "Кх-кх… Ой! Простите, пожалуйста… я сейчас соберу…"
 
 # game/story_01_prologue.rpy:320
-translate russian livio_4d725858:
+translate russian livio_1bb18d91:
 
-    # stranger "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам."
-    stranger "Тише, Каэдэ, не наклоняйся так резко, у тебя ещё жар. Я сам."
+    # stranger sad "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам."
+    stranger sad "Тише, Каэдэ, не наклоняйся так резко, у тебя ещё жар. Я сам."
 
 # game/story_01_prologue.rpy:321
 translate russian livio_a27b8bf6:
@@ -642,10 +642,10 @@ translate russian livio_f886fcb7:
     kaede "Х-хозяин… Постойте… Этот человек…"
 
 # game/story_01_prologue.rpy:337
-translate russian livio_485fd2af:
+translate russian livio_8d3c8adf:
 
-    # stranger "Що таке, Каеде? Він же просто допоміг нам."
-    stranger "Что такое, Каэдэ? Он же просто помог нам."
+    # stranger confused "Що таке, Каеде? Він же просто допоміг нам."
+    stranger confused "Что такое, Каэдэ? Он же просто помог нам."
 
 # game/story_01_prologue.rpy:339
 translate russian livio_cf5cb3b9:
@@ -672,10 +672,10 @@ translate russian livio_f1eb1075:
     kaede "Я вижу его статус… Там одни навыки ранга SSS! Даже у столичных героев такого нет!"
 
 # game/story_01_prologue.rpy:346
-translate russian livio_48d423a6:
+translate russian livio_d6819f16:
 
-    # stranger "Навички такого рангу? Ти хто такий? Тебе підіслали «Білі ікла» чи гільдія?"
-    stranger "Навыки такого ранга? Ты кто такой? Тебя подослали «Белые клыки» или гильдия?"
+    # stranger angry "Навички такого рангу? Ти хто такий? Тебе підіслали «Білі ікла» чи гільдія?"
+    stranger angry "Навыки такого ранга? Ты кто такой? Тебя подослали «Белые клыки» или гильдия?"
 
 # game/story_01_prologue.rpy:347
 translate russian livio_91623e63:
@@ -696,10 +696,10 @@ translate russian livio_658bf7bd:
     kaede "Буквы… меняются прямо на глазах. «Крестьянин, уровень 5, любит репу»?"
 
 # game/story_01_prologue.rpy:356
-translate russian livio_903c4b38:
+translate russian livio_bfadfdd2:
 
-    # stranger "Я жив у селі двадцять років. Селяни так не потіють."
-    stranger "Я жил в деревне двадцать лет. Крестьяне так не потеют."
+    # stranger indifferent "Я жив у селі двадцять років. Селяни так не потіють."
+    stranger indifferent "Я жил в деревне двадцать лет. Крестьяне так не потеют."
 
 # game/story_01_prologue.rpy:358
 translate russian livio_7cdf0bcd:
@@ -726,10 +726,10 @@ translate russian livio_7b0d2af4:
     "Он замирает как вкопанный. Рука медленно соскальзывает с рукояти."
 
 # game/story_01_prologue.rpy:366
-translate russian livio_d1e4e96a:
+translate russian livio_e8c97d69:
 
-    # stranger "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!"
-    stranger "Ты назвал «Копилку опыта»?! Никто, кроме Каэдэ, не видел даже мой уровень. А про расу вообще никто не знает!"
+    # stranger shock "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!"
+    stranger shock "Ты назвал «Копилку опыта»?! Никто, кроме Каэдэ, не видел даже мой уровень. А про расу вообще никто не знает!"
 
 # game/story_01_prologue.rpy:367
 translate russian livio_639ffda4:
@@ -738,10 +738,10 @@ translate russian livio_639ffda4:
     me "Спокойно, я не от «Белых клыков». У меня тоже есть системное окно. Только, похоже, от другого поставщика. Меня зовут [hero]."
 
 # game/story_01_prologue.rpy:368
-translate russian livio_41cab0a2:
+translate russian livio_7241aa3d:
 
-    # toru "Гаразд… Хотів би напасти, давно б ударив. Я Тору Ейбан. Колишній воїн, а тепер просто мандрівник."
-    toru "Ладно… Хотел бы напасть, давно бы ударил. Я Тору Эйбан. Бывший воин, а теперь просто странник."
+    # toru calm "Гаразд… Хотів би напасти, давно б ударив. Я Тору Ейбан. Колишній воїн, а тепер просто мандрівник."
+    toru calm "Ладно… Хотел бы напасть, давно бы ударил. Я Тору Эйбан. Бывший воин, а теперь просто странник."
 
 # game/story_01_prologue.rpy:369
 translate russian livio_fd8a952d:
@@ -756,10 +756,10 @@ translate russian livio_e0fef801:
     me "Можно просто [hero], без «господина». Кстати, Тору… кажется, я нашёл кое-что твоё на лугу за Бальсеем."
 
 # game/story_01_prologue.rpy:373
-translate russian livio_a1ef6bf1:
+translate russian livio_1651bc14:
 
-    # toru "Чорт… Я ж пожбурив її так далеко, як міг. Отже, ти бачив, як мене виставили з групи?"
-    toru "Чёрт… Я же зашвырнул его так далеко, как смог. Значит, ты видел, как меня выставили из группы?"
+    # toru gloomy "Чорт… Я ж пожбурив її так далеко, як міг. Отже, ти бачив, як мене виставили з групи?"
+    toru gloomy "Чёрт… Я же зашвырнул его так далеко, как смог. Значит, ты видел, как меня выставили из группы?"
 
 # game/story_01_prologue.rpy:374
 translate russian livio_3e2cd5cb:
@@ -774,10 +774,10 @@ translate russian livio_ec46ad96:
     "На губах Тору появляется искренняя, живая улыбка. Каэдэ прикрывает рот ладошкой и тихо хихикает."
 
 # game/story_01_prologue.rpy:376
-translate russian livio_62d66c26:
+translate russian livio_0716e13d:
 
-    # toru "Серйозно? Обдав Лізу пилом? Ха… За таке я точно винен тобі обід."
-    toru "Серьёзно? Обдал Лизу пылью? Ха… За такое я точно должен угостить тебя обедом."
+    # toru laugh "Серйозно? Обдав Лізу пилом? Ха… За таке я точно винен тобі обід."
+    toru laugh "Серьёзно? Обдал Лизу пылью? Ха… За такое я точно должен угостить тебя обедом."
 
 # game/story_01_prologue.rpy:377
 translate russian livio_53a2d732:
@@ -798,10 +798,10 @@ translate russian livio_07664c21:
     "Колени дрожат, но стоят. Дракон первым отводит взгляд."
 
 # game/story_01_prologue.rpy:391
-translate russian livio_18b271be:
+translate russian livio_ec563934:
 
-    # toru "…Ти серйозно?"
-    toru "…Ты серьёзно?"
+    # toru indifferent "…Ти серйозно?"
+    toru indifferent "…Ты серьёзно?"
 
 # game/story_01_prologue.rpy:392
 translate russian livio_c49175a1:
@@ -810,10 +810,10 @@ translate russian livio_c49175a1:
     me "Это называется тактика."
 
 # game/story_01_prologue.rpy:395
-translate russian livio_dd00d245:
+translate russian livio_fee3a450:
 
-    # toru "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
-    toru "Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась."
+    # toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
+    toru thoughtful "Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась."
 
 # game/story_01_prologue.rpy:396
 translate russian livio_d0656ef3:
@@ -834,10 +834,10 @@ translate russian livio_4b653914:
     "Синхронизация Отряда тихо вспыхивает. Между тобой и Тору протягивается золотая нить и сразу прячется."
 
 # game/story_01_prologue.rpy:401
-translate russian livio_8651ae02:
+translate russian livio_ddbd61f4:
 
-    # toru "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
-    toru "Договорились, [hero]. Каэдэ, жди нас в гостинице и прими лекарство. Мы быстро!"
+    # toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
+    toru smile "Договорились, [hero]. Каэдэ, жди нас в гостинице и прими лекарство. Мы быстро!"
 
 # game/story_01_prologue.rpy:402
 translate russian livio_a19fb7d3:

@@ -3,7 +3,7 @@
 | Файл | Звідки | Автор | Ліцензія |
 |---|---|---|---|
 | `novel/game/gui`, `novel/game/images/skill`, `item`, `goblin.png`, `magic_circle.png`, `spark.png`, `slash.png`, `novel/android-icon_*` | `novel/tools/system_art.cjs` і стандартна тема Ren'Py | проєкт | своє; тема Ren'Py — без обмежень |
-| `novel/game/images/skill/truck.png`, `dash.png`, `item/bag.png`, `bite.png`, `novel/game/images/*.webp`, `novel/game/images/dragon/`, `novel/game/images/face/`, `novel/game/images/bg *.jpg` | ШІ за запитами `novel/art/`, 28.12.2026 | власник проєкту | своє, створено ШІ |
+| `novel/game/images/skill/truck.png`, `dash.png`, `item/bag.png`, `bite.png`, `novel/game/images/*.webp`, `novel/game/images/dragon/`, `novel/game/images/face/`, `novel/game/images/pose/`, `novel/game/images/bg *.jpg` | ШІ за запитами `novel/art/`, 28.12.2026 | власник проєкту | своє, створено ШІ |
 | `novel/archive/bereh/images` | ШІ за запитами `novel/archive/bereh/art`, 28.12.2026 | власник проєкту | своє, створено ШІ |
 | імена й події прологу новели | чужа видана книга, див. `novel.md` | — | **лише для проби; перед випуском замінити або взяти дозвіл** |
 | `novel/game/audio` | `novel/tools/sound.py`, синтез | проєкт | своє |

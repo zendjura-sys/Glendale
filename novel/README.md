@@ -8,8 +8,10 @@ Ren'Py 8.6.2, комедійне фентезі. Готовий пролог: ч
 - **Система** — `game/system.rpy`: навички, бій, погоня, усі вікна. Нова навичка: рядок у `SKILLS`, значок у
   `tools/system_art.cjs`, дія через `owns("ключ")`, пробудження через `call awaken("ключ")`.
 - **Емоції** — перед реплікою: `elia sad "…"`, у думках так само: `mind laugh "…"` (портрет біля тексту). Елія має: worried, angry,
-  confused, cry, gloomy, indifferent, joy, laugh, love, proud, rage, sad, scared, shock, shy, sorrow, sorry, thoughtful. Нового героя
-  додає `tools/faces.py`: тіло одне, у грі лежать лише обличчя; місце обличчя — рядок у `FACES_AT` (`game/look.rpy`).
+  confused, cry, gloomy, indifferent, joy, laugh, love, proud, rage, sad, scared, shock, shy, sorrow, sorry, thoughtful. Тору: calm, angry, confused, gloomy,
+  indifferent, joy, laugh, love, rage, sad, scared, shock, smile, sorrow, thoughtful. Нового героя
+  додає `tools/faces.py`: тіло одне, у грі лежать лише обличчя; місце обличчя — рядки у `FACES_AT` і `CALM` (`game/look.rpy`). Жест чи поворот голови той самий
+  скрипт кладе цілим малюнком у `images/pose/<герой>/`, у сценарії різниці немає.
 - **Перехід між розділами** — `game/chapters.rpy`, у сценарії один рядок:
   `call chapter(_("Розділ 2¦Глава 2¦Chapter 2"), _("Назва¦Название¦Title"), "bg dungeon", "portal")`. Візерунки: `clock` — боги й час,
   `flame` — вогонь і біда, `portal` — магія, `page` — спокійна сторінка книги. П’ятий параметр — дрібний підпис.

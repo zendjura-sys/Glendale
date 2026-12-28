@@ -46,6 +46,11 @@ def cutout(source, frame=ADULT, size=SIZE):
         colour[..., 1] = np.where(edge, np.minimum(colour[..., 1], limit), np.minimum(colour[..., 1], np.maximum(red, blue) + 12))
         halo = (alpha < 0.6) & (colour[..., 0] > colour[..., 2]) & (colour[..., 0] > 150) & (colour[..., 1] > colour[..., 0] * 0.72)
         colour[halo] = (255, 190, 104)
+        # Світле волосся біля краю й дірки в одязі без зеленого відтінку.
+        near = np.asarray(Image.fromarray(((alpha < 0.9) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0
+        warm = near & (colour[..., 0] >= colour[..., 2])
+        colour[..., 1] = np.where(warm, np.minimum(colour[..., 1], colour[..., 0] * 0.9), colour[..., 1])
+        colour[..., 1] = np.where(spill > 0.04, np.minimum(colour[..., 1], np.maximum(colour[..., 0], colour[..., 2])), colour[..., 1])
     # Множимо на прозорість перед зменшенням, інакше колір тла повертається каймою.
     flat = np.dstack([colour * alpha[..., None], alpha * 255])
     height, width = alpha.shape

@@ -594,10 +594,10 @@ translate english livio_35aad244:
     girl "Cough… Oh! I'm so sorry… I'll pick them up…"
 
 # game/story_01_prologue.rpy:320
-translate english livio_4d725858:
+translate english livio_1bb18d91:
 
-    # stranger "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам."
-    stranger "Easy, Kaede, don't bend so fast, you still have a fever. I'll do it."
+    # stranger sad "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам."
+    stranger sad "Easy, Kaede, don't bend so fast, you still have a fever. I'll do it."
 
 # game/story_01_prologue.rpy:321
 translate english livio_a27b8bf6:
@@ -642,10 +642,10 @@ translate english livio_f886fcb7:
     kaede "M-master… Wait… This person…"
 
 # game/story_01_prologue.rpy:337
-translate english livio_485fd2af:
+translate english livio_8d3c8adf:
 
-    # stranger "Що таке, Каеде? Він же просто допоміг нам."
-    stranger "What is it, Kaede? He only helped us."
+    # stranger confused "Що таке, Каеде? Він же просто допоміг нам."
+    stranger confused "What is it, Kaede? He only helped us."
 
 # game/story_01_prologue.rpy:339
 translate english livio_cf5cb3b9:
@@ -672,10 +672,10 @@ translate english livio_f1eb1075:
     kaede "I can see his status… Every skill is SSS rank! Not even the heroes in the capital have that!"
 
 # game/story_01_prologue.rpy:346
-translate english livio_48d423a6:
+translate english livio_d6819f16:
 
-    # stranger "Навички такого рангу? Ти хто такий? Тебе підіслали «Білі ікла» чи гільдія?"
-    stranger "Skills of that rank? Who are you? Did the White Fangs send you, or the guild?"
+    # stranger angry "Навички такого рангу? Ти хто такий? Тебе підіслали «Білі ікла» чи гільдія?"
+    stranger angry "Skills of that rank? Who are you? Did the White Fangs send you, or the guild?"
 
 # game/story_01_prologue.rpy:347
 translate english livio_91623e63:
@@ -696,10 +696,10 @@ translate english livio_658bf7bd:
     kaede "The letters… they're changing before my eyes. “Peasant, level 5, likes turnips”?"
 
 # game/story_01_prologue.rpy:356
-translate english livio_903c4b38:
+translate english livio_bfadfdd2:
 
-    # stranger "Я жив у селі двадцять років. Селяни так не потіють."
-    stranger "I lived in a village for twenty years. Peasants don't sweat like that."
+    # stranger indifferent "Я жив у селі двадцять років. Селяни так не потіють."
+    stranger indifferent "I lived in a village for twenty years. Peasants don't sweat like that."
 
 # game/story_01_prologue.rpy:358
 translate english livio_7cdf0bcd:
@@ -726,10 +726,10 @@ translate english livio_7b0d2af4:
     "He freezes on the spot. His hand slowly slides off the hilt."
 
 # game/story_01_prologue.rpy:366
-translate english livio_d1e4e96a:
+translate english livio_e8c97d69:
 
-    # stranger "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!"
-    stranger "You said “Experience Bank”?! No one but Kaede has even seen my level. And nobody at all knows about my race!"
+    # stranger shock "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!"
+    stranger shock "You said “Experience Bank”?! No one but Kaede has even seen my level. And nobody at all knows about my race!"
 
 # game/story_01_prologue.rpy:367
 translate english livio_639ffda4:
@@ -738,10 +738,10 @@ translate english livio_639ffda4:
     me "Easy, I'm not with the White Fangs. I have a system window too. Just from another supplier, it seems. My name is [hero]."
 
 # game/story_01_prologue.rpy:368
-translate english livio_41cab0a2:
+translate english livio_7241aa3d:
 
-    # toru "Гаразд… Хотів би напасти, давно б ударив. Я Тору Ейбан. Колишній воїн, а тепер просто мандрівник."
-    toru "All right… If you wanted to attack, you'd have struck by now. I'm Toru Eiban. Once a warrior, now just a wanderer."
+    # toru calm "Гаразд… Хотів би напасти, давно б ударив. Я Тору Ейбан. Колишній воїн, а тепер просто мандрівник."
+    toru calm "All right… If you wanted to attack, you'd have struck by now. I'm Toru Eiban. Once a warrior, now just a wanderer."
 
 # game/story_01_prologue.rpy:369
 translate english livio_fd8a952d:
@@ -756,10 +756,10 @@ translate english livio_e0fef801:
     me "Just [hero], no “sir”. By the way, Toru… I think I found something of yours in the meadow outside Balsey."
 
 # game/story_01_prologue.rpy:373
-translate english livio_a1ef6bf1:
+translate english livio_1651bc14:
 
-    # toru "Чорт… Я ж пожбурив її так далеко, як міг. Отже, ти бачив, як мене виставили з групи?"
-    toru "Damn… I threw it as far as I could. So you saw them kick me out of the party?"
+    # toru gloomy "Чорт… Я ж пожбурив її так далеко, як міг. Отже, ти бачив, як мене виставили з групи?"
+    toru gloomy "Damn… I threw it as far as I could. So you saw them kick me out of the party?"
 
 # game/story_01_prologue.rpy:374
 translate english livio_3e2cd5cb:
@@ -774,10 +774,10 @@ translate english livio_ec46ad96:
     "A real, living smile appears on Toru's lips. Kaede covers her mouth and giggles quietly."
 
 # game/story_01_prologue.rpy:376
-translate english livio_62d66c26:
+translate english livio_0716e13d:
 
-    # toru "Серйозно? Обдав Лізу пилом? Ха… За таке я точно винен тобі обід."
-    toru "Seriously? You covered Lisa in dust? Ha… I definitely owe you lunch for that."
+    # toru laugh "Серйозно? Обдав Лізу пилом? Ха… За таке я точно винен тобі обід."
+    toru laugh "Seriously? You covered Lisa in dust? Ha… I definitely owe you lunch for that."
 
 # game/story_01_prologue.rpy:377
 translate english livio_53a2d732:
@@ -798,10 +798,10 @@ translate english livio_07664c21:
     "Your knees shake, but they hold. The dragon looks away first."
 
 # game/story_01_prologue.rpy:391
-translate english livio_18b271be:
+translate english livio_ec563934:
 
-    # toru "…Ти серйозно?"
-    toru "…Seriously?"
+    # toru indifferent "…Ти серйозно?"
+    toru indifferent "…Seriously?"
 
 # game/story_01_prologue.rpy:392
 translate english livio_c49175a1:
@@ -810,10 +810,10 @@ translate english livio_c49175a1:
     me "It's called tactics."
 
 # game/story_01_prologue.rpy:395
-translate english livio_dd00d245:
+translate english livio_fee3a450:
 
-    # toru "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
-    toru "The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
+    # toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
+    toru thoughtful "The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
 
 # game/story_01_prologue.rpy:396
 translate english livio_d0656ef3:
@@ -834,10 +834,10 @@ translate english livio_4b653914:
     "Party Sync glows softly. A golden thread stretches between you and Toru and hides at once."
 
 # game/story_01_prologue.rpy:401
-translate english livio_8651ae02:
+translate english livio_ddbd61f4:
 
-    # toru "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
-    toru "Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
+    # toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
+    toru smile "Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
 
 # game/story_01_prologue.rpy:402
 translate english livio_a19fb7d3:

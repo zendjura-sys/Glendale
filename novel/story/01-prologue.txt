@@ -309,13 +309,13 @@ label livio:
     "Лівіо гомінке й живе. Пахне смаженим м’ясом і спеціями, торговці зазивають покупців, а над дахами видніються зелені гори.¦Ливио шумный и живой. Пахнет жареным мясом и специями, торговцы зазывают покупателей, а над крышами виднеются зелёные горы.¦Livio is loud and alive. It smells of roast meat and spices, merchants call out to buyers, and green mountains rise over the roofs."
     if owns("chef"):
         "Польовий Шеф-Кухар шепоче: «М’ясо пересолене. Чебрецю мало». Ти вже знаєш, що приготуєш на вечерю.¦Полевой Шеф-Повар шепчет: «Мясо пересолено. Чабреца мало». Ты уже знаешь, что приготовишь на ужин.¦Field Chef whispers: “Too much salt. Not enough thyme.” You already know what you'll cook tonight."
-    show toru at right
+    show toru calm at right
     show kaede at center
     with dissolve
     "Біля аптеки стоять високий хлопець із потертим мечем і худенька біловолоса дівчина з вертикальними зіницями. Вона тулить до себе згорток трав.¦У аптеки стоят высокий парень с потёртым мечом и худенькая беловолосая девушка с вертикальными зрачками. Она прижимает к себе свёрток с травами.¦By the pharmacy stand a tall young man with a worn sword and a thin white-haired girl with slit pupils. She hugs a bundle of herbs."
     play sound wood
     girl "Кх-кх… Ой! Пробачте, будь ласка… я зараз зберу…¦Кх-кх… Ой! Простите, пожалуйста… я сейчас соберу…¦Cough… Oh! I'm so sorry… I'll pick them up…"
-    stranger "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам.¦Тише, Каэдэ, не наклоняйся так резко, у тебя ещё жар. Я сам.¦Easy, Kaede, don't bend so fast, you still have a fever. I'll do it."
+    stranger sad "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам.¦Тише, Каэдэ, не наклоняйся так резко, у тебя ещё жар. Я сам.¦Easy, Kaede, don't bend so fast, you still have a fever. I'll do it."
     "Згорток падає просто тобі під ноги. Ти нахиляєшся першим.¦Свёрток падает прямо тебе под ноги. Ты наклоняешься первым.¦The bundle lands right at your feet. You bend down first."
 
     menu:
@@ -332,7 +332,7 @@ label livio:
 
     "Каеде підводить погляд, і її зіниці різко звужуються. Вона відступає й чіпляється за рукав супутника.¦Каэдэ поднимает взгляд, и её зрачки резко сужаются. Она отступает и вцепляется в рукав спутника.¦Kaede looks up, and her pupils narrow sharply. She steps back and clutches her companion's sleeve."
     kaede "Г-господарю… Стривайте… Ця людина…¦Х-хозяин… Постойте… Этот человек…¦M-master… Wait… This person…"
-    stranger "Що таке, Каеде? Він же просто допоміг нам.¦Что такое, Каэдэ? Он же просто помог нам.¦What is it, Kaede? He only helped us."
+    stranger confused "Що таке, Каеде? Він же просто допоміг нам.¦Что такое, Каэдэ? Он же просто помог нам.¦What is it, Kaede? He only helped us."
     if owns("hidden"):
         kaede "Там написано: «Звичайний селянин, рівень 1. Точно не підозрілий». Але літери тремтять, а під ними…¦Там написано: «Обычный крестьянин, уровень 1. Точно не подозрительный». Но буквы дрожат, а под ними…¦It says: “Ordinary peasant, level 1. Definitely not suspicious.” But the letters are shaking, and underneath…"
     if loadout() == "both":
@@ -341,7 +341,7 @@ label livio:
         kaede "Я бачу його статус… Там самі навички рангу EX! Жодної звичайної, лише EX!¦Я вижу его статус… Там сплошные навыки ранга EX! Ни одного обычного — только EX!¦I can see his status… Nothing but EX-rank skills! Not a single ordinary one, only EX!"
     else:
         kaede "Я бачу його статус… Там самі навички рангу SSS! Навіть у столичних героїв такого немає!¦Я вижу его статус… Там одни навыки ранга SSS! Даже у столичных героев такого нет!¦I can see his status… Every skill is SSS rank! Not even the heroes in the capital have that!"
-    stranger "Навички такого рангу? Ти хто такий? Тебе підіслали «Білі ікла» чи гільдія?¦Навыки такого ранга? Ты кто такой? Тебя подослали «Белые клыки» или гильдия?¦Skills of that rank? Who are you? Did the White Fangs send you, or the guild?"
+    stranger angry "Навички такого рангу? Ти хто такий? Тебе підіслали «Білі ікла» чи гільдія?¦Навыки такого ранга? Ты кто такой? Тебя подослали «Белые клыки» или гильдия?¦Skills of that rank? Who are you? Did the White Fangs send you, or the guild?"
     "Хлопець затуляє Каеде собою, а його рука лягає на руків’я.¦Парень заслоняет собой Каэдэ, а его рука ложится на рукоять.¦He shields Kaede with his body, and his hand settles on the hilt."
 
     menu:
@@ -351,7 +351,7 @@ label livio:
         "«Це помилка друку! Я простий селянин!»¦«Это опечатка! Я простой крестьянин!»¦“It's a typo! I'm a simple peasant!”":
             kaede "Літери… змінюються просто на очах. «Селянин, рівень 5, любить ріпу»?¦Буквы… меняются прямо на глазах. «Крестьянин, уровень 5, любит репу»?¦The letters… they're changing before my eyes. “Peasant, level 5, likes turnips”?"
             call awaken("hidden")
-            stranger "Я жив у селі двадцять років. Селяни так не потіють.¦Я жил в деревне двадцать лет. Крестьяне так не потеют.¦I lived in a village for twenty years. Peasants don't sweat like that."
+            stranger indifferent "Я жив у селі двадцять років. Селяни так не потіють.¦Я жил в деревне двадцать лет. Крестьяне так не потеют.¦I lived in a village for twenty years. Peasants don't sweat like that."
 
     "Із цікавості ти вмикаєш Системний Огляд. Вікно починає блимати, тріщати завадами, і поверх нього розкривається чуже.¦Из любопытства ты включаешь Системный Осмотр. Окно начинает мигать, трещать помехами, и поверх него открывается чужое.¦Out of curiosity you use System Inspection. The window flickers, crackles with static, and another one opens on top of it."
     window hide
@@ -361,17 +361,17 @@ label livio:
     mind shock "[hero], ТРИСТА?! І раса Дракон?! Звідки в місцевого своя Система?! Я такої точно не видавала!¦[hero], ТРИСТА?! И раса Дракон?! Откуда у местного своя Система?! Я такого точно не выдавала!¦[hero], THREE HUNDRED?! And a Dragon?! How does a local have his own System?! I never issued that!"
     me "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!¦Погоди… «Копилка опыта» на восстановлении, трёхсотый уровень… и ты теперь Дракон?! У тебя что, своя отдельная Система?!¦Hold on… an “Experience Bank” restoring, level three hundred… and you're a Dragon now?! Do you have your own separate System?!"
     "Він завмирає як укопаний. Рука повільно сповзає з руків’я.¦Он замирает как вкопанный. Рука медленно соскальзывает с рукояти.¦He freezes on the spot. His hand slowly slides off the hilt."
-    stranger "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!¦Ты назвал «Копилку опыта»?! Никто, кроме Каэдэ, не видел даже мой уровень. А про расу вообще никто не знает!¦You said “Experience Bank”?! No one but Kaede has even seen my level. And nobody at all knows about my race!"
+    stranger shock "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!¦Ты назвал «Копилку опыта»?! Никто, кроме Каэдэ, не видел даже мой уровень. А про расу вообще никто не знает!¦You said “Experience Bank”?! No one but Kaede has even seen my level. And nobody at all knows about my race!"
     me "Спокійно, я не від «Білих іклів». У мене теж є системне вікно. Тільки, схоже, від іншого постачальника. Мене звати [hero].¦Спокойно, я не от «Белых клыков». У меня тоже есть системное окно. Только, похоже, от другого поставщика. Меня зовут [hero].¦Easy, I'm not with the White Fangs. I have a system window too. Just from another supplier, it seems. My name is [hero]."
-    toru "Гаразд… Хотів би напасти, давно б ударив. Я Тору Ейбан. Колишній воїн, а тепер просто мандрівник.¦Ладно… Хотел бы напасть, давно бы ударил. Я Тору Эйбан. Бывший воин, а теперь просто странник.¦All right… If you wanted to attack, you'd have struck by now. I'm Toru Eiban. Once a warrior, now just a wanderer."
+    toru calm "Гаразд… Хотів би напасти, давно б ударив. Я Тору Ейбан. Колишній воїн, а тепер просто мандрівник.¦Ладно… Хотел бы напасть, давно бы ударил. Я Тору Эйбан. Бывший воин, а теперь просто странник.¦All right… If you wanted to attack, you'd have struck by now. I'm Toru Eiban. Once a warrior, now just a wanderer."
     kaede "А я Каеде… Дякую за допомогу, пане [hero]. Вибачте, що злякалася. Моя Оцінка ніколи не показувала нічого подібного…¦А я Каэдэ… Спасибо за помощь, господин [hero]. Извините, что испугалась. Моя Оценка никогда не показывала ничего подобного…¦And I'm Kaede… Thank you for your help, sir [hero]. Sorry I got scared. My Appraisal has never shown anything like it…"
     me "Можна просто [hero], без «пане». До речі, Тору… здається, я знайшов дещо твоє на лузі за Бальсеєм.¦Можно просто [hero], без «господина». Кстати, Тору… кажется, я нашёл кое-что твоё на лугу за Бальсеем.¦Just [hero], no “sir”. By the way, Toru… I think I found something of yours in the meadow outside Balsey."
     $ drop("ring")
     play sound chime
-    toru "Чорт… Я ж пожбурив її так далеко, як міг. Отже, ти бачив, як мене виставили з групи?¦Чёрт… Я же зашвырнул его так далеко, как смог. Значит, ты видел, как меня выставили из группы?¦Damn… I threw it as far as I could. So you saw them kick me out of the party?"
+    toru gloomy "Чорт… Я ж пожбурив її так далеко, як міг. Отже, ти бачив, як мене виставили з групи?¦Чёрт… Я же зашвырнул его так далеко, как смог. Значит, ты видел, как меня выставили из группы?¦Damn… I threw it as far as I could. So you saw them kick me out of the party?"
     me "Саму сцену пропустив, але з Лізою та Сейном познайомився. Рідкісні зануди. Випадково обдав їх пилом за допомогою трьох демонічних псів.¦Саму сцену пропустил, но с Лизой и Сэйном познакомился. Редкостные зануды. Случайно обдал их пылью с помощью трёх демонических псов.¦I missed the scene itself, but I met Lisa and Sein. Dreadful bores. I accidentally covered them in dust with the help of three demon hounds."
     "На губах Тору з’являється щира, жива усмішка. Каеде прикриває рота долонькою й тихо хихоче.¦На губах Тору появляется искренняя, живая улыбка. Каэдэ прикрывает рот ладошкой и тихо хихикает.¦A real, living smile appears on Toru's lips. Kaede covers her mouth and giggles quietly."
-    toru "Серйозно? Обдав Лізу пилом? Ха… За таке я точно винен тобі обід.¦Серьёзно? Обдал Лизу пылью? Ха… За такое я точно должен угостить тебя обедом.¦Seriously? You covered Lisa in dust? Ha… I definitely owe you lunch for that."
+    toru laugh "Серйозно? Обдав Лізу пилом? Ха… За таке я точно винен тобі обід.¦Серьёзно? Обдал Лизу пылью? Ха… За такое я точно должен угостить тебя обедом.¦Seriously? You covered Lisa in dust? Ha… I definitely owe you lunch for that."
     kaede "Господар нарешті усміхнувся по-справжньому…¦Хозяин наконец-то улыбнулся по-настоящему…¦Master finally smiled for real…"
 
     play music danger fadein 0.5
@@ -386,17 +386,17 @@ label livio:
             "Коліна тремтять, але стоять. Дракон першим відводить погляд.¦Колени дрожат, но стоят. Дракон первым отводит взгляд.¦Your knees shake, but they hold. The dragon looks away first."
             call awaken("dragon")
         "Сховатися за того, хто сам дракон¦Спрятаться за того, кто сам дракон¦Hide behind someone who is a dragon himself":
-            toru "…Ти серйозно?¦…Ты серьёзно?¦…Seriously?"
+            toru indifferent "…Ти серйозно?¦…Ты серьёзно?¦…Seriously?"
             me "Це називається тактика.¦Это называется тактика.¦It's called tactics."
 
     hide dragon
-    toru "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася.¦Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась.¦The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
+    toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася.¦Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась.¦The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
     mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!¦[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!¦[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
     me "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно.¦Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно.¦So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
     if owns("sync"):
         play sound name_glow
         "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається.¦Синхронизация Отряда тихо вспыхивает. Между тобой и Тору протягивается золотая нить и сразу прячется.¦Party Sync glows softly. A golden thread stretches between you and Toru and hides at once."
-    toru "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!¦Договорились, [hero]. Каэдэ, жди нас в гостинице и прими лекарство. Мы быстро!¦Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
+    toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!¦Договорились, [hero]. Каэдэ, жди нас в гостинице и прими лекарство. Мы быстро!¦Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
     kaede "Бережіть себе, господарю… і ви теж, [hero]!¦Будьте осторожны, хозяин… и вы тоже, [hero]!¦Be careful, master… and you too, [hero]!"
     call quest_close(4)
 
