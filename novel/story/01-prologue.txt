@@ -3,7 +3,7 @@
 # Правила тексту: репліка до двох рядків; стать героя ніде не видно; з Тіком — лише дружба.
 
 define kai = Character(_("Кай¦Кай¦Kai"), image="kai", color="#8fc3d8")
-define rina = Character(_("Ріна¦Рина¦Rina"), color="#f0936a")
+define rina = Character(_("Ріна¦Рина¦Rina"), image="rina", color="#f0936a")
 define tik = Character(_("Тік¦Тик¦Tik"), color="#e3c98c")
 define mira = Character(_("Міра¦Мира¦Mira"), color="#c3d3d9")
 define unknown = Character(_("Незнайомець¦Незнакомец¦Stranger"), color="#8fc3d8")
@@ -100,7 +100,7 @@ label bridge:
     "Високе, згорблене, у плащі з водоростей. Там, де мало б бути обличчя, крутиться туман.¦Высокое, сгорбленное, в плаще из водорослей. Там, где должно быть лицо, кружится туман.¦Tall, stooped, cloaked in seaweed. Where its face should be, mist is turning."
     hide tik
     show rina at left with moveinleft
-    rina "Гей! Зброя є? То чого стоїмо!¦Эй! Оружие есть? Тогда чего стоим!¦Hey! Got a weapon? Then why are we standing around!"
+    rina rage "Гей! Зброя є? То чого стоїмо!¦Эй! Оружие есть? Тогда чего стоим!¦Hey! Got a weapon? Then why are we standing around!"
     kai "Це Тихоплес. Диви під ноги: синє світло — отже, зараз ударить.¦Это Тихоплёс. Смотри под ноги: синий свет — значит, сейчас ударит.¦That's a Stillwater. Watch your feet: blue light means it's about to strike."
 
     play sound chime
@@ -118,7 +118,7 @@ label bridge:
             $ closer("rina")
             play sound hit
             "Вона не перепитує. Два кроки, ривок — і весло б’є в порожнє.¦Она не переспрашивает. Два шага, рывок — и весло бьёт в пустоту.¦She doesn't ask twice. Two steps, a lunge, and the oar hits nothing."
-            rina "О, хтось уміє дивитися! Ще раз так — і він наш!¦О, кто-то умеет смотреть! Ещё раз так — и он наш!¦Oh, somebody has eyes! Do that again and it's ours!"
+            rina joy "О, хтось уміє дивитися! Ще раз так — і він наш!¦О, кто-то умеет смотреть! Ещё раз так — и он наш!¦Oh, somebody has eyes! Do that again and it's ours!"
         "Глянути на тріснутий ліхтар на веслі¦Посмотреть на треснувший фонарь на весле¦Look at the cracked lantern on the oar":
             $ closer("kai")
             "Ліхтар ледь жевріє. Навіщо чудовиську світло?¦Фонарь едва тлеет. Зачем чудовищу свет?¦The lantern barely glows. Why would a monster need a light?"
@@ -135,14 +135,15 @@ label bridge:
     "Він осідає водою крізь дошки. На мосту лишається тільки ліхтар.¦Он уходит водой сквозь доски. На мосту остаётся только фонарь.¦It runs away as water between the planks. Only the lantern is left on the bridge."
     show rina at left
     show tik at right with dissolve
-    rina "Ну ти даєш! Як на перший бій — чисто. Я Ріна, «Мідний Ліхтар».¦Ну ты даёшь! Для первого боя — чисто. Я Рина, «Медный Фонарь».¦Look at you! Clean work for a first fight. I'm Rina, of the Copper Lantern."
-    rina "А це Тік, наш кур’єр. Йому казали чекати біля воріт.¦А это Тик, наш курьер. Ему говорили ждать у ворот.¦And this is Tik, our courier. He was told to wait at the gate."
+    rina joy "Ну ти даєш! Як на перший бій — чисто. Я Ріна, «Мідний Ліхтар».¦Ну ты даёшь! Для первого боя — чисто. Я Рина, «Медный Фонарь».¦Look at you! Clean work for a first fight. I'm Rina, of the Copper Lantern."
+    rina laugh "А це Тік, наш кур’єр. Йому казали чекати біля воріт.¦А это Тик, наш курьер. Ему говорили ждать у ворот.¦And this is Tik, our courier. He was told to wait at the gate."
     tik "Я й чекав! Просто… трохи далі від воріт!¦Я и ждал! Просто… немного дальше от ворот!¦I did wait! Just… a bit further from the gate!"
-    rina "А тебе як звати?¦А тебя как зовут?¦And what do they call you?"
+    rina joy "А тебе як звати?¦А тебя как зовут?¦And what do they call you?"
     show kai at center with dissolve
     kai calm "Поки ніяк. Ми саме до Каменя.¦Пока никак. Мы как раз к Камню.¦Nothing yet. We're on our way to the Stone."
+    show rina sad with Dissolve(0.25)
     "Ріна перестає усміхатися. Лише на мить, але ти помічаєш.¦Рина перестаёт улыбаться. Только на миг, но ты замечаешь.¦Rina stops smiling. Only for a moment, but you notice."
-    rina "Тоді йдемо разом. Далі тракт дикий.¦Тогда идём вместе. Дальше тракт дикий.¦Then we go together. The road's wild from here."
+    rina calm "Тоді йдемо разом. Далі тракт дикий.¦Тогда идём вместе. Дальше тракт дикий.¦Then we go together. The road's wild from here."
 
     jump road
 
@@ -166,10 +167,10 @@ label road:
         "З Ріною¦С Риной¦Rina":
             $ closer("rina")
             show rina at center with dissolve
-            rina "Питай уже. Усі питають, чого я по туману вештаюся.¦Спрашивай уже. Все спрашивают, чего я по туману брожу.¦Go on, ask. Everyone asks why I wander about in the mist."
+            rina thoughtful "Питай уже. Усі питають, чого я по туману вештаюся.¦Спрашивай уже. Все спрашивают, чего я по туману брожу.¦Go on, ask. Everyone asks why I wander about in the mist."
             "Вона крутить на шнурку мідний жетон. Він порожній: жодної літери.¦Она крутит на шнурке медный жетон. Он пустой: ни одной буквы.¦She turns a copper tag on a cord. It's blank: not a single letter."
-            rina "Це братів. Ім’я зникло навесні. А тепер я й голос його згадую… не щодня.¦Это брата. Имя исчезло весной. А теперь я и голос его вспоминаю… не каждый день.¦My brother's. The name vanished in spring. And now I remember his voice… but not every day."
-            rina "Гей, тільки не роби таке обличчя! Знайду — сам мені нагадає.¦Эй, только не делай такое лицо! Найду — сам мне напомнит.¦Hey, don't look at me like that! When I find him, he'll remind me himself."
+            rina sad "Це братів. Ім’я зникло навесні. А тепер я й голос його згадую… не щодня.¦Это брата. Имя исчезло весной. А теперь я и голос его вспоминаю… не каждый день.¦My brother's. The name vanished in spring. And now I remember his voice… but not every day."
+            rina joy "Гей, тільки не роби таке обличчя! Знайду — сам мені нагадає.¦Эй, только не делай такое лицо! Найду — сам мне напомнит.¦Hey, don't look at me like that! When I find him, he'll remind me himself."
         "З Тіком¦С Тиком¦Tik":
             $ closer("tik")
             show tik at center with dissolve
@@ -185,7 +186,7 @@ label road:
     show rina at left
     show tik at right
     with dissolve
-    rina "Листоброд. Нікому не рухатись.¦Листоброд. Никому не двигаться.¦A Leafwalker. Nobody move."
+    rina thoughtful "Листоброд. Нікому не рухатись.¦Листоброд. Никому не двигаться.¦A Leafwalker. Nobody move."
     tik "Він увесь у клаптях… Стоп-стоп. Це ж карти. Він теж малював карти!¦Он весь в клочьях… Стоп-стоп. Это же карты. Он тоже рисовал карты!¦He's covered in scraps… Wait, wait. Those are maps. He drew maps too!"
 
     menu:
@@ -195,7 +196,7 @@ label road:
             play sound hit
             with hpunch
             "Золотий відблиск. Удар. Клапті карт розлітаються й гаснуть у калюжах.¦Золотой отблеск. Удар. Клочья карт разлетаются и гаснут в лужах.¦A golden glint. A strike. Scraps of maps scatter and fade in the puddles."
-            rina "На льоту хапаєш.¦На лету схватываешь.¦You're a quick study."
+            rina calm "На льоту хапаєш.¦На лету схватываешь.¦You're a quick study."
             "Вона каже це без усмішки. На дзвіночок ніхто не дивиться.¦Она говорит это без улыбки. На колокольчик никто не смотрит.¦She says it without a smile. Nobody looks at the bell."
         "Показати йому карту Тіка¦Показать ему карту Тика¦Show him Tik's map":
             $ closer("tik")
@@ -218,7 +219,7 @@ label gate:
     show mira at center with dissolve
     mira "Прошу по одному. Хто без запису?¦Прошу по одному. Кто без записи?¦One at a time, please. Who is without a record?"
     show rina at left with dissolve
-    rina "Міро, не бурчи. Ми щойно з Імли.¦Мира, не ворчи. Мы только что из Мглы.¦Mira, don't fuss. We've just come out of the Haze."
+    rina joy "Міро, не бурчи. Ми щойно з Імли.¦Мира, не ворчи. Мы только что из Мглы.¦Mira, don't fuss. We've just come out of the Haze."
     mira "За статутом порядок один для всіх. Навіть для «Мідного Ліхтаря».¦По уставу порядок один для всех. Даже для «Медного Фонаря».¦The charter says one order for all. Even for the Copper Lantern."
     "Вона дивиться на твоє мокре плече. Мовчки знімає з гачка сухий плащ і подає тобі.¦Она смотрит на твоё мокрое плечо. Молча снимает с крючка сухой плащ и подаёт тебе.¦She looks at your wet shoulder. Without a word she takes a dry cloak from its hook and hands it to you."
     mira "Цього в статуті немає. Долоню на Камінь, прошу. І назвіться.¦Этого в уставе нет. Ладонь на Камень, прошу. И назовитесь.¦That is not in the charter. Your palm on the Stone, please. And say your name."
@@ -241,7 +242,7 @@ label gate:
     "Тієї ж миті вгорі гасне інший рядок. Сіра крихта сиплеться тобі на рукав.¦В тот же миг наверху гаснет другая строка. Серая крошка сыплется тебе на рукав.¦At that same moment another line goes dark above. Grey dust falls on your sleeve."
     show tik at right with dissolve
     tik "Ой-ой… Чого це він? Біля воріт же немає Імли!¦Ой-ой… Чего это он? У ворот же нет Мглы!¦Oh no… What's it doing? There's no Haze at the gate!"
-    rina "Стривай… Це не туман. Це свіжий слід різця.¦Постой… Это не туман. Это свежий след резца.¦Wait… That's not the mist. That's a fresh chisel mark."
+    rina thoughtful "Стривай… Це не туман. Це свіжий слід різця.¦Постой… Это не туман. Это свежий след резца.¦Wait… That's not the mist. That's a fresh chisel mark."
     "Міра ховає щось у рукав. Швидко, але ти стоїш найближче: уламок каменя з недобитою літерою.¦Мира прячет что-то в рукав. Быстро, но ты стоишь ближе всех: осколок камня с недобитой буквой.¦Mira slips something into her sleeve. Quick, but you're the closest: a chip of stone with half a letter on it."
 
     menu:
@@ -250,7 +251,7 @@ label gate:
             $ told = True
             $ closer("rina")
             mira "Службова річ. Прошу проходити.¦Служебная вещь. Прошу проходить.¦An official matter. Please move along."
-            rina "Міро. Чиє це було ім’я?¦Мира. Чьё это было имя?¦Mira. Whose name was that?"
+            rina angry "Міро. Чиє це було ім’я?¦Мира. Чьё это было имя?¦Mira. Whose name was that?"
             "Міра не відповідає. Її пальці, завжди рівні, тремтять.¦Мира не отвечает. Её пальцы, всегда спокойные, дрожат.¦Mira doesn't answer. Her fingers, always so steady, are shaking."
         "Промовчати й не відвести очей¦Промолчать и не отвести глаз¦Say nothing, and don't look away":
             $ closer("mira")
@@ -313,16 +314,16 @@ label evening_kai:
 
 label evening_rina:
     scene bg street with Dissolve(1.2)
-    show rina at center with dissolve
+    show rina joy at center with dissolve
     "Вона знаходить тебе перша й тицяє в руки гарячий пиріжок.¦Она находит тебя первой и суёт в руки горячий пирожок.¦She finds you first and pushes a hot pie into your hands."
-    rina "Їж! За ім’я годиться з’їсти щось гаряче. Я це щойно вигадала.¦Ешь! За имя полагается съесть что-то горячее. Я это только что придумала.¦Eat! You have to eat something hot for a new name. I just made that up."
+    rina laugh "Їж! За ім’я годиться з’їсти щось гаряче. Я це щойно вигадала.¦Ешь! За имя полагается съесть что-то горячее. Я это только что придумала.¦Eat! You have to eat something hot for a new name. I just made that up."
     if trust["rina"] >= 2:
-        rina "Знаєш… з тобою сьогодні було не страшно. А мені завжди страшно, тільки цсс.¦Знаешь… с тобой сегодня было не страшно. А мне всегда страшно, только тсс.¦You know… I wasn't scared today, with you there. And I'm always scared, but shh."
+        rina love "Знаєш… з тобою сьогодні було не страшно. А мені завжди страшно, тільки цсс.¦Знаешь… с тобой сегодня было не страшно. А мне всегда страшно, только тсс.¦You know… I wasn't scared today, with you there. And I'm always scared, but shh."
     else:
-        rina "І не думай, що я така добра до всіх. Просто два пиріжки дешевше.¦И не думай, что я такая добрая ко всем. Просто два пирожка дешевле.¦And don't think I'm this nice to everyone. Two pies were cheaper, that's all."
+        rina joy "І не думай, що я така добра до всіх. Просто два пиріжки дешевше.¦И не думай, что я такая добрая ко всем. Просто два пирожка дешевле.¦And don't think I'm this nice to everyone. Two pies were cheaper, that's all."
     "Вона сміється, а тоді раптом затихає й хапає тебе за руку.¦Она смеётся, а потом вдруг затихает и хватает тебя за руку.¦She laughs, then suddenly goes quiet and grabs your hand."
-    rina "Зажди. Скажи щось. Будь-що.¦Подожди. Скажи что-нибудь. Что угодно.¦Wait. Say something. Anything."
-    rina "На мосту, коли ти… Мені здалося, що я згадала, як він сміявся.¦На мосту, когда ты… Мне показалось, что я вспомнила, как он смеялся.¦On the bridge, when you… I thought I remembered the way he laughed."
+    rina thoughtful "Зажди. Скажи щось. Будь-що.¦Подожди. Скажи что-нибудь. Что угодно.¦Wait. Say something. Anything."
+    rina sad "На мосту, коли ти… Мені здалося, що я згадала, як він сміявся.¦На мосту, когда ты… Мне показалось, что я вспомнила, как он смеялся.¦On the bridge, when you… I thought I remembered the way he laughed."
     "Її долоня тепла. Руки вона не забирає, доки не гасне останнє вікно.¦Её ладонь тёплая. Руки она не убирает, пока не гаснет последнее окно.¦Her palm is warm. She doesn't let go until the last window goes dark."
     jump probe_end
 

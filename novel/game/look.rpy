@@ -55,23 +55,37 @@ transform center:
 transform right:
     xanchor 0.5 xpos 0.76 yalign 1.0
 
-# Кай намальований: обличчя міняється реплікою — kai sad "…". Є: calm, thoughtful, sad, cry, joy, laugh, love, angry.
+# Намальовані герої: обличчя міняється реплікою — kai sad "…". Ті самі назви в усіх, лють (rage) є лише в Ріни.
 layeredimage kai:
     at breathe
+    image_format "images/kai/{image}.webp"
     group face:
-        attribute calm default "images/kai/calm.webp"
-        attribute thoughtful "images/kai/thoughtful.webp"
-        attribute sad "images/kai/sad.webp"
-        attribute cry "images/kai/cry.webp"
-        attribute joy "images/kai/joy.webp"
-        attribute laugh "images/kai/laugh.webp"
-        attribute love "images/kai/love.webp"
-        attribute angry "images/kai/angry.webp"
+        attribute calm default "calm"
+        attribute thoughtful "thoughtful"
+        attribute sad "sad"
+        attribute cry "cry"
+        attribute joy "joy"
+        attribute laugh "laugh"
+        attribute love "love"
+        attribute angry "angry"
+
+layeredimage rina:
+    at breathe
+    image_format "images/rina/{image}.webp"
+    group face:
+        attribute calm default "calm"
+        attribute thoughtful "thoughtful"
+        attribute sad "sad"
+        attribute cry "cry"
+        attribute joy "joy"
+        attribute laugh "laugh"
+        attribute love "love"
+        attribute angry "angry"
+        attribute rage "rage"
 
 define config.say_attribute_transition = Dissolve(0.25)
 define config.say_attribute_transition_layer = "master"
 
-image rina = At("images/rina.png", breathe)
 image tik = At("images/tik.png", breathe)
 image mira = At("images/mira.png", breathe)
 image tyhoples = At("images/tyhoples.png", breathe)

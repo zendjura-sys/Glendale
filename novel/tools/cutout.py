@@ -22,7 +22,7 @@ def cutout(source):
     edge = alpha < 0.995
     limit = np.maximum(colour[..., 0] * 0.78, colour[..., 2])
     colour[..., 1] = np.where(edge, np.minimum(colour[..., 1], limit), np.minimum(colour[..., 1], np.maximum(red, blue) + 12))
-    halo = (alpha < 0.6) & (colour[..., 0] > 150)
+    halo = (alpha < 0.6) & (colour[..., 0] > 150) & (colour[..., 1] > colour[..., 0] * 0.72)
     colour[halo] = (255, 190, 104)
     # Множимо на прозорість перед зменшенням, інакше колір тла повертається каймою.
     flat = np.dstack([colour * alpha[..., None], alpha * 255])
