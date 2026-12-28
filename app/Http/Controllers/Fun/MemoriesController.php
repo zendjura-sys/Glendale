@@ -183,8 +183,12 @@ class MemoriesController extends Controller
     public static function lobbyCatalog(User $user): array
     {
         $modules = app(NetworkModes::class)->modulesFor($user);
+        $features = app(NetworkModes::class)->featuresFor($user);
         $out = [];
         foreach ((array) config('lobby.categories') as $key => $def) {
+            if (isset($def['feature']) && ! ($features[$def['feature']] ?? true)) {
+                continue;
+            }
             $module = $def['module'] ?? null;
             if ($module !== null && (! app(ModuleManager::class)->enabled($module) || ! in_array($module, $modules, true))) {
                 continue;

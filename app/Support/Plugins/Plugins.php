@@ -115,7 +115,7 @@ class Plugins
     }
 
     /** Увімкнено для всього сайту (без урахування країни). */
-    private function onSite(string $key): bool
+    public function onSite(string $key): bool
     {
         $stored = $this->settings->get('plugins');
         if (! is_array($stored) || ! array_key_exists($key, $stored)) {

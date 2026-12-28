@@ -55,6 +55,9 @@ Map<String, dynamic> _state({String mode = 'classic', List<String> goals = const
   },
   'module_names': {'messages': 'Повідомлення', 'events': 'Події', 'families': 'Сім’ї', 'music': 'Музика', 'cinema': 'Кіно','servers':'Сервери', 'photos': 'Фото'},
   'feature_names': {'live': 'Ефіри'},
+  'own_plugins': [
+    {'key': 'streaks', 'name': 'Серія днів', 'description': ''},
+  ],
   'catalog': [
     {'key': 'cinema', 'name': 'Кіно', 'description': 'Фільми й серіали'},
     {'key':'servers','name':'Сервери','description':'Сервери GTA'},
@@ -90,7 +93,7 @@ Future<void> _pump(WidgetTester tester, Widget child, http.Client client, List<h
 }
 
 void main() {
-  testWidgets('свій набір: ціль «Сім’я» додає чати й події автоматично, «Застосувати» шле вибір', (tester) async {
+  testWidgets('свій вигляд: ціль «Сім’я» вмикає чати й події, сховане й вигляд ідуть разом із вибором', (tester) async {
     final log = <http.Request>[];
     final client = MockClient((request) async {
       log.add(request);
@@ -113,8 +116,21 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Сім’я та RP'));
       await tester.pump();
-      expect(find.textContaining('Додано автоматично: Повідомлення, Події'), findsOneWidget);
+      // Чати потрібні сім’ї — вимкнути їх окремо не можна.
+      expect(find.text('Потрібне для: Сім’ї'), findsNWidgets(2));
+      await tester.tap(find.text('Фото'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('Серія днів'));
+      await tester.pump();
+      await tester.tap(find.text('Серія днів'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('Темна'));
+      await tester.pump();
+      await tester.tap(find.text('Темна'));
+      await tester.pump();
 
+      await tester.ensureVisible(find.text('Застосувати'));
+      await tester.pump();
       await tester.tap(find.text('Застосувати'));
       await tester.pump(const Duration(milliseconds: 100));
       final put = log.firstWhere((r) => r.method == 'PUT');
@@ -122,7 +138,9 @@ void main() {
       expect(jsonDecode(put.body), {
         'mode': 'custom',
         'goals': ['family'],
-        'extra': [],
+        'extra': ['photos'],
+        'hidden': ['plugin:streaks'],
+        'look': {'theme': 'dark', 'motion': true},
       });
       await tester.pump(const Duration(seconds: 5));
     }, () => client);

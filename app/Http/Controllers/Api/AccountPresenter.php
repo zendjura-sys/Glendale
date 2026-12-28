@@ -103,6 +103,8 @@ class AccountPresenter
             'mode_switch' => $modes->switcher($user),
             // GC ID: єдиний акаунт — картка в налаштуваннях застосунку, годинника й ПК.
             'gcid' => app(GcId::class)->summary($user),
+            // Підписка: на шляху новачка — після шостого дня.
+            'plus_open' => $modes->plusOpen($user),
             'mode_look' => $modes->lookFor($user),
             // Перемикачі, що діють одразу (сайт і застосунок однаково).
             'prefs' => [

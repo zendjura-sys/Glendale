@@ -677,6 +677,7 @@ export default function Feed({
             node: () => renderWidget('birthdays'),
         },
     ];
+    const catalog = engagement?.catalog ?? [];
     const blocks: LiveBlockData[] = [
         ...nowBlocks,
         ...(use
@@ -692,6 +693,9 @@ export default function Feed({
         (b) =>
             b.node !== null &&
             b.node !== false &&
+            // Розділ, якого в режимі людини немає, не показує й блоків.
+            (catalog.length === 0 ||
+                catalog.some((c) => c.key === b.category)) &&
             shownIn(selected, b.category, b.sub),
     );
     // Новачкові спершу люди: без друзів решта блоків ще порожня.
@@ -699,7 +703,6 @@ export default function Feed({
         const people = blocks.findIndex((b) => b.key === 'suggestions');
         if (people > 0) blocks.unshift(...blocks.splice(people, 1));
     }
-    const catalog = engagement?.catalog ?? [];
     const quiet = use
         ? idleBlocks(
               use,
@@ -766,15 +769,16 @@ export default function Feed({
                     </div>
                 </div>
             </LiveBlock>
-            {newcomer && (
+            {newcomer && !simpleStart && (
                 <LiveBlock wide badge={tr('Перші кроки')} category="friends">
                     <NewcomerWeek data={newcomer} />
                 </LiveBlock>
             )}
             {simpleStart && (
-                <LiveBlock wide badge={tr('Ваш GameCon')} category="feed">
+                <LiveBlock wide badge={tr('Перші кроки')} category="friends">
                     <SimpleStart
                         data={simpleStart}
+                        newcomer={newcomer}
                         className="px-5 pt-1 pb-4"
                     />
                 </LiveBlock>

@@ -13,7 +13,7 @@ export type NewcomerData = {
     title?: string | null;
 };
 
-const LABELS: Record<string, () => string> = {
+export const NEWCOMER_STEPS: Record<string, () => string> = {
     avatar: () => tr('Поставте аватар'),
     about: () => tr('Напишіть статус чи пару слів про себе'),
     games: () => tr('Додайте свої ігри'),
@@ -98,7 +98,7 @@ export function NewcomerWeek({ data }: { data: NewcomerData }) {
                                 <span
                                     className={cn(step.done && 'line-through')}
                                 >
-                                    {LABELS[step.key]?.() ?? step.key}
+                                    {NEWCOMER_STEPS[step.key]?.() ?? step.key}
                                 </span>
                             </Link>
                         </li>

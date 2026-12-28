@@ -432,8 +432,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::get('invite', [ReferralController::class, 'index'])->name('referrals.index');
     // Оплата (лише сайт, усередині GameCon+): покупка карткою через monobank, картки, автопродовження, історія.
     Route::prefix('plus/billing')->name('billing.')->controller(BillingController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::post('purchase', 'purchase')->middleware('throttle:20,1')->name('purchase');
+        Route::get('/', 'index')->middleware('plus.open')->name('index');
+        Route::post('purchase', 'purchase')->middleware(['plus.open', 'throttle:20,1'])->name('purchase');
         Route::post('promo', 'promo')->middleware('throttle:10,1')->name('promo');
         Route::get('quote', 'quote')->middleware('throttle:60,1')->name('quote');
         Route::get('orders/{order}', 'showOrder')->whereNumber('order')->middleware('throttle:60,1')->name('orders.show');
@@ -448,12 +448,12 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
     Route::post('shop/buy', [CosmeticsShopController::class, 'buy'])->middleware('throttle:20,1')->name('shop.buy');
     Route::post('shop/equip', [CosmeticsShopController::class, 'equip'])->middleware('throttle:60,1')->name('shop.equip');
     Route::prefix('plus')->name('plus.')->group(function () {
-        Route::get('/', [PlusController::class, 'index'])->name('index');
+        Route::get('/', [PlusController::class, 'index'])->middleware('plus.open')->name('index');
         Route::post('redeem', [PlusController::class, 'redeem'])->middleware('throttle:10,1')->name('redeem');
         Route::get('gifts/{gift}', [PlusController::class, 'gift'])->whereNumber('gift')->name('gifts.show');
-        Route::get('compare', [PlusController::class, 'compare'])->name('compare');
+        Route::get('compare', [PlusController::class, 'compare'])->middleware('plus.open')->name('compare');
         Route::get('gift-targets', [PlusController::class, 'giftTargets'])->middleware('throttle:60,1')->name('gift-targets');
-        Route::post('trial', [PlusController::class, 'trial'])->middleware('throttle:5,10')->name('trial');
+        Route::post('trial', [PlusController::class, 'trial'])->middleware(['plus.open', 'throttle:5,10'])->name('trial');
         Route::put('style', [PlusController::class, 'style'])->name('style');
         Route::put('title', [PlusController::class, 'title'])->middleware('throttle:20,1')->name('title');
         // GameCon+ на 5 акаунтів (№215).

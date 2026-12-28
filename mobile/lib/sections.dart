@@ -8,6 +8,9 @@ import 'core/safe_state.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'nav_items.dart' show navCatalog;
+import 'newcomer_week.dart' show newcomerStep;
+import 'own_view.dart';
+import 'start_path.dart';
 import 'state.dart';
 import 'skeletons.dart';
 import 'theme.dart';
@@ -33,6 +36,13 @@ class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
   String mode = '';
   List<String> goals = [];
   List<String> extra = [];
+  Set<String> hidden = {};
+  String theme = 'auto';
+  bool motion = true;
+
+  /// Шлях новачка: поступово за сім днів і розділ, потрібний одразу.
+  bool gradual = true;
+  String? section;
   bool custom = false;
   bool busy = false;
   bool showExtra = false;
@@ -57,7 +67,7 @@ class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  String get _signature => '$mode|${goals.join(',')}|${extra.join(',')}';
+  String get _signature => '$mode|${goals.join(',')}|${extra.join(',')}|${hidden.join(',')}|$theme|$motion';
 
   Future<void> _load() async {
     try {
@@ -69,6 +79,10 @@ class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
         mode = text(choice['mode']) ?? '';
         goals = [for (final g in (choice['goals'] as List? ?? const [])) '$g'];
         extra = [for (final e in (choice['extra'] as List? ?? const [])) '$e'];
+        hidden = {for (final e in (choice['hidden'] as List? ?? const [])) '$e'};
+        final look = mapOf(choice['look']);
+        theme = text(look['theme']) ?? 'auto';
+        motion = look['motion'] != false;
         custom = mode == 'custom';
         saved = _signature;
       });
@@ -81,26 +95,39 @@ class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
         for (final e in mapOf(data?['depends']).entries) e.key: [for (final v in (e.value as List? ?? const [])) '$v'],
       };
 
-  /// Що вже дає основа (пресет чи цілі) — у «Додаткових» це позначено «вже є».
-  (List<String>, List<String>) get _base {
-    if (mode == 'custom') {
-      final picked = maps(data?['goals']).where((g) => goals.contains(g['id']));
-      final mods = <String>[for (final g in picked) for (final m in (g['modules'] as List? ?? const [])) '$m'];
-      for (var i = 0; i < mods.length; i++) {
-        for (final dep in _depends[mods[i]] ?? const <String>[]) {
-          if (!mods.contains(dep)) mods.add(dep);
-        }
-      }
-      return (mods, [for (final g in picked) for (final f in (g['features'] as List? ?? const [])) '$f']);
-    }
+  /// Що вже дає готовий режим — у «Додаткових» це позначено «вже є».
+  List<String> get _base {
     final preset = maps(data?['presets']).where((p) => p['id'] == mode).firstOrNull;
-    return ([for (final m in (preset?['modules'] as List? ?? const [])) '$m'], const []);
+    return [for (final m in (preset?['modules'] as List? ?? const [])) '$m'];
   }
+
+  OwnView get _own => OwnView(goals: goals.toSet(), extra: extra.toSet(), hidden: {...hidden}, goalList: maps(data?['goals']), depends: _depends);
+
+  void _change(void Function(OwnView own) act) => setState(() {
+    final own = _own;
+    act(own);
+    goals = own.goals.toList();
+    extra = own.extra.toList();
+    hidden = own.hidden;
+    mode = 'custom';
+  });
+
+  /// Шлях пропонуємо лише новачкові, який узяв «Усе включено».
+  bool get _offerPath => widget.onboarding && mode == 'all' && data?['path'] is List;
 
   Future<void> _apply() async {
     final session = AppScope.read(context).session;
     setState(() => busy = true);
-    final ok = await attempt(context, () => session.api.put(Api.site('/settings/sections'), {'mode': mode, 'goals': goals, 'extra': extra}));
+    final ok = await attempt(context, () => session.api.put(Api.site('/settings/sections'), {
+      'mode': mode,
+      'goals': goals,
+      'extra': extra,
+      if (mode == 'custom') ...{
+        'hidden': hidden.toList(),
+        'look': {'theme': theme, 'motion': motion},
+      },
+      if (_offerPath && gradual) ...{'path': true, 'section': section},
+    }));
     if (ok) {
       saved = _signature;
       await session.refreshMe();
@@ -109,7 +136,7 @@ class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
     if (mounted) setState(() => busy = false);
   }
 
-  Widget _option({required IconData icon, required String title, String? subtitle, required bool on, required VoidCallback onTap, bool check = false}) => Padding(
+  Widget _option({required IconData icon, required String title, String? subtitle, required bool on, required VoidCallback onTap}) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
           color: on ? primary.withValues(alpha: palette.isLight ? 0.10 : 0.16) : fg.withValues(alpha: 0.035),
@@ -129,12 +156,105 @@ class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
                   ]),
                 ),
                 const SizedBox(width: 8),
-                Icon(on ? LucideIcons.circleCheck : (check ? LucideIcons.circle : null), color: on ? primary : faint, size: 20),
+                Icon(on ? LucideIcons.circleCheck : null, color: on ? primary : faint, size: 20),
               ]),
             ),
           ),
         ),
       );
+
+  Widget _switchRow(String label, bool on, ValueChanged<bool>? onChanged, {String? note}) => MergeSemantics(
+    child: InkWell(
+      onTap: busy || onChanged == null ? null : () => onChanged(!on),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(label, style: body(14.5)),
+              if (note != null) Text(note, style: body(12, color: muted)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          GcSwitch(value: on, onChanged: busy ? null : onChanged),
+        ]),
+      ),
+    ),
+  );
+
+  static List<(String, List<String>)> get _groups => [
+    (tr('Люди й розмови'), ['messages', 'people', 'phone', 'communities', 'discussions', 'events', 'feature:stories']),
+    (tr('Ігри'), ['games', 'servers', 'families', 'clans', 'party', 'quests', 'feature:playing']),
+    (tr('Дивитися, слухати, читати'), ['music', 'photos', 'moments', 'articles', 'feature:live']),
+  ];
+
+  /// «Зібрати свій»: швидкі набори, далі — кожен розділ окремим перемикачем, дрібниці й вигляд.
+  List<Widget> _customParts(Map<String, dynamic> d, Map<String, String> names, Map<String, String> featureNames) {
+    final own = _own;
+    final shown = own.shown;
+    final all = {
+      for (final e in names.entries) if (!_core.contains(e.key)) e.key: tr(e.value),
+      for (final e in featureNames.entries) 'feature:${e.key}': tr(e.value),
+    };
+    final known = {for (final (_, keys) in _groups) ...keys};
+    Widget head(String title) => Padding(padding: const EdgeInsets.only(top: 14, bottom: 4), child: Text(title, style: body(13, color: soft, weight: FontWeight.w600)));
+    return [
+      head(tr('Почніть із того, що любите')),
+      const SizedBox(height: 4),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final g in maps(d['goals']).where((e) => e['id'] != 'cinema'))
+          SelectPill(label: tr(text(g['name']) ?? ''), icon: _icons[g['icon']], selected: goals.contains(g['id']), onTap: () => busy ? null : _change((o) => o.toggleGoal('${g['id']}'))),
+      ]),
+      for (final (title, keys) in [..._groups, (tr('Інше'), [for (final k in all.keys) if (!known.contains(k)) k])])
+        if (keys.any(all.containsKey)) ...[
+          head(title),
+          for (final key in keys)
+            if (all[key] case final label?)
+              Builder(builder: (_) {
+                final needed = [for (final n in own.neededBy(key)) ?all[n]];
+                return _switchRow(label, shown.contains(key), needed.isEmpty ? (on) => _change((o) => o.toggle(key, on)) : null, note: needed.isEmpty ? null : tr('Потрібне для: {list}', {'list': needed.join(', ')}));
+              }),
+        ],
+      if (maps(d['own_plugins']) case final plugins when plugins.isNotEmpty) ...[
+        head(tr('Дрібниці в лобі й профілі')),
+        for (final p in plugins) _switchRow(tr(text(p['name']) ?? ''), !hidden.contains('plugin:${p['key']}'), (on) => _change((o) => o.toggle('plugin:${p['key']}', on))),
+      ],
+      head(tr('Вигляд')),
+      const SizedBox(height: 4),
+      Segmented(
+        options: [SegmentOption('auto', tr('Як у системі')), SegmentOption('light', tr('Світла')), SegmentOption('dark', tr('Темна'))],
+        selected: theme,
+        onSelect: (v) => setState(() {
+          theme = v;
+          mode = 'custom';
+        }),
+      ),
+      _switchRow(tr('Анімації'), motion, (v) => setState(() {
+        motion = v;
+        mode = 'custom';
+      })),
+    ];
+  }
+
+  /// Під «Усе включено» в новачка: відкривати поступово, сім днів.
+  Widget _path(Map<String, dynamic> d) => Padding(
+    padding: const EdgeInsets.only(left: 4, right: 4, bottom: 12),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _switchRow(tr('Відкривати поступово'), gradual, (v) => setState(() => gradual = v), note: tr('Щодня з’являється кілька нових розділів, за тиждень — усі.')),
+      if (gradual) ...[
+        PathStrip(days: pathDays(d['path']), today: 0),
+        const SizedBox(height: 14),
+        Text(tr('Щось потрібне вже сьогодні?'), style: body(13, color: soft, weight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final item in simpleSections(d['simple_sections']))
+            SelectPill(label: tr(text(item['name']) ?? ''), selected: section == item['key'], onTap: () => setState(() => section = section == item['key'] ? null : '${item['key']}')),
+        ]),
+      ],
+    ]),
+  );
+
+  static const _core = ['profile', 'feed', 'friends'];
 
   @override
   Widget build(BuildContext context) {
@@ -142,67 +262,46 @@ class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
     if (d == null) return firstLoad(const LoadingSkeleton(id: 'my_gamecon', like: SkeletonLike.board), _load);
     final names = {for (final e in mapOf(d['module_names']).entries) if(e.key != 'cinema') e.key: '${e.value}'};
     final featureNames = {for (final e in mapOf(d['feature_names']).entries) e.key: '${e.value}'};
-    final (baseModules, baseFeatures) = _base;
-    final direct = <String>[for (final g in maps(d['goals']).where((g) => goals.contains(g['id']))) for (final m in (g['modules'] as List? ?? const [])) '$m'];
-    final auto = mode == 'custom' ? baseModules.where((m) => !direct.contains(m)).toList() : <String>[];
-    const core = ['profile', 'feed', 'friends'];
+    final base = _base;
     final options = [
       for (final e in names.entries)
-        if (!core.contains(e.key)) (e.key, tr(e.value), baseModules.contains(e.key)),
-      for (final e in featureNames.entries) ('feature:${e.key}', tr(e.value), baseFeatures.contains(e.key)),
+        if (!_core.contains(e.key)) (e.key, tr(e.value), base.contains(e.key)),
+      for (final e in featureNames.entries) ('feature:${e.key}', tr(e.value), false),
     ];
-    final canApply = !busy && (widget.onboarding || _signature != saved) && (mode != 'custom' || goals.isNotEmpty);
+    final canApply = !busy && (widget.onboarding || _signature != saved) && (mode != 'custom' || _own.shown.isNotEmpty);
 
     return Glass(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('Мій GameCon'), style: body(16, weight: FontWeight.w600)),
         const SizedBox(height: 4),
-        Text(tr('Готовий режим або свій набір розділів, плюс додаткові функції поверх. Нічого не видаляється — змініть будь-коли.'), style: body(13, color: muted)),
+        Text(tr('Змінити можна будь-коли в налаштуваннях.'), style: body(13, color: muted)),
         const SizedBox(height: 12),
         Segmented(
           options: [SegmentOption('ready', tr('Готові режими')), SegmentOption('custom', tr('Зібрати свій'))],
           selected: custom ? 'custom' : 'ready',
           onSelect: (id) => setState(() {
             custom = id == 'custom';
-            if (custom && goals.isNotEmpty) mode = 'custom';
+            if (custom) {
+              mode = 'custom';
+            } else if (mode == 'custom') {
+              mode = '${maps(d['presets']).firstOrNull?['id'] ?? ''}';
+            }
           }),
         ),
         const SizedBox(height: 12),
-        if (!custom)
-          for (final p in maps(d['presets']).where((e)=>e['id']!='cinema'))
+        if (custom)
+          ..._customParts(d, names, featureNames)
+        else ...[
+          for (final p in maps(d['presets']).where((e)=>e['id']!='cinema')) ...[
             _option(
               icon: _icons[p['icon']] ?? LucideIcons.layers,
               title: tr(text(p['name']) ?? ''),
               subtitle: tr(text(p['description']) ?? ''),
               on: mode == p['id'],
               onTap: () => setState(() => mode = '${p['id']}'),
-            )
-        else ...[
-          Text(tr('Для чого вам GameCon? Оберіть одне чи кілька — потрібне до них додасться саме.'), style: body(13, color: soft)),
-          const SizedBox(height: 10),
-          for (final g in maps(d['goals']).where((e)=>e['id']!='cinema'))
-            _option(
-              icon: _icons[g['icon']] ?? LucideIcons.layers,
-              title: tr(text(g['name']) ?? ''),
-              subtitle: tr(text(g['description']) ?? ''),
-              on: goals.contains(g['id']),
-              check: true,
-              onTap: () => setState(() {
-                final id = '${g['id']}';
-                goals.contains(id) ? goals.remove(id) : goals.add(id);
-                mode = 'custom';
-              }),
             ),
-          if (auto.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(children: [
-                Icon(LucideIcons.sparkles, size: 14, color: primary),
-                const SizedBox(width: 6),
-                Expanded(child: Text('${tr('Додано автоматично')}: ${auto.map((m) => tr(names[m] ?? m)).join(', ')}', style: body(12, color: muted))),
-              ]),
-            ),
-        ],
+            if (p['id'] == 'all' && _offerPath) _path(d),
+          ],
         const SizedBox(height: 4),
         InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -219,7 +318,7 @@ class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
             ]),
           ),
         ),
-        if (showExtra)
+          if (showExtra)
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final (key, label, included) in options)
               FilterChip(
@@ -229,65 +328,11 @@ class _SectionsPickerState extends SafeState<SectionsPicker> with FirstLoad {
                 onSelected: included || busy ? null : (_) => setState(() => extra.contains(key) ? extra.remove(key) : extra.add(key)),
               ),
           ]),
+        ],
         const SizedBox(height: 12),
         PrimaryButton(label: widget.onboarding ? tr('Далі') : tr('Застосувати'), icon: widget.onboarding ? LucideIcons.arrowRight : LucideIcons.check, busy: busy, onPressed: canApply ? _apply : null),
       ]),
     );
-  }
-}
-
-/// Простий старт (T6): перший тиждень — чати, друзі, свої ігри й один розділ на вибір.
-/// «Показати все» відкриває звичайний вибір режиму. Те саме, що /start/mode на сайті.
-class SimpleStartStep extends StatefulWidget {
-  const SimpleStartStep({super.key});
-
-  @override
-  State<SimpleStartStep> createState() => _SimpleStartStepState();
-}
-
-class _SimpleStartStepState extends SafeState<SimpleStartStep> {
-  bool simple = true;
-  bool busy = false;
-  String? section;
-
-  Future<void> _start() async {
-    final session = AppScope.read(context).session;
-    setState(() => busy = true);
-    if (await attempt(context, () => session.api.put(Api.site('/settings/sections/simple'), {'section': section}))) await session.refreshMe();
-    if (mounted) setState(() => busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final api = AppScope.read(context).session.api;
-    final toggle = Center(
-      child: TextButton(
-        onPressed: busy ? null : () => setState(() => simple = !simple),
-        child: Text(simple ? tr('Показати все') : tr('Простий старт'), style: body(14, weight: FontWeight.w600, color: primary)),
-      ),
-    );
-    if (!simple) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const SectionsPicker(onboarding: true), toggle]);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr('Перший тиждень у меню будуть чати, друзі, ваші ігри й один розділ на вибір. Решта з’явиться сама або коли захочете.'), style: body(13.5, color: soft)),
-      const SizedBox(height: 12),
-      Remote(id: 'my_gamecon', like: SkeletonLike.board,
-        load: () => api.get(Api.site('/settings/sections')),
-        builder: (d, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final item in simpleSections(d['simple_sections']))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: SimpleSectionTile(
-                item: item,
-                selected: section == item['key'],
-                onTap: busy ? null : () => setState(() => section = section == item['key'] ? null : '${item['key']}'),
-              ),
-            ),
-          const SizedBox(height: 4),
-          PrimaryButton(label: tr('Далі'), icon: LucideIcons.arrowRight, busy: busy, onPressed: busy ? null : _start),
-        ]),
-      ),
-      toggle,
-    ]);
   }
 }
 
@@ -296,20 +341,17 @@ List<Map<String, dynamic>> simpleSections(dynamic raw) => maps(raw).where((e) =>
 
 IconData _sectionIcon(String key) => navCatalog.where((n) => n.path == '/$key').firstOrNull?.icon ?? LucideIcons.layers;
 
-/// Розділ із назвою й описом: вибір (галочка) або «додати» (плюс).
+/// Розділ із назвою й описом: натиснути — відкрити.
 class SimpleSectionTile extends StatelessWidget {
-  const SimpleSectionTile({required this.item, required this.onTap, this.selected = false, this.add = false, super.key});
+  const SimpleSectionTile({required this.item, required this.onTap, super.key});
   final Map<String, dynamic> item;
   final VoidCallback? onTap;
-  final bool selected;
-  final bool add;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    selected: selected,
     child: Material(
-      color: selected ? primary.withValues(alpha: palette.isLight ? 0.10 : 0.16) : fg.withValues(alpha: 0.05),
+      color: fg.withValues(alpha: 0.05),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -317,16 +359,16 @@ class SimpleSectionTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Row(children: [
-            Icon(_sectionIcon('${item['key']}'), size: 22, color: selected ? primary : ink),
+            Icon(_sectionIcon('${item['key']}'), size: 22, color: ink),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(tr(text(item['name']) ?? ''), style: body(14.5, weight: FontWeight.w600)),
-                if (text(item['description']) case final about?) Text(tr(about), maxLines: add ? 1 : 2, overflow: TextOverflow.ellipsis, style: body(12.5, color: muted)),
+                if (text(item['description']) case final about?) Text(tr(about), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12.5, color: muted)),
               ]),
             ),
             const SizedBox(width: 8),
-            Icon(add ? LucideIcons.plus : (selected ? LucideIcons.circleCheck : LucideIcons.circle), size: 20, color: selected ? primary : muted),
+            Icon(LucideIcons.plus, size: 20, color: muted),
           ]),
         ),
       ),
@@ -334,10 +376,13 @@ class SimpleSectionTile extends StatelessWidget {
   );
 }
 
-/// «Спробуйте ще» на головній: новачок додає розділи по одному або «Показати все».
+/// Шлях новачка на головній: смуга семи днів, що зробити сьогодні й що відкрити не чекаючи.
 class SimpleStartCard extends StatefulWidget {
-  const SimpleStartCard({required this.data, required this.onAll, super.key});
+  const SimpleStartCard({required this.data, required this.onAll, this.newcomer, super.key});
   final Map<String, dynamic> data;
+
+  /// «Тиждень новачка»: до трьох ще не зроблених кроків.
+  final Map<String, dynamic>? newcomer;
   final VoidCallback onAll;
 
   @override
@@ -347,6 +392,7 @@ class SimpleStartCard extends StatefulWidget {
 class _SimpleStartCardState extends SafeState<SimpleStartCard> {
   late List<Map<String, dynamic>> more = simpleSections(widget.data['more']);
   bool busy = false;
+  bool showMore = false;
 
   @override
   void didUpdateWidget(SimpleStartCard old) {
@@ -364,36 +410,48 @@ class _SimpleStartCardState extends SafeState<SimpleStartCard> {
     if (mounted) setState(() => busy = false);
   }
 
-  String get _until {
-    final d = DateTime.tryParse('${widget.data['until']}')?.toLocal();
-    return d == null ? '' : '${d.day} ${monthsGenitive[d.month - 1]}';
-  }
-
   @override
-  Widget build(BuildContext context) => Glass(
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr('Спробуйте ще'), style: body(16, weight: FontWeight.w700)),
-      const SizedBox(height: 2),
-      Text(tr('Зараз у меню лише головне. Решта з’явиться сама {date}.', {'date': _until}), style: body(13, color: muted)),
-      const SizedBox(height: 10),
-      for (final item in more.take(4))
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: SimpleSectionTile(
-            item: item,
-            add: true,
-            onTap: busy ? null : () => _run((api) => api.post(Api.site('/settings/sections/add'), {'key': item['key']}), () => setState(() => more.remove(item))),
+  Widget build(BuildContext context) {
+    final days = pathDays(widget.data['days']);
+    final steps = maps(widget.newcomer?['steps']).where((e) => e['done'] != true).take(3);
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(tr('День {day} з {days}', {'day': intOf(widget.data['day']), 'days': days.length}), style: body(16, weight: FontWeight.w700))),
+          TextButton(
+            onPressed: busy ? null : () => _run((api) => api.delete(Api.site('/settings/sections/simple')), widget.onAll),
+            child: Text(tr('Відкрити все'), style: body(14, weight: FontWeight.w600, color: primary)),
           ),
-        ),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton(
-          onPressed: busy ? null : () => _run((api) => api.delete(Api.site('/settings/sections/simple')), widget.onAll),
-          child: Text(tr('Показати все'), style: body(14, weight: FontWeight.w600, color: primary)),
-        ),
-      ),
-    ]),
-  );
+        ]),
+        PathStrip(days: days, today: intOf(widget.data['day'])),
+        const SizedBox(height: 10),
+        for (final step in steps) newcomerStep(context, step),
+        if (more.isNotEmpty) ...[
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => showMore = !showMore),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(children: [
+                Icon(showMore ? LucideIcons.minus : LucideIcons.plus, size: 18, color: primary),
+                const SizedBox(width: 8),
+                Expanded(child: Text(tr('Відкрити розділ зараз'), style: body(14, weight: FontWeight.w600))),
+              ]),
+            ),
+          ),
+          if (showMore)
+            for (final item in more)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: SimpleSectionTile(
+                  item: item,
+                  onTap: busy ? null : () => _run((api) => api.post(Api.site('/settings/sections/add'), {'key': item['key']}), () => setState(() => more.remove(item))),
+                ),
+              ),
+        ],
+      ]),
+    );
+  }
 }
 
 /// «Ще в GameCon» у меню: розділи, сховані режимом, — «Додати» вмикає розділ поверх режиму.

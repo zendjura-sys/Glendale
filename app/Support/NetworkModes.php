@@ -58,7 +58,10 @@ class NetworkModes
     /** T6. «Простий старт»: стільки днів новачок бачить лише головне й один вибраний розділ. */
     public const SIMPLE_DAYS = 7;
 
-    private const SIMPLE_BASE = ['people', 'messages', 'games'];
+    /**
+     * Дрібні функції, які людина може прибрати у своєму вигляді («Зібрати свій»).
+     */
+    public const OWN_PLUGINS = ['home_widgets', 'streaks', 'memories', 'my_week', 'day_recap', 'missed_recap', 'players_map'];
 
     /** Розділи, з яких новачок вибирає один, — у порядку показу. */
     private const SIMPLE_SECTIONS = ['music', 'families', 'communities', 'party', 'servers', 'photos', 'clans', 'events', 'cinema', 'moments'];
@@ -184,7 +187,7 @@ class NetworkModes
         if ($user !== null && $id === null) {
             $id = app(Experiments::class)->variant('default_mode', $user);
         }
-        if ($user !== null && $id === self::CUSTOM && (array) $user->pref('network_goals', []) !== []) {
+        if ($user !== null && $id === self::CUSTOM && $this->hasCustom($user)) {
             return $this->withExtras($this->customMode($user), $user);
         }
         $picked = null;
@@ -208,7 +211,7 @@ class NetworkModes
     }
 
     /**
-     * Простий старт: з режиму лишається головне, вибраний розділ і гра. Додане людиною — поверх.
+     * Шлях новачка: з режиму лишається те, що вже відкрилося, і вибраний розділ. Додане людиною — поверх.
      *
      * @param  Mode  $mode
      * @return Mode
@@ -219,16 +222,46 @@ class NetworkModes
         if ($simple === null) {
             return $mode;
         }
-        $mode['modules'] = array_values(array_unique([...self::SIMPLE_BASE, ...array_filter([$simple['section']])]));
-        $mode['features'] = [...$mode['features'], 'stories' => false, 'live' => false];
+        $open = [];
+        foreach ($this->pathDays() as $day => $keys) {
+            if ($day <= $simple['day']) {
+                $open = [...$open, ...$keys];
+            }
+        }
+        $modules = array_intersect($mode['modules'], $open);
+        // Перший день є завжди, навіть якщо режим за обставинами його ховає: інакше новачкові нема чого показати.
+        $first = array_intersect($this->pathDays()[1], $this->moduleKeys());
+        $mode['modules'] = array_values(array_unique([...$first, ...array_filter([$simple['section']]), ...$modules]));
+        foreach (self::FEATURES as $feature) {
+            $mode['features'][$feature] = $mode['features'][$feature] && in_array('feature:'.$feature, $open, true);
+        }
 
         return $mode;
     }
 
     /**
-     * Чи діє простий старт і доки. Є лише в тих, хто вибрав його після реєстрації, — інших не торкається.
+     * Розклад шляху: день → ключі. Розділи, яких у config/start_path.php немає, — в останній день.
      *
-     * @return array{section: string|null, until: string}|null
+     * @return array<int, list<string>>
+     */
+    public function pathDays(): array
+    {
+        $days = [];
+        $known = [];
+        for ($day = 1; $day <= self::SIMPLE_DAYS; $day++) {
+            $days[$day] = array_values(array_filter((array) config("start_path.days.{$day}", []), 'is_string'));
+            $known = [...$known, ...$days[$day]];
+        }
+        $all = [...array_filter($this->moduleKeys(), fn (string $key) => ! $this->isCore($key)), ...array_map(fn (string $f) => 'feature:'.$f, self::FEATURES)];
+        $days[self::SIMPLE_DAYS] = [...$days[self::SIMPLE_DAYS], ...array_values(array_diff($all, $known))];
+
+        return $days;
+    }
+
+    /**
+     * Чи діє шлях новачка, який сьогодні день і доки. Є лише в тих, хто вибрав його після реєстрації, — інших не торкається.
+     *
+     * @return array{section: string|null, until: string, day: int}|null
      */
     public function simple(User $user): ?array
     {
@@ -236,28 +269,68 @@ class NetworkModes
         if (! is_array($raw) || ! is_string($raw['until'] ?? null) || CarbonImmutable::parse($raw['until'])->isPast()) {
             return null;
         }
+        // Дні рахуємо за календарем: новий розділ відкривається зранку, а не рівно через добу.
+        $first = CarbonImmutable::parse($raw['until'])->setTimezone(ModeRules::TZ)->subDays(self::SIMPLE_DAYS)->startOfDay();
+        $today = CarbonImmutable::now(ModeRules::TZ)->startOfDay();
+        $day = max(1, min(self::SIMPLE_DAYS, (int) round($first->diffInDays($today)) + 1));
 
-        return ['section' => is_string($raw['section'] ?? null) ? $raw['section'] : null, 'until' => $raw['until']];
+        return ['section' => is_string($raw['section'] ?? null) ? $raw['section'] : null, 'until' => $raw['until'], 'day' => $day];
     }
 
-    /** Простий старт пропонуємо лише новим акаунтам. */
+    /** Шлях новачка пропонуємо лише новим акаунтам. */
     public function simpleOffered(User $user): bool
     {
         return $user->pref('onboarded') === false || $user->created_at?->gt(now()->subDays(self::SIMPLE_DAYS)) === true;
     }
 
-    public function startSimple(User $user, ?string $section): void
+    public function startSimple(User $user, ?string $section, ?string $mode = null): void
     {
-        $mode = $this->for($user)['id'];
+        $mode ??= $this->for($user)['id'];
         $user->mergePref(['network_mode' => $mode, 'simple_start' => ['section' => $section, 'until' => now()->addDays(self::SIMPLE_DAYS)->toIso8601String()]]);
         $this->modules->flush();
     }
 
-    /** «Показати все»: решта розділів режиму — одразу. */
+    /** «Відкрити все»: решта розділів режиму — одразу. */
     public function showAll(User $user): void
     {
         $user->mergePref(['simple_start' => null]);
         $this->modules->flush();
+    }
+
+    /** Підписка GameCon+: на шляху новачка — лише після шостого дня. Хто вже має GameCon+, не обмежений. */
+    public function plusOpen(?User $user): bool
+    {
+        $simple = $user === null ? null : $this->simple($user);
+
+        return $simple === null || $simple['day'] >= (int) config('start_path.plus_day', self::SIMPLE_DAYS) || $user->isPlus();
+    }
+
+    /**
+     * Сім днів для смуги: що відкривається кожного дня (лише те, що є на сайті).
+     *
+     * @return list<array{day: int, items: list<array{key: string, name: string}>}>
+     */
+    public function pathPlan(): array
+    {
+        $names = $this->moduleNames();
+        $features = ['stories' => 'Історії', 'live' => 'Ефіри', 'playing' => '«Граю в…» для друзів'];
+        $out = [];
+        foreach ($this->pathDays() as $day => $keys) {
+            $items = [];
+            foreach ($keys as $key) {
+                if (str_starts_with($key, 'feature:')) {
+                    $items[] = ['key' => $key, 'name' => $features[substr($key, 8)] ?? $key];
+                } elseif ($this->modules->enabledForSite($key)) {
+                    $items[] = ['key' => $key, 'name' => (string) ($names[$key] ?? $key)];
+                }
+            }
+            if ($day === (int) config('start_path.plus_day', self::SIMPLE_DAYS)) {
+                $items[] = ['key' => 'plus', 'name' => 'GameCon+'];
+            }
+            $out[] = ['day' => $day, 'items' => $items];
+        }
+
+        return $out;
     }
 
     /**
@@ -279,9 +352,9 @@ class NetworkModes
     }
 
     /**
-     * Картка «Спробуйте ще»: до якого дня простий старт і що ще можна додати.
+     * Картка шляху в лобі: який сьогодні день, що відкривається далі й що можна відкрити вже зараз.
      *
-     * @return array{until: string, more: list<array{key: string, name: string, description: string, icon: string}>}|null
+     * @return array{until: string, day: int, days: list<array{day: int, items: list<array{key: string, name: string}>}>, more: list<array{key: string, name: string, description: string, icon: string}>}|null
      */
     public function simpleCard(User $user): ?array
     {
@@ -291,7 +364,7 @@ class NetworkModes
         }
         $mine = $this->modulesFor($user);
 
-        return ['until' => $simple['until'], 'more' => array_values(array_filter($this->simpleSections(), fn (array $s) => ! in_array($s['key'], $mine, true)))];
+        return ['until' => $simple['until'], 'day' => $simple['day'], 'days' => $this->pathPlan(), 'more' => array_values(array_filter($this->simpleSections(), fn (array $s) => ! in_array($s['key'], $mine, true)))];
     }
 
     /**
@@ -394,7 +467,7 @@ class NetworkModes
     /**
      * Вибір людини: режим (готовий чи «custom»), обрані цілі й додаткові функції поверх режиму.
      *
-     * @return array{mode: string, goals: list<string>, extra: list<string>}
+     * @return array{mode: string, goals: list<string>, extra: list<string>, hidden: list<string>, look: array{theme: string, motion: bool}}
      */
     public function choice(?User $user): array
     {
@@ -405,7 +478,50 @@ class NetworkModes
             'mode' => $this->for($user)['id'],
             'goals' => is_array($goals) ? array_values(array_intersect(array_column($this->goals(), 'id'), $goals)) : [],
             'extra' => is_array($extra) ? $this->cleanExtra($extra) : [],
+            'hidden' => $this->cleanHidden((array) $user?->pref('network_hidden', [])),
+            'look' => $this->look(['id' => self::CUSTOM, 'look' => $user?->pref('network_look')]),
         ];
+    }
+
+    /**
+     * Дрібні функції для свого вигляду, увімкнені на сайті.
+     *
+     * @return list<array{key: string, name: string, description: string}>
+     */
+    public function ownPlugins(): array
+    {
+        $catalog = array_column($this->plugins->catalog(), null, 'key');
+        $out = [];
+        foreach (self::OWN_PLUGINS as $key) {
+            if (isset($catalog[$key]) && $this->plugins->onSite($key)) {
+                $out[] = ['key' => $key, 'name' => (string) $catalog[$key]['name'], 'description' => (string) $catalog[$key]['description']];
+            }
+        }
+
+        return $out;
+    }
+
+    /** Чи зібрала людина свій вигляд: є хоча б одна ціль або доданий розділ. */
+    public function hasCustom(User $user): bool
+    {
+        return (array) $user->pref('network_goals', []) !== [] || $this->cleanExtra((array) $user->pref('network_extra', [])) !== [];
+    }
+
+    /**
+     * Сховане у своєму вигляді: розділи, можливості («feature:live») і дрібні функції («plugin:streaks»).
+     *
+     * @param  array<mixed>  $hidden
+     * @return list<string>
+     */
+    public function cleanHidden(array $hidden): array
+    {
+        $allowed = [
+            ...array_filter($this->moduleKeys(), fn (string $key) => ! $this->isCore($key)),
+            ...array_map(fn (string $f) => 'feature:'.$f, self::FEATURES),
+            ...array_map(fn (string $p) => 'plugin:'.$p, self::OWN_PLUGINS),
+        ];
+
+        return array_values(array_unique(array_intersect(array_filter($hidden, 'is_string'), $allowed)));
     }
 
     /**
@@ -423,11 +539,14 @@ class NetworkModes
 
     /**
      * Зберегти вибір людини. Режим «custom» — з цілей; готовий — як є. Додаткові функції — поверх.
+     * $hidden і $look — лише для свого вигляду; null лишає як було (старі застосунки їх не шлють).
      *
      * @param  list<string>|null  $goals
      * @param  list<string>|null  $extra
+     * @param  list<string>|null  $hidden
+     * @param  array{theme?: string, motion?: bool}|null  $look
      */
-    public function choose(User $user, string $mode, ?array $goals = null, ?array $extra = null, bool $keepSimple = false): void
+    public function choose(User $user, string $mode, ?array $goals = null, ?array $extra = null, bool $keepSimple = false, ?array $hidden = null, ?array $look = null): void
     {
         // Свій вибір режиму завершує простий старт; доданий розділ — ні.
         $patch = ['network_mode' => $mode, ...($keepSimple ? [] : ['simple_start' => null])];
@@ -436,6 +555,15 @@ class NetworkModes
         }
         if ($extra !== null) {
             $patch['network_extra'] = $this->cleanExtra($extra);
+        }
+        if ($hidden !== null) {
+            $patch['network_hidden'] = $this->cleanHidden($hidden);
+        } elseif ($extra !== null) {
+            // Доданий розділ більше не схований.
+            $patch['network_hidden'] = array_values(array_diff($this->cleanHidden((array) $user->pref('network_hidden', [])), $patch['network_extra']));
+        }
+        if ($look !== null) {
+            $patch['network_look'] = $this->look(['id' => self::CUSTOM, 'look' => $look]);
         }
         $user->mergePref($patch);
         $this->modules->flush();
@@ -557,14 +685,14 @@ class NetworkModes
         return [
             'id' => self::CUSTOM,
             'name' => 'Мій GameCon',
-            'description' => 'Зібраний з обраних цілей.',
+            'description' => 'Зібраний вами.',
             'icon' => 'layers',
             'enabled' => true,
             'builtin' => true,
             'modules' => array_values(array_unique($modules)),
-            'plugins_off' => [],
+            'plugins_off' => array_values(array_map(fn (string $k) => substr($k, 7), array_filter($this->cleanHidden((array) $user->pref('network_hidden', [])), fn (string $k) => str_starts_with($k, 'plugin:')))),
             'features' => $features,
-            'look' => ['theme' => 'auto', 'motion' => true],
+            'look' => $this->look(['id' => self::CUSTOM, 'look' => $user->pref('network_look')]),
         ];
     }
 
@@ -582,6 +710,14 @@ class NetworkModes
                 $mode['features'][substr($key, 8)] = true;
             } else {
                 $mode['modules'][] = $key;
+            }
+        }
+        // Сховане діє лише у своєму вигляді; розділ, без якого інший не працює, повертається з ним.
+        if ($mode['id'] === self::CUSTOM) {
+            $hidden = $this->cleanHidden((array) $user->pref('network_hidden', []));
+            $mode['modules'] = array_diff($mode['modules'], $hidden);
+            foreach (self::FEATURES as $feature) {
+                $mode['features'][$feature] = $mode['features'][$feature] && ! in_array('feature:'.$feature, $hidden, true);
             }
         }
         $mode['modules'] = $this->withDependencies(array_values(array_unique($mode['modules'])));
@@ -676,7 +812,7 @@ class NetworkModes
         $site = $this->modules->enabledKeys();
         $names = $this->moduleNames();
         $all = $this->available();
-        if ((array) $user->pref('network_goals', []) !== []) {
+        if ($this->hasCustom($user)) {
             $all[] = $this->customMode($user);
         }
         // «Що зміниться»: які розділи з’являться й зникнуть (з урахуванням доданих людиною).

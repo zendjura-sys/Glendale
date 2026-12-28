@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Settings\SectionsController;
 use App\Models\Follow;
 use App\Models\Game;
 use App\Models\GtaServer;
@@ -59,30 +60,25 @@ class StartController extends Controller
             'moduleNames' => $modes->moduleNames(),
             'goals' => $modes->goals(),
             'choice' => $modes->choice($request->user()),
-            'simpleSections' => $modes->simpleOffered($request->user()) ? $modes->simpleSections() : [],
+            // Шлях новачка на 7 днів — лише новим акаунтам.
+            'path' => $modes->simpleOffered($request->user()) ? $modes->pathPlan() : null,
+            'pathSections' => $modes->simpleOffered($request->user()) ? $modes->simpleSections() : [],
+            'ownPlugins' => $modes->ownPlugins(),
         ]);
     }
 
     public function chooseMode(Request $request, NetworkModes $modes): RedirectResponse
     {
-        // Простий старт (T6): головне й один розділ, решта — за тиждень або кнопкою «Показати все».
+        // Старий запит простого старту: той самий шлях на 7 днів.
         if ($request->boolean('simple') && $modes->simpleOffered($request->user())) {
             $data = $request->validate(['section' => ['nullable', 'string', 'in:'.implode(',', array_column($modes->simpleSections(), 'key'))]]);
             $modes->startSimple($request->user(), $data['section'] ?? null);
 
             return $this->afterMode($request->user(), $modes);
         }
-        $data = $request->validate([
-            'mode' => ['required', 'string', 'in:'.implode(',', [...array_column($modes->available(), 'id'), NetworkModes::CUSTOM])],
-            'goals' => ['nullable', 'array', 'max:20', 'required_if:mode,'.NetworkModes::CUSTOM],
-            'goals.*' => ['string', 'max:32'],
-            'extra' => ['nullable', 'array', 'max:60'],
-            'extra.*' => ['string', 'max:40'],
-        ], ['goals.required_if' => 'Оберіть хоча б одну ціль.']);
-        $user = $request->user();
-        $modes->choose($user, $data['mode'], isset($data['goals']) ? array_values(array_map('strval', $data['goals'])) : null, isset($data['extra']) ? array_values(array_map('strval', $data['extra'])) : null);
+        SectionsController::apply($request, $modes);
 
-        return $this->afterMode($user, $modes);
+        return $this->afterMode($request->user(), $modes);
     }
 
     /** «Твій номер»: випадковий безкоштовний або купити гарний. З обов'язкового шляху новачка прибрано, номер пропонує лобі. */

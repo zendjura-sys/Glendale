@@ -12,6 +12,7 @@ use App\Http\Middleware\CanonicalUrl;
 use App\Http\Middleware\EnsureEmailVerifiedWhenRequired;
 use App\Http\Middleware\EnsureFamilySection;
 use App\Http\Middleware\EnsureModuleEnabled;
+use App\Http\Middleware\EnsurePlusOpen;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\OncePerClientKey;
@@ -97,6 +98,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'module' => EnsureModuleEnabled::class,
+            // GameCon+ на шляху новачка — після шостого дня.
+            'plus.open' => EnsurePlusOpen::class,
             // «Як мене бачать»: своя сторінка очима гостя, учасника чи друга.
             'profile.preview' => PreviewProfile::class,
             // Нічна пауза батьківського контролю (№227).

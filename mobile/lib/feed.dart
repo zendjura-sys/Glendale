@@ -228,7 +228,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
           showOnline: online.isEmpty || !shows('online'),
           composer: Composer(compact: true, onPosted: _reload),
         ),
-        if (newcomer != null) ...[
+        if (newcomer != null && pager.first['simple_start'] is! Map) ...[
           NewcomerWeekCard(
             data: newcomer,
             onHide: () async {
@@ -239,7 +239,7 @@ class _FeedScreenState extends SafeState<FeedScreen> {
           const SizedBox(height: 12),
         ],
         if (pager.first['simple_start'] is Map) ...[
-          SimpleStartCard(data: mapOf(pager.first['simple_start']), onAll: () => setState(() => pager.first.remove('simple_start'))),
+          SimpleStartCard(data: mapOf(pager.first['simple_start']), newcomer: newcomer, onAll: () => setState(() => pager.first.remove('simple_start'))),
           const SizedBox(height: 12),
         ],
         if (AppScope.of(context).session.wrappedYear case final year?) ...[WrappedBanner(year: year), const SizedBox(height: 12)],

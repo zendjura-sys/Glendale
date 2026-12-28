@@ -96,6 +96,7 @@ class AppearanceController extends Controller
             'goals' => $modes->goals(),
             'sectionsChoice' => $modes->choice($user),
             'simpleStart' => $modes->simpleCard($user),
+            'ownPlugins' => $modes->ownPlugins(),
         ];
     }
 
@@ -435,8 +436,8 @@ class AppearanceController extends Controller
     {
         $modes = app(NetworkModes::class);
         $data = $request->validate(['mode' => ['required', 'string', 'in:'.implode(',', [...array_column($modes->available(), 'id'), NetworkModes::CUSTOM])]]);
-        // «Свій» без цілей — нічого обрати; лишаємо поточний.
-        if ($data['mode'] === NetworkModes::CUSTOM && (array) $request->user()->pref('network_goals', []) === []) {
+        // «Свій» ще не зібрано — нічого обрати; лишаємо поточний.
+        if ($data['mode'] === NetworkModes::CUSTOM && ! $modes->hasCustom($request->user())) {
             return back();
         }
         $modes->choose($request->user(), $data['mode']);

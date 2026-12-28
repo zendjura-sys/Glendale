@@ -238,16 +238,16 @@ class ModeRules
     /**
      * Код посилання на набір розділів: режим, цілі й додаткові (без особистих даних).
      *
-     * @param  array{mode: string, goals: list<string>, extra: list<string>}  $choice
+     * @param  array{mode: string, goals: list<string>, extra: list<string>, hidden?: list<string>}  $choice
      */
     public static function shareCode(array $choice): string
     {
-        $payload = ['m' => $choice['mode'], 'g' => $choice['goals'], 'e' => $choice['extra']];
+        $payload = ['m' => $choice['mode'], 'g' => $choice['goals'], 'e' => $choice['extra'], ...(($choice['hidden'] ?? []) === [] ? [] : ['h' => $choice['hidden']])];
 
         return rtrim(strtr(base64_encode((string) json_encode($payload)), '+/', '-_'), '=');
     }
 
-    /** @return array{mode: string, goals: list<string>, extra: list<string>}|null */
+    /** @return array{mode: string, goals: list<string>, extra: list<string>, hidden: list<string>}|null */
     public static function decode(string $code): ?array
     {
         if (strlen($code) > 1200 || preg_match('/^[A-Za-z0-9_-]+$/', $code) !== 1) {
@@ -262,6 +262,7 @@ class ModeRules
             'mode' => $data['m'],
             'goals' => array_values(array_filter((array) ($data['g'] ?? []), 'is_string')),
             'extra' => array_values(array_filter((array) ($data['e'] ?? []), 'is_string')),
+            'hidden' => array_values(array_filter((array) ($data['h'] ?? []), 'is_string')),
         ];
     }
 }

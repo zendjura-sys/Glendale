@@ -17,6 +17,7 @@ import 'play_billing.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart' show ArcticPressable;
 import 'plus.dart';
 import 'posts.dart' show UserTitle;
+import 'start_path.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -163,7 +164,9 @@ bool isPlusLimit(Object error) => error is ApiException && error.message.contain
 /// Шторка GameCon+ (ProFeaturesScreen): переваги, статус, плани Google Play (якщо продаж увімкнено),
 /// «Відновити покупки», «Керувати підпискою» в Google Play і «Перевірити статус».
 Future<void> showProFeatures(BuildContext context) {
-  return showGcSheet<void>(context, title: 'GameCon+', builder: (sheet) => const _ProFeatures());
+  final session = AppScope.read(context).session;
+  final later = session.me?['plus_open'] == false && !session.subscription.isPro;
+  return showGcSheet<void>(context, title: 'GameCon+', builder: (sheet) => later ? const _PlusLater() : const _ProFeatures());
 }
 
 /// Відкрити GameCon+-функцію: true — доступ є; інакше показує інформаційну шторку.
@@ -172,6 +175,41 @@ Future<bool> requirePro(BuildContext context) async {
   if (plus.isPro) return true;
   await showProFeatures(context);
   return plus.isPro;
+}
+
+/// Новачок відкрив GameCon+ раніше: спершу шість днів безкоштовного знайомства (як /plus на сайті).
+class _PlusLater extends StatelessWidget {
+  const _PlusLater();
+
+  @override
+  Widget build(BuildContext context) {
+    final session = AppScope.read(context).session;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('Спершу роздивіться безкоштовний GameCon. Підписка відкриється після шостого дня.'), style: body(14.5, color: soft)),
+        const SizedBox(height: 14),
+        Remote(id: 'plus_later', like: SkeletonLike.board,
+          load: () => session.api.get(Api.site('/settings/sections')),
+          builder: (d, _) {
+            final path = mapOf(d['simple']);
+            return path.isEmpty ? const SizedBox.shrink() : PathStrip(days: pathDays(path['days']), today: intOf(path['day']));
+          },
+        ),
+        const SizedBox(height: 16),
+        PrimaryButton(label: tr('Зрозуміло'), onPressed: () => Navigator.pop(context)),
+        const SizedBox(height: 10),
+        GhostButton(
+          label: tr('Відкрити все зараз'),
+          onPressed: () async {
+            if (!await attempt(context, () => session.api.delete(Api.site('/settings/sections/simple')))) return;
+            await session.refreshMe();
+            if (context.mounted) Navigator.pop(context);
+          },
+        ),
+      ]),
+    );
+  }
 }
 
 class _ProFeatures extends StatefulWidget {

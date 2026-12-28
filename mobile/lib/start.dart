@@ -51,9 +51,7 @@ class _StartScreenState extends SafeState<StartScreen> {
           _Steps(step: step),
           const SizedBox(height: 12),
           switch (step) {
-            'mode' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const SimpleStartStep(),
-              ]),
+            'mode' => const SectionsPicker(onboarding: true),
             _ => _Interests(busy: busy, onDone: (games, servers) => _run(() => api.post(Api.site('/start'), {'games': games, 'servers': servers}))),
           },
           Align(alignment: Alignment.center, child: skip),

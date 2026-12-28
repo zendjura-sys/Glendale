@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { SectionsPicker } from '@/components/modes/sections-picker';
+import type { OwnPlugin } from '@/components/modes/own-view';
 import type {
     NetworkGoal,
     SectionsChoice,
@@ -10,6 +11,7 @@ import type { SimpleStartData } from '@/components/onboarding/simple-start';
 import { ModeContextSettings } from '@/components/settings/mode-context';
 import { SettingsCard } from '@/layouts/settings/layout';
 import { tr } from '@/lib/i18n';
+import { ownKeys } from '@/lib/own-view';
 import type { NetworkMode } from '@/lib/modes';
 
 export type ModeProps = {
@@ -19,6 +21,7 @@ export type ModeProps = {
     goals?: NetworkGoal[];
     sectionsChoice?: SectionsChoice;
     simpleStart?: SimpleStartData | null;
+    ownPlugins?: OwnPlugin[];
 };
 
 /** «Мій GameCon» і «Розумний режим»: які розділи взагалі є в людини. */
@@ -29,6 +32,7 @@ export function MyGameCon({
     goals = [],
     sectionsChoice,
     simpleStart,
+    ownPlugins,
 }: ModeProps) {
     return (
         <>
@@ -45,6 +49,7 @@ export function MyGameCon({
                     modes={modes}
                     goals={goals}
                     moduleNames={moduleNames}
+                    ownPlugins={ownPlugins}
                     initial={
                         sectionsChoice ?? {
                             mode: networkMode,
@@ -72,17 +77,19 @@ function SectionsSettings({
     modes,
     goals,
     moduleNames,
+    ownPlugins,
     initial,
 }: {
     modes: NetworkMode[];
     goals: NetworkGoal[];
     moduleNames: Record<string, string>;
+    ownPlugins?: OwnPlugin[];
     initial: SectionsChoice;
 }) {
     const [value, setValue] = useState<SectionsChoice>(initial);
     const [saving, setSaving] = useState(false);
     const dirty = JSON.stringify(value) !== JSON.stringify(initial);
-    const canSave = value.mode !== 'custom' || value.goals.length > 0;
+    const canSave = value.mode !== 'custom' || ownKeys(value, goals).length > 0;
 
     return (
         <div className="grid gap-4">
@@ -92,6 +99,7 @@ function SectionsSettings({
                 value={value}
                 onChange={setValue}
                 moduleNames={moduleNames}
+                ownPlugins={ownPlugins}
                 compact
                 layoutId="settings-mode"
             />

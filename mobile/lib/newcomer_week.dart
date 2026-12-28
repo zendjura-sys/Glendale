@@ -95,6 +95,16 @@ class NewcomerWeekCard extends StatelessWidget {
           if (!complete) ...[
             const SizedBox(height: 10),
             for (final step in steps)
+              newcomerStep(context, step),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Один крок новачка: натиснути — перейти туди, де його роблять.
+Widget newcomerStep(BuildContext context, Map<String, dynamic> step) =>
               InkWell(
                 onTap: step['done'] == true
                     ? null
@@ -140,13 +150,7 @@ class NewcomerWeekCard extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
+              );
 
 Future<void> hideNewcomerWeek(BuildContext context) async {
   final api = AppScope.read(context).session.api;

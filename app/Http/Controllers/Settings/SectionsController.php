@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * «Мій GameCon»: що людина бачить. Готовий режим (пресет) або свій — з цілей («Сім’я та RP»,
@@ -65,7 +66,7 @@ class SectionsController extends Controller
     public function switch(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate(['mode' => ['required', 'string', Rule::in($this->ids())]]);
-        abort_if($data['mode'] === NetworkModes::CUSTOM && (array) $request->user()->pref('network_goals', []) === [], 422, 'Спершу зберіть свій режим у «Мій GameCon».');
+        abort_if($data['mode'] === NetworkModes::CUSTOM && ! $this->modes->hasCustom($request->user()), 422, 'Спершу зберіть свій режим у «Мій GameCon».');
         $this->modes->quickSwitch($request->user(), $data['mode']);
 
         return $this->reply($request);
@@ -116,8 +117,8 @@ class SectionsController extends Controller
         $data = $request->validate(['code' => ['required', 'string', 'max:1200']]);
         $choice = ModeRules::decode($data['code']);
         abort_unless($choice !== null && in_array($choice['mode'], $this->ids(), true), 422, 'Посилання на режим пошкоджене.');
-        abort_if($choice['mode'] === NetworkModes::CUSTOM && $choice['goals'] === [], 422, 'Посилання на режим пошкоджене.');
-        $this->modes->choose($request->user(), $choice['mode'], $choice['goals'], $choice['extra']);
+        abort_if($choice['mode'] === NetworkModes::CUSTOM && $choice['goals'] === [] && $choice['extra'] === [], 422, 'Посилання на режим пошкоджене.');
+        $this->modes->choose($request->user(), $choice['mode'], $choice['goals'], $choice['extra'], hidden: $choice['hidden']);
 
         return $this->reply($request);
     }
@@ -133,13 +134,13 @@ class SectionsController extends Controller
         if ($choice['mode'] === NetworkModes::CUSTOM) {
             $goals = array_values(array_filter($this->modes->goals(), fn (array $g) => in_array($g['id'], $choice['goals'], true)));
             $modules = array_merge(...array_map(fn (array $g) => $g['modules'], $goals ?: [['modules' => []]]));
-            $name = 'Мій GameCon: '.implode(', ', array_column($goals, 'name'));
+            $name = implode(': ', array_filter(['Мій GameCon', implode(', ', array_column($goals, 'name'))]));
         } else {
             $mode = collect($this->modes->available())->firstWhere('id', $choice['mode']);
             $modules = $mode['modules'] ?? [];
             $name = (string) ($mode['name'] ?? $choice['mode']);
         }
-        $modules = $this->modes->withDependencies(array_values(array_unique([...$modules, ...$this->modes->cleanExtra($choice['extra'])])));
+        $modules = $this->modes->withDependencies(array_values(array_diff(array_unique([...$modules, ...$this->modes->cleanExtra($choice['extra'])]), $choice['mode'] === NetworkModes::CUSTOM ? $choice['hidden'] : [])));
 
         return ['mode' => $choice['mode'], 'name' => $name, 'modules' => array_values(array_map(fn (string $k) => (string) ($names[$k] ?? $k), $modules))];
     }
@@ -152,8 +153,7 @@ class SectionsController extends Controller
 
     public function update(Request $request): JsonResponse|RedirectResponse
     {
-        $data = $this->validated($request);
-        $this->modes->choose($request->user(), $data['mode'], $data['goals'] ?? null, $data['extra'] ?? null);
+        self::apply($request, $this->modes);
 
         return $request->expectsJson() ? response()->json($this->state($request)) : back();
     }
@@ -209,25 +209,32 @@ class SectionsController extends Controller
         ];
     }
 
-    /**
-     * @return array{mode: string, goals?: list<string>, extra?: list<string>}
-     */
-    private function validated(Request $request): array
+    /** Зберегти вибір: режим чи свій вигляд; для новачка з «Усе включено» — ще й шлях на 7 днів. Спільне для налаштувань і /start/mode. */
+    public static function apply(Request $request, NetworkModes $modes): void
     {
-        $ids = [...array_column($this->modes->available(), 'id'), NetworkModes::CUSTOM];
+        $user = $request->user();
         $data = $request->validate([
-            'mode' => ['required', 'string', Rule::in($ids)],
-            'goals' => ['nullable', 'array', 'max:20', Rule::requiredIf(fn () => $request->input('mode') === NetworkModes::CUSTOM)],
+            'mode' => ['required', 'string', Rule::in([...array_column($modes->available(), 'id'), NetworkModes::CUSTOM])],
+            'goals' => ['nullable', 'array', 'max:20'],
             'goals.*' => ['string', 'max:32'],
             'extra' => ['nullable', 'array', 'max:60'],
             'extra.*' => ['string', 'max:40'],
-        ], ['goals.required' => 'Оберіть хоча б одну ціль.']);
-
-        return [
-            'mode' => (string) $data['mode'],
-            ...(isset($data['goals']) ? ['goals' => array_values(array_map('strval', (array) $data['goals']))] : []),
-            ...(isset($data['extra']) ? ['extra' => array_values(array_map('strval', (array) $data['extra']))] : []),
-        ];
+            'hidden' => ['nullable', 'array', 'max:60'],
+            'hidden.*' => ['string', 'max:40'],
+            'look' => ['nullable', 'array:theme,motion'],
+            'look.theme' => ['sometimes', 'string', Rule::in(NetworkModes::THEMES)],
+            'look.motion' => ['sometimes', 'boolean'],
+            'path' => ['sometimes', 'boolean'],
+            'section' => ['nullable', 'string', Rule::in(array_column($modes->simpleSections(), 'key'))],
+        ]);
+        $list = fn (string $key): ?array => isset($data[$key]) ? array_values(array_map('strval', (array) $data[$key])) : null;
+        if ($data['mode'] === NetworkModes::CUSTOM && ($list('goals') ?? []) === [] && $modes->cleanExtra($list('extra') ?? []) === []) {
+            throw ValidationException::withMessages(['goals' => 'Оберіть хоча б один розділ.']);
+        }
+        $modes->choose($user, $data['mode'], $list('goals'), $list('extra'), hidden: $list('hidden'), look: $data['look'] ?? null);
+        if ($request->boolean('path') && $data['mode'] === 'all' && $modes->simpleOffered($user)) {
+            $modes->startSimple($user, $data['section'] ?? null, 'all');
+        }
     }
 
     /**
@@ -244,6 +251,9 @@ class SectionsController extends Controller
             'choice' => $this->modes->choice($user),
             'simple' => $this->modes->simpleCard($user),
             'simple_sections' => $this->modes->simpleSections(),
+            // Шлях новачка: чи пропонувати його й що відкриється за днями.
+            'path' => $this->modes->simpleOffered($user) ? $this->modes->pathPlan() : null,
+            'own_plugins' => $this->modes->ownPlugins(),
             'modules' => $this->modes->modulesFor($user),
             'depends' => NetworkModes::DEPENDS,
             'module_names' => $this->modes->moduleNames(),

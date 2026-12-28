@@ -135,4 +135,52 @@ class NetworkSectionsTest extends TestCase
         // «Граю в…» з ПК — теж без «Сім’ї».
         $this->withToken($token)->postJson('/api/v1/me/playing/pc', ['title' => 'Counter-Strike 2'])->assertOk();
     }
+
+    public function test_own_view_shows_exactly_what_the_person_picked(): void
+    {
+        $user = User::factory()->create();
+        $user->mergePref(['onboarded' => false]);
+        // Без цілей, лише розділи; серія днів схована, темна тема без анімацій.
+        $this->actingAs($user)->post('/start/mode', [
+            'mode' => 'custom', 'goals' => ['gaming'], 'extra' => ['music', 'feature:live'],
+            'hidden' => ['quests', 'feature:playing', 'plugin:streaks', 'plugin:chat_pins', 'feed', 'nope'],
+            'look' => ['theme' => 'dark', 'motion' => false],
+        ])->assertSessionHasNoErrors();
+        $user->refresh();
+        $modes = app(NetworkModes::class);
+        $mods = $this->modulesOf($user);
+        $this->assertContains('music', $mods);
+        $this->assertContains('games', $mods);
+        $this->assertNotContains('quests', $mods);
+        // Стрічка — основа, її не сховати; чужих плагінів теж.
+        $this->assertContains('feed', $mods);
+        $this->assertSame(['quests', 'feature:playing', 'plugin:streaks'], array_values(array_intersect(['quests', 'feature:playing', 'plugin:streaks'], $modes->choice($user)['hidden'])));
+        $this->assertCount(3, $modes->choice($user)['hidden']);
+        $this->assertFalse($modes->featuresFor($user)['playing']);
+        $this->assertTrue($modes->featuresFor($user)['live']);
+        $this->assertFalse($modes->pluginsFor($user)['streaks']);
+        $this->assertSame(['theme' => 'dark', 'motion' => false], $modes->lookFor($user));
+
+        // «Додати» повертає схований розділ; готовий режим на сховане не зважає.
+        $this->actingAs($user)->postJson('/settings/sections/add', ['key' => 'quests'])->assertOk();
+        $this->assertContains('quests', $this->modulesOf($user));
+        $this->assertNotContains('quests', $modes->choice($user->refresh())['hidden']);
+        $this->actingAs($user)->putJson('/settings/sections', ['mode' => 'all'])->assertOk();
+        $this->assertTrue($modes->pluginsFor($user->refresh())['streaks']);
+    }
+
+    public function test_hidden_section_stays_when_another_needs_it_and_travels_with_a_shared_link(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->putJson('/settings/sections', ['mode' => 'custom', 'extra' => ['families', 'music', 'photos'], 'hidden' => ['messages', 'photos']])->assertOk();
+        $mods = $this->modulesOf($user);
+        $this->assertContains('messages', $mods);
+        $this->assertNotContains('photos', $mods);
+
+        $code = $this->actingAs($user)->getJson('/settings/sections/share')->json('code');
+        $friend = User::factory()->create();
+        $this->actingAs($friend)->postJson('/settings/sections/import', ['code' => $code])->assertOk();
+        $this->assertNotContains('photos', $this->modulesOf($friend));
+        $this->assertContains('music', $this->modulesOf($friend));
+    }
 }
