@@ -16,7 +16,7 @@ Draw only icon number 1 now, then stop and wait. Each time I write "next", draw 
 10. `spirit.png`: a small grumpy ghost with a lantern.
 11. `charm.png`: a coin with a shy smiling face.
 12. `dragon.png`: a flame in the shape of a dragon head inside a shield.
-13. `oath.png`: a golden dragon and a human hand reaching for each other, a small flame between them.
+13. `oath.png`: a red dragon claw and a human hand clasped in an oath, a small golden flame above them, a broken circle of fire behind; the ring is gold, pink and sky blue.
 
 ## Look
 - Square 1:1 picture, at least 1024 px.

@@ -362,16 +362,9 @@ screen main_menu():
     ## Гарантує, що будь-який інший екран меню буде замінено.
     tag menu
 
-    add gui.main_menu_background
+    add gui.main_menu_background at cover_drift
 
     add "menu_shade"
-    add "images/magic_circle.png" at turning(90):
-        pos (1430, 540)
-        alpha 0.55
-    add "elia joy":
-        xanchor 0.5
-        xpos 1430
-        yalign 1.0
     add "sparks"
 
     ## Оператор "use" включає інший екран усередині цього. Фактичний уміст
@@ -381,7 +374,7 @@ screen main_menu():
     vbox:
         xpos 120
         ypos 96
-        text "[config.name!t]" style "main_menu_title" xmaximum 1000 line_spacing -10 textalign 0.0
+        text __(config.name).replace(", ", ",\n") style "main_menu_title" line_spacing -6 textalign 0.0
         text _("Пролог") style "main_menu_version"
 
     use language_row
@@ -421,7 +414,7 @@ style main_menu_text:
 
 style main_menu_title:
     font gui.name_text_font
-    size 104
+    size 96
     color gui.accent_color
     xalign 0.0
 

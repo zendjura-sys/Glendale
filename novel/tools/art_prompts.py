@@ -243,7 +243,7 @@ icons("skills_sss", "Значки навыков SSS (12 штук)", "a ring tha
     ("chef", "a chef hat above a steaming pot"), ("hidden", "a carnival mask"), ("flurry", "five crossing sword slashes"), ("tea", "a steaming cup of tea with a tiny halo"),
     ("detector", "an eye with a golden pupil that looks through a keyhole"), ("double", "two stars, one above the other, with an arrow up"), ("spirit", "a small grumpy ghost with a lantern"),
     ("charm", "a coin with a shy smiling face"), ("dragon", "a flame in the shape of a dragon head inside a shield"),
-    ("oath", "a golden dragon and a human hand reaching for each other, a small flame between them")])
+    ("oath", "a red dragon claw and a human hand clasped in an oath, a small golden flame above them, a broken circle of fire behind; the ring is gold, pink and sky blue")])
 icons("items", "Значки вещей (9 штук)", GOLD, [
     ("bag", "a beginner's travelling bag"), ("sword", "a simple short sword"), ("ring", "a thin silver ring with a small stone"), ("potion", "a round bottle with a red potion"),
     ("fang", "a large black and white hound fang on a cord"), ("map", "a rolled map with a red dotted path"), ("pass", "a paper pass with a red wax seal, no readable text"), ("coin", "a gold coin with a star"),
@@ -261,18 +261,35 @@ A glowing blue magical window in a golden ornate frame with a crooked halo hangi
 - Square 1:1, at least 1024 px, the background fills the whole square (deep indigo with stars).
 - The main object is in the centre and takes about 60% of the width, because phones cut the corners.
 - No text, letters or watermark.""")
-write("9-cover", "cover", "Обложка игры", f"""Draw ONE picture: the key art of a comedic fantasy visual novel.
-Attach the finished pictures of the hero, the goddess Elia and Toru as references.
+write("9-cover", "cover", "Обложка игры", f"""Приложи к промту четыре готовые картинки: главный герой, богиня Элия, Тору и красный дракон. Рисующая ИИ возьмёт с них лица и одежду.
+
+---
+
+Draw ONE picture: the key art of a comedic fantasy visual novel.
+Use the attached pictures as exact references: 1 — the hero, 2 — the goddess Elia, 3 — Toru, 4 — the red dragon. Keep their faces, hair and clothes the same.
 
 ## Picture
-The hero falls out of a rainbow portal towards a sunny fantasy land, one red sneaker flying off. Above him the silver-haired goddess leans out of the portal with a book, horrified and apologising. Far below: a meadow, a town, a red dragon in the sky.
+A funny summoning accident high in the sky.
+- **Centre right, largest:** the hero falls out of a round glowing rainbow portal towards the viewer, arms spread, mouth open in surprise, one red sneaker flying off his foot.
+- **Upper right, behind him:** the silver-haired goddess Elia leans out of the portal up to the waist. She holds an open book with one hand and reaches for the hero with the other, horrified and apologising. Loose paper forms fly around her. Her halo hangs crooked.
+- **Right, a little lower and smaller:** Toru falls next to the hero, calm and thoughtful, as if this happens every day.
+- **Far away, lower middle, small:** the red dragon glides over the land.
+- **Bottom:** a bright green meadow with haystacks, a winding road and a medieval town with red roofs and stone walls.
+
+Clear depth: large hero, medium goddess and Toru, small dragon and town. Nobody covers another person's face.
+
+## Light and mood
+Warm morning sun from the upper right, blue sky with big soft clouds, golden sparks from the portal. Joyful, dynamic, funny, not scary.
 
 {STYLE}
 
 ## Technical rules
-- Landscape 16:9, at least 1920 px wide.
-- Leave the left third calm: the title and menu will be there.
-- Everyone fully dressed. No text, logo or watermark.""")
+- Landscape 16:9, at least 1920 × 1080 px. The picture fills the whole frame, no border.
+- Leave the left third calm: only sky, soft clouds and distant land. The title and the menu will be there. No faces, hands or bright objects in that part.
+- Keep all heads and hands away from the edges of the picture.
+- Correct anatomy: two arms, two legs, five fingers on each hand.
+- Everyone fully dressed.
+- No text, letters, logo or watermark.""")
 
 names = {"1-gods": "Боги", "2-heroes": "Герои", "3-girls": "Девушки", "4-people": "Жители", "5-monsters": "Монстры", "6-familiars": "Фамильяры", "7-places": "Пейзажи и интерьеры", "8-icons": "Значки", "9-cover": "Обложка и значок игры"}
 rows = []

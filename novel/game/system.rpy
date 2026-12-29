@@ -291,6 +291,14 @@ transform turning(speed=70):
     linear speed rotate 360
     repeat
 
+# Обкладинка в головному меню ледь дихає.
+transform cover_drift:
+    subpixel True
+    align (0.5, 0.5) zoom 1.0
+    ease 16 zoom 1.04
+    ease 16 zoom 1.0
+    repeat
+
 transform opening(wait=0.0):
     subpixel True
     alpha 0.0 zoom 0.94
@@ -884,7 +892,7 @@ screen battle():
                 if i == f.attacker and not f.busy and not hound.open:
                     add Transform("images/item/%s.png" % f.intent, xysize=(wide // 3, wide // 3)) xalign 0.5
                 elif hound.open:
-                    add Transform("images/item/coin.png", xysize=(wide // 3, wide // 3)) xalign 0.5
+                    add Transform("images/item/stun.png", xysize=(wide // 3, wide // 3)) xalign 0.5
                 fixed:
                     xysize (wide, 20)
                     xalign 0.5
@@ -929,8 +937,30 @@ screen battle():
                         text f.aside style "sys_small" color "#8fd6ff"
             hbox:
                 spacing 14
-                textbutton _("Удар") style "sys_button" text_style "sys_button_text" action Return("strike") sensitive not f.busy id "act_strike"
-                textbutton _("Ухил") style "sys_button" text_style "sys_button_text" action Return("dodge") sensitive not f.busy id "act_dodge"
+                button:
+                    id "act_strike"
+                    style "sys_button"
+                    ysize 124
+                    padding (54, 6, 58, 6)
+                    sensitive not f.busy
+                    action Return("strike")
+                    hbox:
+                        yalign 0.5
+                        spacing 12
+                        add Transform("images/item/sword.png", xysize=(96, 96)) yalign 0.5
+                        text _("Удар") style "sys_button_text" yalign 0.5
+                button:
+                    id "act_dodge"
+                    style "sys_button"
+                    ysize 124
+                    padding (54, 6, 58, 6)
+                    sensitive not f.busy
+                    action Return("dodge")
+                    hbox:
+                        yalign 0.5
+                        spacing 12
+                        add Transform("images/item/dodge.png", xysize=(96, 96)) yalign 0.5
+                        text _("Ухил") style "sys_button_text" yalign 0.5
                 for key in ("blade", "dash", "flurry", "tea"):
                     if owns(key):
                         button:
