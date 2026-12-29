@@ -20,11 +20,14 @@ define OFFER = 12
 define EARNED = ("oath",)   # у богині не випадає, лише здобувається
 default dragon_spark = False  # дракон запам’ятав героя з першої спроби
 default chance = 0
-default trust = {}  # хто й наскільки довіряє героєві: toru, kaede, flamira, mia
+default trust = {}  # довіра від 0 до 100: ключі — як у FRIENDS
+default rozuke = False  # дух-хранитель на правій руці (розділ 5)
 default straw = False  # соломинка, яку герой подарував Сейнові
 
 # Поки речі немає власного значка, показуємо схожий. Поклади images/item/<річ>.png — і він стане сам.
-define STAND_IN = {"scale": "skill/dragon", "meat": "skill/chef", "fan": "skill/flurry", "amulet": "skill/luck", "card": "item/pass"}
+define STAND_IN = {"scale": "skill/dragon", "meat": "skill/chef", "fan": "skill/flurry", "amulet": "skill/luck", "card": "item/pass",
+    "mask_ring": "item/ring", "elixir": "skill/tea", "antidote": "item/potion", "shampoo": "item/potion", "cloak": "skill/hidden", "egg": "skill/storage",
+    "letter": "item/pass", "whitegold": "item/coin", "seal": "skill/spirit", "candy": "skill/charm", "medal": "skill/oath", "contract": "item/map"}
 
 init python:
     import math
@@ -91,12 +94,28 @@ init python:
     def pay(price):
         store.coins = max(0, store.coins - price)
 
-    def bond(who, count=1):
-        """Довіра. Магніт Гарему діє лише на дорослих супутниць, Каеде серед них немає."""
-        if who in ("flamira", "mia") and owns("magnet"):
-            count *= 3
-        store.trust[who] = store.trust.get(who, 0) + count
-        renpy.notify(__("Довіра зростає: %s") % __(FRIENDS[who]))
+    def bond(who, points=5):
+        """Довіра, 0–100. Магніт Гарему діє лише на дорослих супутниць, Каеде серед них немає."""
+        if who in LOVES and owns("magnet"):
+            points *= 3
+        before = rank(who)
+        store.trust[who] = min(100, store.trust.get(who, 0) + points)
+        if rank(who) != before and before:
+            renpy.notify("%s: %s" % (__(FRIENDS[who]), __(rank(who))))
+        else:
+            renpy.notify(__("Довіра зростає: %s") % __(FRIENDS[who]))
+
+    def rank(who):
+        """Щабель довіри: 21, 46, 71, 90. У Тору й Каеде щаблі лише дружні."""
+        points = store.trust.get(who, 0)
+        return (LOVE_RANKS if who in LOVES else FRIEND_RANKS)[sum(points >= edge for edge in (21, 46, 71, 90))] if points else ""
+
+    def near(who, points=46):
+        return store.trust.get(who, 0) >= points
+
+    def beloved():
+        """Кому належить серце: дорослі супутниці, що дійшли до романтики, найближча перша."""
+        return sorted((who for who in LOVES if near(who, 71)), key=lambda who: -store.trust[who])
 
     def in_rows(keys, most):
         """Ділить список на рівні ряди, не довші за most: 12 → 6 + 6, а не 10 + 2."""
@@ -104,15 +123,15 @@ init python:
         return [keys[len(keys) * i // rows:len(keys) * (i + 1) // rows] for i in range(rows)]
 
     def bonds():
-        return "  ·  ".join("%s %d" % (__(FRIENDS[who]), store.trust[who]) for who in FRIENDS if store.trust.get(who))
+        return [(who, store.trust[who], rank(who)) for who in FRIENDS if store.trust.get(who)]
 
     def finish_quest(number):
         """Зараховує нагороду й повертає (досвід, монети) з урахуванням навичок."""
         gained, money = QUESTS[number][3], QUESTS[number][4]
-        if number in (3, 8) and owns("double"):
+        if QUESTS[number][5:] and owns("double"):
             gained *= 2
-        # Тридцять мільйонів за дракона — тверда ціна, про неї говорять у сюжеті.
-        if owns("charm") and number != 5:
+        # Мільйони — тверда ціна, про неї говорять у сюжеті.
+        if owns("charm") and money < 1000000:
             money = money * 13 // 10
         store.xp += gained
         store.coins += money
@@ -124,7 +143,8 @@ init python:
     class Hound(object):
         full = 40
 
-        def __init__(self, life=40):
+        def __init__(self, life=40, kind=None):
+            self.kind = kind
             self.life = self.full = life
             self.open = False
             self.shaken = 0
@@ -135,6 +155,19 @@ init python:
         zoom = min(biggest, step * 1.12 / figure)
         return [(int(left + step * (i + 0.5)), 664 if i % 2 else 722, zoom * (0.84 if i % 2 else 1)) for i in range(count)]
 
+    def figure(kind, mood):
+        """Малюнок ворога (шлях і барва). Поки свого немає — схожий силует. Поклади images/<хто>.webp — і він стане сам."""
+        body, tint = (kind, None) if renpy.loadable("images/%s.webp" % kind) else STAND_FOE[kind]
+        path = "images/pose/%s/%s.webp" % (body, mood)
+        return (path if renpy.loadable(path) else "images/%s.webp" % body), tint
+
+    foe_sizes = {}
+
+    def foe_size(kind):
+        if kind not in foe_sizes:
+            foe_sizes[kind] = renpy.image_size(figure(kind, "angry")[0])
+        return foe_sizes[kind]
+
     class Fight(object):
         """Бій із трьома псами. Щоходу один готується: стрибок треба пропустити повз себе, укус — випередити."""
         # Вигляд ворога: пози, розмір малюнка, значки намірів, ширина смужки життя.
@@ -142,6 +175,13 @@ init python:
         size = (800, 612)
         icons = {"leap": "images/item/leap.png", "bite": "images/item/bite.png"}
         wide = 260
+        voice = "growl"
+
+        def look(self, i, mood):
+            return self.looks[mood]
+
+        def size_of(self, i):
+            return self.size
 
         def say(self, key):
             return BATTLE.get(key, "")
@@ -237,12 +277,22 @@ init python:
                 self.wait[move] = self.cool(4)
             elif move == "potion":
                 drink()
+            mate = self.mate()
+            if mate and self.slash and self.turn % 3 == 2 and self.pack[self.target].life > 0:
+                self.aside = __("Парний прийом: %s") % __(FRIENDS[mate])
+                self.pack[self.target].life = max(0, self.pack[self.target].life - 15)
+                self.hits.append((self.target, 15, False))
             if owns("oath") and self.turn % 2 == 0:
                 # Вогонь Фламіри не витрачає оглушення: критичний удар лишається героєві.
                 self.aside = self.say("oath")
                 for i in self.alive():
                     self.pack[i].life = max(0, self.pack[i].life - 10)
                     self.hits.append((i, 10, False))
+
+        def mate(self):
+            """Хто б’є в парі з героєм: найближчий друг у загоні, від 46 довіри."""
+            here = [TEAM_KEYS.get(name.split()[0], name.split()[0]) for name in self.team]
+            return max((who for who in here if near(who)), key=lambda who: store.trust[who], default=None)
 
         def answer(self, dodged):
             """Відповідь пса. Повертає True, якщо герой упав."""
@@ -270,6 +320,12 @@ init python:
                 damage = damage * 6 // 10
             if owns("oath"):
                 damage //= 2
+            if any(near(who, 90) for who in LOVES):
+                damage = damage * 9 // 10
+            if damage >= store.health and store.rozuke and "rozuke" not in self.spent:
+                self.spent.add("rozuke")
+                self.word = self.say("rozuke")
+                return False
             if damage >= store.health and self.once("truck"):
                 self.word = self.say("truck")
                 self.harm(self.attacker, 40)
@@ -308,6 +364,7 @@ init python:
         size = (1280, 720)
         icons = {"leap": "images/skill/dragon.png", "bite": "images/item/bite.png"}
         wide = 420
+        voice = "fire"
 
         def say(self, key):
             return DUEL.get(key) or BATTLE.get(key, "")
@@ -363,6 +420,55 @@ init python:
             else:
                 self.intent = self.last = "bite" if self.last == "leap" else "leap"
                 self.word = self.say(self.intent)
+
+    class Foes(object):
+        """Спільне для ворогів із FOES (story/02-skills.txt): склад зграї, малюнки, слова."""
+        MOODS = {"idle": "indifferent", "leap": "rage", "bite": "angry", "hurt": "scared"}
+
+        def __init__(self, key, team=()):
+            self.key = key
+            self.spec = FOES[key]
+            self.voice = self.spec["voice"]
+            super(Foes, self).__init__(team)
+            self.pack = [Hound(life, kind) for kind, life in self.spec["pack"]]
+            self.target = self.attacker = len(self.pack) // 2
+
+        def look(self, i, mood):
+            path, tint = figure(self.pack[i].kind, self.MOODS[mood])
+            return Transform(path, matrixcolor=ColorizeMatrix("#150c28", tint)) if tint else path
+
+        def size_of(self, i):
+            return foe_size(self.pack[i].kind)
+
+        def say(self, key):
+            return self.spec["words"].get(key) or (self.boss and BOSS.get(key)) or BRAWL.get(key) or BATTLE.get(key, "")
+
+        def growls(self):
+            return self.spec["growls"]
+
+        def grumbles(self):
+            return self.spec["grumbles"]
+
+    class Brawl(Foes, Fight):
+        boss = False
+        icons = {"leap": "images/item/leap.png", "bite": "images/item/bite.png"}
+
+        def places(self):
+            sizes = [self.size_of(i) for i in range(len(self.pack))]
+            tall = min(0.74, self.spec["tall"] / float(max(h for w, h in sizes)))
+            return ranks(len(self.pack), 980 if self.team else 150, 1880 if self.team else 1770, max(w for w, h in sizes), tall)
+
+    class Boss(Foes, Duel):
+        boss = True
+
+        def places(self):
+            w, h = self.size_of(0)
+            return [(1410, 722, min(940.0 / w, self.spec["tall"] / float(h)))]
+
+    def new_fight(kind, team=()):
+        if kind in FOES:
+            return (Boss if len(FOES[kind]["pack"]) == 1 else Brawl)(kind, team)
+        return getattr(store, kind)(team)
 
     def sway(started, slow):
         """Де зараз бігунок перехоплення, 0…1."""
@@ -1003,30 +1109,30 @@ screen battle():
                 id "hound_%d" % i
                 pos (x, y)
                 anchor (0.5, 1.0)
-                xysize (int(f.size[0] * zoom), int(f.size[1] * zoom))
+                xysize (int(f.size_of(i)[0] * zoom), int(f.size_of(i)[1] * zoom))
                 background None
                 padding (0, 0)
                 action Function(f.aim, i)
                 sensitive not f.busy
                 # Поза підказує хід: притиснувся — стрибне, вишкірився — вкусить, злякався — оглушений.
                 if [h for h in f.hits if h[0] == i]:
-                    add Transform(f.looks["hurt"], zoom=zoom, xzoom=side) at hound_hit:
+                    add Transform(f.look(i, "hurt"), zoom=zoom, xzoom=side) at hound_hit:
                         align (0.5, 1.0)
                 elif hound.open:
-                    add Transform(f.looks["hurt"], zoom=zoom, xzoom=side) at hound_idle(0):
+                    add Transform(f.look(i, "hurt"), zoom=zoom, xzoom=side) at hound_idle(0):
                         align (0.5, 1.0)
                 elif i == f.attacker and f.intent == "leap" and not f.busy:
-                    add Transform(f.looks["leap"], zoom=zoom, xzoom=side) at hound_crouch:
+                    add Transform(f.look(i, "leap"), zoom=zoom, xzoom=side) at hound_crouch:
                         align (0.5, 1.0)
                 elif i == f.attacker and not f.busy:
-                    add Transform(f.looks["bite"], zoom=zoom, xzoom=side) at hound_idle(0):
+                    add Transform(f.look(i, "bite"), zoom=zoom, xzoom=side) at hound_idle(0):
                         align (0.5, 1.0)
                 else:
-                    add Transform(f.looks["idle"], zoom=zoom, xzoom=side) at hound_idle(i * 0.3):
+                    add Transform(f.look(i, "idle"), zoom=zoom, xzoom=side) at hound_idle(i * 0.3):
                         align (0.5, 1.0)
-            $ wide = min(f.wide, int(f.size[0] * 0.55 * zoom))
+            $ wide = min(f.wide, int(f.size_of(i)[0] * 0.55 * zoom))
             vbox:
-                pos (x, y - int((f.size[1] - 2) * zoom))
+                pos (x, y - int((f.size_of(i)[1] - 2) * zoom))
                 anchor (0.5, 1.0)
                 spacing 8
                 if i == f.attacker and not f.busy and not hound.open:
@@ -1043,7 +1149,7 @@ screen battle():
             style "sys_title"
             size (110 if crit else 76)
             color ("#ffcf4d" if crit else "#ffffff")
-            pos (x, y - int(460 * zoom))
+            pos (x, y - int((f.size_of(i)[1] - 152) * zoom))
             xanchor 0.5
         if f.slash:
             add Transform("images/slash.png", zoom=zoom / 0.74) at cut:
@@ -1132,14 +1238,14 @@ label battle_hounds(team=()):
     call battle("Fight", team, "battle_rewind")
     return
 
-# kind — "Fight" (зграя) чи "Duel" (дракон), rewind — мітка, куди богиня перемотує після поразки.
+# kind — "Fight" (пси), "Duel" (дракон) чи ключ із FOES, rewind — мітка, куди богиня перемотує після поразки.
 label battle(kind, team, rewind):
     $ quick_menu = False
     window hide
     camera at battle_view
     $ before = dict(bag)
     label .again:
-        $ fight = getattr(store, kind)(team)
+        $ fight = new_fight(kind, team)
         $ health = MAX_HEALTH
         show screen battle
     label .turn:
@@ -1162,7 +1268,7 @@ label battle(kind, team, rewind):
         $ fell = fight.answer(move == "dodge")
         if health < wounded or (move == "dodge" and not fell):
             # Голос ворога — окремим каналом, щоб удар його не обривав.
-            $ renpy.play("audio/%s.ogg" % ("fire" if kind == "Duel" else "growl"), "audio")
+            $ renpy.play("audio/%s.ogg" % fight.voice, "audio")
         if health < wounded:
             play sound wood
             with hpunch

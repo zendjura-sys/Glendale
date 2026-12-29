@@ -291,12 +291,12 @@ Warm morning sun from the upper right, blue sky with big soft clouds, golden spa
 - Everyone fully dressed.
 - No text, letters, logo or watermark.""")
 
-# Розділ 1: чого ще бракує. tools/art_prompts.py складає ці запити ще й одним файлом chapter1.md.
+# Розділ 1: чого ще бракує. Усі борги розділів 1–5 складаються ще й одним файлом chapters-1-5.md.
 FIRST = len(index)
-sprite(P, "cook", "Повар гостиницы (глава 1)",
+sprite(P, "cook", "Повар: первая картинка уже есть, нужны только эмоции (приложите её)",
        "Adult man, 50, big kind-hearted inn cook. Round face, curly dark-brown beard, tall white hat, white apron over a burgundy shirt with rolled-up sleeves, a towel on the shoulder.",
        "Holds a large frying pan with both hands.", "friendly and proud of his kitchen", ["shock", "cry", "laugh", "love"])
-sprite(P, "smith", "Кузнец Ливио (глава 1)",
+sprite(P, "smith", "Кузнец: первая картинка уже есть, нужны только эмоции (приложите её)",
        "Adult man, 45, broad grumpy blacksmith. Bald, big ash-grey beard in two braids, leather apron over a dark shirt, thick gloves, a hammer on the belt, soot on the cheeks.",
        "Arms crossed.", "grumpy, looking from under the eyebrows", ["rage", "shock", "sad", "laugh"])
 scene("7-places", "market", "Рынок Ливио (глава 1)", "The market square of a medieval fantasy town: rows of stalls with colourful striped awnings, clothes and hats on one side, a weapon stall with swords, shields and fans on the other, a small bakery with a big window of sweet buns, a wooden bench under a tree.", "Bright warm noon, lively and friendly.")
@@ -304,17 +304,212 @@ scene("7-places", "temple_gate", "Белый Храм снаружи (глава
 scene("7-places", "temple_hall", "Зал Священного меча (глава 1)", "A long white marble hall inside the temple. Golden columns and large golden clocks without hands on the walls, as in a goddess's palace, but older and cracked. Lit torches along the walls, wide steps in the depth and an EMPTY stone pedestal with a narrow slot for a sword on top of them. A thin glowing outline of a secret niche in the wall behind the pedestal.", "Warm torchlight, golden dust in the air, mystery.")
 scene("7-places", "luntatta", "Город авантюристов Лунтатта (глава 1)", "A busy square of an adventurers' city on hills: tall towers with bells, taverns with balconies, bridges between houses, banners, a big guild building with a crossed-swords emblem, a deep dark dungeon entrance fenced off in the distance.", "Golden late afternoon, joyful bustle, promise of adventure.")
 scene("7-places", "mansion", "Богатый особняк Сэйна (глава 1)", "A luxurious private room in an expensive mansion: red velvet curtains, a gilded armchair like a throne, a table with a goblet and fruit, a huge mirror, a fireplace, a tall window with a night view.", "Evening, rich dark red and gold, a slightly sinister mood.")
-icons("items_chapter1", "Значки вещей главы 1 (5 штук)", GOLD, [
-    ("scale", "a large glossy ruby-red dragon scale with a golden edge"), ("meat", "a raw marbled steak with a sprig of rosemary"), ("fan", "an open battle fan made of thin dark metal blades with a violet tassel"),
+icons("items_chapter1", "Значки вещей главы 1 (осталось 4)", GOLD, [
+    ("meat", "a raw marbled steak with a sprig of rosemary"), ("fan", "an open battle fan made of thin dark metal blades with a violet tassel"),
     ("amulet", "a round golden amulet on a chain: a clock face without hands and a small blue star in the middle"), ("card", "a metal adventurer card with a crossed-swords emblem and one small star, no text")])
-chapter = "\n\n---\n\n".join((out / f / f"{k}.md").read_text("utf-8").replace("# ", "# Файл: ", 1) for f, k, _ in index[FIRST:])
-(out / "chapter1.md").write_text("""# Картинки для главы 1
+# Розділи 2–5. Герой із жестами: перша картинка й список поз, кожна — окремий малюнок.
+def cast(folder, key, title, who, pose, first, gestures, back="green"):
+    write(folder, key, title, f"""{ONE}
 
-Каждый раздел ниже — отдельный запрос для рисующей ИИ: копируйте от заголовка «Файл» до черты. Чтобы стиль совпал, приложите любую нашу готовую картинку и допишите: `Same art style as this image, but a different subject`.
+## Character
+{who}
 
----
+## Pose
+{pose}
+First image, `{key}.png`: {first}.
 
-""" + chapter, "utf-8")
+{STYLE}
+
+{rules(back, HUMAN)}
+- Always fully dressed, natural proportions, five fingers on each hand.
+
+## Next images
+After the first image, stop and wait. Each time I write "next", draw the next line from this list, again as ONE separate image:
+
+""" + "\n".join(f"{n}. `{key}_{k}.png`: {what}." for n, (k, what) in enumerate(gestures, 2)) + """
+
+Use the first image as the reference every time. Keep the same face, age, hair, outfit, scale, light and background. Change the facial expression and the gesture: arms, hands, turn of the head and shoulders. The head stays at about the same height and size in every picture.""")
+
+
+def beast(key, title, who, pose, first, moods, wide="4:3", back="green", folder=M):
+    """Чудовисько: чотири пози для бою."""
+    lines = "\n".join(f"{n}. `{key}_{k}.png`: {what}." for n, (k, what) in enumerate(moods, 2))
+    write(folder, key, title, f"""Draw ONE image with ONE creature. This is an enemy for the battles of a visual novel.
+
+## Creature
+{who}
+
+## Pose
+{pose}
+First image, `{key}.png`: {first}.
+
+{STYLE}
+Dangerous but a little funny. No blood, no gore.
+
+{rules(back, BEAST).replace("Portrait format 3:4, as large as you can, at least 1500 px high", f"Landscape format {wide}, as large as you can, at least 1920 px wide").replace("body facing the viewer. ", "")}
+- The feet stand on one line near the bottom of the picture. No ground and no shadow under them.
+
+## Next images
+After the first image, stop and wait. Each time I write "next", draw the next line from this list, again as ONE separate image:
+
+{lines}
+
+Use the first image as the reference. Keep the same creature, colours, scale, light and background.""")
+
+
+BATTLE_MOODS = lambda ready, hurt: [("indifferent", "stands calmly and watches, waiting for its turn"), ("rage", ready), ("scared", hurt)]
+SECOND = len(index)
+cast(L, "marianna", "Марианна Роан, дочь графа (главы 3–5) — важно",
+     "Adult woman, 20, daughter of a count, a lively noble lady who dreams of real adventures. Long wavy golden hair with a pink ribbon, light-green eyes, warm open face. A long elegant soft-pink day dress with long sleeves, a high white lace collar and small golden buttons, a short cream cape with the family crest: a tower and a star.",
+     "Hands folded in front of her, a small polite bow of the head.", "a warm welcoming smile", [
+         ("joy", "beams with joy, hands clasped at the chest"), ("laugh", "laughs, covers her mouth with the fingers"), ("angry", "puffs her cheeks, fists at her sides, more cute than scary"),
+         ("shock", "mouth open, both hands on the cheeks"), ("scared", "steps back, arms crossed in front of her"), ("sad", "eyes down, holds the edge of the cape"),
+         ("sorrow", "tears in the eyes, a brave trembling smile"), ("shy", "looks aside, blushing, plays with a lock of hair"), ("love", "soft smile, light blush, one hand on the heart"),
+         ("proud", "chin up, hand on the hip, a noble lady who has just won"), ("thoughtful", "finger at the lips, looks up"), ("confused", "head tilted, eyebrow up"),
+         ("determined", "serious bright look, one fist raised"), ("gloomy", "looks to the side as if through a window, tired of rules")])
+cast(L, "marianna_travel", "Марианна в дорожном костюме (главы 4–5)",
+     "The same adult woman, 20, as in the attached picture `marianna.png`: long wavy golden hair, now in a high ponytail with a pink ribbon, light-green eyes. A practical adventurer outfit: a cream shirt with long sleeves, a dusty-rose fitted jacket buttoned to the neck, brown trousers, high boots, leather gloves, a light sword on the belt. A smudge of dust on one cheek.",
+     "One hand on the hilt of the sword, stands straight and excited.", "a bright proud smile", [
+         ("joy", "raises the sword hand in victory"), ("angry", "attack stance, the sword in front of her"), ("shock", "mouth open, hands up"), ("sad", "eyes down, holds the hilt with both hands"),
+         ("shy", "looks aside, blushing, scratches her cheek"), ("love", "soft smile, hand on the heart"), ("laugh", "laughs with closed eyes")])
+cast(L, "urara", "Урара, горничная S-ранга (главы 3–5) — важно",
+     "Adult woman, 25, personal maid and bodyguard, a former S-rank adventurer. Straight black hair cut at the chin with one long braid at the side, narrow dark-violet eyes, pale calm face. A strict classic long maid uniform to the ankles: black dress with long sleeves and a high collar, white apron, white headband, dark gloves. Thin silver needles are hidden in the belt.",
+     "Stands perfectly straight, hands folded over the apron.", "cold, attentive, unreadable", [
+         ("smile", "the smallest possible smile, only the corners of the mouth"), ("joy", "a real gentle smile, eyes softened"), ("angry", "narrow eyes, three silver needles between the fingers"),
+         ("rage", "leans forward, needles in both hands, a cold glare"), ("shock", "eyes wide, a hand at the mouth, composure lost"), ("scared", "reaches forward with one hand, worried for someone"),
+         ("sad", "eyes lowered, a hand on her own shoulder"), ("shy", "looks away, blush on the pale cheeks, holds a small striped candy"), ("love", "warm look, light blush, hands on the heart"),
+         ("proud", "chin slightly up, straightens a glove"), ("tired", "sighs with closed eyes, a white handkerchief in the hand"), ("thoughtful", "hand at the chin"),
+         ("confused", "one eyebrow up"), ("laugh", "covers the mouth with the hand, shoulders shake, tries not to laugh")], back="green")
+cast(L, "kaede_travel", "Каэдэ в походном костюме (главы 2–5) — важно",
+     "The same girl as in the attached picture `kaede.png`: 16 years old, the same young face, height and childlike proportions. She is the little sister of the group in a family adventure story. Now she is healthy and strong: thicker long white hair with two thin braids, white fox ears standing up, golden eyes, healthy pink cheeks, and one enormous fluffy white fox tail, almost as big as she is — a comic detail. Practical modest travel clothes: a white shirt with a high collar and long sleeves, a lilac knee-long coat, dark warm trousers, soft leather boots, a short warm cape. In her hand a battle fan of thin dark metal with a violet tassel.",
+     "Holds the closed fan with both hands, the tail stands up behind her.", "a shy but proud smile", [
+         ("joy", "jumps a little, the tail up, a happy open smile"), ("laugh", "laughs with closed eyes, hugs her own tail"), ("angry", "puffed cheeks, hands on the hips, the tail fluffed like a brush"),
+         ("rage", "opens the fan with a sharp gesture, snowflakes and wind around it"), ("shock", "the ears and the tail stand straight up, mouth open"), ("scared", "hides behind her own tail, only the eyes are visible"),
+         ("sad", "ears down, looks at the floor"), ("shy", "embarrassed, hides the lower half of the face behind the open fan, friendly and comic"), ("proud", "chin up, the open fan on the shoulder"),
+         ("thoughtful", "taps the closed fan on the chin, one ear turned aside"), ("grateful", "small bow, eyes shining"), ("cook", "wears a big apron over the clothes and proudly holds a ladle")], back="pink")
+cast(G, "elia_mini", "Мини-Элия, проекция богини (глава 5)",
+     "A tiny chibi projection of the goddess Elia from the attached picture `elia.png`, as big as a hand: big head, long silver hair, big blue eyes, a crooked golden halo, long white and sky-blue dress. She glows softly and floats in the air.",
+     "Floats with the arms spread wide.", "triumphant: she finally made it", [
+         ("joy", "spins with closed eyes and a huge smile"), ("angry", "stamps the air with a tiny foot, puffed cheeks"), ("cry", "comic streams of tears"), ("shock", "halo flies off the head"),
+         ("shy", "hides behind her own hair, blushing"), ("sweet", "hugs a bun as big as herself")])
+cast(P, "roan", "Граф Роан (главы 3–5)",
+     "Adult man, 48, a noble and kind ruler of a tourist city. Short ash-blond hair with grey temples, neat beard, green eyes, straight back. Dark-green long coat with golden embroidery, white neckcloth, a medallion with a tower and a star.",
+     "One hand behind the back, the other on the medallion.", "reserved kind smile", [
+         ("joy", "opens the arms wide"), ("shock", "both eyebrows up, hand on the heart"), ("tired", "covers the face with one palm: his daughter again"), ("angry", "frowns, hand raised"),
+         ("sorry", "deep grateful bow"), ("smug", "a barely visible sly smile"), ("sad", "looks aside, worried")])
+cast(P, "sebas", "Себас, дворецкий (главы 3–4)",
+     "Adult man, 68, perfect old butler. Smoothly combed silver hair, thin moustache, monocle, black tailcoat, white gloves, a folded towel over the forearm.",
+     "Bows slightly with a hand on the chest.", "impeccably polite", [("smile", "a small fatherly smile"), ("shock", "the monocle falls out"), ("proud", "chin up, holds a silver tray")])
+cast(P, "tailor", "Портниха из Лунтатты (глава 2)",
+     "Adult woman, 58, sleepy and grumpy tailor woken up at dawn. Messy grey-red hair with pins and pencils in it, round glasses, a nightcap, a dark dressing gown over a long nightdress to the floor, a measuring tape around the neck.",
+     "Holds big scissors and yawns.", "sleepy and annoyed", [("angry", "points the scissors at the viewer"), ("shock", "glasses slip down the nose"), ("love", "melted by a compliment, hand on the cheek"), ("proud", "holds up a finished coat")])
+cast(P, "jonathan", "Джонатан Рокбелл, тайный агент (глава 5)",
+     "Adult man, 42, president of a transport company and a secret royal agent. Slim, neat red hair, a thin well-groomed red moustache, sharp brown eyes. Dark-blue business frock coat, waistcoat with a watch chain, a ring with a tiny crown.",
+     "Holds a coffee cup in one hand and a sealed letter in the other.", "a pleasant business smile", [
+         ("smug", "a mysterious smile, finger at the lips"), ("shock", "coffee splashes out of the cup"), ("angry", "serious, hands on the desk edge"), ("joy", "raises the cup"), ("scared", "hides behind a folder of papers")])
+cast(P, "king", "Король Армана (глава 5)",
+     "Adult man, 60, a calculating and wise king. Short dark-grey beard, tired intelligent grey eyes, a simple thin golden crown, a deep-blue mantle with white fur over a dark uniform, a sceptre.",
+     "Stands with the sceptre, looks straight at the viewer.", "calm, sees through people", [
+         ("smile", "a rare warm smile"), ("proud", "solemnly raises the sceptre"), ("angry", "a cold stern look"), ("shock", "leans back, the crown slips"), ("laugh", "laughs loudly")])
+cast(P, "bandit", "Главарь разбойников (глава 3)",
+     "Adult man, 38, chief of mountain bandits. Bandana, a patch over a perfectly healthy eye (the patch is slightly lifted), stubble, a fur vest over a patched shirt, a notched curved sword.",
+     "Points the sword at the viewer.", "tries to look terrifying", [("shock", "the eye patch falls off"), ("scared", "drops the sword, hands up"), ("cry", "begs on his knees")])
+
+beast("rat", "Пещерная крыса-гигант (глава 2)", "A cave rat as big as a calf: grey-brown shaggy fur, round pink ears, two big front teeth, a miner's lamp stolen and tied to its head.",
+      "Side view, facing right, on all fours.", "bares its teeth", BATTLE_MOODS("crouched low, about to jump", "dizzy, sits on its tail, eyes crossed"))
+beast("wolfrider", "Гоблин на волке (глава 2)", "A small green goblin in a cooking-pot helmet rides a big grey wolf with a rope instead of reins. He holds a wooden spear.",
+      "Side view, facing right, the whole wolf and rider.", "charges with a battle cry", BATTLE_MOODS("the wolf crouches for a leap, the goblin points the spear forward", "the wolf sits down, the goblin hangs upside down from the saddle"), back="pink")
+beast("skeleton", "Проклятый скелет (глава 2)", "A cursed skeleton knight: old bones with a dim blue flame in the eye sockets, a rusty helmet, a torn cape, a round shield and a sword.",
+      "Full body, three-quarter view, facing right.", "raises the sword", BATTLE_MOODS("leans back for a wide swing", "the skull has turned backwards, it looks for it with its hands"), wide="1:1")
+beast("minotaur", "Минотавр (глава 2)", "A huge dark-brown minotaur, muscular, with golden rings on the horns, a leather kilt with metal plates, bracers and a giant axe.",
+      "Full body, three-quarter view, facing right.", "roars", BATTLE_MOODS("lowers the horns, ready to charge, steam from the nostrils", "sits on the floor and holds its head, small stars around"), wide="1:1")
+beast("mushroom", "Ходячий гриб (глава 4)", "A walking mushroom as tall as a child: a fat pale leg with two short feet, a wide purple cap with white dots, a grumpy face, a small cloud of violet spores.",
+      "Full body, facing right.", "stamps and puffs spores", BATTLE_MOODS("swells up like a balloon before a spore burst", "the cap has slipped over the eyes"), wide="1:1")
+beast("golem", "Голем из руин (глава 4)", "An ancient ruin golem built of white stone blocks and pieces of columns, light-blue glowing runes and one round glowing eye, moss on the shoulders, one fist bigger than the other.",
+      "Full body, three-quarter view, facing right.", "raises the big fist", BATTLE_MOODS("winds up with the big fist, the runes shine brightly", "one arm has fallen off and it looks at it in surprise"), wide="1:1")
+beast("demon_soldier", "Солдат-демон (глава 3)", "Adult demon soldier: dark-violet skin, short curved horns, heavy black armour with red lines, a curved sword.",
+      "Full body, three-quarter view, facing right.", "a threatening shout", BATTLE_MOODS("the sword is raised high over the head", "frozen up to the waist in a block of ice, embarrassed"), wide="1:1")
+beast("kraken", "Слизистый похититель (глава 3)", "A giant slime monster four metres tall: a semi-transparent dark-teal jelly dome with many long thick arms, two stupid yellow eyes, a lost helmet, a lantern and a street sign without text inside its body. The arms are EMPTY, nobody is caught.",
+      "Front view, the arms are spread to the sides.", "roars like a bubbling kettle", BATTLE_MOODS("all the arms are raised for a strike", "melts into a puddle with sad eyes"), wide="16:9", back="pink")
+beast("ceratops", "Цератопс с фургоном (глава 5)", "A huge three-horned riding dinosaur, sandy-orange skin with brown stripes, a big frill painted with a blue ornament, a leather harness with bells and a torn rope.",
+      "Side view, facing right.", "runs in panic", [("indifferent", "stands calmly and chews a flower"), ("joy", "sits like a dog and wags the short tail"), ("scared", "stops hard with all four feet, eyes wide")], wide="16:9")
+beast("ant", "Муравей Смерти (глава 5)", "A Death Ant one metre long: glossy black armour with thin red lines, big jaws, six strong legs, ember-red eyes.",
+      "Side view, facing right.", "opens the jaws", BATTLE_MOODS("raised on the back legs, about to strike", "lies on its back, the legs in the air"))
+beast("ant_queen", "Королева Муравьёв Смерти (глава 5) — босс", "A giant armoured ant queen: black and crimson plates, a natural crown of horns on the head, a huge striped body, green acid shines between the jaws. Majestic and arrogant.",
+      "Side view, facing right, the head is raised high.", "a royal, furious roar", BATTLE_MOODS("draws the head back to spit acid, the throat glows green", "the crown has slipped over one eye, offended"), wide="16:9", back="pink")
+beast("panta", "Панта, летающая подушка (главы 4–5) — важно", "A round fluffy flying creature as big as a pillow, white like fresh bread, with big crystal-blue eyes, tiny paws, no wings, two small ears like bread crusts.",
+      "Front view, floats in the air.", "a curious look", [
+          ("joy", "eyes closed from happiness, cheeks pink"), ("laugh", "rolls in the air"), ("scared", "puffed up twice as big, eyes wide"), ("soap", "covered with soap foam, panicking, a duck of foam on the head"),
+          ("angry", "puffed cheeks, tiny frown"), ("sleep", "sleeps flat like a real pillow"), ("carry", "stretched into a long soft oval, ready to carry a rider")], wide="1:1", back="pink", folder=F)
+beast("rozuke", "Розуке, дух-хранитель героя (глава 5) — важно", "A slim flexible smoky-silver spirit animal, something between a ferret and a little dragon: long body of soft silver smoke, golden eyes, tiny horns, a golden rune on the forehead, sparks at the tail.",
+      "Three-quarter view, floats in an S-shape, facing right.", "a calm mysterious look", [
+          ("joy", "purrs with closed eyes, sparks around"), ("sneeze", "sneezes a cloud of golden sparks"), ("rage", "attack: bared teeth, the body flares with silver fire"), ("scared", "curled into a ring, only the eyes are visible"),
+          ("sleep", "curled like a bracelet, sleeping"), ("proud", "chest forward, head high")], wide="1:1", folder=F)
+
+K = "7-places"
+scene(K, "dungeon_upper", "Подземелье: верхние этажи (глава 2)", "A wide damp stone corridor of an underground labyrinth: rough walls, wooden supports, torches, puddles, a stair going down in the depth.", "Dim orange torchlight, more adventure than horror.")
+scene(K, "dungeon_camp", "Привал на 20-м этаже: дыра до звёзд (глава 2)", "A big round cave hall. In the ceiling there is a perfectly round melted hole that goes straight up through many floors, and at the end of it a small circle of the night sky with stars. Edges of the hole glow red like cooling lava. A small camp fire with a pot at the left.", "Warm campfire below, silver starlight falls through the hole. Beautiful and very funny.")
+scene(K, "dungeon_core", "Зал Ядра подземелья (глава 2)", "A huge round hall at the bottom of the labyrinth: smooth dark stone with thin glowing lines, broken columns in a circle, a big light-blue crystal floats high in the centre.", "Solemn blue light, silence, floating dust of light.")
+scene(K, "crater", "Кратер вместо подземелья, ночь (глава 2)", "The bottom of a gigantic round vertical pit with bare stone walls thirty floors high, seen from below. Far above is a circle of the starry sky and tiny lights of the city at the edge.", "Midnight, cold moonlight, absolute emptiness.")
+scene(K, "crater_day", "Площадь Лунтатты у края дыры, день (глава 2)", "A square of a fantasy city with towers and balconies; in the middle, instead of the dungeon entrance, there is an enormous black round hole fenced with a thin rope and a crooked little fence.", "Clear noon, a peaceful city and an absurd hole.")
+scene(K, "atelier", "Ателье портнихи (глава 2)", "A cosy crowded tailor's shop: dress forms with half-sewn coats, shelves of colourful fabric, spools of thread, a big mirror, a folding screen, a working table with a sewing candle.", "Very early morning, pink dawn light in the window.")
+scene(K, "mountain_road", "Горный тракт в Эйнарк (глава 3)", "A wide road along a mountain slope: pines, wild flowers, a low stone fence, a deep blue valley and a white city with ancient towers far away. An elegant white carriage without horses stands at the right edge of the road.", "Clear summer day, fresh air.")
+scene(K, "roan_house", "Особняк графа Роана, сад (глава 3)", "A three-storey white stone mansion with a dark-green roof, a wide garden with roses, trimmed bushes, a fountain and a straight light path to the door.", "Soft golden afternoon.")
+scene(K, "guest_room", "Гостевые покои с огромной кроватью (главы 3–4)", "A bright guest room of a noble house: a gigantic soft bed with a mountain of pillows and a canopy, tall windows to the garden, a carpet, a tea table.", "Sunny day, comfort and luxury.")
+scene(K, "einark", "Площадь Эйнарка со статуей (глава 3)", "The main square of a bright tourist city: white houses, sweet shops with striped awnings, flowers, parts of ancient walls with carved stone faces, and a tall statue of a knight in heavy armour in the depth.", "Joyful sunny day.")
+scene(K, "einark_pit", "Та же площадь после обвала (глава 3)", "The same square as in the attached picture `bg_einark.png`, but the statue is broken, there is a deep dark pit in the middle, cracked paving, dust in the air, overturned stalls. No people.", "The sun through a cloud of dust, alarm.")
+scene(K, "ruins", "Подземные руины Великой расы (главы 3–4)", "A long underground hall of a lost civilisation: white stone, tall smooth columns with thin light-blue glowing lines, two damaged statues of tall figures without faces, roots in the ceiling.", "Dark, quiet blue glow, mystery.")
+scene(K, "ruins_bridge", "Каменный мост и подземный канал (глава 3)", "A wide stone bridge over an underground water channel, ice walls along both sides of the bridge, huge iron gates with a horned emblem at the end.", "Cold blue light, reflections in the water.")
+scene(K, "demon_hall", "Зал подрывника (глава 3)", "A large underground hall with black banners, cracked columns, barrels, chalk plans on the walls without readable text, traces of explosions on the floor, a round platform in the middle.", "Red lamps and violet smoke, theatrical villain mood.")
+scene(K, "mushroom_hall", "Грибной зал (глава 4)", "An underground hall overgrown with hundreds of mushrooms of all sizes, glowing violet spores in the air, ancient columns covered with moss, a hidden stone door half open in the depth.", "Violet and green glow, beautiful but suspicious.")
+scene(K, "treasury", "Сокровищница Великой расы (глава 4)", "An untouched ancient treasury: white stone shelves with crystal bottles, vases, smooth chests, strange golden devices; a soft stone stand with two nests in the centre, both empty.", "Clean golden and light-blue glow.")
+scene(K, "roan_office", "Кабинет графа Роана (глава 4)", "A noble study: a heavy dark desk, shelves with ancient finds, a globe, a fireplace, a tall window, double doors.", "Warm evening lamps.")
+scene(K, "dining", "Столовая особняка (главы 4–5)", "A bright dining hall of a noble mansion: a long table with a white cloth, fruit, bread and a big tureen of soup, chairs, paintings of landscapes, windows to the garden.", "Cheerful morning light.")
+scene(K, "camp_forest", "Лесная поляна, привал (глава 5)", "A sunny forest clearing near the road: an old oak, soft grass, a camp fire with a pot, bags and blankets, small patches of frost on the grass at one side.", "Quiet warm noon.")
+scene(K, "capital_gate", "Ворота Королевской Столицы (глава 5)", "A majestic white city wall with a giant open gate, blue and golden banners, towers and the royal palace on the hill behind, a wide road with market carts at the sides.", "Bright day, solemn and lively.")
+scene(K, "rockbell_office", "Кабинет Рокбелла (глава 5)", "An expensive office of a transport company: a map of trade routes on the wall without readable text, models of carts and ships, a leather sofa, a coffee set on a low table, a big window to the capital.", "Morning light, smell of coffee.")
+scene(K, "ant_forest", "Лес у муравейника (глава 5)", "A gloomy forest with fallen trees and hills of black earth, a huge round tunnel entrance leading underground, frost at its edges.", "Grey light, tense silence.")
+scene(K, "ant_nest", "Камера Королевы муравьёв (глава 5)", "An enormous underground chamber with round tunnels in the walls, amber glowing resin, columns of earth, a high throne-like mound in the centre.", "Amber light and deep shadows, a boss arena.")
+scene(K, "throne", "Тронный зал Армана (глава 5)", "A grand throne room: white and blue marble, tall stained glass windows, blue banners with a golden crown, a long blue carpet, a raised throne in the depth. The throne is empty.", "Solemn golden light from the windows.")
+
+icons("items_chapter2_5", "Значки вещей глав 2–5 (12 штук)", GOLD, [
+    ("mask_ring", "a thin silver ring with a tiny carnival mask instead of a stone"), ("elixir", "a tall crystal bottle with a rainbow liquid and a golden stopper"), ("antidote", "a small green-blue bottle with a mushroom crossed out by a leaf"),
+    ("shampoo", "an ancient elegant bottle with foam bubbles"), ("cloak", "a dark hooded cloak, half with snowflakes and half with flames on the hem"), ("egg", "a large smooth white egg with a warm golden glow"),
+    ("letter", "a folded letter with a dark-green wax seal: a tower"), ("whitegold", "a stack of white-gold coins with a crown"), ("seal", "a silver smoky spiral mark on the back of a hand"),
+    ("candy", "a striped round candy in a paper wrap with a ribbon"), ("medal", "a golden star medal of a hero on a blue ribbon"), ("contract", "a rolled contract with a small golden crown seal, no readable text")])
+icons("battle_chapter2_5", "Значки намерений врагов (3 штуки)", "a thin red ring with four tiny gems", [
+    ("spores", "a violet cloud of mushroom spores"), ("acid", "a splash of bright acid drops"), ("bomb", "a round magical bomb with a short burning fuse")])
+
+GROUPS = [("А. Главные новые герои — начните с них", ("marianna", "urara", "kaede_travel", "panta", "rozuke", "marianna_travel", "elia_mini")),
+          ("Б. Места главы 2", ("dungeon_upper", "dungeon_camp", "dungeon_core", "crater", "crater_day", "atelier")),
+          ("В. Места главы 3", ("mountain_road", "roan_house", "guest_room", "einark", "einark_pit", "ruins", "ruins_bridge", "demon_hall")),
+          ("Г. Места глав 4 и 5", ("mushroom_hall", "treasury", "roan_office", "dining", "camp_forest", "capital_gate", "rockbell_office", "ant_forest", "ant_nest", "throne")),
+          ("Д. Противники", ("rat", "wolfrider", "skeleton", "minotaur", "demon_soldier", "kraken", "mushroom", "golem", "ceratops", "ant", "ant_queen")),
+          ("Е. Остальные жители", ("roan", "jonathan", "king", "tailor", "bandit", "sebas")),
+          ("Ж. Долги главы 1", tuple(k for f, k, t in index[FIRST:SECOND] if f != "8-icons")),
+          ("З. Значки", ("items_chapter1", "items_chapter2_5", "battle_chapter2_5"))]
+where = {k: (f, t) for f, k, t in index[FIRST:]}
+assert sorted(where) == sorted(k for _, keys in GROUPS for k in keys)
+body, plan = "", ""
+# Готові місця й герої з емоціями зникають зі списку самі; у кухаря й коваля є перший малюнок, лишилися емоції.
+images = pathlib.Path(__file__).parent.parent / "game/images"
+for title, keys in GROUPS:
+    keys = [k for k in keys if not (images / f"bg {k}.jpg").exists() and len(list((images / "pose" / k).glob("*.webp"))) < 8]
+    plan += f"\n**{title}**\n" + "".join(f"- [ ] {where[k][1]} — `{k}`\n" for k in keys)
+    body += f"\n\n# {title}\n" + "".join("\n---\n\n" + (out / where[k][0] / f"{k}.md").read_text("utf-8").replace("# ", "## Файл: ", 1).replace("\n## ", "\n### ") for k in keys)
+(out / "chapters-1-5.md").write_text(f"""# Чего не хватает для глав 1–5
+
+Каждый раздел ниже — отдельный запрос. Копируйте от строки «Файл» до черты, потом пишите `next`, пока список поз не кончится.
+
+- Чтобы стиль совпал, к первому запросу приложите нашу готовую картинку (для девушек — Элию или Мирэль) и допишите: `Same art style as this image, but a different character`.
+- Где в тексте сказано `attached picture`, приложите названную картинку.
+- Присылайте группами: один герой — одно сообщение. Имена файлов не важны.
+- Идите сверху вниз: пока картинки нет, в игре стоит похожая или тёмный силуэт, так что играть можно сразу.
+
+## Список
+{plan}
+{body}
+""", "utf-8")
 
 names = {"1-gods": "Боги", "2-heroes": "Герои", "3-girls": "Девушки", "4-people": "Жители", "5-monsters": "Монстры", "6-familiars": "Фамильяры", "7-places": "Пейзажи и интерьеры", "8-icons": "Значки", "9-cover": "Обложка и значок игры"}
 rows = []

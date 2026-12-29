@@ -149,7 +149,87 @@ testsuite routes:
         pause 0.5
         click id "go"
         pause until screen "chapter_title" timeout 20
-        skip until screen "main_menu" timeout 30
+        skip until screen "battle" timeout 40
+        assert eval quest == 9
+        run MainMenu(confirm=False, save=False)
+        pause 0.3
+
+    # Розділи 2–5, кожен окремо: бій за підказкою, вибір, вікна. Вечори з довгим списком щоразу інші.
+    testcase later:
+        parameter number = [2, 3, 4, 5]
+        parameter lang = [None, "russian", "english"]
+        parameter way = [0, 1, 2]
+        pause until screen "main_menu" timeout 20
+        run Language(lang)
+        $ _preferences.text_cps = 0
+        $ _preferences.transitions = 0
+        $ _preferences.skip_unseen = True
+        run Start()
+        pause 0.5
+        run [SetVariable("hero", "Олена"), SetVariable("skills", list(SKILLS)[way * 6:way * 6 + 6]), SetVariable("quest", number * 4), SetVariable("xp", 5000), SetVariable("coins", 30000000), SetVariable("travel", number > 2), SetVariable("bag", {"potion": 3, "sword": 1, **({"egg": 1} if number == 5 else {})}), SetVariable("worn", ["sword"]), SetVariable("awakened", ["oath"] if way == 0 else [])]
+        run Jump({2: "chapter_two", 3: "chapter_three", 4: "chapter_four", 5: "chapter_five"}[number])
+        $ ends = False; evenings = way
+        while eval not ends:
+            skip until screen "choice" or screen "awaken_window" or screen "quest_done" or screen "alien_note" or screen "grab" or screen "input" or screen "battle" or screen "chapter_card" timeout 90
+            if eval renpy.get_screen("battle"):
+                while eval renpy.get_screen("battle"):
+                    if eval not fight.busy:
+                        click id ("act_dodge" if fight.intent == "leap" and not fight.pack[fight.target].open else "act_strike")
+                    pause 0.1
+            elif eval renpy.get_screen("input"):
+                type "Bulka"
+                keysym "K_RETURN"
+                pause 0.2
+            elif eval renpy.get_screen("choice"):
+                $ many = len(renpy.get_screen("choice").scope["items"])
+                click id ("choice_%d" % (evenings % many if many > 3 else min(way, many - 1)))
+                $ evenings += 2 * (many > 3)
+                pause 0.2
+            elif eval renpy.get_screen("chapter_card"):
+                assert eval quest == number * 4 + 4 and trust
+                $ ends = True
+                pause 0.5
+                click id "go"
+            else:
+                pause 0.5
+                click id "go"
+                pause 0.2
+        assert eval all(k in bag for k in {2: ("mask_ring",), 3: ("candy",), 4: ("letter", "egg"), 5: ("seal", "contract", "medal")}[number])
+        assert eval number < 5 or rozuke and owns("truck") and "egg" not in bag
+        pause until screen "chapter_title" timeout 20
+        if eval number == 5:
+            skip until screen "main_menu" timeout 30
+        else:
+            skip until screen "choice" or screen "battle" or screen "grab" timeout 40
+            run MainMenu(confirm=False, save=False)
+            pause 0.3
+
+    # Вечори: кожен вибір, особисті сцени (46) й освідчення (71), згода і дружба.
+    testcase hearts:
+        parameter place = ["night_talk", "evening_guests", "quiet_night", "capital_evening"]
+        parameter pick = [0, 1, 2, 3, 4, 5, 6]
+        pause until screen "main_menu" timeout 20
+        $ _preferences.text_cps = 0
+        $ _preferences.transitions = 0
+        $ _preferences.skip_unseen = True
+        run Start()
+        pause 0.5
+        run [SetVariable("hero", "Olena"), SetVariable("skills", []), SetVariable("awakened", ["oath"]), SetVariable("promise", True), SetVariable("trust", {k: 72 for k in FRIENDS})]
+        run Jump(place)
+        skip until screen "choice" timeout 20
+        # Варіантів буває менше семи: зайві номери йдуть по колу, а в розмові беруть іншу відповідь.
+        $ many = len(renpy.get_screen("choice").scope["items"])
+        click id ("choice_%d" % (pick % many))
+        pause 0.2
+        skip until screen "choice" or screen "quest_done" or screen "main_menu" or screen "alien_note" or screen "chapter_card" or screen "awaken_window" timeout 30
+        if eval renpy.get_screen("choice"):
+            click id ("choice_%d" % (pick // many % 2))
+            pause 0.2
+            skip until screen "choice" or screen "quest_done" or screen "main_menu" or screen "alien_note" or screen "chapter_card" or screen "awaken_window" timeout 30
+        # Деякі вечори — підпрограми: без розділу довкола вони самі повертаються в меню.
+        if eval not renpy.get_screen("main_menu"):
+            run MainMenu(confirm=False, save=False)
+        pause 0.3
 
     testcase names:
         pause until screen "main_menu" timeout 20
@@ -232,7 +312,21 @@ testsuite routes:
         # Каеде 16: магніт на неї не діє.
         $ skills = ["magnet"]; trust = {}
         $ bond("kaede"); bond("mia")
-        assert eval trust == {"kaede": 1, "mia": 3}
+        assert eval trust == {"kaede": 5, "mia": 15}
+        # Щаблі: у дорослих романтика, у Каеде й Тору лише дружба; понад 100 не росте.
+        $ skills = []; trust = {"marianna": 88, "kaede": 100}
+        $ bond("marianna", 20)
+        assert eval trust["marianna"] == 100 and rank("marianna") == LOVE_RANKS[4] and rank("kaede") == FRIEND_RANKS[4] and beloved() == ["marianna"] and rank("urara") == ""
+        assert eval "kaede" not in LOVES and "toru" not in LOVES
+        # Нові вороги: кожен має малюнок, не ширший за свою половину екрана; парний прийом — кожен третій хід.
+        assert eval all(renpy.loadable(figure(k, m)[0]) for f in FOES.values() for k, _life in f["pack"] for m in ("angry", "indifferent", "rage", "scared"))
+        assert eval all(x + f.size_of(i)[0] * z / 2 <= 1930 and x - f.size_of(i)[0] * z / 2 >= 880 for key in FOES for f in [new_fight(key, ["toru angry"])] for i, (x, y, z) in enumerate(f.places()))
+        $ trust = {"toru": 50}; health = 100; fight = new_fight("queen", ["toru angry"])
+        $ fight.turn = 2; fight.act("strike")
+        assert eval fight.mate() == "toru" and fight.pack[0].life <= 330 - 14 - 15 and fight.aside
+        $ trust = {}; rozuke = True; health = 5; fight = new_fight("rats")
+        assert eval not fight.answer(False) and health == 5 and fight.word == BRAWL["rozuke"]
+        $ rozuke = False
         $ trust = {}
         assert eval all(renpy.loadable(item_icon(k)) for k in ITEMS)
         $ awakened = []; dragon_spark = False

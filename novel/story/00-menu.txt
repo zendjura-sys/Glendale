@@ -32,6 +32,7 @@
 Досвід [xp % 60] / 60¦Опыт [xp % 60] / 60¦Experience [xp % 60] / 60
 Монети: [thousands(coins)]¦Монеты: [thousands(coins)]¦Coins: [thousands(coins)]
 Довіра зростає: %s¦Доверие растёт: %s¦Trust grows: %s
+Парний прийом: %s¦Парный приём: %s¦Paired move: %s
 Споряджено¦Снаряжено¦Equipped
 Поки що нічого.¦Пока ничего.¦Nothing yet.
 Випити¦Выпить¦Drink

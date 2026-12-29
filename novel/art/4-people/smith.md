@@ -1,4 +1,4 @@
-# Кузнец Ливио (глава 1)
+# Кузнец: первая картинка уже есть, нужны только эмоции (приложите её)
 
 Draw ONE image with ONE character. This is a sprite for a visual novel.
 

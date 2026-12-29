@@ -1,14 +1,13 @@
-# Значки вещей главы 1 (5 штук)
+# Значки вещей главы 1 (осталось 4)
 
 These are icons for a fantasy game. Draw them ONE BY ONE: one image = one icon.
 Draw only icon number 1 now, then stop and wait. Each time I write "next", draw the next line from the list.
 
 ## List
-1. `scale.png`: a large glossy ruby-red dragon scale with a golden edge.
-2. `meat.png`: a raw marbled steak with a sprig of rosemary.
-3. `fan.png`: an open battle fan made of thin dark metal blades with a violet tassel.
-4. `amulet.png`: a round golden amulet on a chain: a clock face without hands and a small blue star in the middle.
-5. `card.png`: a metal adventurer card with a crossed-swords emblem and one small star, no text.
+1. `meat.png`: a raw marbled steak with a sprig of rosemary.
+2. `fan.png`: an open battle fan made of thin dark metal blades with a violet tassel.
+3. `amulet.png`: a round golden amulet on a chain: a clock face without hands and a small blue star in the middle.
+4. `card.png`: a metal adventurer card with a crossed-swords emblem and one small star, no text.
 
 ## Look
 - Square 1:1 picture, at least 1024 px.

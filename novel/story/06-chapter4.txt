@@ -1,0 +1,339 @@
+# Розділ 4 за сценарієм власника, припасований до нашої історії.
+# Сцена з купанням: Маріанна вибігає в закритому халаті й вежі з піни на голові. Без оголення, це фарс про втікача.
+# Нитка сюжету: у скарбниці другий ключ — яйце, що чекало саме на героя.
+
+define panta = Character(_("Панта¦Панта¦Panta"), image="panta", color="#ffffff")
+default panta_name = _("Панта¦Панта¦Panta")
+
+
+label chapter_four:
+    $ hud_on = False
+    play music einark_theme fadein 2.0
+    call chapter(_("Розділ 4¦Глава 4¦Chapter 4"), _("Сто грибів, подушка й п’ятсот мільйонів¦Сто грибов, подушка и пятьсот миллионов¦A Hundred Mushrooms, a Pillow and Five Hundred Million"), "bg roan_office", "page")
+    $ hud_on = True
+    $ quick_menu = True
+    $ health = MAX_HEALTH
+    call quest_open(17)
+    show roan thoughtful at left
+    show urara indifferent at center behind roan
+    show toru calm at right
+    with dissolve
+    roan thoughtful "Ваш підривник заговорив. Точніше, він і не замовкав. Він — найслабший із людей Шостого Генерала.¦Ваш подрывник заговорил. Точнее, он и не замолкал. Он — самый слабый из людей Шестого Генерала.¦Your bomber has started talking. Or rather, he never stopped. He is the weakest of the Sixth General's men."
+    toru confused "Найслабший? Він так гарно розповідав.¦Самый слабый? Он так красиво рассказывал.¦The weakest? He spoke so beautifully."
+    roan smile "Генералів шестеро. І всі шукають у руїнах якийсь «другий ключ». Мої вчені не знають, що це.¦Генералов шестеро. И все ищут в руинах какой-то «второй ключ». Мои учёные не знают, что это.¦There are six Generals. All of them are searching the ruins for some “second key”. My scholars don't know what it is."
+    "Граф підсуває тобі лист із зеленим сургучем. «Рекомендація. У столиці з нею відчиняються двері». Він і Урара перезираються. На мить.¦Граф придвигает тебе письмо с зелёным сургучом. «Рекомендация. В столице с ней открываются двери». Они с Урарой переглядываются. На миг.¦The count slides over a letter with a green seal. “A recommendation. It opens doors in the capital.” He and Urara exchange a glance. Just for a moment."
+    menu:
+        "Лист важкуватий як для простого листа.¦Письмо тяжеловато для простого письма.¦The letter is a bit heavy for an ordinary letter."
+        "«Пане графе, у чому підступ?»¦«Господин граф, в чём подвох?»¦“My lord, what's the catch?”":
+            me thoughtful "Ви щойно подивилися на Урару так, як я дивлюся на Елію, коли розбив чашку.¦Вы только что посмотрели на Урару так, как я смотрю на Элию, когда разбил чашку.¦You just looked at Urara the way I look at Elia when I've broken a cup."
+            show roan smug
+            call awaken("detector")
+            roan smug "Гострий зір. Так: король шукає сильних людей, які не хваляться. Я пообіцяв йому написати, якщо таких зустріну.¦Острый глаз. Да: король ищет сильных людей, которые не хвастают. Я обещал ему написать, если таких встречу.¦Sharp eyes. Yes: the king is looking for strong people who don't boast. I promised to write if I ever met any."
+            show urara smile
+            urara smile "Я програла графові десять монет. Я казала, що ви помітите аж завтра.¦Я проиграла графу десять монет. Я говорила, что вы заметите только завтра.¦I've lost ten coins to the count. I said you wouldn't notice until tomorrow."
+            $ bond("urara")
+        "Просто подякувати. Підступ знайдеться сам¦Просто поблагодарить. Подвох найдётся сам¦Just say thank you. The catch will find you anyway":
+            me smile "Дякую. Якщо всередині щось вибухає, скажіть зараз.¦Спасибо. Если внутри что-то взрывается, скажите сейчас.¦Thank you. If anything in there explodes, tell me now."
+            show roan joy
+            roan joy "Лише політика. Вона вибухає пізніше.¦Только политика. Она взрывается позже.¦Only politics. That explodes later."
+            $ coins += 500
+    show marianna joy at center behind roan
+    hide urara
+    with dissolve
+    marianna joy "Тату! Я йду з ними в руїни! Я вже вдягла штани!¦Папа! Я иду с ними в руины! Я уже надела штаны!¦Father! I'm going to the ruins with them! I've already put on trousers!"
+    show roan shock
+    "Граф дивиться на штани. На доньку. На портрет прадіда з ліхтарем.¦Граф смотрит на штаны. На дочь. На портрет прадеда с фонарём.¦The count looks at the trousers. At his daughter. At the portrait of the great-grandfather with the lantern."
+    roan tired "…З Урарою. І з бутербродами. І щоб до вечері.¦…С Урарой. И с бутербродами. И чтобы к ужину.¦…With Urara. And sandwiches. And back by supper."
+    $ trousers = True
+    $ bond("marianna")
+    call quest_close(17)
+    jump mushrooms
+
+
+label mushrooms:
+    stop ambience fadeout 1.0
+    play music dungeon_theme fadein 2.0
+    scene bg ruins with turn("flame")
+    call quest_open(18)
+    show marianna joy at left
+    show kaede thoughtful at center behind marianna
+    show toru calm at right
+    with dissolve
+    "Третій ярус руїн. На стіні напис мовою Великої раси. Каеде перемальовує його в зошит, висунувши язика.¦Третий ярус руин. На стене надпись на языке Великой расы. Каэдэ перерисовывает её в тетрадь, высунув язык.¦The third level of the ruins. There's an inscription in the tongue of the Great Race. Kaede copies it into her notebook, her tongue sticking out."
+    if owns("language"):
+        "Мова Всіх Рас перекладає: «Не годуйте гриби. Вони вважають це дружбою».¦Язык Всех Рас переводит: «Не кормите грибы. Они считают это дружбой».¦The Tongue of All Races translates: “Do not feed the mushrooms. They take it as friendship.”"
+    else:
+        "Маріанна перекладає повільно: «Не годуйте… капелюхи? Вони вважають це… весіллям?»¦Марианна переводит медленно: «Не кормите… шляпы? Они считают это… свадьбой?»¦Marianna translates slowly: “Do not feed the… hats? They take it as… a wedding?”"
+    scene bg mushroom_hall with Dissolve(1.0)
+    show toru confused at right
+    show marianna shock at left
+    show kaede scared at center behind marianna
+    with dissolve
+    "За дверима — фіолетовий туман. У тумані сто двадцять грибів заввишки з дитину. Усі водночас повертають капелюшки до вас.¦За дверью — фиолетовый туман. В тумане сто двадцать грибов ростом с ребёнка. Все одновременно поворачивают шляпки к вам.¦Behind the door is purple mist. In the mist, a hundred and twenty mushrooms the height of children. All of them turn their caps towards you at once."
+    kaede scared "Це отрута! У бабусі в книжці такі були на сторінці «НЕ ТРЕБА».¦Это яд! У бабушки в книжке такие были на странице «НЕ НАДО».¦It's poison! In Grandma's book these were on the page titled “DON'T”."
+    menu:
+        "Туман повзе до черевиків.¦Туман ползёт к ботинкам.¦The mist creeps towards your shoes."
+        "Заварити на вході щось цілюще¦Заварить на входе что-нибудь целебное¦Brew something healing at the door":
+            call awaken("tea")
+            play sound splash
+            show kaede joy
+            "П’ять горняток. Пара пахне м’ятою й трохи хмарами. Туман обходить вас, наче чемний сусід.¦Пять кружек. Пар пахнет мятой и немного облаками. Туман обходит вас, как вежливый сосед.¦Five mugs. The steam smells of mint and a little of clouds. The mist steps around you like a polite neighbour."
+            marianna love "Чаювання посеред отруйної зали. Я напишу про це в щоденнику тричі.¦Чаепитие посреди ядовитого зала. Я напишу об этом в дневнике трижды.¦A tea party in a poisonous hall. I'll write about this in my diary three times."
+            $ bond("marianna")
+            $ bond("kaede")
+            $ bond("elia")
+        "Просто зайти разом із Тору й перевірити себе¦Просто войти вместе с Тору и проверить себя¦Just walk in with Toru and test yourself":
+            show toru thoughtful
+            "Ви заходите пліч-о-пліч. Вдих. Гриби чекають. Видих.¦Вы входите плечом к плечу. Вдох. Грибы ждут. Выдох.¦You walk in side by side. Breathe in. The mushrooms wait. Breathe out."
+            toru confused "Пахне бабусиним комодом.¦Пахнет бабушкиным комодом.¦Smells like Grandma's chest of drawers."
+            call awaken("dragon")
+            me proud "Отрута? Після лікарняної їдальні? Не смішіть.¦Яд? После больничной столовой? Не смешите.¦Poison? After hospital food? Don't make me laugh."
+            $ bond("toru", 10)
+    play sound swing
+    show toru angry
+    with hpunch
+    "Тору один раз змахує мечем у піхвах. Сто двадцять капелюшків злітають і чемно складаються на полиці.¦Тору один раз взмахивает мечом в ножнах. Сто двадцать шляпок взлетают и вежливо складываются на полке.¦Toru swings his sheathed sword once. A hundred and twenty caps fly off and stack themselves politely on a shelf."
+    window hide
+    play sound snap
+    call screen alien_note(_("СКАРБНИЧКА ДОСВІДУ ПОВНА¦КОПИЛКА ОПЫТА ПОЛНА¦EXPERIENCE JAR FULL"), [_("Нові класи: Лицар-Дракон, Майстер-Приборкувач, Наслідувач, Великий Злодій.¦Новые классы: Рыцарь-Дракон, Мастер-Укротитель, Подражатель, Великий Вор.¦New classes: Dragon Knight, Master Tamer, Mimic, Grand Thief."), _("Нова навичка: «Влада: Підземелля ×1».¦Новый навык: «Власть: Подземелье ×1».¦New skill: “Authority: Dungeon ×1”."), _("Місце зберігання: ваша кишеня.¦Место хранения: ваш карман.¦Stored in: your pocket.")])
+    show toru scared
+    toru scared "Воно… у мене в кишені. Підземелля Лунтатти. Я щойно намацав сходи.¦Оно… у меня в кармане. Подземелье Лунтатты. Я только что нащупал лестницу.¦It's… in my pocket. The Luntatta dungeon. I've just felt the stairs."
+    me laugh "То ми його не з’їли, а просто забрали з собою! Поклади й не дихай на нього.¦Так мы его не съели, а просто забрали с собой! Положи и не дыши на него.¦So we didn't eat it, we just took it with us! Put it back and don't breathe on it."
+    mind thoughtful "«Великий Злодій»… Хтось там, нагорі, має почуття гумору. І я, здається, знаю лише одну таку…¦«Великий Вор»… Кто-то там, наверху, с чувством юмора. И я, кажется, знаю только одну такую…¦“Grand Thief”… Someone up there has a sense of humour. And I think I know only one like that…"
+    $ take("elixir")
+    call quest_close(18)
+    jump lessons
+
+
+label lessons:
+    play music stone_theme fadein 2.0
+    scene bg ruins with turn("page")
+    call quest_open(19)
+    show marianna determined at left
+    show urara thoughtful at center behind marianna
+    show toru calm at right
+    with dissolve
+    marianna determined "Я хочу навчитися по-справжньому. Не «красиво тримати». По-справжньому.¦Я хочу научиться по-настоящему. Не «красиво держать». По-настоящему.¦I want to learn properly. Not “hold it prettily”. Properly."
+    urara indifferent "Рівень шість. Меч легкий. Стійка — для портрета.¦Уровень шесть. Меч лёгкий. Стойка — для портрета.¦Level six. A light sword. A stance made for portraits."
+    menu:
+        "Маріанна дивиться на тебе.¦Марианна смотрит на тебя.¦Marianna looks at you."
+        "Показати, як падати й уставати¦Показать, как падать и вставать¦Show her how to fall and get up":
+            play sound wood
+            "Ти показуєш. Тричі. Один раз навмисно. Маріанна падає четвертою — і встає швидше за тебе.¦Ты показываешь. Трижды. Один раз нарочно. Марианна падает четвёртой — и встаёт быстрее тебя.¦You demonstrate. Three times. Once on purpose. Marianna falls fourth and gets up faster than you do."
+            show marianna laugh
+            marianna laugh "Мене вчили не падати! Ніхто не казав, що це так весело!¦Меня учили не падать! Никто не говорил, что это так весело!¦I was taught never to fall! No one said it was this much fun!"
+            $ bond("marianna", 12)
+        "Попросити Урару показати справжню стійку¦Попросить Урару показать настоящую стойку¦Ask Urara to show the real stance":
+            show urara proud
+            "Урара знімає одну рукавичку. Поправляє лікоть, плече, підборіддя. Меч раптом стає на своє місце.¦Урара снимает одну перчатку. Поправляет локоть, плечо, подбородок. Меч вдруг встаёт на своё место.¦Urara takes off one glove. She adjusts an elbow, a shoulder, a chin. Suddenly the sword is where it belongs."
+            urara smile "Я чекала, поки мене попросять. Шість років.¦Я ждала, пока меня попросят. Шесть лет.¦I've been waiting to be asked. For six years."
+            show marianna shock
+            $ bond("urara", 10)
+            $ bond("marianna")
+    play sound roar
+    with vpunch
+    show marianna shock
+    "Статуї біля стіни повертають голови. Блакитні лінії на них спалахують.¦Статуи у стены поворачивают головы. Голубые линии на них вспыхивают.¦The statues by the wall turn their heads. The blue lines on them flare up."
+    marianna determined "Не допомагайте! Тобто… допомагайте, але трошки!¦Не помогайте! То есть… помогайте, но чуть-чуть!¦Don't help me! I mean… do help, but only a bit!"
+    label .golems:
+        play music battle_theme fadein 0.6
+        hide marianna
+        hide urara
+        hide toru
+        call battle("golems", ["marianna determined", "toru calm"], "again_golems")
+    play music stone_theme fadein 2.0
+    show marianna joy at left
+    show toru smile at right
+    show urara shock at center behind marianna
+    with dissolve
+    play sound name_glow
+    "Навколо Маріанни крутиться світло. Сьомий рівень, десятий, двадцятий… Множник Тору не знає слова «трошки».¦Вокруг Марианны крутится свет. Седьмой уровень, десятый, двадцатый… Множитель Тору не знает слова «чуть-чуть».¦Light spins around Marianna. Level seven, ten, twenty… Toru's multiplier doesn't know the words “a bit”."
+    marianna joy "Тридцять шість! Я сьогодні вранці була ШІСТЬ!¦Тридцать шесть! Я сегодня утром была ШЕСТЬ!¦Thirty-six! This morning I was SIX!"
+    urara tired "Графові скажу, що вона підросла.¦Графу скажу, что она подросла.¦I'll tell the count she's had a growth spurt."
+    call awaken("double")
+
+    play sound snap
+    "Меч Маріанни зачіпає колону. Колона чемно відсувається. За нею сходи й тепле золоте світло.¦Меч Марианны задевает колонну. Колонна вежливо отодвигается. За ней лестница и тёплый золотой свет.¦Marianna's sword nudges a column. The column politely slides aside. Behind it are stairs and a warm golden light."
+    play music evening_theme fadein 1.5
+    scene bg treasury with turn("portal")
+    show marianna love at left
+    show kaede shock at center behind marianna
+    show toru shock at right
+    with dissolve
+    "Скарбниця Великої раси. Три тисячі років ніхто не витирав пил, бо пилу тут немає.¦Сокровищница Великой расы. Три тысячи лет никто не вытирал пыль, потому что пыли тут нет.¦The treasury of the Great Race. No one has dusted here for three thousand years, because there is no dust."
+    kaede joy "Пляшечки! Плащі! Шампунь!! Хазяїне, ТРИДЦЯТЬ шампунів! Для хвоста!¦Бутылочки! Плащи! Шампунь!! Хозяин, ТРИДЦАТЬ шампуней! Для хвоста!¦Little bottles! Cloaks! Shampoo!! Master, THIRTY shampoos! For my tail!"
+    "Посередині на м’якій підставці лежать два яйця. Одне біле, як хліб. Друге тепле й тихенько муркоче.¦Посередине на мягкой подставке лежат два яйца. Одно белое, как хлеб. Второе тёплое и тихонько мурлычет.¦In the middle, two eggs rest on a soft stand. One is white as bread. The other is warm and purrs softly."
+    "На підставці знайомий круглий почерк: «ПЕРШЕ — ТОМУ, ХТО РОЗБИВАЄ ВСЕ, ЧОГО ТОРКАЄТЬСЯ. ДРУГЕ — ТОМУ, ХТО ПРИЙДЕ НЕ ЗА АДРЕСОЮ».¦На подставке знакомый круглый почерк: «ПЕРВОЕ — ТОМУ, КТО РАЗБИВАЕТ ВСЁ, К ЧЕМУ ПРИКАСАЕТСЯ. ВТОРОЕ — ТОМУ, КТО ПРИДЁТ НЕ ПО АДРЕСУ».¦On the stand, in the familiar round handwriting: “THE FIRST IS FOR THE ONE WHO BREAKS ALL HE TOUCHES. THE SECOND IS FOR THE ONE WHO COMES TO THE WRONG ADDRESS.”"
+    toru sorrow "Це… теж про мене?¦Это… тоже про меня?¦Is that… about me, too?"
+    me smile "Схоже, нас записали парою. Бери обережно.¦Похоже, нас записали парой. Бери осторожно.¦Looks like we were booked as a pair. Pick it up gently."
+    show toru scared
+    play sound snap
+    "Тору торкається білого яйця одним пальцем. Воно тріскає. Тору білішає сильніше за яйце.¦Тору касается белого яйца одним пальцем. Оно трескается. Тору бледнеет сильнее яйца.¦Toru touches the white egg with one finger. It cracks. Toru turns whiter than the egg."
+    play sound chime
+    with Fade(0.1, 0.2, 0.6, color="#ffffff")
+    hide kaede
+    show panta joy at floating(0.5, 0.34) with dissolve
+    panta joy "Кюї!¦Кюи!¦Kyui!"
+    "З яйця випливає пухнаста біла подушка з кришталево-синіми очима. Вона підлітає до Тору й лягає йому на голову. Наче завжди там жила.¦Из яйца выплывает пушистая белая подушка с хрустально-синими глазами. Она подлетает к Тору и ложится ему на голову. Будто всегда там жила.¦Out of the egg floats a fluffy white pillow with crystal-blue eyes. It drifts over to Toru and settles on his head, as if it had always lived there."
+    show toru love
+    toru love "Воно… не зламалося.¦Оно… не сломалось.¦It… didn't break."
+    menu:
+        "Подушка муркоче й дивиться на тебе.¦Подушка мурлычет и смотрит на тебя.¦The pillow purrs and looks at you."
+        "Почухати за вушками й послухати, що вона каже¦Почесать за ушками и послушать, что она говорит¦Scratch its ears and listen to what it says":
+            call awaken("language")
+            show panta laugh
+            "«Кюї» раптом складається в слова: «Він теплий! Він мій! Є булочка? Митися не буду. Ніколи. Це важливо».¦«Кюи» вдруг складывается в слова: «Он тёплый! Он мой! Есть булочка? Мыться не буду. Никогда. Это важно».¦“Kyui” suddenly turns into words: “He's warm! He's mine! Got a bun? I won't take baths. Ever. This is important.”"
+            me laugh "Тору, вітаю. Ти всиновлений. І про миття нас попередили.¦Тору, поздравляю. Ты усыновлён. И насчёт мытья нас предупредили.¦Congratulations, Toru. You've been adopted. And we've been warned about baths."
+        "Запропонувати ім’я¦Предложить имя¦Suggest a name":
+            $ panta_name = clean_name(renpy.input(_("Як назвемо?¦Как назовём?¦What shall we call it?"), default=__(panta_name), length=16)) or panta_name
+            show panta joy
+            panta joy "Кюї! КЮЇ-Ї!¦Кюи! КЮИ-И!¦Kyui! KYU-I-I!"
+            "Подушка робить сальто. Ім’я прийнято: [panta_name!t].¦Подушка делает сальто. Имя принято: [panta_name!t].¦The pillow does a somersault. The name is accepted: [panta_name!t]."
+    $ bond("toru")
+    $ bond("kaede")
+    "Друге яйце не тріскає. Але коли ти береш його в руки, муркотіння стає гучнішим. Ніби воно спросоння каже: «Ще п’ять хвилинок».¦Второе яйцо не трескается. Но когда ты берёшь его в руки, мурлыканье становится громче. Будто оно спросонья говорит: «Ещё пять минуточек».¦The second egg doesn't crack. But when you pick it up, the purring gets louder, as if it were mumbling in its sleep: “Five more minutes.”"
+    call quest_close(19)
+    jump sale
+
+
+label again_golems:
+    scene bg hall with turn("flame")
+    show elia thoughtful with dissolve
+    elia thoughtful "Тебе вдарив камінь, якому три тисячі років. У суді ти б програв: він тут прописаний.¦Тебя ударил камень, которому три тысячи лет. В суде ты бы проиграл: он тут прописан.¦You were hit by a three-thousand-year-old rock. You'd lose in court: it's the legal resident."
+    elia proud "Перемотую! Великий кулак — ухиляйся, малий гриб — не чіпай!¦Перематываю! Большой кулак — уклоняйся, маленький гриб — не трогай!¦Rewinding! Big fist: dodge. Small mushroom: leave it alone!"
+    scene bg ruins with turn("portal")
+    return
+
+
+label sale:
+    play music einark_theme fadein 2.0
+    scene bg roan_office with turn("page")
+    call quest_open(20)
+    show roan shock at left
+    show toru calm at right
+    with dissolve
+    "Ви викладаєте на стіл графа зайвий антикваріат. Стіл закінчується. Потім закінчується підлога.¦Вы выкладываете на стол графа лишний антиквариат. Стол заканчивается. Потом заканчивается пол.¦You lay the spare antiques on the count's desk. The desk runs out. Then the floor runs out."
+    roan shock "Це ваза… Такої немає в короля. Це дзеркало… Такого немає НІДЕ. Чотириста… ні. П’ятсот мільйонів.¦Это ваза… Такой нет у короля. Это зеркало… Такого нет НИГДЕ. Четыреста… нет. Пятьсот миллионов.¦This vase… the king doesn't have one like it. This mirror… NOBODY has one like it. Four hundred… no. Five hundred million."
+    toru confused "Мідяків?¦Медяков?¦Coppers?"
+    play sound coins
+    roan smile "Монетами з білого золота. Мідяків у світі стільки немає.¦Монетами из белого золота. Медяков в мире столько нет.¦In white-gold coins. There aren't that many coppers in the world."
+    show toru scared
+    "Тору сідає на вазу. На щастя, на нашу.¦Тору садится на вазу. К счастью, на нашу.¦Toru sits down on a vase. Luckily, one of ours."
+    call quiet_night
+
+    play music chase_theme fadein 0.6
+    play sound splash
+    scene bg guest_room with turn("clock")
+    show roan thoughtful at left
+    show toru calm at right
+    with dissolve
+    "Ранок. Граф саме каже: «Моя донька — взірець спокою й гідності»…¦Утро. Граф как раз говорит: «Моя дочь — образец спокойствия и достоинства»…¦Morning. The count is just saying: “My daughter is a model of calm and dignity”…"
+    play sound door
+    with vpunch
+    show panta soap at floating(0.5, 0.3) with moveinleft
+    panta soap "КЮЇ-Ї-Ї-Ї!!¦КЮИ-И-И-И!!¦KYU-I-I-I-I!!"
+    "Крізь двері пролітає мокра намилена подушка з качкою з піни на голові. Хтось порушив найважливіше правило.¦Сквозь дверь пролетает мокрая намыленная подушка с уткой из пены на голове. Кто-то нарушил самое важное правило.¦A wet, soapy pillow shoots through the door with a foam duck on its head. Somebody has broken the most important rule."
+    show marianna angry at center behind roan with moveinleft
+    marianna angry "СТІЙ! Ще вушка не змиті! Прадавній шампунь щипає в о… Тату?¦СТОЙ! Ещё ушки не смыты! Древний шампунь щиплет гла… Папа?¦STOP! Your ears aren't rinsed! Ancient shampoo stings your ey… Father?"
+    show roan shock
+    "Маріанна стоїть у величезному теплому халаті до п’ят. На голові вежа з піни заввишки з капелюх Себаса. У руці щітка, наче меч. Стійка, до речі, ідеальна.¦Марианна стоит в огромном тёплом халате до пят. На голове башня из пены высотой со шляпу Себаса. В руке щётка, как меч. Стойка, кстати, идеальная.¦Marianna stands there in a huge warm robe down to her heels. On her head, a tower of foam as tall as Sebas's hat. In her hand, a brush held like a sword. Her stance, by the way, is perfect."
+    "Тиша. Граф повільно повертається до тебе.¦Тишина. Граф медленно поворачивается к тебе.¦Silence. The count slowly turns to you."
+    menu:
+        "Треба щось сказати. Швидко.¦Надо что-то сказать. Быстро.¦You need to say something. Fast."
+        "«Навчальна тривога! Відпрацьовуємо втікачів!»¦«Учебная тревога! Отрабатываем беглецов!»¦“It's a drill! We're practising runaways!”":
+            me proud "Рівень тридцять шість, пане графе. Противник слизький, видимість нуль. Подивіться на стійку!¦Уровень тридцать шесть, господин граф. Противник скользкий, видимость ноль. Посмотрите на стойку!¦Level thirty-six, my lord. Slippery opponent, zero visibility. Just look at that stance!"
+            show roan proud
+            "Граф дивиться на стійку. Очі в нього вологі, і це не піна.¦Граф смотрит на стойку. Глаза у него влажные, и это не пена.¦The count looks at the stance. His eyes are wet, and it isn't the foam."
+            roan smile "Точнісінько як у прадіда на портреті. Тільки в нього був ліхтар.¦Точно как у прадеда на портрете. Только у него был фонарь.¦Exactly like great-grandfather in the portrait. Only he had a lantern."
+            $ bond("marianna", 10)
+        "Мовчки накрити намилену подушку капелюхом¦Молча накрыть намыленную подушку шляпой¦Silently cover the soapy pillow with a hat":
+            play sound wood
+            "Капелюх летить через кімнату сам, підстрибує й сідає просто на вазу за два мільйони. Замість вази дзвенить лише Тору.¦Шляпа летит через комнату сама, подпрыгивает и садится прямо на вазу за два миллиона. Вместо вазы звенит только Тору.¦The hat flies across the room by itself, bounces and lands on a two-million vase. The only thing that rattles is Toru."
+            show roan laugh
+            roan joy "Я нічого не бачив. Себасе, ми нічого не бачили!¦Я ничего не видел. Себас, мы ничего не видели!¦I saw nothing. Sebas, we saw nothing!"
+            $ bond("marianna")
+            $ bond("toru")
+    call awaken("luck")
+    window hide
+    $ tries = 0
+    label .towel:
+        call screen grab(0.9 + 0.3 * tries, 0.1 + 0.05 * tries, "images/item/bag.png", _("Втікач у піні! Лови рушником у золотому полі!¦Беглец в пене! Лови полотенцем в золотом поле!¦A foamy fugitive! Catch it with a towel in the golden zone!"), _("Лови!¦Лови!¦Catch!"))
+        if not _return and tries < 2:
+            $ tries += 1
+            play sound splash
+            "Втікач проскакує між ніг у дворецького. Себас не ворухнувся. Лише ноги стали чистіші.¦Беглец проскакивает между ног у дворецкого. Себас не шелохнулся. Только ноги стали чище.¦The fugitive shoots between the butler's legs. Sebas doesn't move. His shoes are merely cleaner."
+            jump .towel
+    show panta sleep at floating(0.5, 0.34)
+    show marianna laugh
+    "Загорнута в рушник подушка ображено сопе… і засинає. Вона чиста, і їй це подобається. Але вона нікому не скаже.¦Завёрнутая в полотенце подушка обиженно сопит… и засыпает. Она чистая, и ей это нравится. Но она никому не скажет.¦Wrapped in a towel, the pillow sniffles in protest… and falls asleep. It's clean, and it likes it. But it will never tell."
+    call quest_close(20)
+    stop music fadeout 3.0
+    window hide
+    $ hud_on = False
+    $ quick_menu = False
+    call screen chapter_card(_("Кінець розділу 4¦Конец главы 4¦End of Chapter 4"))
+    jump chapter_five
+
+
+# Другий вечір в особняку: продовження особистих історій.
+label quiet_night:
+    play music evening_theme fadein 2.0
+    scene bg roan_house with turn("clock")
+    menu:
+        "П’ятсот мільйонів лежать під ліжком. Заснути не виходить. Куди підеш?¦Пятьсот миллионов лежат под кроватью. Уснуть не получается. Куда пойдёшь?¦Five hundred million is lying under the bed. You can't sleep. Where will you go?"
+        "Знайти Маріанну біля портрета прадіда¦Найти Марианну у портрета прадеда¦Find Marianna by the great-grandfather's portrait":
+            show marianna thoughtful with dissolve
+            marianna thoughtful "Я завжди думала, що він сумний на цьому портреті. А він просто втомлений. Він же щоночі ходив на мур.¦Я всегда думала, что он грустный на этом портрете. А он просто уставший. Он же каждую ночь ходил на стену.¦I always thought he looked sad in this portrait. But he's only tired. He went up to the wall every night."
+            if near("marianna"):
+                "Вона дістає з шафи старий ліхтар. Скло тріснуте. «Допоможеш? Я хочу, щоб він знову горів».¦Она достаёт из шкафа старый фонарь. Стекло треснуло. «Поможешь? Я хочу, чтобы он снова горел».¦She takes an old lantern from a cupboard. Its glass is cracked. “Will you help? I want it to shine again.”"
+                play sound chisel
+                "Ви лагодите його до світанку, перемазані сажею. На мурі спалахує вогник. Десь на дорозі хтось махає у відповідь.¦Вы чините его до рассвета, перемазанные сажей. На стене вспыхивает огонёк. Где-то на дороге кто-то машет в ответ.¦You fix it until dawn, both covered in soot. A light flares on the wall. Somewhere on the road someone waves back."
+                show marianna love
+                marianna love "Тепер я знаю, що таке герой. Це той, хто тримає викрутку й не питає навіщо.¦Теперь я знаю, что такое герой. Это тот, кто держит отвёртку и не спрашивает зачем.¦Now I know what a hero is. It's someone who holds the screwdriver and doesn't ask why."
+                $ bond("marianna", 15)
+            else:
+                me smile "То й ти відпочинь. Завтра ще сто колон не зрушено.¦Так и ты отдохни. Завтра ещё сто колонн не сдвинуто.¦Then you rest as well. There are a hundred more columns to nudge tomorrow."
+                $ bond("marianna", 12)
+        "Перевірити, чому в саду свистять голки¦Проверить, почему в саду свистят иглы¦See why needles are whistling in the garden":
+            show urara thoughtful with dissolve
+            urara indifferent "Не спиться. Я рахую не овець, а влучання. Триста дванадцять.¦Не спится. Я считаю не овец, а попадания. Триста двенадцать.¦I can't sleep. I don't count sheep, I count hits. Three hundred and twelve."
+            if near("urara"):
+                show urara sad
+                urara sad "Того разу, три роки тому… Він вижив. Мій напарник. Він пише мені щовесни. А я не відповідаю.¦В тот раз, три года назад… Он выжил. Мой напарник. Он пишет мне каждую весну. А я не отвечаю.¦That time, three years ago… He survived. My partner. He writes to me every spring. And I never answer."
+                me thoughtful "Папір є? Я потримаю каламар.¦Бумага есть? Я подержу чернильницу.¦Do you have paper? I'll hold the inkwell."
+                show urara love
+                "Лист виходить на пів сторінки. Останній рядок: «Я більше не запізнююся. Мені допомагають».¦Письмо выходит на полстраницы. Последняя строка: «Я больше не опаздываю. Мне помогают».¦The letter comes to half a page. The last line reads: “I'm not late any more. I have help.”"
+                $ bond("urara", 15)
+            else:
+                me smile "Навчиш? Обіцяю влучати хоча б у сад.¦Научишь? Обещаю попадать хотя бы в сад.¦Will you teach me? I promise to hit the garden, at least."
+                "Ти влучаєш у сад. Троянда вижила. Урара каже, що це талант.¦Ты попадаешь в сад. Роза выжила. Урара говорит, что это талант.¦You hit the garden. The rose survives. Urara calls it talent."
+                $ bond("urara", 12)
+        "Піти на запах диму: Фламіра знову на даху¦Пойти на запах дыма: Фламира опять на крыше¦Follow the smoke: Flamira's on the roof again" if owns("oath"):
+            show flamira gloomy with dissolve
+            flamira gloomy "Під твоїм ліжком п’ятсот мільйонів. Я дракон. Я ЧУЮ їх крізь підлогу. Це жорстоко.¦Под твоей кроватью пятьсот миллионов. Я дракон. Я СЛЫШУ их сквозь пол. Это жестоко.¦There's five hundred million under your bed. I'm a dragon. I can HEAR it through the floor. This is cruel."
+            if near("flamira"):
+                me smile "Хочеш полежати на них? П’ять хвилин.¦Хочешь полежать на них? Пять минут.¦Want to lie on it? Five minutes."
+                show flamira love
+                flamira love "…Ти щойно запропонував драконові свій скарб. У нас після цього знайомлять із мамою.¦…Ты только что предложил дракону своё сокровище. У нас после этого знакомят с мамой.¦…You have just offered a dragon your hoard. Where I come from, that's when you meet the parents."
+                "Вона бере одну монету. Одну. І кладе туди, де в людей серце.¦Она берёт одну монету. Одну. И кладёт туда, где у людей сердце.¦She takes one coin. Just one. And puts it where humans keep their hearts."
+                $ bond("flamira", 15)
+            else:
+                me laugh "Не дивися вниз. Дивися на зорі: їх більше, і їх не вкрадуть.¦Не смотри вниз. Смотри на звёзды: их больше, и их не украдут.¦Don't look down. Look at the stars: there are more of them and no one can steal them."
+                $ bond("flamira", 12)
+        "Допомогти Тору сховати підземелля в кишені¦Помочь Тору спрятать подземелье в кармане¦Help Toru hide the dungeon in his pocket":
+            show toru confused with dissolve
+            toru confused "Воно лоскоче. І, здається, мінотавр попросив вимкнути світло.¦Оно щекочет. И, кажется, минотавр попросил выключить свет.¦It tickles. And I think the minotaur asked me to turn off the light."
+            "Ви зашиваєте кишеню вдвох. Криво, зате міцно. На ниточку Панта вішає свою шерстинку. Від крадіїв.¦Вы зашиваете карман вдвоём. Криво, зато крепко. На ниточку Панта вешает свою шерстинку. От воров.¦You sew up the pocket together. Crooked but sturdy. The pillow ties one of its hairs to the thread. Against thieves."
+            if near("toru"):
+                toru thoughtful "Якщо моя Система колись забере все назад… ти лишишся?¦Если моя Система когда-нибудь заберёт всё обратно… ты останешься?¦If my System takes it all back one day… will you stay?"
+                me smile "Я дружу не з рівнем. Рівень храпить гірше.¦Я дружу не с уровнем. Уровень храпит хуже.¦It's not the level I'm friends with. The level snores worse."
+                show toru love
+            $ bond("toru", 12)
+        "Розпитати Елію про круглий почерк¦Расспросить Элию о круглом почерке¦Ask Elia about the round handwriting":
+            mind thoughtful "Я перерила всі листівки! Завиток на «Д»… Він є лише на одній. «З тисячоліттям, моя дівчинко. Не бійся помилятися».¦Я перерыла все открытки! Завиток на «Д»… Он есть только на одной. «С тысячелетием, моя девочка. Не бойся ошибаться».¦I've been through every card! That curl on the “F”… It's only on one of them. “Happy millennium, my girl. Don't be afraid of mistakes.”"
+            me thoughtful "Від кого вона?¦От кого она?¦Who is it from?"
+            mind shy "Підпису немає. Я завжди думала, що це від бухгалтерії.¦Подписи нет. Я всегда думала, что это от бухгалтерии.¦It isn't signed. I always assumed it was from accounting."
+            if near("elia"):
+                mind love "Знаєш, я не боюся помилятися. Одна моя помилка зараз лежить на траві й питає, як я.¦Знаешь, я не боюсь ошибаться. Одна моя ошибка сейчас лежит на траве и спрашивает, как я.¦You know, I'm not afraid of mistakes. One of mine is lying on the grass right now, asking how I am."
+            $ bond("elia", 12)
+    return

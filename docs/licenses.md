@@ -20,6 +20,11 @@
 | `novel/game/audio`: `chase_theme` | https://opengameart.org/content/jrpg-pack-1-exploration, 29.12.2026 | Juhani Junkala, «Sneaking Around» | CC0 (сторінку перевірено) |
 | `novel/game/audio`: `guild_theme` | https://opengameart.org/content/medieval-the-bards-tale, 29.12.2026 | RandomMind | CC0 (сторінку перевірено) |
 | `novel/game/audio`: `villain_theme` | https://opengameart.org/content/jrpg-pack-3-evil, 29.12.2026 | Juhani Junkala, «Witch's Lair» | CC0 (сторінку перевірено) |
+| `novel/game/audio`: `dungeon_theme` | https://opengameart.org/content/jrpg-pack-1-exploration, 29.12.2026 | Juhani Junkala, «Tha'el Mines» | CC0 (сторінку перевірено) |
+| `novel/game/audio`: `einark_theme` | https://opengameart.org/content/jrpg-pack-2-towns, 29.12.2026 | Juhani Junkala, «Sunshine Coast» | CC0 (сторінку перевірено) |
+| `novel/game/audio`: `feast_theme` | https://opengameart.org/content/medieval-kings-feast, 29.12.2026 | RandomMind | CC0 (сторінку перевірено) |
+| `novel/game/audio`: `capital_theme` | https://opengameart.org/content/medieval-market-day, 29.12.2026 | RandomMind | CC0 (сторінку перевірено) |
+| `novel/game/audio`: `boss_theme` | https://opengameart.org/content/battle-theme-a, 29.12.2026 | cynicmusic | CC0 (сторінку перевірено) |
 | `novel/game/audio`: `crowd` | https://opengameart.org/content/crowded-pub, 29.12.2026 | Bobjt | CC0 (сторінку перевірено) |
 | `novel/game/audio`: `forest` | https://opengameart.org/content/forest-ambience, 29.12.2026 | TinyWorlds | CC0 (сторінку перевірено) |
 | `novel/game/audio`: `blade`, `coins`, `fire`, `growl`, `roar`, `snap` | https://opengameart.org/content/80-cc0-rpg-sfx, 29.12.2026 | rubberduck | CC0 (сторінку перевірено) |

@@ -1,0 +1,438 @@
+# Розділ 5 за сценарієм власника, припасований до нашої історії. Кінець першої дії.
+# Каеде 16: суп — подарунок загонові, похвала — як молодшій сестричці. Романтичні сцени лише з дорослими.
+# Нитки сюжету: круглий почерк — це Доля; третій ключ у столиці; Ліза починає пригадувати Тору.
+
+define rozuke_voice = Character(_("Розуке¦Розуке¦Rozuke"), image="rozuke", color="#dfe8ff")
+define jonathan = Character(_("Джонатан Рокбелл¦Джонатан Рокбелл¦Jonathan Rockbell"), image="jonathan", color="#ffb08a")
+define king = Character(_("Король Армана¦Король Армана¦King of Arman"), image="king", color="#ffe3a0")
+define mini = Character(_("Міні-Елія¦Мини-Элия¦Mini-Elia"), image="elia_mini", color="#ffe3a0")
+define destiny = Character(_("Незнайомка¦Незнакомка¦Stranger"), image="fate", color="#e6b8ff")
+default promise = False  # Маріанні обіцяли місце в загоні
+
+
+label chapter_five:
+    $ hud_on = False
+    $ trousers = False
+    play music einark_theme fadein 2.0
+    call chapter(_("Розділ 5¦Глава 5¦Chapter 5"), _("Фіолетовий суп і Королева мурах¦Фиолетовый суп и Королева муравьёв¦Purple Soup and the Ant Queen"), "bg roan_house", "page")
+    $ hud_on = True
+    $ quick_menu = True
+    $ health = MAX_HEALTH
+    call quest_open(21)
+    show marianna sad at left
+    show urara indifferent at center behind marianna
+    show toru calm at right
+    with dissolve
+    "Біля воріт чекає екіпаж. Себас уже втретє перев’язує той самий мотузок, аби ви поїхали на хвилину пізніше.¦У ворот ждёт экипаж. Себас уже в третий раз перевязывает ту же верёвку, чтобы вы уехали на минуту позже.¦A coach waits at the gate. Sebas is retying the same rope for the third time, so you'll leave a minute later."
+    marianna gloomy "Я потрібна місту: полагодити площу, поставити прадіда на місце. Я це знаю. Просто… за фонтаном так цікаво.¦Я нужна городу: починить площадь, поставить прадеда на место. Я это знаю. Просто… за фонтаном так интересно.¦The city needs me: to mend the square, to put great-grandfather back. I know that. It's just… it's so interesting beyond the fountain."
+    menu:
+        "Вона не плаче. Просто дуже уважно дивиться на колесо.¦Она не плачет. Просто очень внимательно смотрит на колесо.¦She isn't crying. She's just studying the wheel very carefully."
+        "«Коли захочеш — поклич. Місце в загоні твоє»¦«Когда захочешь — позови. Место в отряде твоё»¦“Whenever you want to, call us. You have a place in the party”":
+            $ promise = True
+            show marianna love
+            marianna love "Тоді не займай його нікому. Я приїду. З власною ложкою.¦Тогда никому его не отдавай. Я приеду. Со своей ложкой.¦Then don't give it to anyone. I'll come. With my own spoon."
+            $ bond("marianna", 15)
+        "«Ти тепер сильніша за ворота. Просто відчини»¦«Ты теперь сильнее ворот. Просто открой»¦“You're stronger than the gate now. Just open it”":
+            show marianna laugh
+            marianna laugh "Я пробувала вчора! Ворота тепер у ремонті!¦Я пробовала вчера! Ворота теперь в ремонте!¦I tried yesterday! The gate's being repaired!"
+            $ bond("marianna", 5)
+    show urara smile
+    "Урара простягає пакунок: дванадцять голок і смугаста цукерка. «Голки — для ворогів. Не переплутайте».¦Урара протягивает свёрток: двенадцать игл и полосатая конфета. «Иглы — для врагов. Не перепутайте».¦Urara holds out a parcel: twelve needles and a striped candy. “The needles are for enemies. Do not mix them up.”"
+    $ bond("urara")
+    play sound snap
+    show toru shock
+    "І саме тоді друге яйце каже «хрусь».¦И именно тогда второе яйцо говорит «хрусь».¦And that is when the second egg goes “crack”."
+    play sound name_glow
+    with Fade(0.1, 0.2, 0.7, color="#e8f0ff")
+    hide urara
+    show rozuke joy at floating(0.5, 0.34) with dissolve
+    "Срібний дим звивається в довгого звіра із золотими очима й крихітними ріжками. Він позіхає. Обнюхує твою долоню.¦Серебряный дым свивается в длинного зверя с золотыми глазами и крохотными рожками. Он зевает. Обнюхивает твою ладонь.¦Silver smoke curls into a long beast with golden eyes and tiny horns. It yawns. It sniffs your palm."
+    show rozuke sneeze
+    play sound chime
+    rozuke_voice sneeze "Апчхи! Три тисячі років, а пил той самий. Ти не за адресою?¦Апчхи! Три тысячи лет, а пыль та же. Ты не по адресу?¦Achoo! Three thousand years and it's the same dust. Are you here by the wrong address?"
+    me shock "Усі так кажуть.¦Все так говорят.¦Everyone says so."
+    rozuke_voice proud "Тоді ти правильний. Я Розуке. Буду жити тут, на руці. Рукавички не носи, мені душно.¦Тогда ты правильный. Я Розуке. Буду жить тут, на руке. Перчатки не носи, мне душно.¦Then you're the right one. I'm Rozuke. I'll be living here, on your hand. Don't wear gloves, I get stuffy."
+    hide rozuke with dissolve
+    $ rozuke = True
+    "Дим лягає на праву руку срібною спіраллю. Вона тепла й тихенько хропе.¦Дым ложится на правую руку серебряной спиралью. Она тёплая и тихонько храпит.¦The smoke settles on your right hand as a silver spiral. It's warm, and it snores softly."
+    mind shock "Другий ключ — ЖИВИЙ?! А в інструкції було «зберігати в сухому місці»!¦Второй ключ — ЖИВОЙ?! А в инструкции было «хранить в сухом месте»!¦The second key is ALIVE?! The manual only said “store in a dry place”!"
+    $ drop("egg")
+    $ wear("seal")
+    call quest_close(21)
+    jump eye_fails
+
+
+# Тим часом: око Сейна вперше дає збій.
+label eye_fails:
+    $ hud_on = False
+    window hide
+    play music villain_theme fadein 1.0
+    scene bg einark with turn("clock")
+    show sein smug at right
+    show marianna smile at left
+    with dissolve
+    "Через день до Ейнарка в’їжджають «Білі ікла». Сейн бачить графську доньку й поправляє чуб.¦Через день в Эйнарк въезжают «Белые клыки». Сэйн видит графскую дочь и поправляет чуб.¦A day later the White Fangs ride into Einark. Sein sees the count's daughter and fixes his fringe."
+    sein smug "Панно. Подивіться мені в очі.¦Госпожа. Посмотрите мне в глаза.¦My lady. Look into my eyes."
+    play sound chime
+    marianna thoughtful "Дивлюся. У вас віія в лівому.¦Смотрю. У вас ресница в левом.¦I'm looking. You've an eyelash in the left one."
+    show sein shock
+    "Око блимає. Дзижчить. І показує йому рядок, якого Сейн ніколи не бачив.¦Глаз мигает. Жужжит. И показывает ему строку, которой Сэйн никогда не видел.¦The Eye flickers. It buzzes. And it shows him a line Sein has never seen before."
+    window hide
+    play sound snap
+    with hpunch
+    call screen alien_note(_("ОКО ЗВАБЛЕННЯ: ВІДМОВА¦ГЛАЗ ОБОЛЬЩЕНИЯ: ОТКАЗ¦EYE OF ALLURE: DENIED"), [_("Рівень цілі вищий за ваш.¦Уровень цели выше вашего.¦The target's level is higher than yours."), _("Порада: спробуйте бути приємною людиною.¦Совет: попробуйте быть приятным человеком.¦Tip: try being a nice person.")])
+    sein rage "Вища?! Графська лялька?! Хто її НАВЧИВ?!¦Выше?! Графская кукла?! Кто её НАУЧИЛ?!¦Higher?! A count's doll?! Who TAUGHT her?!"
+    marianna proud "Друзі. Двері он там, пане з віією.¦Друзья. Дверь вон там, господин с ресницей.¦Friends. The door is over there, Mister Eyelash."
+    hide marianna
+    show lisa thoughtful at left
+    with dissolve
+    "Ліза стоїть позаду. У кулаці — біла шерстинка. Щойно Сейн відволікся, у голові стало тихо. І в цій тиші хтось варить суп і мовчки ставить їй миску.¦Лиза стоит позади. В кулаке — белая шерстинка. Едва Сэйн отвлёкся, в голове стало тихо. И в этой тишине кто-то варит суп и молча ставит ей миску.¦Lisa stands behind them, a white hair in her fist. The moment Sein is distracted, her head goes quiet. And in that quiet someone is cooking soup and wordlessly setting a bowl before her."
+    lisa sorrow "…Тору?¦…Тору?¦…Toru?"
+    $ hud_on = True
+    jump purple_soup
+
+
+label purple_soup:
+    play ambience forest fadein 2.0
+    play music shore_theme fadein 2.0
+    scene bg camp_forest with turn("page")
+    call quest_open(22)
+    show toru calm at right
+    show kaede joy at center behind toru
+    if owns("oath"):
+        show flamira smile at left behind kaede
+    with dissolve
+    kaede joy "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!¦Сегодня готовлю Я! Никто не помогает! Все сидят!¦Today I'M cooking! No one helps! Everybody sit!"
+    "Казанок булькає. Суп фіолетовий. З нього піднімається бульбашка у формі маленького здивованого обличчя.¦Котелок булькает. Суп фиолетовый. Из него поднимается пузырь в форме маленького удивлённого лица.¦The pot bubbles. The soup is purple. A bubble shaped like a tiny surprised face rises from it."
+    if owns("detector"):
+        "Детектор довго думає. «Не отрута. Мабуть».¦Детектор долго думает. «Не яд. Наверное».¦The Detector thinks for a long time. “Not poison. Probably.”"
+    "Каеде тримає ложку двома руками. Хвіст завмер. Здається, завмер і ліс.¦Каэдэ держит ложку двумя руками. Хвост замер. Кажется, замер и лес.¦Kaede holds out a spoon with both hands. Her tail is still. So, it seems, is the forest."
+    menu:
+        "Вона вперше готує для інших.¦Она впервые готовит для других.¦She has never cooked for anyone before."
+        "Скуштувати першим, не кліпнувши¦Попробовать первым, не моргнув¦Be the first to taste it, without blinking":
+            play sound splash
+            "Ти ковтаєш. Чекаєш смерті. Смерть не приходить. Приходить добавка.¦Ты глотаешь. Ждёшь смерти. Смерть не приходит. Приходит добавка.¦You swallow. You wait for death. Death doesn't come. A second helping does."
+            me shock "Каеде… це СМАЧНО. Це неймовірно смачно! Чому воно фіолетове?!¦Каэдэ… это ВКУСНО. Это невероятно вкусно! Почему он фиолетовый?!¦Kaede… it's GOOD. It's unbelievably good! Why is it purple?!"
+            show kaede grateful
+            kaede grateful "Бо фіолетове — гарне! …Дякую, що перший. Ти зараз був зовсім як старший брат.¦Потому что фиолетовый — красивый! …Спасибо, что первый. Ты сейчас был совсем как старший брат.¦Because purple is pretty! …Thank you for going first. Just now you were exactly like a big brother."
+            $ bond("kaede", 20)
+            if not owns("tea"):
+                call awaken("tea")
+            else:
+                call awaken("chef")
+        "Підсунути ложку Тору: триста рівнів витримають¦Подсунуть ложку Тору: триста уровней выдержат¦Slide the spoon to Toru: three hundred levels can take it":
+            show toru scared
+            "Тору їсть. Заплющує око. Друге. Розплющує обидва.¦Тору ест. Закрывает глаз. Второй. Открывает оба.¦Toru eats. He shuts one eye. Then the other. Then opens both."
+            toru shock "Це краще за мій. У мене п’ятдесятий рівень кулінарії. Це КРАЩЕ.¦Это лучше моего. У меня пятидесятый уровень кулинарии. Это ЛУЧШЕ.¦It's better than mine. I have level fifty cooking. This is BETTER."
+            show kaede laugh
+            "Каеде підстрибує так, що суп отримують усі дерева довкола. Дерева не проти.¦Каэдэ подпрыгивает так, что суп получают все деревья вокруг. Деревья не против.¦Kaede jumps so high that all the trees around get soup. The trees don't mind."
+            $ bond("kaede", 10)
+            $ bond("toru")
+    stop ambience fadeout 0.5
+    play sound roar
+    with vpunch
+    play music chase_theme fadein 0.4
+    show kaede shock
+    show ceratops scared at floating(0.2, 0.42) with moveinleft
+    "Дорогою мчить трирогий ящір завбільшки з хату. За ним на одному колесі скаче фургон, а за фургоном — дядечко в капелюсі.¦По дороге мчит трёхрогий ящер размером с избу. За ним на одном колесе скачет фургон, а за фургоном — дядечка в шляпе.¦A three-horned lizard the size of a cottage thunders down the road. Behind it a wagon bounces on one wheel, and behind the wagon runs a man in a hat."
+    "Просто на дорозі стоїш ти. З мискою.¦Прямо на дороге стоишь ты. С миской.¦Right in the middle of the road stand you. With a bowl."
+    me angry "Після вантажівки мене якимось ящером не злякаєш!¦После грузовика меня каким-то ящером не напугаешь!¦After a truck, no lizard is going to scare me!"
+    window hide
+    $ tries = 0
+    label .stop:
+        call screen grab(1.1 + 0.3 * tries, 0.1 + 0.05 * tries, "images/skill/truck.png", _("Він мчить на тебе! Стій до останнього й крикни в золотому полі!¦Он мчится на тебя! Стой до последнего и крикни в золотом поле!¦It's charging you! Stand firm and shout in the golden zone!"), _("Стій!¦Стой!¦Stop!"))
+        if not _return and tries < 2:
+            $ tries += 1
+            play sound wood
+            "Зарано! Він лише здивувався. Зате трохи пригальмував.¦Рано! Он только удивился. Зато немного притормозил.¦Too soon! It's merely surprised. But it slows down a little."
+            jump .stop
+    play sound horn
+    with vpunch
+    "БІ-БІ-И-ИП!¦БИ-БИ-И-ИП!¦HO-O-ONK!"
+    call awaken("truck")
+    show ceratops joy
+    "Ящір гальмує всіма чотирма. Сідає. Нюхає миску. Їсть суп. Виляє хвостом і зносить сосну.¦Ящер тормозит всеми четырьмя. Садится. Нюхает миску. Ест суп. Виляет хвостом и сносит сосну.¦The lizard brakes with all four feet. It sits down. Sniffs the bowl. Eats the soup. Wags its tail and knocks down a pine."
+    show jonathan shock at right with dissolve
+    jonathan shock "Ви… спинили Марточку? Мискою?!¦Вы… остановили Марточку? Миской?!¦You… stopped little Martha? With a bowl?!"
+    kaede joy "Їй сподобалося! Хазяїне, їй сподобалося!¦Ей понравилось! Хозяин, ей понравилось!¦She liked it! Master, she liked it!"
+    show jonathan smile
+    jonathan smile "Джонатан Рокбелл, перевезення. Прошу до моєї контори, коли будете в столиці. З мене кава. І, мабуть, робота.¦Джонатан Рокбелл, перевозки. Прошу в мою контору, когда будете в столице. С меня кофе. И, пожалуй, работа.¦Jonathan Rockbell, haulage. Do visit my office when you're in the capital. The coffee's on me. And perhaps a job."
+    hide ceratops with moveoutleft
+    call quest_close(22)
+    jump capital
+
+
+label capital:
+    play ambience crowd fadein 2.0
+    play music capital_theme fadein 2.0
+    scene bg capital_gate with turn("page")
+    call quest_open(23)
+    show toru shock at right
+    show kaede joy at center behind toru
+    if owns("oath"):
+        show flamira thoughtful at left behind kaede
+    with dissolve
+    "Королівська Столиця. Стіни білі, прапори сині, пиріжки дорогі.¦Королевская Столица. Стены белые, флаги синие, пирожки дорогие.¦The Royal Capital. White walls, blue banners, expensive pies."
+    toru calm "Мене звідси виганяли двічі. Один раз через цей самий вхід.¦Меня отсюда выгоняли дважды. Один раз через этот самый вход.¦I've been thrown out of here twice. Once through this very gate."
+    me proud "Тепер зайдемо втрьох. Хай спробують підняти.¦Теперь зайдём втроём. Пусть попробуют поднять.¦This time all three of us are walking in. Let them try lifting us."
+    if owns("oath"):
+        flamira smug "Вчотирьох.¦Вчетвером.¦All four."
+    show guard shock at left with dissolve
+    "Вартовий читає листа із зеленим сургучем, виструнчується й кланяється Тору. Тору озирається: кому?¦Стражник читает письмо с зелёным сургучом, вытягивается и кланяется Тору. Тору оглядывается: кому?¦The guard reads the letter with the green seal, snaps to attention and bows to Toru. Toru looks behind him to see who it's for."
+    stop ambience fadeout 1.0
+    scene bg rockbell_office with turn("page")
+    show jonathan smile at left
+    show toru calm at right
+    with dissolve
+    jonathan smile "Цукор? Молоко? Державна таємниця?¦Сахар? Молоко? Государственная тайна?¦Sugar? Milk? A state secret?"
+    "На його персні крихітна корона. Папери на столі лежать надто рівно. Навіть панцир Марточки на портреті застебнутий на всі ґудзики.¦На его кольце крохотная корона. Бумаги на столе лежат слишком ровно. Даже панцирь Марточки на портрете застёгнут на все пуговицы.¦There's a tiny crown on his ring. The papers on his desk lie too straight. Even Martha's harness in the portrait is buttoned right up."
+    menu:
+        "Кава дуже добра. Підозріло добра.¦Кофе очень хороший. Подозрительно хороший.¦The coffee is very good. Suspiciously good."
+        "«То ви возите вантажі чи таємниці?»¦«Так вы возите грузы или тайны?»¦“So do you haul cargo or secrets?”":
+            show jonathan smug
+            jonathan smug "Вантажі. Деякі з них — таємниці. Граф не збрехав: очі у вас на місці.¦Грузы. Некоторые из них — тайны. Граф не соврал: глаза у вас на месте.¦Cargo. Some of it is secrets. The count didn't lie: your eyes are where they should be."
+            call awaken("detector")
+            $ coins += 5000
+        "Мовчки допити й попросити другу чашку¦Молча допить и попросить вторую чашку¦Finish it in silence and ask for another cup":
+            show jonathan joy
+            jonathan joy "Дев’ять із десяти одразу питають про гроші. Ви — про каву. Беру!¦Девять из десяти сразу спрашивают о деньгах. Вы — о кофе. Беру!¦Nine out of ten ask about money straight away. You ask for coffee. You're hired!"
+            $ bond("toru")
+            call awaken("charm")
+    show jonathan angry
+    jonathan angry "Тепер серйозно. Три дні шляху звідси — гніздо Мурах Смерті. Армія пробувала тричі. Дороги закриті, села порожні.¦Теперь серьёзно. Три дня пути отсюда — гнездо Муравьёв Смерти. Армия пробовала трижды. Дороги закрыты, деревни пусты.¦Now, seriously. Three days from here is a nest of Death Ants. The army has tried three times. The roads are closed, the villages empty."
+    jonathan thoughtful "І ще. Вони риють не навмання. Вони копають до ЧОГОСЬ. Рівно під столицю.¦И ещё. Они роют не наугад. Они копают к ЧЕМУ-ТО. Ровно под столицу.¦One more thing. They don't dig at random. They're digging towards SOMETHING. Straight for the capital."
+    show toru angry
+    toru calm "Села порожні. Цього досить. Ми йдемо.¦Деревни пусты. Этого достаточно. Мы идём.¦The villages are empty. That's enough. We're going."
+    call quest_close(23)
+    call capital_evening
+    jump ants
+
+
+# Вечір перед боєм: головні особисті сцени. Освідчення — від 71 довіри.
+label capital_evening:
+    play music evening_theme fadein 2.0
+    scene bg capital_gate with turn("clock")
+    "Вечір перед дорогою. Столиця запалює ліхтарі. На столику в готелі лежить пошта: три листи.¦Вечер перед дорогой. Столица зажигает фонари. На столике в гостинице лежит почта: три письма.¦The evening before the road. The capital lights its lanterns. There is post on the inn table: three letters."
+    menu:
+        "Кому віддаси цей вечір?¦Кому отдашь этот вечер?¦Who gets this evening?"
+        "Прочитати листа з рожевою стрічкою¦Прочитать письмо с розовой лентой¦Read the letter with the pink ribbon":
+            show marianna smile with dissolve
+            "«[hero]! Я сьогодні сама дійшла до того дуба. І далі. І ще далі. Урара каже, що я у відпустці без дозволу».¦«[hero]! Я сегодня сама дошла до того дуба. И дальше. И ещё дальше. Урара говорит, что я в отпуске без разрешения».¦“[hero]! Today I walked to that oak by myself. And further. And further still. Urara says I'm on unauthorised leave.”"
+            if promise:
+                "«Ложку вже спакувала. Не сідай на моє місце».¦«Ложку уже упаковала. Не садись на моё место».¦“I've packed the spoon. Don't sit in my place.”"
+            $ bond("marianna", 15)
+            if near("marianna", 71):
+                show marianna love
+                "Між рядками намальовано ліхтар. Унизу дрібно: «Прадід світив усім. А я — тобі. Якщо ти не проти. Відповідай одним словом, бо я не засну».¦Между строк нарисован фонарь. Внизу мелко: «Прадед светил всем. А я — тебе. Если ты не против. Ответь одним словом, а то я не усну».¦A lantern is drawn between the lines. Below, in tiny letters: “Great-grandfather shone for everyone. I shine for you. If you don't mind. Answer in one word or I won't sleep.”"
+                menu:
+                    "Перо вже в руці.¦Перо уже в руке.¦The pen is already in your hand."
+                    "Написати: «Світи»¦Написать: «Свети»¦Write: “Shine”":
+                        $ bond("marianna", 20)
+                    "Написати: «Друзі назавжди»¦Написать: «Друзья навсегда»¦Write: “Friends forever”":
+                        "Наступного дня приходить відповідь: «Гаразд. Але ложка все одно моя».¦На следующий день приходит ответ: «Хорошо. Но ложка всё равно моя».¦The next day an answer comes: “All right. But the spoon is still mine.”"
+        "Прочитати листа без жодної плями¦Прочитать письмо без единого пятнышка¦Read the letter without a single smudge":
+            show urara smile with dissolve
+            "«Звіт. Панна Маріанна ціла. Щеплення від дурниць не діє. Мій колишній напарник відповів. Він сміявся. Я теж. Чотири секунди».¦«Отчёт. Госпожа Марианна цела. Прививка от глупостей не действует. Мой бывший напарник ответил. Он смеялся. Я тоже. Четыре секунды».¦“Report. Miss Marianna is intact. The vaccine against silliness does not work. My old partner wrote back. He laughed. So did I. Four seconds.”"
+            $ bond("urara", 15)
+            if near("urara", 71):
+                show urara love
+                "На звороті, ледь помітно: «Я вмію прибирати все, крім одного. Думки про вас не прибираються. Прошу вказівок».¦На обороте, едва заметно: «Я умею убирать всё, кроме одного. Мысли о вас не убираются. Прошу указаний».¦On the back, barely visible: “I can clean up anything but one thing. The thoughts of you will not be tidied away. Requesting instructions.”"
+                menu:
+                    "До листа доданий конверт для відповіді. Уже з маркою.¦К письму приложен конверт для ответа. Уже с маркой.¦There's an envelope for the reply. Already stamped."
+                    "«Вказівка: не прибирати»¦«Указание: не убирать»¦“Instructions: leave them be”":
+                        $ bond("urara", 20)
+                    "«Ти найкращий друг, який уміє кидати голки»¦«Ты лучший друг, который умеет кидать иглы»¦“You're the best needle-throwing friend I have”":
+                        "Відповідь — одна цукерка. Смугаста. Значить, усе гаразд.¦Ответ — одна конфета. Полосатая. Значит, всё хорошо.¦The answer is one candy. Striped. So everything's fine."
+        "Прочитати листа з чорнильним сердечком, перекресленим двічі¦Прочитать письмо с чернильным сердечком, перечёркнутым дважды¦Read the letter with an ink heart crossed out twice":
+            show mirel smile with dissolve
+            "«Діра процвітає, продаємо квитки. Начальство питало про вас. Я сказала “протяг” і зробила чесні очі».¦«Дыра процветает, продаём билеты. Начальство спрашивало о вас. Я сказала “сквозняк” и сделала честные глаза».¦“The hole is thriving, we sell tickets. My boss asked about you. I said ‘draught’ and made honest eyes.”"
+            $ bond("mia", 15)
+            if near("mia", 71):
+                show mirel love
+                "«Сердечко — це клякса. Обидві клякси. Гаразд, це не клякса. Повертайся, поки я не написала цього без клякс».¦«Сердечко — это клякса. Обе кляксы. Ладно, это не клякса. Возвращайся, пока я не написала этого без клякс».¦“The heart is a blot. Both blots. All right, it's not a blot. Come back before I write this without blots.”"
+                menu:
+                    "Чорнильниця поруч.¦Чернильница рядом.¦The inkwell is right here."
+                    "Поставити у відповідь таку саму «кляксу»¦Поставить в ответ такую же «кляксу»¦Answer with a “blot” of the same shape":
+                        $ bond("mia", 20)
+                    "Попросити залишити квиток до діри, на згадку¦Попросить оставить билет в дыру, на память¦Ask her to save you a ticket to the hole, as a keepsake":
+                        "Квиток приходить. Місце перше, ряд перший, «для своїх».¦Билет приходит. Место первое, ряд первый, «для своих».¦The ticket arrives. Seat one, row one, “friends of the house”."
+        "Полетіти з Фламірою над нічною столицею¦Полетать с Фламирой над ночной столицей¦Fly over the night capital with Flamira" if owns("oath"):
+            show flamira joy with dissolve
+            play sound swing
+            flamira joy "Тримайся за луску! Не за вуха! ЗА ЛУСКУ!¦Держись за чешую! Не за уши! ЗА ЧЕШУЮ!¦Hold the scales! Not the ears! THE SCALES!"
+            "Унизу ліхтарі — наче скарб, який ніхто не ховає. Фламіра вперше не рахує.¦Внизу фонари — как сокровище, которое никто не прячет. Фламира впервые не считает.¦The lanterns below look like a hoard no one hides. For the first time, Flamira isn't counting."
+            $ bond("flamira", 15)
+            if near("flamira", 71):
+                show flamira love
+                flamira love "Дракони дають клятву раз. Я дала її від злості. Хочу дати ще одну — не від злості. Можна?¦Драконы дают клятву один раз. Я дала её со злости. Хочу дать ещё одну — не со злости. Можно?¦A dragon swears an oath once. I swore mine out of anger. I'd like to swear another, not out of anger. May I?"
+                menu:
+                    "Вітер гріє, наче влітку.¦Ветер греет, как летом.¦The wind is as warm as summer."
+                    "«Можна»¦«Можно»¦“You may”":
+                        $ bond("flamira", 20)
+                    "«Друзям клятви не потрібні»¦«Друзьям клятвы не нужны»¦“Friends don't need oaths”":
+                        "«Гм. Мудро, — каже вона. — І дешевше».¦«Хм. Мудро, — говорит она. — И дешевле».¦“Hm. Wise,” she says. “And cheaper.”"
+        "Сидіти з Тору на даху й нічого не казати¦Сидеть с Тору на крыше и ничего не говорить¦Sit on the roof with Toru and say nothing":
+            show toru calm with dissolve
+            "Ви мовчите. Подушка муркоче. Нижня черепиця тріскає, але тихо.¦Вы молчите. Подушка мурлычет. Нижняя черепица трескается, но тихо.¦You sit in silence. The pillow purrs. A tile cracks below, but quietly."
+            $ bond("toru", 15)
+            if near("toru", 71):
+                show toru love
+                toru love "Колись я мав загін. Тепер маю родину. Різниця — у родині питають, чи ти їв.¦Когда-то у меня был отряд. Теперь есть семья. Разница — в семье спрашивают, ел ли ты.¦I used to have a party. Now I have a family. The difference is, a family asks if you've eaten."
+                me smile "Ти їв?¦Ты ел?¦Have you eaten?"
+                toru laugh "Ні.¦Нет.¦No."
+        "Поставити на підвіконня булочку для Елії¦Поставить на подоконник булочку для Элии¦Leave a bun on the windowsill for Elia":
+            mind shock "Це… мені? Але я не можу її взяти! Я… СТРИВАЙ. Вона гріє мені пальці. ЗВІДСИ.¦Это… мне? Но я не могу её взять! Я… ПОГОДИ. Она греет мне пальцы. ОТСЮДА.¦That's… for me? But I can't take it! I… WAIT. It's warming my fingers. FROM HERE."
+            "На булочці з’являється маленький відбиток, наче хтось надкусив. Дуже охайно.¦На булочке появляется маленький след, будто кто-то надкусил. Очень аккуратно.¦A small mark appears on the bun, as if someone took a bite. Very neatly."
+            $ bond("elia", 15)
+            if near("elia", 71):
+                mind love "Богиням не можна мати улюбленців. Я перечитала правила тричі. Там нічого немає про «одного-єдиного».¦Богиням нельзя иметь любимчиков. Я перечитала правила трижды. Там ничего нет про «одного-единственного».¦Goddesses may not have favourites. I've read the rules three times. They say nothing about “the only one”."
+                menu:
+                    "Зорі сьогодні дуже близько.¦Звёзды сегодня очень близко.¦The stars are very close tonight."
+                    "«Тоді правила не порушено»¦«Тогда правила не нарушены»¦“Then no rules are broken”":
+                        $ bond("elia", 20)
+                    "«Я твій найкращий друг. Це теж не заборонено»¦«Я твой лучший друг. Это тоже не запрещено»¦“I'm your best friend. That's not forbidden either”":
+                        mind joy "Запишу! Золотим чорнилом!¦Запишу! Золотыми чернилами!¦I'll write it down! In gold ink!"
+    return
+
+
+label ants:
+    stop ambience fadeout 1.0
+    play music danger fadein 1.0
+    scene bg ant_forest with turn("flame")
+    call quest_open(24)
+    show toru angry at right
+    show kaede thoughtful at center behind toru
+    if owns("oath"):
+        show flamira gloomy at left behind kaede
+    with dissolve
+    "Ліс без птахів. Чорні пагорби. І шурхіт, наче хтось гортає дуже велику книгу.¦Лес без птиц. Чёрные холмы. И шорох, будто кто-то листает очень большую книгу.¦A forest without birds. Black mounds. And a rustle, as if someone were leafing through a very large book."
+    kaede thoughtful "Їх там тисячі. Крокують у ногу. Я чую одну, яка збивається.¦Их там тысячи. Шагают в ногу. Я слышу одного, который сбивается.¦There are thousands of them. Marching in step. I can hear one that keeps losing the beat."
+    menu:
+        "Вхід один. Вони вже знають, що ви тут.¦Вход один. Они уже знают, что вы здесь.¦There's one way in. They already know you're here."
+        "Каеде заморожує бічні тунелі, ви йдете головним¦Каэдэ замораживает боковые тоннели, вы идёте главным¦Kaede freezes the side tunnels, you take the main one":
+            play sound name_glow
+            with Fade(0.1, 0.2, 0.6, color="#cfe8ff")
+            show kaede rage
+            "Мороз біжить по землі. Тунелі закриваються один за одним, наче крамниці ввечері.¦Мороз бежит по земле. Тоннели закрываются один за другим, как лавки вечером.¦Frost races across the ground. The tunnels close one by one, like shops at dusk."
+            $ bond("kaede", 10)
+        "Випустити Розуке вперед¦Выпустить Розуке вперёд¦Send Rozuke ahead":
+            show rozuke rage at floating(0.3, 0.3) with dissolve
+            "Спіраль на руці розкручується. Срібний дим летить у тунель. Звідти чути чхання й тупіт тисячі ніг у протилежний бік.¦Спираль на руке раскручивается. Серебряный дым летит в тоннель. Оттуда слышны чихание и топот тысячи ног в обратную сторону.¦The spiral on your hand unwinds. Silver smoke shoots into the tunnel. From within come sneezes and a thousand feet stampeding the other way."
+            rozuke_voice proud "Я сказав їм, що ви податкова.¦Я сказал им, что вы налоговая.¦I told them you were from the tax office."
+            hide rozuke with dissolve
+            $ bond("toru")
+    play sound roar
+    with vpunch
+    scene bg ant_nest with turn("portal")
+    show ant_queen angry at floating(0.5, 0.42)
+    with dissolve
+    "Величезна зала. Бурштинове світло. На троні з землі — Королева в короні, яка в неї росте з голови.¦Огромный зал. Янтарный свет. На троне из земли — Королева в короне, которая растёт у неё из головы.¦A vast chamber. Amber light. On a throne of earth sits the Queen, wearing a crown that grows from her head."
+    if owns("language"):
+        "«Ви запізнилися на прийом! — клацає вона. — І без запрошення! І В ЧОБОТЯХ!»¦«Вы опоздали на приём! — щёлкает она. — И без приглашения! И В САПОГАХ!»¦“You're late for the audience!” she clicks. “And uninvited! And in BOOTS!”"
+    else:
+        "Вона клацає щось довге й дуже ображене. Здається, про ваші чоботи.¦Она щёлкает что-то длинное и очень обиженное. Кажется, о ваших сапогах.¦She clicks something long and deeply offended. It seems to be about your boots."
+    me proud "Тору?¦Тору?¦Toru?"
+    toru calm "Поруч.¦Рядом.¦Right here."
+    kaede angry "І я!¦И я!¦Me too!"
+    label .queen:
+        scene bg ant_nest
+        play music boss_theme fadein 0.5
+        call battle("queen", ["toru angry", "kaede angry"], "again_queen")
+    play music road_theme fadein 1.5
+    scene bg ant_nest
+    show toru smile at right
+    show kaede joy at center behind toru
+    if owns("oath"):
+        show flamira smug at left behind kaede
+    with dissolve
+    "Корона котиться по підлозі. Тисячі мурах завмирають, радяться й шикуються в чергу. До виходу. Без командира їм просто хочеться додому.¦Корона катится по полу. Тысячи муравьёв замирают, советуются и строятся в очередь. К выходу. Без командира им просто хочется домой.¦The crown rolls across the floor. Thousands of ants freeze, confer and form an orderly queue. To the exit. Without a commander they simply want to go home."
+    if not owns("flurry"):
+        call awaken("flurry")
+    else:
+        call awaken("sync")
+    $ bond("toru")
+    $ bond("kaede")
+    "За троном — стіна з гладкого каменю. Мурахи майже докопали. На ній годинник без стрілок і круглий почерк.¦За троном — стена из гладкого камня. Муравьи почти докопали. На ней часы без стрелок и круглый почерк.¦Behind the throne is a wall of smooth stone. The ants had almost dug it out. On it, a clock without hands, and round handwriting."
+    "«ТРЕТІЙ КЛЮЧ СПУСТИТЬСЯ САМ. ПРИГОТУЙТЕ СОЛОДОЩІ».¦«ТРЕТИЙ КЛЮЧ СПУСТИТСЯ САМ. ПРИГОТОВЬТЕ СЛАДОСТИ».¦“THE THIRD KEY WILL COME DOWN BY ITSELF. HAVE SWEETS READY.”"
+    me confused "Солодощі?.. Еліє, ти нічого не хочеш сказати?¦Сладости?.. Элия, ты ничего не хочешь сказать?¦Sweets?.. Elia, is there anything you'd like to tell me?"
+    mind scared "Я… ні! Я не ключ! Я богиня! …Правда ж?¦Я… нет! Я не ключ! Я богиня! …Правда же?¦I… no! I'm not a key! I'm a goddess! …Right?"
+    jump throne_room
+
+
+label again_queen:
+    scene bg hall with turn("flame")
+    show elia cry with dissolve
+    elia cry "Вона плюється! Це навіть не по-королівськи!¦Она плюётся! Это даже не по-королевски!¦She SPITS! That's not even royal!"
+    elia proud "Горло зелене — збивай навичкою або вбік! Клацає — бий! І зілля! Перемотую!¦Горло зелёное — сбивай навыком или в сторону! Щёлкает — бей! И зелья! Перематываю!¦Green throat: break it with a skill, or jump aside! Snapping: strike! And potions! Rewinding!"
+    scene bg ant_nest with turn("portal")
+    return
+
+
+label throne_room:
+    play music feast_theme fadein 2.0
+    scene bg throne with turn("portal")
+    show king smile at left
+    show toru scared at right
+    show kaede joy at center behind toru
+    with dissolve
+    "Тронна зала. Синій килим. Тору йде по ньому навшпиньки, щоб не потоптати королівство.¦Тронный зал. Синий ковёр. Тору идёт по нему на цыпочках, чтобы не помять королевство.¦The throne room. A blue carpet. Toru tiptoes along it so as not to crumple the kingdom."
+    king thoughtful "До мене щомісяця приходять люди з титулами й без жодного подряпаного чобота. Ви прийшли без титулу. І чоботи в кислоті.¦Ко мне каждый месяц приходят люди с титулами и без единой царапины на сапоге. Вы пришли без титула. И сапоги в кислоте.¦Every month people come to me with titles and not one scratch on their boots. You come without a title. And your boots are full of acid holes."
+    king smile "Сімсот мільйонів — за дороги, села й тишу. І ще дещо, чого не купиш. Підійдіть.¦Семьсот миллионов — за дороги, деревни и тишину. И ещё кое-что, чего не купишь. Подойдите.¦Seven hundred million for the roads, the villages and the peace. And something money can't buy. Step forward."
+    show king proud
+    play sound name_glow
+    "Королівський жезл торкається плеча. Твого. Тору. Каеде, яка стоїть навшпиньки, щоб дотягтися.¦Королевский жезл касается плеча. Твоего. Тору. Каэдэ, которая стоит на цыпочках, чтобы дотянуться.¦The royal sceptre touches a shoulder. Yours. Toru's. Kaede's, who stands on tiptoe to reach."
+    king proud "Відсьогодні «[party!t]» — Герої королівства Арман!¦С сегодняшнего дня «[party!t]» — Герои королевства Арман!¦From this day, “[party!t]” are Heroes of the Kingdom of Arman!"
+    play sound horn
+    show toru sorrow
+    toru sorrow "Ні. Тобто… дякую. Але мене ж вигнали. Я той, хто носить сумки.¦Нет. То есть… спасибо. Но меня же выгнали. Я тот, кто носит сумки.¦No. I mean… thank you. But I was thrown out. I'm the one who carries the bags."
+    menu:
+        "Уся зала дивиться на Тору.¦Весь зал смотрит на Тору.¦The whole hall is looking at Toru."
+        "«Герой і є той, хто несе. Просто ніхто не помічав»¦«Герой и есть тот, кто несёт. Просто никто не замечал»¦“A hero is the one who carries. It's just that nobody noticed”":
+            show toru love
+            "Тору нічого не каже. Але вперше стоїть рівно. Стеля виявляється нижчою, ніж він думав.¦Тору ничего не говорит. Но впервые стоит прямо. Потолок оказывается ниже, чем он думал.¦Toru says nothing. But for the first time he stands up straight. The ceiling turns out to be lower than he thought."
+            $ bond("toru", 15)
+        "«Тоді оголошую сумку скарбом королівства»¦«Тогда объявляю сумку сокровищем королевства»¦“Then I declare the bag a national treasure”":
+            show king laugh
+            king laugh "Підписую!¦Подписываю!¦I'll sign that!"
+            show toru laugh
+            "Сміється король, сміється Тору, сміється варта. Сумка скромно мовчить.¦Смеётся король, смеётся Тору, смеётся стража. Сумка скромно молчит.¦The king laughs, Toru laughs, the guards laugh. The bag remains modestly silent."
+            $ bond("toru", 10)
+    $ wear("medal")
+    call quest_close(24)
+    if beloved():
+        "На зап’ясті раптом теплішає. Десь далеко хтось думає про тебе в цю саму мить: [__(FRIENDS[beloved()[0]])].¦На запястье вдруг теплеет. Где-то далеко кто-то думает о тебе в эту самую минуту: [__(FRIENDS[beloved()[0]])].¦Your wrist grows warm. Somewhere, someone is thinking of you this very minute: [__(FRIENDS[beloved()[0]])]."
+    show kaede laugh
+    "Каеде показує всім медаль. Варті. Килиму. Подушці на голові в Тору. Подушка каже «Кюї» й намагається її з’їсти.¦Каэдэ показывает всем медаль. Страже. Ковру. Подушке на голове у Тору. Подушка говорит «Кюи» и пытается её съесть.¦Kaede shows everyone her medal. The guards. The carpet. The pillow on Toru's head. The pillow says “Kyui” and tries to eat it."
+
+    stop music fadeout 1.5
+    play sound chime
+    hide king
+    show elia_mini shock at floating(0.2, 0.3)
+    with dissolve
+    play music menu_theme fadein 2.0
+    mini shock "Ой!¦Ой!¦Oh!"
+    "Просто над килимом висить богиня. Завбільшки з долоню. Німб з’їхав на вухо.¦Прямо над ковром висит богиня. Размером с ладонь. Нимб съехал на ухо.¦Hovering right above the carpet is a goddess. The size of your palm. Her halo has slid over one ear."
+    mini joy "[hero]! Я БАЧУ ТЕБЕ! Не згори! Прямо! Ти… вищий, ніж у бланку!¦[hero]! Я ВИЖУ ТЕБЯ! Не сверху! Прямо! Ты… выше, чем в бланке!¦[hero]! I can SEE you! Not from above! Straight on! You're… taller than on the form!"
+    me shock "Еліє?! Ти маленька!¦Элия?! Ты маленькая!¦Elia?! You're tiny!"
+    mini angry "Я ВЕЛИЧНА! Просто канал вузький! Ще трохи людської віри — і я спущуся вся. Готуй солодощі!¦Я ВЕЛИЧЕСТВЕННАЯ! Просто канал узкий! Ещё немного людской веры — и я спущусь вся. Готовь сладости!¦I am MAJESTIC! The channel's just narrow! A little more human faith and I'll come down whole. Get the sweets ready!"
+    $ bond("elia", 10)
+    "Вона чхає золотими іскрами й зникає. На килимі лишається крихітна крихта булочки.¦Она чихает золотыми искрами и исчезает. На ковре остаётся крохотная крошка булочки.¦She sneezes golden sparks and vanishes. A tiny bun crumb is left on the carpet."
+
+    $ hud_on = False
+    window hide
+    play music villain_theme fadein 1.5
+    scene bg temple_hall with turn("clock")
+    show fate thoughtful at center with dissolve
+    "Тієї ж миті. Зала з годинниками без стрілок. Жінка в темному плащі ставить на листівці завиток над «Д».¦В тот же миг. Зал с часами без стрелок. Женщина в тёмном плаще ставит на открытке завиток над «Д».¦At that very moment. The hall of clocks without hands. A woman in a dark cloak adds a curl to a letter on a greeting card."
+    destiny smile "Два ключі на місці. Третій щойно висунув носа. А вони й досі думають, що хтось помилився адресою.¦Два ключа на месте. Третий только что высунул нос. А они до сих пор думают, что кто-то ошибся адресом.¦Two keys are in place. The third has just poked her nose out. And they still think someone got the address wrong."
+    show archivist gloomy at left with dissolve
+    "Старий Архіваріус зітхає й стирає пил із порожньої полиці. На полиці напис: «ГЕРОЙ. ВИДАНО».¦Старый Архивариус вздыхает и стирает пыль с пустой полки. На полке надпись: «ГЕРОЙ. ВЫДАН».¦The old Archivist sighs and dusts an empty shelf. Its label reads: “HERO. CHECKED OUT.”"
+    destiny proud "Адреса була правильна. Просто я її не підписала.¦Адрес был правильный. Просто я его не подписала.¦The address was right. I just didn't sign it."
+    window hide
+    stop music fadeout 3.0
+    $ quick_menu = False
+    call screen chapter_card(_("Кінець першої дії¦Конец первого акта¦End of Act One"))
+    call chapter(_("Дія друга¦Акт второй¦Act Two"), _("Богиня з доставкою¦Богиня с доставкой¦Goddess, Delivered"), "bg capital_gate", "portal", _("Далі буде¦Продолжение следует¦To be continued"))
+    pause 1.5
+    $ quick_menu = True
+    return

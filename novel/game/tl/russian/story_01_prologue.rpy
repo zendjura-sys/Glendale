@@ -1171,11 +1171,7 @@ translate russian strings:
     old "Пробудилося в дорозі: [len(awakened)]"
     new "Пробудилось в пути: [len(awakened)]"
 
-    # game/story_01_prologue.rpy:518
-    old "Довіра: [bonds()]"
-    new "Доверие: [bonds()]"
-
-    # game/story_01_prologue.rpy:519
+    # game/story_01_prologue.rpy:530
     old "Далі"
     new "Дальше"
 

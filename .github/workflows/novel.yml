@@ -21,11 +21,12 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         lang: ['None', '"russian"', '"english"']
+        part: [start, chapters]
     steps:
       - uses: actions/checkout@v4
       - name: Ren'Py
@@ -45,9 +46,14 @@ jobs:
         env:
           L: ${{ matrix.lang }}
         run: |
-          xvfb-run -a -s "-screen 0 1920x1080x24" "$SDK/renpy.sh" novel test routes.names routes.passive routes.defeat \
-            "routes.route(lang=$L,way=0)" "routes.route(lang=$L,way=1)" "routes.route(lang=$L,way=2)" \
-            "routes.mods(lang=$L,way=0)" "routes.mods(lang=$L,way=1)"
+          if [ "${{ matrix.part }}" = start ]; then
+            T=(routes.names routes.passive routes.defeat routes.hearts "routes.mods(lang=$L,way=0)" "routes.mods(lang=$L,way=1)")
+            for w in 0 1 2; do T+=("routes.route(lang=$L,way=$w)"); done
+          else
+            T=()
+            for n in 2 3 4 5; do for w in 0 1 2; do T+=("routes.later(number=$n,lang=$L,way=$w)"); done; done
+          fi
+          xvfb-run -a -s "-screen 0 1920x1080x24" "$SDK/renpy.sh" novel test "${T[@]}"
 
   android:
     needs: test

@@ -496,7 +496,7 @@ screen skill_rows(keys):
                 xalign 0.5
                 spacing 14
                 for key in row:
-                    add Transform("images/skill/%s.png" % key, xysize=(96, 96))
+                    add Transform("images/skill/%s.png" % key, xysize=(80, 80))
 
 screen chapter_card(head):
     modal True
@@ -515,5 +515,16 @@ screen chapter_card(head):
                 text _("Пробудилося в дорозі: [len(awakened)]") style "sys_text" xalign 0.5
                 use skill_rows(awakened)
             if bonds():
-                text _("Довіра: [bonds()]") style "sys_text" xalign 0.5 textalign 0.5
+                vpgrid:
+                    cols 3
+                    xalign 0.5
+                    xspacing 14
+                    yspacing 4
+                    for who, points, title in bonds():
+                        vbox:
+                            xsize 380
+                            text "[__(FRIENDS[who])] · [points]" style "sys_text" size 28 color "#ffe3a0" xalign 0.5
+                            text title style "sys_small" size 22 xalign 0.5
+                    for n in range(-len(bonds()) % 3):
+                        null
             textbutton _("Далі") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()

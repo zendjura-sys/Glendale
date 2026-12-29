@@ -80,6 +80,61 @@ init python:
     for mood, corner in HERO_AT.items():
         round_portrait("hero", mood, "images/hero.webp" if mood == "smile" else "images/pose/hero/%s.webp" % mood, *corner)
 
+# Нові герої, місця й чудовиська розділів 2–5. Поки малюнка немає, на сцені схожий силует у своїй барві.
+# Поклади images/<хто>.webp (та images/pose/<хто>/<емоція>.webp) чи images/bg <місце>.jpg — і він стане сам, без правок сценарію.
+define NEWCOMERS = {
+    "cook": ("merchant", "#f2c9a0", 1.0), "smith": ("guard", "#c7ccd6", 1.0),
+    "marianna": ("mirel", "#ffc2d6", 1.0), "marianna_travel": ("marianna", None, 1.0), "urara": ("sylvie", "#b9a8f0", 1.0),
+    "roan": ("merchant", "#b8d8b0", 1.0), "sebas": ("archivist", "#d5d8e0", 1.0), "tailor": ("healer", "#f0c4a4", 1.0), "jonathan": ("soara", "#ffb08a", 1.0),
+    "king": ("archivist", "#ffe3a0", 1.0), "bandit": ("guard", "#d9b48a", 1.0), "elia_mini": ("elia", None, 0.36),
+    "ant_queen": ("dragon", "#ff8a9a", 0.8), "panta": ("foxfire", "#ffffff", 0.8), "rozuke": ("dragonling", "#dfe8ff", 0.8), "ceratops": ("dragon", "#ffcf9a", 0.9)}
+define NEW_MOODS = ("smile", "calm", "joy", "laugh", "angry", "rage", "shock", "scared", "sad", "sorrow", "shy", "love", "proud", "thoughtful", "confused", "determined", "gloomy", "tired", "cry", "smug", "sorry", "indifferent", "soap", "sneeze", "sleep", "sweet")
+define PLACES = {
+    "dungeon_upper": ("dungeon", "#ffd9b0"), "dungeon_camp": ("dungeon", "#ffc59a"), "dungeon_core": ("dungeon", "#b8ddff"), "crater": ("road", "#4a5a96"), "crater_day": ("gate", "#ffffff"), "atelier": ("pharmacy", "#ffd9d0"),
+    "mountain_road": ("road", "#ffffff"), "roan_house": ("meadow", "#ffe9c8"), "guest_room": ("mansion", "#d8ddff"), "einark": ("market", "#ffe8c8"), "einark_pit": ("market", "#a89a94"),
+    "ruins": ("dungeon", "#a8e0e8"), "ruins_bridge": ("dungeon", "#8fb4ff"), "demon_hall": ("dungeon", "#ff9a9a"),
+    "mushroom_hall": ("dungeon", "#d8a0ff"), "treasury": ("temple_hall", "#d8f0ff"), "roan_office": ("mansion", "#ffffff"), "dining": ("tavern inside", "#ffffff"),
+    "camp_forest": ("road", "#ffd2a8"), "capital_gate": ("gate", "#d8e6ff"), "rockbell_office": ("guild", "#ffe8d0"), "ant_forest": ("road", "#7c88a4"), "ant_nest": ("dungeon", "#ffb85c"), "throne": ("temple_hall", "#ffe3a0")}
+
+init python:
+    for name, (body, tint, zoom) in NEWCOMERS.items():
+        own = "images/%s.webp" % name
+        poses = moods(name, "pose")
+        for mood in NEW_MOODS:
+            if renpy.loadable(own):
+                picture = Image(poses.get(mood, own))
+            else:
+                picture = Image(moods(body, "pose").get(mood, "images/%s.webp" % body))
+                if tint:
+                    picture = Transform(picture, matrixcolor=ColorizeMatrix("#1d1236", tint))
+                if zoom != 1.0:
+                    picture = Transform(picture, zoom=zoom)
+            renpy.image("%s %s" % (name, mood), At(picture, breathe))
+
+    # Похідний одяг: коли його намалюють, з розділу 2 Каеде вдягнеться сама (travel), а Маріанна — у руїнах (trousers).
+    for name, new, flag in (("kaede", "kaede_travel", "travel"), ("marianna", "marianna_travel", "trousers")):
+        if renpy.loadable("images/%s.webp" % new):
+            poses = moods(new, "pose")
+            for mood in {*NEW_MOODS, *moods(name, "pose"), *poses}:
+                old = moods(name, "pose").get(mood, "images/%s.webp" % name)
+                renpy.image("%s %s" % (name, mood), At(ConditionSwitch(flag, poses.get(mood, "images/%s.webp" % new), "True", old), breathe))
+
+    for name, (body, tint) in PLACES.items():
+        if not renpy.loadable("images/bg %s.jpg" % name):
+            renpy.image("bg " + name, Transform("images/bg %s.jpg" % body, matrixcolor=TintMatrix(tint)))
+
+default travel = False
+default trousers = False
+
+# Маленькі гості (Панта, Розуке, міні-Елія) висять у повітрі.
+transform floating(x=0.5, y=0.34):
+    subpixel True
+    anchor (0.5, 0.5) pos (x, y)
+    block:
+        ease 1.3 yoffset 16
+        ease 1.3 yoffset 0
+        repeat
+
 # Низенькі стоять вище, інакше їх ховає поле тексту.
 transform short:
     xalign 0.5 yalign 1.0 yoffset -400

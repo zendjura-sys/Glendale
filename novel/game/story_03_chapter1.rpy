@@ -7,8 +7,8 @@
 define healer = Character(_("Аптекарка"), image="healer", color="#cdb4f0")
 define mia = Character(_("Мія"), image="mirel", color="#9ad9a4")
 define guard = Character(_("Стражник"), image="guard", color="#e0b27a")
-define cook = Character(_("Кухар"), color="#f2c9a0")
-define smith = Character(_("Коваль"), color="#c7ccd6")
+define cook = Character(_("Кухар"), image="cook", color="#f2c9a0")
+define smith = Character(_("Коваль"), image="smith", color="#c7ccd6")
 define ember = Character(_("Вуглик"), image="dragon", color="#ff9a5c")
 
 
@@ -218,9 +218,12 @@ label breakfast:
     toru joy "Чуєш, [hero]? Вона зголодніла!"
     if owns("oath"):
         flamira smug "Я дещо впіймала дорогою. Віверна. Не дивіться так, вона мені не рідня. Це курка із зависокою самооцінкою."
-        cook "Свинина?.. Ні, надто червона… Стоп, а чому в неї крила?!"
+        hide flamira
+        show cook smile at left behind kaede with dissolve
+        cook shock "Свинина?.. Ні, надто червона… Стоп, а чому в неї крила?!"
     else:
-        cook "Свинина?.. Ні, надто червона… Стоп, це що — ДРАКОН?!"
+        show cook smile at left behind kaede with dissolve
+        cook shock "Свинина?.. Ні, надто червона… Стоп, це що — ДРАКОН?!"
         $ drop("meat")
     "Кухар сідає просто на мішок із борошном. Білим стає не лише фартух."
 
@@ -235,7 +238,7 @@ label breakfast:
             $ renpy.block_rollback()
             play sound chime
             if perfect:
-                cook "Скоринка… сік… Майстре! Візьміть мене в учні! Мені лише п’ятдесят!"
+                cook cry "Скоринка… сік… Майстре! Візьміть мене в учні! Мені лише п’ятдесят!"
             else:
                 me proud "Трохи підгоріло. На моїй батьківщині це зветься «з димком» і коштує вдвічі дорожче."
             call awaken("chef")
@@ -245,6 +248,10 @@ label breakfast:
             me smile "Звикай. Тепер у нас є стіл."
             $ bond("toru")
 
+    hide cook
+    if owns("oath"):
+        show flamira joy at left behind kaede
+    with dissolve
     show kaede shock
     "Каеде чемно бере ніж і виделку, наче її вчили при дворі. Кусає. Очі спалахують, і манери закінчуються."
     me laugh "Спокійно, ніхто не відбирає. У тебе соус на щоці. І на другій теж."
@@ -257,7 +264,7 @@ label breakfast:
 
 label market:
     play music stone_theme fadein 1.5
-    scene bg gate with Dissolve(0.8)
+    scene bg market with Dissolve(0.8)
     show toru confused at right
     show merchant joy at center behind toru
     with dissolve
@@ -347,16 +354,18 @@ label evening:
 
 label smithy:
     play music stone_theme fadein 2.0
-    scene bg gate with turn("page")
+    scene bg market with turn("page")
     call quest_open(7)
     play sound hit
     with vpunch
     "Ранок починається з гуркоту. Збройова ятка на ринку втрачає дах, вивіску й половину стіни."
     show toru sad at right with dissolve
-    smith "Він просто МАХНУВ! Моїм найважчим дворучником! Меч навпіл, ятка в сусідньому кварталі!"
+    show smith angry at left with dissolve
+    smith rage "Він просто МАХНУВ! Моїм найважчим дворучником! Меч навпіл, ятка в сусідньому кварталі!"
     me shy "Скільки за ремонт? І за вивіску. І за… це була шафа?"
     $ pay(5000)
     toru gloomy "Він просив не підходити до ятки ближче, ніж на гарматний постріл."
+    hide smith
     show kaede thoughtful at center behind toru with dissolve
     kaede thoughtful "Хазяїне… За пів дня дороги звідси є Білий Храм Священної Зброї. Священний меч не зламається."
     toru confused "Його ж можуть витягти лише герої."
@@ -364,20 +373,20 @@ label smithy:
 
     play ambience wind fadein 2.0
     play music shore_theme fadein 2.0
-    scene bg dungeon with Dissolve(1.2)
+    scene bg temple_gate with Dissolve(1.2)
     show toru calm at right
     show kaede confused at center behind toru
     if owns("oath"):
         show flamira thoughtful at left behind kaede
     with dissolve
-    "Храм давно вріс у скелю. Білий камінь у сяйві кристалів здається синім. Ні варти, ні паломників, лише запечатані двері."
+    "Храм давно вріс у скелю. Білий мармур, плющ, а на дверях золоте сонце-годинник без стрілок. Ні варти, ні паломників, лише запечатані двері."
     if owns("oath"):
         flamira thoughtful "Мій дід дихав на ці двері тиждень. Навіть не нагрілися."
     "Тору чемно стукає. По каменю пробігає хвиля світла, і стулки самі роз’їжджаються."
     toru shock "Я… просто постукав."
 
     play sound name_glow
-    scene bg hall with turn("portal")
+    scene bg temple_hall with turn("portal")
     show toru shock at right
     show kaede shock at center behind toru
     if owns("oath"):
@@ -427,7 +436,7 @@ label smithy:
 label luntatta:
     stop ambience fadeout 2.0
     play music road_theme fadein 2.0
-    scene bg road with Dissolve(0.8)
+    scene bg luntatta with Dissolve(0.8)
     show toru smile at right
     show kaede joy at center behind toru
     if owns("oath"):
@@ -511,7 +520,7 @@ label meanwhile:
     window hide
     stop ambience fadeout 1.0
     play music villain_theme fadein 1.5
-    scene bg inn room with turn("clock")
+    scene bg mansion with turn("clock")
     "Тим часом. Найдорожча кімната найдорожчого готелю під Лівіо."
     show lisa love at right
     show nei smile at left
@@ -533,7 +542,7 @@ label meanwhile:
     "Келих у руці Сейна тріскає."
     sein rage "ЩО?! Хто посмів украсти мій дебют?! Байдуже! Герой доводить себе мечем! До храму, негайно!"
 
-    scene bg hall with turn("portal")
+    scene bg temple_hall with turn("portal")
     show lisa scared at right
     show soara shock at left
     show sein smug at center
@@ -565,7 +574,4 @@ label chapter_one_end:
     window hide
     stop music fadeout 3.0
     call screen chapter_card(_("Кінець розділу 1"))
-    call chapter(_("Розділ 2"), _("Підземелля без мапи"), "bg dungeon", "portal", _("Далі буде"))
-    pause 1.5
-    $ quick_menu = True
-    return
+    jump chapter_two

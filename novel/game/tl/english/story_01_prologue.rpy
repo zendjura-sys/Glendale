@@ -1171,11 +1171,7 @@ translate english strings:
     old "Пробудилося в дорозі: [len(awakened)]"
     new "Awakened on the way: [len(awakened)]"
 
-    # game/story_01_prologue.rpy:518
-    old "Довіра: [bonds()]"
-    new "Trust: [bonds()]"
-
-    # game/story_01_prologue.rpy:519
+    # game/story_01_prologue.rpy:530
     old "Далі"
     new "Continue"
 
