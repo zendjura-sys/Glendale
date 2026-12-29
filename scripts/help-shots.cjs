@@ -1067,6 +1067,27 @@ const SHOTS = [
         },
     },
     {
+        id: 'community-files',
+        url: '/c/gamecon/files',
+        device: PC,
+        regions: {
+            access: B('Доступ'),
+            add: B('Додати файл'),
+            get: C(/^Завантажити/),
+            more: B('Дії з файлом'),
+        },
+    },
+    {
+        id: 'dev-mods',
+        url: '/developers/mods',
+        device: PC,
+        regions: {
+            sample: (p) =>
+                p.getByRole('link', { name: 'Готовий приклад' }).first(),
+            parts: (p) => p.getByRole('link', { name: 'Усі команди' }).first(),
+        },
+    },
+    {
         id: 'families',
         url: '/families',
         device: PC,

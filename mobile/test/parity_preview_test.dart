@@ -47,6 +47,25 @@ Map<String, dynamic> _respond(Uri url, [String body = '']) {
       'soundtracks': [{'id': 5, 'title': 'Фраги під синтвейв', 'author': 'Олег Коваль'}],
     };
   }
+  if (p.endsWith('/khab/files')) {
+    final at = DateTime.now().subtract(const Duration(hours: 3)).toUtc().toIso8601String();
+    Map<String, dynamic> file(int id, String title, String version, String about, String name, int size, int downloads, bool closed) => {
+      'id': id, 'title': title, 'version': version, 'description': about, 'name': name, 'size': size, 'downloads': downloads,
+      'is_closed': closed, 'author': _user(id + 1, id.isEven ? 'Олег Коваль' : 'Ірина Мельник'), 'updated_at': at, 'can_edit': true, 'can_download': true,
+    };
+    return {
+      'community': _c,
+      'files': [
+        file(1, 'Ліхтар на причалі', '1.0', 'Коротка історія на дві розв’язки. ZIP додайте у грі в розділі «Моди».', 'lantern.zip', 348000, 214, false),
+        file(2, 'Збірка карт для тренувань', '2.3', 'П’ять карт: приціл, гранати, спрей.', 'aim.zip', 48000000, 96, false),
+        file(3, 'Конфіг для слабкого ПК', '', 'Стабільні 60 кадрів.', 'low.cfg', 9000, 41, true),
+      ],
+      'pages': {'current': 1, 'last': 1},
+      'can': {'manage': true, 'upload': true},
+      'limits': {'mb': 100, 'types': ['zip', 'rar', 'cfg']},
+      'access': {'on': true, 'upload': 'members', 'view': 'members', 'blocked': <Map<String, dynamic>>[]},
+    };
+  }
   if (p.endsWith('/site/start')) {
     return {
       'games': [for (final (i, n) in ['CS2', 'Dota 2', 'Valorant', 'Minecraft', 'GTA V', 'Fortnite', 'Apex Legends', 'Rust'].indexed) {'id': i + 1, 'name': n}],
@@ -170,6 +189,7 @@ void main() {
     ('channels', '/communities/khab/channels', 'загальний'),
     ('calendar', '/communities/khab/calendar', 'Турнір 2×2 по CS2'),
     ('wiki', '/communities/khab/wiki', 'Правила'),
+    ('files', '/communities/khab/files', 'Ліхтар на причалі · 1.0'),
     ('nicknames', '/tools/nicknames', 'Генератор ніків'),
     ('links', '/settings/links', 'Посилання в профілі'),
     ('account-type', '/settings/account-type', 'Тип акаунта'),
@@ -204,6 +224,7 @@ void main() {
                 GoRoute(path: '/games/backlog', builder: (_, _) => const BacklogScreen()),
                 GoRoute(path: '/communities/:slug/channels', builder: (_, s) => CommunityChannelsScreen(slug: s.pathParameters['slug']!)),
                 GoRoute(path: '/communities/:slug/calendar', builder: (_, s) => CommunityCalendarScreen(slug: s.pathParameters['slug']!)),
+                GoRoute(path: '/communities/:slug/files', builder: (_, s) => CommunityFilesScreen(slug: s.pathParameters['slug']!)),
                 GoRoute(path: '/communities/:slug/wiki', builder: (_, s) => CommunityWikiScreen(slug: s.pathParameters['slug']!)),
                 GoRoute(path: '/tools/nicknames', builder: (_, _) => const NicknamesScreen()),
                 GoRoute(path: '/settings/links', builder: (_, _) => const BioLinksScreen()),

@@ -39,6 +39,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityAmaController;
 use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\CommunityFileController;
 use App\Http\Controllers\CommunityForumController;
 use App\Http\Controllers\CommunityGrowthController;
 use App\Http\Controllers\CommunityGuestController;
@@ -278,6 +279,8 @@ Route::withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::cla
 Route::get('share', [Developer\EmbedKitController::class, 'share'])->middleware('auth')->name('share.intent');
 // Розробникам → плагіни «Увійти через GameCon» для CMS і форумів.
 Route::get('developers/sdk', [Developer\SdkPageController::class, 'index'])->name('developers.sdk');
+// Як робити моди до наших ігор (T152).
+Route::get('developers/mods', [Developer\ModsPageController::class, 'index'])->name('developers.mods');
 // Документація ботів для власного коду (свій сервер чи VDS).
 Route::get('developers/bots', [Developer\DeveloperBotController::class, 'docs'])->name('developers.bots');
 // Каталог ботів — відкритий і для гостей (кнопка «Додати» веде на вхід).
@@ -1011,6 +1014,15 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::get('stickers', [CommunityStickerController::class, 'show'])->name('stickers');
             Route::post('stickers', [CommunityStickerController::class, 'upload'])->middleware('throttle:10,1')->name('stickers.upload');
             Route::delete('stickers/{sticker}', [CommunityStickerController::class, 'destroy'])->whereNumber('sticker')->withoutScopedBindings()->name('stickers.destroy');
+            // Файлообмінник: список, завантаження, доступ (T151).
+            Route::get('files', [CommunityFileController::class, 'index'])->name('files.index');
+            Route::post('files', [CommunityFileController::class, 'store'])->middleware('throttle:20,1')->name('files.store');
+            Route::put('files/settings', [CommunityFileController::class, 'settings'])->middleware('throttle:30,1')->name('files.settings');
+            Route::put('files/person', [CommunityFileController::class, 'person'])->middleware('throttle:30,1')->name('files.person');
+            Route::post('files/{file}', [CommunityFileController::class, 'update'])->whereNumber('file')->withoutScopedBindings()->middleware('throttle:20,1')->name('files.update');
+            Route::delete('files/{file}', [CommunityFileController::class, 'destroy'])->whereNumber('file')->withoutScopedBindings()->name('files.destroy');
+            Route::put('files/{file}/access', [CommunityFileController::class, 'access'])->whereNumber('file')->withoutScopedBindings()->middleware('throttle:60,1')->name('files.access');
+            Route::get('files/{file}/download', [CommunityFileController::class, 'download'])->whereNumber('file')->withoutScopedBindings()->middleware('throttle:60,1')->name('files.download');
             Route::get('wiki', [CommunityHubController::class, 'wikiIndex'])->name('wiki.index');
             Route::post('wiki', [CommunityHubController::class, 'wikiSave'])->middleware('throttle:30,1')->name('wiki.save');
             Route::get('wiki/{slug}', [CommunityHubController::class, 'wikiShow'])->name('wiki.show');

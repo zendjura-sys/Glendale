@@ -337,6 +337,12 @@ export default function Developers({
                         {tr('Плагіни й SDK')}
                     </Link>
                     <Link
+                        href="/developers/mods"
+                        className="rounded-lg px-3 py-1.5 font-medium text-white/60 hover:text-white"
+                    >
+                        {tr('Моди')}
+                    </Link>
+                    <Link
                         href="/developers/ideas"
                         className="rounded-lg px-3 py-1.5 font-medium text-white/60 hover:text-white"
                     >

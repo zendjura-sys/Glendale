@@ -506,6 +506,10 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
                     builder: (_, state) => CommunityQuizScreen(slug: state.pathParameters['slug']!),
                   ),
                   GoRoute(
+                    path: 'files',
+                    builder: (_, state) => CommunityFilesScreen(slug: state.pathParameters['slug']!),
+                  ),
+                  GoRoute(
                     path: 'wiki',
                     builder: (_, state) => CommunityWikiScreen(slug: state.pathParameters['slug']!),
                     routes: [

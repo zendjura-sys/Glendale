@@ -4,6 +4,7 @@ namespace App\Services\Moderation;
 
 use App\Models\Comment;
 use App\Models\Community;
+use App\Models\CommunityFile;
 use App\Models\Moment;
 use App\Models\Movie;
 use App\Models\Photo;
@@ -12,6 +13,7 @@ use App\Models\TacticBoard;
 use App\Models\User;
 use App\Models\UserReport;
 use App\Models\VoiceSound;
+use App\Services\Communities\CommunityFiles;
 use App\Services\CommunityService;
 use App\Services\FriendshipService;
 use App\Services\Moments\MomentFiles;
@@ -34,6 +36,7 @@ class ReportSubjects
         'photo' => Photo::class,
         'moment' => Moment::class,
         'community' => Community::class,
+        'community_file' => CommunityFile::class,
         'voice_sound' => VoiceSound::class,
         'tactic_board' => TacticBoard::class,
     ];
@@ -46,6 +49,7 @@ class ReportSubjects
         'photo' => 'фото',
         'moment' => 'кліп',
         'community' => 'спільноту',
+        'community_file' => 'файл',
         'voice_sound' => 'звук входу',
         'tactic_board' => 'тактичну дошку',
         'message' => 'повідомлення',
@@ -88,6 +92,7 @@ class ReportSubjects
             $subject instanceof Photo => route('albums.show', ['album' => $subject->album_id, 'photo' => $subject->id], absolute: false),
             $subject instanceof Moment => '/moments?m='.$subject->id,
             $subject instanceof Community => '/c/'.$subject->slug,
+            $subject instanceof CommunityFile => $subject->community === null ? null : '/c/'.$subject->community->slug.'/files?q='.rawurlencode($subject->title),
             $subject instanceof VoiceSound => Storage::disk('public')->url($subject->path),
             // Саму дошку видно лише в розмові; модератору — її тло.
             $subject instanceof TacticBoard => '/party/boards/'.$subject->id.'/image',
@@ -104,7 +109,7 @@ class ReportSubjects
     /** Спільноту модератор закриває окремо: одна скарга не має стирати цілу групу. */
     public static function removable(string $type): bool
     {
-        return in_array($type, ['post', 'comment', 'photo', 'moment', 'voice_sound', 'tactic_board'], true);
+        return in_array($type, ['post', 'comment', 'photo', 'moment', 'voice_sound', 'tactic_board', 'community_file'], true);
     }
 
     public function remove(string $type, int $id): bool
@@ -147,7 +152,7 @@ class ReportSubjects
             $subject instanceof Post => $subject->author,
             $subject instanceof Community => $subject->owner,
             $subject instanceof VoiceSound => User::query()->find($subject->user_id),
-            $subject instanceof Comment, $subject instanceof Photo, $subject instanceof Moment, $subject instanceof TacticBoard => $subject->user,
+            $subject instanceof Comment, $subject instanceof Photo, $subject instanceof Moment, $subject instanceof TacticBoard, $subject instanceof CommunityFile => $subject->user,
             default => null,
         };
     }
@@ -159,6 +164,7 @@ class ReportSubjects
             $subject instanceof Photo => $this->photos->canView($subject->album, $viewer),
             $subject instanceof Moment => Moment::query()->whereKey($subject->id)->visibleTo($viewer)->exists(),
             $subject instanceof Community => $this->communities->canView($subject, $viewer),
+            $subject instanceof CommunityFile => app(CommunityFiles::class)->downloads($subject, $viewer),
             // Скаржаться лише на звук входу: набір групи прибирає її керівник.
             $subject instanceof VoiceSound => $subject->owner_type === JoinSounds::OWNER,
             $subject instanceof TacticBoard => app(Tactics::class)->canEdit($subject, $viewer),
@@ -182,6 +188,7 @@ class ReportSubjects
             $subject instanceof Post, $subject instanceof Comment => $subject->body,
             $subject instanceof Photo => $subject->caption,
             $subject instanceof Moment, $subject instanceof TacticBoard => $subject->title,
+            $subject instanceof CommunityFile => $subject->title.' · '.$subject->name,
             $subject instanceof Community, $subject instanceof VoiceSound => $subject->name,
             default => '',
         };

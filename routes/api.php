@@ -52,6 +52,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityAmaController;
 use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\CommunityFileController;
 use App\Http\Controllers\CommunityForumController;
 use App\Http\Controllers\CommunityGrowthController;
 use App\Http\Controllers\CommunityHubController;
@@ -1592,6 +1593,15 @@ Route::prefix('v1')->group(function () {
                 Route::get('events/{event}/attendees', [CommunityHubController::class, 'attendees'])->whereNumber('event')->withoutScopedBindings();
                 Route::get('events/{event}/stories', [CommunityHubController::class, 'eventStories'])->whereNumber('event')->withoutScopedBindings();
                 Route::post('events/{event}/stories', [CommunityHubController::class, 'storeEventStory'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:20,1');
+                // Файлообмінник: список, завантаження, доступ (T151).
+                Route::get('files', [CommunityFileController::class, 'index']);
+                Route::post('files', [CommunityFileController::class, 'store'])->middleware('throttle:20,1');
+                Route::put('files/settings', [CommunityFileController::class, 'settings'])->middleware('throttle:30,1');
+                Route::put('files/person', [CommunityFileController::class, 'person'])->middleware('throttle:30,1');
+                Route::post('files/{file}', [CommunityFileController::class, 'update'])->whereNumber('file')->withoutScopedBindings()->middleware('throttle:20,1');
+                Route::delete('files/{file}', [CommunityFileController::class, 'destroy'])->whereNumber('file')->withoutScopedBindings();
+                Route::put('files/{file}/access', [CommunityFileController::class, 'access'])->whereNumber('file')->withoutScopedBindings()->middleware('throttle:60,1');
+                Route::get('files/{file}/download', [CommunityFileController::class, 'download'])->whereNumber('file')->withoutScopedBindings()->middleware('throttle:60,1');
                 Route::get('wiki', [CommunityHubController::class, 'wikiIndex']);
                 Route::post('wiki', [CommunityHubController::class, 'wikiSave'])->middleware('throttle:30,1');
                 Route::get('wiki/{slug}', [CommunityHubController::class, 'wikiShow']);

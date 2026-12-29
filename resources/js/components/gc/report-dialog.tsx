@@ -35,6 +35,7 @@ export type ReportTarget =
               | 'photo'
               | 'moment'
               | 'community'
+              | 'community_file'
               | 'voice_sound'
               | 'tactic_board';
           id: number;
@@ -58,6 +59,8 @@ const titleOf = (target: ReportTarget) => {
             return tr('Скарга на тактичну дошку');
         case 'community':
             return tr('Скарга на спільноту');
+        case 'community_file':
+            return tr('Скарга на файл');
     }
 };
 

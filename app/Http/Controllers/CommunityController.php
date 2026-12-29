@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Analytics\PageAnalytics;
 use App\Services\Billing\CommunityPromotion;
 use App\Services\Communities\CommunityExplore;
+use App\Services\Communities\CommunityFiles;
 use App\Services\Communities\CommunityGuests;
 use App\Services\Communities\CommunityPermissions;
 use App\Services\Communities\CommunityTemplates;
@@ -275,6 +276,7 @@ class CommunityController extends Controller
                 'post_as_community' => (bool) $membership?->isManager(),
                 'manage' => (bool) $membership?->isAdmin() || $viewer->isStaff(),
                 'moderate' => $moderates,
+                'files' => app(CommunityFiles::class)->sees($community, $viewer),
             ],
             'stats' => [
                 'members' => $community->members_count,

@@ -1201,6 +1201,22 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/site/settings/links')->assertOk();
     }
 
+    public function test_app_shares_community_files_through_bridge(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create();
+        $community = app(CommunityService::class)->create($owner, ['name' => 'Моди', 'type' => Community::TYPE_GROUP, 'privacy' => Community::PRIVACY_OPEN, 'wall' => Community::WALL_OPEN, 'category' => 'games']);
+        $base = "/api/v1/site/c/{$community->slug}/files";
+        $token = $this->app_token($owner);
+        $this->withToken($token)->putJson("$base/settings", ['on' => true, 'upload' => 'members', 'view' => 'members'])->assertOk();
+        $this->withToken($token)->post($base, ['title' => 'Ліхтар', 'file' => UploadedFile::fake()->create('lantern.zip', 5)], ['Accept' => 'application/json'])->assertOk();
+        $id = $this->withToken($token)->getJson($base)->assertOk()->assertJsonPath('files.0.title', 'Ліхтар')->assertJsonStructure(['can', 'limits', 'access'])->json('files.0.id');
+        $this->withToken($token)->get("$base/$id/download")->assertOk();
+        $this->withToken($token)->putJson("$base/$id/access", ['closed' => true])->assertOk();
+        $this->withToken($token)->putJson("$base/person", ['username' => User::factory()->create()->username, 'blocked' => true])->assertOk();
+        $this->withToken($token)->deleteJson("$base/$id")->assertOk();
+    }
+
     public function test_app_opens_community_calendar_wiki_and_points_through_bridge(): void
     {
         $owner = User::factory()->create();

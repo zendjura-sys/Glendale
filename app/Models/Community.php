@@ -55,11 +55,14 @@ use Illuminate\Support\Facades\Storage;
  * @property bool $auto_join Нові люди вступають самі (вмикає адмін сайту)
  * @property int|null $guest_chat_channel_id Канал, де можуть писати гості
  * @property bool $wiki_open Вікі редагують усі учасники (інакше — лише керівники)
+ * @property bool $files_on Розділ «Файли» увімкнено
+ * @property string $files_upload Хто додає файли: managers|members
+ * @property string $files_view Хто завантажує: members|everyone
  * @property list<string>|null $join_questions Анкета вступу до закритої спільноти
  */
 // Банка — лише для сторінок сайту (картка «Підтримати»); у застосунок і API не віддається.
 #[Hidden(['donation_jar', 'donation_note', 'join_password'])]
-#[Fillable(['slug', 'name', 'type', 'privacy', 'wall', 'category', 'status', 'description', 'website', 'city', 'avatar_path', 'cover_path', 'owner_id', 'is_verified', 'rules', 'rules_accept', 'handbook', 'welcome', 'banned_words', 'post_tags', 'slow_mode', 'premoderation', 'weekly_digest', 'is_listed', 'guest_view', 'guest_chat_channel_id', 'join_questions', 'wiki_open'])]
+#[Fillable(['slug', 'name', 'type', 'privacy', 'wall', 'category', 'status', 'description', 'website', 'city', 'avatar_path', 'cover_path', 'owner_id', 'is_verified', 'rules', 'rules_accept', 'handbook', 'welcome', 'banned_words', 'post_tags', 'slow_mode', 'premoderation', 'weekly_digest', 'is_listed', 'guest_view', 'guest_chat_channel_id', 'join_questions', 'wiki_open', 'files_on', 'files_upload', 'files_view'])]
 class Community extends Model
 {
     use FreesUniqueOnDelete;
@@ -111,6 +114,7 @@ class Community extends Model
             'post_tags' => 'array',
             'join_questions' => 'array',
             'wiki_open' => 'boolean',
+            'files_on' => 'boolean',
             'promoted_until' => 'datetime',
             'slow_mode' => 'integer',
             'weekly_digest' => 'boolean',

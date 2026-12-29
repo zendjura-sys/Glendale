@@ -136,4 +136,5 @@ html:root:root:root[data-skin='gamecon'][data-theme] {
     :is([data-slot='dialog-content'], [data-slot='popover-content']) {
     --gc-l2: #282c36;
     --gc-l3: #343946;
+    --gc-surface-slot: #282c36;
 }

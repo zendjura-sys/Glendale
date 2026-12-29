@@ -61,6 +61,7 @@ class _CommunityScreenState extends SafeState<CommunityScreen> {
       if (session.pluginOn('community_calendar')) ('calendar', tr('Календар'), LucideIcons.calendarDays),
       ('photos', tr('Фото'), LucideIcons.camera),
       if (session.pluginOn('community_wiki')) ('wiki', tr('Вікі'), LucideIcons.bookOpen),
+      if (can['files'] == true) ('files', tr('Файли'), LucideIcons.fileArchive),
       if (rules['rules'] == true) ('rules', tr('Правила'), LucideIcons.scale),
       if (rules['handbook'] == true) ('handbook', tr('Довідник'), LucideIcons.bookMarked),
       if (manage) ('log', tr('Журнал'), LucideIcons.scrollText),
@@ -74,6 +75,7 @@ class _CommunityScreenState extends SafeState<CommunityScreen> {
       'calendar': SectionLive(tr('Події'), tr('Зустрічі й турніри')),
       'photos': SectionLive(compact(photos?['count'] ?? 0), tr('фото')),
       'wiki': SectionLive(tr('Статті'), tr('Довідник спільноти')),
+      'files': SectionLive(tr('Обмін'), tr('Моди, архіви, гайди')),
       'rules': SectionLive(tr('Прочитати'), tr('Правила спільноти')),
       'handbook': SectionLive(tr('Прочитати'), tr('Довідник спільноти')),
       'log': SectionLive(tr('Дії'), tr('Хто що змінив')),
@@ -82,7 +84,7 @@ class _CommunityScreenState extends SafeState<CommunityScreen> {
     return SectionTilesGrid(
       sections: sections,
       live: live,
-      art: const {'channels': 'chat', 'calendar': 'events', 'rules': 'charter', 'handbook': 'wiki', 'log': 'audit'},
+      art: const {'channels': 'chat', 'calendar': 'events', 'rules': 'charter', 'handbook': 'wiki', 'files': 'assets', 'log': 'audit'},
       wide: const {'channels'},
       columns: MediaQuery.sizeOf(context).width >= 600 ? 4 : 3,
       onOpen: (key) async {

@@ -5,6 +5,7 @@ export 'parity/account.dart';
 export 'parity/articles.dart';
 export 'parity/backlog.dart';
 export 'parity/community_channels.dart';
+export 'parity/community_files.dart';
 export 'parity/community_pages.dart';
 export 'parity/dates.dart';
 export 'parity/deals.dart';

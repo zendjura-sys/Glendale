@@ -52,6 +52,7 @@ class AccountDeletion
         ['verification_requests', 'user_id', ['document_path'], 'local'],
         ['data_exports', 'user_id', ['path'], 'local'],
         ['chat_exports', 'user_id', ['path'], 'local'],
+        ['community_files', 'user_id', ['path'], 'local'],
     ];
 
     public function __construct(private readonly AccountSecurity $security, private readonly ImageThumbs $thumbs) {}

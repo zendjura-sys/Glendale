@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\AppFiles;
+use App\Support\Changelog\Changelog;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +22,9 @@ class AppUpdateTest extends TestCase
         app(SiteSettings::class)->put([AppFiles::SETTING => ['apk' => ['path' => 'downloads/apk/gamecon_1_2612_11_10.apk', 'name' => 'gamecon_1_2612_11_10.apk', 'size' => 2, 'sha256' => 'x', 'uploaded_at' => now()->toIso8601String()]]]);
         $answer = $this->getJson('/api/v1/app/update')->assertOk()->assertJsonPath('version', '1.2612.11.10')->json();
         $this->assertStringEndsWith('/downloads/apk/gamecon_1_2612_11_10.apk', $answer['url']);
-        $this->assertCount(5, $answer['changes']);
+        $news = Changelog::entries('android')[0]['cards'];
+        $this->assertNotEmpty($answer['changes']);
+        $this->assertCount(min(5, count($news)), $answer['changes']);
 
         // Версії в назві немає — порівнювати нічого, мовчимо.
         Storage::disk('public')->put('downloads/apk/gamecon.apk', 'PK');

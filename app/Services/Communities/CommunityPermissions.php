@@ -30,10 +30,13 @@ class CommunityPermissions
     /** Розглядає заявки на вступ. */
     public const REVIEW_REQUESTS = 16;
 
-    public const ALL = self::ANNOUNCE | self::TRUSTED | self::PRIVATE_CHANNELS | self::MANAGE_CHANNELS | self::REVIEW_REQUESTS;
+    /** Керує розділом «Файли»: приймає, закриває, забирає доступ. */
+    public const FILES = 32;
+
+    public const ALL = self::ANNOUNCE | self::TRUSTED | self::PRIVATE_CHANNELS | self::MANAGE_CHANNELS | self::REVIEW_REQUESTS | self::FILES;
 
     /** Редактор (керівник без прав адміна): як було до ролей із правами. */
-    public const EDITOR = self::ANNOUNCE | self::TRUSTED | self::PRIVATE_CHANNELS | self::MANAGE_CHANNELS;
+    public const EDITOR = self::ANNOUNCE | self::TRUSTED | self::PRIVATE_CHANNELS | self::MANAGE_CHANNELS | self::FILES;
 
     /** Назви для інтерфейсу (сайт, застосунок). */
     public const LABELS = [
@@ -42,6 +45,7 @@ class CommunityPermissions
         self::PRIVATE_CHANNELS => ['key' => 'private_channels', 'label' => 'Бачить приватні канали'],
         self::MANAGE_CHANNELS => ['key' => 'manage_channels', 'label' => 'Керує каналами й категоріями'],
         self::REVIEW_REQUESTS => ['key' => 'review_requests', 'label' => 'Розглядає заявки на вступ'],
+        self::FILES => ['key' => 'files', 'label' => 'Керує файлами: додає, закриває, забирає доступ'],
     ];
 
     /** @var array<string, int> */

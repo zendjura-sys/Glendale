@@ -702,6 +702,38 @@ const HELP_SHOTS: Record<string, HelpShotMeta> = {
             },
         },
     },
+    'community-files': {
+        src: '/images/help/community-files.webp',
+        w: 1440,
+        h: 900,
+        phone: false,
+        regions: {
+            access: {
+                x: 66.1,
+                y: 13.2,
+                w: 6.9,
+                h: 4.4,
+            },
+            add: {
+                x: 73.8,
+                y: 13.2,
+                w: 10.4,
+                h: 4.4,
+            },
+            get: {
+                x: 70.3,
+                y: 29.1,
+                w: 9.7,
+                h: 4.4,
+            },
+            more: {
+                x: 80.3,
+                y: 29.1,
+                w: 2.8,
+                h: 4.4,
+            },
+        },
+    },
     'community-log': {
         src: '/images/help/community-log.webp',
         w: 1440,
@@ -896,6 +928,26 @@ const HELP_SHOTS: Record<string, HelpShotMeta> = {
                 x: 4.1,
                 y: 49.6,
                 w: 13.1,
+                h: 3.6,
+            },
+        },
+    },
+    'dev-mods': {
+        src: '/images/help/dev-mods.webp',
+        w: 1440,
+        h: 900,
+        phone: false,
+        regions: {
+            sample: {
+                x: 74.3,
+                y: 13,
+                w: 14.4,
+                h: 4.4,
+            },
+            parts: {
+                x: 17.6,
+                y: 42.9,
+                w: 13.3,
                 h: 3.6,
             },
         },

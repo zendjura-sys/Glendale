@@ -75,6 +75,14 @@ class CommunityLog extends Model
         'event.delete' => 'Видалив подію',
         'wiki.delete' => 'Видалив сторінку вікі',
         'wiki.revert' => 'Повернув версію вікі',
+        'file.add' => 'Додав файл',
+        'file.update' => 'Оновив файл',
+        'file.delete' => 'Видалив файл',
+        'file.close' => 'Закрив файл',
+        'file.open' => 'Відкрив файл',
+        'file.settings' => 'Змінив доступ до файлів',
+        'file.block' => 'Забрав доступ до файлів',
+        'file.unblock' => 'Повернув доступ до файлів',
         'points.grant' => 'Змінив бали учаснику',
         'stickers.add' => 'Додав стікери',
         'stickers.remove' => 'Прибрав стікер',
@@ -83,7 +91,7 @@ class CommunityLog extends Model
     /** Групи дій для фільтра журналу: назва → префікси дій. */
     public const GROUPS = [
         'members' => ['label' => 'Учасники й ролі', 'prefixes' => ['member.', 'role.', 'points.', 'raid.']],
-        'content' => ['label' => 'Повідомлення й записи', 'prefixes' => ['message.', 'post.', 'wiki.', 'ama.']],
+        'content' => ['label' => 'Повідомлення й записи', 'prefixes' => ['message.', 'post.', 'wiki.', 'ama.', 'file.']],
         'channels' => ['label' => 'Канали', 'prefixes' => ['channel.', 'category.', 'stickers.', 'topic.', 'template.']],
         'bots' => ['label' => 'Боти', 'prefixes' => ['bot.']],
         'events' => ['label' => 'Події', 'prefixes' => ['event.', 'meetup.']],

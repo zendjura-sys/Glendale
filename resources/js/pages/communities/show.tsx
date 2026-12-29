@@ -13,6 +13,7 @@ import { Head, InfiniteScroll, Link, router, usePage } from '@inertiajs/react';
 import {
     Flag,
     BookOpen,
+    FileArchive,
     CalendarDays,
     Camera,
     Check,
@@ -79,6 +80,7 @@ type Props = {
         post_as_community: boolean;
         manage: boolean;
         moderate: boolean;
+        files?: boolean;
     };
     tags: string[];
     tag: string | null;
@@ -269,6 +271,20 @@ export default function CommunityShow({
                       info: {
                           value: '—',
                           note: tr('Довідник спільноти'),
+                      },
+                  },
+              ]
+            : []),
+        ...(can.files
+            ? [
+                  {
+                      section: 'files',
+                      label: tr('Файли'),
+                      href: `${base}/files`,
+                      icon: FileArchive,
+                      info: {
+                          value: '—',
+                          note: tr('Моди, архіви, гайди'),
                       },
                   },
               ]
