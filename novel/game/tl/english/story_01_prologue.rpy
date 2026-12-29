@@ -791,55 +791,55 @@ translate english livio_cdec68dd:
     # "Із гір долинає громовий рев. У вікнах аптеки деренчать шибки, небом проноситься величезна червона тінь. Варта б’є на сполох."
     "A thunderous roar comes from the mountains. The pharmacy windows rattle, a huge crimson shadow sweeps across the sky. The guards sound the alarm."
 
-# game/story_01_prologue.rpy:395
+# game/story_01_prologue.rpy:396
 translate english livio_07664c21:
 
     # "Коліна тремтять, але стоять. Дракон першим відводить погляд."
     "Your knees shake, but they hold. The dragon looks away first."
 
-# game/story_01_prologue.rpy:398
+# game/story_01_prologue.rpy:399
 translate english livio_ec563934:
 
     # toru indifferent "…Ти серйозно?"
     toru indifferent "…Seriously?"
 
-# game/story_01_prologue.rpy:399
+# game/story_01_prologue.rpy:400
 translate english livio_1bee943f:
 
     # me proud "Це називається тактика."
     me proud "It's called tactics."
 
-# game/story_01_prologue.rpy:402
+# game/story_01_prologue.rpy:403
 translate english livio_fee3a450:
 
     # toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
     toru thoughtful "The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
 
-# game/story_01_prologue.rpy:403
+# game/story_01_prologue.rpy:404
 translate english livio_d0656ef3:
 
     # mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!"
     mind joy "[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
 
-# game/story_01_prologue.rpy:404
+# game/story_01_prologue.rpy:405
 translate english livio_758284c9:
 
     # me joy "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
     me joy "So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
 
-# game/story_01_prologue.rpy:407
+# game/story_01_prologue.rpy:408
 translate english livio_4b653914:
 
     # "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається."
     "Party Sync glows softly. A golden thread stretches between you and Toru and hides at once."
 
-# game/story_01_prologue.rpy:408
+# game/story_01_prologue.rpy:409
 translate english livio_ddbd61f4:
 
     # toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
     toru smile "Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
 
-# game/story_01_prologue.rpy:409
+# game/story_01_prologue.rpy:410
 translate english livio_f0943806:
 
     # kaede smile "Бережіть себе, господарю… і ви теж, [hero]!"
@@ -1059,35 +1059,35 @@ translate english strings:
     old "Стояти й дивитися дракону просто в очі"
     new "Stand still and look the dragon in the eye"
 
-    # game/story_01_prologue.rpy:397
+    # game/story_01_prologue.rpy:398
     old "Сховатися за того, хто сам дракон"
     new "Hide behind someone who is a dragon himself"
 
-    # game/story_01_prologue.rpy:418
+    # game/story_01_prologue.rpy:419
     old "Розділ 1"
     new "Chapter 1"
 
-    # game/story_01_prologue.rpy:418
+    # game/story_01_prologue.rpy:419
     old "Серце червоного дракона"
     new "Heart of the Red Dragon"
 
-    # game/story_01_prologue.rpy:418
+    # game/story_01_prologue.rpy:419
     old "Далі буде"
     new "To be continued"
 
-    # game/story_01_prologue.rpy:452
+    # game/story_01_prologue.rpy:453
     old "Кінець прологу"
     new "End of the prologue"
 
-    # game/story_01_prologue.rpy:453
+    # game/story_01_prologue.rpy:454
     old "[hero] · рівень [level()] · монет: [coins]"
     new "[hero] · level [level()] · coins: [coins]"
 
-    # game/story_01_prologue.rpy:459
+    # game/story_01_prologue.rpy:460
     old "Пробудилося в дорозі: [len(awakened)]"
     new "Awakened on the way: [len(awakened)]"
 
-    # game/story_01_prologue.rpy:460
+    # game/story_01_prologue.rpy:461
     old "Далі"
     new "Continue"
 

@@ -386,19 +386,20 @@ label livio:
     with vpunch
     show kaede scared
     show toru shock
-    show dragon behind toru, kaede at overhead
+    show dragon rage behind toru, kaede at overhead
     "Із гір долинає громовий рев. У вікнах аптеки деренчать шибки, небом проноситься величезна червона тінь. Варта б’є на сполох."
 
     menu:
         "Аура давить на плечі, ноги хочуть бігти."
         "Стояти й дивитися дракону просто в очі":
+            show dragon indifferent behind toru, kaede
             "Коліна тремтять, але стоять. Дракон першим відводить погляд."
             call awaken("dragon")
         "Сховатися за того, хто сам дракон":
             toru indifferent "…Ти серйозно?"
             me proud "Це називається тактика."
 
-    hide dragon
+    hide dragon with moveoutright
     toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
     mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!"
     me joy "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
@@ -431,9 +432,9 @@ image white = Solid("#fffaf0")
 
 transform overhead:
     subpixel True
-    anchor (0.5, 0.5)
+    anchor (0.5, 0.5) zoom 0.86
     pos (-700, 360)
-    easeout_quad 1.4 pos (600, 360)
+    easeout_quad 1.4 pos (330, 320)
     block:
         ease 1.4 yoffset 16
         ease 1.4 yoffset 0

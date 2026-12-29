@@ -23,8 +23,12 @@ Ren'Py 8.6.2, комедійне фентезі. Готовий пролог: ч
   angry, confused, gloomy, indifferent, joy, laugh, love, rage, sad, scared, shock, sorrow, thoughtful. Цілителька (`healer`):
   stern, angry, confused, gloomy, indifferent, joy, laugh, love, rage, sad, scared, smile, sorrow, thoughtful. Головний герой (`me joy "…"`) на сцені не стоїть, його видно в портреті
   біля репліки: smile, angry, confused, gloomy, indifferent, joy, laugh, love, proud, rage, sad, scared, shock, shy, sorrow, thoughtful
-  (місце голови — `HERO_AT` у `game/look.rpy`). Чудовиська (`dog`, `dragon`, `mimic`, `slime`):
-  angry, indifferent, rage, scared. Нового героя
+  (місце голови — `HERO_AT` у `game/look.rpy`). Демон (`demon`): ті самі, що в Сейна.
+  Чудовиська (`dog`, `dragon`, `mimic`, `slime`):
+  angry, indifferent, rage, scared.
+- **Бій** — `call battle_hounds` очима героя, `call battle_hounds(["toru calm", "nei smile"])` — із соратниками ліворуч.
+  Місця й розмір рахує `ranks()` у `game/system.rpy`: що більше фігур, то вони дрібніші; повнофігурні чудовиська стоять на землі з тінню.
+- Нового героя
   додає `tools/faces.py`: тіло одне, у грі лежать лише обличчя; місце обличчя — рядки у `FACES_AT` і `CALM` (`game/look.rpy`). Жест чи поворот голови той самий
   скрипт кладе цілим малюнком у `images/pose/<герой>/`, у сценарії різниці немає.
 - **Перехід між розділами** — `game/chapters.rpy`, у сценарії один рядок:
@@ -32,7 +36,7 @@ Ren'Py 8.6.2, комедійне фентезі. Готовий пролог: ч
   `flame` — вогонь і біда, `portal` — магія, `page` — спокійна сторінка книги. П’ятий параметр — дрібний підпис.
 - **Оформлення** малює код: `NODE_PATH=$(npm root -g) node tools/system_art.cjs game` — рамки, кнопки, значки, магічне коло, значок застосунку.
 - **Герої, чудовиська, місця** — ШІ за запитами `art/` (їх робить `tools/art_prompts.py`). Тло вирізає `tools/cutout.py`.
-  Немає лише гоблина: поки тимчасовий. Запис про кожен малюнок — `../docs/licenses.md`.
+  Запис про кожен малюнок — `../docs/licenses.md`.
 - **Моди** — `game/modkit.py` читає й перевіряє ZIP (чистий Python, без рушія), `game/mods.rpy` показує екран «Моди» і грає
   сценарій. Мод не виконує код: лише свої команди, малюнки й звук, усе береться просто з архіву. Приклад —
   `mods/lantern.zip`, його збирає `tools/mod_sample.py`. Інструкція для авторів — на сайті: «Розробникам → Моди»; нова команда

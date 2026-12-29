@@ -148,6 +148,8 @@ testsuite routes:
         $ skills = []; health = 100; fight = Fight()
         $ fight.answer(True); fight.act("strike")
         assert eval health == 100 and fight.word == BATTLE["crit"] and fight.pack[1].life <= 12
+        # Двоє груп у бою не налазять одна на одну, скільки б соратників не було.
+        assert eval all(max(x + 320 * z for x, y, z in ranks(n, 30, 930, 830, 0.58)) < min(x - 400 * z for x, y, z in Fight(["toru calm"] * n).places()) for n in (1, 2, 3, 4))
         $ skills = ["double", "charm"]; xp = 0; coins = 0; bag = {}
         assert eval finish_quest(3) == (110, 104) and "pass" in bag
 

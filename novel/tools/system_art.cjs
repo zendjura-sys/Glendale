@@ -121,6 +121,8 @@ const W = 1920;
     // Значок застосунку: вікно Системи з кривим німбом.
     add('../android-icon_foreground.png', [432, 432, '<g transform="translate(216 226)"><path d="M-74 -70H74L92 -52V62L74 80H-74L-92 62V-52Z" fill="url(#glass)" stroke="url(#gold)" stroke-width="10"/><path d="M-74 -52H74V62H-74Z" fill="none" stroke="#6fd0ff" stroke-width="3" opacity=".7"/><path d="M0 -44L13 -8L50 5L13 18L0 54L-13 18L-50 5L-13 -8Z" fill="#8fe0ff"/><ellipse cx="34" cy="-92" rx="62" ry="17" transform="rotate(14 34 -92)" fill="none" stroke="url(#gold)" stroke-width="13"/></g>']);
     add('../android-icon_background.png', [432, 432, '<radialGradient id="i"><stop offset="0" stop-color="#5a3fb0"/><stop offset="1" stop-color="#150f36"/></radialGradient><rect width="432" height="432" fill="url(#i)"/><g fill="#ffe9b0">' + Array.from({ length: 26 }, (_, n) => `<circle cx="${(n * 137) % 432}" cy="${(n * 211 + 40) % 432}" r="${2 + (n % 3)}" opacity=".7"/>`).join('') + '</g>']);
+    // М'яка тінь під чудовиськами.
+    add('images/shadow.png', [820, 130, '<radialGradient id="d"><stop offset="0" stop-color="#1a1030" stop-opacity=".62"/><stop offset=".55" stop-color="#1a1030" stop-opacity=".4"/><stop offset="1" stop-color="#1a1030" stop-opacity="0"/></radialGradient><ellipse cx="410" cy="65" rx="410" ry="65" fill="url(#d)"/>']);
     await Promise.all(Array.from({ length: 4 }, async () => {
         const page = await context.newPage();
         for (let job; (job = jobs.shift()); ) {

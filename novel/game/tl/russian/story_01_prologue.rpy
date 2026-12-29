@@ -791,55 +791,55 @@ translate russian livio_cdec68dd:
     # "Із гір долинає громовий рев. У вікнах аптеки деренчать шибки, небом проноситься величезна червона тінь. Варта б’є на сполох."
     "Со стороны гор раздаётся громовой рёв. В окнах аптеки дребезжат стёкла, по небу проносится огромная алая тень. Стража бьёт в набат."
 
-# game/story_01_prologue.rpy:395
+# game/story_01_prologue.rpy:396
 translate russian livio_07664c21:
 
     # "Коліна тремтять, але стоять. Дракон першим відводить погляд."
     "Колени дрожат, но стоят. Дракон первым отводит взгляд."
 
-# game/story_01_prologue.rpy:398
+# game/story_01_prologue.rpy:399
 translate russian livio_ec563934:
 
     # toru indifferent "…Ти серйозно?"
     toru indifferent "…Ты серьёзно?"
 
-# game/story_01_prologue.rpy:399
+# game/story_01_prologue.rpy:400
 translate russian livio_1bee943f:
 
     # me proud "Це називається тактика."
     me proud "Это называется тактика."
 
-# game/story_01_prologue.rpy:402
+# game/story_01_prologue.rpy:403
 translate russian livio_fee3a450:
 
     # toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
     toru thoughtful "Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась."
 
-# game/story_01_prologue.rpy:403
+# game/story_01_prologue.rpy:404
 translate russian livio_d0656ef3:
 
     # mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!"
     mind joy "[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!"
 
-# game/story_01_prologue.rpy:404
+# game/story_01_prologue.rpy:405
 translate russian livio_758284c9:
 
     # me joy "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
     me joy "Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно."
 
-# game/story_01_prologue.rpy:407
+# game/story_01_prologue.rpy:408
 translate russian livio_4b653914:
 
     # "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається."
     "Синхронизация Отряда тихо вспыхивает. Между тобой и Тору протягивается золотая нить и сразу прячется."
 
-# game/story_01_prologue.rpy:408
+# game/story_01_prologue.rpy:409
 translate russian livio_ddbd61f4:
 
     # toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
     toru smile "Договорились, [hero]. Каэдэ, жди нас в гостинице и прими лекарство. Мы быстро!"
 
-# game/story_01_prologue.rpy:409
+# game/story_01_prologue.rpy:410
 translate russian livio_f0943806:
 
     # kaede smile "Бережіть себе, господарю… і ви теж, [hero]!"
@@ -1059,35 +1059,35 @@ translate russian strings:
     old "Стояти й дивитися дракону просто в очі"
     new "Стоять и смотреть дракону прямо в глаза"
 
-    # game/story_01_prologue.rpy:397
+    # game/story_01_prologue.rpy:398
     old "Сховатися за того, хто сам дракон"
     new "Спрятаться за того, кто сам дракон"
 
-    # game/story_01_prologue.rpy:418
+    # game/story_01_prologue.rpy:419
     old "Розділ 1"
     new "Глава 1"
 
-    # game/story_01_prologue.rpy:418
+    # game/story_01_prologue.rpy:419
     old "Серце червоного дракона"
     new "Сердце красного дракона"
 
-    # game/story_01_prologue.rpy:418
+    # game/story_01_prologue.rpy:419
     old "Далі буде"
     new "Продолжение следует"
 
-    # game/story_01_prologue.rpy:452
+    # game/story_01_prologue.rpy:453
     old "Кінець прологу"
     new "Конец пролога"
 
-    # game/story_01_prologue.rpy:453
+    # game/story_01_prologue.rpy:454
     old "[hero] · рівень [level()] · монет: [coins]"
     new "[hero] · уровень [level()] · монет: [coins]"
 
-    # game/story_01_prologue.rpy:459
+    # game/story_01_prologue.rpy:460
     old "Пробудилося в дорозі: [len(awakened)]"
     new "Пробудилось в пути: [len(awakened)]"
 
-    # game/story_01_prologue.rpy:460
+    # game/story_01_prologue.rpy:461
     old "Далі"
     new "Дальше"
 

@@ -89,10 +89,18 @@ init python:
             self.open = False
             self.shaken = 0
 
+    def ranks(count, left, right, figure, biggest):
+        """Хто де стоїть у бою: (x, земля, масштаб). Що більше фігур на ділянці, то вони дрібніші; кожен другий стоїть далі."""
+        step = (right - left) / count
+        zoom = min(biggest, step * 1.12 / figure)
+        return [(int(left + step * (i + 0.5)), 664 if i % 2 else 722, zoom * (0.84 if i % 2 else 1)) for i in range(count)]
+
     class Fight(object):
         """Бій із трьома псами. Щоходу один готується: стрибок треба пропустити повз себе, укус — випередити."""
-        def __init__(self):
+        def __init__(self, team=()):
             self.pack = [Hound(), Hound(), Hound()]
+            # Соратники (назви малюнків): стають ліворуч, пси — праворуч мордою до них. Без них дивимося очима героя.
+            self.team = list(team)
             self.target = 1
             self.attacker = 1
             self.intent = "leap"
@@ -104,6 +112,14 @@ init python:
             self.hits = []
             self.busy = False
             self.slash = False
+
+        def places(self):
+            return ranks(len(self.pack), 980 if self.team else 150, 1880 if self.team else 1770, 800, 0.74)
+
+        def order(self):
+            """Спершу дальні: ближні їх заступають."""
+            places = self.places()
+            return sorted(range(len(places)), key=lambda i: places[i][1])
 
         def alive(self):
             return [i for i, h in enumerate(self.pack) if h.life > 0]
@@ -304,18 +320,33 @@ transform dying:
         pause 0.16
         repeat
 
+# Дихає грудьми, а лапи стоять на землі.
 transform hound_idle(wait):
     subpixel True
-    yoffset 0
+    yzoom 1.0
     pause wait
+    block:
+        ease 0.9 yzoom 1.018
+        ease 0.9 yzoom 1.0
+        repeat
+
+transform hover:
+    subpixel True
+    yoffset 0
     block:
         ease 0.8 yoffset 10
         ease 0.8 yoffset 0
         repeat
 
+# Камера ближче до землі: інакше її ховає панель і чудовиська висять у повітрі.
+transform battle_view:
+    subpixel True
+    align (0.5, 1.0) zoom 1.0
+    ease 0.5 zoom 1.24
+
 transform hound_crouch:
     subpixel True
-    yoffset 14 xoffset 0
+    xoffset 0
     block:
         linear 0.06 xoffset -5
         linear 0.06 xoffset 5
@@ -777,63 +808,76 @@ screen battle():
     zorder 50
     modal True
     $ f = fight
+    $ places = f.places()
+    # Соратників намальовано до колін, тож їхній низ за панеллю.
+    if f.team:
+        for name, (x, y, zoom) in zip(f.team, ranks(len(f.team), 30, 930, 830, 0.58)):
+            add name:
+                pos (x, 770)
+                anchor (0.5, 1.0)
+                zoom zoom
     # Пси: торкнися, щоб обрати ціль.
-    for i, hound in enumerate(f.pack):
+    for i in f.order():
+        $ hound = f.pack[i]
+        $ x, y, zoom = places[i]
+        $ side = -1 if f.team else 1
         if hound.life > 0 or [h for h in f.hits if h[0] == i]:
-            $ x = 420 + i * 540
-            $ y = 420 if i == 1 else 500
+            add "images/shadow.png":
+                pos (x, y - int(18 * zoom))
+                anchor (0.5, 0.5)
+                xysize (int(820 * zoom), int(130 * zoom))
             button:
                 id "hound_%d" % i
                 pos (x, y)
-                anchor (0.5, 0.5)
-                xysize (600, 450)
+                anchor (0.5, 1.0)
+                xysize (int(800 * zoom), int(612 * zoom))
                 background None
                 padding (0, 0)
                 action Function(f.aim, i)
                 sensitive not f.busy
                 # Поза підказує хід: притиснувся — стрибне, вишкірився — вкусить, злякався — оглушений.
                 if [h for h in f.hits if h[0] == i]:
-                    add Transform("images/pose/dog/scared.webp", zoom=0.74) at hound_hit:
+                    add Transform("images/pose/dog/scared.webp", zoom=zoom, xzoom=side) at hound_hit:
                         align (0.5, 1.0)
                 elif hound.open:
-                    add Transform("images/pose/dog/scared.webp", zoom=0.74) at hound_idle(0):
+                    add Transform("images/pose/dog/scared.webp", zoom=zoom, xzoom=side) at hound_idle(0):
                         align (0.5, 1.0)
                 elif i == f.attacker and f.intent == "leap" and not f.busy:
-                    add Transform("images/pose/dog/rage.webp", zoom=0.74) at hound_crouch:
+                    add Transform("images/pose/dog/rage.webp", zoom=zoom, xzoom=side) at hound_crouch:
                         align (0.5, 1.0)
                 elif i == f.attacker and not f.busy:
-                    add Transform("images/dog.webp", zoom=0.74) at hound_idle(0):
+                    add Transform("images/dog.webp", zoom=zoom, xzoom=side) at hound_idle(0):
                         align (0.5, 1.0)
                 else:
-                    add Transform("images/pose/dog/indifferent.webp", zoom=0.74) at hound_idle(i * 0.3):
+                    add Transform("images/pose/dog/indifferent.webp", zoom=zoom, xzoom=side) at hound_idle(i * 0.3):
                         align (0.5, 1.0)
+            $ wide = min(260, int(440 * zoom))
             vbox:
-                pos (x, y - 316)
-                xanchor 0.5
+                pos (x, y - int(610 * zoom))
+                anchor (0.5, 1.0)
                 spacing 8
                 if i == f.attacker and not f.busy and not hound.open:
-                    add Transform("images/item/%s.png" % f.intent, xysize=(92, 92)) xalign 0.5
+                    add Transform("images/item/%s.png" % f.intent, xysize=(wide // 3, wide // 3)) xalign 0.5
                 elif hound.open:
-                    add Transform("images/item/coin.png", xysize=(92, 92)) xalign 0.5
-                else:
-                    null height 92
+                    add Transform("images/item/coin.png", xysize=(wide // 3, wide // 3)) xalign 0.5
                 fixed:
-                    xysize (260, 20)
+                    xysize (wide, 20)
                     xalign 0.5
-                    use sys_bar(hound.life, 40, "#ffe3a0" if i == f.target else "#c0596b", 260, 20)
+                    use sys_bar(hound.life, 40, "#ffe3a0" if i == f.target else "#c0596b", wide, 20)
     for i, amount, crit in f.hits:
+        $ x, y, zoom = places[i]
         text ("%d!" % amount if crit else "%d" % amount) at fly_number:
             style "sys_title"
             size (110 if crit else 76)
             color ("#ffcf4d" if crit else "#ffffff")
-            pos (420 + i * 540, 380)
+            pos (x, y - int(460 * zoom))
             xanchor 0.5
         if f.slash:
-            add "images/slash.png" at cut:
-                pos (420 + i * 540, 470)
+            add Transform("images/slash.png", zoom=zoom / 0.74) at cut:
+                pos (x, y - int(300 * zoom))
                 anchor (0.5, 0.5)
     if owns("spirit"):
-        add "spirit" at hound_idle(0.2):
+        add "spirit" at hover:
             pos (1690, 20)
             zoom 0.6
     # Панель героя.
@@ -889,12 +933,13 @@ screen battle():
 
 
 # Бій: показує хід, відповідь пса й готує наступний. Поразка перемотує бій: на смерть богиня вже не має бланків.
-label battle_hounds:
+label battle_hounds(team=()):
     $ quick_menu = False
     window hide
+    camera at battle_view
     $ before = dict(bag)
     label .again:
-        $ fight = Fight()
+        $ fight = Fight(team)
         $ health = MAX_HEALTH
         show screen battle
     label .turn:
@@ -936,6 +981,7 @@ label battle_hounds:
     label .won:
         $ renpy.pause(0.4, modal=False)
         hide screen battle
+        camera
         with dissolve
         $ health = MAX_HEALTH
         $ quick_menu = True
