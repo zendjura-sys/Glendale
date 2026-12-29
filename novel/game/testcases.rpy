@@ -158,6 +158,14 @@ testsuite routes:
         assert eval taming() == 10
         $ skills = ["dragon", "language"]; dragon_spark = True
         assert eval taming() == 35
+        $ health = 100; fight = Fight()
+        assert eval fight.spirit() == "calm"
+        $ fight.act("strike")
+        assert eval fight.spirit() == "smug"
+        $ health = 20
+        assert eval fight.spirit() == "scared"
+        $ [h.__setattr__("life", 0) for h in fight.pack]
+        assert eval fight.spirit() == "joy" and all(renpy.has_image("spirit " + m, exact=True) for m in ("calm", "smug", "laugh", "scared", "joy"))
         $ skills = []; awakened = ["oath"]; health = 100; fight = Fight()
         $ fight.act("dodge"); fight.answer(False)
         assert eval health == 85 and [h.life for h in fight.pack] == [30, 30, 30] and fight.pack[1].open == False

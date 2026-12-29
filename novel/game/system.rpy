@@ -134,6 +134,16 @@ init python:
         def over(self):
             return not self.alive()
 
+        def spirit(self):
+            """Обличчя кишенькового духа: радіє влучанням, боїться за героя."""
+            if self.over():
+                return "joy"
+            if store.health * 3 <= store.MAX_HEALTH:
+                return "scared"
+            if any(crit for _i, _amount, crit in self.hits):
+                return "laugh"
+            return "smug" if self.hits else "calm"
+
         def aim(self, i):
             self.target = i
 
@@ -892,9 +902,9 @@ screen battle():
                 pos (x, y - int(300 * zoom))
                 anchor (0.5, 0.5)
     if owns("spirit"):
-        add "spirit" at hover:
-            pos (1690, 20)
-            zoom 0.6
+        add "spirit " + f.spirit() at hover:
+            pos (1680, 16)
+            zoom 0.32
     # Панель героя.
     frame:
         style "sys_panel"

@@ -63,6 +63,11 @@ init python:
         for mood, body in {"angry": "images/%s.webp" % name, **moods(name, "pose")}.items():
             renpy.image("%s %s" % (name, mood), At(body, breathe))
 
+    # Фамільяри: images/<хто>.webp — спокійний, решта в images/pose/<хто>/. У сценарії: show dragonling joy.
+    for name in ("dragonling", "foxfire", "owl", "spirit"):
+        for mood, body in {"calm": "images/%s.webp" % name, **moods(name, "pose")}.items():
+            renpy.image("%s %s" % (name, mood), At(body, breathe))
+
     def round_portrait(tag, mood, body, left, top):
         head = Transform(body, crop=(left, top, 400, 400), xysize=(236, 236))
         renpy.image("side %s %s" % (tag, mood), Fixed(AlphaMask(head, "gui/sys/medal_mask.png"), "gui/sys/medal.png", xysize=(236, 236)))
@@ -83,4 +88,3 @@ init python:
 # Низенькі стоять вище, інакше їх ховає поле тексту.
 transform short:
     xalign 0.5 yalign 1.0 yoffset -400
-image spirit = "images/spirit.webp"

@@ -26,6 +26,11 @@ Ren'Py 8.6.2, комедійне фентезі. Готовий пролог: ч
   (місце голови — `HERO_AT` у `game/look.rpy`). Демон (`demon`): ті самі, що в Сейна.
   Чудовиська (`dog`, `dragon`, `mimic`, `slime`; гоблін має ще й усі людські емоції, крім shock і shy):
   angry, indifferent, rage, scared.
+- **Фамільяри** — `show dragonling joy`; без емоції — calm.
+  Дракончик (`dragonling`): affection, angry, cry, joy, laugh, offended, sad, scared, tired.
+  Лисеня (`foxfire`): affection, angry, joy, offended, sad, scared, tired.
+  Сова (`owl`): affection, angry, joy, offended, sad, scared, shock, tired.
+  Дух-Буркотун (`spirit`): affection, joy, laugh, offended, sad, scared, shock, smug. У бою сам міняє обличчя.
 - **Приручення дракона** — `label tame_dragon`, шанс рахує `taming()`: 10%, з навичками `dragon`, `language`, `charm` і після першої невдачі — до 40%.
   Вдалося — є навичка `oath`: на неї й дивиться сюжет (`owns("oath")`). Фламіра доросла; її малюнок — `art/3-girls/flamira.md`, доти на сцені золотий силует.
 - **Бій** — `call battle_hounds` очима героя, `call battle_hounds(["toru calm", "nei smile"])` — із соратниками ліворуч.
