@@ -55,3 +55,57 @@
 Не туди. Гоблін виграв трохи часу.¦Не туда. Гоблин выиграл немного времени.¦Wrong way. The goblin has gained some time.
 Перехопи, коли мішок буде в золотому полі!¦Перехвати, когда мешок будет в золотом поле!¦Grab it when the sack is in the golden zone!
 Хапай!¦Хватай!¦Grab!
+# Моди: екран і повідомлення (game/mods.rpy, game/modkit.py). %s і %d — місця для назв і чисел.
+Моди¦Моды¦Mods
+Нові історії від гравців. Їх можна скачати в нашій спільноті на gamecon.online. Файл ZIP розпаковувати не треба.¦Новые истории от игроков. Их можно скачать в нашем сообществе на gamecon.online. Файл ZIP распаковывать не нужно.¦New stories made by players. Get them in our community on gamecon.online. There is no need to unpack the ZIP file.
+Додати ZIP¦Добавить ZIP¦Add a ZIP
+Мод додано¦Мод добавлен¦Mod added
+Грати¦Играть¦Play
+Видалити¦Удалить¦Delete
+Видалити цей мод? Збереження з нього більше не відкриються.¦Удалить этот мод? Сохранения из него больше не откроются.¦Delete this mod? Its saves will no longer open.
+Зрозуміло¦Понятно¦Got it
+Архів завеликий: дозволено до %d МБ.¦Архив слишком большой: можно до %d МБ.¦The archive is too big: the limit is %d MB.
+Це не ZIP-архів або він пошкоджений.¦Это не ZIP-архив, или он повреждён.¦This is not a ZIP archive, or it is damaged.
+Забагато файлів: дозволено до %d.¦Слишком много файлов: можно до %d.¦Too many files: the limit is %d.
+В архіві немає файлу mod.json.¦В архиве нет файла mod.json.¦There is no mod.json file in the archive.
+Архів під паролем. Зніми пароль.¦Архив под паролем. Сними пароль.¦The archive has a password. Remove it.
+Файл %s завеликий: дозволено до %d МБ.¦Файл %s слишком большой: можно до %d МБ.¦The file %s is too big: the limit is %d MB.
+Мод завеликий: дозволено до %d МБ.¦Мод слишком большой: можно до %d МБ.¦The mod is too big: the limit is %d MB.
+Файл %s пошкоджений.¦Файл %s повреждён.¦The file %s is damaged.
+Файл %s має бути в кодуванні UTF-8.¦Файл %s должен быть в кодировке UTF-8.¦The file %s must be saved as UTF-8.
+Файл mod.json записано з помилкою.¦Файл mod.json записан с ошибкой.¦The mod.json file has a mistake in it.
+У mod.json потрібен id: латинські літери, цифри й дефіс.¦В mod.json нужен id: латинские буквы, цифры и дефис.¦mod.json needs an id: Latin letters, digits and a hyphen.
+Цей мод зроблено для іншої гри.¦Этот мод сделан для другой игры.¦This mod was made for another game.
+Цей мод потребує новішої версії гри.¦Этому моду нужна более новая версия игры.¦This mod needs a newer version of the game.
+У mod.json немає назви мода.¦В mod.json нет названия мода.¦mod.json has no mod name.
+Малюнок %s пошкоджений.¦Картинка %s повреждена.¦The picture %s is damaged.
+Малюнок %s завеликий: сторона до %d точок.¦Картинка %s слишком большая: сторона до %d точек.¦The picture %s is too big: a side can be up to %d pixels.
+У теці story немає жодного файлу .txt.¦В папке story нет ни одного файла .txt.¦There are no .txt files in the story folder.
+Сценарій задовгий: дозволено до %d рядків.¦Сценарий слишком длинный: можно до %d строк.¦The script is too long: the limit is %d lines.
+Не вдалося зберегти мод. Перевір вільне місце.¦Не удалось сохранить мод. Проверь свободное место.¦Could not save the mod. Check the free space.
+Не вдалося відкрити цей файл.¦Не удалось открыть этот файл.¦Could not open this file.
+Мод «%s» не знайдено. Додай його знову.¦Мод «%s» не найден. Добавь его снова.¦The mod “%s” was not found. Add it again.
+Мод «%s» змінився: цього місця в ньому вже немає.¦Мод «%s» изменился: этого места в нём уже нет.¦The mod “%s” has changed: this place no longer exists.
+немає мітки %s¦нет метки %s¦there is no label %s
+герой пишеться так: hero anna \"Анна\" #ffcc88¦герой пишется так: hero anna \"Анна\" #ffcc88¦write a hero like this: hero anna \"Anna\" #ffcc88
+%s — лише малі латинські літери, цифри та _¦%s — только маленькие латинские буквы, цифры и _¦%s: only small Latin letters, digits and _
+порожня репліка¦пустая реплика¦the line is empty
+невідома позначка %s¦неизвестная пометка %s¦unknown tag %s
+позначку %s не відкрито¦пометка %s не открыта¦the tag %s was not opened
+позначку %s не закрито¦пометка %s не закрыта¦the tag %s was not closed
+умова пишеться так: coins >= 5¦условие пишется так: coins >= 5¦write a condition like this: coins >= 5
+мітка %s уже є¦метка %s уже есть¦the label %s already exists
+спершу потрібна мітка: label start¦сначала нужна метка: label start¦a label must come first: label start
+варіант має стояти одразу після choice¦вариант должен стоять сразу после choice¦an option must come right after choice
+варіант пишеться так: * Текст -> мітка¦вариант пишется так: * Текст -> метка¦write an option like this: * Text -> label
+місце пишеться так: scene sea dissolve¦место пишется так: scene sea dissolve¦write a place like this: scene sea dissolve
+немає звуку %s¦нет звука %s¦there is no sound %s
+розділ пишеться так: title Розділ 1 | Назва | місце | portal¦глава пишется так: title Глава 1 | Название | место | portal¦write a chapter like this: title Chapter 1 | Name | place | portal
+add додає лише число¦add прибавляет только число¦add works only with a number
+умова пишеться так: if coins >= 5 -> rich¦условие пишется так: if coins >= 5 -> rich¦write a condition like this: if coins >= 5 -> rich
+не розумію команду «%s»¦не понимаю команду «%s»¦unknown command “%s”
+немає героя %s¦нет героя %s¦there is no hero %s
+немає малюнка %s¦нет картинки %s¦there is no picture %s
+герой з’являється так: show anna joy left¦герой появляется так: show anna joy left¦show a hero like this: show anna joy left
+сценарій ходить по колу.¦сценарий ходит по кругу.¦the script goes round in circles.
+рядок %d¦строка %d¦line %d

@@ -32,8 +32,13 @@ transform right:
 # Емоції: тіло одне, а обличчя з images/face/<герой>/<емоція>.webp лягає зверху. Вирізає їх tools/faces.py,
 # він же друкує місце. Жест чи поворот голови — цілий малюнок images/pose/<герой>/<емоція>.webp.
 # У сценарії емоція стоїть перед реплікою: elia sad "…". CALM — як зветься обличчя самого тіла.
-define FACES_AT = {"elia": (360, 157), "toru": (394, 78), "kaede": (381, 278), "lisa": (404, 215), "nei": (398, 85), "soara": (389, 93)}
-define CALM = {"elia": "worried", "toru": "calm", "kaede": "worried", "lisa": "proud", "nei": "smile", "soara": "proud"}
+define FACES_AT = {"elia": (360, 157), "toru": (394, 78), "kaede": (381, 278), "lisa": (404, 215), "nei": (398, 85), "soara": (389, 93), "merchant": (347, 76), "archivist": (322, 17), "fate": (322, 30), "mirel": (330, 40)}
+define CALM = {"elia": "worried", "toru": "calm", "kaede": "worried", "lisa": "proud", "nei": "smile", "soara": "proud", "merchant": "worried", "archivist": "stern", "fate": "proud", "mirel": "smile"}
+# Голова головного героя на кожному малюнку: ліво й верх квадрата 400 на 400.
+define HERO_AT = {
+    "smile": (295, 0), "angry": (290, 30), "confused": (255, 0), "gloomy": (285, 0), "indifferent": (330, 0), "joy": (310, 0),
+    "laugh": (200, 0), "love": (240, 0), "proud": (285, 0), "rage": (295, 60), "sad": (265, 0), "scared": (235, 10),
+    "shock": (425, 0), "shy": (275, 0), "sorrow": (250, 10), "thoughtful": (275, 0)}
 define config.say_attribute_transition = Dissolve(0.18)
 
 init python:
@@ -53,13 +58,19 @@ init python:
         for mood, body in {**faces(name), **moods(name, "pose")}.items():
             renpy.image("%s %s" % (name, mood), At(body, breathe))
 
+    def round_portrait(tag, mood, body, left, top):
+        head = Transform(body, crop=(left, top, 400, 400), xysize=(236, 236))
+        renpy.image("side %s %s" % (tag, mood), Fixed(AlphaMask(head, "gui/sys/medal_mask.png"), "gui/sys/medal.png", xysize=(236, 236)))
+
     # Портрет поруч із текстом, коли Елія говорить у думках.
     for mood, body in faces("elia").items():
-        head = Transform(body, crop=(290, 46, 400, 400), xysize=(236, 236))
-        renpy.image("side mind " + mood, Fixed(AlphaMask(head, "gui/sys/medal_mask.png"), "gui/sys/medal.png", xysize=(236, 236)))
+        round_portrait("mind", mood, body, 290, 46)
+
+    # Головний герой на сцені не стоїть: ми дивимося його очима. Його видно в портреті біля репліки.
+    for mood, corner in HERO_AT.items():
+        round_portrait("hero", mood, "images/hero.webp" if mood == "smile" else "images/pose/hero/%s.webp" % mood, *corner)
 
 image sein = At("images/sein.webp", breathe)
-image merchant = At("images/merchant.webp", breathe)
 image goblin = At("images/goblin.png", breathe)
 
 # Низенькі стоять вище, інакше їх ховає поле тексту.

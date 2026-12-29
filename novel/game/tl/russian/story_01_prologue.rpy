@@ -348,10 +348,10 @@ translate russian fangs_a835758f:
     "Уровни сорок с небольшим, а пафоса на все пятьсот. Ты с трудом сдерживаешь смешок."
 
 # game/story_01_prologue.rpy:196
-translate russian fangs_32dbfc5c:
+translate russian fangs_2320a1c3:
 
-    # me "І ви, часом, нікого тут недавно не кинули?"
-    me "И вы, случайно, никого тут недавно не кинули?"
+    # me confused "І ви, часом, нікого тут недавно не кинули?"
+    me confused "И вы, случайно, никого тут недавно не кинули?"
 
 # game/story_01_prologue.rpy:197
 translate russian fangs_373a15d3:
@@ -372,10 +372,10 @@ translate russian fangs_7b2a0dad:
     sein "Это… что?"
 
 # game/story_01_prologue.rpy:202
-translate russian fangs_2cc3b647:
+translate russian fangs_440ed5b0:
 
-    # me "Автограф. Продаси, коли я стану відомим."
-    me "Автограф. Продашь, когда я стану известным."
+    # me joy "Автограф. Продаси, коли я стану відомим."
+    me joy "Автограф. Продашь, когда я стану известным."
 
 # game/story_01_prologue.rpy:203
 translate russian fangs_9becd32d:
@@ -408,10 +408,10 @@ translate russian fangs_97c958d6:
     "Щит «Я Не Виноват!» вежливо возвращает искру владелице. Поля шляпы дымятся."
 
 # game/story_01_prologue.rpy:216
-translate russian fangs_710f455d:
+translate russian fangs_15781a5a:
 
-    # me "Я не винен!"
-    me "Я не виноват!"
+    # me scared "Я не винен!"
+    me scared "Я не виноват!"
 
 # game/story_01_prologue.rpy:220
 translate russian fangs_3a5dc3b9:
@@ -504,10 +504,10 @@ translate russian road_bd3eb870:
     "Детектор Лжи молчит: торговец говорит правду. Только про цену мешка слегка привирает."
 
 # game/story_01_prologue.rpy:268
-translate russian road_c9e7c950:
+translate russian road_2b75bda9:
 
-    # me "Відро, кажете? Далеко не втече."
-    me "Ведро, говорите? Далеко не убежит."
+    # me proud "Відро, кажете? Далеко не втече."
+    me proud "Ведро, говорите? Далеко не убежит."
 
 # game/story_01_prologue.rpy:272
 translate russian road_98f927db:
@@ -624,10 +624,10 @@ translate russian livio_81edfe5b:
     girl grateful "Тепло… Спасибо вам. Кашель отступил."
 
 # game/story_01_prologue.rpy:335
-translate russian livio_bdf0ad45:
+translate russian livio_72eba558:
 
-    # me "Тримай, усе ціле, навіть пил не потрапив. Тобі б гарячого чаю й нормально відпочити."
-    me "Держи, всё цело, даже пыль не попала. Тебе бы горячего чаю и нормально отдохнуть."
+    # me smile "Тримай, усе ціле, навіть пил не потрапив. Тобі б гарячого чаю й нормально відпочити."
+    me smile "Держи, всё цело, даже пыль не попала. Тебе бы горячего чаю и нормально отдохнуть."
 
 # game/story_01_prologue.rpy:337
 translate russian livio_0f8fd316:
@@ -714,10 +714,10 @@ translate russian livio_3acb0dbe:
     mind shock "[hero], ТРИСТА?! И раса Дракон?! Откуда у местного своя Система?! Я такого точно не выдавала!"
 
 # game/story_01_prologue.rpy:366
-translate russian livio_d771ee28:
+translate russian livio_4b6d5a1f:
 
-    # me "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!"
-    me "Погоди… «Копилка опыта» на восстановлении, трёхсотый уровень… и ты теперь Дракон?! У тебя что, своя отдельная Система?!"
+    # me shock "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!"
+    me shock "Погоди… «Копилка опыта» на восстановлении, трёхсотый уровень… и ты теперь Дракон?! У тебя что, своя отдельная Система?!"
 
 # game/story_01_prologue.rpy:367
 translate russian livio_7b0d2af4:
@@ -732,10 +732,10 @@ translate russian livio_e8c97d69:
     stranger shock "Ты назвал «Копилку опыта»?! Никто, кроме Каэдэ, не видел даже мой уровень. А про расу вообще никто не знает!"
 
 # game/story_01_prologue.rpy:369
-translate russian livio_639ffda4:
+translate russian livio_ea18e902:
 
-    # me "Спокійно, я не від «Білих іклів». У мене теж є системне вікно. Тільки, схоже, від іншого постачальника. Мене звати [hero]."
-    me "Спокойно, я не от «Белых клыков». У меня тоже есть системное окно. Только, похоже, от другого поставщика. Меня зовут [hero]."
+    # me smile "Спокійно, я не від «Білих іклів». У мене теж є системне вікно. Тільки, схоже, від іншого постачальника. Мене звати [hero]."
+    me smile "Спокойно, я не от «Белых клыков». У меня тоже есть системное окно. Только, похоже, от другого поставщика. Меня зовут [hero]."
 
 # game/story_01_prologue.rpy:370
 translate russian livio_7241aa3d:
@@ -750,10 +750,10 @@ translate russian livio_50ea59d5:
     kaede grateful "А я Каэдэ… Спасибо за помощь, господин [hero]. Извините, что испугалась. Моя Оценка никогда не показывала ничего подобного…"
 
 # game/story_01_prologue.rpy:372
-translate russian livio_e0fef801:
+translate russian livio_24a67ded:
 
-    # me "Можна просто [hero], без «пане». До речі, Тору… здається, я знайшов дещо твоє на лузі за Бальсеєм."
-    me "Можно просто [hero], без «господина». Кстати, Тору… кажется, я нашёл кое-что твоё на лугу за Бальсеем."
+    # me thoughtful "Можна просто [hero], без «пане». До речі, Тору… здається, я знайшов дещо твоє на лузі за Бальсеєм."
+    me thoughtful "Можно просто [hero], без «господина». Кстати, Тору… кажется, я нашёл кое-что твоё на лугу за Бальсеем."
 
 # game/story_01_prologue.rpy:375
 translate russian livio_1651bc14:
@@ -762,10 +762,10 @@ translate russian livio_1651bc14:
     toru gloomy "Чёрт… Я же зашвырнул его так далеко, как смог. Значит, ты видел, как меня выставили из группы?"
 
 # game/story_01_prologue.rpy:376
-translate russian livio_3e2cd5cb:
+translate russian livio_67995aa8:
 
-    # me "Саму сцену пропустив, але з Лізою та Сейном познайомився. Рідкісні зануди. Випадково обдав їх пилом за допомогою трьох демонічних псів."
-    me "Саму сцену пропустил, но с Лизой и Сэйном познакомился. Редкостные зануды. Случайно обдал их пылью с помощью трёх демонических псов."
+    # me laugh "Саму сцену пропустив, але з Лізою та Сейном познайомився. Рідкісні зануди. Випадково обдав їх пилом за допомогою трьох демонічних псів."
+    me laugh "Саму сцену пропустил, но с Лизой и Сэйном познакомился. Редкостные зануды. Случайно обдал их пылью с помощью трёх демонических псов."
 
 # game/story_01_prologue.rpy:377
 translate russian livio_ec46ad96:
@@ -804,10 +804,10 @@ translate russian livio_ec563934:
     toru indifferent "…Ты серьёзно?"
 
 # game/story_01_prologue.rpy:396
-translate russian livio_c49175a1:
+translate russian livio_1bee943f:
 
-    # me "Це називається тактика."
-    me "Это называется тактика."
+    # me proud "Це називається тактика."
+    me proud "Это называется тактика."
 
 # game/story_01_prologue.rpy:399
 translate russian livio_fee3a450:
@@ -822,10 +822,10 @@ translate russian livio_d0656ef3:
     mind joy "[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!"
 
 # game/story_01_prologue.rpy:401
-translate russian livio_985c3f6c:
+translate russian livio_758284c9:
 
-    # me "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
-    me "Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно."
+    # me joy "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
+    me joy "Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно."
 
 # game/story_01_prologue.rpy:404
 translate russian livio_4b653914:
@@ -858,10 +858,6 @@ translate russian strings:
     # game/story_01_prologue.rpy:9
     old "Елія · у думках"
     new "Элия · в мыслях"
-
-    # game/story_01_prologue.rpy:10
-    old "Герой"
-    new "Герой"
 
     # game/story_01_prologue.rpy:12
     old "Тору"

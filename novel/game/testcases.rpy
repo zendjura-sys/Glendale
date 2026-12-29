@@ -150,3 +150,57 @@ testsuite routes:
         assert eval health == 100 and fight.word == BATTLE["crit"] and fight.pack[1].life <= 12
         $ skills = ["double", "charm"]; xp = 0; coins = 0; bag = {}
         assert eval finish_quest(3) == (110, 104) and "pass" in bag
+
+    # Мод із ZIP: додати, пройти обома шляхами, зберегти, видалити. Зіпсовані архіви — tools/test_modkit.py.
+    testcase mods:
+        parameter lang = [None, "russian", "english"]
+        parameter way = [0, 1]
+        $ _preferences.text_cps = 0
+        $ _preferences.transitions = 0
+        $ _preferences.skip_unseen = True
+        run Language(lang)
+        run ShowMenu("mods")
+        pause 0.5
+        $ mod_add(open(os.path.join(config.basedir, "README.md"), "rb"))
+        pause 0.3
+        assert screen "mod_note"
+        click id "note_ok"
+        $ mod_add(open(os.path.join(config.basedir, "mods/lantern.zip"), "rb"))
+        pause 0.5
+        assert eval [m.id for m in modkit.scan(mods_folder())] == ["lantern"]
+        click id "play_lantern"
+        skip until screen "input" timeout 20
+        type "Olena"
+        keysym "K_RETURN"
+        skip until screen "choice" timeout 20
+        assert eval hero == "Olena" and mod_vars["hero"] == "Olena" and mod_vars["oil"] == 1
+        assert eval len(renpy.get_screen("choice").scope["items"]) == 2
+        if eval way == 0:
+            click id "choice_0"
+            skip until screen "choice" timeout 20
+            # Олія є — у шафку вдруге не посилаємо.
+            assert eval mod_vars["oil"] == 3 and len(renpy.get_screen("choice").scope["items"]) == 1
+            run Rollback()
+            pause 0.4
+            run Rollback()
+            pause 0.4
+            assert eval mod_vars["oil"] == 1 and renpy.get_screen("choice")
+            click id "choice_0"
+            skip until screen "choice" timeout 20
+        $ renpy.save("mods-probe")
+        run Function(renpy.load, "mods-probe")
+        pause 1.0
+        assert screen "choice"
+        assert eval mod_id == "lantern" and mod_vars["oil"] == (3 if way == 0 else 1)
+        click id ("choice_1" if way else "choice_0")
+        pause 0.5
+        assert eval mod_label == ("bright" if way == 0 else "light")
+        skip until screen "main_menu" timeout 30
+        $ mod_delete("lantern")
+        assert eval not modkit.scan(mods_folder()) and not renpy.loadable("mods/lantern/images/pier.jpg")
+        # Збереження з видаленого мода не ламає гру.
+        run Function(renpy.load, "mods-probe")
+        pause until screen "mod_note" timeout 20
+        click id "note_ok"
+        pause until screen "main_menu" timeout 20
+        $ renpy.unlink_save("mods-probe")

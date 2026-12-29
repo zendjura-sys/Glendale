@@ -307,6 +307,8 @@ screen navigation():
 
             textbutton _("Почати") action Start()
 
+            textbutton _("Моди") action ShowMenu("mods") id "mods"
+
         else:
 
             textbutton _("Історія") action ShowMenu("history")

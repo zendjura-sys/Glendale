@@ -6,7 +6,7 @@ define elia = Character(_("Елія¦Элия¦Elia"), image="elia", color="#ffe
 define goddess = Character(_("Богиня¦Богиня¦Goddess"), image="elia", color="#ffe3a0")
 define mind = Character(_("Елія · у думках¦Элия · в мыслях¦Elia · in your head"), color="#ffe3a0", what_italic=True, image="mind", namebox_xpos=gui.mind_xpos, what_xpos=gui.mind_xpos, what_xsize=gui.mind_width)
 define soul = Character(_("Герой¦Герой¦Hero"), color="#a9d9ff")
-define me = Character("[hero]", color="#a9d9ff")
+define me = Character("[hero]", color="#a9d9ff", image="hero", namebox_xpos=gui.mind_xpos, what_xpos=gui.mind_xpos, what_xsize=gui.mind_width)
 define toru = Character(_("Тору¦Тору¦Toru"), image="toru", color="#f0a878")
 define stranger = Character(_("Високий хлопець¦Высокий парень¦Tall young man"), image="toru", color="#f0a878")
 define kaede = Character(_("Каеде¦Каэдэ¦Kaede"), image="kaede", color="#e2d3ff")
@@ -191,13 +191,13 @@ label fangs:
     menu:
         "Вони чекають, що ти вклонишся.¦Они ждут, что ты поклонишься.¦They expect you to bow."
         "«Чому від великих іклів тхне дешевою показухою?»¦«Почему от великих клыков пахнет дешёвой показухой?»¦“Why do the great fangs reek of cheap showing-off?”":
-            me "І ви, часом, нікого тут недавно не кинули?¦И вы, случайно, никого тут недавно не кинули?¦And you didn't happen to ditch anyone here lately?"
+            me confused "І ви, часом, нікого тут недавно не кинули?¦И вы, случайно, никого тут недавно не кинули?¦And you didn't happen to ditch anyone here lately?"
             lisa rage "Щ-що ти сказав?! Та як ти смієш так говорити з нареченою Героя!¦Ч-что ты сказал?! Да как ты смеешь так разговаривать с невестой Героя!¦W-what did you say?! How dare you speak that way to the Hero's fiancée!"
         "«Гарна каблучка. Стара теж була нічого»¦«Красивое кольцо. Старое тоже было ничего»¦“Nice ring. The old one wasn't bad either”":
             lisa shock "З-звідки ти… Сейне! Він хамить нареченій Героя!¦О-откуда ты… Сэйн! Он хамит невесте Героя!¦H-how do you… Sein! He's insulting the Hero's fiancée!"
         "Мовчки витягти соломинку з волосся й подарувати Сейну¦Молча вытащить соломинку из волос и подарить Сэйну¦Silently pull a straw from your hair and present it to Sein":
             sein "Це… що?¦Это… что?¦What… is this?"
-            me "Автограф. Продаси, коли я стану відомим.¦Автограф. Продашь, когда я стану известным.¦My autograph. You can sell it when I'm famous."
+            me joy "Автограф. Продаси, коли я стану відомим.¦Автограф. Продашь, когда я стану известным.¦My autograph. You can sell it when I'm famous."
             lisa angry "Та він знущається з нареченого… тобто з Героя!¦Да он издевается над женихом… то есть над Героем!¦He's mocking my fiancé… I mean, the Hero!"
 
     if owns("magnet"):
@@ -211,7 +211,7 @@ label fangs:
         with hpunch
         show lisa shock
         "Щит «Я Не Винен!» чемно повертає іскру власниці. Криси капелюха димлять.¦Щит «Я Не Виноват!» вежливо возвращает искру владелице. Поля шляпы дымятся.¦The “It Wasn't Me!” Shield politely returns the spark to its owner. The brim of her hat is smoking."
-        me "Я не винен!¦Я не виноват!¦It wasn't me!"
+        me scared "Я не винен!¦Я не виноват!¦It wasn't me!"
 
     play music danger fadein 0.6
     play sound wood
@@ -258,12 +258,12 @@ label battle_rewind:
 label road:
     scene bg road with Dissolve(1.0)
     call quest_open(3)
-    show merchant at right with dissolve
+    show merchant worried at right with dissolve
     "За кордоном, біля зламаного воза, гірко зітхає торговець.¦За границей, у сломанной телеги, горько вздыхает торговец.¦Across the border, a merchant sighs bitterly beside a broken cart."
     merchant "Мішок із травами для аптеки! Потягнув якийсь гоблін із відром на голові! А в Лівіо на ці трави чекають хворі…¦Мешок с травами для аптеки! Утащил какой-то гоблин с ведром на голове! А в Ливио эти травы ждут больные…¦My sack of herbs for the pharmacy! Some goblin with a bucket on his head ran off with it! And sick people in Livio are waiting…"
     if owns("detector"):
         "Детектор Брехні мовчить: торговець каже правду. Лише про ціну мішка трохи перебільшує.¦Детектор Лжи молчит: торговец говорит правду. Только про цену мешка слегка привирает.¦The Lie Detector is silent: the merchant is honest. He only exaggerates the price a little."
-    me "Відро, кажете? Далеко не втече.¦Ведро, говорите? Далеко не убежит.¦A bucket, you say? He won't get far."
+    me proud "Відро, кажете? Далеко не втече.¦Ведро, говорите? Далеко не убежит.¦A bucket, you say? He won't get far."
     hide merchant with dissolve
     call chase_goblin
     if owns("dash"):
@@ -295,7 +295,7 @@ label road:
             hide goblin with moveoutleft
     call awaken("dash")
 
-    show merchant at right with dissolve
+    show merchant joy at right with dissolve
     merchant "Мої трави! Рятівнику! Ось мапа, перепустка в Лівіо й вісімдесят монет. Від щирого серця!¦Мои травы! Спаситель! Вот карта, пропуск в Ливио и восемьдесят монет. От чистого сердца!¦My herbs! My saviour! Here's a map, a pass to Livio and eighty coins. From the bottom of my heart!"
     if owns("charm"):
         "Ти скромно відмахуєшся. Чарівність Скромняги діє: торговець червоніє й додає ще жменю.¦Ты скромно отмахиваешься. Обаяние Скромняги действует: торговец краснеет и добавляет ещё горсть.¦You wave it off modestly. Humble Charm works: the merchant blushes and adds another handful."
@@ -330,7 +330,7 @@ label livio:
                 call awaken("tea")
             girl grateful "Тепло… Дякую вам. Кашель відступив.¦Тепло… Спасибо вам. Кашель отступил.¦It's warm… Thank you. The cough is easing."
         "Зібрати трави й віддати згорток¦Собрать травы и отдать свёрток¦Gather the herbs and hand them back":
-            me "Тримай, усе ціле, навіть пил не потрапив. Тобі б гарячого чаю й нормально відпочити.¦Держи, всё цело, даже пыль не попала. Тебе бы горячего чаю и нормально отдохнуть.¦Here, all safe, not a speck of dust. You could use some hot tea and proper rest."
+            me smile "Тримай, усе ціле, навіть пил не потрапив. Тобі б гарячого чаю й нормально відпочити.¦Держи, всё цело, даже пыль не попала. Тебе бы горячего чаю и нормально отдохнуть.¦Here, all safe, not a speck of dust. You could use some hot tea and proper rest."
 
     "Каеде підводить погляд, і її зіниці різко звужуються. Вона відступає й чіпляється за рукав супутника.¦Каэдэ поднимает взгляд, и её зрачки резко сужаются. Она отступает и вцепляется в рукав спутника.¦Kaede looks up, and her pupils narrow sharply. She steps back and clutches her companion's sleeve."
     kaede scared "Г-господарю… Стривайте… Ця людина…¦Х-хозяин… Постойте… Этот человек…¦M-master… Wait… This person…"
@@ -361,17 +361,17 @@ label livio:
     with hpunch
     call screen conflict(TORU_ROWS, TORU_TALENTS)
     mind shock "[hero], ТРИСТА?! І раса Дракон?! Звідки в місцевого своя Система?! Я такої точно не видавала!¦[hero], ТРИСТА?! И раса Дракон?! Откуда у местного своя Система?! Я такого точно не выдавала!¦[hero], THREE HUNDRED?! And a Dragon?! How does a local have his own System?! I never issued that!"
-    me "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!¦Погоди… «Копилка опыта» на восстановлении, трёхсотый уровень… и ты теперь Дракон?! У тебя что, своя отдельная Система?!¦Hold on… an “Experience Bank” restoring, level three hundred… and you're a Dragon now?! Do you have your own separate System?!"
+    me shock "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!¦Погоди… «Копилка опыта» на восстановлении, трёхсотый уровень… и ты теперь Дракон?! У тебя что, своя отдельная Система?!¦Hold on… an “Experience Bank” restoring, level three hundred… and you're a Dragon now?! Do you have your own separate System?!"
     "Він завмирає як укопаний. Рука повільно сповзає з руків’я.¦Он замирает как вкопанный. Рука медленно соскальзывает с рукояти.¦He freezes on the spot. His hand slowly slides off the hilt."
     stranger shock "Ти назвав «Скарбничку досвіду»?! Ніхто, крім Каеде, не бачив навіть мого рівня. А про расу взагалі ніхто не знає!¦Ты назвал «Копилку опыта»?! Никто, кроме Каэдэ, не видел даже мой уровень. А про расу вообще никто не знает!¦You said “Experience Bank”?! No one but Kaede has even seen my level. And nobody at all knows about my race!"
-    me "Спокійно, я не від «Білих іклів». У мене теж є системне вікно. Тільки, схоже, від іншого постачальника. Мене звати [hero].¦Спокойно, я не от «Белых клыков». У меня тоже есть системное окно. Только, похоже, от другого поставщика. Меня зовут [hero].¦Easy, I'm not with the White Fangs. I have a system window too. Just from another supplier, it seems. My name is [hero]."
+    me smile "Спокійно, я не від «Білих іклів». У мене теж є системне вікно. Тільки, схоже, від іншого постачальника. Мене звати [hero].¦Спокойно, я не от «Белых клыков». У меня тоже есть системное окно. Только, похоже, от другого поставщика. Меня зовут [hero].¦Easy, I'm not with the White Fangs. I have a system window too. Just from another supplier, it seems. My name is [hero]."
     toru calm "Гаразд… Хотів би напасти, давно б ударив. Я Тору Ейбан. Колишній воїн, а тепер просто мандрівник.¦Ладно… Хотел бы напасть, давно бы ударил. Я Тору Эйбан. Бывший воин, а теперь просто странник.¦All right… If you wanted to attack, you'd have struck by now. I'm Toru Eiban. Once a warrior, now just a wanderer."
     kaede grateful "А я Каеде… Дякую за допомогу, пане [hero]. Вибачте, що злякалася. Моя Оцінка ніколи не показувала нічого подібного…¦А я Каэдэ… Спасибо за помощь, господин [hero]. Извините, что испугалась. Моя Оценка никогда не показывала ничего подобного…¦And I'm Kaede… Thank you for your help, sir [hero]. Sorry I got scared. My Appraisal has never shown anything like it…"
-    me "Можна просто [hero], без «пане». До речі, Тору… здається, я знайшов дещо твоє на лузі за Бальсеєм.¦Можно просто [hero], без «господина». Кстати, Тору… кажется, я нашёл кое-что твоё на лугу за Бальсеем.¦Just [hero], no “sir”. By the way, Toru… I think I found something of yours in the meadow outside Balsey."
+    me thoughtful "Можна просто [hero], без «пане». До речі, Тору… здається, я знайшов дещо твоє на лузі за Бальсеєм.¦Можно просто [hero], без «господина». Кстати, Тору… кажется, я нашёл кое-что твоё на лугу за Бальсеем.¦Just [hero], no “sir”. By the way, Toru… I think I found something of yours in the meadow outside Balsey."
     $ drop("ring")
     play sound chime
     toru gloomy "Чорт… Я ж пожбурив її так далеко, як міг. Отже, ти бачив, як мене виставили з групи?¦Чёрт… Я же зашвырнул его так далеко, как смог. Значит, ты видел, как меня выставили из группы?¦Damn… I threw it as far as I could. So you saw them kick me out of the party?"
-    me "Саму сцену пропустив, але з Лізою та Сейном познайомився. Рідкісні зануди. Випадково обдав їх пилом за допомогою трьох демонічних псів.¦Саму сцену пропустил, но с Лизой и Сэйном познакомился. Редкостные зануды. Случайно обдал их пылью с помощью трёх демонических псов.¦I missed the scene itself, but I met Lisa and Sein. Dreadful bores. I accidentally covered them in dust with the help of three demon hounds."
+    me laugh "Саму сцену пропустив, але з Лізою та Сейном познайомився. Рідкісні зануди. Випадково обдав їх пилом за допомогою трьох демонічних псів.¦Саму сцену пропустил, но с Лизой и Сэйном познакомился. Редкостные зануды. Случайно обдал их пылью с помощью трёх демонических псов.¦I missed the scene itself, but I met Lisa and Sein. Dreadful bores. I accidentally covered them in dust with the help of three demon hounds."
     "На губах Тору з’являється щира, жива усмішка. Каеде прикриває рота долонькою й тихо хихоче.¦На губах Тору появляется искренняя, живая улыбка. Каэдэ прикрывает рот ладошкой и тихо хихикает.¦A real, living smile appears on Toru's lips. Kaede covers her mouth and giggles quietly."
     toru laugh "Серйозно? Обдав Лізу пилом? Ха… За таке я точно винен тобі обід.¦Серьёзно? Обдал Лизу пылью? Ха… За такое я точно должен угостить тебя обедом.¦Seriously? You covered Lisa in dust? Ha… I definitely owe you lunch for that."
     kaede joy "Господар нарешті усміхнувся по-справжньому…¦Хозяин наконец-то улыбнулся по-настоящему…¦Master finally smiled for real…"
@@ -391,12 +391,12 @@ label livio:
             call awaken("dragon")
         "Сховатися за того, хто сам дракон¦Спрятаться за того, кто сам дракон¦Hide behind someone who is a dragon himself":
             toru indifferent "…Ти серйозно?¦…Ты серьёзно?¦…Seriously?"
-            me "Це називається тактика.¦Это называется тактика.¦It's called tactics."
+            me proud "Це називається тактика.¦Это называется тактика.¦It's called tactics."
 
     hide dragon
     toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася.¦Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась.¦The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
     mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!¦[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!¦[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
-    me "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно.¦Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно.¦So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
+    me joy "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно.¦Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно.¦So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
     if owns("sync"):
         play sound name_glow
         "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається.¦Синхронизация Отряда тихо вспыхивает. Между тобой и Тору протягивается золотая нить и сразу прячется.¦Party Sync glows softly. A golden thread stretches between you and Toru and hides at once."

@@ -609,7 +609,7 @@ screen sys_menu(tab="state", lesson=False):
                         else:
                             text _("Поки що нічого.") style "sys_small"
                         null width 330
-                    add Crop((130, 0, 830, 1040), "images/hero.webp") zoom 0.57 yoffset 36
+                    add Crop((72, 0, 830, 1040), "images/hero.webp") zoom 0.57 yoffset 36
             elif page == "skills":
                 viewport:
                     mousewheel True

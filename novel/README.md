@@ -13,7 +13,13 @@ Ren'Py 8.6.2, комедійне фентезі. Готовий пролог: ч
   indifferent, joy, laugh, love, rage, sad, scared, shock, smug, sorrow, thoughtful. Ліза: proud, angry, confused, gloomy,
   indifferent, joy, laugh, love, rage, sad, scared, shock, shy, sorrow, thoughtful. Каеде: worried, angry, confused, gloomy,
   grateful, indifferent, joy, laugh, rage, sad, scared, shock, smile, sorrow, thoughtful, tired. Тору: calm, angry, confused, gloomy,
-  indifferent, joy, laugh, love, rage, sad, scared, shock, smile, sorrow, thoughtful. Нового героя
+  indifferent, joy, laugh, love, rage, sad, scared, shock, smile, sorrow, thoughtful. Торговець: worried, angry, confused, cry, gloomy,
+  indifferent, joy, laugh, love, rage, sad, scared, smug, sorrow, thoughtful. Архіваріус: stern, angry, confused, gloomy,
+  indifferent, joy, laugh, love, rage, sad, scared, shock, sorrow, thoughtful, tired. Доля (`fate`): proud, angry, confused, gloomy,
+  indifferent, joy, laugh, love, rage, sad, scared, shock, smile, sorrow, thoughtful. Мірель (`mirel`): smile, angry, confused, gloomy,
+  indifferent, joy, laugh, love, rage, sad, scared, shock, shy, sorrow, thoughtful. Головний герой (`me joy "…"`) на сцені не стоїть, його видно в портреті
+  біля репліки: smile, angry, confused, gloomy, indifferent, joy, laugh, love, proud, rage, sad, scared, shock, shy, sorrow, thoughtful
+  (місце голови — `HERO_AT` у `game/look.rpy`). Нового героя
   додає `tools/faces.py`: тіло одне, у грі лежать лише обличчя; місце обличчя — рядки у `FACES_AT` і `CALM` (`game/look.rpy`). Жест чи поворот голови той самий
   скрипт кладе цілим малюнком у `images/pose/<герой>/`, у сценарії різниці немає.
 - **Перехід між розділами** — `game/chapters.rpy`, у сценарії один рядок:
@@ -22,6 +28,10 @@ Ren'Py 8.6.2, комедійне фентезі. Готовий пролог: ч
 - **Оформлення** малює код: `NODE_PATH=$(npm root -g) node tools/system_art.cjs game` — рамки, кнопки, значки, магічне коло, значок застосунку.
 - **Герої, чудовиська, місця** — ШІ за запитами `art/` (їх робить `tools/art_prompts.py`). Тло вирізає `tools/cutout.py`.
   Немає лише гоблина: поки тимчасовий. Запис про кожен малюнок — `../docs/licenses.md`.
+- **Моди** — `game/modkit.py` читає й перевіряє ZIP (чистий Python, без рушія), `game/mods.rpy` показує екран «Моди» і грає
+  сценарій. Мод не виконує код: лише свої команди, малюнки й звук, усе береться просто з архіву. Приклад —
+  `mods/lantern.zip`, його збирає `tools/mod_sample.py`. Інструкція для авторів — на сайті: «Розробникам → Моди»; нова команда
+  означає рядок і там. Перевірка: `python3 tools/test_modkit.py` і тест `routes.mods`.
 - **Звук** синтезує `tools/sound.py`, шрифти збирає `tools/fonts.py`.
 - **Запуск:** `<SDK>/renpy.sh novel`. **Перевірка:** `lint` і `test` тією ж командою; `test` проходить пролог трьома збірками навичок і трьома мовами.
 - **Android:** збирає GitHub (`.github/workflows/novel.yml`), файл — у «Artifacts». Ключ підпису там тимчасовий, тому

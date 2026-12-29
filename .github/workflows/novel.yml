@@ -39,12 +39,15 @@ jobs:
         run: python3 novel/tools/story.py "$SDK" --check
       - name: Перевірка сценарію
         run: SDL_VIDEODRIVER=dummy "$SDK/renpy.sh" novel lint --error-code
+      - name: Моди
+        run: python3 novel/tools/test_modkit.py
       - name: Усі шляхи
         env:
           L: ${{ matrix.lang }}
         run: |
           xvfb-run -a -s "-screen 0 1920x1080x24" "$SDK/renpy.sh" novel test routes.names routes.passive routes.defeat \
-            "routes.route(lang=$L,way=0)" "routes.route(lang=$L,way=1)" "routes.route(lang=$L,way=2)"
+            "routes.route(lang=$L,way=0)" "routes.route(lang=$L,way=1)" "routes.route(lang=$L,way=2)" \
+            "routes.mods(lang=$L,way=0)" "routes.mods(lang=$L,way=1)"
 
   android:
     needs: test
@@ -67,6 +70,10 @@ jobs:
           tar xjf "renpy-$RENPY-sdk.tar.bz2" && cd "renpy-$RENPY-sdk" && unzip -q "../renpy-$RENPY-rapt.zip"
           echo "$ANDROID_HOME" > rapt/sdk.txt
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "platform-tools" > /dev/null
+          # Без цього гра падає, коли людина закриває вибір файлу, нічого не вибравши.
+          sed -i '/onActivityResult(/s/resultData\.toString()/resultData/' \
+            rapt/prototype/renpyandroid/src/main/java/org/renpy/android/PythonSDLActivity.java
+          ! grep -q 'resultData\.toString()' rapt/prototype/renpyandroid/src/main/java/org/renpy/android/PythonSDLActivity.java
           cp -r "$GITHUB_WORKSPACE/novel" "$RUNNER_TEMP/build"
           # Пробний ключ живе лише в цьому запуску.
           keytool -genkeypair -keystore "$RUNNER_TEMP/build/android.keystore" -alias android -keyalg RSA -keysize 2048 \

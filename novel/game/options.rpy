@@ -23,7 +23,7 @@ define gui.show_name = True
 
 ## Версія гри.
 
-define config.version = "0.17"
+define config.version = "0.19"
 
 
 ## Текст, який розміщено на екрані «Про гру». Поставте текст між потрійними
@@ -192,6 +192,7 @@ init python:
     build.classify('tools/**', None)
     build.classify('README.md', None)
     build.classify('art/**', None)
+    build.classify('mods/**', None)
     build.classify('archive/**', None)
     build.classify('game/testcases.rpy*', None)
 

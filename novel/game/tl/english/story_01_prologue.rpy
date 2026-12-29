@@ -348,10 +348,10 @@ translate english fangs_a835758f:
     "Levels in the forties, swagger for five hundred. You barely hold back a laugh."
 
 # game/story_01_prologue.rpy:196
-translate english fangs_32dbfc5c:
+translate english fangs_2320a1c3:
 
-    # me "І ви, часом, нікого тут недавно не кинули?"
-    me "And you didn't happen to ditch anyone here lately?"
+    # me confused "І ви, часом, нікого тут недавно не кинули?"
+    me confused "And you didn't happen to ditch anyone here lately?"
 
 # game/story_01_prologue.rpy:197
 translate english fangs_373a15d3:
@@ -372,10 +372,10 @@ translate english fangs_7b2a0dad:
     sein "What… is this?"
 
 # game/story_01_prologue.rpy:202
-translate english fangs_2cc3b647:
+translate english fangs_440ed5b0:
 
-    # me "Автограф. Продаси, коли я стану відомим."
-    me "My autograph. You can sell it when I'm famous."
+    # me joy "Автограф. Продаси, коли я стану відомим."
+    me joy "My autograph. You can sell it when I'm famous."
 
 # game/story_01_prologue.rpy:203
 translate english fangs_9becd32d:
@@ -408,10 +408,10 @@ translate english fangs_97c958d6:
     "The “It Wasn't Me!” Shield politely returns the spark to its owner. The brim of her hat is smoking."
 
 # game/story_01_prologue.rpy:216
-translate english fangs_710f455d:
+translate english fangs_15781a5a:
 
-    # me "Я не винен!"
-    me "It wasn't me!"
+    # me scared "Я не винен!"
+    me scared "It wasn't me!"
 
 # game/story_01_prologue.rpy:220
 translate english fangs_3a5dc3b9:
@@ -504,10 +504,10 @@ translate english road_bd3eb870:
     "The Lie Detector is silent: the merchant is honest. He only exaggerates the price a little."
 
 # game/story_01_prologue.rpy:268
-translate english road_c9e7c950:
+translate english road_2b75bda9:
 
-    # me "Відро, кажете? Далеко не втече."
-    me "A bucket, you say? He won't get far."
+    # me proud "Відро, кажете? Далеко не втече."
+    me proud "A bucket, you say? He won't get far."
 
 # game/story_01_prologue.rpy:272
 translate english road_98f927db:
@@ -624,10 +624,10 @@ translate english livio_81edfe5b:
     girl grateful "It's warm… Thank you. The cough is easing."
 
 # game/story_01_prologue.rpy:335
-translate english livio_bdf0ad45:
+translate english livio_72eba558:
 
-    # me "Тримай, усе ціле, навіть пил не потрапив. Тобі б гарячого чаю й нормально відпочити."
-    me "Here, all safe, not a speck of dust. You could use some hot tea and proper rest."
+    # me smile "Тримай, усе ціле, навіть пил не потрапив. Тобі б гарячого чаю й нормально відпочити."
+    me smile "Here, all safe, not a speck of dust. You could use some hot tea and proper rest."
 
 # game/story_01_prologue.rpy:337
 translate english livio_0f8fd316:
@@ -714,10 +714,10 @@ translate english livio_3acb0dbe:
     mind shock "[hero], THREE HUNDRED?! And a Dragon?! How does a local have his own System?! I never issued that!"
 
 # game/story_01_prologue.rpy:366
-translate english livio_d771ee28:
+translate english livio_4b6d5a1f:
 
-    # me "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!"
-    me "Hold on… an “Experience Bank” restoring, level three hundred… and you're a Dragon now?! Do you have your own separate System?!"
+    # me shock "Стривай… «Скарбничка досвіду» на відновленні, трьохсотий рівень… і ти тепер Дракон?! У тебе що, своя окрема Система?!"
+    me shock "Hold on… an “Experience Bank” restoring, level three hundred… and you're a Dragon now?! Do you have your own separate System?!"
 
 # game/story_01_prologue.rpy:367
 translate english livio_7b0d2af4:
@@ -732,10 +732,10 @@ translate english livio_e8c97d69:
     stranger shock "You said “Experience Bank”?! No one but Kaede has even seen my level. And nobody at all knows about my race!"
 
 # game/story_01_prologue.rpy:369
-translate english livio_639ffda4:
+translate english livio_ea18e902:
 
-    # me "Спокійно, я не від «Білих іклів». У мене теж є системне вікно. Тільки, схоже, від іншого постачальника. Мене звати [hero]."
-    me "Easy, I'm not with the White Fangs. I have a system window too. Just from another supplier, it seems. My name is [hero]."
+    # me smile "Спокійно, я не від «Білих іклів». У мене теж є системне вікно. Тільки, схоже, від іншого постачальника. Мене звати [hero]."
+    me smile "Easy, I'm not with the White Fangs. I have a system window too. Just from another supplier, it seems. My name is [hero]."
 
 # game/story_01_prologue.rpy:370
 translate english livio_7241aa3d:
@@ -750,10 +750,10 @@ translate english livio_50ea59d5:
     kaede grateful "And I'm Kaede… Thank you for your help, sir [hero]. Sorry I got scared. My Appraisal has never shown anything like it…"
 
 # game/story_01_prologue.rpy:372
-translate english livio_e0fef801:
+translate english livio_24a67ded:
 
-    # me "Можна просто [hero], без «пане». До речі, Тору… здається, я знайшов дещо твоє на лузі за Бальсеєм."
-    me "Just [hero], no “sir”. By the way, Toru… I think I found something of yours in the meadow outside Balsey."
+    # me thoughtful "Можна просто [hero], без «пане». До речі, Тору… здається, я знайшов дещо твоє на лузі за Бальсеєм."
+    me thoughtful "Just [hero], no “sir”. By the way, Toru… I think I found something of yours in the meadow outside Balsey."
 
 # game/story_01_prologue.rpy:375
 translate english livio_1651bc14:
@@ -762,10 +762,10 @@ translate english livio_1651bc14:
     toru gloomy "Damn… I threw it as far as I could. So you saw them kick me out of the party?"
 
 # game/story_01_prologue.rpy:376
-translate english livio_3e2cd5cb:
+translate english livio_67995aa8:
 
-    # me "Саму сцену пропустив, але з Лізою та Сейном познайомився. Рідкісні зануди. Випадково обдав їх пилом за допомогою трьох демонічних псів."
-    me "I missed the scene itself, but I met Lisa and Sein. Dreadful bores. I accidentally covered them in dust with the help of three demon hounds."
+    # me laugh "Саму сцену пропустив, але з Лізою та Сейном познайомився. Рідкісні зануди. Випадково обдав їх пилом за допомогою трьох демонічних псів."
+    me laugh "I missed the scene itself, but I met Lisa and Sein. Dreadful bores. I accidentally covered them in dust with the help of three demon hounds."
 
 # game/story_01_prologue.rpy:377
 translate english livio_ec46ad96:
@@ -804,10 +804,10 @@ translate english livio_ec563934:
     toru indifferent "…Seriously?"
 
 # game/story_01_prologue.rpy:396
-translate english livio_c49175a1:
+translate english livio_1bee943f:
 
-    # me "Це називається тактика."
-    me "It's called tactics."
+    # me proud "Це називається тактика."
+    me proud "It's called tactics."
 
 # game/story_01_prologue.rpy:399
 translate english livio_fee3a450:
@@ -822,10 +822,10 @@ translate english livio_d0656ef3:
     mind joy "[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
 
 # game/story_01_prologue.rpy:401
-translate english livio_985c3f6c:
+translate english livio_758284c9:
 
-    # me "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
-    me "So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
+    # me joy "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
+    me joy "So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
 
 # game/story_01_prologue.rpy:404
 translate english livio_4b653914:
@@ -858,10 +858,6 @@ translate english strings:
     # game/story_01_prologue.rpy:9
     old "Елія · у думках"
     new "Elia · in your head"
-
-    # game/story_01_prologue.rpy:10
-    old "Герой"
-    new "Hero"
 
     # game/story_01_prologue.rpy:12
     old "Тору"
