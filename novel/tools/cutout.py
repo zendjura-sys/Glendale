@@ -2,6 +2,7 @@
 
 python3 tools/cutout.py elia.jpg game/images/elia.webp         — дорослий, спрайт 975×1066
 python3 tools/cutout.py kaede.jpg game/images/kaede.webp teen  — нижчі за дорослих: фігура дрібніша
+python3 tools/cutout.py healer.png game/images/healer.webp herbs — дорослий із зеленими речами: трави лишаються зеленими
 python3 tools/cutout.py dog.jpg game/images/dog.webp whole 800 — увесь малюнок, ширина 800
 python3 tools/cutout.py dragon.gif game/images/dragon whole 640 — кадри руху в теку: 00.webp, 01.webp…
 python3 tools/cutout.py dash.jpg game/images/skill/dash.png icon — круглий значок 256×256 без порожніх країв
@@ -19,7 +20,7 @@ WHOLE = (0, 0, 1, 1)
 SIZE = {ADULT: (975, 1066), TEEN: (975, 1040)}
 
 
-def cutout(source, frame=ADULT, size=None):
+def cutout(source, frame=ADULT, size=None, herbs=False):
     size = size or SIZE[frame]
     image = np.asarray(source.convert("RGB")).astype(np.float32)
     key = np.median(image[:, :6].reshape(-1, 3), axis=0)
@@ -41,7 +42,7 @@ def cutout(source, frame=ADULT, size=None):
         # Бірюзове каміння й волосся теж трохи зелені. Далі від справжнього тла колір не чіпаємо.
         back = (spill > 0.42) & (green > 170)
         beside = np.asarray(Image.fromarray((back * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 0
-        gem = ~beside & (blue > red * 1.4) & (blue > 60)
+        gem = ~beside & ((herbs & (red > green * 0.5)) | ((blue > red * 1.4) & (blue > 60)))
         alpha = np.where(gem, 1, alpha)
     colour = (image - (1 - alpha[..., None]) * key) / np.maximum(alpha[..., None], 0.02)
     colour = np.clip(colour, 0, 255)
@@ -86,7 +87,7 @@ if __name__ == "__main__":
         width = int(sys.argv[4])
         frame, size = WHOLE, (width, round(width * source.height / source.width))
     else:
-        frame, size = {"adult": ADULT, "teen": TEEN}[kind], None
+        frame, size = {"adult": ADULT, "teen": TEEN, "herbs": ADULT}[kind], None
     if kind == "icon":
         icon = cutout(source, frame, size)
         # Відблиски за межами медальйона майже прозорі, тож край шукаємо за щільною частиною.
@@ -98,4 +99,4 @@ if __name__ == "__main__":
             source.seek(n)
             cutout(source, frame, size).save(target / f"{n:02}.webp", quality=88, method=6)
     else:
-        cutout(source, frame, size).save(target, quality=92, method=6)
+        cutout(source, frame, size, herbs=kind == "herbs").save(target, quality=92, method=6)
