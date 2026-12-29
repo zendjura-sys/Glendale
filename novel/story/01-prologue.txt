@@ -170,11 +170,11 @@ label fangs:
     call quest_open(2)
     "Далі по дорозі, біля таверни, лунає гучний самовдоволений сміх. На ґанок виходить четвірка в начищених обладунках і дорогих мантіях.¦Дальше по дороге, у таверны, раздаётся громкий самодовольный смех. На крыльцо выходит четвёрка в начищенных доспехах и дорогих мантиях.¦Further down the road, loud smug laughter comes from the tavern. Four people in polished armour and costly robes step onto the porch."
     show lisa proud at right
-    show sein at center
+    show sein smile at center
     with dissolve
     "Попереду красунчик із мечем у золотих піхвах. Руда відьма тримає його під руку й поправляє нову каблучку на пальці.¦Впереди смазливый парень с мечом в золотых ножнах. Рыжая ведьма держит его под руку и поправляет новое кольцо на пальце.¦In front, a pretty boy with a sword in a golden scabbard. A red-haired witch holds his arm and adjusts the new ring on her finger."
     lisa laugh "Нарешті позбулися цього тягаря! Уявляєш, Сейне, він справді думав, що піде з нами в похід героїв зі своїм двадцятим рівнем!¦Наконец-то избавились от этой обузы! Представляешь, Сэйн, он правда думал, что пойдёт с нами в поход героев со своим двадцатым уровнем!¦Finally rid of that dead weight! Imagine, Sein, he truly thought he'd join our heroes' quest at level twenty!"
-    sein "Тихіше, Лізо. Тору все ж був нашим другом дитинства. Хай повернеться в село й милується нашими перемогами здалеку.¦Тише, Лиза. Тору всё-таки был нашим другом детства. Пусть вернётся в деревню и любуется нашими победами издалека.¦Hush, Lisa. Toru was our childhood friend, after all. Let him go back to the village and admire our victories from afar."
+    sein smug "Тихіше, Лізо. Тору все ж був нашим другом дитинства. Хай повернеться в село й милується нашими перемогами здалеку.¦Тише, Лиза. Тору всё-таки был нашим другом детства. Пусть вернётся в деревню и любуется нашими победами издалека.¦Hush, Lisa. Toru was our childhood friend, after all. Let him go back to the village and admire our victories from afar."
     show nei smile at left with dissolve
     nei laugh "Та годі, Сейне, ти й так надто м’який. Він сам винен, що застряг на місці.¦Да ладно, Сэйн, ты и так слишком мягкий. Он сам виноват, что застрял на месте.¦Come on, Sein, you're too soft as it is. It's his own fault he got stuck."
     hide nei
@@ -194,9 +194,10 @@ label fangs:
             me confused "І ви, часом, нікого тут недавно не кинули?¦И вы, случайно, никого тут недавно не кинули?¦And you didn't happen to ditch anyone here lately?"
             lisa rage "Щ-що ти сказав?! Та як ти смієш так говорити з нареченою Героя!¦Ч-что ты сказал?! Да как ты смеешь так разговаривать с невестой Героя!¦W-what did you say?! How dare you speak that way to the Hero's fiancée!"
         "«Гарна каблучка. Стара теж була нічого»¦«Красивое кольцо. Старое тоже было ничего»¦“Nice ring. The old one wasn't bad either”":
+            show sein gloomy
             lisa shock "З-звідки ти… Сейне! Він хамить нареченій Героя!¦О-откуда ты… Сэйн! Он хамит невесте Героя!¦H-how do you… Sein! He's insulting the Hero's fiancée!"
         "Мовчки витягти соломинку з волосся й подарувати Сейну¦Молча вытащить соломинку из волос и подарить Сэйну¦Silently pull a straw from your hair and present it to Sein":
-            sein "Це… що?¦Это… что?¦What… is this?"
+            sein confused "Це… що?¦Это… что?¦What… is this?"
             me joy "Автограф. Продаси, коли я стану відомим.¦Автограф. Продашь, когда я стану известным.¦My autograph. You can sell it when I'm famous."
             lisa angry "Та він знущається з нареченого… тобто з Героя!¦Да он издевается над женихом… то есть над Героем!¦He's mocking my fiancé… I mean, the Hero!"
 
@@ -215,9 +216,10 @@ label fangs:
 
     play music danger fadein 0.6
     play sound wood
+    show sein smile
     "Сейн картинно кладе руку на руків’я. Але тут із кущів із хрипким риком вискакують три чорні демонічні пси.¦Сэйн картинно кладёт руку на рукоять. Но тут из кустов с хриплым рыком выпрыгивают три чёрных демонических пса.¦Sein theatrically puts a hand on his hilt. But three black demon hounds burst from the bushes with a hoarse growl."
     lisa scared "Чудовиська, так близько до міста?! Сейне, не бруднися. Хай цей нахаба сам із ними розбирається!¦Монстры, так близко к городу?! Сэйн, не пачкайся. Пусть этот нахал сам с ними разбирается!¦Monsters, so close to the city?! Sein, don't get dirty. Let this lout deal with them himself!"
-    sein "Гм. Чудовий урок чемності. Ходімо, не заважатимемо новому знайомому годувати псів.¦Хм. Отличный урок вежливости. Идём, не будем мешать новому знакомому кормить псов.¦Hm. A fine lesson in manners. Come, let's not keep our new friend from feeding the dogs."
+    sein thoughtful "Гм. Чудовий урок чемності. Ходімо, не заважатимемо новому знайомому годувати псів.¦Хм. Отличный урок вежливости. Идём, не будем мешать новому знакомому кормить псов.¦Hm. A fine lesson in manners. Come, let's not keep our new friend from feeding the dogs."
     hide soara
     hide lisa
     hide sein
@@ -226,13 +228,14 @@ label fangs:
     call battle_hounds
     play music road_theme fadein 2.0
     show lisa scared at right
-    show sein at center
+    show sein smug at center
     with dissolve
     play sound hit
     with vpunch
     "Останній пес перекидом летить просто до ніг Лізи й обдає її хмарою пилу.¦Последний пёс кувырком летит прямо к ногам Лизы и обдаёт её облаком пыли.¦The last hound tumbles right to Lisa's feet and covers her in a cloud of dust."
+    show sein shock
     lisa shock "Кх-кх! Моя мантія!! Звідки в якогось селюка така сила?!¦Кх-кх! Моя мантия!! Откуда у какого-то деревенщины такая сила?!¦Cough! My robe!! How is some bumpkin this strong?!"
-    sein "Тц… Дешевий одноразовий артефакт, не інакше. Ходімо, нема чого на нього час гаяти!¦Тц… Дешёвый одноразовый артефакт, не иначе. Уходим, нечего на него время тратить!¦Tch… A cheap one-use artefact, no doubt. We're leaving, he's not worth our time!"
+    sein angry "Тц… Дешевий одноразовий артефакт, не інакше. Ходімо, нема чого на нього час гаяти!¦Тц… Дешёвый одноразовый артефакт, не иначе. Уходим, нечего на него время тратить!¦Tch… A cheap one-use artefact, no doubt. We're leaving, he's not worth our time!"
     hide lisa
     hide sein
     with moveoutright

@@ -32,8 +32,8 @@ transform right:
 # Емоції: тіло одне, а обличчя з images/face/<герой>/<емоція>.webp лягає зверху. Вирізає їх tools/faces.py,
 # він же друкує місце. Жест чи поворот голови — цілий малюнок images/pose/<герой>/<емоція>.webp.
 # У сценарії емоція стоїть перед реплікою: elia sad "…". CALM — як зветься обличчя самого тіла.
-define FACES_AT = {"elia": (360, 157), "toru": (394, 78), "kaede": (381, 278), "lisa": (404, 215), "nei": (398, 85), "soara": (389, 93), "merchant": (347, 76), "archivist": (322, 17), "fate": (322, 30), "mirel": (330, 40), "sylvie": (380, 60), "rhea": (360, 50), "guard": (330, 90), "healer": (400, 240)}
-define CALM = {"elia": "worried", "toru": "calm", "kaede": "worried", "lisa": "proud", "nei": "smile", "soara": "proud", "merchant": "worried", "archivist": "stern", "fate": "proud", "mirel": "smile", "sylvie": "stern", "rhea": "stern", "guard": "bored", "healer": "stern"}
+define FACES_AT = {"elia": (360, 157), "toru": (394, 78), "kaede": (381, 278), "lisa": (404, 215), "nei": (398, 85), "soara": (389, 93), "merchant": (347, 76), "archivist": (322, 17), "fate": (322, 30), "mirel": (330, 40), "sylvie": (380, 60), "rhea": (360, 50), "guard": (330, 90), "healer": (400, 240), "sein": (365, 30)}
+define CALM = {"elia": "worried", "toru": "calm", "kaede": "worried", "lisa": "proud", "nei": "smile", "soara": "proud", "merchant": "worried", "archivist": "stern", "fate": "proud", "mirel": "smile", "sylvie": "stern", "rhea": "stern", "guard": "bored", "healer": "stern", "sein": "smile"}
 # Голова головного героя на кожному малюнку: ліво й верх квадрата 400 на 400.
 define HERO_AT = {
     "smile": (295, 0), "angry": (290, 30), "confused": (255, 0), "gloomy": (285, 0), "indifferent": (330, 0), "joy": (310, 0),
@@ -70,7 +70,6 @@ init python:
     for mood, corner in HERO_AT.items():
         round_portrait("hero", mood, "images/hero.webp" if mood == "smile" else "images/pose/hero/%s.webp" % mood, *corner)
 
-image sein = At("images/sein.webp", breathe)
 image goblin = At("images/goblin.png", breathe)
 
 # Низенькі стоять вище, інакше їх ховає поле тексту.
