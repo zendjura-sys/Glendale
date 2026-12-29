@@ -1,4 +1,4 @@
-"""Синтезує звук і музику проби, чужих записів немає: python3 sound.py <тека audio>. Потрібні numpy і ffmpeg."""
+"""Синтезує частину звуків (решта й музика — записи CC0, див. docs/licenses.md): python3 sound.py <тека audio>. Потрібні numpy і ffmpeg."""
 import pathlib
 import subprocess
 import sys
@@ -43,33 +43,6 @@ def tone(freq, seconds, decay, partials=((1, 1), (2, 0.35), (3, 0.12), (4.02, 0.
 note = lambda midi: 440 * 2 ** ((midi - 69) / 12)
 
 
-def loop(chords, pattern, step, bass=True, pad=0.05, reverb=0.35):
-    """Коротка тема по колу: перебір по акорду, бас і м'який фон. Хвости переходять на початок."""
-    bar = len(pattern) * step
-    n = int(bar * len(chords) * SR)
-    mix = np.zeros((n, 2))
-
-    def put(at, x, pan, gain):
-        idx = (int(at * SR) + np.arange(len(x))) % n
-        np.add.at(mix[:, 0], idx, x * gain * (1 - pan))
-        np.add.at(mix[:, 1], idx, x * gain * pan)
-
-    for i, chord in enumerate(chords):
-        for j, p in enumerate(pattern):
-            if p is not None:
-                put(i * bar + j * step + rng.uniform(0, 0.012), tone(note(chord[p % len(chord)] + 12 * (p // len(chord))), 3.2, 1.5), 0.35 + 0.3 * rng.random(), 0.5 + 0.12 * rng.random())
-        if bass:
-            put(i * bar, tone(note(chord[0] - 12), 5, 0.8), 0.5, 0.55)
-        t = np.arange(int(bar * 1.4 * SR)) / SR
-        env = np.sin(np.pi * np.minimum(1, t / t[-1])) ** 1.2
-        for k, m in enumerate(chord):
-            put(i * bar - 0.2 * bar, env * (np.sin(2 * np.pi * note(m) * t) + np.sin(2 * np.pi * note(m) * 1.003 * t)), 0.3 + 0.2 * k, pad)
-    room = np.exp(-np.arange(int(1.8 * SR)) / SR * 3.2)[:, None] * rng.normal(size=(int(1.8 * SR), 2))
-    room = np.vstack([room, np.zeros((n - len(room), 2))])
-    wet = np.fft.irfft(np.fft.rfft(mix, axis=0) * np.fft.rfft(room, axis=0), n, axis=0)
-    return mix + reverb * wet / np.abs(wet).max() * np.abs(mix).max()
-
-
 swell = wave(24, 3) ** 2
 save("surf", np.stack([noise(24, 90, 900) * (0.25 + swell) + noise(24, 900, 5000) * 0.35 * np.roll(swell, SR) ** 2,
                        noise(24, 90, 900) * (0.25 + np.roll(swell, SR // 3)) + noise(24, 900, 5000) * 0.35 * np.roll(swell, SR) ** 2], 1), 0.5)
@@ -94,8 +67,9 @@ for i, m in enumerate((62, 69, 74, 78, 81)):
     glow[int(0.16 * i * SR):][:len(x)] += x
 save("name_glow", glow, 0.5)
 
-save("shore_theme", loop([(50, 57, 62, 65), (46, 53, 58, 62), (53, 57, 60, 65), (48, 55, 60, 64)], [0, None, 2, None, 3, None, 5, None, 3, None, 2, None], 0.42), 0.42)
-save("danger", loop([(38, 45, 50, 53), (38, 46, 50, 55), (37, 45, 49, 52), (38, 45, 50, 53)], [0, 1, 0, 2, 0, 1, 0, 3], 0.2, pad=0.12), 0.4)
-save("road_theme", loop([(52, 59, 64, 67), (48, 55, 60, 64), (50, 57, 62, 66), (47, 54, 59, 62)], [0, None, 1, 2, None, 3, 2, None], 0.46), 0.4)
-save("stone_theme", loop([(50, 57, 62, 66), (47, 54, 59, 62), (43, 50, 55, 59), (45, 52, 57, 61)], [0, None, None, 3, None, None, 4, None], 0.6, pad=0.12), 0.4)
-save("evening_theme", loop([(55, 62, 67, 71), (52, 59, 64, 67), (48, 55, 60, 64), (50, 57, 62, 66)], [0, 2, 3, 5, 3, 2], 0.46), 0.4)
+# Гудок вантажівки й писк гальм.
+t = np.arange(int(1.7 * SR)) / SR
+horn = sum(np.sign(np.sin(2 * np.pi * f * t)) * 0.5 + np.sin(2 * np.pi * f * t) for f in (233, 294, 349)) * np.minimum(1, t / 0.04) * np.exp(-np.maximum(0, t - 1.1) * 9)
+brakes = np.sin(2 * np.pi * (2300 - 260 * t) * t + 3 * np.sin(2 * np.pi * 31 * t)) * np.minimum(1, t / 0.3) * 1.2 + noise(1.7, 1500, 5000) * np.minimum(1, t / 0.2)
+horn = np.convolve(horn, np.ones(9) / 9, "same") + brakes * np.exp(-np.maximum(0, t - 1.3) * 7)
+save("horn", horn, 0.5)

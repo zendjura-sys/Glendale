@@ -23,7 +23,7 @@ define gui.show_name = True
 
 ## Версія гри.
 
-define config.version = "0.20"
+define config.version = "0.21"
 
 
 ## Текст, який розміщено на екрані «Про гру». Поставте текст між потрійними
@@ -49,12 +49,16 @@ define config.has_sound = True
 define config.has_music = True
 define config.has_voice = False
 
+## Перший запуск: музика тихіша за звуки. Далі гравець змінює сам.
+define config.default_music_volume = 0.7
+define config.default_sfx_volume = 0.85
+
 
 ## Щоб дозволити користувачеві відтворювати тестовий звук на звуковому або
 ## голосовому каналі, розкоментуйте рядок нижче та скористайтеся ним, щоб задати
 ## зразок звуку для відтворення.
 
-# define config.sample_sound = "sample-sound.ogg"
+define config.sample_sound = "audio/chime.ogg"
 # define config.sample_voice = "sample-voice.ogg"
 
 
@@ -63,7 +67,7 @@ define config.has_voice = False
 ## відтворюватися у грі, доки його не буде зупинено або не буде відтворено інший
 ## файл.
 
-# define config.main_menu_music = "main-menu-theme.ogg"
+define config.main_menu_music = "audio/menu_theme.ogg"
 
 
 ## Переходи ####################################################################

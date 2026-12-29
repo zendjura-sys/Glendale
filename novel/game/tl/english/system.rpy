@@ -173,31 +173,31 @@ translate english strings:
     old "Ухил"
     new "Dodge"
 
-    # game/system.rpy:1207
+    # game/system.rpy:1214
     old "Детектор: ліворуч пастка."
     new "Detector: there's a trap on the left."
 
-    # game/system.rpy:1207
+    # game/system.rpy:1214
     old "Детектор: праворуч нікого."
     new "Detector: nobody on the right."
 
-    # game/system.rpy:1211
+    # game/system.rpy:1218
     old "Ліворуч"
     new "Left"
 
-    # game/system.rpy:1212
+    # game/system.rpy:1219
     old "Праворуч"
     new "Right"
 
-    # game/system.rpy:1214
+    # game/system.rpy:1221
     old "Не туди. Гоблін виграв трохи часу."
     new "Wrong way. The goblin has gained some time."
 
-    # game/system.rpy:1217
+    # game/system.rpy:1224
     old "Перехопи, коли мішок буде в золотому полі!"
     new "Grab it when the sack is in the golden zone!"
 
-    # game/system.rpy:1217
+    # game/system.rpy:1224
     old "Хапай!"
     new "Grab!"
 

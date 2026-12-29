@@ -756,7 +756,7 @@ screen sys_menu(tab="state", lesson=False):
             hbox:
                 spacing 14
                 for code, name in (("state", _("Стан")), ("skills", _("Навички")), ("bag", _("Сумка")), ("quests", _("Завдання"))):
-                    textbutton name style "sys_button" text_style "sys_button_text" selected page == code action [SetScreenVariable("page", code), SetScreenVariable("seen", None)] xsize 366 id "tab_%s" % code
+                    textbutton name style "sys_button" text_style "sys_button_text" selected page == code action [Play("sound", "audio/page.ogg"), SetScreenVariable("page", code), SetScreenVariable("seen", None)] xsize 366 id "tab_%s" % code
             if page == "state":
                 hbox:
                     spacing 50
@@ -1139,8 +1139,12 @@ label battle(kind, team, rewind):
         $ move = ui.interact()
         $ fight.busy = True
         $ fight.act(move)
-        if fight.slash:
+        if move in ("blade", "flurry"):
+            play sound blade
+        elif fight.slash:
             play sound hit
+        elif move == "dodge":
+            play sound swing
         elif move == "tea":
             play sound chime
         $ renpy.pause(0.55, modal=False)
@@ -1148,6 +1152,9 @@ label battle(kind, team, rewind):
             jump .won
         $ wounded = health
         $ fell = fight.answer(move == "dodge")
+        if health < wounded or (move == "dodge" and not fell):
+            # Голос ворога — окремим каналом, щоб удар його не обривав.
+            $ renpy.play("audio/%s.ogg" % ("fire" if kind == "Duel" else "growl"), "audio")
         if health < wounded:
             play sound wood
             with hpunch

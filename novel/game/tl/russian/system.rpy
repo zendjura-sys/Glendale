@@ -173,31 +173,31 @@ translate russian strings:
     old "Ухил"
     new "Уклон"
 
-    # game/system.rpy:1207
+    # game/system.rpy:1214
     old "Детектор: ліворуч пастка."
     new "Детектор: слева ловушка."
 
-    # game/system.rpy:1207
+    # game/system.rpy:1214
     old "Детектор: праворуч нікого."
     new "Детектор: справа никого."
 
-    # game/system.rpy:1211
+    # game/system.rpy:1218
     old "Ліворуч"
     new "Налево"
 
-    # game/system.rpy:1212
+    # game/system.rpy:1219
     old "Праворуч"
     new "Направо"
 
-    # game/system.rpy:1214
+    # game/system.rpy:1221
     old "Не туди. Гоблін виграв трохи часу."
     new "Не туда. Гоблин выиграл немного времени."
 
-    # game/system.rpy:1217
+    # game/system.rpy:1224
     old "Перехопи, коли мішок буде в золотому полі!"
     new "Перехвати, когда мешок будет в золотом поле!"
 
-    # game/system.rpy:1217
+    # game/system.rpy:1224
     old "Хапай!"
     new "Хватай!"
 

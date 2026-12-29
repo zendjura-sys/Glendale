@@ -19,13 +19,13 @@ label chapter_one:
     $ hud_on = True
     $ health = MAX_HEALTH
     call quest_open(5)
-    play ambience wind fadein 2.0
+    play ambience forest fadein 2.0
     "Ліс під горами зустрічає тишею. Підозріло мертвою: ні пташки, ні жука."
     show toru calm at right with dissolve
     if owns("oath"):
         show flamira smile at left behind toru with dissolve
     show goblin scared at short behind toru with dissolve
-    play sound wood
+    play sound bucket
     "З кущів із вереском вискакують гоблін і два орки. Дубин вони навіть не шукають. Перечіпляються через коріння й тікають."
     if goblin_way in ("talk", "bucket"):
         show goblin joy
@@ -37,13 +37,13 @@ label chapter_one:
     mind laugh "Точно друге! Удвох у вас аура ходячої катастрофи. О, попереду скеля. Готуйся!"
 
     stop ambience fadeout 1.0
-    play music danger fadein 0.8
+    play music dragon_theme fadein 0.5
     scene bg mountains with Dissolve(1.0)
     show toru shock at right
     if owns("oath"):
         show flamira smug at left behind toru
     with dissolve
-    play sound hit
+    play sound roar
     with vpunch
     show dragon rage behind toru at overhead
     if owns("oath"):
@@ -175,6 +175,7 @@ label second_hand:
 
 label pharmacy:
     play music stone_theme fadein 2.0
+    play sound door
     scene bg pharmacy with Dissolve(1.0)
     show healer stern at center
     show toru calm at right behind healer
@@ -189,12 +190,12 @@ label pharmacy:
         "Ти ставиш на прилавок горнець, що світиться зсередини, і мішок червоної луски. Ступка завмирає."
         healer scared "Серце Червоного дракона… Свіже… Ви його здолали?! Удвох?! За пів дня?!"
     toru smile "Я ж обіцяв. Зробите зілля для Каеде, бабусю?"
-    play sound wood
+    play sound hit
     with hpunch
     healer rage "Кого ти назвав бабусею?! Мені лише шістдесят чотири!"
     show toru sorrow
     "Воїн трьохсотого рівня дістає запотиличника. Аптекарці для цього довелося стати на табурет."
-    play sound chime
+    play sound coins
     healer joy "Готово, ще тепле! А луску беру всю. Вона тягне на тридцять мільйонів. Ось золото, ось вексель."
     me shock "Тридцять… За мішок трав мені дали вісімдесят!"
     healer scared "Тільки нікому ні слова! Дізнається варта — місто на радощах рознесуть!"
@@ -203,7 +204,8 @@ label pharmacy:
 
 
 label breakfast:
-    play music evening_theme fadein 2.0
+    play music friends_theme fadein 2.0
+    play ambience crowd fadein 2.0
     scene bg tavern inside with turn("page")
     call quest_open(6)
     "Ранок. Уперше за багато днів у готелі не чути кашлю. Каеде сама спускається сходами, тримаючись за поручень."
@@ -290,6 +292,7 @@ label market:
     kaede smile "Трохи. Але коли я зміцнію, то впораюся. Обіцяю."
     me smile "Беремо! І в бою стане в пригоді, і в спеку. А поки що понесу я."
     $ pay(1200)
+    play sound coins
 
     "Дорогою назад Каеде надовго завмирає біля вітрини пекарні. Булочки з кремом."
     show toru gloomy
@@ -300,7 +303,7 @@ label market:
     show kaede joy
     "Ви сидите на лавці в затінку. І тут щось хрускає, наче всередині Тору тріснуло скло."
     window hide
-    play sound chisel
+    play sound snap
     with hpunch
     call screen alien_note(_("СКАРБНИЧКИ ПОВНІ"), [_("«Скарбничка магії» і «Скарбничка навичок» досягли межі."), _("Нагороду помножено: ×100 і ×10 («Ефективна прокачка»)."), _("Межу навичок пробито. Базові навички: рівень 50.")])
     toru scared "Знову… Навички стрибнули з десятого рівня на п’ятдесятий. Я вже не розумію, що зі мною коїться."
@@ -310,6 +313,7 @@ label market:
 
 
 label evening:
+    stop ambience fadeout 1.5
     play music evening_theme fadein 2.0
     scene bg inn room with Dissolve(1.0)
     show toru calm at right
@@ -330,9 +334,9 @@ label evening:
         "Перед сном ти заварюєш їй чашку Чаю Елії. Просто так, на добраніч."
         $ bond("kaede")
     hide kaede with dissolve
-    play music stone_theme fadein 2.0
+    play music chase_theme fadein 2.0
     "Каеде засинає вперше без кашлю. Тору сідає підточити свій старий меч. Проводить бруском раз, другий…"
-    play sound chisel
+    play sound snap
     with hpunch
     show toru shock
     "Дзень. Лезо тріскає навпіл."
@@ -342,7 +346,7 @@ label evening:
 
 
 label smithy:
-    play music road_theme fadein 2.0
+    play music stone_theme fadein 2.0
     scene bg gate with turn("page")
     call quest_open(7)
     play sound hit
@@ -359,7 +363,7 @@ label smithy:
     kaede smile "У вас вийде. І чомусь мені здається, що [hero] там теж щось знайде."
 
     play ambience wind fadein 2.0
-    play music stone_theme fadein 2.0
+    play music shore_theme fadein 2.0
     scene bg dungeon with Dissolve(1.2)
     show toru calm at right
     show kaede confused at center behind toru
@@ -385,7 +389,7 @@ label smithy:
     "Замість трону тут п’єдестал, а в ньому — тонкий одноручний меч. Тору береться за руків’я і тягне з усієї сили."
     play sound name_glow
     with Fade(0.1, 0.2, 0.7, color="#fff4d6")
-    play sound wood
+    play sound blade
     with vpunch
     "Спалах! Меч вискакує, як морквина з грядки. Воїн трьохсотого рівня з’їжджає сходами на спині."
     kaede scared "Хазяїне! Ви цілі?!"
@@ -436,7 +440,8 @@ label luntatta:
     else:
         kaede joy "Хазяїне, [hero], дивіться, вежі! Я чую їхні дзвони звідси!"
 
-    play music stone_theme fadein 2.0
+    play ambience crowd fadein 2.0
+    play music guild_theme fadein 2.0
     scene bg guild with turn("portal")
     call quest_open(8)
     show toru calm at right
@@ -448,6 +453,7 @@ label luntatta:
     me shy "Чесно? І те, й інше."
     mia laugh "Мені подобається! Анкети сюди, внесок туди. «Особливі прикмети» можна не заповнювати, я й так бачу."
     $ pay(400)
+    play sound coins
     show toru thoughtful
     "Тору довго дивиться на графу «Рівень» і пише: «Достатній»."
     if owns("oath"):
@@ -503,7 +509,8 @@ label errands:
 label meanwhile:
     $ hud_on = False
     window hide
-    play music danger fadein 1.5
+    stop ambience fadeout 1.0
+    play music villain_theme fadein 1.5
     scene bg inn room with turn("clock")
     "Тим часом. Найдорожча кімната найдорожчого готелю під Лівіо."
     show lisa love at right
@@ -513,7 +520,7 @@ label meanwhile:
     "Ліза, Ней і Соара усміхаються. Однаково. І однаково дивляться крізь Сейна, наче крізь вікно."
     sein smug "(Зручна річ — «Демонічне око зваблення». Раніше ці троє дослухалися до Тору. А тепер вірять кожному моєму слову.)"
     sein laugh "Уб’ю дракона, заберу Священний меч, і вся країна буде біля моїх ніг!"
-    play sound wood
+    play sound door
     hide nei
     show guard scared at left behind sein
     with dissolve
@@ -521,7 +528,7 @@ label meanwhile:
         guard "Пане Герою! Радість! Дракона більше немає! Кажуть, він… пішов снідати з якимось хлопцем. Ввічливо зачинив за собою гори."
     else:
         guard "Пане Герою! Радість! Дракона вже здолали! Кажуть, удвох і за пів хвилини!"
-    play sound chisel
+    play sound snap
     show sein shock
     "Келих у руці Сейна тріскає."
     sein rage "ЩО?! Хто посмів украсти мій дебют?! Байдуже! Герой доводить себе мечем! До храму, негайно!"

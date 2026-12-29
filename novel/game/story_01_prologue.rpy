@@ -52,7 +52,7 @@ label start:
     "Вечір після дощу. У пакеті ще тепла локшина. До дому лишився один перехід."
     $ quick_menu = False
     window hide
-    play sound danger
+    play sound horn
     scene bg crossroads at headlights
     pause 0.9
     scene white
@@ -171,6 +171,7 @@ label meadow:
 
 label fangs:
     scene bg tavern with Dissolve(0.8)
+    play ambience crowd fadein 1.5
     call quest_open(2)
     "Далі по дорозі, біля таверни, лунає гучний самовдоволений сміх. На ґанок виходить четвірка в начищених обладунках і дорогих мантіях."
     show lisa proud at right
@@ -219,8 +220,9 @@ label fangs:
         "Щит «Я Не Винен!» чемно повертає іскру власниці. Криси капелюха димлять."
         me scared "Я не винен!"
 
-    play music danger fadein 0.6
-    play sound wood
+    stop ambience fadeout 1.0
+    play music battle_theme fadein 0.3
+    play sound growl
     show sein smile
     "Сейн картинно кладе руку на руків’я. Але тут із кущів із хрипким риком вискакують три чорні демонічні пси."
     lisa scared "Чудовиська, так близько до міста?! Сейне, не бруднися. Хай цей нахаба сам із ними розбирається!"
@@ -231,11 +233,12 @@ label fangs:
     with dissolve
     mind angry "Запам’ятай: присів і гарчить — зараз стрибне, тож ухиляйся. Вискалив зуби — бий першим!"
     call battle_hounds
+    play ambience wind fadein 2.0
     play music road_theme fadein 2.0
     show lisa scared at right
     show sein smug at center
     with dissolve
-    play sound hit
+    play sound bark
     with vpunch
     "Останній пес перекидом летить просто до ніг Лізи й обдає її хмарою пилу."
     show sein shock
@@ -325,7 +328,7 @@ label livio:
     show kaede worried at center
     with dissolve
     "Біля аптеки стоять високий хлопець із потертим мечем і худенька біловолоса дівчина з вертикальними зіницями. Вона тулить до себе згорток трав."
-    play sound wood
+    play sound cough
     girl tired "Кх-кх… Ой! Пробачте, будь ласка… я зараз зберу…"
     stranger sad "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам."
     "Згорток падає просто тобі під ноги. Ти нахиляєшся першим."
@@ -367,7 +370,7 @@ label livio:
 
     "Із цікавості ти вмикаєш Системний Огляд. Вікно починає блимати, тріщати завадами, і поверх нього розкривається чуже."
     window hide
-    play sound chisel
+    play sound snap
     with hpunch
     call screen conflict(TORU_ROWS, TORU_TALENTS)
     mind shock "[hero], ТРИСТА?! І раса Дракон?! Звідки в місцевого своя Система?! Я такої точно не видавала!"
@@ -387,7 +390,7 @@ label livio:
     kaede joy "Господар нарешті усміхнувся по-справжньому…"
 
     play music danger fadein 0.5
-    play sound hit
+    play sound roar
     with vpunch
     show kaede scared
     show toru shock
@@ -421,6 +424,7 @@ label livio:
     if owns("sync"):
         play sound name_glow
         "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається."
+    play music friends_theme fadein 2.0
     toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
     kaede smile "Бережіть себе, господарю… і ви теж, [hero]!"
     call quest_close(4)
@@ -433,7 +437,7 @@ label tame_dragon:
     "Ти простягаєш порожню долоню. Червона тінь робить коло над брамою й каменем падає вниз."
     if not tamed:
         $ dragon_spark = True
-        play sound hit
+        play sound fire
         with hpunch
         "Дракон чмихає димом просто тобі в обличчя. На долоні спалахує золота іскра… і гасне."
         mind laugh "Брови майже цілі! Не засмучуйся: він тебе запам’ятав. Наступного разу шанс буде більший."

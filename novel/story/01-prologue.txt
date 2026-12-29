@@ -50,7 +50,7 @@ label start:
     "Вечір після дощу. У пакеті ще тепла локшина. До дому лишився один перехід.¦Вечер после дождя. В пакете ещё тёплая лапша. До дома остался один переход.¦Evening after the rain. The noodles in your bag are still warm. One more crossing and you're home."
     $ quick_menu = False
     window hide
-    play sound danger
+    play sound horn
     scene bg crossroads at headlights
     pause 0.9
     scene white
@@ -169,6 +169,7 @@ label meadow:
 
 label fangs:
     scene bg tavern with Dissolve(0.8)
+    play ambience crowd fadein 1.5
     call quest_open(2)
     "Далі по дорозі, біля таверни, лунає гучний самовдоволений сміх. На ґанок виходить четвірка в начищених обладунках і дорогих мантіях.¦Дальше по дороге, у таверны, раздаётся громкий самодовольный смех. На крыльцо выходит четвёрка в начищенных доспехах и дорогих мантиях.¦Further down the road, loud smug laughter comes from the tavern. Four people in polished armour and costly robes step onto the porch."
     show lisa proud at right
@@ -217,8 +218,9 @@ label fangs:
         "Щит «Я Не Винен!» чемно повертає іскру власниці. Криси капелюха димлять.¦Щит «Я Не Виноват!» вежливо возвращает искру владелице. Поля шляпы дымятся.¦The “It Wasn't Me!” Shield politely returns the spark to its owner. The brim of her hat is smoking."
         me scared "Я не винен!¦Я не виноват!¦It wasn't me!"
 
-    play music danger fadein 0.6
-    play sound wood
+    stop ambience fadeout 1.0
+    play music battle_theme fadein 0.3
+    play sound growl
     show sein smile
     "Сейн картинно кладе руку на руків’я. Але тут із кущів із хрипким риком вискакують три чорні демонічні пси.¦Сэйн картинно кладёт руку на рукоять. Но тут из кустов с хриплым рыком выпрыгивают три чёрных демонических пса.¦Sein theatrically puts a hand on his hilt. But three black demon hounds burst from the bushes with a hoarse growl."
     lisa scared "Чудовиська, так близько до міста?! Сейне, не бруднися. Хай цей нахаба сам із ними розбирається!¦Монстры, так близко к городу?! Сэйн, не пачкайся. Пусть этот нахал сам с ними разбирается!¦Monsters, so close to the city?! Sein, don't get dirty. Let this lout deal with them himself!"
@@ -229,11 +231,12 @@ label fangs:
     with dissolve
     mind angry "Запам’ятай: присів і гарчить — зараз стрибне, тож ухиляйся. Вискалив зуби — бий першим!¦Запомни: присел и рычит — сейчас прыгнет, уклоняйся. Оскалился — бей первым!¦Remember: if it crouches and growls, it will leap, so dodge. If it bares its teeth, strike first!"
     call battle_hounds
+    play ambience wind fadein 2.0
     play music road_theme fadein 2.0
     show lisa scared at right
     show sein smug at center
     with dissolve
-    play sound hit
+    play sound bark
     with vpunch
     "Останній пес перекидом летить просто до ніг Лізи й обдає її хмарою пилу.¦Последний пёс кувырком летит прямо к ногам Лизы и обдаёт её облаком пыли.¦The last hound tumbles right to Lisa's feet and covers her in a cloud of dust."
     show sein shock
@@ -323,7 +326,7 @@ label livio:
     show kaede worried at center
     with dissolve
     "Біля аптеки стоять високий хлопець із потертим мечем і худенька біловолоса дівчина з вертикальними зіницями. Вона тулить до себе згорток трав.¦У аптеки стоят высокий парень с потёртым мечом и худенькая беловолосая девушка с вертикальными зрачками. Она прижимает к себе свёрток с травами.¦By the pharmacy stand a tall young man with a worn sword and a thin white-haired girl with slit pupils. She hugs a bundle of herbs."
-    play sound wood
+    play sound cough
     girl tired "Кх-кх… Ой! Пробачте, будь ласка… я зараз зберу…¦Кх-кх… Ой! Простите, пожалуйста… я сейчас соберу…¦Cough… Oh! I'm so sorry… I'll pick them up…"
     stranger sad "Тихіше, Каеде, не нахиляйся так різко, у тебе ще жар. Я сам.¦Тише, Каэдэ, не наклоняйся так резко, у тебя ещё жар. Я сам.¦Easy, Kaede, don't bend so fast, you still have a fever. I'll do it."
     "Згорток падає просто тобі під ноги. Ти нахиляєшся першим.¦Свёрток падает прямо тебе под ноги. Ты наклоняешься первым.¦The bundle lands right at your feet. You bend down first."
@@ -365,7 +368,7 @@ label livio:
 
     "Із цікавості ти вмикаєш Системний Огляд. Вікно починає блимати, тріщати завадами, і поверх нього розкривається чуже.¦Из любопытства ты включаешь Системный Осмотр. Окно начинает мигать, трещать помехами, и поверх него открывается чужое.¦Out of curiosity you use System Inspection. The window flickers, crackles with static, and another one opens on top of it."
     window hide
-    play sound chisel
+    play sound snap
     with hpunch
     call screen conflict(TORU_ROWS, TORU_TALENTS)
     mind shock "[hero], ТРИСТА?! І раса Дракон?! Звідки в місцевого своя Система?! Я такої точно не видавала!¦[hero], ТРИСТА?! И раса Дракон?! Откуда у местного своя Система?! Я такого точно не выдавала!¦[hero], THREE HUNDRED?! And a Dragon?! How does a local have his own System?! I never issued that!"
@@ -385,7 +388,7 @@ label livio:
     kaede joy "Господар нарешті усміхнувся по-справжньому…¦Хозяин наконец-то улыбнулся по-настоящему…¦Master finally smiled for real…"
 
     play music danger fadein 0.5
-    play sound hit
+    play sound roar
     with vpunch
     show kaede scared
     show toru shock
@@ -419,6 +422,7 @@ label livio:
     if owns("sync"):
         play sound name_glow
         "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається.¦Синхронизация Отряда тихо вспыхивает. Между тобой и Тору протягивается золотая нить и сразу прячется.¦Party Sync glows softly. A golden thread stretches between you and Toru and hides at once."
+    play music friends_theme fadein 2.0
     toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!¦Договорились, [hero]. Каэдэ, жди нас в гостинице и прими лекарство. Мы быстро!¦Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
     kaede smile "Бережіть себе, господарю… і ви теж, [hero]!¦Будьте осторожны, хозяин… и вы тоже, [hero]!¦Be careful, master… and you too, [hero]!"
     call quest_close(4)
@@ -431,7 +435,7 @@ label tame_dragon:
     "Ти простягаєш порожню долоню. Червона тінь робить коло над брамою й каменем падає вниз.¦Ты протягиваешь пустую ладонь. Алая тень делает круг над воротами и камнем падает вниз.¦You hold out an empty palm. The crimson shadow circles the gate and drops like a stone."
     if not tamed:
         $ dragon_spark = True
-        play sound hit
+        play sound fire
         with hpunch
         "Дракон чмихає димом просто тобі в обличчя. На долоні спалахує золота іскра… і гасне.¦Дракон фыркает дымом прямо тебе в лицо. На ладони вспыхивает золотая искра… и гаснет.¦The dragon snorts smoke right in your face. A golden spark flares on your palm… and goes out."
         mind laugh "Брови майже цілі! Не засмучуйся: він тебе запам’ятав. Наступного разу шанс буде більший.¦Брови почти целы! Не расстраивайся: он тебя запомнил. В следующий раз шанс будет больше.¦Your eyebrows are almost intact! Don't worry, it remembers you now. Next time the chance will be better."

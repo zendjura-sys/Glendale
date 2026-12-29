@@ -224,6 +224,9 @@ testsuite routes:
         $ fight = Duel(); fight.act("blade")
         assert eval fight.wait["blade"] == 2
         $ worn = []
+        # Кожна мелодія й звук зі сценарію є у грі.
+        assert eval len(played()) > 25 and not [n for n in played() if not renpy.loadable("audio/%s.ogg" % n)]
+        assert eval renpy.loadable(config.main_menu_music)
         # Каеде 16: магніт на неї не діє.
         $ skills = ["magnet"]; trust = {}
         $ bond("kaede"); bond("mia")
@@ -287,3 +290,10 @@ testsuite routes:
         click id "note_ok"
         pause until screen "main_menu" timeout 20
         $ renpy.unlink_save("mods-probe")
+
+init python:
+    def played():
+        """Назви всього, що сценарій просить зіграти."""
+        import re
+        code = [renpy.loader.load(f, tl=False).read().decode("utf-8") for f in renpy.list_files() if f.endswith(".rpy") and not f.startswith("tl/")]
+        return {name for text in code for name in re.findall(r"^ +play (?:music|sound|ambience) (\w+)", text, re.M)}
