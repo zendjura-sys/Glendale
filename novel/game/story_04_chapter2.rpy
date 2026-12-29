@@ -177,12 +177,16 @@ label deeper:
     if owns("oath"):
         show flamira smug at left behind kaede
     with dissolve
+    show wolfrider rage at beast(0.2, 0.6)
+    with dissolve
     "Десятий поверх. Назустріч вилітає десяток гоблінів верхи на вовках: списи, каструлі на головах, бойовий клич."
     play sound horn
     show kaede rage
+    show wolfrider scared
     "Каеде розкриває віяло. Один помах — і десяток гоблінів летить назад тією самою дорогою, але вже без вовків."
     play sound swing
     with hpunch
+    hide wolfrider with moveoutleft
     show kaede smile
     "Вовки обнюхують хвіст, радяться й сідають поруч. Чекають, коли їх почухають."
     if goblin_way:

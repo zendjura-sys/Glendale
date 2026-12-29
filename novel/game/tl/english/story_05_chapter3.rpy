@@ -359,361 +359,361 @@ translate english collapse_054aa741:
     # urara smile "Встигла."
     urara smile "On time."
 
-# game/story_05_chapter3.rpy:240
+# game/story_05_chapter3.rpy:241
 translate english collapse_043b287d:
 
     # "Міст через підземний канал. На мості два десятки демонів у чорних обладунках. У бойовому порядку й дуже нудьгують."
     "A bridge over an underground canal. Two dozen demons in black armour stand on it, in battle order and terribly bored."
 
-# game/story_05_chapter3.rpy:242
+# game/story_05_chapter3.rpy:243
 translate english collapse_b5058d91:
 
     # "Згори долинає задоволений голос Фламіри: вона лишилася ловити щупальця, які лізуть у пекарні."
     "From above comes Flamira's cheerful voice: she stayed behind to catch the tentacles that keep reaching into bakeries."
 
-# game/story_05_chapter3.rpy:243
+# game/story_05_chapter3.rpy:244
 translate english collapse_53c0c202:
 
     # kaede rage "Не чіпайте нашу Маріанну! Вона обіцяла показати мені бібліотеку!"
     kaede rage "Hands off our Marianna! She promised to show me the library!"
 
-# game/story_05_chapter3.rpy:246
+# game/story_05_chapter3.rpy:249
 translate english collapse_9b1fe2fe:
 
     # "Віяло розкривається. Канал встає дибки й замерзає двома стінами. Демони замерзають разом із ним, по пояс. Дехто навіть зручно сперся."
     "The fan snaps open. The canal rears up and freezes into two walls. The demons freeze with it, up to the waist. A few even lean on it comfortably."
 
-# game/story_05_chapter3.rpy:248
+# game/story_05_chapter3.rpy:255
 translate english collapse_3708ef09:
 
     # kaede scared "Ой. Вибачте. Я хотіла просто підлогу зробити слизькою."
     kaede scared "Oops. Sorry. I only meant to make the floor slippery."
 
-# game/story_05_chapter3.rpy:249
+# game/story_05_chapter3.rpy:256
 translate english collapse_784048df:
 
     # toru calm "Слизька підлога. Наше все."
     toru calm "Slippery floors. It's what we do."
 
-# game/story_05_chapter3.rpy:261
+# game/story_05_chapter3.rpy:268
 translate english bomber_hall_53427b91:
 
     # "Чорні прапори. Бочки. На стінах плани з написом «ГЕНІАЛЬНО». За спиною офіцера булькає гора бірюзового желе. З неї визирають містяни й дуже сердита Маріанна."
     "Black banners. Barrels. Plans on the walls marked “GENIUS”. Behind the officer burbles a mountain of teal jelly. Townsfolk peek out of it, along with a very cross Marianna."
 
-# game/story_05_chapter3.rpy:263
+# game/story_05_chapter3.rpy:270
 translate english bomber_hall_87bab46b:
 
     # marianna angry "Він уже годину розповідає про себе! Рятуйте не мене, рятуйте мої вуха!"
     marianna angry "He's been talking about himself for an hour! Never mind me, save my ears!"
 
-# game/story_05_chapter3.rpy:264
+# game/story_05_chapter3.rpy:271
 translate english bomber_hall_c9a1b560:
 
     # bomber smug "Тремтіть! Перед вами командир саперів Армії Короля Демонів! Рівень… СІМДЕСЯТ!"
     bomber smug "Tremble! Before you stands the commander of sappers in the Demon King's Army! Level… SEVENTY!"
 
-# game/story_05_chapter3.rpy:265
+# game/story_05_chapter3.rpy:272
 translate english bomber_hall_8edf3244:
 
     # "Пауза. Він чекає. Тору ввічливо киває. Каеде тихенько плескає, щоб він не образився."
     "A pause. He waits. Toru nods politely. Kaede claps softly so he won't feel hurt."
 
-# game/story_05_chapter3.rpy:266
+# game/story_05_chapter3.rpy:273
 translate english bomber_hall_926eb317:
 
     # bomber smug "Я довго йшов до цієї величі. Усе почалося в дитинстві, коли моя перша бомба…"
     bomber smug "My road to greatness was long. It all began in childhood, when my first bomb…"
 
-# game/story_05_chapter3.rpy:270
+# game/story_05_chapter3.rpy:277
 translate english bomber_hall_b9ce627d:
 
     # me proud "Вибач, що перебиваю. У нас тут дехто носить триста й соромиться казати."
     me proud "Sorry to interrupt. One of us here is carrying three hundred and is too shy to say so."
 
-# game/story_05_chapter3.rpy:274
+# game/story_05_chapter3.rpy:281
 translate english bomber_hall_9955a732:
 
     # "Удар! Дванадцять аркушів розлітаються по залі. Підривник ловить свою промову, а не меч."
     "A strike! Twelve pages scatter across the hall. The bomber grabs for his speech, not his sword."
 
-# game/story_05_chapter3.rpy:277
+# game/story_05_chapter3.rpy:284
 translate english bomber_hall_f981c0b8:
 
     # me thoughtful "А ваш начальник це цінує? Мабуть, у відпустку вас не пускає?"
     me thoughtful "Does your boss appreciate all this? I bet he won't let you take a holiday."
 
-# game/story_05_chapter3.rpy:279
+# game/story_05_chapter3.rpy:286
 translate english bomber_hall_b210dd02:
 
     # bomber sad "Жодного разу. «Копай, — каже, — шукай другий ключ». А хто похвалить? Шостий Генерал навіть імені мого не пам’ятає."
     bomber sad "Not once. “Dig,” he says, “find the second key.” And who praises me? The Sixth General doesn't even remember my name."
 
-# game/story_05_chapter3.rpy:280
+# game/story_05_chapter3.rpy:287
 translate english bomber_hall_4c3ab8e4:
 
     # "Половину слів він каже демонською. Ти раптом розумієш, що розумієш."
     "Half the words are in Demonic. You suddenly realise that you understand them."
 
-# game/story_05_chapter3.rpy:282
+# game/story_05_chapter3.rpy:289
 translate english bomber_hall_6c0edc57:
 
     # bomber angry "…Стривай. Ти мене ДОПИТУЄШ?!"
     bomber angry "…Wait. Are you INTERROGATING me?!"
 
-# game/story_05_chapter3.rpy:284
+# game/story_05_chapter3.rpy:291
 translate english bomber_hall_38b078df:
 
     # bomber rage "Досить! Желе! Руки вгору! УСІ!"
     bomber rage "Enough! Jelly! Hands up! ALL of them!"
 
-# game/story_05_chapter3.rpy:295
+# game/story_05_chapter3.rpy:302
 translate english bomber_hall_fight_b9b7ddcf:
 
     # "Желе розтікається калюжею й дивиться знизу сумними очима. Містяни сідають рядочком на бочки. Не ті бочки."
     "The jelly melts into a puddle and looks up with sad eyes. The townsfolk sit down in a row on the barrels. The wrong barrels."
 
-# game/story_05_chapter3.rpy:296
+# game/story_05_chapter3.rpy:303
 translate english bomber_hall_fight_20110615:
 
     # bomber rage "Ха! Це міни! Моя найкраща серія! Прощавайте, я йду в історію!"
     bomber rage "Ha! Those are mines! My finest series! Farewell, I'm off to make history!"
 
-# game/story_05_chapter3.rpy:303
+# game/story_05_chapter3.rpy:310
 translate english bomber_hall_fight_bb7e269b:
 
     # "Спалах летить просто в тебе… і раптом передумує."
     "The blast flies straight at you… and suddenly changes its mind."
 
-# game/story_05_chapter3.rpy:307
+# game/story_05_chapter3.rpy:314
 translate english bomber_hall_fight_8159e16f:
 
     # "Вибух чемно повертається до власника. Мундир у диму, роги в сажі, а промова — у конфеті."
     "The explosion politely returns to its owner. The uniform is smoking, the horns are sooty and the speech is confetti."
 
-# game/story_05_chapter3.rpy:309
+# game/story_05_chapter3.rpy:316
 translate english bomber_hall_fight_beeb165b:
 
     # marianna love "Ти став переді мною. Навіть не подумав."
     marianna love "You stepped in front of me. You didn't even think."
 
-# game/story_05_chapter3.rpy:310
+# game/story_05_chapter3.rpy:317
 translate english bomber_hall_fight_14535dd5:
 
     # me shy "Думати я збирався одразу після."
     me shy "I was planning to think right after."
 
-# game/story_05_chapter3.rpy:314
+# game/story_05_chapter3.rpy:321
 translate english bomber_hall_fight_d272363b:
 
     # "Тору згрібає всі бочки в оберемок, наче дрова, і накриває собою."
     "Toru gathers up all the barrels like firewood and lies down on top."
 
-# game/story_05_chapter3.rpy:317
+# game/story_05_chapter3.rpy:324
 translate english bomber_hall_fight_bd73765f:
 
     # "Пшик. Із-під Тору виходить кілечко диму."
     "Pfft. A little smoke ring comes out from under Toru."
 
-# game/story_05_chapter3.rpy:318
+# game/story_05_chapter3.rpy:325
 translate english bomber_hall_fight_397dc942:
 
     # toru confused "Лоскотно."
     toru confused "It tickles."
 
-# game/story_05_chapter3.rpy:320
+# game/story_05_chapter3.rpy:327
 translate english bomber_hall_fight_f096cb6d:
 
     # bomber sad "Моя найкраща серія…"
     bomber sad "My finest series…"
 
-# game/story_05_chapter3.rpy:328
+# game/story_05_chapter3.rpy:335
 translate english bomber_hall_fight_2565e7e0:
 
     # "Урара зв’язує його фартушною стрічкою. Бантиком. Міцнішого вузла в королівстві немає."
     "Urara ties him up with her apron ribbon. In a bow. There's no stronger knot in the kingdom."
 
-# game/story_05_chapter3.rpy:329
+# game/story_05_chapter3.rpy:336
 translate english bomber_hall_fight_fcd5d4ab:
 
     # marianna thoughtful "А як ми піднімемо звідси вісімнадцять людей? Драбини немає."
     marianna thoughtful "How do we get eighteen people out of here? There's no ladder."
 
-# game/story_05_chapter3.rpy:331
+# game/story_05_chapter3.rpy:338
 translate english bomber_hall_fight_969cffab:
 
     # toru smile "Є мотузка. Зробимо гірлянду."
     toru smile "There's a rope. We'll make a garland."
 
-# game/story_05_chapter3.rpy:342
+# game/story_05_chapter3.rpy:349
 translate english bomber_hall_fight_5b12f719:
 
     # "Із ями вилітає гірлянда з вісімнадцяти містян і рівненько сідає на лавки. Площа плескає."
     "A garland of eighteen townsfolk flies out of the pit and lands neatly on the benches. The square applauds."
 
-# game/story_05_chapter3.rpy:344
+# game/story_05_chapter3.rpy:351
 translate english bomber_hall_fight_6b9b6c41:
 
     # "Із ями вилітає гірлянда з вісімнадцяти містян, робить коло над ратушею й сідає з другого разу. Площа плескає ще гучніше."
     "A garland of eighteen townsfolk flies out of the pit, circles the town hall and lands on the second try. The square applauds even louder."
 
-# game/story_05_chapter3.rpy:345
+# game/story_05_chapter3.rpy:352
 translate english bomber_hall_fight_2fc001db:
 
     # mind laugh "Я мільйон років на цій роботі й уперше бачу, щоб людей рятували ОПТОМ!"
     mind laugh "A million years in this job and I've never seen people rescued WHOLESALE!"
 
-# game/story_05_chapter3.rpy:352
+# game/story_05_chapter3.rpy:359
 translate english again_kraken_9cc03e78:
 
     # elia sorry "Тебе поклало ЖЕЛЕ. Я напишу в журналі «героїчно послизнувся», добре?"
     elia sorry "You were beaten by JELLY. I'll log it as “slipped heroically”, all right?"
 
-# game/story_05_chapter3.rpy:353
+# game/story_05_chapter3.rpy:360
 translate english again_kraken_eb7f8167:
 
     # elia angry "Коли воно піднімає ВСІ щупальця — збивай навичкою або стрибай убік! Перемотую!"
     elia angry "When it raises ALL the tentacles, break it with a skill or jump aside! Rewinding!"
 
-# game/story_05_chapter3.rpy:366
+# game/story_05_chapter3.rpy:373
 translate english feast_01581337:
 
     # roan sorry "Ви повернули мені доньку й вісімнадцять платників податків. Просіть що завгодно."
     roan sorry "You brought back my daughter and eighteen taxpayers. Ask for anything."
 
-# game/story_05_chapter3.rpy:367
+# game/story_05_chapter3.rpy:374
 translate english feast_bc010ef7:
 
     # toru confused "Можна… хліба? Він дуже смачний."
     toru confused "Could I have… some bread? It's very good."
 
-# game/story_05_chapter3.rpy:369
+# game/story_05_chapter3.rpy:376
 translate english feast_4dc1b1c2:
 
     # roan joy "І п’ятсот тисяч монет до хліба! Себасе, масла!"
     roan joy "And five hundred thousand coins to go with it! Sebas, butter!"
 
-# game/story_05_chapter3.rpy:372
+# game/story_05_chapter3.rpy:379
 translate english feast_db548705:
 
     # marianna proud "Тату, я сьогодні була ЗА фонтаном! І ПІД ним!"
     marianna proud "Father, today I went BEYOND the fountain! And UNDER it!"
 
-# game/story_05_chapter3.rpy:374
+# game/story_05_chapter3.rpy:381
 translate english feast_f8ac6bef:
 
     # "Граф закриває обличчя долонею. З-під долоні видно усмішку."
     "The count covers his face with his palm. You can see him smiling behind it."
 
-# game/story_05_chapter3.rpy:375
+# game/story_05_chapter3.rpy:382
 translate english feast_0828c2c5:
 
     # roan smile "Під містом прокинулися старі механізми. Мої люди бояться. Я прошу вас спуститися глибше. Але спершу — десерт."
     roan smile "Old machines have woken beneath the city. My people are afraid. I ask you to go deeper. But first, dessert."
 
-# game/story_05_chapter3.rpy:394
+# game/story_05_chapter3.rpy:401
 translate english evening_guests_82274576:
 
     # marianna thoughtful "Звідси видно дорогу до столиці. Я щовечора вибираю на ній місце, куди б дійшла."
     marianna thoughtful "You can see the road to the capital from here. Every evening I choose a spot on it I'd walk to."
 
-# game/story_05_chapter3.rpy:395
+# game/story_05_chapter3.rpy:402
 translate english evening_guests_33bc17ae:
 
     # me smile "І куди дійшла сьогодні?"
     me smile "How far did you get tonight?"
 
-# game/story_05_chapter3.rpy:397
+# game/story_05_chapter3.rpy:404
 translate english evening_guests_5f5664fb:
 
     # marianna shy "До того дуба. Але сьогодні я йшла не сама."
     marianna shy "As far as that oak. But tonight I wasn't walking alone."
 
-# game/story_05_chapter3.rpy:401
+# game/story_05_chapter3.rpy:408
 translate english evening_guests_8c3c53e6:
 
     # "Вона знімає з кінчика стрічки нитку й зав’язує тобі на зап’ясті. «Це щоб не загубився. Прадід ставив ліхтар, а я — отак»."
     "She pulls a thread from the end of her ribbon and ties it round your wrist. “So you won't get lost. Great-grandfather had his lantern, I have this.”"
 
-# game/story_05_chapter3.rpy:405
+# game/story_05_chapter3.rpy:412
 translate english evening_guests_1b3aa908:
 
     # "Урара стоїть перед мідною каструлею й тренує усмішку. У відбитку вийшло чотири з десяти. На столі папірець від смугастої цукерки."
     "Urara stands before a copper pot, practising a smile. The reflection gives her four out of ten. A striped candy wrapper lies on the table."
 
-# game/story_05_chapter3.rpy:406
+# game/story_05_chapter3.rpy:413
 translate english evening_guests_5cc4bece:
 
     # urara shy "Панна Маріанна каже, що я лякаю гостей. Ви цього не бачили."
     urara shy "Miss Marianna says I frighten the guests. You didn't see this."
 
-# game/story_05_chapter3.rpy:407
+# game/story_05_chapter3.rpy:414
 translate english evening_guests_e0bfacab:
 
     # me laugh "Думай не про усмішку. Думай про обличчя отамана за прилавком."
     me laugh "Don't think about smiling. Think about the bandit chief behind that counter."
 
-# game/story_05_chapter3.rpy:409
+# game/story_05_chapter3.rpy:416
 translate english evening_guests_fa684a62:
 
     # "Урара пирскає в рукавичку. Каструля чесно показує десять із десяти."
     "Urara snorts into her glove. The pot honestly shows ten out of ten."
 
-# game/story_05_chapter3.rpy:413
+# game/story_05_chapter3.rpy:420
 translate english evening_guests_95f678f7:
 
     # urara love "Сьогодні ви стояли між мною й камінням. Я не звикла, щоб між мною й камінням хтось стояв. Це… незручно. Не припиняйте."
     urara love "Today you stood between me and the stones. I'm not used to anyone standing between me and stones. It's… uncomfortable. Don't stop."
 
-# game/story_05_chapter3.rpy:417
+# game/story_05_chapter3.rpy:424
 translate english evening_guests_99be1925:
 
     # flamira joy "Я спіймала сорок два щупальця й один кренделик! Кренделик здався сам!"
     flamira joy "I caught forty-two tentacles and one pretzel! The pretzel surrendered!"
 
-# game/story_05_chapter3.rpy:419
+# game/story_05_chapter3.rpy:426
 translate english evening_guests_35ba3b1f:
 
     # flamira thoughtful "Ці люди махали мені. Не тікали. Махали. Я не знала, що робити, і теж помахала. Хвостом. Вибач за дах."
     flamira thoughtful "Those people waved at me. They didn't run. They waved. I didn't know what to do, so I waved back. With my tail. Sorry about the roof."
 
-# game/story_05_chapter3.rpy:423
+# game/story_05_chapter3.rpy:430
 translate english evening_guests_ee0bc239:
 
     # "Вона простягає тобі пів кренделика. Для дракона це більше, ніж половина скарбу."
     "She hands you half the pretzel. For a dragon that's more than half a hoard."
 
-# game/story_05_chapter3.rpy:427
+# game/story_05_chapter3.rpy:434
 translate english evening_guests_07447517:
 
     # toru thoughtful "Нас сьогодні запросили за стіл. Не поставили біля дверей. Я два рази перевірив."
     toru thoughtful "Today they asked us to sit at the table. Not to stand by the door. I checked twice."
 
-# game/story_05_chapter3.rpy:428
+# game/story_05_chapter3.rpy:435
 translate english evening_guests_6e84f827:
 
     # me smile "Звикай. Далі буде гірше: торт, свічки й танці."
     me smile "Get used to it. It gets worse: cake, candles and dancing."
 
-# game/story_05_chapter3.rpy:430
+# game/story_05_chapter3.rpy:437
 translate english evening_guests_1eeacf7a:
 
     # toru laugh "Тільки не танці. Підлога не винна."
     toru laugh "Not dancing. The floor's done nothing wrong."
 
-# game/story_05_chapter3.rpy:433
+# game/story_05_chapter3.rpy:440
 translate english evening_guests_68058476:
 
     # mind thoughtful "Знаєш, я ніколи не бачила троянд знизу. Лише згори. Згори вони як крапки."
     mind thoughtful "You know, I've never seen roses from below. Only from above. From above they're dots."
 
-# game/story_05_chapter3.rpy:434
+# game/story_05_chapter3.rpy:441
 translate english evening_guests_6db38025:
 
     # "Ти довго дивишся на одну троянду й розповідаєш їй усе: колір, краплю, жука з важливим обличчям."
     "You look at one rose for a long time and tell her everything: the colour, the dewdrop, the beetle with the important face."
 
-# game/story_05_chapter3.rpy:435
+# game/story_05_chapter3.rpy:442
 translate english evening_guests_b82fbddd:
 
     # mind love "Жука запиши обов’язково. …Дякую, [hero]. Я тепер теж там трошки була."
@@ -817,63 +817,63 @@ translate english strings:
     old "Крикнути «Ліворуч!» і довіритися їй"
     new "Shout “Left!” and trust her"
 
-    # game/story_05_chapter3.rpy:267
+    # game/story_05_chapter3.rpy:274
     old "Промова на дванадцяти аркушах. Він гортає перший."
     new "The speech runs to twelve pages. He's on the first."
 
-    # game/story_05_chapter3.rpy:269
+    # game/story_05_chapter3.rpy:276
     old "Урвати його: «Сімдесят? Серйозно?»"
     new "Cut him off: “Seventy? Seriously?”"
 
-    # game/story_05_chapter3.rpy:276
+    # game/story_05_chapter3.rpy:283
     old "Послухати й тихенько розпитати, хто його начальник"
     new "Listen, and quietly ask who his boss is"
 
-    # game/story_05_chapter3.rpy:297
+    # game/story_05_chapter3.rpy:304
     old "Ґніт шипить. Маріанна стоїть найближче."
     new "The fuse hisses. Marianna is the closest."
 
-    # game/story_05_chapter3.rpy:299
+    # game/story_05_chapter3.rpy:306
     old "Стати перед Маріанною"
     new "Step in front of Marianna"
 
-    # game/story_05_chapter3.rpy:312
+    # game/story_05_chapter3.rpy:319
     old "Гукнути Тору: «Лови!»"
     new "Shout to Toru: “Catch!”"
 
-    # game/story_05_chapter3.rpy:333
+    # game/story_05_chapter3.rpy:340
     old "Раз, два… Смикай, коли гірлянда буде в золотому полі!"
     new "One, two… Pull when the garland is in the golden zone!"
 
-    # game/story_05_chapter3.rpy:333
+    # game/story_05_chapter3.rpy:340
     old "Тягни!"
     new "Heave!"
 
-    # game/story_05_chapter3.rpy:382
+    # game/story_05_chapter3.rpy:389
     old "Кінець розділу 3"
     new "End of Chapter 3"
 
-    # game/story_05_chapter3.rpy:390
+    # game/story_05_chapter3.rpy:397
     old "Вечір пахне трояндами. Особняк затихає. Куди підеш?"
     new "The evening smells of roses. The mansion grows quiet. Where will you go?"
 
-    # game/story_05_chapter3.rpy:392
+    # game/story_05_chapter3.rpy:399
     old "На балкон, де світиться рожева стрічка"
     new "To the balcony with the pink ribbon"
 
-    # game/story_05_chapter3.rpy:403
+    # game/story_05_chapter3.rpy:410
     old "На кухню: там хтось не спить і гострить голки"
     new "To the kitchen: someone's awake and sharpening needles"
 
-    # game/story_05_chapter3.rpy:415
+    # game/story_05_chapter3.rpy:422
     old "На дах, звідки тягне димком"
     new "To the roof, where there's a whiff of smoke"
 
-    # game/story_05_chapter3.rpy:425
+    # game/story_05_chapter3.rpy:432
     old "Лишитися з Тору й поганими жартами"
     new "Stay with Toru and some terrible jokes"
 
-    # game/story_05_chapter3.rpy:432
+    # game/story_05_chapter3.rpy:439
     old "Просто лягти на траву й поговорити з Елією"
     new "Just lie on the grass and talk to Elia"
 

@@ -87,7 +87,7 @@ define NEWCOMERS = {
     "marianna": ("mirel", "#ffc2d6", 1.0), "marianna_travel": ("marianna", None, 1.0), "urara": ("sylvie", "#b9a8f0", 1.0),
     "roan": ("merchant", "#b8d8b0", 1.0), "sebas": ("archivist", "#d5d8e0", 1.0), "tailor": ("healer", "#f0c4a4", 1.0), "jonathan": ("soara", "#ffb08a", 1.0),
     "king": ("archivist", "#ffe3a0", 1.0), "bandit": ("guard", "#d9b48a", 1.0), "elia_mini": ("elia", None, 0.36),
-    "ant_queen": ("dragon", "#ff8a9a", 0.8), "panta": ("foxfire", "#ffffff", 0.8), "rozuke": ("dragonling", "#dfe8ff", 0.8), "ceratops": ("dragon", "#ffcf9a", 0.9)}
+    "ant_queen": ("dragon", "#ff8a9a", 0.8), "ant": ("dog", "#ff9a8a", 1.0), "wolfrider": ("dog", "#b8d8a0", 1.0), "demon_soldier": ("demon", "#d0a0ff", 1.0), "panta": ("foxfire", "#ffffff", 0.8), "rozuke": ("dragonling", "#dfe8ff", 0.8), "ceratops": ("dragon", "#ffcf9a", 0.9)}
 define NEW_MOODS = ("smile", "calm", "joy", "laugh", "angry", "rage", "shock", "scared", "sad", "sorrow", "shy", "love", "proud", "thoughtful", "confused", "determined", "gloomy", "tired", "cry", "smug", "sorry", "indifferent", "soap", "sneeze", "sleep", "sweet", "carry")
 define PLACES = {
     "dungeon_upper": ("dungeon", "#ffd9b0"), "dungeon_camp": ("dungeon", "#ffc59a"), "dungeon_core": ("dungeon", "#b8ddff"), "crater": ("road", "#4a5a96"), "crater_day": ("gate", "#ffffff"), "atelier": ("pharmacy", "#ffd9d0"),
@@ -134,6 +134,11 @@ transform floating(x=0.5, y=0.34):
         ease 1.3 yoffset 16
         ease 1.3 yoffset 0
         repeat
+
+# Звірі стоять на підлозі, трохи вище за поле тексту. turned=-1 — мордою ліворуч.
+transform beast(x=0.3, size=0.6, turned=1):
+    subpixel True
+    anchor (0.5, 1.0) pos (x, 0.715) zoom size xzoom turned
 
 # Низенькі стоять вище, інакше їх ховає поле тексту.
 transform short:

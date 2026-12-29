@@ -158,8 +158,12 @@ init python:
     def figure(kind, mood):
         """Малюнок ворога (шлях і барва). Поки свого немає — схожий силует. Поклади images/<хто>.webp — і він стане сам."""
         body, tint = (kind, None) if renpy.loadable("images/%s.webp" % kind) else STAND_FOE[kind]
-        path = "images/pose/%s/%s.webp" % (body, mood)
-        return (path if renpy.loadable(path) else "images/%s.webp" % body), tint
+        # Немає потрібної пози — беремо найближчу: замах замість злості, переляк замість розгубленості.
+        for pose in (mood, {"angry": "smug", "confused": "scared"}.get(mood)):
+            path = "images/pose/%s/%s.webp" % (body, pose)
+            if renpy.loadable(path):
+                return path, tint
+        return "images/%s.webp" % body, tint
 
     foe_sizes = {}
 
@@ -171,7 +175,7 @@ init python:
     class Fight(object):
         """Бій із трьома псами. Щоходу один готується: стрибок треба пропустити повз себе, укус — випередити."""
         # Вигляд ворога: пози, розмір малюнка, значки намірів, ширина смужки життя.
-        looks = {"idle": "images/pose/dog/indifferent.webp", "leap": "images/pose/dog/rage.webp", "bite": "images/dog.webp", "hurt": "images/pose/dog/scared.webp"}
+        looks = {"idle": "images/pose/dog/indifferent.webp", "leap": "images/pose/dog/rage.webp", "bite": "images/dog.webp", "hurt": "images/pose/dog/scared.webp", "open": "images/pose/dog/scared.webp"}
         size = (800, 612)
         icons = {"leap": "images/item/leap.png", "bite": "images/item/bite.png"}
         wide = 260
@@ -360,7 +364,7 @@ init python:
 
     class Duel(Fight):
         """Бій із драконом разом із Тору. Вдих збиває навичка або ухил; оглушеного добивають удвох; після цього — пазурі."""
-        looks = {"idle": "images/pose/dragon/indifferent.webp", "leap": "images/pose/dragon/rage.webp", "bite": "images/dragon.webp", "hurt": "images/pose/dragon/scared.webp"}
+        looks = {"idle": "images/pose/dragon/indifferent.webp", "leap": "images/pose/dragon/rage.webp", "bite": "images/dragon.webp", "hurt": "images/pose/dragon/scared.webp", "open": "images/pose/dragon/scared.webp"}
         size = (1280, 720)
         icons = {"leap": "images/skill/dragon.png", "bite": "images/item/bite.png"}
         wide = 420
@@ -423,7 +427,7 @@ init python:
 
     class Foes(object):
         """Спільне для ворогів із FOES (story/02-skills.txt): склад зграї, малюнки, слова."""
-        MOODS = {"idle": "indifferent", "leap": "rage", "bite": "angry", "hurt": "scared"}
+        MOODS = {"idle": "indifferent", "leap": "rage", "bite": "angry", "hurt": "scared", "open": "confused"}
 
         def __init__(self, key, team=()):
             self.key = key
@@ -456,7 +460,8 @@ init python:
         def places(self):
             sizes = [self.size_of(i) for i in range(len(self.pack))]
             tall = min(0.74, self.spec["tall"] / float(max(h for w, h in sizes)))
-            return ranks(len(self.pack), 980 if self.team else 150, 1880 if self.team else 1770, max(w for w, h in sizes), tall)
+            # Полотно ширше за звіра (місце на замах), тож сусіди можуть стояти щільніше.
+            return ranks(len(self.pack), 980 if self.team else 150, 1880 if self.team else 1770, 0.84 * max(w for w, h in sizes), tall)
 
     class Boss(Foes, Duel):
         boss = True
@@ -1119,7 +1124,7 @@ screen battle():
                     add Transform(f.look(i, "hurt"), zoom=zoom, xzoom=side) at hound_hit:
                         align (0.5, 1.0)
                 elif hound.open:
-                    add Transform(f.look(i, "hurt"), zoom=zoom, xzoom=side) at hound_idle(0):
+                    add Transform(f.look(i, "open"), zoom=zoom, xzoom=side) at hound_idle(0):
                         align (0.5, 1.0)
                 elif i == f.attacker and f.intent == "leap" and not f.busy:
                     add Transform(f.look(i, "leap"), zoom=zoom, xzoom=side) at hound_crouch:

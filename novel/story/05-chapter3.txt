@@ -233,7 +233,8 @@ label collapse:
     scene bg ruins_bridge with Dissolve(0.8)
     show kaede thoughtful at center
     show toru angry at right
-    show urara angry at left
+    show demon_soldier calm at beast(0.3, 0.52) behind kaede
+    show demon_soldier smug as captain at beast(0.12, 0.62)
     with dissolve
     "Міст через підземний канал. На мості два десятки демонів у чорних обладунках. У бойовому порядку й дуже нудьгують.¦Мост через подземный канал. На мосту два десятка демонов в чёрных доспехах. В боевом порядке и очень скучают.¦A bridge over an underground canal. Two dozen demons in black armour stand on it, in battle order and terribly bored."
     if owns("oath"):
@@ -241,8 +242,14 @@ label collapse:
     kaede rage "Не чіпайте нашу Маріанну! Вона обіцяла показати мені бібліотеку!¦Не трогайте нашу Марианну! Она обещала показать мне библиотеку!¦Hands off our Marianna! She promised to show me the library!"
     play sound name_glow
     with Fade(0.1, 0.2, 0.7, color="#cfe8ff")
+    show demon_soldier scared
+    show demon_soldier scared as captain
     "Віяло розкривається. Канал встає дибки й замерзає двома стінами. Демони замерзають разом із ним, по пояс. Дехто навіть зручно сперся.¦Веер раскрывается. Канал встаёт на дыбы и замерзает двумя стенами. Демоны замерзают вместе с ним, по пояс. Кое-кто даже удобно опёрся.¦The fan snaps open. The canal rears up and freezes into two walls. The demons freeze with it, up to the waist. A few even lean on it comfortably."
+    hide demon_soldier
+    hide captain
+    show urara smile at left
     show kaede scared
+    with dissolve
     kaede scared "Ой. Вибачте. Я хотіла просто підлогу зробити слизькою.¦Ой. Извините. Я хотела просто пол сделать скользким.¦Oops. Sorry. I only meant to make the floor slippery."
     toru calm "Слизька підлога. Наше все.¦Скользкий пол. Наше всё.¦Slippery floors. It's what we do."
     $ bond("kaede")

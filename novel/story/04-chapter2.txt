@@ -175,12 +175,16 @@ label deeper:
     if owns("oath"):
         show flamira smug at left behind kaede
     with dissolve
+    show wolfrider rage at beast(0.2, 0.6)
+    with dissolve
     "Десятий поверх. Назустріч вилітає десяток гоблінів верхи на вовках: списи, каструлі на головах, бойовий клич.¦Десятый этаж. Навстречу вылетает десяток гоблинов верхом на волках: копья, кастрюли на головах, боевой клич.¦Floor ten. A dozen goblins charge at you on wolves: spears, pots on their heads, a war cry."
     play sound horn
     show kaede rage
+    show wolfrider scared
     "Каеде розкриває віяло. Один помах — і десяток гоблінів летить назад тією самою дорогою, але вже без вовків.¦Каэдэ раскрывает веер. Один взмах — и десяток гоблинов летит назад той же дорогой, но уже без волков.¦Kaede snaps open her fan. One sweep, and a dozen goblins fly back the way they came, now without wolves."
     play sound swing
     with hpunch
+    hide wolfrider with moveoutleft
     show kaede smile
     "Вовки обнюхують хвіст, радяться й сідають поруч. Чекають, коли їх почухають.¦Волки обнюхивают хвост, советуются и садятся рядом. Ждут, когда их почешут.¦The wolves sniff the tail, confer and sit down beside it, waiting to be scratched."
     if goblin_way:

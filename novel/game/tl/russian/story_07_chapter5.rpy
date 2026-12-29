@@ -215,475 +215,475 @@ translate russian purple_soup_stop_801004e4:
     # "Зарано! Він лише здивувався. Зате трохи пригальмував."
     "Рано! Он только удивился. Зато немного притормозил."
 
-# game/story_07_chapter5.rpy:163
+# game/story_07_chapter5.rpy:164
 translate russian purple_soup_stop_597317c3:
 
     # "БІ-БІ-И-ИП!"
     "БИ-БИ-И-ИП!"
 
-# game/story_07_chapter5.rpy:166
+# game/story_07_chapter5.rpy:168
 translate russian purple_soup_stop_2a64f3b0:
 
     # "Ящір гальмує всіма чотирма. Сідає. Нюхає миску. Їсть суп. Виляє хвостом і зносить сосну."
     "Ящер тормозит всеми четырьмя. Садится. Нюхает миску. Ест суп. Виляет хвостом и сносит сосну."
 
-# game/story_07_chapter5.rpy:168
+# game/story_07_chapter5.rpy:170
 translate russian purple_soup_stop_5024a2ba:
 
     # jonathan shock "Ви… спинили Марточку? Мискою?!"
     jonathan shock "Вы… остановили Марточку? Миской?!"
 
-# game/story_07_chapter5.rpy:169
+# game/story_07_chapter5.rpy:171
 translate russian purple_soup_stop_cdea0126:
 
     # kaede joy "Їй сподобалося! Хазяїне, їй сподобалося!"
     kaede joy "Ей понравилось! Хозяин, ей понравилось!"
 
-# game/story_07_chapter5.rpy:171
+# game/story_07_chapter5.rpy:173
 translate russian purple_soup_stop_1f8c5189:
 
     # jonathan smile "Джонатан Рокбелл, перевезення. Прошу до моєї контори, коли будете в столиці. З мене кава. І, мабуть, робота."
     jonathan smile "Джонатан Рокбелл, перевозки. Прошу в мою контору, когда будете в столице. С меня кофе. И, пожалуй, работа."
 
-# game/story_07_chapter5.rpy:187
+# game/story_07_chapter5.rpy:189
 translate russian capital_f88d040f:
 
     # "Королівська Столиця. Стіни білі, прапори сині, пиріжки дорогі."
     "Королевская Столица. Стены белые, флаги синие, пирожки дорогие."
 
-# game/story_07_chapter5.rpy:188
+# game/story_07_chapter5.rpy:190
 translate russian capital_1ebba24e:
 
     # toru calm "Мене звідси виганяли двічі. Один раз через цей самий вхід."
     toru calm "Меня отсюда выгоняли дважды. Один раз через этот самый вход."
 
-# game/story_07_chapter5.rpy:189
+# game/story_07_chapter5.rpy:191
 translate russian capital_c9173152:
 
     # me proud "Тепер зайдемо втрьох. Хай спробують підняти."
     me proud "Теперь зайдём втроём. Пусть попробуют поднять."
 
-# game/story_07_chapter5.rpy:191
+# game/story_07_chapter5.rpy:193
 translate russian capital_a4daeb50:
 
     # flamira smug "Вчотирьох."
     flamira smug "Вчетвером."
 
-# game/story_07_chapter5.rpy:193
+# game/story_07_chapter5.rpy:195
 translate russian capital_6adbd91d:
 
     # "Вартовий читає листа із зеленим сургучем, виструнчується й кланяється Тору. Тору озирається: кому?"
     "Стражник читает письмо с зелёным сургучом, вытягивается и кланяется Тору. Тору оглядывается: кому?"
 
-# game/story_07_chapter5.rpy:199
+# game/story_07_chapter5.rpy:201
 translate russian capital_202a2f0e:
 
     # jonathan smile "Цукор? Молоко? Державна таємниця?"
     jonathan smile "Сахар? Молоко? Государственная тайна?"
 
-# game/story_07_chapter5.rpy:200
+# game/story_07_chapter5.rpy:202
 translate russian capital_26b5ae7b:
 
     # "На його персні крихітна корона. Папери на столі лежать надто рівно. Навіть панцир Марточки на портреті застебнутий на всі ґудзики."
     "На его кольце крохотная корона. Бумаги на столе лежат слишком ровно. Даже панцирь Марточки на портрете застёгнут на все пуговицы."
 
-# game/story_07_chapter5.rpy:205
+# game/story_07_chapter5.rpy:207
 translate russian capital_27e558bf:
 
     # jonathan smug "Вантажі. Деякі з них — таємниці. Граф не збрехав: очі у вас на місці."
     jonathan smug "Грузы. Некоторые из них — тайны. Граф не соврал: глаза у вас на месте."
 
-# game/story_07_chapter5.rpy:210
+# game/story_07_chapter5.rpy:212
 translate russian capital_965727d9:
 
     # jonathan joy "Дев’ять із десяти одразу питають про гроші. Ви — про каву. Беру!"
     jonathan joy "Девять из десяти сразу спрашивают о деньгах. Вы — о кофе. Беру!"
 
-# game/story_07_chapter5.rpy:214
+# game/story_07_chapter5.rpy:216
 translate russian capital_2a82f7d4:
 
     # jonathan angry "Тепер серйозно. Три дні шляху звідси — гніздо Мурах Смерті. Армія пробувала тричі. Дороги закриті, села порожні."
     jonathan angry "Теперь серьёзно. Три дня пути отсюда — гнездо Муравьёв Смерти. Армия пробовала трижды. Дороги закрыты, деревни пусты."
 
-# game/story_07_chapter5.rpy:215
+# game/story_07_chapter5.rpy:217
 translate russian capital_67458573:
 
     # jonathan scared "І ще. Вони риють не навмання. Вони копають до ЧОГОСЬ. Рівно під столицю."
     jonathan scared "И ещё. Они роют не наугад. Они копают к ЧЕМУ-ТО. Ровно под столицу."
 
-# game/story_07_chapter5.rpy:217
+# game/story_07_chapter5.rpy:219
 translate russian capital_a88b152b:
 
     # toru calm "Села порожні. Цього досить. Ми йдемо."
     toru calm "Деревни пусты. Этого достаточно. Мы идём."
 
-# game/story_07_chapter5.rpy:227
+# game/story_07_chapter5.rpy:229
 translate russian capital_evening_3ace3e51:
 
     # "Вечір перед дорогою. Столиця запалює ліхтарі. На столику в готелі лежить пошта: три листи."
     "Вечер перед дорогой. Столица зажигает фонари. На столике в гостинице лежит почта: три письма."
 
-# game/story_07_chapter5.rpy:232
+# game/story_07_chapter5.rpy:234
 translate russian capital_evening_bf0a0b6f:
 
     # "«[hero]! Я сьогодні сама дійшла до того дуба. І далі. І ще далі. Урара каже, що я у відпустці без дозволу»."
     "«[hero]! Я сегодня сама дошла до того дуба. И дальше. И ещё дальше. Урара говорит, что я в отпуске без разрешения»."
 
-# game/story_07_chapter5.rpy:234
+# game/story_07_chapter5.rpy:236
 translate russian capital_evening_65f937a7:
 
     # "«Ложку вже спакувала. Не сідай на моє місце»."
     "«Ложку уже упаковала. Не садись на моё место»."
 
-# game/story_07_chapter5.rpy:238
+# game/story_07_chapter5.rpy:240
 translate russian capital_evening_28ddb66a:
 
     # "Між рядками намальовано ліхтар. Унизу дрібно: «Прадід світив усім. А я — тобі. Якщо ти не проти. Відповідай одним словом, бо я не засну»."
     "Между строк нарисован фонарь. Внизу мелко: «Прадед светил всем. А я — тебе. Если ты не против. Ответь одним словом, а то я не усну»."
 
-# game/story_07_chapter5.rpy:244
+# game/story_07_chapter5.rpy:246
 translate russian capital_evening_7b3d61f1:
 
     # "Наступного дня приходить відповідь: «Гаразд. Але ложка все одно моя»."
     "На следующий день приходит ответ: «Хорошо. Но ложка всё равно моя»."
 
-# game/story_07_chapter5.rpy:247
+# game/story_07_chapter5.rpy:249
 translate russian capital_evening_15b08789:
 
     # "«Звіт. Панна Маріанна ціла. Щеплення від дурниць не діє. Мій колишній напарник відповів. Він сміявся. Я теж. Чотири секунди»."
     "«Отчёт. Госпожа Марианна цела. Прививка от глупостей не действует. Мой бывший напарник ответил. Он смеялся. Я тоже. Четыре секунды»."
 
-# game/story_07_chapter5.rpy:251
+# game/story_07_chapter5.rpy:253
 translate russian capital_evening_3418745d:
 
     # "На звороті, ледь помітно: «Я вмію прибирати все, крім одного. Думки про вас не прибираються. Прошу вказівок»."
     "На обороте, едва заметно: «Я умею убирать всё, кроме одного. Мысли о вас не убираются. Прошу указаний»."
 
-# game/story_07_chapter5.rpy:257
+# game/story_07_chapter5.rpy:259
 translate russian capital_evening_25de5524:
 
     # "Відповідь — одна цукерка. Смугаста. Значить, усе гаразд."
     "Ответ — одна конфета. Полосатая. Значит, всё хорошо."
 
-# game/story_07_chapter5.rpy:260
+# game/story_07_chapter5.rpy:262
 translate russian capital_evening_423085f2:
 
     # "«Діра процвітає, продаємо квитки. Начальство питало про вас. Я сказала “протяг” і зробила чесні очі»."
     "«Дыра процветает, продаём билеты. Начальство спрашивало о вас. Я сказала “сквозняк” и сделала честные глаза»."
 
-# game/story_07_chapter5.rpy:264
+# game/story_07_chapter5.rpy:266
 translate russian capital_evening_f3dd3209:
 
     # "«Сердечко — це клякса. Обидві клякси. Гаразд, це не клякса. Повертайся, поки я не написала цього без клякс»."
     "«Сердечко — это клякса. Обе кляксы. Ладно, это не клякса. Возвращайся, пока я не написала этого без клякс»."
 
-# game/story_07_chapter5.rpy:270
+# game/story_07_chapter5.rpy:272
 translate russian capital_evening_fc94b5a8:
 
     # "Квиток приходить. Місце перше, ряд перший, «для своїх»."
     "Билет приходит. Место первое, ряд первый, «для своих»."
 
-# game/story_07_chapter5.rpy:274
+# game/story_07_chapter5.rpy:276
 translate russian capital_evening_7c67eb1b:
 
     # flamira joy "Тримайся за луску! Не за вуха! ЗА ЛУСКУ!"
     flamira joy "Держись за чешую! Не за уши! ЗА ЧЕШУЮ!"
 
-# game/story_07_chapter5.rpy:275
+# game/story_07_chapter5.rpy:277
 translate russian capital_evening_d7241b99:
 
     # "Унизу ліхтарі — наче скарб, який ніхто не ховає. Фламіра вперше не рахує."
     "Внизу фонари — как сокровище, которое никто не прячет. Фламира впервые не считает."
 
-# game/story_07_chapter5.rpy:279
+# game/story_07_chapter5.rpy:281
 translate russian capital_evening_38baed02:
 
     # flamira love "Дракони дають клятву раз. Я дала її від злості. Хочу дати ще одну — не від злості. Можна?"
     flamira love "Драконы дают клятву один раз. Я дала её со злости. Хочу дать ещё одну — не со злости. Можно?"
 
-# game/story_07_chapter5.rpy:285
+# game/story_07_chapter5.rpy:287
 translate russian capital_evening_c841bab7:
 
     # "«Гм. Мудро, — каже вона. — І дешевше»."
     "«Хм. Мудро, — говорит она. — И дешевле»."
 
-# game/story_07_chapter5.rpy:288
+# game/story_07_chapter5.rpy:290
 translate russian capital_evening_e5175341:
 
     # "Ви мовчите. Подушка муркоче. Нижня черепиця тріскає, але тихо."
     "Вы молчите. Подушка мурлычет. Нижняя черепица трескается, но тихо."
 
-# game/story_07_chapter5.rpy:292
+# game/story_07_chapter5.rpy:294
 translate russian capital_evening_293c441c:
 
     # toru love "Колись я мав загін. Тепер маю родину. Різниця — у родині питають, чи ти їв."
     toru love "Когда-то у меня был отряд. Теперь есть семья. Разница — в семье спрашивают, ел ли ты."
 
-# game/story_07_chapter5.rpy:293
+# game/story_07_chapter5.rpy:295
 translate russian capital_evening_fcf97127:
 
     # me smile "Ти їв?"
     me smile "Ты ел?"
 
-# game/story_07_chapter5.rpy:294
+# game/story_07_chapter5.rpy:296
 translate russian capital_evening_92eee1b0:
 
     # toru laugh "Ні."
     toru laugh "Нет."
 
-# game/story_07_chapter5.rpy:296
+# game/story_07_chapter5.rpy:298
 translate russian capital_evening_1164bb4e:
 
     # mind shock "Це… мені? Але я не можу її взяти! Я… СТРИВАЙ. Вона гріє мені пальці. ЗВІДСИ."
     mind shock "Это… мне? Но я не могу её взять! Я… ПОГОДИ. Она греет мне пальцы. ОТСЮДА."
 
-# game/story_07_chapter5.rpy:297
+# game/story_07_chapter5.rpy:299
 translate russian capital_evening_9b8e0ee4:
 
     # "На булочці з’являється маленький відбиток, наче хтось надкусив. Дуже охайно."
     "На булочке появляется маленький след, будто кто-то надкусил. Очень аккуратно."
 
-# game/story_07_chapter5.rpy:300
+# game/story_07_chapter5.rpy:302
 translate russian capital_evening_d9f0f8e7:
 
     # mind love "Богиням не можна мати улюбленців. Я перечитала правила тричі. Там нічого немає про «одного-єдиного»."
     mind love "Богиням нельзя иметь любимчиков. Я перечитала правила трижды. Там ничего нет про «одного-единственного»."
 
-# game/story_07_chapter5.rpy:306
+# game/story_07_chapter5.rpy:308
 translate russian capital_evening_266ef8fb:
 
     # mind joy "Запишу! Золотим чорнилом!"
     mind joy "Запишу! Золотыми чернилами!"
 
-# game/story_07_chapter5.rpy:320
+# game/story_07_chapter5.rpy:322
 translate russian ants_4507019c:
 
     # "Ліс без птахів. Чорні пагорби. І шурхіт, наче хтось гортає дуже велику книгу."
     "Лес без птиц. Чёрные холмы. И шорох, будто кто-то листает очень большую книгу."
 
-# game/story_07_chapter5.rpy:321
+# game/story_07_chapter5.rpy:326
 translate russian ants_be2bc7fc:
 
     # kaede thoughtful "Їх там тисячі. Крокують у ногу. Я чую одну, яка збивається."
     kaede thoughtful "Их там тысячи. Шагают в ногу. Я слышу одного, который сбивается."
 
-# game/story_07_chapter5.rpy:328
+# game/story_07_chapter5.rpy:333
 translate russian ants_bac678af:
 
     # "Мороз біжить по землі. Тунелі закриваються один за одним, наче крамниці ввечері."
     "Мороз бежит по земле. Тоннели закрываются один за другим, как лавки вечером."
 
-# game/story_07_chapter5.rpy:332
+# game/story_07_chapter5.rpy:337
 translate russian ants_9bc1baeb:
 
     # "Спіраль на руці розкручується. Срібний дим летить у тунель. Звідти чути чхання й тупіт тисячі ніг у протилежний бік."
     "Спираль на руке раскручивается. Серебряный дым летит в тоннель. Оттуда слышны чихание и топот тысячи ног в обратную сторону."
 
-# game/story_07_chapter5.rpy:333
+# game/story_07_chapter5.rpy:338
 translate russian ants_e2d98034:
 
     # rozuke_voice proud "Я сказав їм, що ви податкова."
     rozuke_voice proud "Я сказал им, что вы налоговая."
 
-# game/story_07_chapter5.rpy:341
+# game/story_07_chapter5.rpy:346
 translate russian ants_ec99d4bd:
 
     # "Величезна зала. Бурштинове світло. На троні з землі — Королева в короні, яка в неї росте з голови."
     "Огромный зал. Янтарный свет. На троне из земли — Королева в короне, которая растёт у неё из головы."
 
-# game/story_07_chapter5.rpy:343
+# game/story_07_chapter5.rpy:348
 translate russian ants_7ca382c5:
 
     # "«Ви запізнилися на прийом! — клацає вона. — І без запрошення! І В ЧОБОТЯХ!»"
     "«Вы опоздали на приём! — щёлкает она. — И без приглашения! И В САПОГАХ!»"
 
-# game/story_07_chapter5.rpy:345
+# game/story_07_chapter5.rpy:350
 translate russian ants_5eff386e:
 
     # "Вона клацає щось довге й дуже ображене. Здається, про ваші чоботи."
     "Она щёлкает что-то длинное и очень обиженное. Кажется, о ваших сапогах."
 
-# game/story_07_chapter5.rpy:346
+# game/story_07_chapter5.rpy:351
 translate russian ants_4c3d2d92:
 
     # me proud "Тору?"
     me proud "Тору?"
 
-# game/story_07_chapter5.rpy:347
+# game/story_07_chapter5.rpy:352
 translate russian ants_a1cfdcca:
 
     # toru calm "Поруч."
     toru calm "Рядом."
 
-# game/story_07_chapter5.rpy:348
+# game/story_07_chapter5.rpy:353
 translate russian ants_f4105d05:
 
     # kaede angry "І я!"
     kaede angry "И я!"
 
-# game/story_07_chapter5.rpy:360
+# game/story_07_chapter5.rpy:364
 translate russian ants_queen_1803268b:
 
     # "Корона котиться по підлозі. Тисячі мурах завмирають, радяться й шикуються в чергу. До виходу. Без командира їм просто хочеться додому."
     "Корона катится по полу. Тысячи муравьёв замирают, советуются и строятся в очередь. К выходу. Без командира им просто хочется домой."
 
-# game/story_07_chapter5.rpy:367
+# game/story_07_chapter5.rpy:371
 translate russian ants_queen_348f5187:
 
     # "За троном — стіна з гладкого каменю. Мурахи майже докопали. На ній годинник без стрілок і круглий почерк."
     "За троном — стена из гладкого камня. Муравьи почти докопали. На ней часы без стрелок и круглый почерк."
 
-# game/story_07_chapter5.rpy:368
+# game/story_07_chapter5.rpy:372
 translate russian ants_queen_3526937a:
 
     # "«ТРЕТІЙ КЛЮЧ СПУСТИТЬСЯ САМ. ПРИГОТУЙТЕ СОЛОДОЩІ»."
     "«ТРЕТИЙ КЛЮЧ СПУСТИТСЯ САМ. ПРИГОТОВЬТЕ СЛАДОСТИ»."
 
-# game/story_07_chapter5.rpy:369
+# game/story_07_chapter5.rpy:373
 translate russian ants_queen_df3eac17:
 
     # me confused "Солодощі?.. Еліє, ти нічого не хочеш сказати?"
     me confused "Сладости?.. Элия, ты ничего не хочешь сказать?"
 
-# game/story_07_chapter5.rpy:370
+# game/story_07_chapter5.rpy:374
 translate russian ants_queen_7bc9a2e4:
 
     # mind scared "Я… ні! Я не ключ! Я богиня! …Правда ж?"
     mind scared "Я… нет! Я не ключ! Я богиня! …Правда же?"
 
-# game/story_07_chapter5.rpy:377
+# game/story_07_chapter5.rpy:381
 translate russian again_queen_ef387301:
 
     # elia cry "Вона плюється! Це навіть не по-королівськи!"
     elia cry "Она плюётся! Это даже не по-королевски!"
 
-# game/story_07_chapter5.rpy:378
+# game/story_07_chapter5.rpy:382
 translate russian again_queen_7b17b4c1:
 
     # elia proud "Горло зелене — збивай навичкою або вбік! Клацає — бий! І зілля! Перемотую!"
     elia proud "Горло зелёное — сбивай навыком или в сторону! Щёлкает — бей! И зелья! Перематываю!"
 
-# game/story_07_chapter5.rpy:390
+# game/story_07_chapter5.rpy:394
 translate russian throne_room_4b4f7819:
 
     # "Тронна зала. Синій килим. Тору йде по ньому навшпиньки, щоб не потоптати королівство."
     "Тронный зал. Синий ковёр. Тору идёт по нему на цыпочках, чтобы не помять королевство."
 
-# game/story_07_chapter5.rpy:391
+# game/story_07_chapter5.rpy:395
 translate russian throne_room_5eb3c1ea:
 
     # king angry "До мене щомісяця приходять люди з титулами й без жодного подряпаного чобота. Ви прийшли без титулу. І чоботи в кислоті."
     king angry "Ко мне каждый месяц приходят люди с титулами и без единой царапины на сапоге. Вы пришли без титула. И сапоги в кислоте."
 
-# game/story_07_chapter5.rpy:392
+# game/story_07_chapter5.rpy:396
 translate russian throne_room_701d938c:
 
     # king smile "Сімсот мільйонів — за дороги, села й тишу. І ще дещо, чого не купиш. Підійдіть."
     king smile "Семьсот миллионов — за дороги, деревни и тишину. И ещё кое-что, чего не купишь. Подойдите."
 
-# game/story_07_chapter5.rpy:395
+# game/story_07_chapter5.rpy:399
 translate russian throne_room_91feb6f6:
 
     # "Королівський жезл торкається плеча. Твого. Тору. Каеде, яка стоїть навшпиньки, щоб дотягтися."
     "Королевский жезл касается плеча. Твоего. Тору. Каэдэ, которая стоит на цыпочках, чтобы дотянуться."
 
-# game/story_07_chapter5.rpy:396
+# game/story_07_chapter5.rpy:400
 translate russian throne_room_f4b8775d:
 
     # king proud "Відсьогодні «[party!t]» — Герої королівства Арман!"
     king proud "С сегодняшнего дня «[party!t]» — Герои королевства Арман!"
 
-# game/story_07_chapter5.rpy:399
+# game/story_07_chapter5.rpy:403
 translate russian throne_room_c5b7e4f2:
 
     # toru sorrow "Ні. Тобто… дякую. Але мене ж вигнали. Я той, хто носить сумки."
     toru sorrow "Нет. То есть… спасибо. Но меня же выгнали. Я тот, кто носит сумки."
 
-# game/story_07_chapter5.rpy:404
+# game/story_07_chapter5.rpy:408
 translate russian throne_room_1f7fc228:
 
     # "Тору нічого не каже. Але вперше стоїть рівно. Стеля виявляється нижчою, ніж він думав."
     "Тору ничего не говорит. Но впервые стоит прямо. Потолок оказывается ниже, чем он думал."
 
-# game/story_07_chapter5.rpy:408
+# game/story_07_chapter5.rpy:412
 translate russian throne_room_b563c1a6:
 
     # king laugh "Підписую!"
     king laugh "Подписываю!"
 
-# game/story_07_chapter5.rpy:410
+# game/story_07_chapter5.rpy:414
 translate russian throne_room_11a1b557:
 
     # "Сміється король, сміється Тору, сміється варта. Сумка скромно мовчить."
     "Смеётся король, смеётся Тору, смеётся стража. Сумка скромно молчит."
 
-# game/story_07_chapter5.rpy:415
+# game/story_07_chapter5.rpy:419
 translate russian throne_room_e824cb29:
 
     # "На зап’ясті раптом теплішає. Десь далеко хтось думає про тебе в цю саму мить: [__(FRIENDS[beloved()[0]])]."
     "На запястье вдруг теплеет. Где-то далеко кто-то думает о тебе в эту самую минуту: [__(FRIENDS[beloved()[0]])]."
 
-# game/story_07_chapter5.rpy:418
+# game/story_07_chapter5.rpy:422
 translate russian throne_room_e02aba25:
 
     # "Каеде показує всім медаль. Варті. Килиму. Подушці на голові в Тору. Подушка каже «Кюї» й намагається її з’їсти."
     "Каэдэ показывает всем медаль. Страже. Ковру. Подушке на голове у Тору. Подушка говорит «Кюи» и пытается её съесть."
 
-# game/story_07_chapter5.rpy:427
+# game/story_07_chapter5.rpy:431
 translate russian throne_room_d54a8a4b:
 
     # mini shock "Ой!"
     mini shock "Ой!"
 
-# game/story_07_chapter5.rpy:428
+# game/story_07_chapter5.rpy:432
 translate russian throne_room_017a310c:
 
     # "Просто над килимом висить богиня. Завбільшки з долоню. Німб з’їхав на вухо."
     "Прямо над ковром висит богиня. Размером с ладонь. Нимб съехал на ухо."
 
-# game/story_07_chapter5.rpy:429
+# game/story_07_chapter5.rpy:433
 translate russian throne_room_6e23bb56:
 
     # mini joy "[hero]! Я БАЧУ ТЕБЕ! Не згори! Прямо! Ти… вищий, ніж у бланку!"
     mini joy "[hero]! Я ВИЖУ ТЕБЯ! Не сверху! Прямо! Ты… выше, чем в бланке!"
 
-# game/story_07_chapter5.rpy:430
+# game/story_07_chapter5.rpy:434
 translate russian throne_room_ea8e153c:
 
     # me shock "Еліє?! Ти маленька!"
     me shock "Элия?! Ты маленькая!"
 
-# game/story_07_chapter5.rpy:431
+# game/story_07_chapter5.rpy:435
 translate russian throne_room_c7d3b165:
 
     # mini angry "Я ВЕЛИЧНА! Просто канал вузький! Ще трохи людської віри — і я спущуся вся. Готуй солодощі!"
     mini angry "Я ВЕЛИЧЕСТВЕННАЯ! Просто канал узкий! Ещё немного людской веры — и я спущусь вся. Готовь сладости!"
 
-# game/story_07_chapter5.rpy:433
+# game/story_07_chapter5.rpy:437
 translate russian throne_room_14375d9e:
 
     # "Вона чхає золотими іскрами й зникає. На килимі лишається крихітна крихта булочки."
     "Она чихает золотыми искрами и исчезает. На ковре остаётся крохотная крошка булочки."
 
-# game/story_07_chapter5.rpy:440
+# game/story_07_chapter5.rpy:444
 translate russian throne_room_cd1112b1:
 
     # "Тієї ж миті. Зала з годинниками без стрілок. Жінка в темному плащі ставить на листівці завиток над «Д»."
     "В тот же миг. Зал с часами без стрелок. Женщина в тёмном плаще ставит на открытке завиток над «Д»."
 
-# game/story_07_chapter5.rpy:441
+# game/story_07_chapter5.rpy:445
 translate russian throne_room_4c1efad1:
 
     # destiny smile "Два ключі на місці. Третій щойно висунув носа. А вони й досі думають, що хтось помилився адресою."
     destiny smile "Два ключа на месте. Третий только что высунул нос. А они до сих пор думают, что кто-то ошибся адресом."
 
-# game/story_07_chapter5.rpy:443
+# game/story_07_chapter5.rpy:447
 translate russian throne_room_9e9ccc5e:
 
     # "Старий Архіваріус зітхає й стирає пил із порожньої полиці. На полиці напис: «ГЕРОЙ. ВИДАНО»."
     "Старый Архивариус вздыхает и стирает пыль с пустой полки. На полке надпись: «ГЕРОЙ. ВЫДАН»."
 
-# game/story_07_chapter5.rpy:444
+# game/story_07_chapter5.rpy:448
 translate russian throne_room_d9248832:
 
     # destiny proud "Адреса була правильна. Просто я її не підписала."
@@ -763,143 +763,143 @@ translate russian strings:
     old "Стій!"
     new "Стой!"
 
-    # game/story_07_chapter5.rpy:201
+    # game/story_07_chapter5.rpy:203
     old "Кава дуже добра. Підозріло добра."
     new "Кофе очень хороший. Подозрительно хороший."
 
-    # game/story_07_chapter5.rpy:203
+    # game/story_07_chapter5.rpy:205
     old "«То ви возите вантажі чи таємниці?»"
     new "«Так вы возите грузы или тайны?»"
 
-    # game/story_07_chapter5.rpy:208
+    # game/story_07_chapter5.rpy:210
     old "Мовчки допити й попросити другу чашку"
     new "Молча допить и попросить вторую чашку"
 
-    # game/story_07_chapter5.rpy:228
+    # game/story_07_chapter5.rpy:230
     old "Кому віддаси цей вечір?"
     new "Кому отдашь этот вечер?"
 
-    # game/story_07_chapter5.rpy:230
+    # game/story_07_chapter5.rpy:232
     old "Прочитати листа з рожевою стрічкою"
     new "Прочитать письмо с розовой лентой"
 
-    # game/story_07_chapter5.rpy:239
+    # game/story_07_chapter5.rpy:241
     old "Перо вже в руці."
     new "Перо уже в руке."
 
-    # game/story_07_chapter5.rpy:241
+    # game/story_07_chapter5.rpy:243
     old "Написати: «Світи»"
     new "Написать: «Свети»"
 
-    # game/story_07_chapter5.rpy:243
+    # game/story_07_chapter5.rpy:245
     old "Написати: «Друзі назавжди»"
     new "Написать: «Друзья навсегда»"
 
-    # game/story_07_chapter5.rpy:245
+    # game/story_07_chapter5.rpy:247
     old "Прочитати листа без жодної плями"
     new "Прочитать письмо без единого пятнышка"
 
-    # game/story_07_chapter5.rpy:252
+    # game/story_07_chapter5.rpy:254
     old "До листа доданий конверт для відповіді. Уже з маркою."
     new "К письму приложен конверт для ответа. Уже с маркой."
 
-    # game/story_07_chapter5.rpy:254
+    # game/story_07_chapter5.rpy:256
     old "«Вказівка: не прибирати»"
     new "«Указание: не убирать»"
 
-    # game/story_07_chapter5.rpy:256
+    # game/story_07_chapter5.rpy:258
     old "«Ти найкращий друг, який уміє кидати голки»"
     new "«Ты лучший друг, который умеет кидать иглы»"
 
-    # game/story_07_chapter5.rpy:258
+    # game/story_07_chapter5.rpy:260
     old "Прочитати листа з чорнильним сердечком, перекресленим двічі"
     new "Прочитать письмо с чернильным сердечком, перечёркнутым дважды"
 
-    # game/story_07_chapter5.rpy:265
+    # game/story_07_chapter5.rpy:267
     old "Чорнильниця поруч."
     new "Чернильница рядом."
 
-    # game/story_07_chapter5.rpy:267
+    # game/story_07_chapter5.rpy:269
     old "Поставити у відповідь таку саму «кляксу»"
     new "Поставить в ответ такую же «кляксу»"
 
-    # game/story_07_chapter5.rpy:269
+    # game/story_07_chapter5.rpy:271
     old "Попросити залишити квиток до діри, на згадку"
     new "Попросить оставить билет в дыру, на память"
 
-    # game/story_07_chapter5.rpy:271
+    # game/story_07_chapter5.rpy:273
     old "Полетіти з Фламірою над нічною столицею"
     new "Полетать с Фламирой над ночной столицей"
 
-    # game/story_07_chapter5.rpy:280
+    # game/story_07_chapter5.rpy:282
     old "Вітер гріє, наче влітку."
     new "Ветер греет, как летом."
 
-    # game/story_07_chapter5.rpy:282
+    # game/story_07_chapter5.rpy:284
     old "«Можна»"
     new "«Можно»"
 
-    # game/story_07_chapter5.rpy:284
+    # game/story_07_chapter5.rpy:286
     old "«Друзям клятви не потрібні»"
     new "«Друзьям клятвы не нужны»"
 
-    # game/story_07_chapter5.rpy:286
+    # game/story_07_chapter5.rpy:288
     old "Сидіти з Тору на даху й нічого не казати"
     new "Сидеть с Тору на крыше и ничего не говорить"
 
-    # game/story_07_chapter5.rpy:295
+    # game/story_07_chapter5.rpy:297
     old "Поставити на підвіконня булочку для Елії"
     new "Поставить на подоконник булочку для Элии"
 
-    # game/story_07_chapter5.rpy:301
+    # game/story_07_chapter5.rpy:303
     old "Зорі сьогодні дуже близько."
     new "Звёзды сегодня очень близко."
 
-    # game/story_07_chapter5.rpy:303
+    # game/story_07_chapter5.rpy:305
     old "«Тоді правила не порушено»"
     new "«Тогда правила не нарушены»"
 
-    # game/story_07_chapter5.rpy:305
+    # game/story_07_chapter5.rpy:307
     old "«Я твій найкращий друг. Це теж не заборонено»"
     new "«Я твой лучший друг. Это тоже не запрещено»"
 
-    # game/story_07_chapter5.rpy:322
+    # game/story_07_chapter5.rpy:327
     old "Вхід один. Вони вже знають, що ви тут."
     new "Вход один. Они уже знают, что вы здесь."
 
-    # game/story_07_chapter5.rpy:324
+    # game/story_07_chapter5.rpy:329
     old "Каеде заморожує бічні тунелі, ви йдете головним"
     new "Каэдэ замораживает боковые тоннели, вы идёте главным"
 
-    # game/story_07_chapter5.rpy:330
+    # game/story_07_chapter5.rpy:335
     old "Випустити Розуке вперед"
     new "Выпустить Розуке вперёд"
 
-    # game/story_07_chapter5.rpy:400
+    # game/story_07_chapter5.rpy:404
     old "Уся зала дивиться на Тору."
     new "Весь зал смотрит на Тору."
 
-    # game/story_07_chapter5.rpy:402
+    # game/story_07_chapter5.rpy:406
     old "«Герой і є той, хто несе. Просто ніхто не помічав»"
     new "«Герой и есть тот, кто несёт. Просто никто не замечал»"
 
-    # game/story_07_chapter5.rpy:406
+    # game/story_07_chapter5.rpy:410
     old "«Тоді оголошую сумку скарбом королівства»"
     new "«Тогда объявляю сумку сокровищем королевства»"
 
-    # game/story_07_chapter5.rpy:448
+    # game/story_07_chapter5.rpy:452
     old "Кінець першої дії"
     new "Конец первого акта"
 
-    # game/story_07_chapter5.rpy:449
+    # game/story_07_chapter5.rpy:453
     old "Дія друга"
     new "Акт второй"
 
-    # game/story_07_chapter5.rpy:449
+    # game/story_07_chapter5.rpy:453
     old "Богиня з доставкою"
     new "Богиня с доставкой"
 
-    # game/story_07_chapter5.rpy:449
+    # game/story_07_chapter5.rpy:453
     old "Далі буде"
     new "Продолжение следует"
 

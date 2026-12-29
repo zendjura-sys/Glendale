@@ -145,7 +145,7 @@ label purple_soup:
     play music chase_theme fadein 0.4
     show kaede shock
     hide flamira
-    show ceratops scared at floating(0.2, 0.42) with moveinleft
+    show ceratops rage at beast(0.24, 0.8) with moveinleft
     "Дорогою мчить трирогий ящір завбільшки з хату. За ним на одному колесі скаче фургон, а за фургоном — дядечко в капелюсі."
     "Просто на дорозі стоїш ти. З мискою."
     me angry "Після вантажівки мене якимось ящером не злякаєш!"
@@ -159,10 +159,12 @@ label purple_soup:
             "Зарано! Він лише здивувався. Зате трохи пригальмував."
             jump .stop
     play sound horn
+    show ceratops scared
     with vpunch
     "БІ-БІ-И-ИП!"
     call awaken("truck")
-    show ceratops joy
+    show ceratops confused
+    with dissolve
     "Ящір гальмує всіма чотирма. Сідає. Нюхає миску. Їсть суп. Виляє хвостом і зносить сосну."
     show jonathan shock at right with dissolve
     jonathan shock "Ви… спинили Марточку? Мискою?!"
@@ -318,6 +320,9 @@ label ants:
         show flamira gloomy at left behind kaede
     with dissolve
     "Ліс без птахів. Чорні пагорби. І шурхіт, наче хтось гортає дуже велику книгу."
+    hide flamira
+    show ant confused at beast(0.2, 0.55)
+    with dissolve
     kaede thoughtful "Їх там тисячі. Крокують у ногу. Я чую одну, яка збивається."
     menu:
         "Вхід один. Вони вже знають, що ви тут."
@@ -336,7 +341,7 @@ label ants:
     play sound roar
     with vpunch
     scene bg ant_nest with turn("portal")
-    show ant_queen angry at floating(0.5, 0.42)
+    show ant_queen smug at beast(0.5, 1.0)
     with dissolve
     "Величезна зала. Бурштинове світло. На троні з землі — Королева в короні, яка в неї росте з голови."
     if owns("language"):
@@ -354,8 +359,7 @@ label ants:
     scene bg ant_nest
     show toru smile at right
     show kaede joy at center behind toru
-    if owns("oath"):
-        show flamira smug at left behind kaede
+    show ant calm at beast(0.2, 0.55, -1) behind kaede
     with dissolve
     "Корона котиться по підлозі. Тисячі мурах завмирають, радяться й шикуються в чергу. До виходу. Без командира їм просто хочеться додому."
     if not owns("flurry"):

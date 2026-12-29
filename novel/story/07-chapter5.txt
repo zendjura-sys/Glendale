@@ -143,7 +143,7 @@ label purple_soup:
     play music chase_theme fadein 0.4
     show kaede shock
     hide flamira
-    show ceratops scared at floating(0.2, 0.42) with moveinleft
+    show ceratops rage at beast(0.24, 0.8) with moveinleft
     "Дорогою мчить трирогий ящір завбільшки з хату. За ним на одному колесі скаче фургон, а за фургоном — дядечко в капелюсі.¦По дороге мчит трёхрогий ящер размером с избу. За ним на одном колесе скачет фургон, а за фургоном — дядечка в шляпе.¦A three-horned lizard the size of a cottage thunders down the road. Behind it a wagon bounces on one wheel, and behind the wagon runs a man in a hat."
     "Просто на дорозі стоїш ти. З мискою.¦Прямо на дороге стоишь ты. С миской.¦Right in the middle of the road stand you. With a bowl."
     me angry "Після вантажівки мене якимось ящером не злякаєш!¦После грузовика меня каким-то ящером не напугаешь!¦After a truck, no lizard is going to scare me!"
@@ -157,10 +157,12 @@ label purple_soup:
             "Зарано! Він лише здивувався. Зате трохи пригальмував.¦Рано! Он только удивился. Зато немного притормозил.¦Too soon! It's merely surprised. But it slows down a little."
             jump .stop
     play sound horn
+    show ceratops scared
     with vpunch
     "БІ-БІ-И-ИП!¦БИ-БИ-И-ИП!¦HO-O-ONK!"
     call awaken("truck")
-    show ceratops joy
+    show ceratops confused
+    with dissolve
     "Ящір гальмує всіма чотирма. Сідає. Нюхає миску. Їсть суп. Виляє хвостом і зносить сосну.¦Ящер тормозит всеми четырьмя. Садится. Нюхает миску. Ест суп. Виляет хвостом и сносит сосну.¦The lizard brakes with all four feet. It sits down. Sniffs the bowl. Eats the soup. Wags its tail and knocks down a pine."
     show jonathan shock at right with dissolve
     jonathan shock "Ви… спинили Марточку? Мискою?!¦Вы… остановили Марточку? Миской?!¦You… stopped little Martha? With a bowl?!"
@@ -316,6 +318,9 @@ label ants:
         show flamira gloomy at left behind kaede
     with dissolve
     "Ліс без птахів. Чорні пагорби. І шурхіт, наче хтось гортає дуже велику книгу.¦Лес без птиц. Чёрные холмы. И шорох, будто кто-то листает очень большую книгу.¦A forest without birds. Black mounds. And a rustle, as if someone were leafing through a very large book."
+    hide flamira
+    show ant confused at beast(0.2, 0.55)
+    with dissolve
     kaede thoughtful "Їх там тисячі. Крокують у ногу. Я чую одну, яка збивається.¦Их там тысячи. Шагают в ногу. Я слышу одного, который сбивается.¦There are thousands of them. Marching in step. I can hear one that keeps losing the beat."
     menu:
         "Вхід один. Вони вже знають, що ви тут.¦Вход один. Они уже знают, что вы здесь.¦There's one way in. They already know you're here."
@@ -334,7 +339,7 @@ label ants:
     play sound roar
     with vpunch
     scene bg ant_nest with turn("portal")
-    show ant_queen angry at floating(0.5, 0.42)
+    show ant_queen smug at beast(0.5, 1.0)
     with dissolve
     "Величезна зала. Бурштинове світло. На троні з землі — Королева в короні, яка в неї росте з голови.¦Огромный зал. Янтарный свет. На троне из земли — Королева в короне, которая растёт у неё из головы.¦A vast chamber. Amber light. On a throne of earth sits the Queen, wearing a crown that grows from her head."
     if owns("language"):
@@ -352,8 +357,7 @@ label ants:
     scene bg ant_nest
     show toru smile at right
     show kaede joy at center behind toru
-    if owns("oath"):
-        show flamira smug at left behind kaede
+    show ant calm at beast(0.2, 0.55, -1) behind kaede
     with dissolve
     "Корона котиться по підлозі. Тисячі мурах завмирають, радяться й шикуються в чергу. До виходу. Без командира їм просто хочеться додому.¦Корона катится по полу. Тысячи муравьёв замирают, советуются и строятся в очередь. К выходу. Без командира им просто хочется домой.¦The crown rolls across the floor. Thousands of ants freeze, confer and form an orderly queue. To the exit. Without a commander they simply want to go home."
     if not owns("flurry"):
