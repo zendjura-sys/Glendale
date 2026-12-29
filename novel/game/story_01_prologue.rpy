@@ -180,9 +180,9 @@ label fangs:
     show nei smile at left with dissolve
     nei laugh "Та годі, Сейне, ти й так надто м’який. Він сам винен, що застряг на місці."
     hide nei
-    show soara at left
+    show soara proud at left
     with dissolve
-    soara "Згоден. Без нього ми лише сильніші. О, гляньте, якийсь волоцюга в сіні порпається."
+    soara smug "Згоден. Без нього ми лише сильніші. О, гляньте, якийсь волоцюга в сіні порпається."
     lisa indifferent "Фу. Гей, хлопче, з дороги! Перед тобою майбутній Герой Сейн і великі «Білі ікла»!"
     mind shy "Ану ввімкни Системний Огляд. Просто цікаво."
     window hide

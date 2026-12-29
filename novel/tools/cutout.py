@@ -37,6 +37,12 @@ def cutout(source, frame=ADULT, size=None):
         back = (spill > 0.42) & (red > 195) & (blue > 195)
         beside = np.asarray(Image.fromarray((back * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 0
         alpha = np.where(beside, alpha, 1)
+    else:
+        # Бірюзове каміння й волосся теж трохи зелені. Далі від справжнього тла колір не чіпаємо.
+        back = (spill > 0.42) & (green > 170)
+        beside = np.asarray(Image.fromarray((back * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 0
+        gem = ~beside & (blue > red * 1.4) & (blue > 60)
+        alpha = np.where(gem, 1, alpha)
     colour = (image - (1 - alpha[..., None]) * key) / np.maximum(alpha[..., None], 0.02)
     colour = np.clip(colour, 0, 255)
     if pink:
@@ -57,6 +63,7 @@ def cutout(source, frame=ADULT, size=None):
         warm = near & (colour[..., 0] >= colour[..., 2])
         colour[..., 1] = np.where(warm, np.minimum(colour[..., 1], colour[..., 0] * 0.9), colour[..., 1])
         colour[..., 1] = np.where(spill > 0.02, np.minimum(colour[..., 1], (colour[..., 0] + colour[..., 2]) / 2), colour[..., 1])
+        colour = np.where(gem[..., None], image, colour)
     # Множимо на прозорість перед зменшенням, інакше колір тла повертається каймою.
     flat = np.dstack([colour * alpha[..., None], alpha * 255])
     height, width = alpha.shape

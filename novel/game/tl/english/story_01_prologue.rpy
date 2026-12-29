@@ -324,10 +324,10 @@ translate english fangs_ca709754:
     nei laugh "Come on, Sein, you're too soft as it is. It's his own fault he got stuck."
 
 # game/story_01_prologue.rpy:185
-translate english fangs_16db33e3:
+translate english fangs_d30cc85c:
 
-    # soara "Згоден. Без нього ми лише сильніші. О, гляньте, якийсь волоцюга в сіні порпається."
-    soara "Agreed. We're stronger without him. Oh look, some tramp is rolling in the hay."
+    # soara smug "Згоден. Без нього ми лише сильніші. О, гляньте, якийсь волоцюга в сіні порпається."
+    soara smug "Agreed. We're stronger without him. Oh look, some tramp is rolling in the hay."
 
 # game/story_01_prologue.rpy:186
 translate english fangs_5ca3df96:
