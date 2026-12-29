@@ -1,6 +1,7 @@
 import { Check, Search, UserRoundX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import { askLater } from '@/lib/ask-later';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { ContactCard } from '@/types';
@@ -15,14 +16,16 @@ export function useContacts(
 
     useEffect(() => {
         if (!enabled) return;
-        const timer = window.setTimeout(() => {
-            void api<{ users: ContactCard[] }>(
-                'GET',
-                `/messages/contacts?scope=${scope}&q=${encodeURIComponent(query.trim())}`,
-            ).then((response) => setUsers(response.users));
-        }, 180);
-
-        return () => window.clearTimeout(timer);
+        return askLater(
+            180,
+            () =>
+                api<{ users: ContactCard[] }>(
+                    'GET',
+                    `/messages/contacts?scope=${scope}&q=${encodeURIComponent(query.trim())}`,
+                ),
+            (r) => setUsers(r.users),
+            () => setUsers((shown) => shown ?? []),
+        );
     }, [query, enabled, scope]);
 
     return users;
@@ -83,7 +86,7 @@ export function ContactPicker({
                                 type="button"
                                 onClick={() => onPick(user)}
                                 className={cn(
-                                    'flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-white/[0.05]',
+                                    'flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-[var(--gc-l3)]',
                                     isSelected && 'bg-gc-indigo/10',
                                 )}
                             >
@@ -105,10 +108,10 @@ export function ContactPicker({
                                 {multiple && (
                                     <span
                                         className={cn(
-                                            'flex size-5 items-center justify-center rounded-full border transition',
+                                            'flex size-5 items-center justify-center rounded-full transition',
                                             isSelected
-                                                ? 'border-transparent bg-gradient-brand'
-                                                : 'border-white/25',
+                                                ? 'border-transparent bg-sky-500'
+                                                : '',
                                         )}
                                     >
                                         {isSelected && (

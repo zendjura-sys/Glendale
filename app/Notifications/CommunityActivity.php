@@ -49,9 +49,9 @@ class CommunityActivity extends Notification
             'actor_id' => $this->actor?->id,
             'community_id' => $this->community->id,
             'text' => match ($this->kind) {
-                self::REQUEST => "хоче вступити до «{$name}»",
+                self::REQUEST => ($this->actor?->genderForm('подав заявку на вступ', 'подала заявку на вступ', 'хоче вступити') ?? 'Заявка на вступ')." до «{$name}»",
                 self::WELCOME => "«{$name}»: ".Str::limit(trim((string) $this->community->welcome), 300),
-                self::POST_PENDING => "надіслав запис на перевірку в «{$name}»",
+                self::POST_PENDING => ($this->actor?->genderForm('надіслав', 'надіслала', 'надсилає') ?? 'Надіслано')." запис на перевірку в «{$name}»",
                 self::POST_APPROVED => "Ваш запис у «{$name}» опубліковано",
                 self::POST_REJECTED => "Ваш запис у «{$name}» відхилено",
                 default => "Вашу заявку до «{$name}» схвалено",

@@ -28,7 +28,7 @@ class AppealController extends Controller
         ]);
         $user = User::query()->where('email', mb_strtolower($data['email']))->first();
         if (! $user || ! Hash::check($data['password'], $user->password)) {
-            throw ValidationException::withMessages(['email' => 'Невірна пошта або пароль.']);
+            throw ValidationException::withMessages(['email' => 'Неправильна пошта або пароль.']);
         }
         if (! $user->isBanned()) {
             throw ValidationException::withMessages(['email' => 'Цей акаунт не заблоковано — просто увійдіть.']);

@@ -1,20 +1,6 @@
 import { openPurchase } from '@/lib/billing';
 import { tr } from '@/lib/i18n';
 
-/** Базові тарифи (ключі). Ціни й назви приходять із сервера (props.billing.products), бо їх змінює адміністратор. */
-export type PlusProduct =
-    | 'plus_month'
-    | 'plus_year'
-    | 'gift_month'
-    | 'gift_year'
-    | 'family_month'
-    | 'family_year'
-    | 'promo_top_7'
-    | 'promo_top_30'
-    | 'promo_highlight_7'
-    | 'promo_highlight_30'
-    | 'promo_banner_30';
-
 /** Назви базових тарифів мовою інтерфейсу; власні тарифи адміністратора — назвою з каталогу. */
 export const PRODUCT_LABELS = (): Record<string, string> => ({
     plus_month: tr('GameCon+ на місяць'),

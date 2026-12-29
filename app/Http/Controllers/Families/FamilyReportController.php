@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Families;
 
 use App\Models\Family;
 use App\Models\FamilyCashout;
+use App\Models\FamilyMember;
 use App\Models\FamilyReport;
 use App\Models\FamilyReportProof;
+use App\Services\Families\ReportDrafts;
 use App\Services\Families\ReportService;
 use App\Support\Money;
+use App\Support\Plugins\Plugins;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +23,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FamilyReportController extends FamilyBaseController
 {
+    public const TEMPLATES_MAX = 10;
+
     public function index(Request $request, Family $family, ReportService $reports): Response
     {
         $member = $this->member($request, $family);
@@ -47,6 +52,7 @@ class FamilyReportController extends FamilyBaseController
         return $this->page($family, $member, 'families/reports', 'reports', [
             'reports' => Inertia::scroll(fn () => $list),
             'status' => $status,
+            'summary' => $this->summary($family, $member),
             'config' => [
                 'types' => FamilyReport::TYPES,
                 'tiers' => FamilyReport::TIERS,
@@ -58,10 +64,80 @@ class FamilyReportController extends FamilyBaseController
                 'max_proofs' => (int) $settings['reports']['max_proofs'],
                 'today' => $today->toDateString(),
                 'min_date' => $this->minDate($family, $today),
+                'templates' => array_values($member->report_templates ?? []),
             ],
             'usage' => $usage,
             'roster' => $this->roster($family),
+            // null — чернетки вимкнено.
+            'drafts' => app(Plugins::class)->on('family_report_drafts') ? app(ReportDrafts::class)->forMember($family, $member) : null,
         ]);
+    }
+
+    /**
+     * Мої звіти за 30 днів: скільки в якому стані й скільки зароблено.
+     *
+     * @return array{pending: int, approved: int, rejected: int, earned: int}
+     */
+    private function summary(Family $family, FamilyMember $member): array
+    {
+        $mine = FamilyReport::query()->where('family_id', $family->id)->where('created_at', '>=', now()->subDays(30));
+        $counts = (clone $mine)
+            ->where(fn ($q) => $q->where('beneficiary_id', $member->id)->orWhere('submitter_id', $member->id))
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'pending' => (int) $counts->get('pending', 0),
+            'approved' => (int) $counts->get('approved', 0),
+            'rejected' => (int) $counts->get('rejected', 0),
+            // Гроші йдуть отримувачу, тож звіти «за друга» сюди не входять.
+            'earned' => (int) (clone $mine)->where('beneficiary_id', $member->id)->where('status', 'approved')->sum('reward'),
+        ];
+    }
+
+    /** Зберегти поточну форму як особистий шаблон (до 10; та сама назва — замінює). */
+    public function saveTemplate(Request $request, Family $family): RedirectResponse
+    {
+        $member = $this->member($request, $family, write: true);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:40'],
+            'type' => ['required', Rule::in(array_keys(FamilyReport::TYPES))],
+            'for' => ['nullable', Rule::in(['self', 'friend'])],
+            'beneficiary_id' => ['nullable', 'integer'],
+            'wins' => ['nullable', 'integer', 'min:0', 'max:40'],
+            'losses' => ['nullable', 'integer', 'min:0', 'max:40'],
+            'hours' => ['nullable', 'array', 'max:13'],
+            'hours.*' => ['integer', Rule::in(FamilyReport::HOURS)],
+            'tier' => ['nullable', Rule::in(array_keys(FamilyReport::TIERS))],
+            'count' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'amount' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $name = trim($data['name']);
+        $templates = array_values(array_filter(
+            $member->report_templates ?? [],
+            fn (array $t) => mb_strtolower((string) ($t['name'] ?? '')) !== mb_strtolower($name),
+        ));
+        if (count($templates) >= self::TEMPLATES_MAX) {
+            throw ValidationException::withMessages(['name' => 'Шаблонів уже '.self::TEMPLATES_MAX.' — видаліть зайвий.']);
+        }
+        $templates[] = ['name' => $name] + array_filter($data, fn ($v, $k) => $k !== 'name' && $v !== null, ARRAY_FILTER_USE_BOTH);
+        $member->update(['report_templates' => $templates]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Шаблон «{$name}» збережено."]);
+
+        return back();
+    }
+
+    public function deleteTemplate(Request $request, Family $family, int $index): RedirectResponse
+    {
+        $member = $this->member($request, $family, write: true);
+        $templates = array_values($member->report_templates ?? []);
+        abort_unless(isset($templates[$index]), 404);
+        array_splice($templates, $index, 1);
+        $member->update(['report_templates' => $templates]);
+
+        return back();
     }
 
     public function store(Request $request, Family $family, ReportService $reports): RedirectResponse
@@ -82,20 +158,28 @@ class FamilyReportController extends FamilyBaseController
             'description' => ['nullable', 'string', 'max:2000'],
             'proofs' => ['nullable', 'array', 'max:10'],
             'proofs.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'draft_id' => ['nullable', 'integer'],
         ], [
             'beneficiary_id.required_if' => 'Оберіть друга, за якого подаєте звіт.',
             'tier.required_if' => 'Оберіть рівень контракту.',
             'amount.required_if' => 'Вкажіть суму інвестиції.',
-            'proofs.*.image' => 'Доказом має бути зображення (скріншот).',
-            'proofs.*.max' => 'Скріншот завеликий — до 10 МБ.',
+            'proofs.*.image' => 'Доказом має бути картинка (скриншот).',
+            'proofs.*.max' => 'Скриншот завеликий — до 10 МБ.',
         ]);
 
-        $report = $reports->submit($family, $member, $data, array_values($request->file('proofs', [])));
+        $proofs = array_values($request->file('proofs', []));
+        if (isset($data['draft_id'])) {
+            app(Plugins::class)->ensure('family_report_drafts');
+            $draft = FamilyReportDraftController::own($family, $member, (int) $data['draft_id']);
+            $report = app(ReportDrafts::class)->submit($family, $member, $draft, $data, $proofs);
+        } else {
+            $report = $reports->submit($family, $member, $data, $proofs);
+        }
         $flag = $report->flags['similar_reports'] ?? [];
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Звіт #'.$report->id.' надіслано на перевірку'.($report->reward > 0 ? ' · очікувана винагорода '.Money::format($report->reward) : '').($flag ? '. Скріншот схожий на попередні — офіцер перевірить уважніше.' : '.'),
+            'message' => 'Звіт #'.$report->id.' надіслано на перевірку'.($report->reward > 0 ? ' · очікувана винагорода '.Money::format($report->reward) : '').($flag ? '. Скриншот схожий на попередні — офіцер перевірить уважніше.' : '.'),
         ]);
 
         return back();

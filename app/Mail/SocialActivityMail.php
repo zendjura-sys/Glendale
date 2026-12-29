@@ -14,7 +14,7 @@ use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Подія стрічки, друзів, спільноти або сім’ї. Вкладка «Соцмережі».
+ * Події стрічки, друзів, спільноти або сім’ї: один рядок ($intro) або список ($lines). Вкладка «Соцмережі».
  */
 class SocialActivityMail extends Mailable implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -26,6 +26,10 @@ class SocialActivityMail extends Mailable implements ShouldQueue, ShouldQueueAft
         public string $actionUrl,
         public string $fromName,
         public ?string $unsubscribeUrl = null,
+        /** @var list<array{who: string, text: string, excerpt: string, url: string}> */
+        public array $lines = [],
+        /** Скільки ще сповіщень не вмістилося. */
+        public int $more = 0,
     ) {}
 
     public function envelope(): Envelope

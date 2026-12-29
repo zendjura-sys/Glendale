@@ -145,9 +145,9 @@ class AccountSafetyTest extends TestCase
         $user = User::factory()->create();
         Cache::flush();
 
-        $this->actingAs($user)->get(route('account.edit'))->assertInertia(fn (Assert $page) => $page->where('auth.user.profanity_mask', null));
+        $this->actingAs($user)->get(route('feed.settings'))->assertInertia(fn (Assert $page) => $page->where('auth.user.profanity_mask', null));
         $this->actingAs($user)->put(route('account.profanity'), ['hide' => true])->assertRedirect();
-        $this->actingAs($user)->get(route('account.edit'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($user)->get(route('feed.settings'))->assertInertia(fn (Assert $page) => $page
             ->where('hideProfanity', true)
             ->where('auth.user.profanity_mask', fn (string $pattern) => str_contains($pattern, 'пизд') && ! str_contains($pattern, '\\b')));
     }

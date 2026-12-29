@@ -15,11 +15,20 @@ const timeOnly = new Intl.DateTimeFormat(LOCALE, {
     minute: '2-digit',
 });
 
+/** Сирий час із бази («2026-12-24 01:25:00») — це UTC сервера, а не час людини. */
+function parse(iso: string): Date {
+    return new Date(
+        /^\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d)?$/.test(iso)
+            ? `${iso.replace(' ', 'T')}Z`
+            : iso,
+    );
+}
+
 /**
  * «щойно», «5 хв тому», «вчора о 14:20», «12 березня о 09:10».
  */
 export function timeAgo(iso: string): string {
-    const date = new Date(iso);
+    const date = parse(iso);
     const seconds = Math.round((Date.now() - date.getTime()) / 1000);
 
     if (seconds < 45) {
@@ -61,14 +70,14 @@ const shortDay = new Intl.DateTimeFormat(LOCALE, {
 });
 
 export function clockTime(iso: string): string {
-    return timeOnly.format(new Date(iso));
+    return timeOnly.format(parse(iso));
 }
 
 /**
  * Час у списку бесід: «14:20», «вчора», «12 бер.», «12.03.24».
  */
 export function shortTime(iso: string): string {
-    const date = new Date(iso);
+    const date = parse(iso);
     const today = new Date();
     const yesterday = new Date();
     yesterday.setDate(today.getDate() - 1);
@@ -90,7 +99,7 @@ export function shortTime(iso: string): string {
  * Роздільник днів у чаті: «Сьогодні», «Вчора», «12 березня».
  */
 export function dayLabel(iso: string): string {
-    const date = new Date(iso);
+    const date = parse(iso);
     const today = new Date();
     const yesterday = new Date();
     yesterday.setDate(today.getDate() - 1);
@@ -102,7 +111,27 @@ export function dayLabel(iso: string): string {
 }
 
 export function formatDate(iso: string, withYear = true): string {
-    return (withYear ? dayMonthYear : dayMonth).format(new Date(iso));
+    // «2027 р.» не розривається між рядками.
+    return (withYear ? dayMonthYear : dayMonth)
+        .format(parse(iso))
+        .replace(' р.', '\u00a0р.');
+}
+
+/** День і час, минулий чи майбутній: «Сьогодні, 19:00», «26 грудня, 09:00». */
+export function dayTime(iso: string): string {
+    return `${dayLabel(iso)}, ${clockTime(iso)}`;
+}
+
+const monthYear = new Intl.DateTimeFormat(LOCALE, {
+    month: 'long',
+    year: 'numeric',
+});
+
+/** Заголовок місяця: «Грудень 2026 р.». */
+export function monthLabel(iso: string): string {
+    const text = monthYear.format(parse(iso));
+
+    return text.charAt(0).toLocaleUpperCase(LOCALE) + text.slice(1);
 }
 
 const SHORT = [
@@ -113,6 +142,9 @@ const SHORT = [
 
 /** Коротке число: 999 → 999, 1 000 → 1K, 15 300 → 15,3K, 1 000 000 → 1M. */
 export function shortNumber(value: number): string {
+    if (!Number.isFinite(value)) {
+        return '0';
+    }
     const abs = Math.abs(value);
     const sign = value < 0 ? '−' : '';
     for (const { at, suffix } of SHORT) {
@@ -142,23 +174,29 @@ export function plural(count: number, forms: [string, string, string]): string {
 }
 
 export function lastSeen(iso: string | null, gender?: string | null): string {
-    if (!iso) {
-        return tr('давно не заходив(-ла)');
-    }
+    if (!iso) return tr('Давно не в мережі');
+    const time = timeAgo(iso);
+    return genderForm(gender, {
+        male: tr('Був у мережі {time}', { time }),
+        female: tr('Була в мережі {time}', { time }),
+        neutral: tr('Остання активність {time}', { time }),
+    });
+}
 
-    const verb =
-        gender === 'female'
-            ? tr('була')
-            : gender === 'male'
-              ? tr('був')
-              : tr('був(-ла)');
-
-    return tr('{verb} в мережі {timeAgo}', { verb, timeAgo: timeAgo(iso) });
+export function genderForm(
+    gender: string | null | undefined,
+    forms: Record<'male' | 'female' | 'neutral', string>,
+): string {
+    return gender === 'male' || gender === 'female'
+        ? forms[gender]
+        : forms.neutral;
 }
 
 export function initials(name: string): string {
+    // Лише літери й цифри: «[SCL] Scaletta Family» → «SS», а не «[S».
     return name
         .split(/\s+/)
+        .map((part) => part.replace(/[^\p{L}\p{N}]/gu, ''))
         .filter(Boolean)
         .slice(0, 2)
         .map((part) => part[0]?.toUpperCase())

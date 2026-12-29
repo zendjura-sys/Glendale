@@ -24,9 +24,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $cover_path
  * @property string|null $checkin_code
  * @property int|null $album_id
+ * @property int|null $map_mark_id
+ * @property-read FamilyMapMark|null $mapMark
  * @property-read FamilyMember|null $creator
  */
-#[Fillable(['family_id', 'created_by', 'title', 'type', 'description', 'starts_at', 'points', 'reward', 'status', 'reminded_at', 'repeat', 'spawned_at', 'capacity', 'cover_path', 'checkin_code', 'album_id'])]
+#[Fillable(['family_id', 'created_by', 'title', 'type', 'description', 'starts_at', 'points', 'reward', 'status', 'reminded_at', 'repeat', 'spawned_at', 'capacity', 'cover_path', 'checkin_code', 'album_id', 'map_mark_id'])]
 class FamilyEvent extends Model
 {
     public const TYPES = [
@@ -54,6 +56,12 @@ class FamilyEvent extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(FamilyMember::class, 'created_by');
+    }
+
+    /** @return BelongsTo<FamilyMapMark, $this> */
+    public function mapMark(): BelongsTo
+    {
+        return $this->belongsTo(FamilyMapMark::class, 'map_mark_id');
     }
 
     /**

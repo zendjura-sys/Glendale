@@ -91,7 +91,7 @@ class FcmClient
      * @param  array<string, string>  $data
      * @return self::SENT|self::GONE|self::FAILED
      */
-    public function send(string $deviceToken, string $title, string $body, array $data = [], ?string $channel = null, ?string $tag = null, bool $dataOnly = false): string
+    public function send(string $deviceToken, string $title, string $body, array $data = [], ?string $channel = null, ?string $tag = null, bool $dataOnly = false, ?int $ttl = null): string
     {
         $credentials = $this->credentials();
         $access = $this->accessToken();
@@ -101,13 +101,16 @@ class FcmClient
 
         $android = array_filter([
             'priority' => 'HIGH',
+            // Термінове (тривога): якщо телефон не отримав за ttl секунд — FCM не доставляє застарілий пуш.
+            'ttl' => $ttl !== null ? $ttl.'s' : null,
             'notification' => array_filter([
                 'channel_id' => $channel,
                 'tag' => $tag,
                 'icon' => 'ic_notification',
                 'color' => '#6D7DFF',
             ]),
-            'collapse_key' => $tag,
+            // FCM тримає не більше чотирьох ключів на пристрій — лише для чатів, тривоги й входу.
+            'collapse_key' => $tag !== null && ! str_starts_with($tag, 'n-') && ! str_starts_with($tag, 'live-') ? $tag : null,
         ]);
         if ($dataOnly) {
             unset($android['notification']);
@@ -123,7 +126,7 @@ class FcmClient
                         'notification' => $dataOnly ? null : ['title' => $title, 'body' => $body],
                         'data' => array_map('strval', $data),
                         'android' => $android,
-                        'apns' => $dataOnly ? null : ['payload' => ['aps' => array_filter(['sound' => 'default', 'thread-id' => $tag])]],
+                        'apns' => $dataOnly ? null : ['payload' => ['aps' => array_filter(['sound' => ($data['quiet'] ?? '') === '1' ? null : 'default', 'thread-id' => $tag])]],
                     ]),
                 ]);
         } catch (ConnectionException) {

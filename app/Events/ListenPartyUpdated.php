@@ -4,11 +4,12 @@ namespace App\Events;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
 /**
  * Спільне прослуховування: ведучий змінив трек, паузу чи позицію, хтось додав у чергу або зайшов.
  */
-class ListenPartyUpdated implements ShouldBroadcastNow
+class ListenPartyUpdated implements ShouldBroadcastNow, ShouldRescue
 {
     /**
      * @param  array<string, mixed>  $payload

@@ -52,6 +52,43 @@ class ServerTagsChartTest extends TestCase
                 ->has('similar', 0));
     }
 
+    public function test_a_fallen_server_shows_zero_and_the_chart_keeps_the_peak(): void
+    {
+        $this->withoutVite();
+        Cache::flush();
+        $players = 40;
+        Http::fake(['https://cdn.rage.mp/master/' => function () use (&$players) {
+            if ($players === -1) {
+                return Http::response([], 500);
+            }
+
+            return Http::response($players === null ? ['other:1' => ['players' => 1]] : ['quant.example:22005' => ['players' => $players, 'maxplayers' => 100]]);
+        }]);
+        $server = $this->server();
+        $poll = function (?int $now) use (&$players, $server) {
+            $players = $now;
+            Cache::forget('servers.rage.master');
+            app(ServerDirectory::class)->refreshStats();
+
+            return $server->fresh();
+        };
+        $this->travelTo(now()->setTime(12, 0));
+        $poll(40);
+        $poll(10);
+        $this->assertSame(10, $poll(null)->players_online, 'Одна невдача — ще не падіння');
+        $this->assertSame(0, $poll(null)->players_online);
+
+        $this->actingAs(User::factory()->create())->get(route('servers.show', $server))->assertInertia(fn (Assert $page) => $page
+            ->where('online.0.players', 40)
+            ->where('online.0.average', 17)
+            ->has('online_hours.hours', 24)
+            ->where('online_hours.hours.23.players', 40));
+
+        // Майстер-лист мовчить кілька годин — онлайн невідомий.
+        $server->forceFill(['players_online' => 9, 'stats_updated_at' => now()->subHours(4)])->save();
+        $this->assertNull($poll(-1)->players_online);
+    }
+
     public function test_owner_sets_tags_and_similar_servers_share_a_client(): void
     {
         $this->withoutVite();

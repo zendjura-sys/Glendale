@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\PartnerGrant;
 use App\Models\User;
 use App\Services\Auth\ApiTokens;
 use App\Services\Billing\Wallet;
+use App\Services\Partners\Partners;
 use App\Services\Plus\Plus;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,7 +33,7 @@ class AppSubscriptionStatusTest extends TestCase
         $this->getJson('/api/v1/user/subscription-status')->assertUnauthorized();
 
         $this->withToken($token)->getJson('/api/v1/user/subscription-status')
-            ->assertOk()->assertExactJson(['is_pro' => false, 'expires_at' => null, 'plan_name' => null, 'style' => null, 'store' => null, 'auto_renew' => null, 'manage_url' => null]);
+            ->assertOk()->assertExactJson(['is_pro' => false, 'expires_at' => null, 'by_partner' => false, 'plan_name' => null, 'style' => null, 'store' => null, 'auto_renew' => null, 'manage_url' => null]);
 
         app(Plus::class)->grant($user, 30, 'admin');
         app(Wallet::class)->credit($user, 50000, 'topup', 'Тест');
@@ -44,13 +46,40 @@ class AppSubscriptionStatusTest extends TestCase
         $this->assertNoPaymentData($this->withToken($token)->getJson('/api/v1/me')->getContent());
     }
 
+    public function test_partner_gets_plus_even_when_old_purchase_has_expired(): void
+    {
+        $user = User::factory()->create(['plus_until' => now()->subMonth()]);
+        $status = function () use ($user) {
+            Partners::forget();
+            $this->app['auth']->forgetGuards();
+
+            return $this->withToken($this->token($user))->getJson('/api/v1/user/subscription-status')->assertOk();
+        };
+        $status()->assertJsonPath('is_pro', false)->assertJsonPath('expires_at', null);
+        $grant = PartnerGrant::query()->create(['user_id' => $user->id, 'program' => 'ambassador', 'status' => PartnerGrant::ACTIVE]);
+        $status()->assertJsonPath('is_pro', true)->assertJsonPath('expires_at', null)->assertJsonPath('by_partner', true);
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders()->actingAs($user, 'web')->get('/plus')->assertOk()->assertInertia(fn ($page) => $page->where('state.active', true)->where('state.until', null)->where('state.by_partner', true));
+
+        // Програма до дати, а покупка довша — діє до пізнішої.
+        $grant->update(['until' => now()->addDays(5)]);
+        $user->forceFill(['plus_until' => now()->addDays(40)->startOfSecond()])->save();
+        $status()->assertJsonPath('expires_at', $user->plus_until->utc()->toIso8601ZuluString());
+        $grant->update(['until' => now()->subDay()]);
+        $user->forceFill(['plus_until' => now()->subDay()])->save();
+        $status()->assertJsonPath('is_pro', false)->assertJsonPath('by_partner', false);
+    }
+
     private function assertNoPaymentData(string $json): void
     {
         foreach (['http', 'billing', 'balance', 'price', '₴', 'donatello', 'checkout', 'paddle', 'topup'] as $needle) {
             if ($needle === 'http' && preg_match('#https?://[^"]*(billing|plus|pricing|donat|checkout)#i', $json)) {
                 $this->fail('Посилання на оплату у відповіді для застосунку: '.$json);
             }
-            if ($needle !== 'http') {
+            if ($needle === 'balance') {
+                // «play_balance» — «Баланс гри й життя», не гроші; шукаємо лише окреме слово.
+                $this->assertDoesNotMatchRegularExpression('/(?<![a-z_.])balance/i', $json, '«balance» у відповіді для застосунку');
+            } elseif ($needle !== 'http') {
                 $this->assertStringNotContainsStringIgnoringCase($needle, $json, "«{$needle}» у відповіді для застосунку");
             }
         }

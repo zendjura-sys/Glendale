@@ -7,8 +7,10 @@ use App\Models\ServerVote;
 use App\Models\User;
 use App\Services\Achievements;
 use App\Services\Auth\ApiTokens;
+use App\Services\Servers\ServerVotes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -36,7 +38,7 @@ class ServerVotesTest extends TestCase
     public function test_one_vote_a_day_and_the_tops_follow_it(): void
     {
         $this->withoutVite();
-        [$alice, $bob, $owner] = User::factory()->count(3)->create();
+        [$alice, $bob, $owner] = User::factory()->count(3)->create(['created_at' => now()->subYear()]);
         $red = $this->server('red', $owner);
         $blue = $this->server('blue');
 
@@ -78,7 +80,7 @@ class ServerVotesTest extends TestCase
 
     public function test_votes_give_experience_and_unpublished_servers_cannot_be_voted(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['created_at' => now()->subYear()]);
         $hidden = $this->server('hidden');
         $hidden->forceFill(['status' => GtaServer::STATUS_PENDING])->save();
         $this->actingAs($user)->post(route('servers.vote', $hidden))->assertNotFound();
@@ -90,7 +92,7 @@ class ServerVotesTest extends TestCase
 
     public function test_app_votes_through_the_api(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['created_at' => now()->subYear()]);
         $server = $this->server('mobile');
         $token = app(ApiTokens::class)->issue($user, 'android');
 
@@ -102,5 +104,25 @@ class ServerVotesTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/servers')
             ->assertJsonPath('votes.voted_today', $server->id)
             ->assertJsonPath('servers.0.votes_month', 1);
+    }
+
+    public function test_new_accounts_and_one_network_cannot_pump_a_rating(): void
+    {
+        $red = $this->server('red');
+        $fresh = User::factory()->create();
+        $this->actingAs($fresh)->post(route('servers.vote', $red))->assertStatus(422);
+
+        $young = User::factory()->count(ServerVotes::NETWORK_LIMIT + 1)->create(['created_at' => now()->subDays(3)]);
+        foreach ($young as $i => $user) {
+            $this->actingAs($user)->post(route('servers.vote', $red))->assertStatus($i < ServerVotes::NETWORK_LIMIT ? 302 : 422);
+        }
+        // Давній акаунт з тієї самої мережі голосує вільно.
+        $old = User::factory()->create(['created_at' => now()->subYear()]);
+        $this->actingAs($old)->post(route('servers.vote', $red))->assertRedirect();
+        $this->assertSame(4, app(ServerVotes::class)->forServer($red, $old)['today']);
+
+        $young[0]->forceFill(['banned_at' => now()])->save();
+        Cache::flush();
+        $this->assertSame(3, app(ServerVotes::class)->forServer($red, $old)['month']);
     }
 }

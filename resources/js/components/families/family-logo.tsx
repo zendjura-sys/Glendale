@@ -3,16 +3,11 @@ import { cn } from '@/lib/utils';
 const sizes = {
     sm: 'size-9 rounded-xl text-xs',
     md: 'size-12 rounded-2xl text-sm',
-    lg: 'size-16 rounded-[20px] text-base',
-    xl: 'size-24 rounded-[26px] text-2xl',
+    lg: 'size-16 rounded-xl text-base',
+    xl: 'size-24 rounded-2xl text-2xl',
 } as const;
 
-const tones = [
-    'from-[#facc15] via-[#f59e0b] to-[#ef4444]',
-    'from-gc-blue via-gc-indigo to-gc-purple',
-    'from-gc-mint via-gc-cyan to-gc-blue',
-    'from-gc-pink via-gc-purple to-gc-indigo',
-];
+const tones = ['bg-primary', 'bg-[#6d28d9]', 'bg-[#0e7490]', 'bg-[#a3216b]'];
 
 export function FamilyLogo({
     family,
@@ -28,7 +23,7 @@ export function FamilyLogo({
     return (
         <span
             className={cn(
-                'relative inline-flex shrink-0 overflow-hidden ring-1 ring-white/10',
+                'relative inline-flex shrink-0 overflow-hidden',
                 sizes[size],
                 className,
             )}
@@ -43,7 +38,7 @@ export function FamilyLogo({
             ) : (
                 <span
                     className={cn(
-                        'flex size-full items-center justify-center bg-gradient-to-br font-display font-black tracking-wider text-white',
+                        'flex size-full items-center justify-center font-display font-bold tracking-wide text-primary-foreground',
                         tone,
                     )}
                 >

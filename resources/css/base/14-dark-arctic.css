@@ -1,0 +1,544 @@
+/* ---------- 1. Темна тема: арктична ніч і неоновий синій ---------- */
+:root[data-skin='gamecon'][data-theme='dark'] {
+    /* Глибока арктична безодня під склом */
+    --background: #030711;
+    --foreground: #f2f7ff;
+    /* Картки вмісту — тонке крижане скло */
+    --card: rgb(215 238 255 / 0.04);
+    --card-foreground: #f2f7ff;
+    /* Меню й діалоги — напівпрозорі, тому завжди з розмиттям (див. розділ 6) */
+    --popover: rgb(6 13 28 / 0.78);
+    --popover-foreground: #f2f7ff;
+    --muted: rgb(200 230 255 / 0.055);
+    --muted-foreground: #8ca2c4;
+    --border: rgb(190 228 255 / 0.11);
+    --input: rgb(200 232 255 / 0.07);
+    --destructive: #ff3b5c;
+    --sidebar: rgb(215 238 255 / 0.035);
+    --sidebar-foreground: #e4effd;
+    /* Поверхні сайту — на тих самих токенах */
+    --glass: var(--card);
+    --gc-section: var(--card);
+    --matte: var(--popover);
+    --matte-solid: #060d1c;
+    --gc-hairline: var(--border);
+    --gc-hover: rgb(200 230 255 / 0.06);
+    /* Оптичне скло iOS 27+ (Dark Arctic) */
+    --ios-glass-surface: rgb(225 242 255 / 0.06);
+    --ios-glass-surface-elevated: rgb(225 242 255 / 0.085);
+    --ios-glass-border: rgb(210 238 255 / 0.16);
+    --ios-glass-specular:
+        inset 0 1px 0 0 rgb(235 248 255 / 0.28),
+        inset 0 -1px 0 0 rgb(0 195 255 / 0.08);
+    --ios-glass-shadow:
+        0 14px 40px rgb(0 4 15 / 0.55), 0 0 24px rgb(15 117 255 / 0.08);
+    --ios-search-pill: rgb(215 238 255 / 0.065);
+    --ios-neon-glow:
+        0 0 18px rgb(15 117 255 / 0.45), 0 0 36px rgb(0 210 255 / 0.2);
+    --ios-aurora-1: rgb(15 117 255 / 0.14);
+    --ios-aurora-2: rgb(0 212 255 / 0.1);
+    --ios-aurora-3: rgb(15 117 255 / 0.08);
+}
+
+/* ---------- 2. Світла тема: денна крижана Арктика ---------- */
+:root[data-skin='gamecon'][data-theme='light'] {
+    --background: #eef4fb;
+    --foreground: #071124;
+    /* Картки — чистий матовий лід */
+    --card: rgb(255 255 255 / 0.68);
+    --card-foreground: #071124;
+    --popover: rgb(255 255 255 / 0.84);
+    --popover-foreground: #071124;
+    --muted: rgb(15 45 90 / 0.045);
+    --muted-foreground: #4c6285;
+    --border: rgb(15 60 130 / 0.09);
+    --input: rgb(15 55 115 / 0.055);
+    --sidebar: rgb(255 255 255 / 0.58);
+    --sidebar-foreground: #0b1930;
+    --glass: var(--card);
+    --gc-section: var(--card);
+    --matte: var(--popover);
+    --matte-solid: #f4f8fd;
+    --gc-hairline: var(--border);
+    /* Оптичне скло iOS 27+ (Light Arctic) */
+    --ios-glass-surface: rgb(255 255 255 / 0.62);
+    --ios-glass-surface-elevated: rgb(255 255 255 / 0.76);
+    --ios-glass-border: rgb(255 255 255 / 0.88);
+    --ios-glass-specular:
+        inset 0 1px 0 0 rgb(255 255 255 / 0.98),
+        inset 0 0 0 1px rgb(0 102 255 / 0.06);
+    --ios-glass-shadow:
+        0 10px 32px rgb(10 35 80 / 0.07), 0 2px 10px rgb(0 98 255 / 0.05);
+    --ios-search-pill: rgb(10 40 90 / 0.05);
+    --ios-neon-glow: 0 4px 16px rgb(0 98 255 / 0.32);
+    --ios-aurora-1: rgb(0 98 255 / 0.09);
+    --ios-aurora-2: rgb(0 180 255 / 0.08);
+    --ios-aurora-3: rgb(0 98 255 / 0.05);
+}
+
+/* Акцент основної палітри: неоновий синій + арктичний ціан (палітри учасника не чіпаємо). */
+:root[data-skin='gamecon'][data-palette='aurora'][data-theme='dark'] {
+    /* Світліший за #0f75ff: акцентний текст на темних картках читається (≥ 4.5:1). */
+    --primary: #3d8bff;
+    --primary-foreground: #ffffff;
+    --ring: #00d2ff;
+    --sidebar-primary: #0f75ff;
+    --color-gc-blue: #0f75ff;
+    --color-gc-indigo: #2563eb;
+    --color-gc-purple: #4f7cff;
+    --color-gc-pink: #38bdf8;
+    --color-gc-cyan: #00e5ff;
+    --color-gc-mint: #00f5d4;
+    --color-gc-lilac-400: #7cc4ff;
+    --color-gc-violet-400: #3b82f6;
+}
+:root[data-skin='gamecon'][data-palette='aurora'][data-theme='light'] {
+    --primary: #0062ff;
+    --primary-foreground: #ffffff;
+    --ring: #00b4ff;
+    --sidebar-primary: #0062ff;
+}
+
+/* ---------- 3. Арктичне світіння фону ---------- */
+/*
+ * Світіння — на html, а не на body: фон тіла малюється поверх шару z-index:-10, тож сцени фону
+ * (Дюна, Ніч, Океан, Сітка, власна картинка) ховалися б під ним.
+ */
+:root[data-skin='gamecon'] body {
+    background: transparent;
+}
+:root[data-skin='gamecon'] {
+    background-color: var(--background);
+    background-image:
+        radial-gradient(
+            circle at 15% 0%,
+            var(--ios-aurora-1) 0%,
+            transparent 45%
+        ),
+        radial-gradient(
+            circle at 85% 12%,
+            var(--ios-aurora-2) 0%,
+            transparent 40%
+        ),
+        radial-gradient(
+            circle at 50% 100%,
+            var(--ios-aurora-3) 0%,
+            transparent 50%
+        );
+}
+/* Нерухоме світіння — лише на комп'ютері: на телефоні fixed-фон перемальовується при кожному прокручуванні. */
+@media (hover: hover) and (pointer: fine) {
+    :root[data-skin='gamecon'] {
+        background-attachment: fixed;
+    }
+}
+
+/* ---------- 4. Обгортки шапки й нижньої панелі — прозорі, дотики проходять крізь них ---------- */
+.app-header-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px;
+    background: transparent !important;
+    pointer-events: none;
+}
+.app-footer-wrapper {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 0 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: transparent !important;
+    pointer-events: none;
+}
+
+/* ---------- 5. Матове скло iOS 27+: шапка, нижня панель, підвал на комп'ютері ---------- */
+/* .ios-glass — той самий рецепт без розмітки: міні-плеєр, вкладки «Музики», бічні меню, шапка адмінки. */
+.ios-glass,
+:root[data-skin='gamecon'] :is(.gc-footer-card, .glass-matte) {
+    background-color: var(--ios-glass-surface) !important;
+    background-image: linear-gradient(
+        135deg,
+        rgb(255 255 255 / 0.07) 0%,
+        rgb(255 255 255 / 0.01) 50%,
+        rgb(0 210 255 / 0.03) 100%
+    ) !important;
+    -webkit-backdrop-filter: blur(32px) saturate(200%) !important;
+    backdrop-filter: blur(32px) saturate(200%) !important;
+    border: 1px solid var(--ios-glass-border);
+    box-shadow: var(--ios-glass-specular), var(--ios-glass-shadow);
+}
+/* Пошук у шапці: крижана пігулка; без власного розмиття — вкладене розмиття подвоює навантаження. */
+.ios-header-search {
+    flex: 1;
+    height: 38px;
+    background: var(--ios-search-pill) !important;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+.ios-header-search:focus-within {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px rgb(0 210 255 / 0.18);
+}
+
+/* ---------- 6. Бічне меню, меню й діалоги — крижане скло ---------- */
+:root[data-skin='gamecon'] .gc-sidebar-glass {
+    background: var(--sidebar);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--border);
+    border-radius: 1.125rem;
+}
+/* Напівпрозорі меню й діалоги без розмиття були б нечитабельні — розмиття обов'язкове. */
+:root[data-skin='gamecon']
+    :is(
+        [data-slot='dropdown-menu-content'],
+        [data-slot='select-content'],
+        [data-slot='dialog-content'],
+        [data-slot='popover-content'],
+        .gc-island,
+        .glass-strong
+    ) {
+    background: var(--popover);
+    border-color: var(--border);
+    -webkit-backdrop-filter: blur(32px) saturate(200%);
+    backdrop-filter: blur(32px) saturate(200%);
+}
+:root[data-skin='gamecon'] .input-glass {
+    background-color: var(--input);
+    border-color: var(--border);
+}
+:root[data-skin='gamecon'] :is(.input-glass:focus, .input-glass:focus-within) {
+    background-color: var(--input);
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px rgb(0 210 255 / 0.18);
+}
+
+/* ---------- 7. Неоновий акцент на головних кнопках (Опублікувати, Створити…) ---------- */
+:root[data-skin='gamecon'][data-palette='aurora']
+    :is(.btn-glow, button.bg-primary, a.bg-primary):not(.am *):not(:disabled) {
+    background: linear-gradient(135deg, #0f75ff 0%, #00b4ff 100%);
+    border: 1px solid rgb(255 255 255 / 0.28);
+    box-shadow:
+        var(--ios-neon-glow),
+        inset 0 1px 0 0 rgb(255 255 255 / 0.35);
+    color: #ffffff;
+}
+
+/* ---------- 8. Картки вмісту — пласка матова крижинка iOS 27+ (Крижана Арктика / Неоновий синій) ---------- */
+/*
+ * Кожна картка (.glass, Card, підвал, записи стрічки, .ios-arctic-card) — пласке матове скло:
+ * холодна напівпрозора заливка з розмиттям фону, без обводки й тіней. Вкладені картки — легка
+ * внутрішня плашка без розмиття (вкладене розмиття дороге й «мутне»). Розділ «Музика» (.am) — свій вигляд.
+ */
+:root[data-skin='gamecon'] {
+    --arctic-card-bg: linear-gradient(
+        165deg,
+        rgb(225 242 255 / 0.07) 0%,
+        rgb(180 220 255 / 0.025) 100%
+    );
+    --arctic-card-bg-hover: linear-gradient(
+        165deg,
+        rgb(225 242 255 / 0.1) 0%,
+        rgb(0 140 255 / 0.05) 100%
+    );
+    --arctic-inner-surface: rgb(210 235 255 / 0.045);
+    /* Матеріал iOS: розмиття 24px із підсиленням насичення 160% — як скло застосунку. */
+    --arctic-card-blur: blur(24px) saturate(160%);
+}
+:root[data-skin='gamecon'][data-theme='light'] {
+    --arctic-card-bg: linear-gradient(
+        165deg,
+        rgb(255 255 255 / 0.74) 0%,
+        rgb(240 248 255 / 0.52) 100%
+    );
+    --arctic-card-bg-hover: linear-gradient(
+        165deg,
+        rgb(255 255 255 / 0.88) 0%,
+        rgb(230 244 255 / 0.68) 100%
+    );
+    --arctic-inner-surface: rgb(0 70 150 / 0.045);
+}
+/* На телефоні й планшеті розмиття легше: важке (24px) разом із сезонним відтінком
+   перевантажувало відеочип Chrome на Android — текст карток блимав і зникав. */
+@media (hover: none) and (pointer: coarse) {
+    :root[data-skin='gamecon'] {
+        --arctic-card-blur: blur(18px) saturate(150%);
+    }
+}
+
+:root[data-skin='gamecon']
+    :is(
+        .glass,
+        .liquid-glass,
+        [data-slot='card'],
+        .gc-footer-card,
+        .ios-arctic-card,
+        .gc-post
+    ):not(.glass-strong, .gc-bar, .am *) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/*
+ * Скло — на підкладці ::before, а не на самій картці: картка з backdrop-filter стала б «коренем
+ * підкладки», і плаваюча картка всередині (зведена в чаті, меню) не змогла б розмити вміст під собою.
+ * Без isolation і без анімацій, що тримають opacity, — інакше підкладка не бачить фону сторінки.
+ */
+:root[data-skin='gamecon']
+    :is(
+        .glass,
+        .liquid-glass,
+        [data-slot='card'],
+        .gc-footer-card,
+        .ios-arctic-card,
+        .gc-post
+    ):not(.glass-strong, .gc-bar, .am *, .sticky, .fixed, .absolute) {
+    position: relative;
+}
+:root[data-skin='gamecon']
+    :is(
+        .glass,
+        .liquid-glass,
+        [data-slot='card'],
+        .gc-footer-card,
+        .ios-arctic-card,
+        .gc-post
+    ):not(.glass-strong, .gc-bar, .am *)::before {
+    content: '' !important;
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: -1;
+    padding: 0 !important;
+    border-radius: inherit;
+    background: var(--arctic-card-bg) !important;
+    -webkit-mask: none !important;
+    mask: none !important;
+    -webkit-backdrop-filter: var(--arctic-card-blur);
+    backdrop-filter: var(--arctic-card-blur);
+    pointer-events: none;
+    transition: background 0.22s ease;
+    /* Скло — окремий стабільний шар GPU: під час прокрутки й анімацій Chromium на Android
+       не скидає його разом із текстом картки. */
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+}
+/* Сенсорні пристрої: «плаваючі» скляні картки лендингу стоять на місці — рух елемента
+   з backdrop-filter змушує перераховувати розмиття щокадру, і текст на планшетах блимав. */
+/* Довга стрічка: легше розмиття (12px), щоб десятки карток не переповнювали відеопам'ять. */
+:root[data-skin='gamecon'] .gc-post:not(.am *)::before {
+}
+/* Панелі з розмиттям із класів Tailwind (шапка, меню, діалоги) — теж на власному шарі GPU. */
+[class*='backdrop-blur'] {
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+}
+/* Радіус крижинки — 20px там, де картка й так велика (rounded-2xl); пігулки й дрібні плашки — як були. */
+:root[data-skin='gamecon']
+    :is(
+        .glass,
+        .liquid-glass,
+        [data-slot='card'],
+        .ios-arctic-card
+    ).rounded-2xl:not(.am *),
+:root[data-skin='gamecon'] :is(.gc-post, .gc-footer-card) {
+    border-radius: 20px;
+}
+/* Вкладена картка в картці — внутрішня плашка без розмиття. */
+:root[data-skin='gamecon']
+    :is(
+        .glass,
+        .liquid-glass,
+        [data-slot='card'],
+        .gc-footer-card,
+        .ios-arctic-card,
+        .gc-post
+    )
+    :is(.glass, .liquid-glass, [data-slot='card'], .ios-arctic-card):not(
+        .glass-strong,
+        .am *
+    )::before {
+    background: var(--arctic-inner-surface) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+/* Записи стрічки — окремі крижинки з проміжком (замість рядків із роздільником). */
+:root[data-skin='gamecon'] .gc-post {
+    padding: 16px 18px;
+}
+:root[data-skin='gamecon'] .gc-post + .gc-post {
+    border-top: 0;
+    margin-top: 12px;
+}
+/* Відгук картки-посилання: світліший лід і легкий підйом — без тіней і обводки. */
+@media (hover: hover) {
+    :root[data-skin='gamecon']
+        :is(
+            a:is(.glass, .liquid-glass, .ios-arctic-card, [data-slot='card']),
+            .interactive-card
+        ):not(.am *):hover {
+        transform: translateY(-2px);
+    }
+    :root[data-skin='gamecon']
+        :is(
+            a:is(.glass, .liquid-glass, .ios-arctic-card, [data-slot='card']),
+            .interactive-card
+        ):not(.am *):hover::before {
+        background: var(--arctic-card-bg-hover) !important;
+    }
+}
+:root[data-skin='gamecon']
+    :is(
+        a:is(.glass, .liquid-glass, .ios-arctic-card, [data-slot='card']),
+        .interactive-card
+    ):not(.am *):active {
+    transform: scale(0.99);
+}
+@media (prefers-reduced-motion: reduce) {
+    :root[data-skin='gamecon']
+        :is(a.glass, a.ios-arctic-card, .interactive-card):is(:hover, :active) {
+        transform: none;
+    }
+}
+
+/* ---------- 9. Спливаючі шари (L2): меню, діалоги, поповери, зведена «Поки тебе не було» ---------- */
+/*
+ * Шар поверх скла — щільніше розмиття (40px), крижаний неоновий кант і глибока тінь, щоб чітко
+ * відділятися від вмісту під ним. --popover лишається як був: на ньому тримаються компоненти без
+ * розмиття; сам вигляд шару — через --ios-popover-*.
+ */
+:root[data-skin='gamecon'] {
+    --ios-popover-bg: linear-gradient(
+        160deg,
+        rgb(24 42 78 / 0.58) 0%,
+        rgb(10 20 40 / 0.68) 100%
+    );
+    --ios-popover-border: rgb(140 215 255 / 0.24);
+    --ios-popover-specular:
+        inset 0 1px 0 0 rgb(255 255 255 / 0.35),
+        inset 0 0 24px 0 rgb(0 180 255 / 0.06);
+    --ios-popover-shadow:
+        0 20px 50px -8px rgb(0 2 10 / 0.78), 0 0 28px 0 rgb(0 119 255 / 0.16);
+    --ios-popover-btn-bg: linear-gradient(
+        180deg,
+        rgb(0 132 255 / 0.22) 0%,
+        rgb(0 102 255 / 0.12) 100%
+    );
+    --ios-popover-btn-border: rgb(0 195 255 / 0.32);
+    --ios-popover-btn-text: #7cc4ff;
+    --chat-bubble-incoming: linear-gradient(
+        145deg,
+        rgb(215 240 255 / 0.08) 0%,
+        rgb(180 220 255 / 0.04) 100%
+    );
+    --chat-bubble-incoming-border: rgb(200 235 255 / 0.14);
+    --chat-bubble-outgoing: linear-gradient(135deg, #0062ff 0%, #0099ff 100%);
+}
+:root[data-skin='gamecon'][data-theme='light'] {
+    --ios-popover-bg: linear-gradient(
+        160deg,
+        rgb(255 255 255 / 0.78) 0%,
+        rgb(232 244 255 / 0.64) 100%
+    );
+    --ios-popover-border: rgb(0 119 255 / 0.22);
+    --ios-popover-specular:
+        inset 0 1px 0 0 #ffffff, inset 0 0 0 1px rgb(255 255 255 / 0.8),
+        inset 0 0 20px 0 rgb(0 140 255 / 0.05);
+    --ios-popover-shadow:
+        0 18px 42px -6px rgb(0 55 130 / 0.16),
+        0 4px 14px -2px rgb(0 80 180 / 0.08);
+    --ios-popover-btn-bg: linear-gradient(
+        180deg,
+        rgb(0 102 255 / 0.12) 0%,
+        rgb(0 140 255 / 0.07) 100%
+    );
+    --ios-popover-btn-border: rgb(0 119 255 / 0.25);
+    --ios-popover-btn-text: #0055ff;
+    --chat-bubble-incoming: linear-gradient(
+        145deg,
+        rgb(255 255 255 / 0.88) 0%,
+        rgb(235 245 255 / 0.72) 100%
+    );
+    --chat-bubble-incoming-border: rgb(0 102 255 / 0.14);
+    --chat-bubble-outgoing: linear-gradient(135deg, #0055ff 0%, #00a2ff 100%);
+}
+:root[data-skin='gamecon']
+    :is(
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content'],
+        [data-slot='popover-content'],
+        [data-slot='dialog-content'],
+        .gc-island,
+        .glass-strong,
+        .ios-popover,
+        .gc-float-menu
+    ):not(.am, .am *, [class*='bg-black'], [class*='bg-transparent']) {
+    /* Те саме пласке матове скло, що й картки: щільна крижана заливка, розмиття, без обводки й тіней. */
+    background:
+        var(--arctic-card-bg),
+        color-mix(in oklab, var(--background) 72%, transparent) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: blur(40px) saturate(200%) !important;
+    backdrop-filter: blur(40px) saturate(200%) !important;
+}
+:root[data-skin='gamecon']
+    :is([data-slot='dialog-content'], .ios-popover):not(.am, .am *) {
+    border-radius: 22px;
+}
+/* Кнопка всередині спливаючого шару («До першого непрочитаного»). */
+:root[data-skin='gamecon'] .ios-popover-btn {
+    background: var(--ios-popover-btn-bg);
+    border: 1px solid var(--ios-popover-btn-border);
+    color: var(--ios-popover-btn-text);
+    font-weight: 600;
+    transition:
+        filter 0.2s ease,
+        transform 0.2s ease;
+}
+:root[data-skin='gamecon'] .ios-popover-btn:hover {
+    filter: brightness(1.12);
+}
+:root[data-skin='gamecon'] .ios-popover-btn:active {
+    transform: scale(0.98);
+}
+
+/* ---------- 10. Бульбашки повідомлень — крижані вхідні, неонові вихідні (пласкі, без тіней) ---------- */
+:root[data-skin='gamecon'] .gc-bubble-in {
+    background: var(--chat-bubble-incoming);
+    border-color: transparent;
+}
+/* Вихідні — неоновий градієнт лише в основній палітрі; палітри учасника лишають свій колір. */
+:root[data-skin='gamecon'][data-palette='aurora'] .gc-bubble-out {
+    background: var(--chat-bubble-outgoing);
+}
+
+/*
+ * Плаваюча картка (зведена «Поки тебе не було» тощо) — той самий плаский лід, що й картки: без обводки
+ * й тіней. Розмиває вміст під собою (повідомлення); легкий відтінок фону — щоб текст картки читався.
+ */
+:root[data-skin='gamecon'] .ios-float {
+    background:
+        var(--arctic-card-bg),
+        color-mix(in oklab, var(--background) 72%, transparent) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: blur(32px) saturate(190%);
+    backdrop-filter: blur(32px) saturate(190%);
+}

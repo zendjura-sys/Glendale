@@ -9,6 +9,8 @@ return [
     'refund' => 'Política de reembolsos y cancelaciones',
     'pricing' => 'Precios',
     'contacts' => 'Contacto',
+    'child_safety' => 'Normas de seguridad infantil',
+    'account_deletion' => 'Eliminación de la cuenta',
     'view_original' => 'Ver original (ucraniano)',
     'prevail' => 'En caso de conflicto, discrepancia o incoherencia entre la versión en ucraniano y cualquier versión traducida, prevalecerá la versión en ucraniano.',
     'last_updated' => 'Última actualización',

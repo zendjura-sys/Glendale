@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 
-export type WebPushState = {
+type WebPushState = {
     /** Браузер уміє Web Push (на iPhone — лише сайт, доданий на головний екран). */
     supported: boolean;
     permission: NotificationPermission | 'unsupported';
@@ -11,6 +11,22 @@ export type WebPushState = {
     enable: () => Promise<void>;
     disable: () => Promise<void>;
 };
+
+/**
+ * iPhone/iPad у звичайному Safari: Web Push з’являється лише після «На початковий екран»
+ * (iOS 16.4+), тож замість кнопки показуємо, як це зробити.
+ */
+export function needsHomeScreen(): boolean {
+    if (typeof window === 'undefined') return false;
+    const ios =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+    return ios && !standalone;
+}
 
 function isSupported(): boolean {
     return (

@@ -19,7 +19,7 @@ return [
     ],
     'boolean' => 'Поле :attribute має бути «так» або «ні».',
     'confirmed' => 'Поле :attribute не збігається з підтвердженням.',
-    'current_password' => 'Невірний пароль.',
+    'current_password' => 'Неправильний пароль.',
     'date' => 'Поле :attribute має бути дійсною датою.',
     'date_format' => 'Поле :attribute має відповідати формату :format.',
     'different' => 'Поля :attribute і :other мають відрізнятися.',

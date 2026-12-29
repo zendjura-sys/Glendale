@@ -62,23 +62,26 @@ export function NewChatDialog({
                 onFinish: () => setProcessing(false),
                 onSuccess: () => close(false),
                 onError: (errors) =>
-                    setError(Object.values(errors)[0] ?? tr('Помилка')),
+                    setError(
+                        Object.values(errors)[0] ??
+                            tr('Не вдалося створити чат. Спробуйте ще раз.'),
+                    ),
             },
         );
     };
 
     const tabs: { value: Mode; label: string; icon: typeof UsersRound }[] = [
         { value: 'direct', label: tr('Повідомлення'), icon: MessageCircle },
-        { value: 'group', label: tr('Нова бесіда'), icon: UsersRound },
+        { value: 'group', label: tr('Новий чат'), icon: UsersRound },
     ];
 
     return (
         <Dialog open={open} onOpenChange={close}>
-            <DialogContent className="glass-strong gap-0 rounded-3xl border-white/10 p-5 text-white sm:max-w-md">
+            <DialogContent className="glass-strong gap-0 rounded-dialog p-5 text-white sm:max-w-md">
                 <DialogTitle className="font-display text-lg">
                     {mode === 'direct'
                         ? tr('Нове повідомлення')
-                        : tr('Нова бесіда')}
+                        : tr('Новий чат')}
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-sm text-white/45">
                     {mode === 'direct'
@@ -88,7 +91,7 @@ export function NewChatDialog({
                           )}
                 </DialogDescription>
 
-                <div className="mt-4 mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.04] p-1">
+                <div className="gc-solid-2 mt-4 mb-4 grid grid-cols-2 gap-1 rounded-2xl p-1">
                     {tabs.map((tab) => (
                         <button
                             key={tab.value}
@@ -97,7 +100,7 @@ export function NewChatDialog({
                             className={cn(
                                 'flex items-center justify-center gap-2 rounded-xl py-2 text-sm font-medium transition',
                                 mode === tab.value
-                                    ? 'bg-gradient-brand text-white shadow-[0_0_20px_-4px_rgb(124_92_255/0.8)]'
+                                    ? 'bg-sky-500 text-white'
                                     : 'text-white/55 hover:text-white',
                             )}
                         >
@@ -113,7 +116,7 @@ export function NewChatDialog({
                             value={title}
                             onChange={(event) => setTitle(event.target.value)}
                             maxLength={80}
-                            placeholder={tr('Назва бесіди')}
+                            placeholder={tr('Назва чату')}
                             className="input-glass h-11 w-full rounded-xl px-3.5 text-sm text-white placeholder:text-white/35 focus:outline-none"
                         />
                         {members.length > 0 && (
@@ -149,7 +152,7 @@ export function NewChatDialog({
 
                 {mode === 'group' && (
                     <div className="mt-4 flex items-center justify-between gap-3">
-                        <span className="text-xs text-rose-300">{error}</span>
+                        <span className="text-xs text-red-400">{error}</span>
                         <button
                             type="button"
                             onClick={createGroup}
@@ -160,7 +163,7 @@ export function NewChatDialog({
                             }
                             className="btn-glow rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
                         >
-                            {tr('Створити бесіду')}
+                            {tr('Створити чат')}
                         </button>
                     </div>
                 )}

@@ -36,6 +36,13 @@ type Props = {
     categories: Record<string, string>;
     features: { key: string; label: string; text: string }[];
     enabled: Record<string, boolean>;
+    gaps: {
+        merged: number;
+        summary: number;
+        summary_uk: number;
+        cover: number;
+        genres: number;
+    };
     stats: {
         total: number;
         hidden: number;
@@ -54,10 +61,12 @@ export default function AdminGames({
     categories,
     features,
     enabled,
+    gaps,
     stats,
 }: Props) {
     const [on, setOn] = useState(enabled);
     const [q, setQ] = useState(filters.q);
+    const [tidying, setTidying] = useState(false);
     const [syncing, setSyncing] = useState(false);
     const dirty = features.some((f) => on[f.key] !== enabled[f.key]);
 
@@ -88,15 +97,16 @@ export default function AdminGames({
             <PageHeader
                 title={tr('Каталог ігор')}
                 description={tr(
-                    'Що показувати в каталозі й на сторінці гри, оновлення з IGDB і приховування окремих ігор.',
+                    'Що показувати в каталозі й на сторінці гри, оновлення з IGDB і RAWG, приховування окремих ігор.',
                 )}
                 actions={
                     <>
                         <Link
                             href="/admin/integrations"
-                            className="glass inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
+                            className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
                         >
-                            <PlugZap className="size-4" /> {tr('Ключі IGDB')}
+                            <PlugZap className="size-4" />{' '}
+                            {tr('Ключі каталогу')}
                         </Link>
                         <button
                             type="button"
@@ -165,7 +175,45 @@ export default function AdminGames({
                 />
             </div>
 
-            <section className="glass mb-6 rounded-3xl p-4 sm:p-5">
+            <section className="gc-solid mb-6 flex flex-wrap items-center gap-4 rounded-2xl p-4">
+                <div className="min-w-0 flex-1 basis-72">
+                    <h2 className="font-display text-lg font-semibold">
+                        {tr('Лад у каталозі')}
+                    </h2>
+                    <p className="text-sm text-[var(--gc-text-2)]">
+                        {tr(
+                            'Без опису: {summary}. Без обкладинки: {cover}. Без жанрів: {genres}. Описів українською: {uk}. Злито дублів: {merged}.',
+                            {
+                                summary: gaps.summary,
+                                cover: gaps.cover,
+                                genres: gaps.genres,
+                                uk: gaps.summary_uk,
+                                merged: gaps.merged,
+                            },
+                        )}
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    disabled={tidying}
+                    onClick={() =>
+                        router.post(
+                            '/admin/games/tidy',
+                            {},
+                            {
+                                preserveScroll: true,
+                                onStart: () => setTidying(true),
+                                onFinish: () => setTidying(false),
+                            },
+                        )
+                    }
+                    className="gc-primary-btn h-10 px-4"
+                >
+                    {tidying ? tr('Наводимо…') : tr('Навести лад')}
+                </button>
+            </section>
+
+            <section className="gc-solid mb-6 rounded-2xl p-3.5 sm:p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-3">
                     <h2 className="flex-1 font-display text-lg font-semibold text-white">
                         {tr('Можливості')}
@@ -179,7 +227,7 @@ export default function AdminGames({
                                 ),
                             )
                         }
-                        className="text-xs text-white/55 hover:text-white"
+                        className="min-h-9 px-2 text-xs text-white/55 hover:text-white"
                     >
                         {tr('Увімкнути все')}
                     </button>
@@ -203,7 +251,7 @@ export default function AdminGames({
                     {features.map((f) => (
                         <label
                             key={f.key}
-                            className="flex cursor-pointer items-start gap-3 rounded-2xl bg-white/[0.03] p-3 transition hover:bg-white/[0.05]"
+                            className="gc-solid-2 flex cursor-pointer items-start gap-3 rounded-2xl p-3 transition hover:bg-[var(--gc-l3)]"
                         >
                             <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-semibold text-white">
@@ -225,7 +273,7 @@ export default function AdminGames({
                 </div>
             </section>
 
-            <section className="glass rounded-3xl p-4 sm:p-5">
+            <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                 <div className="mb-4 flex flex-wrap items-center gap-2">
                     <label className="input-glass flex h-10 min-w-[200px] flex-1 items-center gap-2 rounded-xl px-3">
                         <Search className="size-4 text-white/35" />

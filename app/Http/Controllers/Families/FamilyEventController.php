@@ -7,7 +7,9 @@ use App\Models\FamilyEvent;
 use App\Models\FamilyEventAttendance;
 use App\Models\FamilySeason;
 use App\Services\Families\FamilyEvents;
+use App\Services\Families\FamilyMaps;
 use App\Services\Families\FamilyRating;
+use App\Services\Families\SeasonCard;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class FamilyEventController extends FamilyBaseController
 {
@@ -25,7 +28,7 @@ class FamilyEventController extends FamilyBaseController
         $manage = $this->gate->can($member, $family, 'events.manage');
 
         $events = FamilyEvent::query()
-            ->with(['attendance.member', 'creator'])
+            ->with(['attendance.member', 'creator', 'mapMark'])
             ->where('family_id', $family->id)
             ->orderByRaw("case when status = 'planned' then 0 else 1 end")
             ->orderByRaw("case when status = 'planned' then starts_at end asc")
@@ -38,6 +41,7 @@ class FamilyEventController extends FamilyBaseController
                 'type' => $e->type,
                 'type_label' => FamilyEvent::TYPES[$e->type],
                 'description' => $e->description,
+                'place' => $e->mapMark !== null ? ['title' => $e->mapMark->title, 'href' => FamilyMaps::href($family, $e->mapMark)] : null,
                 'starts_at' => $e->starts_at->toIso8601String(),
                 'points' => $e->points,
                 'reward' => $e->reward,
@@ -184,11 +188,25 @@ class FamilyEventController extends FamilyBaseController
                     'started_at' => $s->started_at?->toIso8601String(),
                     'ended_at' => $s->ended_at->toIso8601String(),
                     'top' => $s->top,
+                    'image' => "/f/{$family->slug}/rating/seasons/{$s->number}.png",
                 ])->values(),
         ]);
     }
 
     /** Лідер завершує сезон: підсумок зберігається, рахунок сезону обнуляється. */
+    /** Картинка підсумків сезону (PNG) — для перегляду й завантаження. */
+    public function seasonImage(Request $request, Family $family, int $number, SeasonCard $cards): BinaryFileResponse
+    {
+        $this->member($request, $family);
+        $season = FamilySeason::query()->where('family_id', $family->id)->where('number', $number)->firstOrFail();
+
+        return response()->file($cards->path($family, $season), [
+            'Content-Type' => 'image/png',
+            'Cache-Control' => 'private, max-age=3600',
+            'Content-Disposition' => 'inline; filename="season-'.$number.'.png"',
+        ]);
+    }
+
     public function endSeason(Request $request, Family $family, FamilyRating $rating): RedirectResponse
     {
         $member = $this->member($request, $family, write: true);

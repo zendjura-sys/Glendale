@@ -60,12 +60,9 @@ export function ConversationAvatar({
                     className="size-full object-cover"
                 />
             ) : (
-                <span className="flex size-full items-center justify-center bg-gradient-to-br from-gc-blue via-gc-indigo to-gc-purple">
+                <span className="flex size-full items-center justify-center bg-(--gc-own) text-(--gc-accent)">
                     <UsersRound
-                        className={cn(
-                            'text-white',
-                            size === 'lg' ? 'size-9' : 'size-[45%]',
-                        )}
+                        className={cn(size === 'lg' ? 'size-9' : 'size-[45%]')}
                     />
                 </span>
             )}

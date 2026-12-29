@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\Leadership\Deputies;
+use App\Services\Leadership\Groups;
+use App\Services\Profile\PlayerPaths;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,12 +20,16 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property string|null $nickname
  * @property string|null $note
+ * @property string|null $game_role
  * @property list<string>|null $answers
  * @property int $contributed
  * @property Carbon|null $joined_at
+ * @property string|null $decline_reason
+ * @property Carbon|null $declined_at
+ * @property Carbon|null $retry_at
  * @property Carbon $created_at
  */
-#[Fillable(['clan_id', 'user_id', 'rank', 'status', 'nickname', 'note', 'joined_at', 'answers'])]
+#[Fillable(['clan_id', 'user_id', 'rank', 'status', 'nickname', 'note', 'joined_at', 'answers', 'game_role', 'decline_reason', 'declined_at', 'retry_at'])]
 class ClanMember extends Model
 {
     public const STATUS_PENDING = 'pending';
@@ -33,9 +40,22 @@ class ClanMember extends Model
 
     public const STATUS_KICKED = 'kicked';
 
+    protected static function booted(): void
+    {
+        // Пішов зі складу — доручення лідера закінчується: повернувшись, старих прав не матиме.
+        static::updated(function (ClanMember $member): void {
+            if ($member->wasChanged('status') && $member->status !== self::STATUS_ACTIVE) {
+                app(Deputies::class)->drop(Groups::CLAN, $member->clan_id, $member->user_id);
+            }
+        });
+        static::saved(fn (ClanMember $member) => PlayerPaths::sync($member));
+        static::deleted(fn (ClanMember $member) => PlayerPaths::sync($member));
+        static::deleted(fn (ClanMember $member) => app(Deputies::class)->drop(Groups::CLAN, $member->clan_id, $member->user_id));
+    }
+
     protected function casts(): array
     {
-        return ['joined_at' => 'datetime', 'contributed' => 'integer', 'answers' => 'array'];
+        return ['joined_at' => 'datetime', 'contributed' => 'integer', 'answers' => 'array', 'declined_at' => 'datetime', 'retry_at' => 'datetime'];
     }
 
     /**

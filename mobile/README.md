@@ -18,3 +18,15 @@ Laravel + Inertia + React (сайт) і Flutter (`mobile/`, Android-застос
 
 - Гроші — у копійках; ставки сім'ї — у гривнях. Не дублюйте логіку грошей, прав сім'ї й дружби — використовуйте наявні сервіси.
 - Перед пушем: Pint (`pint --test`), phpstan і тести працюють у CI (`composer ci:check`).
+
+## Збірки Android: телефон і годинник
+
+`android/app/build.gradle.kts` має два flavor-и: `phone` і `wear` (завжди вказуйте `--flavor`: `flutter run --flavor phone`). Для ПК — окрема програма `pc/` (Electron); Flutter-збірок Windows/Linux немає.
+(Wear OS у Google Play — той самий applicationId, versionCode +100000, маніфест `android/app/src/wear`).
+
+```bash
+flutter build appbundle --release --flavor phone
+flutter build appbundle --release --flavor wear --dart-define=GC_WEAR=true   # годинник
+```
+
+CI (`app-build.yml`) збирає обидві; у Play Console wear-AAB завантажується в доріжку «Wear OS».

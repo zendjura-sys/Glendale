@@ -57,7 +57,8 @@ class NotifySwitchesTest extends TestCase
 
         $author->notify(new PostInteraction(PostInteraction::COMMENT, User::factory()->create(), $post, 'гарно'));
         $this->assertSame(1, $author->notifications()->count());
-        $this->assertCount(1, $this->messages());
+        // Лист не на кожне сповіщення: зведення шле ActivityMailer (NotificationNoiseTest).
+        $this->assertSame([], $this->messages());
 
         $author->notify(new Mention(User::factory()->create(), '/posts/'.$post->id, 'гей'));
         $author->notify(new FriendPlaying(User::factory()->create()));
@@ -77,7 +78,6 @@ class NotifySwitchesTest extends TestCase
         $this->assertTrue($hidden->data['hidden']);
         $this->assertSame(1, NotifyPrefs::unreadCount($author));
         $this->assertSame(0, $pushes->sent);
-        $this->assertCount(2, $this->messages());
 
         $author->mergePref(['notify' => array_merge(NotifyPrefs::for($author), [
             'likes' => true,
@@ -86,7 +86,6 @@ class NotifySwitchesTest extends TestCase
             'push' => true,
         ])]);
         $author->notifications()->delete();
-        $mails = count($this->messages());
         $pushes = $this->pushProbe();
         foreach (range(1, 5) as $_) {
             $this->actingAs(User::factory()->create())->postJson(route('posts.like', $post))->assertOk();
@@ -97,8 +96,9 @@ class NotifySwitchesTest extends TestCase
         $this->assertSame('5 людей поставили реакцію', $batch->data['text']);
         $this->assertFalse($batch->data['hidden'] ?? false);
         $this->assertSame(1, NotifyPrefs::unreadCount($author));
-        $this->assertSame(1, $pushes->sent);
-        $this->assertCount($mails + 1, $this->messages());
+        // Пуш на першу оцінку і один пуш-підсумок на 5 (ReactionDigest::MILESTONES), а не на кожну.
+        $this->assertSame(2, $pushes->sent);
+        $this->assertSame([], $this->messages());
 
         $this->actingAs($author)->put('/settings/appearance', [
             'palette' => 'ocean',

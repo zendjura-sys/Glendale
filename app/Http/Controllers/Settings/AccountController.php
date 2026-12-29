@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\BuildDataExport;
 use App\Models\ApiToken;
 use App\Models\Appeal;
 use App\Models\Comment;
 use App\Models\CommunityMember;
+use App\Models\DataExport;
 use App\Models\LoginEvent;
 use App\Models\Message;
 use App\Models\Photo;
@@ -14,17 +16,26 @@ use App\Models\Post;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\Auth\AccountSecurity;
-use App\Services\Bots\TelegramApi;
+use App\Services\Auth\DiscordOAuth;
+use App\Services\Auth\FirebaseAuth;
+use App\Services\Auth\GcId;
+use App\Services\Auth\SocialLogin;
 use App\Services\FriendshipService;
+use App\Services\Moderation\Strikes;
 use App\Services\Servers\ServerOAuth;
+use App\Support\Plugins\Plugins;
+use App\Support\TeenMode;
+use App\Support\TrustLevel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -34,19 +45,17 @@ class AccountController extends Controller
 {
     public function __construct(private readonly AccountSecurity $security) {}
 
-    public function edit(Request $request): Response
+    public function edit(Request $request, SocialLogin $social, DiscordOAuth $discord, FirebaseAuth $firebase): Response
     {
         $user = $this->user($request);
         $current = AccountSecurity::hash($request->session()->getId());
         $this->security->touch($request, $user);
 
         return Inertia::render('settings/account', [
+            'gcid' => app(GcId::class)->summary($user),
+            // Вхід через Google і Discord.
+            'linked' => $social->connections($user, ['discord' => $discord->configured(), 'google' => $firebase->configured()]),
             'connections' => app(ServerOAuth::class)->connections($user),
-            'telegram' => [
-                'available' => app(TelegramApi::class)->configured(),
-                'username' => $user->telegram_id ? ($user->telegram_username ?? '') : null,
-                'discord' => $user->discord_username ?? ($user->discord_id ? '' : null),
-            ],
             'sessions' => array_values(UserSession::query()->where('user_id', $user->id)->latest('last_active_at')->limit(30)->get()
                 ->map(fn (UserSession $s) => [
                     'id' => $s->id,
@@ -78,10 +87,15 @@ class AccountController extends Controller
                     'status' => $a->status,
                     'reply' => $a->reply,
                     'created_at' => $a->created_at->toIso8601String(),
+                    'due_at' => $a->created_at->addHours(Appeal::SLA_HOURS)->toIso8601String(),
                 ])->all()),
+            'strikes' => app(Plugins::class)->on('strikes') ? app(Strikes::class)->history($user) : [],
             'appealKinds' => Appeal::KINDS,
             'mute' => $user->isMuted() ? ['until' => $user->muted_until?->toIso8601String(), 'reason' => $user->mute_reason] : null,
-            'hideProfanity' => (bool) $user->pref('hide_profanity', false),
+            'exports' => DataExport::query()->where('user_id', $user->id)->latest('id')->limit(3)->get()->map(fn (DataExport $e) => $e->toCard())->values(),
+            'loginAlerts' => $user->pref('notify_new_login') !== false,
+            'teenMode' => TeenMode::state($user),
+            'trust' => TrustLevel::state($user),
         ]);
     }
 
@@ -128,6 +142,31 @@ class AccountController extends Controller
     {
         $data = $request->validate(['hide' => ['required', 'boolean']]);
         $this->user($request)->mergePref(['hide_profanity' => (bool) $data['hide']]);
+
+        return back();
+    }
+
+    /** Лист про вхід з нового пристрою (у дзвіночку сповіщення приходить завжди). */
+    public function loginAlerts(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['on' => ['required', 'boolean']]);
+        $this->user($request)->mergePref(['notify_new_login' => (bool) $data['on']]);
+
+        return back();
+    }
+
+    /** Підлітковий режим: дорослий вмикає й вимикає сам; до 18 років він увімкнений завжди. */
+    public function teenMode(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['on' => ['required', 'boolean']]);
+        $user = $this->user($request);
+        if (! $data['on'] && TeenMode::locked($user)) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'До 18 років підлітковий режим вимкнути не можна.']);
+
+            return back();
+        }
+        $user->mergePref(['teen_mode' => (bool) $data['on']]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $data['on'] ? 'Підлітковий режим увімкнено.' : 'Підлітковий режим вимкнено.']);
 
         return back();
     }
@@ -201,6 +240,27 @@ class AccountController extends Controller
         }, $name, ['Content-Type' => 'application/json; charset=utf-8']);
     }
 
+    /** Замовити повний архів (ZIP із файлами): не частіше разу на добу. */
+    public function requestArchive(Request $request): RedirectResponse
+    {
+        $user = $this->user($request);
+        $recent = DataExport::query()->where('user_id', $user->id)->where('created_at', '>=', now()->subDay())->whereIn('status', ['pending', 'ready'])->exists();
+        abort_if($recent, 429, 'Архів можна замовити раз на добу.');
+        $export = DataExport::query()->create(['user_id' => $user->id, 'status' => 'pending']);
+        BuildDataExport::dispatch($export->id);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Готуємо архів — повідомимо, коли можна завантажити.']);
+
+        return back();
+    }
+
+    /** Завантажити готовий архів — лише власник і лише поки діє посилання. */
+    public function downloadArchive(Request $request, DataExport $export): BinaryFileResponse
+    {
+        abort_unless($export->user_id === $this->user($request)->id && $export->downloadable(), 404);
+
+        return response()->download(Storage::disk('local')->path((string) $export->path), 'gamecon-'.$this->user($request)->username.'-'.$export->created_at->format('Y-m-d').'.zip');
+    }
+
     /**
      * Заморожування: сторінку ніхто не бачить, усі сесії закрито, наступний вхід розморожує.
      */
@@ -209,7 +269,7 @@ class AccountController extends Controller
         $user = $this->user($request);
         $request->validate(['password' => ['required', 'string']]);
         if (! Hash::check((string) $request->input('password'), $user->password)) {
-            throw ValidationException::withMessages(['password' => 'Невірний пароль.']);
+            throw ValidationException::withMessages(['password' => 'Неправильний пароль.']);
         }
         $this->security->freeze($user, null);
         Auth::guard('web')->logout();

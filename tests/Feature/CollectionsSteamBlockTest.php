@@ -8,6 +8,8 @@ use App\Models\GtaServer;
 use App\Models\User;
 use App\Services\Families\FamilyService;
 use App\Services\FriendshipService;
+use App\Services\Presence\SteamPresence;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -62,6 +64,29 @@ class CollectionsSteamBlockTest extends TestCase
             ->assertJsonCount(1, 'steam_friends');
 
         $this->assertNotSame($other->id, $game->id);
+    }
+
+    public function test_two_requests_at_once_do_not_break_the_steam_library(): void
+    {
+        config(['services.steam.key' => 'test-key']);
+        $user = User::factory()->create(['steam_id' => '76561198000000001']);
+        DB::table('user_steam_apps')->insert(['user_id' => $user->id, 'app_id' => '999']);
+        Http::fake(['*GetOwnedGames*' => Http::response(['response' => ['games' => [
+            ['appid' => 271590, 'name' => 'GTA V', 'playtime_forever' => 600],
+            ['appid' => 730, 'name' => 'Counter-Strike 2', 'playtime_forever' => 60],
+        ]]])]);
+        // Сусідній запит устиг записати ту саму гру, щойно цей узявся за бібліотеку.
+        $raced = false;
+        DB::listen(function (QueryExecuted $query) use (&$raced, $user) {
+            if (! $raced && str_contains($query->sql, 'user_steam_apps')) {
+                $raced = true;
+                DB::table('user_steam_apps')->insert(['user_id' => $user->id, 'app_id' => '271590']);
+            }
+        });
+
+        $this->assertCount(2, app(SteamPresence::class)->library($user));
+        $this->assertTrue($raced);
+        $this->assertSame(['271590', '730'], DB::table('user_steam_apps')->where('user_id', $user->id)->orderBy('app_id')->pluck('app_id')->all());
     }
 
     public function test_a_family_leader_can_block_someone_from_applying(): void

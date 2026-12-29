@@ -40,9 +40,9 @@ class PhotoInteraction extends Notification
             'actor_id' => $this->actor->id,
             'photo_id' => $this->photo->id,
             'text' => match ($this->kind) {
-                self::LIKE => 'оцінив(-ла) ваше фото',
-                self::TAG => 'позначив(-ла) вас на фото',
-                default => 'прокоментував(-ла) ваше фото',
+                self::LIKE => $this->actor->genderForm('оцінив ваше фото', 'оцінила ваше фото', '— нова оцінка вашого фото'),
+                self::TAG => $this->actor->genderForm('позначив вас на фото', 'позначила вас на фото', '— вас позначено на фото'),
+                default => $this->actor->genderForm('прокоментував ваше фото', 'прокоментувала ваше фото', '— новий коментар до вашого фото'),
             },
             'excerpt' => $this->excerpt,
             'url' => route('albums.show', ['album' => $this->photo->album_id, 'photo' => $this->photo->id], absolute: false),

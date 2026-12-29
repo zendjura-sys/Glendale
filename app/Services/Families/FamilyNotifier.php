@@ -18,15 +18,16 @@ class FamilyNotifier
 
     /**
      * @param  iterable<FamilyMember>|FamilyMember  $members
+     * @param  array<string, int|string>  $extra
      */
-    public function members(iterable|FamilyMember $members, Family $family, string $kind, string $text, string $url): void
+    public function members(iterable|FamilyMember $members, Family $family, string $kind, string $text, string $url, array $extra = []): void
     {
         $users = collect($members instanceof FamilyMember ? [$members] : $members)
             ->map(fn (FamilyMember $m) => $m->relationLoaded('user') ? $m->user : User::query()->find($m->user_id))
             ->filter()
             ->unique('id');
 
-        $this->send($users, $family, $kind, $text, $url);
+        $this->send($users, $family, $kind, $text, $url, $extra);
     }
 
     /**
@@ -40,14 +41,15 @@ class FamilyNotifier
 
     /**
      * @param  Collection<int, User>  $users
+     * @param  array<string, int|string>  $extra
      */
-    private function send(Collection $users, Family $family, string $kind, string $text, string $url): void
+    private function send(Collection $users, Family $family, string $kind, string $text, string $url, array $extra = []): void
     {
         if ($users->isEmpty()) {
             return;
         }
 
-        DB::afterCommit(fn () => Notification::send($users, new FamilyActivity($kind, $family, $text, $url)));
+        DB::afterCommit(fn () => Notification::send($users, new FamilyActivity($kind, $family, $text, $url, null, $extra)));
     }
 
     /**

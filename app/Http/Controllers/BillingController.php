@@ -2,25 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ApiToken;
 use App\Models\Family;
 use App\Models\PaymentCard;
 use App\Models\PaymentOrder;
+use App\Models\PlusGift;
 use App\Models\PlusRenewal;
 use App\Services\Billing\Catalog;
 use App\Services\Billing\Checkout;
 use App\Services\Billing\GooglePay;
 use App\Services\Billing\Shop;
+use App\Services\Billing\Subscriptions;
 use App\Services\Plus\Plus;
 use App\Services\Plus\PromoCodes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Оплата (лише сайт): покупка карткою через monobank, збережені картки, автопродовження, історія оплат.
+ * Оплата: покупка карткою через monobank, збережені картки, автопродовження, історія оплат.
  */
 class BillingController extends Controller
 {
@@ -47,6 +51,8 @@ class BillingController extends Controller
             'cards' => $this->checkout->cards($user),
             'renewals' => $this->renewals($request),
             'plus' => $this->plus->state($user),
+            // Усі підписки: до коли, чи буде списання, що сховається після кінця.
+            'subscriptions' => app(Subscriptions::class)->for($user),
             'credit' => max(0, (int) $user->balance),
             'available' => $this->checkout->available(),
             'open' => $open,
@@ -62,13 +68,21 @@ class BillingController extends Controller
             'product' => ['required', 'string', Rule::in(array_keys($this->catalog->products()))],
             'username' => ['nullable', 'string', 'max:64'],
             'family_id' => ['nullable', 'integer'],
+            'clan_id' => ['nullable', 'integer'],
             'server_id' => ['nullable', 'integer'],
             'phone_operator' => ['nullable', 'string', 'size:2'],
             'phone_digits' => ['nullable', 'string', 'size:7'],
             'gift_to' => ['nullable', 'integer'],
+            'gift_message' => ['nullable', 'string', 'max:200'],
+            'gift_theme' => ['nullable', Rule::in(PlusGift::THEMES)],
+            'gift_at' => ['nullable', 'date_format:Y-m-d'],
+            // Учасник дарує підписку своїй сім’ї чи клану.
+            'as_gift' => ['nullable', 'boolean'],
             'renew' => ['boolean'],
             'save_card' => ['boolean'],
-        ]);
+            'consent' => ['accepted'],
+        ], ['consent.accepted' => 'Підтвердьте згоду з умовами та правилами використання GameCon.']);
+        Log::info('billing.consent', ['scope' => 'terms', 'user' => $request->user()->id, 'product' => $data['product'], 'ip' => $request->ip(), 'at' => now()->toIso8601String()]);
         $order = $this->checkout->start($request->user(), $data['product'], $data, $request->boolean('renew'), $request->boolean('save_card'));
 
         return response()->json([
@@ -78,21 +92,78 @@ class BillingController extends Controller
         ]);
     }
 
+    /**
+     * ПК-програма: оплата карткою через monobank (як на сайті) — лише з токена ПК-програми.
+     * Токени Android не дають доступу до маршруту ПК.
+     */
+    public function purchaseFromPc(Request $request): JsonResponse
+    {
+        $token = ApiToken::query()->whereKey((int) $request->attributes->get('api_token_id'))->first();
+        abort_unless($token !== null && str_contains((string) $token->name, 'ПК'), 403, 'Оплата карткою доступна на сайті й у ПК-програмі.');
+
+        return $this->purchase($request);
+    }
+
+    // Заголовок позначає канал, авторизацію забезпечує токен API.
+    private function requireDirectApk(Request $request): void
+    {
+        abort_unless($request->attributes->has('api_token_id') && $request->header('X-GameCon-Distribution') === 'direct-apk', 403);
+    }
+
+    public function directQuote(Request $request, string $product): JsonResponse
+    {
+        $this->requireDirectApk($request);
+        abort_unless($this->catalog->enabled($product), 422, 'Цей товар зараз не продається.');
+        $totals = $this->checkout->totals($request->user(), $product);
+        abort_if($totals['amount'] > 0 && ! $this->checkout->available(), 422, 'Оплата тимчасово недоступна.');
+
+        return response()->json([
+            'name' => $this->catalog->label($product),
+            'amount' => $totals['amount'],
+            'credit' => $totals['credit'],
+            'discount' => $totals['promo']['amount'],
+        ]);
+    }
+
+    public function directPurchase(Request $request, string $product): JsonResponse
+    {
+        $this->requireDirectApk($request);
+        $data = $request->validate([
+            'expected_amount' => ['required', 'integer', 'min:0'],
+            'expected_credit' => ['required', 'integer', 'min:0'],
+            'consent' => ['accepted'],
+            'clan_id' => ['nullable', 'integer'],
+            'phone_operator' => ['nullable', 'digits:2'],
+            'phone_digits' => ['nullable', 'digits:7'],
+            'gift_to' => ['nullable', 'integer'],
+        ], ['consent.accepted' => 'Підтвердьте згоду з умовами та правилами використання GameCon.']);
+        Log::info('billing.consent', ['scope' => 'terms', 'user' => $request->user()->id, 'product' => $product, 'channel' => 'direct-apk', 'at' => now()->toIso8601String()]);
+        $order = $this->checkout->start($request->user(), $product, $data, false, false);
+
+        return response()->json(['id' => $order->id, 'status' => $order->status, 'redirect' => $order->status === PaymentOrder::PENDING ? $order->page_url : null]);
+    }
+
+    public function directStatus(Request $request, PaymentOrder $order): JsonResponse
+    {
+        $this->requireDirectApk($request);
+        abort_unless($order->user_id === $request->user()->id, 404);
+
+        return response()->json(['status' => $this->checkout->sync($order)->status]);
+    }
+
     /** Розрахунок для вікна оплати: ціна, знижка за промокодом, залишок старого балансу, до сплати карткою. */
-    public function quote(Request $request, PromoCodes $codes): JsonResponse
+    public function quote(Request $request): JsonResponse
     {
         $data = $request->validate(['product' => ['required', 'string', Rule::in(array_keys($this->catalog->products()))]]);
         $user = $request->user();
-        $price = $this->catalog->priceFor($user, $data['product']);
-        $promo = $codes->discountFor($user, $data['product'], $price);
-        $credit = min(max(0, (int) $user->balance), $price - $promo['amount']);
+        ['price' => $price, 'promo' => $promo, 'credit' => $credit, 'amount' => $amount] = $this->checkout->totals($user, $data['product']);
 
         return response()->json([
             'price' => $price,
             'discount' => $promo['amount'],
             'promo' => $promo['redemption'] !== null ? PromoCodes::describe($promo['redemption']->code) : null,
             'credit' => $credit,
-            'amount' => $price - $promo['amount'] - $credit,
+            'amount' => $amount,
             'cards' => $this->checkout->cards($user),
             'available' => $this->checkout->available(),
         ]);

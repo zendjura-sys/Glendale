@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Billing\GooglePlay;
+use App\Services\Partners\Partners;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -26,7 +27,9 @@ class SubscriptionStatusController extends Controller
 
         return response()->json([
             'is_pro' => $active,
-            'expires_at' => $active ? $user->plus_until?->toIso8601ZuluString() : null,
+            'expires_at' => $user->plusEndsAt()?->toIso8601ZuluString(),
+            // Доступ дає партнерська програма, а не покупка: застосунок каже про це, щоб людина не купила вдруге.
+            'by_partner' => $active && Partners::has($user, 'personal'),
             'plan_name' => $active ? 'GameCon+' : null,
             // Оформлення, яке вже обрано на сайті (застосунок лише показує його).
             'style' => $active ? $user->toCard()['plus'] : null,

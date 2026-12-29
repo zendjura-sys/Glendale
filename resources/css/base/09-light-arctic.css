@@ -1,0 +1,419 @@
+/* ---------- «Крижана Арктика» (світла) ---------- */
+:root[data-skin='gamecon'][data-theme='light'] {
+    /*
+     * «Білий» Tailwind стає чорнилом: text-white/…, bg-white/…, border-white/… по всьому сайту
+     * темніють самі. На кольорових кнопках, значках, градієнтах і фото білий повертається нижче.
+     */
+    --color-white: #181715;
+    --background: #e9f1f8;
+    --foreground: #181715;
+    --card: #ffffff;
+    --card-foreground: #181715;
+    --popover: #f7fbff;
+    --popover-foreground: #181715;
+    --secondary: rgb(24 23 21 / 0.05);
+    --secondary-foreground: #181715;
+    --muted: rgb(24 23 21 / 0.05);
+    --muted-foreground: #5a6d85;
+    --accent: rgb(24 23 21 / 0.06);
+    --accent-foreground: #181715;
+    --destructive: #e11d48;
+    --destructive-foreground: #be123c;
+    --border: rgb(24 23 21 / 0.09);
+    --input: rgb(24 23 21 / 0.12);
+    --sidebar: #f3f8fc;
+    --sidebar-foreground: #1b2a40;
+    --sidebar-accent: rgb(24 23 21 / 0.05);
+    --sidebar-accent-foreground: #181715;
+    --sidebar-border: rgb(24 23 21 / 0.08);
+    --glass: rgb(255 255 255 / 0.62);
+    --matte: rgb(250 252 255 / 0.94);
+    --matte-solid: #f8fbfe;
+    --gc-shadow: 0 1px 2px rgb(16 42 80 / 0.04);
+    --gc-float: 0 16px 40px -18px rgb(16 42 80 / 0.25);
+    --gc-bar: rgb(246 250 254 / 0.9);
+    --gc-island: rgb(252 254 255 / 0.93);
+    --gc-island-shadow:
+        0 1px 2px rgb(16 42 80 / 0.06), 0 10px 28px -14px rgb(16 42 80 / 0.2);
+    --gc-hover: rgb(24 23 21 / 0.05);
+    --gc-active: color-mix(in oklab, var(--primary) 12%, transparent);
+    --gc-glow: transparent;
+    /* Акцентний текст — від акценту палітри, але темніший, щоб читався на білому. */
+    --color-gc-sky: color-mix(in oklab, var(--primary) 80%, #181715);
+    --color-gc-lilac-200: color-mix(in oklab, var(--primary) 78%, #181715);
+    --color-gc-lilac-300: color-mix(in oklab, var(--primary) 82%, #181715);
+    --color-gc-lilac-400: color-mix(in oklab, var(--primary) 88%, #181715);
+    --color-gc-lilac-500: var(--primary);
+    --color-gc-violet-300: color-mix(in oklab, var(--primary) 80%, #181715);
+    --color-gc-violet-400: color-mix(in oklab, var(--primary) 88%, #181715);
+    --color-gc-gold: #b7791f;
+    /* Пастельні відтінки тексту (text-rose-300 тощо) задумані для темного тла — тут густіші. */
+    --color-rose-100: #9f1239;
+    --color-rose-200: #be123c;
+    --color-rose-300: #be123c;
+    --color-emerald-100: #065f46;
+    --color-emerald-200: #047857;
+    --color-emerald-300: #059669;
+    --color-amber-50: #78350f;
+    --color-amber-100: #92400e;
+    --color-amber-200: #a16207;
+    --color-amber-300: #b45309;
+    --color-indigo-200: #1e4fb8;
+    --color-indigo-300: #1d5fd0;
+    --color-sky-200: #0369a1;
+    --color-violet-200: #1e4fb8;
+    --color-orange-200: #c2410c;
+    --color-orange-300: #c2410c;
+    --color-cyan-200: #0e7490;
+    --color-cyan-300: #0e7490;
+    --color-slate-200: #334155;
+    --color-red-300: #b91c1c;
+    color-scheme: light;
+}
+:root[data-skin='gamecon'][data-theme='light'][data-palette='aurora'] {
+    --primary: #1d6fe0;
+    --ring: #3b8cff;
+    --sidebar-primary: #1d6fe0;
+    --color-gc-blue: #1d6fe0;
+    --color-gc-indigo: #2563eb;
+    --color-gc-cyan: #0ea5c6;
+    --gc-gradient: linear-gradient(
+        120deg,
+        #1d6fe0 0%,
+        #1c8fe6 50%,
+        #22b5e3 100%
+    );
+}
+
+/*
+ * Поле чи жолоб bg-black/10…30 на світлій картці ставав сірою плямою з білим текстом.
+ * Удень це легкий чорнильний відтінок із чорнильним текстом. На фото й темних підкладках — як було.
+ */
+:root[data-theme='light']
+    :is(
+        [class~='bg-black/10'],
+        [class~='bg-black/15'],
+        [class~='bg-black/20'],
+        [class~='bg-black/25'],
+        [class~='bg-black/30']
+    ):not(
+        pre,
+        [data-on-dark] *,
+        .bg-video *,
+        .bg-image *,
+        [class*='bg-[#0'] *,
+        [class~='absolute'],
+        [class~='fixed']
+    ) {
+    --color-white: #181715;
+    background-color: rgb(20 45 95 / 0.06);
+}
+/* Код лишається світлим на темному і вдень: на білому bg-black/40 ставало сірою плямою. */
+:root[data-theme='light'] pre[class*='bg-black/'] {
+    background: #111a2c;
+}
+
+/*
+ * Острівці білого у світлій темі: кольорові кнопки й значки, градієнти, темні підкладки
+ * й усе поверх фото та відео лишаються з білим текстом. data-on-dark — для нових місць.
+ */
+:root[data-theme='light']
+    :is(
+        .btn-glow,
+        .bg-primary,
+        .text-primary-foreground,
+        .scrim-dark,
+        .bg-video,
+        .bg-image,
+        [data-on-dark],
+        [class~='bg-white'],
+        [class~='bg-black'],
+        [class*='bg-black/'],
+        [class*='hover:bg-black'],
+        [class~='bg-gradient-brand'],
+        [class~='bg-gc-indigo'],
+        [class~='bg-gc-blue'],
+        [class~='bg-gc-purple'],
+        [class~='bg-gc-pink'],
+        [class~='bg-gc-cyan'],
+        [class~='bg-gc-coral'],
+        [class~='bg-gc-mint'],
+        [class~='bg-gc-ink'],
+        [class~='bg-gc-amber'],
+        [class~='bg-gc-gold'],
+        [class~='bg-gc-lilac-400'],
+        [class~='bg-gc-lilac-500'],
+        [class~='bg-rose-400'],
+        [class~='bg-rose-500'],
+        [class~='bg-rose-600'],
+        [class~='bg-red-400'],
+        [class~='bg-red-500'],
+        [class~='bg-red-600'],
+        [class~='bg-sky-400'],
+        [class~='bg-sky-500'],
+        [class~='bg-sky-600'],
+        [class~='bg-indigo-400'],
+        [class~='bg-violet-400'],
+        [class~='bg-orange-400'],
+        [class~='bg-orange-500'],
+        [class~='bg-teal-400'],
+        [class~='bg-teal-500'],
+        [class~='bg-emerald-500'],
+        [class~='bg-amber-500'],
+        [class~='bg-indigo-500'],
+        [class~='bg-violet-500'],
+        [class~='bg-destructive'],
+        [class*='bg-[#0'],
+        [class*='bg-[#1'],
+        [class*='bg-[#2'],
+        [class*='bg-[#3'],
+        [class*='bg-[#4'],
+        [class*='bg-[#5'],
+        [class*='from-gc-'],
+        [class*='from-[#'],
+        [class*='from-rose'],
+        [class*='from-indigo'],
+        [class*='from-orange'],
+        [class*='from-emerald'],
+        [class*='from-amber'],
+        [class*='from-black']
+    ) {
+    --color-white: #fff;
+}
+/* Пастельний акцентний текст із фіксованими кольорами — густіший на білому. */
+:root[data-theme='light']
+    :is(
+        [class~='text-[#c4b5fd]'],
+        [class~='text-[#d3b0ff]'],
+        [class~='text-[#9fb0ff]'],
+        [class~='text-[#a9b6ff]'],
+        [class~='text-[#8fb4ff]'],
+        [class~='text-[#c3caff]'],
+        [class~='text-[#b9c3ff]'],
+        [class~='text-[#b9b0ff]'],
+        [class~='text-[#b3bcff]'],
+        [class~='text-[#9aa6ff]'],
+        [class~='text-[#cfa8ff]'],
+        [class~='text-[#c7c0ff]'],
+        [class~='text-[#c58bff]'],
+        [class~='text-[#aab2ff]'],
+        [class~='text-[#9fb6ff]'],
+        [class~='text-[#8b9bff]'],
+        [class~='text-[#7fb0ff]'],
+        [class~='text-[#6fa2ff]']
+    ) {
+    color: color-mix(in oklab, var(--primary) 82%, #181715);
+}
+:root[data-theme='light']
+    :is(
+        [class~='text-[#fde68a]'],
+        [class~='text-[#ffe39b]'],
+        [class~='text-[#ffd27a]']
+    ) {
+    color: #a16207;
+}
+:root[data-theme='light']
+    :is([class~='text-[#ff9de6]'], [class~='text-[#ff7ad9]']) {
+    color: #0e7490;
+}
+:root[data-theme='light']
+    :is(
+        [class~='text-[#9fffc5]'],
+        [class~='text-[#7dffb3]'],
+        [class~='text-[#01d277]']
+    ) {
+    color: #047857;
+}
+:root[data-theme='light']
+    :is(
+        [class~='text-[#8fd8ff]'],
+        [class~='text-[#8fe3ff]'],
+        [class~='text-[#5fb7ec]']
+    ) {
+    color: #0369a1;
+}
+:root[data-theme='light'] {
+    scrollbar-color: rgb(24 23 21 / 0.2) transparent;
+}
+:root[data-theme='light'] ::selection {
+    background: color-mix(in oklab, var(--primary) 30%, transparent);
+    color: #181715;
+}
+/*
+ * Другорядний текст (text-white/40…60) на світлому тлі — контраст не нижче 4.5:1 (WCAG AA):
+ * чорнило на 40–50 % давало 2.5–3.3. Вага як у самого класу (:where) і шар utilities — hover:text-white працює.
+ */
+@layer utilities {
+    :where(:root[data-theme='light'])
+        :is(.text-white\/40, .text-white\/45, .text-white\/50) {
+        color: color-mix(in oklab, var(--color-white) 65%, transparent);
+    }
+    :where(:root[data-theme='light']) :is(.text-white\/55, .text-white\/60) {
+        color: color-mix(in oklab, var(--color-white) 70%, transparent);
+    }
+    :where(:root[data-theme='light']) :is(.text-white\/30, .text-white\/35) {
+        color: color-mix(in oklab, var(--color-white) 65%, transparent);
+    }
+    /* Темна тема: 30–40 % білого на нічному склі давали 2.7–3.8:1 — підтягнуто до 50 % (≈5.3:1). */
+    :where(:root[data-skin='gamecon'][data-theme='dark'])
+        :is(.text-white\/30, .text-white\/35, .text-white\/40):not(
+            :where(.am *)
+        ) {
+        color: rgb(255 255 255 / 0.5);
+    }
+}
+/* Білий текст на неоново-синій кнопці — 4.5:1: заливка кнопки на пів тону густіша за акцент. */
+:root[data-skin='gamecon'][data-theme='dark'][data-palette='aurora']
+    :is(.btn-glow, .bg-primary):not(.am *) {
+    background-color: #2670f0;
+}
+:root[data-theme='light'] ::-webkit-scrollbar-thumb {
+    background-color: rgb(24 23 21 / 0.16);
+}
+
+/* Quiet Arena surfaces: matte glass with quiet hairlines (not frameless neon). */
+:root[data-skin='gamecon'] .glass,
+:root[data-skin='gamecon'] .liquid-glass {
+    background: var(--glass);
+    border-color: var(--glass-rim);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.08),
+        var(--gc-shadow);
+}
+:root[data-skin='gamecon'] .glass-strong {
+    background: var(--matte);
+    border-color: var(--border);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.06),
+        var(--gc-float);
+}
+:root[data-skin='gamecon'] .liquid-glass--dense {
+    background: var(--matte-solid);
+    border-color: var(--glass-rim);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.1),
+        var(--gc-float);
+}
+:root[data-skin='gamecon'] .liquid-glass::after {
+    opacity: 0.55;
+}
+:root[data-skin='gamecon'] .liquid-glass__glare {
+    display: none;
+}
+:root[data-skin='gamecon'] .nav-active {
+    background: var(--gc-active);
+    box-shadow: none;
+}
+/* Кнопки — суцільний акцент, без градієнта, світіння й об'єму (як в Apple). */
+:root[data-skin='gamecon'] .btn-glow,
+:root[data-skin='gamecon'] .bg-gradient-brand {
+    background-image: none;
+    background-color: var(--primary);
+    box-shadow: none;
+}
+:root[data-skin='gamecon'] .btn-glow {
+    border-radius: var(--radius-control);
+    transition:
+        filter 0.2s ease,
+        transform 0.2s ease;
+}
+:root[data-skin='gamecon'] .btn-glow:hover {
+    box-shadow: none;
+    filter: brightness(1.08);
+}
+:root[data-skin='gamecon'] .input-glass {
+    background-color: var(--gc-hover);
+    border-color: transparent;
+}
+:root[data-skin='gamecon'] .input-glass:focus,
+:root[data-skin='gamecon'] .input-glass:focus-within {
+    background-color: color-mix(in oklab, var(--gc-hover) 60%, var(--card));
+    border-color: transparent;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 28%, transparent);
+}
+:root[data-skin='gamecon'][data-theme='light'] .input-glass:focus,
+:root[data-skin='gamecon'][data-theme='light'] .input-glass:focus-within {
+    background-color: #fff;
+}
+@media (hover: hover) {
+    :root[data-skin='gamecon'] .gc-page a.glass:hover {
+        transform: none;
+        box-shadow: none;
+        background: color-mix(in oklab, var(--glass) 85%, var(--foreground) 4%);
+    }
+}
+
+/*
+ * Вміст сторінок — не «картки», а секції: ледь помітна підкладка з малим радіусом, без розмиття,
+ * рамки й тіні. Скло з розмиттям лишається лише для панелей поверх вмісту: шапка, нижня панель,
+ * меню, діалоги (glass-strong, gc-bar, gc-island) та закріплені й плаваючі блоки.
+ */
+:root[data-skin='gamecon']
+    .gc-page
+    :is(.glass, .liquid-glass):not(
+        .sticky,
+        .fixed,
+        .absolute,
+        .glass-strong,
+        .liquid-glass--dense
+    ) {
+    background: var(--gc-section);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+:root[data-skin='gamecon'] {
+    --gc-section: rgb(255 255 255 / 0.035);
+    --gc-hairline: rgb(255 255 255 / 0.07);
+}
+:root[data-skin='gamecon'][data-theme='light'] {
+    --gc-section: rgb(255 255 255 / 0.6);
+    --gc-hairline: rgb(24 23 21 / 0.08);
+}
+/* Кільце аватара — у кольорах акценту, без веселки. */
+:root[data-skin='gamecon'] .ring-gradient {
+    background: conic-gradient(
+        from 180deg,
+        var(--color-gc-blue),
+        var(--color-gc-cyan),
+        var(--color-gc-blue)
+    );
+}
+/* Декоративні кольорові плями під розмиттям усередині блоків — прибрано: пласкі поверхні, сяйво лише на тлі. */
+:root[data-skin='gamecon']
+    .gc-page
+    .pointer-events-none.absolute.rounded-full:is(
+        [class*='blur-2xl'],
+        [class*='blur-3xl'],
+        [class*='blur-[']
+    ) {
+    display: none;
+}
+/* Без градієнтного тексту на окремих словах заголовків — слово пишеться кольором заголовка. */
+:root[data-skin='gamecon'] .text-gradient {
+    background: none;
+    color: inherit;
+}
+/* Записи стрічки — рядки на всю ширину з тонким роздільником (components/gc/post-card.tsx). */
+.gc-post + .gc-post {
+    border-top: 1px solid var(--gc-hairline, rgb(255 255 255 / 0.07));
+}
+.gc-post:has(+ .gc-post) {
+    margin-block-end: 0;
+}
+/* Великі заголовки сторінок — як LargeTitle у розділі «Музика». */
+:root[data-skin='gamecon'] .gc-page h1.text-2xl {
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+    letter-spacing: -0.015em;
+}
+@media (min-width: 640px) {
+    :root[data-skin='gamecon'] .gc-page h1.text-2xl {
+        font-size: 2rem;
+        line-height: 2.5rem;
+    }
+}
+/* Фон — м'яке тьмяне сяйво без сітки, повільніше. */
+:root[data-skin='gamecon'] .gc-aurora .grid-lines {
+    display: none;
+}

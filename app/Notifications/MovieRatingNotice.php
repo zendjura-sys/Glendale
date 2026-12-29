@@ -31,7 +31,7 @@ class MovieRatingNotice extends Notification
         return [
             'kind' => 'movie_rating',
             'actor_id' => $this->actor->id,
-            'text' => 'оцінив(-ла) «'.$this->movie->title.'» на '.$this->rating,
+            'text' => $this->actor->genderForm('оцінив «', 'оцінила «', 'оцінює «').$this->movie->title.'» на '.$this->rating,
             'url' => '/cinema/'.$this->movie->slug,
         ];
     }

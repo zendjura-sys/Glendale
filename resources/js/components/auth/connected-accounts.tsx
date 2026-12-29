@@ -36,7 +36,7 @@ export function ConnectedAccounts({
         if (
             window.confirm(
                 tr(
-                    'Від’єднати {label}? Увійти можна буде поштою й паролем — якщо пароль не задавали, скористайтеся «Забули пароль?».',
+                    'Відключити {label}? Увійти можна буде поштою й паролем — якщо пароль не задавали, скористайтеся «Забули пароль?».',
                     { label: connection.label },
                 ),
             )
@@ -49,12 +49,13 @@ export function ConnectedAccounts({
 
     return (
         <SettingsCard
-            title={tr('Під’єднані акаунти')}
+            list
+            title={tr('Підключені акаунти')}
             description={tr(
                 'Входьте в один клік і показуйте Discord у профілі сім’ї',
             )}
         >
-            <div className="grid gap-3">
+            <div>
                 {connections.map((c) => {
                     const Icon = brands[c.provider].icon;
                     const pending = c.provider === 'google' && google.pending;
@@ -62,12 +63,12 @@ export function ConnectedAccounts({
                     return (
                         <div
                             key={c.provider}
-                            className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4"
+                            className="gc-row flex flex-wrap items-center gap-4 py-3"
                             data-test={`connection-${c.provider}`}
                         >
                             <span
                                 className={cn(
-                                    'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                                    'flex size-9 shrink-0 items-center justify-center rounded-lg',
                                     brands[c.provider].tile,
                                 )}
                             >
@@ -80,11 +81,11 @@ export function ConnectedAccounts({
                                         <CheckCircle2 className="size-4 text-emerald-300" />
                                     )}
                                 </span>
-                                <span className="mt-0.5 block truncate text-xs text-white/45">
+                                <span className="mt-0.5 block text-xs break-words text-white/45">
                                     {c.connected
-                                        ? (c.account ?? tr('Під’єднано'))
+                                        ? (c.account ?? tr('Підключено'))
                                         : c.available
-                                          ? tr('Не під’єднано')
+                                          ? tr('Не підключено')
                                           : tr(
                                                 'Адміністратор ще не налаштував вхід',
                                             )}
@@ -97,7 +98,7 @@ export function ConnectedAccounts({
                                     className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-white/55 transition hover:bg-rose-500/10 hover:text-rose-200"
                                 >
                                     <Unlink className="size-4" />
-                                    {tr('Від’єднати')}
+                                    {tr('Відключити')}
                                 </button>
                             ) : (
                                 <button
@@ -107,7 +108,7 @@ export function ConnectedAccounts({
                                     className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-4 py-2 text-sm font-medium text-white transition hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     {pending && <Spinner />}
-                                    {tr('Під’єднати')}
+                                    {tr('Підключити')}
                                 </button>
                             )}
                         </div>

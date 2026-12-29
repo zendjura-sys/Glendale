@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\PaymentOrder;
 use App\Models\PlusRenewal;
 use App\Models\PlusSubscription;
+use App\Services\Billing\Catalog;
 use App\Services\Billing\Checkout;
 use App\Services\Billing\GooglePlay;
 use App\Services\Billing\GooglePlayException;
@@ -31,8 +32,11 @@ class BillingTick extends Command
             });
 
         // Вебхук міг загубитися — питаємо банк про свіжі неоплачені замовлення.
-        PaymentOrder::query()->where('status', PaymentOrder::PENDING)->whereNotNull('invoice_id')
-            ->where('created_at', '>=', now()->subDays(2))->orderBy('id')->limit(200)->get()
+        // Відмову теж перепитуємо: на тій самій сторінці банку людина могла заплатити з другої спроби.
+        $window = max(48, app(Catalog::class)->rules()['order_hours'] + 6);
+        PaymentOrder::query()->whereNotNull('invoice_id')
+            ->where(fn ($q) => $q->where('status', PaymentOrder::PENDING)->orWhere(fn ($w) => $w->where('status', PaymentOrder::FAILED)->where('kind', 'purchase')))
+            ->where('created_at', '>=', now()->subHours($window))->orderBy('id')->limit(200)->get()
             ->each(fn (PaymentOrder $order) => $checkout->sync($order));
 
         $expired = PaymentOrder::query()->where('status', PaymentOrder::PENDING)->where('expires_at', '<', now())

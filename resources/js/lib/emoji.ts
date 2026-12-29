@@ -1,5 +1,5 @@
 import { tr } from '@/lib/i18n';
-export type EmojiCategory = {
+type EmojiCategory = {
     key: string;
     label: string;
     icon: string;

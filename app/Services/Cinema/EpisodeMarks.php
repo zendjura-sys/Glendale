@@ -4,6 +4,7 @@ namespace App\Services\Cinema;
 
 use App\Models\Movie;
 use App\Models\User;
+use App\Services\Cards\CardDrops;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,12 +41,14 @@ class EpisodeMarks
         if ($query->exists()) {
             $query->delete();
         } else {
-            DB::table('movie_episode_marks')->insert([
+            DB::table('movie_episode_marks')->insertOrIgnore([
                 'user_id' => $user->id,
                 'movie_id' => $movie->id,
                 'season' => $season,
                 'episode' => $episode,
             ]);
+            // Кожні 10 серій (короткий серіал — після останньої) — колекційна картка.
+            app(CardDrops::class)->episodes($user, $movie);
         }
 
         return $this->keys($user, $movie);

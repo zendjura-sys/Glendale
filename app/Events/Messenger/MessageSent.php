@@ -4,8 +4,9 @@ namespace App\Events\Messenger;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
-class MessageSent implements ShouldBroadcastNow
+class MessageSent implements ShouldBroadcastNow, ShouldRescue
 {
     /**
      * @param  array<string, mixed>  $message

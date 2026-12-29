@@ -61,7 +61,7 @@ class SteamPresence
             throw ValidationException::withMessages(['steam' => 'Не вдалося знайти профіль Steam. Вставте посилання на свій профіль.']);
         }
         if (User::query()->where('steam_id', $id)->whereKeyNot($user->id)->exists()) {
-            throw ValidationException::withMessages(['steam' => 'Цей профіль Steam уже прив’язаний до іншого акаунта.']);
+            throw ValidationException::withMessages(['steam' => 'Цей профіль Steam уже підключений до іншого акаунта.']);
         }
         $user->forceFill(['steam_id' => $id])->save();
 
@@ -104,7 +104,7 @@ class SteamPresence
                     $appId = is_array($p) && isset($p['gameid']) && is_scalar($p['gameid']) ? (string) $p['gameid'] : null;
                     $name = is_array($p) && is_string($p['gameextrainfo'] ?? null) ? $p['gameextrainfo'] : null;
                     if ($appId !== null && $name !== null) {
-                        $this->status->apply($user, $this->status->fromSteam($appId, $name), PlayingStatus::SOURCE_STEAM, self::MINUTES);
+                        $this->status->apply($user, [...$this->status->fromSteam($appId, $name), 'join' => PlayingStatus::steamJoin($appId, $p)], PlayingStatus::SOURCE_STEAM, self::MINUTES);
                         $playing++;
                     } else {
                         $this->status->apply($user, null, PlayingStatus::SOURCE_STEAM, self::MINUTES);
@@ -116,9 +116,43 @@ class SteamPresence
     }
 
     /**
+     * Уся бібліотека Steam: appid, хвилини загалом і за два тижні (кеш на годину).
+     *
+     * @return list<array{app_id: string, name: string, minutes: int, recent: int}>
+     */
+    public function owned(User $user): array
+    {
+        if ($user->steam_id === null || ! $this->configured()) {
+            return [];
+        }
+
+        return Cache::remember('steam.owned.'.$user->steam_id, now()->addHour(), function () use ($user) {
+            $data = $this->get('IPlayerService/GetOwnedGames/v1/', [
+                'steamid' => (string) $user->steam_id,
+                'include_appinfo' => '1',
+                'include_played_free_games' => '1',
+            ]);
+            $games = is_array($data['response'] ?? null) ? ($data['response']['games'] ?? []) : [];
+            $out = [];
+            foreach (is_array($games) ? $games : [] as $g) {
+                if (is_array($g) && isset($g['appid'])) {
+                    $out[] = [
+                        'app_id' => (string) $g['appid'],
+                        'name' => (string) ($g['name'] ?? ''),
+                        'minutes' => (int) ($g['playtime_forever'] ?? 0),
+                        'recent' => (int) ($g['playtime_2weeks'] ?? 0),
+                    ];
+                }
+            }
+
+            return $out;
+        });
+    }
+
+    /**
      * Ігри з бібліотеки Steam, найдовше зіграні зверху. Порожньо, якщо ключа або профілю немає.
      *
-     * @return list<array{name: string, hours: int, href: string|null}>
+     * @return list<array{name: string, app_id?: string, hours: int, href: string|null}>
      */
     public function library(User $user, int $limit = 12): array
     {
@@ -145,9 +179,14 @@ class SteamPresence
                     $owned[$ownedId] = ['user_id' => $user->id, 'app_id' => $ownedId];
                 }
             }
-            DB::table('user_steam_apps')->where('user_id', $user->id)->delete();
+            // Застосунок відкриває профіль кількома запитами водночас: «видалити все й вставити» падало
+            // на дублікаті. Прибираємо лише продані ігри, а решту вставляємо з пропуском наявних.
+            $had = DB::table('user_steam_apps')->where('user_id', $user->id)->pluck('app_id')->map(strval(...));
+            foreach ($had->diff(array_map(strval(...), array_keys($owned)))->chunk(300) as $gone) {
+                DB::table('user_steam_apps')->where('user_id', $user->id)->whereIn('app_id', $gone->values()->all())->delete();
+            }
             foreach (array_chunk(array_values($owned), 300) as $chunk) {
-                DB::table('user_steam_apps')->insert($chunk);
+                DB::table('user_steam_apps')->insertOrIgnore($chunk);
             }
             $slice = array_slice($games, 0, $limit);
             $cards = [];
@@ -158,6 +197,7 @@ class SteamPresence
                 $appId = (string) ($game['appid'] ?? '');
                 $cards[] = [
                     'name' => $game['name'],
+                    'app_id' => $appId,
                     'hours' => (int) floor(((int) ($game['playtime_forever'] ?? 0)) / 60),
                     'href' => $appId !== '' ? $this->status->steamGameHref($appId) : null,
                 ];
@@ -191,14 +231,14 @@ class SteamPresence
      * @param  array<string, string>  $query
      * @return array<string, mixed>|null
      */
-    private function get(string $path, array $query): ?array
+    public function get(string $path, array $query): ?array
     {
         $key = $this->key();
         if ($key === null) {
             return null;
         }
         try {
-            $response = Http::timeout(15)->acceptJson()->get(rtrim((string) config('services.steam.url', 'https://api.steampowered.com'), '/').'/'.$path, [...$query, 'key' => $key]);
+            $response = Http::timeout(6)->connectTimeout(3)->acceptJson()->get(rtrim((string) config('services.steam.url', 'https://api.steampowered.com'), '/').'/'.$path, [...$query, 'key' => $key]);
         } catch (ConnectionException) {
             return null;
         }

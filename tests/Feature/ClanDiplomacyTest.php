@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Clan;
 use App\Models\ClanAlliance;
+use App\Models\ClanMatch;
 use App\Models\Game;
 use App\Models\User;
 use App\Services\Games\GameCatalog;
@@ -45,13 +46,16 @@ class ClanDiplomacyTest extends TestCase
             'starts_at' => now()->addDay()->toDateTimeString(),
             'note' => 'фінал',
         ])->assertRedirect();
+        // Поки суперник не погодився, стороннім скрім не видно.
+        $this->actingAs($stranger)->get(route('clans.show', $home))->assertInertia(fn (Assert $page) => $page->has('scrims.items', 0));
+        $this->actingAs($awayLeader)->post(route('clans.matches.act', [$away, ClanMatch::query()->sole(), 'accept']))->assertRedirect();
 
         $this->actingAs($stranger)->get(route('clans.show', $home))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('allies.0.slug', $away->slug)
-                ->where('matches.0.away', 'VP')
-                ->where('matches.0.note', 'фінал'));
+                ->where('scrims.items.0.away.tag', 'VP')
+                ->where('scrims.items.0.note', 'фінал'));
     }
 
     private function clan(string $name, string $tag, ?User $owner = null): Clan

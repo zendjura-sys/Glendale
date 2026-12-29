@@ -20,17 +20,23 @@ use App\Models\FamilyReportProof;
 use App\Models\FamilyTransaction;
 use App\Models\GtaServer;
 use App\Models\Post;
+use App\Services\Communities\CommunityTemplates;
+use App\Services\Communities\InviteSeasons;
 use App\Services\CommunityService;
 use App\Services\Families\Discipline;
 use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyBank;
+use App\Services\Families\FamilyDaily;
 use App\Services\Families\FamilyGate;
+use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyRating;
 use App\Services\Families\FamilyService;
 use App\Services\Families\MemberStats;
 use App\Services\Families\ReportService;
 use App\Services\Families\WeeklyDigest;
+use App\Services\Families\WeeklyGoals;
 use App\Services\PostPresenter;
+use App\Services\Search\SmartSearch;
 use App\Services\Servers\ServerVotes;
 use App\Support\Money;
 use App\Support\Plugins\Plugins;
@@ -64,6 +70,7 @@ class GroupsApiController extends ApiController
         $query = Community::query()
             ->when($tab === 'mine', fn (Builder $q) => $q->whereIn('id', $joined !== [] ? $joined : [0]))
             ->when($tab === 'managed', fn (Builder $q) => $q->whereIn('id', $managed !== [] ? $managed : [0]))
+            ->when($tab === 'discover', fn (Builder $q) => $q->where('is_listed', true))
             ->when($term !== '', fn (Builder $q) => $q->search($term))
             ->orderByDesc('is_verified')
             ->orderByDesc('members_count');
@@ -90,9 +97,13 @@ class GroupsApiController extends ApiController
             'type' => ['required', Rule::in(Community::TYPES)],
             'category' => ['required', Rule::in(array_keys(Community::CATEGORIES))],
             'privacy' => ['required', Rule::in(Community::PRIVACIES)],
+            'template' => ['nullable', 'string', 'max:40'],
         ]);
+        $template = $data['template'] ?? null;
+        unset($data['template']);
 
         $community = $this->communities->create($this->user($request), $data);
+        app(CommunityTemplates::class)->apply($community, $template, $this->user($request));
 
         return response()->json(['community' => $community->toCard()], 201);
     }
@@ -113,6 +124,7 @@ class GroupsApiController extends ApiController
             'community' => [
                 ...$community->toCard(),
                 'description' => $community->description,
+                'invite_badge' => app(Plugins::class)->on('community_invite_seasons') ? app(InviteSeasons::class)->badge($community) : null,
                 'membership' => $membership?->status,
                 'managed' => $membership?->isManager() ?? false,
                 'rules' => $community->rules,
@@ -127,7 +139,8 @@ class GroupsApiController extends ApiController
 
     public function joinCommunity(Request $request, Community $community): JsonResponse
     {
-        $status = $this->communities->join($community, $this->user($request));
+        $data = $request->validate(['password' => ['nullable', 'string', 'max:64'], 'answers' => ['nullable', 'array', 'max:5'], 'answers.*' => ['nullable', 'string', 'max:1000']]);
+        $status = $this->communities->join($community, $this->user($request), password: $data['password'] ?? null, answers: $data['answers'] ?? []);
 
         return response()->json(['membership' => $status]);
     }
@@ -181,8 +194,8 @@ class GroupsApiController extends ApiController
 
         $discover = Family::query()
             ->with('server')
-            ->where('status', Family::STATUS_VERIFIED)
-            ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $w) => $w->where('name', 'like', "%{$q}%")->orWhere('tag', 'like', "%{$q}%")))
+            ->whereIn('status', Family::WORKING)
+            ->when($q !== '', fn (Builder $query) => SmartSearch::apply($query, ['name', 'tag'], $q))
             ->orderByDesc('members_count')
             ->paginate(24);
 
@@ -202,7 +215,7 @@ class GroupsApiController extends ApiController
         $family->load('server');
 
         if (! $member || ! $member->isActive()) {
-            abort_if(! $family->isVerified() && ! $user->isAdmin() && $member === null, 404);
+            abort_if(! $family->isActive() && ! $user->isAdmin() && $member === null, 404);
 
             return response()->json([
                 'family' => [...$family->toCard(), 'description' => $family->description],
@@ -235,6 +248,9 @@ class GroupsApiController extends ApiController
             'abilities' => $can,
             'chat_id' => $family->conversation_id,
             'overview' => [
+                'goals' => app(WeeklyGoals::class)->progress($family, $member),
+                'daily' => app(FamilyDaily::class)->board($family, $member),
+                'probation' => app(FamilyNewbies::class)->probation($family, $member),
                 'stats' => [
                     'week_earned' => (int) (collect($week['lines'])->firstWhere('member.id', $member->id)['total'] ?? 0),
                     'week_total' => $week['total'],
@@ -259,6 +275,7 @@ class GroupsApiController extends ApiController
                 'deadline_hours' => (int) $settings['reports']['deadline_hours'],
                 'contract_limit' => (int) $settings['reports']['contract_daily_limit'],
                 'max_proofs' => (int) $settings['reports']['max_proofs'],
+                'report_templates' => array_values($member->report_templates ?? []),
                 'cashout_min' => $settings['cashout']['min_amount'],
                 'deposits' => $settings['deposits'],
             ],
@@ -267,9 +284,13 @@ class GroupsApiController extends ApiController
 
     public function applyFamily(Request $request, Family $family, FamilyService $families): JsonResponse
     {
+        /** @var array{rp_nickname: string, static_id: string, note?: string|null} $data */
         $data = $request->validate([
             ...FamilyBaseController::nicknameRules(),
             'note' => ['nullable', 'string', 'max:1000'],
+            'answers' => ['nullable', 'array'],
+            'quiz' => ['nullable', 'array', 'max:10'],
+            'quiz.*' => ['nullable', 'integer', 'min:0', 'max:9'],
         ], FamilyBaseController::nicknameMessages());
 
         $families->apply($family, $this->user($request), $data);
@@ -290,7 +311,9 @@ class GroupsApiController extends ApiController
             ])->values();
         $applications = $can['members.manage']
             ? FamilyMember::query()->with('user')->where('family_id', $family->id)->where('status', FamilyMember::STATUS_PENDING)->latest('id')->get()
-                ->map(fn (FamilyMember $m) => [...$m->toCard($family), 'note' => $m->application_note])->values()
+                ->map(fn (FamilyMember $m) => [...$m->toCard($family), 'note' => $m->application_note,
+                    'answers' => collect($family->applicationQuestions())->map(fn (array $q) => ['question' => $q['text'], 'answer' => $m->answers[$q['id']] ?? null])
+                        ->filter(fn (array $a) => $a['answer'] !== null)->values()])->values()
             : [];
 
         return response()->json([
@@ -491,7 +514,7 @@ class GroupsApiController extends ApiController
         $request->merge(['tag' => strtoupper(trim($request->string('tag')->toString()))]);
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:60'],
-            'tag' => ['required', 'string', 'min:2', 'max:8', 'regex:/^[A-Za-z0-9А-Яа-яІіЇїЄєҐґ]+$/u', Rule::unique('families', 'tag')->where('server_id', $family->server_id)->ignore($family->id)],
+            'tag' => ['required', 'string', 'min:2', 'max:8', 'regex:/^[A-Za-z0-9А-Яа-яІіЇїЄєҐґ]+$/u', Rule::unique('families', 'tag')->where('server_id', $family->server_id)->whereNull('deleted_at')->ignore($family->id)],
             'description' => ['nullable', 'string', 'max:2000'],
             'is_recruiting' => ['required', 'boolean'],
         ]);
@@ -632,8 +655,8 @@ class GroupsApiController extends ApiController
             'beneficiary_id.required_if' => 'Оберіть друга, за якого подаєте звіт.',
             'tier.required_if' => 'Оберіть рівень контракту.',
             'amount.required_if' => 'Вкажіть суму інвестиції.',
-            'proofs.*.image' => 'Доказом має бути зображення (скріншот).',
-            'proofs.*.max' => 'Скріншот завеликий — до 10 МБ.',
+            'proofs.*.image' => 'Доказом має бути картинка (скриншот).',
+            'proofs.*.max' => 'Скриншот завеликий — до 10 МБ.',
         ]);
 
         $report = $reports->submit($family, $member, $data, array_values($request->file('proofs', [])));
@@ -741,9 +764,9 @@ class GroupsApiController extends ApiController
         $votesOn = app(Plugins::class)->on('server_votes');
         $monthVotes = $votesOn ? app(ServerVotes::class)->monthCounts() : [];
         $servers = GtaServer::query()->published()
-            ->withCount(['families' => fn (Builder $query) => $query->where('status', Family::STATUS_VERIFIED)])
+            ->withCount(['families' => fn (Builder $query) => $query->whereIn('status', Family::WORKING)])
             ->when(is_string($platform) && $platform !== '', fn (Builder $query) => $query->where('platform', $platform))
-            ->when($q !== '', fn (Builder $query) => $query->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%'))
+            ->when($q !== '', fn (Builder $query) => SmartSearch::apply($query, ['name'], $q))
             ->get()
             ->sortBy(fn (GtaServer $s) => [$s->is_featured ? 0 : 1, -1 * ($s->players_online ?? -1)])
             ->values()
@@ -764,7 +787,7 @@ class GroupsApiController extends ApiController
     public function server(Request $request, GtaServer $server): JsonResponse
     {
         abort_unless($server->status === GtaServer::STATUS_PUBLISHED || $this->user($request)->isAdmin(), 404);
-        $families = Family::query()->with('server')->where('server_id', $server->id)->where('status', Family::STATUS_VERIFIED)
+        $families = Family::query()->with('server')->where('server_id', $server->id)->whereIn('status', Family::WORKING)
             ->orderByDesc('members_count')->get()->map(fn (Family $f) => $f->toCard())->values();
 
         return response()->json([
@@ -780,7 +803,7 @@ class GroupsApiController extends ApiController
     public function voteServer(Request $request, GtaServer $server, ServerVotes $votes): JsonResponse
     {
         app(Plugins::class)->ensure('server_votes');
-        $votes->vote($this->user($request), $server);
+        $votes->vote($this->user($request), $server, $request->ip());
 
         return response()->json(['votes' => $votes->forServer($server, $this->user($request))]);
     }

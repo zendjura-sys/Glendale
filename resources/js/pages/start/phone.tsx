@@ -41,14 +41,15 @@ export default function StartPhone(props: PickerProps) {
 
     return (
         <>
-            <Head title={tr('Твій номер у GameCon')} />
+            <Head title={tr('Ваш номер у GameCon')} />
             <PaletteSync />
             <SiteBackground />
             <BillingHost />
 
             <main
                 id="main-content"
-                className="relative mx-auto flex min-h-dvh max-w-5xl flex-col px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-36 sm:px-6"
+                tabIndex={-1}
+                className="relative mx-auto flex min-h-dvh max-w-5xl flex-col px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-36 outline-none sm:px-6"
             >
                 <m.div {...rise(0)} className="flex justify-center">
                     <Logo />
@@ -65,14 +66,14 @@ export default function StartPhone(props: PickerProps) {
                         {...rise(2)}
                         className="mt-3 font-display text-[clamp(2rem,5vw,3.2rem)] leading-[1.05] font-bold tracking-tight text-balance text-white"
                     >
-                        {tr('Твій номер у GameCon')}
+                        {tr('Ваш номер у GameCon')}
                     </m.h1>
                     <m.p
                         {...rise(3)}
                         className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-pretty text-white/65 sm:text-base"
                     >
                         {tr(
-                            'Внутрішній номер, як у грі: за ним тобі можуть подзвонити чи написати, а рідкісний номер видно в профілі. Він не пов’язаний зі справжнім телефоном.',
+                            'Внутрішній номер, як у грі: за ним вам можуть подзвонити чи написати, а рідкісний номер видно в профілі. Він не пов’язаний зі справжнім телефоном.',
                         )}
                     </m.p>
                 </header>
@@ -91,7 +92,7 @@ export default function StartPhone(props: PickerProps) {
                 transition={motionOr(reduce, { ...RISE, delay: 0.5 })}
                 className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
             >
-                <div className="liquid-glass liquid-glass--dense pointer-events-auto flex w-full max-w-[560px] items-center gap-3 rounded-[24px] py-2.5 pr-2.5 pl-5">
+                <div className="liquid-glass liquid-glass--dense pointer-events-auto flex w-full max-w-[560px] items-center gap-3 rounded-2xl py-2.5 pr-2.5 pl-5">
                     <span className="min-w-0 flex-1 truncate text-sm text-white/60">
                         {phone ? (
                             <PhoneBadge phone={phone} size="sm" />

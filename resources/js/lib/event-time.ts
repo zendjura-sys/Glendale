@@ -2,7 +2,7 @@ import { LOCALE, tr } from '@/lib/i18n';
 
 const KYIV = 'Europe/Kyiv';
 
-function viewerZone(): string {
+export function viewerZone(): string {
     try {
         return Intl.DateTimeFormat().resolvedOptions().timeZone || KYIV;
     } catch {
@@ -71,4 +71,32 @@ export function localDay(iso: string): string {
         day: 'numeric',
         month: 'long',
     });
+}
+
+/** Час із поля datetime-local (за годинником людини) → момент із поясом для сервера. */
+export function zoned(local: string): string {
+    return local === '' ? '' : new Date(local).toISOString();
+}
+
+/** Момент → значення для поля datetime-local за годинником людини. */
+export function localInput(at: string | Date): string {
+    const d = new Date(at);
+
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+}
+
+/** Підказка біля поля часу, коли годинник людини йде не за Києвом. */
+export function zoneNote(local: string): string | null {
+    const kyiv = local === '' ? null : kyivHint(zoned(local));
+
+    return kyiv === null
+        ? null
+        : tr('Ваш місцевий час. За Києвом — {time}.', { time: kyiv });
+}
+
+/** Ключ дня «РРРР-ММ-ДД» за годинником людини. */
+export function dayKey(at: string | Date): string {
+    return localInput(at).slice(0, 10);
 }

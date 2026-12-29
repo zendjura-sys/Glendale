@@ -78,6 +78,7 @@ class PlusController extends Controller
                 'usable' => $c->usable(),
             ]),
             // Тарифи для обмеження промокоду.
+            'trialKeys' => app(PromoCodes::class)->trialKeys(),
             'products' => array_values(array_map(fn (array $p) => ['key' => $p['key'], 'name' => $p['name'], 'kind' => $p['kind']], app(Catalog::class)->products())),
         ]);
     }
@@ -118,7 +119,11 @@ class PlusController extends Controller
     {
         $this->admin($request);
         $request->merge(['code' => Str::upper(trim((string) $request->input('code')))]);
-        $keys = array_keys(app(Catalog::class)->products());
+        $keys = match ($request->input('type')) {
+            'trial' => app(PromoCodes::class)->trialKeys(),
+            'discount', 'first_payment' => array_keys(array_filter(app(Catalog::class)->products(), fn (array $p) => in_array($p['kind'], PromoCodes::DISCOUNTABLE, true))),
+            default => [],
+        };
         $data = $request->validate([
             'code' => ['nullable', 'string', 'min:4', 'max:32', 'regex:/^[A-Z0-9\-]+$/', Rule::unique('plus_codes', 'code')],
             'type' => ['required', Rule::in(PromoCodes::TYPES)],
@@ -128,19 +133,27 @@ class PlusController extends Controller
             'amount_off' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'payments' => ['nullable', 'integer', 'min:1', 'max:120'],
             'products' => ['nullable', 'array'],
-            'products.*' => ['string', Rule::in($keys)],
+            'products.*' => ['required', 'distinct', 'string', Rule::in($keys)],
             'new_only' => ['boolean'],
             'max_uses' => ['required', 'integer', 'min:1', 'max:100000'],
             'expires_at' => ['nullable', 'date', 'after:now'],
             'note' => ['nullable', 'string', 'max:120'],
-        ], ['code.regex' => 'Код — латинські літери, цифри й дефіс.']);
+        ], [
+            'code.regex' => 'Код — латинські літери, цифри й дефіс.',
+            'products.*.in' => 'Тариф недоступний для цього типу промокоду.',
+        ]);
 
         $type = $data['type'];
         if (in_array($type, ['discount', 'first_payment'], true) && blank($data['percent'] ?? null) === blank($data['amount_off'] ?? null)) {
             throw ValidationException::withMessages(['percent' => 'Для знижки вкажіть або відсоток, або суму (щось одне).']);
         }
-        if ($type === 'trial' && (int) ($data['months'] ?? 0) === 0 && (int) ($data['days'] ?? 0) === 0) {
-            throw ValidationException::withMessages(['months' => 'Для безкоштовного періоду вкажіть кількість місяців або днів.']);
+        if ($type === 'trial') {
+            if ($keys === []) {
+                throw ValidationException::withMessages(['products' => 'Немає активних тарифів GameCon+ з автопродовженням.']);
+            }
+            if (((int) ($data['months'] ?? 0) > 0) === ((int) ($data['days'] ?? 0) > 0)) {
+                throw ValidationException::withMessages(['months' => 'Укажіть тривалість у місяцях або днях.']);
+            }
         }
 
         PlusCode::query()->create([

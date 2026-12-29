@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $user_id
  * @property int $post_id
  * @property int $author_id
+ * @property string $scope
  */
-#[Fillable(['user_id', 'post_id', 'author_id'])]
+#[Fillable(['user_id', 'post_id', 'author_id', 'scope'])]
 class PostHide extends Model {}

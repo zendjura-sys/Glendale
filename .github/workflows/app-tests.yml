@@ -1,0 +1,57 @@
+# Тести Android-застосунку (Flutter): логіка, екрани й контраст написів («біле на білому»).
+# Збірку не затримують: ідуть окремо й паралельно. Знімки екранів, що не пройшли, — в артефакті «bad-screens».
+name: App tests
+
+on:
+  push:
+    paths:
+      - mobile/lib/**
+      - mobile/test/**
+      - mobile/assets/**
+      - mobile/pubspec.*
+      - .github/workflows/app-tests.yml
+  workflow_dispatch:
+
+concurrency:
+  group: app-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    if: github.repository == 'zendjura-sys/Glendale'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter test --total-shards=3 --shard-index=${{ matrix.shard }}
+        env:
+          GC_FAILED_SHOTS: ${{ github.workspace }}/bad-screens
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: bad-screens-${{ matrix.shard }}
+          path: bad-screens
+          if-no-files-found: ignore
+          retention-days: 7

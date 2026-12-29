@@ -12,6 +12,7 @@ use App\Models\WalletTransaction;
 use App\Services\Billing\Catalog;
 use App\Services\Billing\Checkout;
 use App\Services\Billing\GooglePay;
+use App\Services\Billing\GooglePlay;
 use App\Services\Billing\InsufficientFunds;
 use App\Services\Billing\Shop;
 use App\Services\Billing\Wallet;
@@ -70,6 +71,16 @@ class BillingController extends Controller
             'rules' => $this->catalog->rules(),
             'google_pay' => [...$googlePay->settings(), 'ready' => $googlePay->enabled()],
             'webhook' => route('billing.monobank.webhook'),
+            // Довідка «Як додати товар у Google Play»: що й з якими ID створити в Play Console.
+            'play' => [
+                'package' => app(GooglePlay::class)->package(),
+                'subscriptions' => app(GooglePlay::class)->products(),
+                'subscriptions_on' => (bool) $this->settings->get('google_play_enabled'),
+                'items_on' => (bool) $this->settings->get('google_play_items_enabled'),
+                'phones_on' => (bool) $this->settings->get('google_play_phones_enabled'),
+                'items' => array_values($this->catalog->playItems()),
+                'phones' => app(GooglePlay::class)->phoneProducts(),
+            ],
         ]);
     }
 
@@ -188,6 +199,7 @@ class BillingController extends Controller
             'order_hours' => ['required', 'integer', 'min:1', 'max:72'],
             'card_renewals' => ['boolean'],
             'offer_save_card' => ['boolean'],
+            'trial_days' => ['required', 'integer', 'min:0', 'max:30'],
             'badges' => ['array'],
             'badges.*' => ['string', Rule::in(Catalog::BADGES)],
         ]);

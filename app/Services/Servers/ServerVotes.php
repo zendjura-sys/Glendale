@@ -5,6 +5,7 @@ namespace App\Services\Servers;
 use App\Models\GtaServer;
 use App\Models\ServerVote;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -18,15 +19,23 @@ class ServerVotes
     /** Скільки досвіду дає один голос (рахується в Achievements). */
     public const XP = 2;
 
+    /** Новий акаунт голосує лише через стільки годин після реєстрації. */
+    public const NEW_HOURS = 24;
+
+    /** Акаунти, молодші за місяць: стільки голосів за сервер на день з однієї мережі. */
+    public const NETWORK_LIMIT = 3;
+
     public function today(): string
     {
         return Carbon::today()->toDateString();
     }
 
-    public function vote(User $user, GtaServer $server): void
+    public function vote(User $user, GtaServer $server, ?string $ip = null): void
     {
         abort_unless($server->status === GtaServer::STATUS_PUBLISHED, 404);
         abort_if($this->votedToday($user) !== null, 422, 'Сьогодні ви вже голосували. Новий голос — завтра.');
+        abort_if($user->created_at?->gt(now()->subHours(self::NEW_HOURS)) ?? false, 422, 'Голосувати можна через добу після реєстрації: так рейтинг не накрутять новими акаунтами.');
+        $this->guardNetwork($user, $server, $ip);
 
         try {
             ServerVote::query()->create([
@@ -40,6 +49,33 @@ class ServerVotes
 
         Cache::forget("achievements.{$user->id}");
         Cache::forget('server-votes.month.'.Carbon::today()->format('Y-m'));
+    }
+
+    /**
+     * Десяток нових акаунтів з однієї мережі — накрутка. Старих акаунтів обмеження не стосується:
+     * сусіди в гуртожитку чи мобільна мережа голосують вільно. Адресу не зберігаємо — лише лічильник за хешем до кінця дня.
+     */
+    private function guardNetwork(User $user, GtaServer $server, ?string $ip): void
+    {
+        if ($ip === null || ! ($user->created_at?->gt(now()->subMonth()) ?? false)) {
+            return;
+        }
+        $key = 'server-votes.net.'.$this->today().'.'.$server->id.'.'.hash_hmac('sha256', $ip, (string) config('app.key'));
+        Cache::add($key, 0, now()->endOfDay());
+        if ((int) Cache::increment($key) > self::NETWORK_LIMIT) {
+            Cache::decrement($key);
+            abort(422, 'З цієї мережі сьогодні вже проголосували кілька нових акаунтів. Спробуйте завтра.');
+        }
+    }
+
+    /**
+     * Голоси, які враховуємо: без заблокованих акаунтів.
+     *
+     * @return Builder<ServerVote>
+     */
+    private function counted(): Builder
+    {
+        return ServerVote::query()->whereNotIn('user_id', User::query()->whereNotNull('banned_at')->select('id'));
     }
 
     /** За який сервер людина голосувала сьогодні. */
@@ -60,7 +96,7 @@ class ServerVotes
         $month = Carbon::today()->startOfMonth();
 
         /** @var array<int, int> */
-        return Cache::remember('server-votes.month.'.$month->format('Y-m'), 60, fn () => ServerVote::query()
+        return Cache::remember('server-votes.month.'.$month->format('Y-m'), 60, fn () => $this->counted()
             ->where('voted_on', '>=', $month->toDateString())
             ->selectRaw('gta_server_id, count(*) as total')
             ->groupBy('gta_server_id')
@@ -78,7 +114,7 @@ class ServerVotes
     public function top(string $period, int $limit = 5): array
     {
         $from = $period === 'day' ? $this->today() : Carbon::today()->startOfMonth()->toDateString();
-        $counts = ServerVote::query()
+        $counts = $this->counted()
             ->where('voted_on', '>=', $from)
             ->whereHas('server', fn ($query) => $query->published())
             ->selectRaw('gta_server_id, count(*) as total')
@@ -120,9 +156,9 @@ class ServerVotes
         $voted = $this->votedToday($viewer);
 
         return [
-            'today' => ServerVote::query()->where('gta_server_id', $server->id)->where('voted_on', $this->today())->count(),
+            'today' => $this->counted()->where('gta_server_id', $server->id)->where('voted_on', $this->today())->count(),
             'month' => $mine,
-            'total' => ServerVote::query()->where('gta_server_id', $server->id)->count(),
+            'total' => $this->counted()->where('gta_server_id', $server->id)->count(),
             'rank' => $rank,
             'voted_today' => $voted,
             'voted_here' => $voted === $server->id,
@@ -138,7 +174,7 @@ class ServerVotes
     public function daily(GtaServer $server, int $days = 30): array
     {
         $from = Carbon::today()->subDays($days - 1);
-        $counts = ServerVote::query()
+        $counts = $this->counted()
             ->where('gta_server_id', $server->id)
             ->where('voted_on', '>=', $from->toDateString())
             ->selectRaw('voted_on, count(*) as total')

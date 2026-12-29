@@ -128,7 +128,7 @@ class QuestionsVoiceInvitesTest extends TestCase
         );
     }
 
-    public function test_published_server_voice_is_open_and_only_a_verified_leader_manages_it(): void
+    public function test_published_server_voice_is_open_and_only_an_active_family_leader_manages_it(): void
     {
         $server = GtaServer::query()->create([
             'slug' => 'quant-rp', 'name' => 'Quant RP', 'platform' => 'pc', 'multiplayer' => 'ragemp',
@@ -149,11 +149,12 @@ class QuestionsVoiceInvitesTest extends TestCase
             'rp_nickname' => 'Marco_Scaletta',
             'static_id' => '10001',
         ]);
-        $this->actingAs($leader)->postJson(route('voice.store', ['server', $server->id]), ['name' => 'Лобі'])->assertForbidden();
-        app(FamilyService::class)->setStatus($family, User::factory()->admin()->create(), Family::STATUS_VERIFIED, null);
+        // Нова сім’я працює одразу — лідер керує кімнатами сервера без окремої перевірки.
         $this->actingAs($leader)->postJson(route('voice.store', ['server', $server->id]), ['name' => 'Лобі'])
             ->assertCreated()
             ->assertJsonPath('can_manage', true);
+        app(FamilyService::class)->setStatus($family, User::factory()->admin()->create(), Family::STATUS_SUSPENDED, null);
+        $this->actingAs($leader)->postJson(route('voice.store', ['server', $server->id]), ['name' => 'Лобі 2'])->assertForbidden();
 
         $hidden = GtaServer::query()->create([
             'slug' => 'hidden-rp', 'name' => 'Hidden RP', 'platform' => 'pc', 'multiplayer' => 'ragemp',

@@ -77,10 +77,11 @@ class ProfileUpdateTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('home'));
+            ->assertRedirect(route('login'));
 
         $this->assertGuest();
-        $this->assertNull($user->fresh());
+        $this->assertNotNull($user->fresh()->delete_at);
+        $this->assertTrue($user->fresh()->isFrozen());
     }
 
     public function test_correct_password_must_be_provided_to_delete_account()

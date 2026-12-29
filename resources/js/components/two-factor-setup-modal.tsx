@@ -110,6 +110,9 @@ function TwoFactorSetupStep({
                             ) : (
                                 <>
                                     <input
+                                        aria-label={tr(
+                                            'Ключ для ручного введення',
+                                        )}
                                         type="text"
                                         readOnly
                                         value={manualSetupKey}
@@ -117,6 +120,8 @@ function TwoFactorSetupStep({
                                     />
                                     <button
                                         onClick={() => copy(manualSetupKey)}
+                                        type="button"
+                                        aria-label={tr('Копіювати ключ')}
                                         className="border-l border-border px-3 hover:bg-muted"
                                     >
                                         <IconComponent className="w-4" />
@@ -265,7 +270,7 @@ export default function TwoFactorSetupModal({
 
         if (showVerificationStep) {
             return {
-                title: tr('Підтвердіть код'),
+                title: tr('Підтвердьте код'),
                 description: tr('Введіть 6-значний код із застосунку'),
                 buttonText: tr('Продовжити'),
             };

@@ -1,49 +1,47 @@
 import { Link } from '@inertiajs/react';
-import type { LucideIcon } from 'lucide-react';
+import { Group, Header } from '@vkontakte/vkui';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
 
 type Props = PropsWithChildren<{
     title: string;
-    icon?: LucideIcon;
     href?: string;
     action?: ReactNode;
     className?: string;
 }>;
 
-export function Widget({
-    title,
-    icon: Icon,
-    href,
-    action,
-    className,
-    children,
-}: Props) {
-    return (
-        <section className={cn('glass rounded-3xl p-4', className)}>
-            <header className="mb-3 flex items-center gap-2 px-1">
-                {Icon && (
-                    <Icon aria-hidden className="size-4 text-gc-lilac-400" />
-                )}
-                <h3 className="font-display text-[13px] font-semibold text-white/90">
-                    {title}
-                </h3>
-                <span className="ml-auto">
-                    {action ??
+/** Блок бічної колонки чи сторінки — Group з VKUI: заголовок Header («Усі» праворуч) і вміст. */
+export function Widget({ title, href, action, className, children }: Props) {
+    const group = (
+        <Group
+            mode="card"
+            separator="hide"
+            className="gc-vk-group"
+            header={
+                <Header
+                    size="m"
+                    after={
+                        action ??
                         (href && (
                             <Link
                                 href={href}
-                                className="text-xs font-medium text-white/45 hover:text-white"
+                                className="text-[13px] text-[var(--vkui--color_text_accent)] hover:underline"
                             >
                                 {tr('Усі')}
                             </Link>
-                        ))}
-                </span>
-            </header>
-            {children}
-        </section>
+                        ))
+                    }
+                >
+                    {title}
+                </Header>
+            }
+        >
+            <div className="px-3 pb-3 sm:px-3.5 sm:pb-3.5">{children}</div>
+        </Group>
     );
+
+    // Відступи з className — на обгортці: власні поля Group скинуто (.gc-vk-group), і блоки злипалися б.
+    return className ? <div className={className}>{group}</div> : group;
 }
 
 export function WidgetSkeleton({ rows = 3 }: { rows?: number }) {
@@ -62,33 +60,38 @@ export function WidgetSkeleton({ rows = 3 }: { rows?: number }) {
     );
 }
 
+/** Порожній стан: назва, одне речення й дія — одним спокійним рядком, без значка й великої порожнечі. */
 export function EmptyState({
-    icon: Icon,
     title,
     text,
     action,
+    link,
 }: {
-    icon: LucideIcon;
     title: string;
     text?: string;
     action?: ReactNode;
+    /** Куди піти, щоб тут щось з’явилося. */
+    link?: { href: string; label: string };
 }) {
     return (
-        <div className="glass flex flex-col items-center rounded-3xl px-6 py-14 text-center">
-            <span className="relative mb-5 flex size-16 items-center justify-center rounded-2xl bg-white/[0.04] ring-1 ring-white/10">
-                <span className="absolute inset-0 rounded-2xl bg-gradient-brand opacity-20 blur-xl" />
-                <Icon
-                    aria-hidden
-                    className="relative size-7 text-gc-lilac-300"
-                />
-            </span>
-            <h3 className="font-display text-lg font-semibold text-white">
-                {title}
-            </h3>
-            {text && (
-                <p className="mt-2 max-w-sm text-sm text-white/50">{text}</p>
-            )}
-            {action && <div className="mt-5">{action}</div>}
+        <div className="gc-solid flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl p-4 text-left sm:p-5">
+            <div className="max-w-prose min-w-0">
+                <p className="font-semibold text-(--gc-text)">{title}</p>
+                {text && (
+                    <p className="mt-1 text-sm text-pretty text-(--gc-text-2)">
+                        {text}
+                    </p>
+                )}
+            </div>
+            {action ??
+                (link && (
+                    <Link
+                        href={link.href}
+                        className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                    >
+                        {link.label}
+                    </Link>
+                ))}
         </div>
     );
 }

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\ImageManager;
 use Throwable;
 
@@ -126,7 +127,7 @@ class ServerIconFetcher
     private function store(GtaServer $server, string $binary, string $source): bool
     {
         try {
-            $image = (new ImageManager(new Driver))->read($binary);
+            $image = ImageManager::usingDriver(Driver::class)->decodeBinary($binary);
         } catch (Throwable) {
             return false;
         }
@@ -138,7 +139,7 @@ class ServerIconFetcher
 
         $image->scaleDown(self::SIZE, self::SIZE);
         $path = 'gta-servers/'.Str::slug($server->slug).'-'.Str::random(8).'.webp';
-        Storage::disk('public')->put($path, (string) $image->toWebp(quality: 90));
+        Storage::disk('public')->put($path, (string) $image->encode(new WebpEncoder(quality: 90)));
 
         if ($server->icon_path) {
             Storage::disk('public')->delete($server->icon_path);

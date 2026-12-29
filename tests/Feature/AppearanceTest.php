@@ -37,7 +37,8 @@ class AppearanceTest extends TestCase
 
         Carbon::setTestNow(Carbon::parse('2026-10-08 23:30:00'));
         $this->assertTrue($user->inQuietHours());
-        $this->assertSame([], (new PostInteraction(PostInteraction::LIKE, $user, Post::make()))->via($user));
+        // У тихі години сповіщення лишається в дзвіночку, а push і лист не йдуть (NotificationNoiseTest).
+        $this->assertSame(['database'], (new PostInteraction(PostInteraction::LIKE, $user, Post::make()))->via($user));
 
         Carbon::setTestNow(Carbon::parse('2026-10-08 12:00:00'));
         $this->assertFalse($user->inQuietHours());

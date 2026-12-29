@@ -2,475 +2,343 @@
 
 namespace App\Services\Bots;
 
-use App\Models\BotLink;
-use App\Models\BotLinkCode;
+use App\Models\BotInstall;
 use App\Models\Clan;
-use App\Models\ClanEvent;
-use App\Models\ClanMember;
 use App\Models\Community;
-use App\Models\CommunityMember;
-use App\Models\DiscordRoleGrant;
+use App\Models\CommunityChannel;
+use App\Models\Conversation;
+use App\Models\ConversationParticipant;
+use App\Models\DeveloperApp;
 use App\Models\Family;
-use App\Models\FamilyEvent;
-use App\Models\FamilyMember;
-use App\Models\Post;
 use App\Models\User;
 use App\Services\Clans\ClanService;
-use App\Services\Families\FamilyEvents;
+use App\Services\Developer\DeveloperWebhooks;
 use App\Services\Families\FamilyGate;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
-use Throwable;
+use App\Services\Groups\GroupAudit;
+use App\Support\Plugins\Plugins;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
- * Офіційні боти GameCon у Telegram і Discord: прив’язка груп, публікація карток
- * (події, нагадування, пости), обробка кнопок і ролі Discord за складом групи.
+ * Боти GameCon: бот (застосунок розробника) встановлюють у сім’ю, клан чи гільдію,
+ * спільноту або в особисті повідомлення людини. Канали встановлення — чати групи.
  */
 class BotHub
 {
-    private const CODE_MINUTES = 30;
-
-    /** Скільки змін ролей за прохід (решта — наступного разу, щоб не впертися в ліміти Discord). */
-    private const ROLE_BATCH = 200;
-
     public function __construct(
-        private readonly TelegramApi $telegram,
-        private readonly DiscordApi $discord,
-        private readonly BotCards $cards,
         private readonly FamilyGate $gate,
         private readonly ClanService $clans,
     ) {}
 
-    public function owner(string $type, int $id): Family|Clan|Community
+    /** Бот, якого можна встановлювати: увімкнений, не заблокований, з токеном або зібраний у конструкторі. */
+    public function usable(DeveloperApp $app, ?User $user = null): bool
+    {
+        return $app->bot_enabled && ! $app->blocked() && ($app->bot_token !== null || BotBuilder::active($app))
+            && ($app->bot_public || ($user !== null && $user->id === $app->user_id));
+    }
+
+    public function target(string $type, int $id): Family|Clan|Community|User|null
     {
         return match ($type) {
-            'family', 'f' => Family::query()->findOrFail($id),
-            'clan', 'c' => Clan::query()->findOrFail($id),
-            'community', 'm' => Community::query()->findOrFail($id),
-            default => abort(404),
+            'family' => Family::query()->find($id),
+            'clan' => Clan::query()->find($id),
+            'community' => Community::query()->find($id),
+            'user' => User::query()->find($id),
+            default => null,
         };
     }
 
-    public static function type(Family|Clan|Community $owner): string
+    public static function typeOf(Family|Clan|Community|User $target): string
     {
         return match (true) {
-            $owner instanceof Family => 'family',
-            $owner instanceof Clan => 'clan',
-            default => 'community',
+            $target instanceof Family => 'family',
+            $target instanceof Clan => 'clan',
+            $target instanceof Community => 'community',
+            default => 'user',
         };
     }
 
-    public function canManage(?User $user, Family|Clan|Community $owner): bool
+    /** Хто може ставити й знімати ботів: керівники групи («Керувати сервером») або сама людина для ЛС. */
+    public function canManage(?User $user, Family|Clan|Community|User $target): bool
     {
-        if (! $user) {
+        if ($user === null) {
             return false;
+        }
+        if ($target instanceof User) {
+            return $target->id === $user->id;
         }
         if ($user->isAdmin()) {
             return true;
         }
 
         return match (true) {
-            $owner instanceof Family => $this->gate->can($this->gate->member($owner, $user), $owner, 'settings.manage'),
-            $owner instanceof Clan => $this->clans->can($this->clans->member($owner, $user), $owner, 'settings.manage'),
-            default => (bool) $owner->membershipFor($user)?->isManager(),
+            $target instanceof Family => $this->gate->can($this->gate->member($target, $user), $target, 'settings.manage'),
+            $target instanceof Clan => $this->clans->can($this->clans->member($target, $user), $target, 'settings.manage'),
+            default => (bool) $target->membershipFor($user)?->isManager(),
         };
     }
 
-    /** Сторінка налаштувань групи — сюди повертаємо після прив’язки. */
-    public function settingsUrl(Family|Clan|Community $owner): string
+    /**
+     * Куди людина може встановити бота: групи, якими вона керує, і особисті повідомлення.
+     *
+     * @return list<array{type: string, id: int, name: string, hint: string}>
+     */
+    public function installTargets(User $user): array
     {
-        return match (true) {
-            $owner instanceof Family => '/f/'.$owner->slug.'/settings',
-            $owner instanceof Clan => '/clans/'.$owner->slug.'?tab=settings',
-            default => '/c/'.$owner->slug.'/settings',
-        };
-    }
-
-    public function link(Family|Clan|Community $owner, string $platform): ?BotLink
-    {
-        return BotLink::query()->where('platform', $platform)->where('owner_type', self::type($owner))->where('owner_id', $owner->id)->first();
-    }
-
-    // ── Коди прив’язки ─────────────────────────────────────────────
-
-    public function issueCode(User $user, string $platform, string $purpose, Family|Clan|Community|null $owner = null): string
-    {
-        $code = Str::random(32);
-        BotLinkCode::query()->create([
-            'code_hash' => hash('sha256', $code),
-            'platform' => $platform,
-            'purpose' => $purpose,
-            'owner_type' => $owner ? self::type($owner) : null,
-            'owner_id' => $owner?->id,
-            'user_id' => $user->id,
-            'expires_at' => now()->addMinutes(self::CODE_MINUTES),
-        ]);
-
-        return $code;
-    }
-
-    public function consume(string $code, string $platform, string $purpose): ?BotLinkCode
-    {
-        $row = BotLinkCode::query()->where('code_hash', hash('sha256', $code))->first();
-        if (! $row instanceof BotLinkCode || $row->platform !== $platform || $row->purpose !== $purpose || $row->used_at !== null || $row->expires_at->isPast()) {
-            return null;
+        $out = [['type' => 'user', 'id' => $user->id, 'name' => 'Особисті повідомлення', 'hint' => 'Лише ви й бот']];
+        $families = Family::query()->whereIn('id', DB::table('family_members')->where('user_id', $user->id)->where('status', 'active')->select('family_id'))->get();
+        foreach ($families as $family) {
+            if ($this->canManage($user, $family)) {
+                $out[] = ['type' => 'family', 'id' => $family->id, 'name' => "[{$family->tag}] {$family->name}", 'hint' => 'Сім’я'];
+            }
         }
-        $row->update(['used_at' => now()]);
-
-        return $row;
-    }
-
-    /** Група Telegram, куди бота додали за посиланням startgroup. */
-    public function linkTelegramGroup(string $code, string $chatId, string $title): ?BotLink
-    {
-        $row = $this->consume($code, BotLink::TELEGRAM, 'group');
-        if ($row === null || $row->owner_type === null || $row->owner_id === null) {
-            return null;
+        $clans = Clan::query()->whereIn('id', DB::table('clan_members')->where('user_id', $user->id)->where('status', 'active')->select('clan_id'))->get();
+        foreach ($clans as $clan) {
+            if ($this->canManage($user, $clan)) {
+                $out[] = ['type' => 'clan', 'id' => $clan->id, 'name' => $clan->display_name, 'hint' => $clan->type === 'guild' ? 'Гільдія' : 'Клан'];
+            }
         }
-        $owner = $this->owner($row->owner_type, $row->owner_id);
-        if (! $this->canManage(User::query()->find($row->user_id), $owner)) {
-            return null;
+        $communities = Community::query()->whereIn('id', DB::table('community_members')->where('user_id', $user->id)->select('community_id'))->get();
+        foreach ($communities as $community) {
+            if ($this->canManage($user, $community)) {
+                $out[] = ['type' => 'community', 'id' => $community->id, 'name' => $community->name, 'hint' => 'Спільнота'];
+            }
         }
 
-        return BotLink::query()->updateOrCreate(
-            ['platform' => BotLink::TELEGRAM, 'owner_type' => $row->owner_type, 'owner_id' => $row->owner_id],
-            ['chat_id' => $chatId, 'title' => Str::limit($title, 120, ''), 'linked_by' => $row->user_id],
+        return $out;
+    }
+
+    /** @param  bool  $greet  false — без вітання (людина знову вмикає бота в ЛС) */
+    public function install(DeveloperApp $app, User $actor, Family|Clan|Community|User $target, int $permissions, bool $greet = true): BotInstall
+    {
+        abort_unless($this->usable($app, $actor), 404, 'Цього бота не можна встановити.');
+        abort_unless($this->canManage($actor, $target), 403, 'Встановлювати ботів можуть лише керівники групи.');
+        $type = self::typeOf($target);
+        $install = BotInstall::query()->updateOrCreate(
+            ['developer_app_id' => $app->id, 'target_type' => $type, 'target_id' => $target->id],
+            ['installed_by' => $actor->id, 'permissions' => BotPermissions::clean($permissions)],
         );
+        if ($target instanceof User) {
+            $this->directChannel($app, $target);
+        }
+        $this->forget($type, $target->id);
+        Log::info('bots: installed', ['app' => $app->id, 'target' => $type.':'.$target->id, 'by' => $actor->id, 'permissions' => $install->permissions]);
+        $this->emit($app, 'GUILD_CREATE', BotObjects::guild($install, $this));
+        if ($install->wasRecentlyCreated) {
+            if (! $target instanceof User) {
+                app(GroupAudit::class)->record($target, $actor, 'bot.install', "«{$app->botName()}»");
+            }
+            BotStats::hit($app->id, 'installs');
+            if ($greet) {
+                rescue(fn () => app(BotBuilder::class)->welcome($app, $install, $actor), report: true);
+            }
+        }
+
+        return $install;
     }
 
-    /** Особистий Telegram людини: щоб кнопки «Піду» знали, хто натиснув. */
-    public function linkTelegramAccount(string $code, string $telegramId, ?string $username): ?User
+    public function uninstall(BotInstall $install, User $actor): void
     {
-        $row = $this->consume($code, BotLink::TELEGRAM, 'account');
-        $user = $row ? User::query()->find($row->user_id) : null;
-        if (! $user instanceof User) {
-            return null;
+        $target = $this->target($install->target_type, $install->target_id);
+        abort_unless($target !== null && $this->canManage($actor, $target), 403);
+        $app = $install->app;
+        $payload = $this->installPayload($install);
+        $guild = BotObjects::guild($install, $this);
+        $install->delete();
+        if (! $target instanceof User) {
+            app(GroupAudit::class)->record($target, $actor, 'bot.remove', "«{$app->botName()}»");
         }
-        User::query()->where('telegram_id', $telegramId)->whereKeyNot($user->id)->update(['telegram_id' => null, 'telegram_username' => null]);
-        $user->forceFill(['telegram_id' => $telegramId, 'telegram_username' => $username])->save();
-
-        return $user;
+        $this->forget($payload['type'], $payload['id']);
+        BotStats::hit($app->id, 'uninstalls');
+        Log::info('bots: removed', ['app' => $app->id, 'target' => $payload['type'].':'.$payload['id'], 'by' => $actor->id]);
+        $this->emit($app, 'GUILD_DELETE', ['id' => $guild['id'], 'unavailable' => false]);
     }
 
     /**
-     * Сервер Discord, куди бота додали; канал обирають потім на сайті.
+     * Особисті повідомлення з ботом: окрема бесіда людини (одна на пару «людина — бот»).
+     */
+    public function directChannel(DeveloperApp $app, User $user): Conversation
+    {
+        $conversation = Conversation::query()->where('bot_app_id', $app->id)->where('owner_id', $user->id)->first();
+        if ($conversation === null) {
+            $conversation = DB::transaction(function () use ($app, $user) {
+                $conversation = Conversation::query()->create([
+                    'type' => Conversation::TYPE_GROUP,
+                    'title' => $app->botName(),
+                    'owner_id' => $user->id,
+                    'bot_app_id' => $app->id,
+                ]);
+                $conversation->participants()->create(['user_id' => $user->id, 'role' => 'owner', 'joined_at' => now()]);
+
+                return $conversation;
+            });
+        }
+
+        return $conversation;
+    }
+
+    /**
+     * Група, до якої належить бесіда: [тип, id] або null (звичайні бесіди людей).
      *
-     * @param  array{id: string, name: string}  $guild
+     * @return array{0: string, 1: int}|null
      */
-    public function linkDiscordGuild(BotLinkCode $row, array $guild): BotLink
+    public function conversationTarget(Conversation $conversation): ?array
     {
-        return BotLink::query()->updateOrCreate(
-            ['platform' => BotLink::DISCORD, 'owner_type' => (string) $row->owner_type, 'owner_id' => (int) $row->owner_id],
-            ['guild_id' => $guild['id'], 'title' => Str::limit($guild['name'], 120, ''), 'chat_id' => null, 'linked_by' => $row->user_id],
-        );
-    }
-
-    public function unlink(BotLink $link): void
-    {
-        if ($link->platform === BotLink::TELEGRAM && $link->chat_id) {
-            $this->telegram->call('sendMessage', ['chat_id' => $link->chat_id, 'text' => '👋 Бота GameCon відключено від цієї групи.']);
-            $this->telegram->call('leaveChat', ['chat_id' => $link->chat_id]);
-        }
-        $link->delete();
-    }
-
-    // ── Публікація ────────────────────────────────────────────────
-
-    /**
-     * @param  array<string, mixed>  $card
-     */
-    public function send(BotLink $link, array $card): bool
-    {
-        if ($link->chat_id === null) {
-            return false;
-        }
-
-        return $link->platform === BotLink::TELEGRAM
-            ? $this->telegram->call('sendMessage', ['chat_id' => $link->chat_id, ...BotRender::telegram($card)]) !== null
-            : $this->discord->send($link->chat_id, BotRender::discord($card)) !== null;
-    }
-
-    public function panel(BotLink $link): bool
-    {
-        return $this->send($link, $this->cards->panel($this->owner($link->owner_type, $link->owner_id)));
-    }
-
-    /** Нова подія сім’ї чи клану — картка з кнопками в усі прив’язані чати. */
-    public function eventCreated(FamilyEvent|ClanEvent $event): void
-    {
-        $owner = $event instanceof FamilyEvent ? Family::query()->find($event->family_id) : Clan::query()->find($event->clan_id);
-        if ($owner === null) {
-            return;
-        }
-        foreach ($this->links($owner) as $link) {
-            if ($link->post_events) {
-                $this->send($link, $this->cards->event($owner, $event, withBack: false));
+        return Cache::remember('bots:conv-target:'.$conversation->id, 600, function () use ($conversation) {
+            if ($conversation->bot_app_id !== null && $conversation->owner_id !== null) {
+                return ['user', $conversation->owner_id];
             }
-        }
-    }
-
-    public function eventReminder(FamilyEvent|ClanEvent $event): void
-    {
-        $owner = $event instanceof FamilyEvent ? Family::query()->find($event->family_id) : Clan::query()->find($event->clan_id);
-        if ($owner === null) {
-            return;
-        }
-        foreach ($this->links($owner) as $link) {
-            if ($link->post_reminders) {
-                $this->send($link, $this->cards->reminder($owner, $event));
+            if ($conversation->family_id !== null) {
+                return ['family', $conversation->family_id];
             }
-        }
-    }
+            if ($conversation->community_channel_id !== null) {
+                $community = CommunityChannel::query()->whereKey($conversation->community_channel_id)->value('community_id');
 
-    public function postPublished(Community $community, Post $post): void
-    {
-        foreach ($this->links($community) as $link) {
-            if ($link->post_posts) {
-                $this->send($link, $this->cards->post($community, $post));
+                return $community !== null ? ['community', (int) $community] : null;
             }
-        }
+            $clan = Clan::query()->where('conversation_id', $conversation->id)->value('id');
+
+            return $clan !== null ? ['clan', (int) $clan] : null;
+        });
     }
 
     /**
-     * @return list<BotLink>
-     */
-    private function links(Family|Clan|Community $owner): array
-    {
-        return array_values(BotLink::query()->where('owner_type', self::type($owner))->where('owner_id', $owner->id)->whereNotNull('chat_id')->get()->all());
-    }
-
-    // ── Кнопки ────────────────────────────────────────────────────
-
-    /**
-     * Обробка натискання. Повертає картку для показу (або null), коротку відповідь-тост
-     * і чи це особисте (Discord покаже лише тому, хто натиснув).
+     * Встановлені в бесіді боти (для ЛС — лише свій бот).
      *
-     * @return array{card: array<string, mixed>|null, toast: string|null, personal: bool}
+     * @return Collection<int, BotInstall>
      */
-    public function press(string $platform, string $data, ?User $user): array
+    public function installsIn(Conversation $conversation): Collection
     {
-        $parts = explode(':', $data);
-        [$action, $type, $id] = [$parts[0], $parts[1] ?? '', (int) ($parts[2] ?? 0)];
-        try {
-            $owner = $this->owner($type, $id);
-        } catch (Throwable) {
-            return ['card' => null, 'toast' => 'Групу не знайдено.', 'personal' => true];
+        $target = $this->conversationTarget($conversation);
+        if ($target === null) {
+            return new Collection;
         }
+        $ids = Cache::remember("bots:installs:{$target[0]}:{$target[1]}", 600, fn () => BotInstall::query()
+            ->where('target_type', $target[0])->where('target_id', $target[1])->pluck('id')->all());
+        if ($ids === []) {
+            return new Collection;
+        }
+        $installs = BotInstall::query()->with('app')->whereIn('id', $ids)->get()
+            ->filter(fn (BotInstall $install) => $install->app->bot_enabled && ! $install->app->blocked());
 
-        return match ($action) {
-            'home' => ['card' => $this->cards->panel($owner), 'toast' => null, 'personal' => true],
-            'ev' => ['card' => $this->cards->events($owner), 'toast' => null, 'personal' => true],
-            'mb' => ['card' => $this->cards->members($owner), 'toast' => null, 'personal' => true],
-            'ps' => ['card' => $owner instanceof Community ? $this->cards->posts($owner) : null, 'toast' => null, 'personal' => true],
-            'me' => ['card' => $this->cards->me($owner, $user, $platform), 'toast' => null, 'personal' => true],
-            'e' => $this->showEvent($owner, (int) ($parts[3] ?? 0)),
-            'r' => $this->rsvp($owner, (int) ($parts[3] ?? 0), ($parts[4] ?? '1') === '1', $user, $platform),
-            default => ['card' => null, 'toast' => null, 'personal' => true],
-        };
+        return $conversation->bot_app_id !== null
+            ? $installs->where('developer_app_id', $conversation->bot_app_id)->values()
+            : $installs->values();
     }
 
-    /**
-     * @return array{card: array<string, mixed>|null, toast: string|null, personal: bool}
-     */
-    private function showEvent(Family|Clan|Community $owner, int $eventId): array
+    /** Встановлення бота, з яким він може діяти в цій бесіді (з потрібним правом). */
+    public function installFor(DeveloperApp $app, Conversation $conversation, int $permission = BotPermissions::VIEW_CHANNEL): ?BotInstall
     {
-        $event = $this->findEvent($owner, $eventId);
+        $install = $this->installsIn($conversation)->firstWhere('developer_app_id', $app->id);
 
-        return $event && ! $owner instanceof Community
-            ? ['card' => $this->cards->event($owner, $event), 'toast' => null, 'personal' => true]
-            : ['card' => null, 'toast' => 'Подію не знайдено.', 'personal' => true];
+        return $install !== null && $install->can(BotPermissions::VIEW_CHANNEL) && $install->can($permission) ? $install : null;
     }
 
     /**
-     * «Піду» / «Не піду»: оновлюємо картку (лічильник бачать усі) і відповідаємо людині.
+     * Бесіди («канали») встановлення: чат сім’ї чи клану, текстові канали спільноти, ЛС.
      *
-     * @return array{card: array<string, mixed>|null, toast: string|null, personal: bool}
+     * @return Collection<int, Conversation>
      */
-    private function rsvp(Family|Clan|Community $owner, int $eventId, bool $going, ?User $user, string $platform): array
+    public function channels(BotInstall $install): Collection
     {
-        $event = $this->findEvent($owner, $eventId);
-        if ($event === null || $owner instanceof Community) {
-            return ['card' => null, 'toast' => 'Подію не знайдено.', 'personal' => true];
-        }
-        if ($user === null) {
-            return ['card' => $this->cards->unlinked($platform), 'toast' => 'Спершу прив’яжіть акаунт GameCon.', 'personal' => true];
-        }
-
-        try {
-            if ($owner instanceof Family && $event instanceof FamilyEvent) {
-                $member = $this->gate->member($owner, $user);
-                if (! $member instanceof FamilyMember || ! $member->isActive()) {
-                    return ['card' => null, 'toast' => 'Ви не в складі цієї сім’ї.', 'personal' => true];
-                }
-                $status = app(FamilyEvents::class)->rsvp($owner, $event, $member, $going);
-                $toast = match ($status) {
-                    'waitlist' => '⏳ Місць немає — ви в черзі.',
-                    'declined' => '❌ Записали: не підете.',
-                    default => '✅ Записали: ви йдете!',
-                };
-            } elseif ($owner instanceof Clan && $event instanceof ClanEvent) {
-                $member = $this->clans->member($owner, $user);
-                if (! $member instanceof ClanMember || $member->status !== ClanMember::STATUS_ACTIVE) {
-                    return ['card' => null, 'toast' => 'Ви не в складі цього клану.', 'personal' => true];
-                }
-                $isGoing = $event->going()->where('users.id', $user->id)->exists();
-                if ($isGoing !== $going) {
-                    $this->clans->rsvp($owner, $member, $event);
-                }
-                $toast = $going ? '✅ Записали: ви йдете!' : '❌ Записали: не підете.';
-            } else {
-                return ['card' => null, 'toast' => null, 'personal' => true];
-            }
-        } catch (ValidationException $e) {
-            return ['card' => null, 'toast' => (string) collect($e->errors())->flatten()->first(), 'personal' => true];
-        }
-
-        return ['card' => $this->cards->event($owner, $event->fresh() ?? $event, withBack: false), 'toast' => $toast, 'personal' => false];
-    }
-
-    private function findEvent(Family|Clan|Community $owner, int $id): FamilyEvent|ClanEvent|null
-    {
-        return match (true) {
-            $owner instanceof Family => FamilyEvent::query()->where('family_id', $owner->id)->find($id),
-            $owner instanceof Clan => ClanEvent::query()->where('clan_id', $owner->id)->find($id),
-            default => null,
-        };
-    }
-
-    // ── Ролі Discord ──────────────────────────────────────────────
-
-    /**
-     * @return list<array{discord_id: string|null, leader: bool}>
-     */
-    public function members(Family|Clan|Community $owner): array
-    {
-        $rows = match (true) {
-            $owner instanceof Family => $owner->activeMembers()->with('user:id,discord_id')->get()
-                ->map(fn (FamilyMember $m) => ['discord_id' => $m->user->discord_id, 'leader' => $m->rank >= Family::LEADER_RANK]),
-            $owner instanceof Clan => $owner->activeMembers()->with('user:id,discord_id')->get()
-                ->map(fn (ClanMember $m) => ['discord_id' => $m->user?->discord_id, 'leader' => $m->rank >= Clan::LEADER_RANK]),
-            default => $owner->activeMembers()->with('user:id,discord_id')->get()
-                ->map(fn (CommunityMember $m) => ['discord_id' => $m->user?->discord_id, 'leader' => $m->isManager()]),
+        $ids = match ($install->target_type) {
+            'family' => array_filter([Family::query()->whereKey($install->target_id)->value('conversation_id')]),
+            'clan' => array_filter([Clan::query()->whereKey($install->target_id)->value('conversation_id')]),
+            // Приватні канали спільноти бот не бачить (без ролі).
+            'community' => CommunityChannel::query()->where('community_id', $install->target_id)
+                ->whereIn('type', [CommunityChannel::TEXT, CommunityChannel::ANNOUNCEMENT])->where('is_private', false)
+                ->whereNotNull('conversation_id')->orderBy('position')->pluck('conversation_id')->all(),
+            'user' => Conversation::query()->where('bot_app_id', $install->developer_app_id)->where('owner_id', $install->target_id)->pluck('id')->all(),
+            default => [],
         };
 
-        return array_values($rows->all());
+        return Conversation::query()->whereIn('id', $ids)->get();
     }
 
     /**
-     * Видає ролі учасникам із прив’язаним Discord і забирає ті, що GameCon видав людям, які вийшли.
-     *
-     * @return array{added: int, removed: int, skipped: int}
+     * Канал спільноти, який бот бачить (приватні — ні).
      */
-    public function syncRoles(BotLink $link): array
+    public function botSees(Conversation $conversation): bool
     {
-        $result = ['added' => 0, 'removed' => 0, 'skipped' => 0];
-        if (! $link->hasRoles() || $this->discord->token() === null) {
-            return $result;
+        if ($conversation->community_channel_id === null) {
+            return true;
         }
-        $owner = $this->owner($link->owner_type, $link->owner_id);
-        $guild = (string) $link->guild_id;
 
-        $want = [];
-        foreach ($this->members($owner) as $member) {
-            if ($member['discord_id'] === null) {
-                continue;
-            }
-            if ($link->member_role_id) {
-                $want[$member['discord_id'].':'.$link->member_role_id] = [$member['discord_id'], $link->member_role_id];
-            }
-            if ($member['leader'] && $link->leader_role_id) {
-                $want[$member['discord_id'].':'.$link->leader_role_id] = [$member['discord_id'], $link->leader_role_id];
-            }
-        }
-        $have = DiscordRoleGrant::query()->where('bot_link_id', $link->id)->get()
-            ->keyBy(fn (DiscordRoleGrant $g) => $g->discord_user_id.':'.$g->role_id);
-
-        $budget = self::ROLE_BATCH;
-        $error = null;
-        foreach ($want as $key => [$userId, $roleId]) {
-            if ($have->has($key) || $budget-- <= 0) {
-                continue;
-            }
-            $status = $this->discord->setRole('put', $guild, $userId, $roleId);
-            if ($status === 204) {
-                DiscordRoleGrant::query()->create(['bot_link_id' => $link->id, 'discord_user_id' => $userId, 'role_id' => $roleId]);
-                $result['added']++;
-            } elseif ($status === 404) {
-                $result['skipped']++; // людини немає на цьому сервері Discord
-            } else {
-                $error = $this->explain($status);
-                break;
-            }
-        }
-        if ($error === null) {
-            foreach ($have as $key => $grant) {
-                if (isset($want[$key]) || $budget-- <= 0) {
-                    continue;
-                }
-                $status = $this->discord->setRole('delete', $guild, $grant->discord_user_id, $grant->role_id);
-                if (in_array($status, [204, 404], true)) {
-                    $grant->delete();
-                    $result['removed']++;
-                } else {
-                    $error = $this->explain($status);
-                    break;
-                }
-            }
-        }
-        $link->forceFill(['roles_synced_at' => now(), 'roles_error' => $error])->save();
-
-        return $result;
+        return CommunityChannel::query()->whereKey($conversation->community_channel_id)->where('is_private', false)->exists();
     }
-
-    private function explain(int $status): string
-    {
-        return match ($status) {
-            401 => 'Токен бота недійсний — перевірте його в адмінці.',
-            403 => 'Боту бракує права «Керувати ролями», або його роль нижча за ролі, які він видає.',
-            429 => 'Discord просить зачекати — продовжимо за годину.',
-            0 => 'Discord не відповідає.',
-            default => "Discord відповів кодом {$status}.",
-        };
-    }
-
-    // ── Стан для сторінки налаштувань ─────────────────────────────
 
     /**
-     * @return array<string, mixed>
+     * @return array{id: int, type: string, id_target: int, name: string, permissions: string}&array<string, mixed>
      */
-    public function state(Family|Clan|Community $owner): array
+    public function installPayload(BotInstall $install): array
     {
-        $tg = $this->link($owner, BotLink::TELEGRAM);
-        $dc = $this->link($owner, BotLink::DISCORD);
-        $members = $this->members($owner);
-        $flags = fn (?BotLink $l) => $l ? ['post_events' => $l->post_events, 'post_reminders' => $l->post_reminders, 'post_posts' => $l->post_posts] : null;
+        $target = $this->target($install->target_type, $install->target_id);
 
         return [
-            'owner' => ['type' => self::type($owner), 'id' => $owner->id],
-            'has_events' => ! $owner instanceof Community,
-            'telegram' => [
-                'configured' => $this->telegram->configured(),
-                'bot' => $this->telegram->username(),
-                'link' => $tg ? ['id' => $tg->id, 'title' => $tg->title, ...$flags($tg)] : null,
-            ],
-            'discord' => [
-                'configured' => $this->discord->configured(),
-                'buttons' => $this->discord->publicKey() !== null,
-                'link' => $dc ? [
-                    'id' => $dc->id,
-                    'title' => $dc->title,
-                    'channel_id' => $dc->chat_id,
-                    'channels' => $dc->guild_id ? $this->discord->channels($dc->guild_id) : [],
-                    'roles' => $dc->guild_id ? $this->discord->roles($dc->guild_id) : [],
-                    'member_role_id' => $dc->member_role_id,
-                    'leader_role_id' => $dc->leader_role_id,
-                    'roles_synced_at' => $dc->roles_synced_at?->toIso8601String(),
-                    'roles_error' => $dc->roles_error,
-                    ...$flags($dc),
-                ] : null,
-                'linked' => count(array_filter($members, fn (array $m) => $m['discord_id'] !== null)),
-                'members' => count($members),
-            ],
+            'id' => $install->id,
+            'type' => $install->target_type,
+            'id_target' => $install->target_id,
+            'name' => match (true) {
+                $target instanceof Family => "[{$target->tag}] {$target->name}",
+                $target instanceof Clan => $target->display_name,
+                $target instanceof Community => $target->name,
+                $target instanceof User => $target->name,
+                default => '',
+            },
+            'permissions' => (string) $install->permissions,
+            'channels' => $this->channels($install)->map(fn (Conversation $c) => ['id' => $c->id, 'name' => $c->title ?? 'чат'])->values()->all(),
         ];
+    }
+
+    /**
+     * Встановлені в групі боти — для налаштувань групи.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listFor(Family|Clan|Community|User $target): array
+    {
+        return array_values(BotInstall::query()->with('app')->where('target_type', self::typeOf($target))->where('target_id', $target->id)->latest('id')->get()
+            ->map(fn (BotInstall $install) => [
+                'id' => $install->id,
+                'app_id' => $install->developer_app_id,
+                'name' => $install->app->botName(),
+                'avatar' => $install->app->bot_avatar_url,
+                'description' => $install->app->description,
+                'permissions' => BotPermissions::describe($install->permissions),
+                'commands' => $install->app->bot_enabled ? BotCommandRegistry::namesFor($install) : [],
+                'blocked' => $install->app->blocked() || ! $install->app->bot_enabled,
+                'installed_at' => $install->created_at->toIso8601String(),
+            ])->all());
+    }
+
+    /**
+     * Подія для бота на його вебхук (замість шлюзу): підпис і повтори — у DeveloperWebhooks.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function emit(DeveloperApp $app, string $event, array $data): void
+    {
+        // Вимкнені на сайті боти, заблоковані чи вимкнені розробником — не отримують жодних подій.
+        if (! $app->bot_enabled || $app->blocked() || ! app(Plugins::class)->onForSite('gc_bots')) {
+            return;
+        }
+        if ($app->webhook_url !== null) {
+            rescue(fn () => app(DeveloperWebhooks::class)->emit($app, $event, $data), report: true);
+        }
+        // Шлюз реального часу: усі події бота без підписки , якщо бот ним користується.
+        rescue(fn () => app(BotGateway::class)->dispatch($app, $event, $data), report: true);
+    }
+
+    public function forget(string $type, int $id): void
+    {
+        Cache::forget("bots:installs:{$type}:{$id}");
+    }
+
+    /** Бот — учасник бесіди? Для ЛС і груп, де його встановлено. */
+    public static function participantOf(Conversation $conversation, User $user): bool
+    {
+        return ConversationParticipant::query()->where('conversation_id', $conversation->id)->where('user_id', $user->id)->whereNull('left_at')->exists();
     }
 }

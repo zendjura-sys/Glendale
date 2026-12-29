@@ -2,27 +2,19 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Events\DiscordEventSync;
 use App\Services\Events\GameEventSync;
 use Illuminate\Console\Command;
 
 class EventsSync extends Command
 {
-    protected $signature = 'events:sync {--games : Лише події ігор (IGDB)} {--servers : Лише події серверів (Discord)}';
+    protected $signature = 'events:sync {--games : Сумісність зі старим розкладом}';
 
-    protected $description = 'Підтягує події ігор з IGDB і події серверів із Discord у календар';
+    protected $description = 'Підтягує події й виходи ігор з IGDB у календар';
 
-    public function handle(GameEventSync $games, DiscordEventSync $servers): int
+    public function handle(GameEventSync $games): int
     {
-        $all = ! $this->option('games') && ! $this->option('servers');
-        if ($all || $this->option('games')) {
-            $result = $games->sync();
-            $this->info("Ігри: подій {$result['events']}, виходів {$result['releases']}.");
-        }
-        if ($all || $this->option('servers')) {
-            $result = $servers->sync();
-            $this->info("Сервери: Discord із ботом {$result['servers']}, подій {$result['events']}.");
-        }
+        $result = $games->sync();
+        $this->info("Ігри: подій {$result['events']}, виходів {$result['releases']}.");
 
         return self::SUCCESS;
     }

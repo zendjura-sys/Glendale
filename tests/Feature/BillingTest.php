@@ -10,6 +10,7 @@ use App\Models\PlusRenewal;
 use App\Models\User;
 use App\Notifications\BillingNotice;
 use App\Notifications\PlusGifted;
+use App\Services\Auth\ApiTokens;
 use App\Services\Billing\Catalog;
 use App\Services\Billing\Wallet;
 use App\Services\Plus\Plus;
@@ -35,6 +36,55 @@ class BillingTest extends TestCase
 
     /** @var list<array<string, mixed>> */
     private array $walletResults = [];
+
+    public function test_direct_apk_confirms_the_quote_and_fulfils_only_once(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $base = '/api/v1/direct/billing';
+        $plan = $base.'/plans/plus_month';
+        $this->postJson($plan.'/quote')->assertUnauthorized();
+        $this->withToken(app(ApiTokens::class)->issue($user, 'android'));
+        $this->postJson($plan.'/quote')->assertForbidden();
+        $this->withHeader('X-GameCon-Distribution', 'direct-apk');
+        $this->postJson($plan.'/quote')->assertOk()->assertJsonPath('amount', 14900)->assertJsonMissingPath('cards');
+        $this->postJson($base.'/plans/topup/quote')->assertNotFound();
+        $body = ['expected_amount' => 14900, 'expected_credit' => 0];
+        $this->postJson($plan.'/purchase', $body)->assertUnprocessable();
+        $body['consent'] = true;
+        $this->postJson($plan.'/purchase', ['expected_amount' => 1] + $body)->assertUnprocessable();
+        $this->postJson($plan.'/purchase', ['expected_credit' => 100] + $body)->assertUnprocessable();
+        $this->assertDatabaseCount('payment_orders', 0);
+        $id = $this->postJson($plan.'/purchase', $body)->assertOk()->assertJsonPath('redirect', 'https://pay.mbnk.biz/p1')->json('id');
+        $url = $base.'/orders/'.$id;
+        $this->postJson($url)->assertOk()->assertJsonPath('status', 'paid');
+        $this->postJson($url)->assertOk()->assertJsonPath('status', 'paid');
+        $this->assertTrue($user->fresh()->isPlus());
+        $this->assertSame(1, PlusPayment::query()->where('provider', 'monobank')->count());
+        $this->withToken(app(ApiTokens::class)->issue(User::factory()->create(), 'android'));
+        $this->postJson($url)->assertNotFound();
+    }
+
+    public function test_direct_phone_uses_its_own_catalog_and_server_tier(): void
+    {
+        $this->withToken(app(ApiTokens::class)->issue(User::factory()->create(), 'android'));
+        $this->withHeader('X-GameCon-Distribution', 'direct-apk');
+        $base = '/api/v1/direct/billing';
+        $this->postJson($base.'/plans/phone_regular/quote')->assertNotFound();
+        $phone = $base.'/phone/phone_regular';
+        $amount = $this->postJson($phone.'/quote')->assertOk()->json('amount');
+        $data = ['consent' => true, 'expected_amount' => $amount, 'expected_credit' => 0, 'phone_operator' => '12'];
+        $this->postJson($phone.'/purchase', $data + ['phone_digits' => '7777777'])->assertUnprocessable();
+        $this->postJson($phone.'/purchase', $data + ['phone_digits' => '9182736'])->assertOk()->assertJsonPath('status', 'pending');
+    }
+
+    public function test_payment_badges_exclude_provider_brand_in_defaults_and_saved_settings(): void
+    {
+        $catalog = app(Catalog::class);
+        $this->assertNotContains('plata', $catalog->rules()['badges']);
+        app(SiteSettings::class)->put(['billing_rules' => ['badges' => ['plata', 'visa', 'mastercard']]]);
+        $this->assertSame(['visa', 'mastercard'], $catalog->rules()['badges']);
+    }
 
     protected function setUp(): void
     {
@@ -72,7 +122,7 @@ class BillingTest extends TestCase
 
     private function buy(User $user, array $body): PaymentOrder
     {
-        $response = $this->actingAs($user)->postJson('/plus/billing/purchase', $body)->assertOk();
+        $response = $this->actingAs($user)->postJson('/plus/billing/purchase', ['consent' => true, ...$body])->assertOk();
 
         return PaymentOrder::query()->findOrFail($response->json('order.id'));
     }
@@ -82,7 +132,7 @@ class BillingTest extends TestCase
         Notification::fake();
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/plus/billing/purchase', ['product' => 'plus_month', 'renew' => true, 'save_card' => true])
+        $response = $this->actingAs($user)->postJson('/plus/billing/purchase', ['consent' => true, 'product' => 'plus_month', 'renew' => true, 'save_card' => true])
             ->assertOk()->assertJsonPath('redirect', 'https://pay.mbnk.biz/p1');
         $order = PaymentOrder::query()->findOrFail($response->json('order.id'));
         $this->assertSame(14900, $order->amount);
@@ -185,6 +235,26 @@ class BillingTest extends TestCase
         $this->assertSame(0, $user->fresh()->balance);
     }
 
+    public function test_balance_top_up_is_paid_by_card_and_refund_takes_back_unused_units(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->create();
+        app(Wallet::class)->credit($user, 3000, 'topup', 'Залишок');
+        // Поповнення — лише карткою: наявний баланс у нього не зараховується.
+        $order = $this->buy($user, ['product' => 'balance_250']);
+        $this->assertSame(0, $order->credit_used);
+        $this->assertSame(25000, $order->amount);
+
+        $this->webhook(['invoiceId' => $order->invoice_id, 'status' => 'success', 'modifiedDate' => '2026-10-16T10:00:00Z'])->assertOk();
+        $this->assertSame(28000, $user->fresh()->balance);
+        $this->assertFalse($user->fresh()->isPlus());
+
+        app(Wallet::class)->debit($user->fresh(), 10000, 'author_sub', 'Підписка');
+        $this->actingAs($admin)->post("/admin/billing/orders/{$order->id}/refund")->assertSessionHasNoErrors();
+        // Повертаються гроші за поповнення, а з балансу списуються невикористані одиниці (не більше суми поповнення).
+        $this->assertSame(0, $user->fresh()->balance);
+    }
+
     public function test_refund_returns_only_the_balance_that_was_really_debited(): void
     {
         $admin = User::factory()->admin()->create();
@@ -247,7 +317,7 @@ class BillingTest extends TestCase
             'old_price' => $p['key'] === 'plus_month' ? 149 : null, 'days' => $p['days'], 'recurring' => true, 'enabled' => $p['key'] !== 'gift_year', 'badge' => null,
         ])->values()->push(['key' => 'plus_quarter', 'kind' => 'plus', 'promo' => null, 'name' => 'GameCon+ · 3 місяці', 'price' => 399, 'old_price' => null, 'days' => 90, 'recurring' => true, 'enabled' => true, 'badge' => 'Вигідно'])->all();
         $this->actingAs($admin)->put('/admin/billing/products', ['products' => $plans])->assertSessionHasNoErrors();
-        $this->actingAs($admin)->put('/admin/billing/rules', ['renew_before_hours' => 48, 'retry_hours' => 12, 'retry_max' => 4, 'order_hours' => 2, 'card_renewals' => true, 'offer_save_card' => true, 'badges' => ['visa', 'mastercard', 'prostir']])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->put('/admin/billing/rules', ['renew_before_hours' => 48, 'retry_hours' => 12, 'retry_max' => 4, 'order_hours' => 2, 'trial_days' => 7, 'card_renewals' => true, 'offer_save_card' => true, 'badges' => ['visa', 'mastercard', 'prostir']])->assertSessionHasNoErrors();
         $this->actingAs($admin)->put('/admin/billing/google-pay', ['enabled' => true, 'environment' => 'TEST', 'merchant_name' => 'GameCon', 'gateway' => 'monobank', 'gateway_merchant_id' => 'mono-123'])->assertSessionHasNoErrors();
 
         $this->actingAs($user)->get('/plus/billing')->assertInertia(fn (Assert $page) => $page

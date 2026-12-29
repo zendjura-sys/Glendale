@@ -1,0 +1,62 @@
+/* Довге меню (components/ui/dropdown-menu.tsx, sheet) на телефоні — шторка знизу: влазить на екран ціла,
+   а підменю відкривається поверх неї, а не збоку, де немає місця. Обгортку позиціює Radix, тому !important. */
+@media (max-width: 639px), (max-height: 480px) {
+    [data-radix-popper-content-wrapper]:has(> [data-sheet]) {
+        inset: auto 8px calc(8px + env(safe-area-inset-bottom)) !important;
+        max-width: 480px;
+        min-width: 0 !important;
+        margin-inline: auto;
+        transform: none !important;
+        border-radius: 20px;
+    }
+    [data-radix-popper-content-wrapper]:has(> [data-sheet='menu']) {
+        box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5);
+    }
+    [data-radix-popper-content-wrapper]:has(> [data-sheet='sub']) {
+        box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35);
+    }
+    [data-sheet][data-slot] {
+        width: 100%;
+        max-width: none;
+        max-height: calc(
+            100dvh - 24px - env(safe-area-inset-top) -
+                env(safe-area-inset-bottom)
+        );
+        padding: 8px;
+        border-radius: 20px !important;
+        transform-origin: bottom center;
+    }
+    [data-sheet='menu'] {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    [data-sheet='menu'] > div > * {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+    /* Найчастіші дії — чотири плитки вгорі замість чотирьох рядків. */
+    [data-sheet='menu'] > div > [data-quick] {
+        grid-column: span 1;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 6px;
+        padding: 10px 4px;
+        font-size: 11.5px;
+        line-height: 1.2;
+        text-align: center;
+        text-wrap: balance;
+    }
+    [data-sheet='menu'] > div > [data-quick] > svg:nth-of-type(2) {
+        display: none;
+    }
+    [data-sheet='menu'] > div > [data-quick] > svg {
+        width: 21px;
+        height: 21px;
+    }
+}
+/* Заголовок шторки й «Назад» потрібні лише там, де меню — шторка. */
+@media (min-width: 640px) and (min-height: 481px) {
+    [data-sheet-only] {
+        display: none !important;
+    }
+}

@@ -14,10 +14,11 @@ use Illuminate\Support\Facades\Storage;
  * @property int $sticker_pack_id
  * @property string $path
  * @property string|null $emoji
+ * @property string|null $shortcode емодзі групи: :код: у тексті
  * @property int $position
  * @property-read string $url
  */
-#[Fillable(['path', 'emoji', 'position'])]
+#[Fillable(['path', 'emoji', 'shortcode', 'position'])]
 class Sticker extends Model
 {
     protected static function booted(): void
@@ -43,10 +44,10 @@ class Sticker extends Model
     }
 
     /**
-     * @return array{id: int, url: string, emoji: string|null}
+     * @return array{id: int, url: string, emoji: string|null, shortcode: string|null}
      */
     public function toCard(): array
     {
-        return ['id' => $this->id, 'url' => $this->url, 'emoji' => $this->emoji];
+        return ['id' => $this->id, 'url' => $this->url, 'emoji' => $this->emoji, 'shortcode' => $this->shortcode];
     }
 }

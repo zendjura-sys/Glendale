@@ -26,7 +26,7 @@ class FriendRequestAccepted extends Notification
         return [
             'kind' => 'friend_accepted',
             'actor_id' => $this->by->id,
-            'text' => 'прийняв(-ла) вашу заявку в друзі',
+            'text' => $this->by->genderForm('прийняв вашу заявку в друзі', 'прийняла вашу заявку в друзі', 'тепер у ваших друзях'),
             'url' => route('profile.show', $this->by, absolute: false),
         ];
     }

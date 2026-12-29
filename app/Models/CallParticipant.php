@@ -13,10 +13,12 @@ use Illuminate\Support\Carbon;
  * @property int $call_id
  * @property int $user_id
  * @property string $state
+ * @property string|null $device звідки в розмові: app, phone, computer
+ * @property string|null $link мітка підключення, що зараз у кімнаті
  * @property Carbon|null $joined_at
  * @property Carbon|null $left_at
  */
-#[Fillable(['call_id', 'user_id', 'state', 'joined_at', 'left_at'])]
+#[Fillable(['call_id', 'user_id', 'state', 'joined_at', 'left_at', 'device', 'link'])]
 class CallParticipant extends Model
 {
     public const STATE_INVITED = 'invited';

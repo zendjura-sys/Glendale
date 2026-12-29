@@ -8,11 +8,17 @@ use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\User;
+use App\Models\WebPushSubscription;
+use App\Services\Auth\ApiTokens;
 use App\Services\Messenger;
+use App\Services\MessengerPresenter;
+use App\Services\Voice\Calls;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CallsTest extends TestCase
@@ -70,6 +76,24 @@ class CallsTest extends TestCase
         $this->actingAs($this->alice)->getJson(route('messages.call.show', $conversation))->assertJsonPath('call', null);
     }
 
+    public function test_desktop_app_sees_incoming_call_until_answered(): void
+    {
+        $conversation = $this->direct();
+        $token = app(ApiTokens::class)->issue($this->bob, 'desktop');
+        $this->withToken($token)->getJson('/api/v1/calls/incoming')->assertOk()->assertJsonCount(0, 'calls');
+
+        $this->actingAs($this->alice)->postJson(route('messages.call.start', $conversation))->assertOk();
+        $this->app['auth']->forgetGuards();
+        $call = $this->withToken($token)->getJson('/api/v1/calls/incoming')->assertOk()
+            ->assertJsonCount(1, 'calls')
+            ->assertJsonPath('calls.0.caller.id', $this->alice->id)
+            ->json('calls.0');
+
+        // Прийняв — більше не вхідний (і в того, хто дзвонить, його теж немає).
+        $this->withToken($token)->postJson("/api/v1/calls/{$call['id']}/join")->assertOk();
+        $this->withToken($token)->getJson('/api/v1/calls/incoming')->assertOk()->assertJsonCount(0, 'calls');
+    }
+
     public function test_declined_and_missed_calls_leave_a_note_in_the_chat(): void
     {
         $conversation = $this->direct();
@@ -85,6 +109,23 @@ class CallsTest extends TestCase
         $this->assertSame(Call::STATUS_ENDED, $call->fresh()->status);
         $this->assertSame('Пропущений дзвінок', $this->lastSystemText($conversation));
         Bus::assertDispatched(SendPushNotification::class, fn ($job) => $job->userId === $this->bob->id && $job->data['type'] === 'call_ended');
+    }
+
+    public function test_voice_note_after_a_missed_call_is_one_clear_push(): void
+    {
+        Storage::fake('public');
+        $chat = $this->direct();
+        $calls = app(Calls::class);
+        $id = (int) $calls->start($chat, $this->alice)['call']['id'];
+        $calls->decline(Call::query()->findOrFail($id), $this->bob);
+        $note = $chat->messages()->latest('id')->firstOrFail();
+        $this->assertSame($this->alice->id, app(MessengerPresenter::class)->message($note)['missed_call']);
+
+        WebPushSubscription::query()->create(['user_id' => $this->bob->id, 'endpoint' => 'https://push.example.com/1', 'endpoint_hash' => hash('sha256', '1'), 'p256dh' => 'k', 'auth' => 'a']);
+        Bus::fake([SendPushNotification::class]);
+        $this->actingAs($this->alice)->post("/messages/{$chat->id}", ['voice' => UploadedFile::fake()->create('voice.webm', 20, 'audio/webm'), 'voice_duration' => 12], ['Accept' => 'application/json'])->assertSuccessful();
+        Bus::assertDispatchedTimes(SendPushNotification::class, 1);
+        Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job) => str_contains(json_encode($job, JSON_UNESCAPED_UNICODE) ?: '', 'Пропущений дзвінок · голосове 0:12') || str_contains(serialize($job), 'голосове 0:12'));
     }
 
     public function test_group_call_stays_open_as_voice_channel_and_others_can_join_later(): void
@@ -129,5 +170,18 @@ class CallsTest extends TestCase
         config(['services.livekit.url' => null]);
 
         $this->actingAs($this->alice)->postJson(route('messages.call.start', $this->direct()))->assertStatus(503);
+    }
+
+    public function test_call_token_allows_camera_and_screen_share(): void
+    {
+        $response = $this->actingAs($this->alice)->postJson(route('messages.call.start', $this->direct()))->assertOk();
+        $parts = explode('.', (string) $response->json('token'));
+        $this->assertCount(3, $parts);
+        $payload = json_decode((string) base64_decode(strtr($parts[1], '-_', '+/').str_repeat('=', (4 - strlen($parts[1]) % 4) % 4)), true);
+        $this->assertIsArray($payload);
+        $this->assertEqualsCanonicalizing(
+            ['microphone', 'camera', 'screen_share', 'screen_share_audio'],
+            $payload['video']['canPublishSources'] ?? [],
+        );
     }
 }

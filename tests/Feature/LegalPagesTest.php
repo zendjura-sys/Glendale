@@ -20,7 +20,7 @@ class LegalPagesTest extends TestCase
 
     public function test_documents_are_public_and_rendered_in_every_base_language(): void
     {
-        foreach (['/terms' => 'terms', '/privacy' => 'privacy', '/refund-policy' => 'refund', '/contacts' => 'contacts'] as $url => $doc) {
+        foreach (['/terms' => 'terms', '/privacy' => 'privacy', '/refund-policy' => 'refund', '/contacts' => 'contacts', '/child-safety' => 'child-safety'] as $url => $doc) {
             foreach ((array) config('legal.languages') as $lang) {
                 $this->get("{$url}?lang={$lang}")->assertOk()->assertInertia(fn (Assert $page) => $page
                     ->component('legal/show')
@@ -32,6 +32,24 @@ class LegalPagesTest extends TestCase
                 );
             }
         }
+    }
+
+    public function test_child_safety_standards_meet_google_play_requirements(): void
+    {
+        // Google Play: публічна HTML-сторінка, явна заборона CSAE, назва застосунку й розробника, контакт.
+        foreach (['uk', 'en'] as $lang) {
+            $this->get("/child-safety?lang={$lang}")->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('html', fn (string $html) => str_contains($html, 'CSAE') && str_contains($html, 'GameCon')
+                    && str_contains($html, (string) config('legal.developer')) && str_contains($html, 'mailto:'.config('legal.email')))
+            );
+        }
+        $this->get('/terms')->assertInertia(fn (Assert $page) => $page->where('html', fn (string $html) => str_contains($html, '/child-safety')));
+        $this->get('/sitemaps/pages.xml')->assertOk()->assertSee('/child-safety');
+
+        // Скарга з причиною «Загроза дитині» приймається й іде першою в черзі модерації.
+        [$reporter, $target] = User::factory()->count(2)->create();
+        $this->actingAs($reporter)->post("/report/{$target->username}", ['reason' => 'child_safety'])->assertRedirect();
+        $this->assertDatabaseHas('user_reports', ['user_id' => $target->id, 'reason' => 'child_safety']);
     }
 
     public function test_missing_translation_falls_back_to_the_ukrainian_master(): void
@@ -61,11 +79,11 @@ class LegalPagesTest extends TestCase
     public function test_documents_follow_ukrainian_law_for_card_payments(): void
     {
         $this->get('/terms?lang=uk')->assertInertia(fn (Assert $page) => $page
-            ->where('html', fn (string $html) => str_contains($html, 'публічною офертою') && str_contains($html, 'monobank')
+            ->where('html', fn (string $html) => str_contains($html, 'публічною офертою') && str_contains($html, 'plata by mono')
                 && str_contains($html, 'Автопродовження') && ! str_contains($html, 'Donatello'))
         );
         $this->get('/refund-policy?lang=uk')->assertInertia(fn (Assert $page) => $page
-            ->where('html', fn (string $html) => str_contains($html, '14 днів') && str_contains($html, 'на ту саму картку') && ! str_contains($html, 'Donatello'))
+            ->where('html', fn (string $html) => str_contains($html, '14 днів') && mb_stripos($html, 'на ту саму картку') !== false && ! str_contains($html, 'Donatello'))
         );
         $this->get('/refund-policy?lang=en')->assertInertia(fn (Assert $page) => $page
             ->where('html', fn (string $html) => str_contains($html, '14 days') && str_contains($html, 'same card') && ! str_contains($html, 'Paddle'))
@@ -75,9 +93,46 @@ class LegalPagesTest extends TestCase
         );
     }
 
+    public function test_refund_limits_and_checkout_channels_match_in_both_languages(): void
+    {
+        foreach (['uk', 'en'] as $lang) {
+            foreach (['terms', 'refund-policy'] as $path) {
+                $this->get("/$path?lang=$lang")->assertOk()->assertInertia(fn (Assert $page) => $page
+                    ->where('html', function (string $html) use ($lang) {
+                        foreach (['plata by mono', 'Google Play', '1023-12#Text', '3321-20#Text', $lang === 'uk' ? 'неістотна' : 'not material'] as $text) {
+                            $this->assertStringContainsString($text, $html);
+                        }
+                        $this->assertStringNotContainsString($lang === 'uk' ? 'втрачає право на відмову' : 'lose the right to withdraw', $html);
+
+                        return true;
+                    })
+                    ->where('sections', function ($sections) use ($page) {
+                        $this->assertGreaterThan(5, count($sections));
+                        foreach ($sections as $section) {
+                            $this->assertStringContainsString('id="'.$section['id'].'"', $page->toArray()['props']['html']);
+                        }
+
+                        return true;
+                    })
+                );
+            }
+        }
+    }
+
+    public function test_pricing_respects_disabled_promotions_and_global_renewal_switch(): void
+    {
+        app(SiteSettings::class)->put(['plus_disabled' => ['community_promo_7'], 'billing_rules' => ['card_renewals' => false]]);
+        $this->get('/pricing')->assertInertia(fn (Assert $page) => $page
+            ->where('community_promo', null)
+            ->where('products', fn ($products) => ! collect($products)->contains('recurring', true)
+                && ! collect($products)->contains('key', 'community_promo_7'))
+        );
+    }
+
     public function test_pricing_lists_only_products_on_sale(): void
     {
-        $all = count((array) config('plus.products'));
+        // GameCon+ і пакети (config/plus.php) та предмети магазину оформлення (config/shop.php).
+        $all = count((array) config('plus.products')) + count((array) config('shop.items'));
         $this->get('/pricing')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('legal/pricing')
             ->has('products', $all)

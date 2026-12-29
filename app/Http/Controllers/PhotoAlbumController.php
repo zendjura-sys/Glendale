@@ -7,8 +7,11 @@ use App\Models\Like;
 use App\Models\Photo;
 use App\Models\PhotoAlbum;
 use App\Models\User;
+use App\Services\Photos\PhotoSignature;
 use App\Services\PhotoService;
+use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +72,18 @@ class PhotoAlbumController extends Controller
             ],
             'privacyOptions' => $album->ownedByCommunity() ? [PhotoAlbum::PRIVACY_PUBLIC, PhotoAlbum::PRIVACY_PRIVATE] : PhotoAlbum::PRIVACIES,
             'limits' => ['upload' => self::MAX_UPLOAD],
+            'signature' => app(Plugins::class)->on('photo_sign') ? app(PhotoSignature::class)->settings($viewer) : null,
         ]);
+    }
+
+    /** Показ альбому: усі фото одним списком. Чутливі пропускаємо для всіх, навіть для автора — показ дивляться разом. */
+    public function slides(Request $request, PhotoAlbum $album): JsonResponse
+    {
+        app(Plugins::class)->ensure('photo_slideshow');
+        abort_unless($album->owner && $this->photos->canView($album, $request->user()), 404);
+
+        return response()->json(['slides' => $album->photos()->where('is_sensitive', false)->latest('id')->limit(500)->get()
+            ->map(fn (Photo $p) => ['id' => $p->id, 'url' => $p->url, 'alt' => $p->alt])->values()]);
     }
 
     public function update(Request $request, PhotoAlbum $album): RedirectResponse
@@ -96,6 +110,7 @@ class PhotoAlbumController extends Controller
         });
         $paths = $photos->pluck('path');
         Storage::disk('public')->delete($paths->all());
+        $paths->each(fn (string $path) => app(PhotoSignature::class)->forget($path));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Альбом видалено.']);
 
@@ -134,6 +149,10 @@ class PhotoAlbumController extends Controller
         ]);
 
         $created = $this->photos->upload($album, $request->user(), array_values($request->file('photos', [])));
+        // Альбом скриншотів гри — нові фото отримують ту саму гру.
+        if ($album->game_id !== null && $created !== []) {
+            Photo::query()->whereIn('id', collect($created)->pluck('id'))->update(['game_id' => $album->game_id]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Завантажено фото: '.count($created).'.']);
 
@@ -150,12 +169,13 @@ class PhotoAlbumController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
             'privacy' => ['required', Rule::in(PhotoAlbum::PRIVACIES)],
             'comments_enabled' => ['sometimes', 'boolean'],
+            'game_id' => ['nullable', 'integer', 'exists:games,id'],
         ];
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{title: string, description: string|null, privacy: string, comments_enabled: bool}
+     * @return array{title: string, description: string|null, privacy: string, comments_enabled: bool, game_id: int|null}
      */
     private function clean(array $data, mixed $owner): array
     {
@@ -169,6 +189,7 @@ class PhotoAlbumController extends Controller
             'description' => isset($data['description']) ? trim($data['description']) ?: null : null,
             'privacy' => $privacy,
             'comments_enabled' => (bool) ($data['comments_enabled'] ?? true),
+            'game_id' => isset($data['game_id']) ? (int) $data['game_id'] : null,
         ];
     }
 }

@@ -40,13 +40,18 @@ class ComeBackNudge extends Notification
         ];
     }
 
+    /** Людина давно не заходила. Про «невидимого» цього не видно нікому, крім обраних ним винятків. */
+    public static function away(User $target, ?User $viewer): bool
+    {
+        return ! $target->hiddenFrom($viewer)
+            && ($target->last_seen_at === null || $target->last_seen_at->lt(now()->subDays(self::DAYS)));
+    }
+
     /**
      * Нагадати можна, якщо людина не заходила два тижні, і не частіше разу на три дні.
      */
-    public static function allowed(User $target, string $scope): bool
+    public static function allowed(User $target, string $scope, User $viewer): bool
     {
-        $away = $target->last_seen_at === null || $target->last_seen_at->lt(now()->subDays(self::DAYS));
-
-        return $away && cache()->add('nudge.'.$scope.'.'.$target->id, true, now()->addDays(3));
+        return self::away($target, $viewer) && cache()->add('nudge.'.$scope.'.'.$target->id, true, now()->addDays(3));
     }
 }

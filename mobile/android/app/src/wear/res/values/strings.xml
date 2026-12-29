@@ -1,0 +1,6 @@
+<resources>
+    <string name="tile_party">Паті</string>
+    <string name="tile_shift">Моя зміна</string>
+    <string name="tile_event">Найближча подія</string>
+    <string name="tile_open">Відкрити застосунок</string>
+</resources>

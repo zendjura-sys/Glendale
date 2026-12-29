@@ -4,11 +4,12 @@ namespace App\Events;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
 /**
  * Спільний перегляд: ведучий натиснув плей/паузу чи перемотав, хтось написав у чат або зайшов.
  */
-class WatchPartyUpdated implements ShouldBroadcastNow
+class WatchPartyUpdated implements ShouldBroadcastNow, ShouldRescue
 {
     /**
      * @param  array<string, mixed>  $payload

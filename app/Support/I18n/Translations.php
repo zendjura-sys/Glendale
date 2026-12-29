@@ -25,6 +25,8 @@ class Translations
     /** @var array<string, array{prefixed: array<string, list<array{0: string, 1: string}>>, floating: list<array{0: string, 1: string, 2: string}>}> */
     private array $patterns = [];
 
+    private ?string $glossaryHash = null;
+
     /** @var array{web?: list<string>, server?: list<string>, app?: list<string>}|null */
     private ?array $catalog = null;
 
@@ -54,13 +56,47 @@ class Translations
     /** Версія словника мови — змінюється після кожного оновлення перекладів. */
     public function version(string $locale): string
     {
-        return (string) Cache::rememberForever("i18n.version.{$locale}", fn () => (string) time());
+        return Cache::rememberForever("i18n.version.{$locale}", fn () => (string) time()).'-'.$this->glossaryVersion();
     }
 
     public function touch(string $locale): void
     {
         Cache::forever("i18n.version.{$locale}", (string) (time() + random_int(1, 999)));
         unset($this->dicts[$locale], $this->patterns[$locale]);
+    }
+
+    /**
+     * Перевірені людиною переклади коротких слів (lang/glossary.json).
+     *
+     * @return array<string, string>
+     */
+    private function glossary(string $locale): array
+    {
+        $path = lang_path('glossary.json');
+        $data = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
+        $out = [];
+        foreach (is_array($data) ? $data : [] as $source => $row) {
+            if (is_array($row) && is_string($row[$locale] ?? null)) {
+                $out[(string) $source] = $row[$locale];
+            }
+        }
+
+        return $out;
+    }
+
+    private function glossaryVersion(): string
+    {
+        return $this->glossaryHash ??= substr((string) @md5_file(lang_path('glossary.json')), 0, 6);
+    }
+
+    /** Машина часом «перекладає» й назву сайту: GameCat, GameCaon. */
+    private function brand(string $source, string $value): string
+    {
+        if (! str_contains($source, 'GameCon') || str_contains($value, 'GameCon')) {
+            return $value;
+        }
+
+        return (string) preg_replace('/\bGame[\s-]?[CKG]\p{L}*|게임콘|ゲームコン/ui', 'GameCon', $value);
     }
 
     /**
@@ -76,10 +112,19 @@ class Translations
         if (! isset($this->dicts[$locale])) {
             $this->dicts[$locale] = Cache::rememberForever("i18n.dict.{$locale}.".$this->version($locale), function () use ($locale) {
                 $out = [];
-                foreach (Translation::query()->where('locale', $locale)->get(['source', 'value']) as $row) {
+                $manual = [];
+                foreach (Translation::query()->where('locale', $locale)->get(['source', 'value', 'is_manual']) as $row) {
                     if ($row->value !== '') {
-                        $out[$row->source] = $row->value;
+                        $out[$row->source] = $row->is_manual ? $row->value : $this->brand($row->source, $row->value);
+                        if ($row->is_manual) {
+                            $manual[$row->source] = $row->value;
+                        }
                     }
+                }
+                // Короткі слова машина перекладає без контексту («Стрічка» → «Tape») — для них свій словник.
+                // Виправлене адміном вручну — понад усе. Немає перекладів мови — словник сам її не вмикає.
+                if ($out !== []) {
+                    $out = [...$out, ...$this->glossary($locale), ...$manual];
                 }
 
                 return $out;

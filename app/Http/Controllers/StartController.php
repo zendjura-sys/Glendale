@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Settings\SectionsController;
 use App\Models\Follow;
 use App\Models\Game;
 use App\Models\GtaServer;
 use App\Models\User;
-use App\Services\Phones\PhoneNumbers;
 use App\Support\Modules\ModuleManager;
 use App\Support\NetworkModes;
 use Illuminate\Http\RedirectResponse;
@@ -16,19 +16,18 @@ use Inertia\Response;
 
 class StartController extends Controller
 {
-    public function index(Request $request, PhoneNumbers $phones): Response|RedirectResponse
+    public function index(Request $request): Response|RedirectResponse
     {
-        // Онбординг: реєстрація → номер → режим соцмережі → ігри й сервери (лише якщо режим їх показує).
-        if ($this->phoneStepPending($request->user(), $phones)) {
-            return redirect()->route('start.phone');
-        }
+        // Онбординг: реєстрація → режим соцмережі → ігри й сервери (лише якщо режим їх показує).
         if ($request->user()->pref('network_mode') === null) {
             return redirect()->route('start.mode');
         }
 
+        $modules = app(ModuleManager::class);
+
         return Inertia::render('start/index', [
-            'games' => Game::query()->published()->orderByDesc('popularity')->limit(18)->get()->map->toCard()->values(),
-            'servers' => GtaServer::query()->published()->orderByDesc('players_online')->limit(12)->get()->map->toCard()->values(),
+            'games' => $modules->enabled('games') ? Game::query()->published()->orderByDesc('popularity')->limit(18)->get()->map->toCard()->values() : [],
+            'servers' => $modules->enabled('servers') ? GtaServer::query()->published()->orderByDesc('players_online')->limit(12)->get()->map->toCard()->values() : [],
         ]);
     }
 
@@ -59,21 +58,30 @@ class StartController extends Controller
             'modes' => $modes->available(),
             'current' => $modes->for($request->user())['id'],
             'moduleNames' => $modes->moduleNames(),
+            'goals' => $modes->goals(),
+            'choice' => $modes->choice($request->user()),
+            // Шлях новачка на 7 днів — лише новим акаунтам.
+            'path' => $modes->simpleOffered($request->user()) ? $modes->pathPlan() : null,
+            'pathSections' => $modes->simpleOffered($request->user()) ? $modes->simpleSections() : [],
+            'ownPlugins' => $modes->ownPlugins(),
         ]);
     }
 
     public function chooseMode(Request $request, NetworkModes $modes): RedirectResponse
     {
-        $data = $request->validate([
-            'mode' => ['required', 'string', 'in:'.implode(',', array_column($modes->available(), 'id'))],
-        ]);
-        $user = $request->user();
-        $user->mergePref(['network_mode' => $data['mode']]);
+        // Старий запит простого старту: той самий шлях на 7 днів.
+        if ($request->boolean('simple') && $modes->simpleOffered($request->user())) {
+            $data = $request->validate(['section' => ['nullable', 'string', 'in:'.implode(',', array_column($modes->simpleSections(), 'key'))]]);
+            $modes->startSimple($request->user(), $data['section'] ?? null);
 
-        return $this->afterMode($user, $modes);
+            return $this->afterMode($request->user(), $modes);
+        }
+        SectionsController::apply($request, $modes);
+
+        return $this->afterMode($request->user(), $modes);
     }
 
-    /** Перший крок після реєстрації — «Твій номер»: випадковий безкоштовний або купити гарний. */
+    /** «Твій номер»: випадковий безкоштовний або купити гарний. З обов'язкового шляху новачка прибрано, номер пропонує лобі. */
     public function phone(Request $request, PhoneController $phone): Response
     {
         return Inertia::render('start/phone', $phone->pickerProps($request->user()));
@@ -89,13 +97,6 @@ class StartController extends Controller
         }
 
         return $this->afterMode($user, $modes);
-    }
-
-    /** Новачок ще не пройшов крок номера (і модуль «Телефон» увімкнено). */
-    private function phoneStepPending(User $user, PhoneNumbers $phones): bool
-    {
-        return $user->pref('onboarded') === false && $user->pref('phone_step') !== 'done'
-            && app(ModuleManager::class)->enabled('phone') && $phones->current($user) === null;
     }
 
     private function afterMode(User $user, NetworkModes $modes): RedirectResponse

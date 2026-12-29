@@ -1,3 +1,5 @@
+import { ukFill } from '@/lib/uk-count';
+
 /**
  * Переклад інтерфейсу. Джерело — українська: сам текст і є ключем (`tr('Друзі')`).
  * Словник мови сервер віддає окремим скриптом (/i18n/{locale}.js) ще до модулів застосунку,
@@ -30,6 +32,8 @@ export function tr(
     if (!params) {
         return text;
     }
+
+    if (LOCALE === 'uk') return ukFill(text, params);
 
     return text.replace(/\{(\w+)\}/g, (match, key: string) =>
         key in params ? String(params[key] ?? '') : match,

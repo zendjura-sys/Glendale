@@ -1,0 +1,171 @@
+/* ---------- Медіа-блок: фото/постер — заливка блоку з його пропорціями ---------- */
+.gc-media-block {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    border-radius: 8px;
+    background: var(--gc-l2);
+    color: #fff;
+}
+.gc-media-block__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.gc-media-block--natural .gc-media-block__img {
+    position: static;
+    height: auto;
+    display: block;
+}
+.gc-media-block__author {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    display: inline-flex;
+    max-width: calc(100% - 20px);
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px 0 4px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.gc-media-block__author:not(:has(img, [data-slot='avatar'])) {
+    padding-left: 12px;
+}
+.gc-media-block__count {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+.gc-media-block__bottom {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 48px 12px 12px;
+}
+/* Зона підпису: Small-розмиття, що плавно зникає догори — без різкої межі. */
+.gc-glass-caption {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0));
+
+    -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
+    mask-image: linear-gradient(to top, #000 45%, transparent);
+    pointer-events: none;
+}
+.gc-media-block__caption {
+    position: relative;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.4;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.gc-media-block a,
+.gc-media-block button,
+.gc-media-block form {
+    position: relative;
+    z-index: 2;
+}
+.gc-media-block > a.absolute {
+    position: absolute;
+    z-index: 1;
+}
+.gc-voice-bar {
+    position: relative;
+    flex: 1;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--gc-l3);
+}
+.gc-voice-bar > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--gc-accent);
+    transition: width 0.2s linear;
+}
+.gc-compose-sheet {
+    position: fixed;
+    top: max(12vh, 72px);
+    left: 50%;
+    z-index: 71;
+    width: min(640px, calc(100vw - 24px));
+    translate: -50% 0;
+    padding: 12px;
+    border-radius: 16px;
+    background: var(--gc-l1);
+    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.8);
+}
+@media (prefers-reduced-motion: reduce) {
+    .gc-glass-btn,
+    .gc-voice-bar > span {
+        transition: none;
+    }
+}
+
+/* ==========================================================================
+   Картка лобі класичної форми: один контейнер, один фон, радіус 16, без вирізу.
+   Капсула — float праворуч усередині картки; заголовок і кнопки («Усі», «⋯»)
+   починаються на її рівні й самі поступаються їй шириною.
+   ========================================================================== */
+.gc-lobby-bento {
+    --card-r: 16px;
+}
+.gc-lobby-bento .gc-live-block {
+    display: flow-root;
+    min-height: 50px;
+    border-radius: var(--card-r);
+    background: var(--gc-l1);
+}
+.gc-lobby-bento .gc-live-badge {
+    position: relative;
+    top: auto;
+    right: auto;
+    float: right;
+    margin: 0 0 4px 10px;
+    padding: 10px 10px 0 0;
+}
+/* Фото на всю площу — капсула лежить поверх картинки, у куті. */
+.gc-lobby-bento .gc-live-block:has(> .gc-media-block) > .gc-live-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    float: none;
+    margin: 0;
+    padding: 0;
+}
+.gc-lobby-bento .gc-media-block,
+.gc-lobby-bento .gc-live-block > :not(.gc-live-badge) {
+    border-radius: var(--card-r);
+}
+/* Плитки «Зараз» усередині картки — звичайний потік (не flex), щоб обтікати капсулу. */
+.gc-lobby-bento .gc-now-tile {
+    display: block;
+    min-height: 0;
+}
+.gc-lobby-bento .gc-now-tile > * + * {
+    margin-top: 8px;
+}
+.gc-lobby-bento .gc-now-tile > .mt-auto {
+    margin-top: 18px;
+}
+.gc-lobby-bento .gc-now-tile__kicker,
+.gc-lobby-bento .gc-now-tile__title {
+    display: block;
+}

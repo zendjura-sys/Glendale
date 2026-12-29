@@ -105,6 +105,20 @@ class MessengerTest extends TestCase
         Event::assertDispatched(MessageSent::class, fn (MessageSent $e) => $e->broadcastOn()->name === "private-conversation.{$conversation->id}");
     }
 
+    public function test_message_is_accepted_even_when_realtime_server_is_down(): void
+    {
+        config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb' => [
+            'driver' => 'reverb', 'key' => 'k', 'secret' => 's', 'app_id' => '1',
+            'options' => ['host' => '127.0.0.1', 'port' => 1, 'scheme' => 'http', 'useTLS' => false],
+        ]]);
+        [$anna, $boris] = User::factory()->count(2)->create();
+        $conversation = $this->direct($anna, $boris);
+
+        // Повідомлення вже збережене — людина не має бачити помилку й надсилати його вдруге.
+        $this->send($anna, $conversation)->assertSuccessful();
+        $this->assertSame(1, $conversation->messages()->count());
+    }
+
     public function test_empty_messages_and_outsiders_are_rejected(): void
     {
         [$anna, $boris, $eve] = User::factory()->count(3)->create();
@@ -112,7 +126,7 @@ class MessengerTest extends TestCase
 
         $this->send($anna, $conversation, ['body' => '   '])->assertUnprocessable();
         $this->send($eve, $conversation)->assertNotFound();
-        $this->actingAs($eve)->get(route('messages.show', $conversation))->assertNotFound();
+        $this->actingAs($eve)->get(route('messages.show', $conversation))->assertForbidden();
         $this->actingAs($eve)->getJson(route('messages.history', $conversation))->assertNotFound();
     }
 

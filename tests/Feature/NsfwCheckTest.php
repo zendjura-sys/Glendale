@@ -23,7 +23,7 @@ class NsfwCheckTest extends TestCase
         $this->withoutVite();
         Storage::fake('public');
         $user = User::factory()->create();
-        $album = app(PhotoService::class)->createAlbum($user, ['title' => 'Скрини', 'privacy' => 'all']);
+        $album = app(PhotoService::class)->createAlbum($user, ['title' => 'Скріни', 'privacy' => 'all']);
 
         $scores = [0.2, 0.6, 0.93];
         Http::fake(['api.sightengine.com/*' => function () use (&$scores) {

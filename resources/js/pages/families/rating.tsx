@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { BarChart3, Flag, Trophy } from 'lucide-react';
+import { BarChart3, Download, Flag, ImageIcon, Trophy } from 'lucide-react';
 import { FamilyShell } from '@/components/families/family-shell';
 import { Empty, Panel, RankBadge, Segmented } from '@/components/families/ui';
 import { uah } from '@/lib/money';
@@ -14,6 +14,8 @@ type Season = {
     started_at: string | null;
     ended_at: string;
     top: { place: number; name: string; points: number }[];
+    /** Картинка підсумків сезону. */
+    image: string;
 };
 
 type Props = FamilyShellProps & {
@@ -29,12 +31,6 @@ type Props = FamilyShellProps & {
         events: boolean;
     };
 };
-
-const podium = [
-    'from-amber-300/30 to-amber-500/10 ring-amber-300/40',
-    'from-slate-200/20 to-slate-400/10 ring-slate-200/30',
-    'from-orange-400/25 to-orange-700/10 ring-orange-400/30',
-];
 
 export default function FamilyRating(props: Props) {
     const {
@@ -107,7 +103,7 @@ export default function FamilyRating(props: Props) {
             {period === 'season' && (
                 <Panel>
                     <div className="flex flex-wrap items-center gap-3">
-                        <Flag className="size-5 text-amber-200" />
+                        <Flag className="size-5 text-amber-400" />
                         <div className="mr-auto">
                             <p className="font-semibold text-white">
                                 {tr('Сезон {number}', {
@@ -119,14 +115,16 @@ export default function FamilyRating(props: Props) {
                                     ? tr('З {date}', {
                                           date: day(season.started_at),
                                       })
-                                    : tr('Перший сезон — рахуються всі бали')}
+                                    : tr(
+                                          'Перший сезон — враховуються всі бали',
+                                      )}
                             </p>
                         </div>
                         {season.can_end && (
                             <button
                                 type="button"
                                 onClick={endSeason}
-                                className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.06] px-4 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white"
+                                className="gc-solid-2 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white"
                             >
                                 <Trophy className="size-4" />
                                 {tr('Завершити сезон')}
@@ -138,7 +136,7 @@ export default function FamilyRating(props: Props) {
                             {seasons.map((s) => (
                                 <li
                                     key={s.number}
-                                    className="rounded-2xl bg-white/[0.03] p-3"
+                                    className="gc-solid-2 rounded-2xl p-3"
                                 >
                                     <p className="text-sm font-semibold text-white">
                                         {tr('Сезон {number}', {
@@ -168,12 +166,33 @@ export default function FamilyRating(props: Props) {
                                                     <span className="min-w-0 flex-1 truncate font-mono">
                                                         {r.name}
                                                     </span>
-                                                    <span className="text-amber-200">
+                                                    <span className="text-amber-400">
                                                         {r.points}
                                                     </span>
                                                 </li>
                                             ))}
                                         </ol>
+                                    )}
+                                    {s.top.length > 0 && (
+                                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                            <a
+                                                href={s.image}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 text-xs font-medium text-white/75 hover:text-white"
+                                            >
+                                                <ImageIcon className="size-3.5" />
+                                                {tr('Картинка')}
+                                            </a>
+                                            <a
+                                                href={s.image}
+                                                download={`season-${s.number}.png`}
+                                                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 text-xs font-medium text-white/75 hover:text-white"
+                                            >
+                                                <Download className="size-3.5" />
+                                                {tr('Завантажити')}
+                                            </a>
+                                        </div>
                                     )}
                                 </li>
                             ))}
@@ -191,29 +210,28 @@ export default function FamilyRating(props: Props) {
                 </Panel>
             ) : (
                 <>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                         {top.map((row, i) => (
                             <div
                                 key={row.id}
                                 className={cn(
-                                    'glass relative overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-center ring-1',
-                                    podium[i],
-                                    i === 0 && 'sm:order-2 sm:-mt-2',
-                                    i === 1 && 'sm:order-1 sm:mt-4',
-                                    i === 2 && 'sm:order-3 sm:mt-6',
+                                    'gc-solid relative min-w-0 overflow-hidden rounded-2xl px-2 py-4 text-center sm:p-5',
+                                    i === 0 && 'order-2',
+                                    i === 1 && 'order-1 mt-4',
+                                    i === 2 && 'order-3 mt-6',
                                 )}
                             >
                                 <Trophy
                                     className={cn(
                                         'mx-auto size-8',
                                         i === 0
-                                            ? 'text-amber-300'
+                                            ? 'text-amber-400'
                                             : i === 1
                                               ? 'text-slate-200'
                                               : 'text-orange-300',
                                     )}
                                 />
-                                <div className="mt-2 truncate font-mono text-sm font-semibold text-white">
+                                <div className="mt-2 truncate text-sm font-semibold text-white">
                                     {row.display}
                                 </div>
                                 <RankBadge
@@ -221,7 +239,7 @@ export default function FamilyRating(props: Props) {
                                     title={row.rank_title}
                                     className="mt-1"
                                 />
-                                <div className="mt-3 font-display text-3xl font-bold text-white">
+                                <div className="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">
                                     {row.points}
                                 </div>
                                 <div className="text-xs text-white/45">
@@ -235,7 +253,7 @@ export default function FamilyRating(props: Props) {
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[640px] text-sm">
                                 <thead className="text-left text-xs text-white/35">
-                                    <tr className="border-b border-white/[0.06]">
+                                    <tr className=" ">
                                         <th className="px-4 py-3 font-medium">
                                             #
                                         </th>
@@ -275,7 +293,7 @@ export default function FamilyRating(props: Props) {
                                                 {row.place}
                                             </td>
                                             <td className="py-2.5">
-                                                <div className="font-mono text-xs text-white">
+                                                <div className="text-xs text-white">
                                                     {row.display}
                                                 </div>
                                                 <div className="text-xs text-white/35">
@@ -283,14 +301,14 @@ export default function FamilyRating(props: Props) {
                                                 </div>
                                             </td>
                                             <td className="py-2.5 text-center text-white/70">
-                                                <span className="text-emerald-300">
+                                                <span className="text-emerald-400">
                                                     {row.bizwar_wins}
                                                 </span>
                                                 <span className="text-white/25">
                                                     {' '}
                                                     /{' '}
                                                 </span>
-                                                <span className="text-rose-300">
+                                                <span className="text-red-400">
                                                     {row.bizwar_losses}
                                                 </span>
                                             </td>
@@ -303,10 +321,10 @@ export default function FamilyRating(props: Props) {
                                             <td className="py-2.5 text-center text-white/70">
                                                 {row.events}
                                             </td>
-                                            <td className="py-2.5 text-right text-emerald-300">
+                                            <td className="py-2.5 text-right text-emerald-400">
                                                 {uah(row.earned)}
                                             </td>
-                                            <td className="px-4 py-2.5 text-right font-display font-bold text-amber-200">
+                                            <td className="px-4 py-2.5 text-right font-display font-bold text-amber-400">
                                                 {row.points}
                                             </td>
                                         </tr>

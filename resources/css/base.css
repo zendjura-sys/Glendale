@@ -1,0 +1,64 @@
+/* Єдиний шар токенів руху й ахроматичного скла (Фаза 1 спек). */
+@import './foundation.css';
+
+/* Arena Black: Unbounded (display) + Manrope (UI) — self-hosted, Cyrillic OK. */
+@import '@fontsource-variable/unbounded';
+
+/*
+ * Порядок файлів = порядок правил: пізніший перекриває раніший. Нове правило — у файл свого розділу.
+ */
+@import './base/01-tokens.css';
+@import './base/02-documents.css';
+@import './base/03-auth-forms.css';
+@import './base/04-backgrounds.css';
+@import './base/05-controls.css';
+@import './base/06-styles-hero-material-flex.css';
+@import './base/07-holidays.css';
+@import './base/08-radius.css';
+@import './base/09-light-arctic.css';
+@import './base/10-glass.css';
+@import './base/11-backgrounds-light.css';
+@import './base/12-details.css';
+@import './base/13-music.css';
+@import './base/14-dark-arctic.css';
+@import './base/15-layout-pieces.css';
+@import './base/16-vk-shell.css';
+@import './base/17-bento.css';
+@import './base/18-cinema.css';
+@import './base/19-shell.css';
+@import './base/20-profile-extras.css';
+@import './base/21-craft.css';
+@import './base/22-lobby.css';
+@import './base/23-palette.css';
+@import './base/24-family.css';
+@import './base/25-media-block.css';
+@import './base/26-lobby-extras.css';
+@import './base/27-profile-showcase.css';
+@import './base/28-small-features.css';
+@import './base/29-color-vision.css';
+@import './base/30-phone-shell.css';
+@import './base/31-profile-menu.css';
+@import './base/32-menu-sheet.css';
+@import './base/33-watch.css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+/* Профіль: видно перші блоки (3 на телефоні, 5 у бічній колонці), решта — за кнопкою. */
+.gc-more__toggle {
+    display: none;
+}
+.gc-more:has(> :nth-child(4 of :not([hidden]))) + .gc-more__toggle {
+    display: flex;
+}
+.gc-more:not([data-open]) > :nth-child(n + 4 of :not([hidden])) {
+    display: none;
+}
+@media (min-width: 1280px) {
+    .gc-more:not([data-open]) > :nth-child(-n + 5 of :not([hidden])) {
+        display: revert-layer;
+    }
+    .gc-more:not(:has(> :nth-child(6 of :not([hidden])))) + .gc-more__toggle {
+        display: none;
+    }
+}

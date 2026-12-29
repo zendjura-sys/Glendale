@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GameCon logo">
+<defs>
+ <linearGradient id="glass" x1=".15" y1="1" x2=".87" y2=".06" gradientUnits="objectBoundingBox"><stop stop-color="#8c15ff"/><stop offset=".38" stop-color="#4a30f4"/><stop offset=".7" stop-color="#1565ed"/><stop offset="1" stop-color="#47e9ff"/></linearGradient>
+ <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b3edff" stop-opacity=".9"/><stop offset=".4" stop-color="#4a9aff" stop-opacity=".25"/><stop offset="1" stop-color="#00eaff" stop-opacity=".8"/></linearGradient>
+ <linearGradient id="play" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#c52bff"/><stop offset=".52" stop-color="#713fff"/><stop offset="1" stop-color="#40d9ff"/></linearGradient>
+ <filter id="glow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
+ <filter id="shine" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+</defs>
+<!-- All logo geometry is native SVG paths; transparent canvas -->
+<g fill="none" stroke="#563aff" stroke-width="14" opacity=".55" filter="url(#glow)"><path d="M426 92H229C124 92 70 165 70 263c0 106 73 166 170 166h89V335h-93c-45 0-74-31-74-76s32-76 76-76h188c26 0 37-13 37-35v-18c0-25-14-38-37-38Z"/><path d="M268 222h144c25 0 36 13 36 37v74l-92-57c-17-11-40-1-40 19v6h-48c-28 0-43-16-43-39 0-24 16-40 43-40Z"/></g>
+<path d="M426 92H229C124 92 70 165 70 263c0 106 73 166 170 166h89V335h-93c-45 0-74-31-74-76s32-76 76-76h188c26 0 37-13 37-35v-18c0-25-14-38-37-38Z" fill="url(#glass)" stroke="#9feeff" stroke-width="3" stroke-linejoin="round"/>
+<path d="M229 98h197c20 0 30 9 31 31v12c-2 18-13 26-32 26H235c-64 0-104 40-104 95 0 65 47 112 110 112h81v47h-82c-92 0-162-59-162-158 0-96 54-165 151-165Z" fill="url(#top)" opacity=".55"/>
+<path d="M268 222h144c25 0 36 13 36 37v74l-92-57c-17-11-40-1-40 19v6h-48c-28 0-43-16-43-39 0-24 16-40 43-40Z" fill="url(#glass)" stroke="#a9f0ff" stroke-width="3" stroke-linejoin="round"/>
+<path d="M345 293c0-11 11-17 21-11l96 60c12 7 12 23 0 30l-96 60c-10 6-21 0-21-11Z" fill="url(#play)" stroke="#8deaff" stroke-width="3" stroke-linejoin="round"/>
+<path d="M350 304v116l101-64Z" fill="url(#top)" opacity=".35"/>
+<path d="M92 220C109 139 162 97 229 97h197" stroke="#d7f9ff" stroke-opacity=".85" stroke-width="4" stroke-linecap="round" fill="none" filter="url(#shine)"/>
+</svg>

@@ -19,7 +19,7 @@ class FamilyChat
 
     public function ensure(Family $family): ?Conversation
     {
-        if (! $family->isVerified()) {
+        if (! $family->isActive()) {
             return null;
         }
 
@@ -100,7 +100,7 @@ class FamilyChat
             return;
         }
         $this->sync($family);
-        $this->announce($family, "{$member->displayName()} приєднався(-лась) до сім’ї. Ласкаво просимо! 🎉");
+        $this->announce($family, "{$member->displayName()} {$member->user->genderForm('приєднався', 'приєдналася', 'долучається')} до сім’ї. Ласкаво просимо! 🎉");
     }
 
     private function title(Family $family): string

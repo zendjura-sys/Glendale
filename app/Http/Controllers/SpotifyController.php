@@ -61,7 +61,7 @@ class SpotifyController extends Controller
                 return redirect()->away('gamecon://spotify?error=1');
             }
 
-            Inertia::flash('toast', ['type' => 'error', 'message' => $request->query('error') === 'access_denied' ? 'Ви скасували під’єднання Spotify.' : 'Не вдалося під’єднати Spotify. Спробуйте ще раз.']);
+            Inertia::flash('toast', ['type' => 'error', 'message' => $request->query('error') === 'access_denied' ? 'Ви скасували підключення Spotify.' : 'Не вдалося підключити Spotify. Спробуйте ще раз.']);
 
             return $back;
         }
@@ -102,7 +102,7 @@ class SpotifyController extends Controller
             return redirect()->away('gamecon://spotify?ok=1');
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Spotify під’єднано! 🎧']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Spotify підключено! 🎧']);
 
         return $back;
     }
@@ -120,7 +120,7 @@ class SpotifyController extends Controller
     {
         $request->user()->spotifyAccount()->delete();
         Cache::forget('music.now.'.$request->user()->id);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Spotify від’єднано.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Spotify відключено.']);
 
         return back();
     }
@@ -187,7 +187,7 @@ class SpotifyController extends Controller
     private function account(Request $request): SpotifyAccount
     {
         $account = $request->user()->spotifyAccount;
-        abort_if($account === null, 409, 'Спершу під’єднайте акаунт Spotify.');
+        abort_if($account === null, 409, 'Спершу підключіть акаунт Spotify.');
 
         return $account;
     }

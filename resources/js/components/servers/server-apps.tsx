@@ -1,8 +1,9 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { BadgeCheck, Check, Copy, KeyRound, LogIn, Trash2 } from 'lucide-react';
+import { BadgeCheck, Check, Copy, KeyRound, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { usePlugin } from '@/lib/plugins';
 
 export type ServerApp = {
     id: number;
@@ -39,7 +40,7 @@ function CopyValue({
     const [copied, setCopied] = useState(false);
 
     return (
-        <div className="flex min-w-0 items-center gap-2 rounded-xl bg-white/[0.04] px-3 py-2">
+        <div className="gc-solid-2 flex min-w-0 items-center gap-2 rounded-xl px-3 py-2">
             <code
                 className={cn(
                     'min-w-0 flex-1 truncate font-mono text-xs',
@@ -73,7 +74,7 @@ function AppCard({ slug, app }: { slug: string; app: ServerApp }) {
     const base = `/servers/${slug}/apps/${app.id}`;
 
     return (
-        <div className="space-y-3 rounded-2xl bg-white/[0.03] p-4">
+        <div className="gc-solid-2 space-y-3 rounded-2xl p-4">
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                     <div className="truncate font-semibold text-white">
@@ -97,7 +98,7 @@ function AppCard({ slug, app }: { slug: string; app: ServerApp }) {
                         }
                     }}
                     aria-label={tr('Вимкнути застосунок')}
-                    className="shrink-0 rounded-lg p-2 text-rose-200/80 transition hover:bg-rose-400/10"
+                    className="shrink-0 rounded-lg p-2 text-red-400/80 transition hover:bg-red-400/10"
                 >
                     <Trash2 className="size-4" />
                 </button>
@@ -144,6 +145,7 @@ function AppCard({ slug, app }: { slug: string; app: ServerApp }) {
                     {tr('Адреси повернення, по одній у рядку')}
                 </span>
                 <textarea
+                    data-plain
                     value={uris}
                     onChange={(e) => setUris(e.target.value)}
                     rows={2}
@@ -178,20 +180,22 @@ export function ServerApps({
     apps: ServerApp[];
 }) {
     const form = useForm({ name: '', redirect_uris: '' });
+    const developersOn = usePlugin('developers');
 
     return (
-        <section className="glass space-y-4 rounded-3xl p-5">
+        <section className="gc-solid space-y-4 rounded-2xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                    <LogIn className="size-5 text-gc-lilac-300" />
                     {tr('Увійти через GameCon')}
                 </h2>
-                <Link
-                    href="/developers"
-                    className="text-sm font-medium text-gc-lilac-300 hover:text-white"
-                >
-                    {tr('Документація')}
-                </Link>
+                {developersOn && (
+                    <Link
+                        href="/developers"
+                        className="text-sm font-medium text-sky-400 hover:text-white"
+                    >
+                        {tr('Документація')}
+                    </Link>
+                )}
             </div>
             <p className="text-sm text-white/55">
                 {tr(
@@ -210,7 +214,7 @@ export function ServerApps({
                             onSuccess: () => form.reset(),
                         });
                     }}
-                    className="space-y-2 rounded-2xl bg-white/[0.03] p-4"
+                    className="gc-solid-2 space-y-2 rounded-2xl p-4"
                 >
                     <input
                         value={form.data.name}
@@ -220,6 +224,7 @@ export function ServerApps({
                         className={fieldClass}
                     />
                     <textarea
+                        data-plain
                         value={form.data.redirect_uris}
                         onChange={(e) =>
                             form.setData('redirect_uris', e.target.value)
@@ -229,7 +234,7 @@ export function ServerApps({
                         className={cn(fieldClass, 'font-mono text-xs')}
                     />
                     {(form.errors.name || form.errors.redirect_uris) && (
-                        <p className="text-xs text-rose-300">
+                        <p className="text-xs text-red-400">
                             {form.errors.name ?? form.errors.redirect_uris}
                         </p>
                     )}
@@ -257,7 +262,7 @@ export function VerifiedPlayers({ verified }: { verified: VerifiedInfo }) {
     return (
         <div className="flex flex-wrap items-center gap-2 text-sm">
             {verified.me && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1 text-emerald-200">
+                <span className="inline-flex items-center gap-1.5 rounded-chip bg-emerald-400/10 px-3 py-1 text-emerald-200">
                     <BadgeCheck className="size-4" />
                     {verified.me.nickname
                         ? tr('Ви підтверджений гравець · {nick}', {
@@ -266,7 +271,7 @@ export function VerifiedPlayers({ verified }: { verified: VerifiedInfo }) {
                         : tr('Ви підтверджений гравець')}
                 </span>
             )}
-            <span className="rounded-full bg-white/[0.05] px-3 py-1 text-white/60">
+            <span className="gc-solid-2 rounded-chip px-3 py-1 text-white/60">
                 {tr('Підтверджених гравців: {count}', {
                     count: verified.players,
                 })}

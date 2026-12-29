@@ -22,6 +22,19 @@ export function openPurchase(request: PurchaseRequest): void {
     );
 }
 
+/**
+ * GC Coin — одиниці балансу GameCon (зберігаються в сотих частках). Де місця вдосталь — «250 GC»,
+ * де мало (чипи, кнопки) — units(n, true) → «250 🪙».
+ * Це не гроші — лише обсяг передплачених послуг порталу (див. Публічну оферту).
+ */
+export function units(hundredths: number, short = false): string {
+    const n = (hundredths / 100).toLocaleString('uk-UA', {
+        maximumFractionDigits: 2,
+    });
+
+    return short ? `${n} 🪙` : `${n} GC`;
+}
+
 /** Тарифи з адмінки (ціни в гривнях). */
 export function useProducts(): Record<string, BillingProduct> {
     return usePage().props.billing?.products ?? {};
@@ -55,9 +68,17 @@ export function perPeriod(days: number): string {
     return tr('/ {n} дн.', { n: days });
 }
 
-/** Ціна тарифу в гривнях; 0 — тарифу немає. */
-export function usePrice(product: string): number {
-    return useProducts()[product]?.price ?? 0;
+/** Порівнюємо рік із 12 місячними платежами. Ціни на вході в ₴, результат у копійках. */
+export function annualSavings(monthly?: number, annual?: number) {
+    const fullYear =
+        monthly && monthly > 0 ? Math.round(monthly * 100) * 12 : 0;
+    const saved =
+        annual && annual > 0
+            ? Math.max(0, fullYear - Math.round(annual * 100))
+            : 0;
+    const percent =
+        saved > 0 ? Math.min(99, Math.round((100 * saved) / fullYear)) : 0;
+    return { saved, percent };
 }
 
 /** 14900 → «149 ₴», 12345 → «123,45 ₴». */

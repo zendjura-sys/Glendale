@@ -7,11 +7,14 @@ use App\Models\GtaServer;
 use App\Models\PartyPost;
 use App\Models\PlusCode;
 use App\Models\PlusGrant;
+use App\Models\PlusPayment;
 use App\Models\ServerPromotion;
 use App\Models\User;
+use App\Services\Billing\Shop;
 use App\Services\Billing\Wallet;
 use App\Services\Families\FamilyService;
 use App\Services\Plus\Plus;
+use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -93,7 +96,7 @@ class GameconPlusTest extends TestCase
         app(Wallet::class)->credit($leader, 100000, 'topup', 'Тест');
 
         // GameCon+ отримує сім’я, не лідер; лідер платить і може ввімкнути автопродовження.
-        $this->actingAs($leader)->postJson('/plus/billing/purchase', ['product' => 'family_month', 'family_id' => $family->id, 'renew' => true])->assertOk();
+        $this->actingAs($leader)->postJson('/plus/billing/purchase', ['consent' => true, 'product' => 'family_month', 'family_id' => $family->id, 'renew' => true])->assertOk();
         $this->assertTrue($family->fresh()->isPlus());
         $this->assertFalse($leader->fresh()->isPlus());
         $this->assertNotNull($family->fresh()->toCard()['plus']);
@@ -102,12 +105,18 @@ class GameconPlusTest extends TestCase
         // Чужа сім’я — ні.
         $stranger = User::factory()->create();
         app(Wallet::class)->credit($stranger, 100000, 'topup', 'Тест');
-        $this->actingAs($stranger)->postJson('/plus/billing/purchase', ['product' => 'family_month', 'family_id' => $family->id])->assertStatus(422);
-        $this->actingAs($stranger)->postJson('/plus/billing/purchase', ['product' => 'promo_top_7', 'server_id' => $server->id])->assertStatus(422);
+        $this->actingAs($stranger)->postJson('/plus/billing/purchase', ['consent' => true, 'product' => 'family_month', 'family_id' => $family->id])->assertStatus(422);
+        $this->actingAs($stranger)->postJson('/plus/billing/purchase', ['consent' => true, 'product' => 'promo_top_7', 'server_id' => $server->id])->assertStatus(422);
 
-        $this->actingAs($leader)->postJson('/plus/billing/purchase', ['product' => 'promo_top_7', 'server_id' => $server->id])->assertOk();
+        // Просування сервера — лише карткою (GC на нього не йдуть): тут monobank не налаштовано.
+        $this->actingAs($leader)->postJson('/plus/billing/purchase', ['consent' => true, 'product' => 'promo_top_7', 'server_id' => $server->id])->assertStatus(422);
+        $this->assertSame(100000 - 39900, $leader->fresh()->balance);
+        // Оплата карткою пройшла — Shop вмикає просування.
+        $shop = app(Shop::class);
+        $payment = PlusPayment::query()->create(['provider' => 'monobank', 'provider_id' => 'inv-promo-top', 'user_id' => $leader->id, 'product' => 'promo_top_7',
+            'target_type' => 'server', 'target_id' => $server->id, 'amount' => 49900, 'currency' => 'UAH', 'status' => PlusPayment::PAID]);
+        $shop->grantPaid($payment, $leader, $server);
         $this->assertSame(1, ServerPromotion::query()->live()->count());
-        $this->assertSame(100000 - 39900 - 49900, $leader->fresh()->balance);
 
         // Просуваний сервер — першим, попри менший онлайн.
         $this->actingAs($leader)->get('/servers?lang=all')->assertInertia(fn (Assert $page) => $page
@@ -116,6 +125,22 @@ class GameconPlusTest extends TestCase
             ->where('servers.1.slug', 'stake'));
         $this->actingAs($leader)->get(route('servers.show', $server))
             ->assertInertia(fn (Assert $page) => $page->has('promotion.active', 1));
+    }
+
+    public function test_trial_codes_require_one_duration_and_an_eligible_plan(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $url = '/admin/plus/codes';
+        $trial = ['type' => 'trial', 'max_uses' => 1, 'code' => 'TRIAL7'];
+        $this->post($url, $trial)->assertSessionHasErrors('months');
+        $this->post($url, $trial + ['months' => 1, 'days' => 7])->assertSessionHasErrors('months');
+        $this->post($url, $trial + ['days' => 7, 'products' => ['phone_regular']])->assertSessionHasErrors('products.0');
+        app(SiteSettings::class)->put(['billing_products' => ['plus_month' => ['recurring' => false]]]);
+        $this->post($url, $trial + ['days' => 7, 'products' => ['plus_month']])->assertSessionHasErrors('products.0');
+        $this->post($url, $trial + ['days' => 7, 'months' => 0, 'products' => ['plus_year']])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('plus_codes', ['code' => 'TRIAL7', 'days' => 7, 'months' => 0]);
+        app(SiteSettings::class)->put(['plus_disabled' => ['plus_month', 'plus_year']]);
+        $this->post($url, ['code' => 'NONE7', 'days' => 7] + $trial)->assertSessionHasErrors('products');
     }
 
     public function test_admin_grants_codes_and_sees_payments(): void

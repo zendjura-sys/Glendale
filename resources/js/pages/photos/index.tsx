@@ -1,12 +1,17 @@
 import { Head, InfiniteScroll, Link } from '@inertiajs/react';
-import { ArrowLeft, Camera, FolderPlus, Images } from 'lucide-react';
+import { GridSkeleton } from '@/components/gc/skeletons';
+import { ArrowLeft, FolderPlus } from 'lucide-react';
 import { useState } from 'react';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { EmptyState } from '@/components/gc/widget';
 import { AlbumCard } from '@/components/photos/album-card';
 import { AlbumDialog } from '@/components/photos/album-dialog';
+import { PhotoSignatureButton } from '@/components/photos/photo-signature';
+import type { SignatureSettings } from '@/components/photos/photo-signature';
 import { PhotoTile, photoGridClass } from '@/components/photos/photo-grid';
+import { PhotoDuplicates } from '@/components/photos/photo-duplicates';
+import { PhotoSortBar } from '@/components/photos/photo-sort-bar';
 import { PhotoViewer } from '@/components/photos/photo-viewer';
 import { plural } from '@/lib/format';
 import type {
@@ -17,14 +22,21 @@ import type {
     ScrollData,
 } from '@/types';
 import { tr } from '@/lib/i18n';
+import { useRestored } from '@/lib/undo';
 
 type Props = {
     owner: PhotoOwner;
     albums: PhotoAlbumCard[];
     photos: ScrollData<PhotoThumb>;
     total: number;
-    can: { create: boolean };
+    can: {
+        create: boolean;
+        sort?: boolean;
+        duplicates?: boolean;
+        map?: boolean;
+    };
     privacyOptions: AlbumPrivacy[];
+    signature?: SignatureSettings | null;
 };
 
 export default function PhotosIndex({
@@ -34,24 +46,26 @@ export default function PhotosIndex({
     total,
     can,
     privacyOptions,
+    signature,
 }: Props) {
     const [creating, setCreating] = useState(false);
     const [open, setOpen] = useState<PhotoThumb | null>(null);
     const [openId, setOpenId] = useState<number | null>(null);
     const [hidden, setHidden] = useState<number[]>([]);
+    useRestored('photo', (id) =>
+        setHidden((list) => list.filter((n) => n !== id)),
+    );
 
     const title =
         owner.type === 'community'
-            ? tr('Фотографії спільноти {name}', { name: owner.name })
-            : tr('Фотографії {name}', { name: owner.name });
+            ? tr('Фото спільноти {name}', { name: owner.name })
+            : tr('Фото · {name}', { name: owner.name });
 
     return (
         <>
             <Head title={title} />
-            <div className="space-y-5">
-                <section className="glass relative overflow-hidden rounded-3xl p-5 sm:p-6">
-                    <div className="pointer-events-none absolute -top-28 -right-10 size-80 rounded-full bg-gc-cyan/15 blur-3xl" />
-                    <div className="pointer-events-none absolute -bottom-32 left-16 size-72 rounded-full bg-gc-purple/20 blur-3xl" />
+            <div className="space-y-3.5">
+                <section className="gc-page-head px-1 pt-2">
                     <div className="relative flex flex-wrap items-center gap-4">
                         <Link href={owner.href} className="shrink-0">
                             {owner.community ? (
@@ -74,11 +88,8 @@ export default function PhotosIndex({
                                     ? tr('До спільноти')
                                     : tr('До профілю')}
                             </Link>
-                            <h1 className="mt-0.5 font-display text-xl leading-tight font-bold break-words text-white sm:text-2xl">
-                                <span className="text-gradient">
-                                    {tr('Фотографії')}
-                                </span>{' '}
-                                {owner.name}
+                            <h1 className="gc-page-title mt-0.5 break-words">
+                                {title}
                             </h1>
                             <p className="mt-0.5 text-sm text-white/50">
                                 {albums.length}{' '}
@@ -95,6 +106,11 @@ export default function PhotosIndex({
                                 ])}
                             </p>
                         </div>
+                        {signature && (
+                            <PhotoSignatureButton value={signature} />
+                        )}
+                        {can.sort && <PhotoSortBar />}
+                        {can.duplicates && <PhotoDuplicates map={!!can.map} />}
                         {can.create && (
                             <button
                                 type="button"
@@ -110,7 +126,6 @@ export default function PhotosIndex({
 
                 {albums.length === 0 ? (
                     <EmptyState
-                        icon={Camera}
                         title={tr('Тут поки немає альбомів')}
                         text={
                             can.create
@@ -139,7 +154,7 @@ export default function PhotosIndex({
                             <h2 className="mb-3 px-1 font-display text-[13px] font-semibold text-white/70">
                                 {tr('Альбоми')}
                             </h2>
-                            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+                            <div className="grid grid-cols-2 gap-3 min-[1920px]:grid-cols-5 min-[2400px]:grid-cols-6 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
                                 {albums.map((album) => (
                                     <AlbumCard key={album.id} album={album} />
                                 ))}
@@ -147,13 +162,18 @@ export default function PhotosIndex({
                         </section>
 
                         {photos.data.length > 0 && (
-                            <section className="glass rounded-3xl p-3 sm:p-4">
+                            <section className="gc-solid rounded-2xl p-3 sm:p-4">
                                 <h2 className="mb-3 flex items-center gap-2 px-1 font-display text-[13px] font-semibold text-white/70">
-                                    <Images className="size-4 text-gc-lilac-400" />
                                     {tr('Усі фотографії')}
                                 </h2>
                                 <InfiniteScroll
                                     data="photos"
+                                    loading={
+                                        <GridSkeleton
+                                            shape="square"
+                                            count={4}
+                                        />
+                                    }
                                     preserveUrl
                                     className={photoGridClass}
                                 >

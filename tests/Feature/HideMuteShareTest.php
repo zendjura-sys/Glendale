@@ -110,4 +110,19 @@ class HideMuteShareTest extends TestCase
                 return collect($posts)->where('author.username', 'olena')->pluck('body')->all() === ['Другий запис'];
             }));
     }
+
+    public function test_person_is_told_about_a_reply_to_their_comment(): void
+    {
+        [$author, $first, $second] = User::factory()->count(3)->create();
+        $post = Post::query()->create(['author_id' => $author->id, 'wall_type' => 'user', 'wall_id' => $author->id, 'body' => 'Питання', 'visibility' => 'public']);
+        $kinds = fn (User $user) => $user->fresh()->notifications->map(fn ($n) => $n->data['kind'] ?? null)->all();
+
+        $root = $this->actingAs($first)->postJson("/posts/{$post->id}/comments", ['body' => 'Думка'])->assertCreated()->json('comment.id');
+        $this->actingAs($second)->postJson("/posts/{$post->id}/comments", ['body' => 'Згоден', 'parent_id' => $root])->assertCreated();
+        $this->assertSame(['comment_reply'], $kinds($first));
+        $this->assertNotContains('comment_reply', $kinds($author));
+
+        $this->actingAs($first)->postJson("/posts/{$post->id}/comments", ['body' => 'Сам собі', 'parent_id' => $root])->assertCreated();
+        $this->assertSame(['comment_reply'], $kinds($first), 'сам собі — без сповіщення');
+    }
 }

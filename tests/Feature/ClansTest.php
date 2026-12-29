@@ -144,4 +144,18 @@ class ClansTest extends TestCase
 
         $this->actingAs($this->leader)->post(route('clans.leave', $clan))->assertSessionHasErrors('clan');
     }
+
+    public function test_catalog_shows_stats(): void
+    {
+        $open = $this->clan('clan', ['news'], 'open');
+        $open->update(['is_recruiting' => true]);
+        $other = $this->clan('guild', ['news']);
+        $other->update(['join_mode' => Clan::JOIN_CLOSED, 'is_recruiting' => true]);
+
+        $this->actingAs(User::factory()->create())->get(route('clans.index'))
+            ->assertInertia(fn ($page) => $page->component('clans/index')
+                ->where('stats.clans', 2)
+                ->where('stats.recruiting', 1)
+                ->where('stats.players', 2));
+    }
 }

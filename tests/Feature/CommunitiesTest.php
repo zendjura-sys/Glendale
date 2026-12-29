@@ -107,6 +107,8 @@ class CommunitiesTest extends TestCase
 
     public function test_public_page_posts_are_published_as_community_and_only_by_managers(): void
     {
+        // Нічна стрічка (23:00–06:00) ховає спільноти — тест про денний режим.
+        $this->travelTo(now('Europe/Kyiv')->setTime(12, 0));
         [$owner, $member] = User::factory()->count(2)->create();
         $page = $this->community($owner, ['type' => Community::TYPE_PUBLIC, 'wall' => Community::WALL_CLOSED]);
         app(CommunityService::class)->join($page, $member);
@@ -217,5 +219,23 @@ class CommunitiesTest extends TestCase
 
         $this->actingAs($user)->get(route('communities.index'))->assertNotFound();
         $this->actingAs($user)->get(route('communities.show', $community))->assertNotFound();
+    }
+
+    public function test_catalog_shows_stats_and_online_without_invisible(): void
+    {
+        [$owner, $online, $hidden, $viewer] = User::factory()->count(4)->create();
+        $community = $this->community($owner);
+        app(CommunityService::class)->join($community, $online);
+        app(CommunityService::class)->join($community, $hidden);
+        $owner->forceFill(['last_seen_at' => now()->subHour()])->save();
+        $online->forceFill(['last_seen_at' => now()])->save();
+        $hidden->forceFill(['last_seen_at' => now(), 'preferences' => ['presence' => 'invisible']])->save();
+
+        $this->actingAs($viewer)->get(route('communities.index', ['tab' => 'discover']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('stats.communities', 1)
+                ->where('stats.members', 3)
+                ->where('stats.online', 1)
+                ->where('communities.data.0.online_count', 1));
     }
 }

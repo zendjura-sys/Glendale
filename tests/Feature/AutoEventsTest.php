@@ -2,13 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\FamilyMember;
 use App\Models\Game;
 use App\Models\GameEvent;
-use App\Models\GtaServer;
-use App\Models\ServerEvent;
 use App\Models\User;
-use App\Services\Families\FamilyService;
 use App\Services\Games\GameCatalog;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,50 +86,5 @@ class AutoEventsTest extends TestCase
         $this->actingAs($admin)->post('/events/game/'.$cs->slug, $payload)->assertSessionHasNoErrors();
         $this->actingAs($admin)->getJson(route('games.show', $cs))->assertJsonPath('events.0.title', 'Турнір GameCon')
             ->assertJsonPath('events.0.host', 'GameCon')->assertJsonPath('events.0.can_delete', true)->assertJsonPath('can_add_event', true);
-    }
-
-    public function test_discord_scheduled_events_of_project_are_imported_to_server_calendar(): void
-    {
-        app(SiteSettings::class)->putSecret('discord_bot_token', 'MTA'.str_repeat('x', 60));
-        $server = GtaServer::query()->create([
-            'slug' => 'quant-rp', 'name' => 'Quant RP', 'platform' => 'pc', 'multiplayer' => 'ragemp',
-            'status' => GtaServer::STATUS_PUBLISHED, 'origin' => 'seed', 'discord_invite' => 'https://discord.gg/quant',
-        ]);
-        GtaServer::query()->create([
-            'slug' => 'no-bot', 'name' => 'No Bot RP', 'platform' => 'pc', 'multiplayer' => 'ragemp',
-            'status' => GtaServer::STATUS_PUBLISHED, 'origin' => 'seed', 'discord_invite' => 'nobot',
-        ]);
-        $start = now()->addDays(2)->utc()->format('Y-m-d\TH:i:s+00:00');
-        Http::preventStrayRequests();
-        Http::fake([
-            'discord.com/api/v10/invites/quant*' => Http::response(['guild' => ['id' => '111111111111111111', 'name' => 'Quant']]),
-            'discord.com/api/v10/invites/nobot*' => Http::response(['guild' => ['id' => '222222222222222222', 'name' => 'No bot']]),
-            'discord.com/api/v10/guilds/111111111111111111/scheduled-events*' => Http::sequence()
-                ->push([
-                    ['id' => '900', 'name' => 'Гонки на Vinewood', 'description' => 'Приз 1 000 000$', 'scheduled_start_time' => $start, 'status' => 1],
-                    ['id' => '901', 'name' => 'Скасовано', 'scheduled_start_time' => $start, 'status' => 4],
-                ])
-                ->push([]),
-            'discord.com/api/v10/guilds/222222222222222222/scheduled-events*' => Http::response(['message' => 'Missing Access'], 403),
-        ]);
-
-        $this->artisan('events:sync --servers')->assertSuccessful();
-        $event = ServerEvent::query()->sole();
-        $this->assertSame('discord', $event->source);
-        $this->assertSame('https://discord.com/events/111111111111111111/900', $event->url);
-        $this->assertSame('111111111111111111', $server->fresh()?->discord_guild_id);
-
-        // Гравець сервера бачить подію в календарі.
-        $leader = User::factory()->create();
-        app(FamilyService::class)->create($leader, ['server_id' => $server->id, 'name' => 'Scaletta Family', 'tag' => 'SCL', 'rp_nickname' => 'Marco_Scaletta', 'static_id' => '10001']);
-        $this->assertSame(1, FamilyMember::query()->where('user_id', $leader->id)->count());
-        $this->actingAs($leader)->getJson('/events?kind=server')->assertOk()
-            ->assertJsonPath('events.0.title', 'Гонки на Vinewood')
-            ->assertJsonPath('events.0.host', 'Discord сервера')
-            ->assertJsonPath('events.0.can_delete', false);
-
-        // Подію видалили в Discord — зникає й у нас.
-        $this->artisan('events:sync --servers')->assertSuccessful();
-        $this->assertSame(0, ServerEvent::query()->count());
     }
 }

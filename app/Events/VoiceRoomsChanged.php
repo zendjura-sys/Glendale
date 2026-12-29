@@ -4,11 +4,12 @@ namespace App\Events;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
 /**
  * Хтось зайшов у голосову кімнату, вийшов або кімнати змінилися — сторінки сім’ї чи спільноти оновлюють список.
  */
-class VoiceRoomsChanged implements ShouldBroadcastNow
+class VoiceRoomsChanged implements ShouldBroadcastNow, ShouldRescue
 {
     public function __construct(public string $ownerType, public int $ownerId) {}
 

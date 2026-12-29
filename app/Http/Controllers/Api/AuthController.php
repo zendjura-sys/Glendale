@@ -3,22 +3,37 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Models\AppLoginRequest;
 use App\Models\User;
+use App\Services\Antispam\LoginGuard;
+use App\Services\Antispam\PlayIntegrity;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Auth\ApiTokens;
+use App\Services\Auth\AppLogin;
 use App\Services\Auth\DiscordOAuth;
 use App\Services\Auth\FirebaseAuth;
+use App\Services\Auth\GcId;
+use App\Services\Auth\RegistrationRequired;
 use App\Services\Auth\SocialAuthException;
 use App\Services\Auth\SocialLogin;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Actions\GenerateVerificationOptions;
+use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Http\Requests\PasskeyVerificationRequest;
+use Laravel\Passkeys\Passkeys;
+use Laravel\Passkeys\Support\WebAuthn;
+use Webauthn\PublicKeyCredentialRequestOptions;
 
 class AuthController extends ApiController
 {
@@ -29,6 +44,43 @@ class AuthController extends ApiController
         private readonly DiscordOAuth $discord,
     ) {}
 
+    public function passkeyStatus(): JsonResponse
+    {
+        return response()->json(['enabled' => Features::canManagePasskeys() && ! empty(config('fortify.passkeys.android_fingerprints'))]);
+    }
+
+    private function requireAndroidPasskeys(): void
+    {
+        abort_unless(Features::canManagePasskeys() && config('fortify.passkeys.android_fingerprints'), 404);
+    }
+
+    public function passkeyOptions(GenerateVerificationOptions $generate): JsonResponse
+    {
+        $this->requireAndroidPasskeys();
+        $options = $generate();
+        $id = Str::random(48);
+        Cache::put('android-passkey:'.$id, WebAuthn::toJson($options), 90);
+
+        return response()->json(['ticket' => $id, 'options' => WebAuthn::toBrowserArray($options)])->header('Cache-Control', 'no-store');
+    }
+
+    public function passkeyVerify(PasskeyVerificationRequest $request, VerifyPasskey $verify): JsonResponse
+    {
+        $this->requireAndroidPasskeys();
+        $id = $request->validate(['ticket' => ['required', 'string', 'alpha_num:ascii', 'size:48']])['ticket'];
+        $key = 'android-passkey:'.$id;
+        $serialized = Cache::lock($key.':lock', 10)->get(fn () => Cache::pull($key));
+        if (! is_string($serialized)) {
+            throw ValidationException::withMessages(['ticket' => 'Повторіть вхід із ключем доступу.']);
+        }
+        $options = WebAuthn::fromJson($serialized, PublicKeyCredentialRequestOptions::class);
+        $passkey = $verify($request->credential(), $options);
+        $user = $passkey->user;
+        abort_unless($user instanceof User && Passkeys::allowsLogin($request, $passkey), 403);
+
+        return $this->issue($request, $user);
+    }
+
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -36,23 +88,42 @@ class AuthController extends ApiController
             'password' => ['required', 'string'],
         ]);
 
+        $guard = app(LoginGuard::class);
+        $guard->ensureAllowed($request->ip());
         $user = User::query()->where('email', mb_strtolower($data['email']))->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
+            $guard->failed($data['email'], $request->ip());
             if ($user) {
                 app(AccountSecurity::class)->logLogin($user, 'app', false, $request);
             }
             throw ValidationException::withMessages([
-                'email' => 'Невірна пошта або пароль.',
+                'email' => 'Неправильна пошта або пароль.',
             ]);
         }
 
+        app(PlayIntegrity::class)->review($user, 'login', $data['email'], $request->input('integrity'));
+
         return $this->issue($request, $user);
+    }
+
+    /**
+     * Play Integrity: одноразовий ключ для перевірки застосунку. Вимкнено чи не налаштовано — enabled: false,
+     * і застосунок входить так само, як без перевірки.
+     */
+    public function integrity(Request $request, PlayIntegrity $integrity): JsonResponse
+    {
+        $data = $request->validate(['action' => ['required', Rule::in(PlayIntegrity::ACTIONS)]]);
+
+        return response()->json($integrity->challenge($data['action']))->header('Cache-Control', 'no-store');
     }
 
     public function register(Request $request, CreateNewUser $users): JsonResponse
     {
         $user = $users->create($request->all());
+        // Як на сайті: лист «Підтвердіть пошту» (без нього з увімкненим підтвердженням людина застрягала).
+        event(new Registered($user));
+        app(PlayIntegrity::class)->review($user, 'register', (string) $request->input('email'), $request->input('integrity'));
 
         return $this->issue($request, $user, created: true);
     }
@@ -73,11 +144,36 @@ class AuthController extends ApiController
                 ? $this->firebase->verifyGoogleToken((string) $data['google_token'])
                 : $this->firebase->verify((string) ($data['id_token'] ?? ''));
             $user = $this->social->resolve($profile);
+        } catch (RegistrationRequired $pending) {
+            // GC ID: нова людина — застосунок показує «Завершіть реєстрацію».
+            return response()->json(['registration_required' => true, 'token' => $pending->token, 'profile' => app(GcId::class)->preview($pending->token)]);
         } catch (SocialAuthException $e) {
             throw ValidationException::withMessages(['google' => $e->getMessage()]);
         }
 
         return $this->issue($request, $user);
+    }
+
+    /** GC ID: що показати на кроці «Завершіть реєстрацію» (застосунок, ПК, годинник). */
+    public function pending(string $token, GcId $gcid): JsonResponse
+    {
+        $preview = $gcid->preview($token);
+        abort_if($preview === null, 404, 'Час на реєстрацію минув. Увійдіть через Google чи Discord ще раз.');
+
+        return response()->json(['profile' => $preview]);
+    }
+
+    public function completeSocial(Request $request, GcId $gcid): JsonResponse
+    {
+        $request->validate(['token' => ['required', 'string', 'max:64']]);
+        try {
+            $user = $gcid->complete((string) $request->input('token'), $request->except(['token', 'integrity']));
+        } catch (SocialAuthException $e) {
+            throw ValidationException::withMessages(['token' => $e->getMessage()]);
+        }
+        app(PlayIntegrity::class)->review($user, 'social', (string) $request->input('token'), $request->input('integrity'));
+
+        return $this->issue($request, $user, created: true);
     }
 
     public function discordStart(): JsonResponse
@@ -123,7 +219,7 @@ class AuthController extends ApiController
             : $this->verifyCode($user, (string) ($data['code'] ?? ''));
 
         if (! $valid) {
-            throw ValidationException::withMessages(['code' => 'Невірний код.']);
+            throw ValidationException::withMessages(['code' => 'Неправильний код.']);
         }
 
         $this->tokens->forgetTicket($data['ticket']);
@@ -141,16 +237,63 @@ class AuthController extends ApiController
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * Вхід у програму для ПК через смартфон: той самий запит, що «Увійти через застосунок» на сайті
+     * (QR + код із двох цифр, підтвердження в застосунку, де людина вже увійшла). Секрет — лише програмі.
+     */
+    public function phoneStart(Request $request, AppLogin $logins): JsonResponse
+    {
+        $data = $request->validate(['login' => ['nullable', 'string', 'max:255']]);
+        [$entry, $secret] = $logins->create($request, $data['login'] ?? null);
+
+        return response()->json([
+            'id' => $entry->id,
+            'secret' => $secret,
+            'code' => $entry->code,
+            'qr' => rtrim((string) config('app.url'), '/').'/app-login/'.$entry->id,
+            'expires_at' => $entry->expires_at->toIso8601String(),
+        ], 201);
+    }
+
+    /** Опитування з ПК: підтверджено в застосунку — один раз видаємо токен (2FA вже пройдено на телефоні). */
+    public function phoneStatus(Request $request, string $id, AppLogin $logins): JsonResponse
+    {
+        $entry = AppLoginRequest::query()->with('user')->find($id);
+        abort_unless($entry instanceof AppLoginRequest && $logins->owns($entry, (string) $request->query('secret', '')), 404);
+        $status = $logins->status($entry);
+        if ($status !== 'approved') {
+            return response()->json(['status' => $status]);
+        }
+        $user = $logins->claim($request, $entry);
+        if ($user === null) {
+            return response()->json(['status' => $logins->status($entry->refresh())]);
+        }
+
+        return $this->issue($request, $user, challenge: false);
+    }
+
     public function me(Request $request): JsonResponse
     {
         return response()->json(['user' => AccountPresenter::make($this->user($request))]);
+    }
+
+    /** Ще раз надіслати лист «Підтвердіть пошту» (екран підтвердження в застосунку). */
+    public function resendVerification(Request $request): JsonResponse
+    {
+        $user = $this->user($request);
+        if ($user->hasVerifiedEmail()) {
+            return response()->json(['verified' => true]);
+        }
+        $user->sendEmailVerificationNotification();
+
+        return response()->json(['verified' => false, 'sent' => true]);
     }
 
     private function issue(Request $request, User $user, bool $created = false, bool $challenge = true): JsonResponse
     {
         if ($user->isBanned()) {
             throw ValidationException::withMessages([
-                'email' => 'Обліковий запис заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'),
+                'email' => 'Акаунт заблоковано'.($user->ban_reason ? ': '.$user->ban_reason : '.'),
             ]);
         }
 

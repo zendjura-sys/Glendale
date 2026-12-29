@@ -24,7 +24,7 @@ const messages: Record<string, string> = {
  * і Google ID-токен (його сервер перевіряє через tokeninfo, якщо *.googleapis.com йому недоступні).
  * SDK завантажується лише після натискання кнопки, щоб не роздувати основний бандл.
  */
-export type GoogleTokens = { idToken: string; googleToken: string | null };
+type GoogleTokens = { idToken: string; googleToken: string | null };
 
 export async function googleIdToken(
     config: FirebaseConfig,

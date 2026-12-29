@@ -1,6 +1,6 @@
 # GameCon — как устроен проект
 
-GameCon (gamecon.online) — социальная сеть для геймеров в духе ВКонтакте: лента, профили, друзья,
+GameCon (gamecon.online) — социальная сеть для геймеров: лента, профили, друзья,
 сообщения, сообщества, музыка, кино, GTA RP‑серверы, семьи и кланы, голосовые комнаты, звонки,
 совместный просмотр и прослушивание. Есть **веб‑сайт** и **Android‑приложение** (Flutter). Оба работают
 с **одним и тем же бэкендом** и одной базой: всё, что делается в приложении, видно на сайте, и наоборот.
@@ -16,7 +16,7 @@ GameCon (gamecon.online) — социальная сеть для геймеро
 | Бэкенд         | PHP 8.3+, **Laravel 13**, Fortify (вход, 2FA, passkeys), Reverb (WebSocket), очереди и кеш в Redis, БД MariaDB                                                                                                                        |
 | Веб‑клиент     | **Inertia.js + React 19 + TypeScript**, Vite, Tailwind CSS 4, Radix UI, иконки Lucide, Wayfinder (типизированные маршруты), Laravel Echo (реалтайм)                                                                                   |
 | Приложение     | **Flutter** (Dart 3), go_router, http, just_audio + audio_service (музыка в фоне), video_player (свой плеер кино), webview_flutter (плееры балансеров), livekit_client (голос), firebase_messaging (push), home_widget (виджет семьи) |
-| Голос и звонки | LiveKit (отдельный сервер, конфиг в `deploy/livekit`)                                                                                                                                                                                 |
+| Голос и звонки | LiveKit (отдельный сервер, конфиг в `deploy/livekit`; edge-узел с CDN — `deploy/edge`, `docs/edge.md`)                                                                                                                                |
 | Push           | Firebase Cloud Messaging (приложение) + Web Push VAPID (сайт)                                                                                                                                                                         |
 | Сервер         | Ubuntu, nginx, PHP‑FPM, systemd‑сервисы `gamecon-queue`, `gamecon-reverb`, `gamecon-scheduler` (см. `deploy/`)                                                                                                                        |
 | CI             | GitHub Actions: `tests.yml` (сайт), `app-build.yml` (APK + AAB), `app-audio-check.yml` (фоновое аудио на эмуляторе)                                                                                                                   |
@@ -106,9 +106,9 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Кино
-        CIN[Services/Cinema] --> KODIK[Kodik API<br/>поиск, video-links]
-        CIN --> VS[Videoseed API]
-        CIN --> FLIX[FlixCDN API]
+        CIN[Services/Cinema] --> KODIK[Плеер 1 API, ключ kodik<br/>поиск, video-links]
+        CIN --> VS[Плеер 2 API, ключ videoseed]
+        CIN --> FLIX[Плеер 3 API, ключ flixcdn]
         CIN --> TMDB[TMDB<br/>метаданные, автопарсинг]
         CIN --> OMDB[OMDb]
         CIN --> SHIKI[Shikimori]
@@ -123,6 +123,7 @@ flowchart TB
         BOTS[Services/Bots] --> TG[Telegram Bot API]
         BOTS --> DISCORD
         TR[Перевод постов] --> DEEPL[DeepL]
+        TR -->|лимит DeepL исчерпан| LIBRE[LibreTranslate<br/>свой сервер]
         MOD[Services/Moderation] --> SIGHT[Sightengine<br/>NSFW‑проверка]
         STR[Services/Streams] --> TWITCH[Twitch / YouTube]
     end
@@ -130,6 +131,8 @@ flowchart TB
         AUTH[Вход] --> GOOGLE[Google OAuth / Firebase Auth]
         AUTH --> DISCAUTH[Discord OAuth]
         MUS[Музыка] --> SPOTIFY[Spotify API]
+        MUS --> MBZ[AcoustID / MusicBrainz /<br/>Cover Art Archive]
+        MUS --> MUSX[Discogs / Last.fm / LRCLIB /<br/>Wikipedia / Wikidata]
         BILL[Services/Billing] --> ACQ[monobank эквайринг]
         BILL --> GPAY[Google Pay pay.js]
         JAR[Банки семей/сообществ] --> MONO[Monobank «банки»]
@@ -194,7 +197,7 @@ flowchart LR
     BULK[Общая проставка<br/>BulkPlayers + AssignCinemaPlayers] -->|mergeSources| CS
     CS -->|после импорта| JOB[Job RefreshMoviePlayers]
     OPEN[Открытие тайтла<br/>CinemaController] -->|due() → раз в 3 дня| JOB
-    JOB -->|fetchPlayers по всем ID| P[Kodik / Videoseed / FlixCDN]
+    JOB -->|fetchPlayers по всем ID| P[Плееры 1 / 2 / 3]
     JOB -->|mergeSources: только добавить| SRC[(movie_sources)]
 ```
 
@@ -204,27 +207,30 @@ flowchart LR
   добавляют и обновляют.** Пропавшая у провайдера озвучка получает `missing_since` и удаляется лишь через
   `MovieSource::RETIRE_DAYS` (30) дней отсутствия. Пустой ответ провайдера не удаляет ничего.
 - После любого импорта ставится `RefreshMoviePlayers`: он ищет тайтл во всех провайдерах по всем ID
-  (Кинопоиск, IMDb, Shikimori, TMDB) и добавляет все озвучки.
+  (ID каталога, IMDb, Shikimori, TMDB) и добавляет все озвучки.
 - Скрытые админом озвучки (`is_hidden`) и порядок не трогаются автоматикой. Свои плееры — provider `custom`.
 - Прогресс просмотра: `movie_user` (`season`, `episode`, `position`, `player_key`).
-- Плеер приложения: `/cinema/{movie}/stream` → прямые HLS‑ссылки через партнёрский метод Kodik
+- Плеер приложения: `/cinema/{movie}/stream` → прямые HLS‑ссылки через партнёрский метод плеера 1 (`kodik`)
   `video-links` (ключ — в админке, см. SECRETS.md). Нет ключа или ссылки → веб‑плеер балансера
   в WebView (`/play/embed`). **Не обходить защиту балансеров** (расшифровка ссылок, подделка подписей,
   перехват потоков) — только официальные методы.
 
 ### 4.4. Фоновые процессы
 
-- Очередь: `Jobs/*` (push, обновление плееров, проставка плееров, …). Сервис `gamecon-queue`.
+- Очередь: `Jobs/*` (push, обновление плееров, проставка плееров, разбор треков через ffmpeg — `ProcessTrackAudio`, …). Сервис `gamecon-queue`; ffmpeg ставит `deploy/remote.sh`.
+- Метаданные треков: `ProcessTrackAudio` (ffprobe, без него — getID3 `Music/Id3Probe`) → `EnrichTrackMetadata` →
+  `Music/MetadataEnricher`. Источники работают вместе: теги файла, AcoustID (отпечаток `fpcalc`, Chromaprint) →
+  MusicBrainz, поиск MusicBrainz, Discogs, Spotify, Last.fm, Cover Art Archive, LRCLIB; для каждого поля побеждает
+  значение с наибольшим доверием (`Music/MetaMatch`, совпадение источников — бонус). Происхождение полей —
+  `tracks.metadata_meta`; заданное пользователем (`user`) автоматика не меняет. «Про исполнителя» (`Music/ArtistInfo`)
+  сверяет личность через MBID ↔ Wikidata и ссылки MusicBrainz на Spotify/Discogs. Догрузка: `php artisan music:enrich`
+  или Админка → Музыка → «Оновити метадані». `MUSIC_METADATA=false` отключает внешние запросы (так в тестах).
 - Планировщик (`routes/console.php`, сервис `gamecon-scheduler`): `cinema:sync`, `servers:sync`,
   `families:tick`, `posts:publish`, `events:remind`, `events:sync`, `discord:presence`, `steam:presence`,
   `billing:tick`, `streams:check`, `games:sync`, `i18n:translate`, `geoip:update`, …
 - Реалтайм: Reverb (сервис `gamecon-reverb`), на сайте — Laravel Echo.
 
 ### 4.4.0. GameCon+ в приложении (Google Play Billing)
-
-> **Сейчас выключено:** покупки из приложения убраны (1.1.45, нет пакета `in_app_purchase`), приложение
-> только показывает статус. Серверная часть ниже готова и выключена (`google_play_enabled = false`);
-> чтобы вернуть, восстановите `mobile/lib/play_billing.dart` из коммита d2878083/f86f58c9.
 
 - Приложение продаёт GameCon+ **только через Google Play Billing** (`mobile/lib/play_billing.dart`, пакет
   `in_app_purchase`): цены и планы — из Google Play, сервер отдаёт лишь ID подписок и `account_id`
@@ -264,26 +270,35 @@ flowchart LR
 
 ## 5. Приложение (mobile/)
 
-| Файл                                              | Что внутри                                                                                                   |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `main.dart`                                       | запуск, роутер go_router (все пути приложения), обработка ссылок                                             |
-| `api.dart`                                        | HTTP‑клиент: `Api.root` (адрес сайта), `Api.site('/путь')` → мост, Bearer‑токен, разбор ошибок               |
-| `state.dart`                                      | `Session` (пользователь, токен, prefs), `AppScope`                                                           |
-| `shell.dart`                                      | оболочка: шапка, нижняя панель, меню, `appPathFor()` — перевод ссылок сайта в пути приложения                |
-| `nav_items.dart`                                  | разделы, которые можно закрепить в нижней панели                                                             |
-| `widgets.dart`, `theme.dart`                      | общие виджеты (Glass, кнопки, поля) и цвета — новые экраны строить из них                                    |
-| `feed.dart`, `posts.dart`                         | лента, карточка поста и его меню, комментарии                                                                |
-| `cinema.dart`, `movie_screen.dart`                | каталог кино; страница тайтла, выбор озвучки/серии, свой плеер (video_player / WebView)                      |
-| `music.dart`, `audio.dart`, `player_view.dart`    | музыка, фоновое воспроизведение                                                                              |
-| `chat.dart`, `voice_room.dart`, `voice_note.dart` | сообщения, голосовые комнаты/звонки (LiveKit)                                                                |
-| `extras.dart`                                     | Моменты, Завдання, Збережене, Чернетки, Обрані, Релізи, «Мої десять», порівняння серверів, стрім, запрошення |
-| `push.dart`                                       | FCM, локальные уведомления                                                                                   |
-| `account.dart`, `settings.dart`, `plus.dart`      | аккаунт, настройки, статус GameCon+ (**без цен и оплаты** — правила Google Play)                             |
-| `android/.../FrameScriptPlugin.kt`                | внедрение скрипта в iframe плеера (WebView)                                                                  |
-| `android/.../FamilyWidgetProvider.kt`             | виджет семьи на рабочем столе                                                                                |
+| Файл                                              | Что внутри                                                                                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `main.dart`                                       | запуск, роутер go_router (все пути приложения), обработка ссылок                                                                |
+| `api.dart`                                        | HTTP‑клиент: `Api.root` (адрес сайта), `Api.site('/путь')` → мост, Bearer‑токен, разбор ошибок                                  |
+| `state.dart`                                      | `Session` (пользователь, токен, prefs), `AppScope`                                                                              |
+| `shell.dart`                                      | оболочка: шапка, нижняя панель, меню, `appPathFor()` — перевод ссылок сайта в пути приложения                                   |
+| `nav_items.dart`                                  | разделы, которые можно закрепить в нижней панели                                                                                |
+| `widgets.dart`, `theme.dart`                      | общие виджеты и цвета — новые экраны строить из них; сами виджеты в `ui/`, `widgets.dart` лишь отдаёт их                        |
+| `feed.dart`, `posts.dart`                         | лента, карточка поста и его меню, комментарии                                                                                   |
+| `cinema.dart`, `movie_screen.dart`                | каталог кино; страница тайтла, выбор озвучки/серии, свой плеер (video_player / WebView)                                         |
+| `music.dart`, `audio.dart`, `player_view.dart`    | музыка, фоновое воспроизведение                                                                                                 |
+| `chat.dart`, `voice_room.dart`, `voice_note.dart` | сообщения, голосовые комнаты/звонки (LiveKit)                                                                                   |
+| `extras.dart`                                     | Моменты, Завдання, Збережене, Чернетки, Обрані, Релізи, «Мої десять», порівняння серверів, стрім, запрошення                    |
+| `push.dart`                                       | FCM, локальные уведомления                                                                                                      |
+| `account.dart`, `settings.dart`, `plus.dart`      | аккаунт, настройки, статус GameCon+ (**без цен и оплаты** — правила Google Play)                                                |
+| `kept_tabs.dart`, `tab_screens.dart`              | вкладки нижней панели держат состояние (`KeptTabs`, `TabSlot`); реестр корней вкладок                                           |
+| `core/theme/`, `core/widgets/`                    | токены движения (`MotionDurations`, `Haptics`) и стекла; плоские блоки `ArcticGlassContainer`                                   |
+| `skeletons.dart`                                  | скелеты вместо спиннеров (`ListSkeleton`, `LoadingSkeleton`, `ScreenSkeleton`)                                                  |
+| `families.dart`, `clans.dart`                     | семьи, кланы и гильдии: каталог и страница; код семей — в `families/` (вкладка — файл)                                          |
+| `communities.dart`, `community_shell.dart`        | спільноти (код в `communities/`): каталог-«сервери», страница «Стіна / Канали / Розділи»; общие `CatalogStatsCard`, `CoverCard` |
+| `people.dart`, `parity.dart`                      | только `export`: код в `people/` (друзья, профиль) и `parity/` (статьи, скидки, каналы…)                                        |
+| `android/.../FrameScriptPlugin.kt`                | внедрение скрипта в iframe плеера (WebView)                                                                                     |
+| `android/.../FamilyWidgetProvider.kt`             | виджет семьи на рабочем столе                                                                                                   |
 
-Версия приложения — `mobile/pubspec.yaml` (`version: X.Y.Z+build`); при выпуске повышать оба числа и
-обновлять `whatsNewVersion` и список `_whatsNew()` в `account.dart`.
+Версия приложения — `gamecon_version` (Г.ГГММ.X.Y) и `version` в `mobile/pubspec.yaml` (см. AGENTS.md);
+при выпуске обновлять `whatsNewVersion` и `_whatsNewCurrent()` в `account.dart`.
+
+Новый дизайн (ахроматическое плоское стекло, `docs/ACHROMATIC_GLASS_DESIGN_SPEC.md`) — **только Android**:
+сайт и ПК не меняются. Ход фаз — `docs/MOTION_GLASS_AUDIT.md`.
 
 ---
 
@@ -292,6 +307,16 @@ flowchart LR
 - Источник строк — **украинский текст** внутри `tr('…')` (сайт: `resources/js/lib/i18n`, приложение:
   `mobile/lib/i18n.dart`), на сервере — сообщения контроллеров. Каталог `lang/catalog.json` собирает
   `node scripts/i18n/extract.mjs`; переводы на другие языки делает `i18n:translate` (DeepL) + админка «Мови».
+- Машинный перевод — `I18n/Translator`: DeepL, пока есть ключ и не исчерпан месячный лимит символов
+  (DeepL считает символы исходного текста вместе с пробелами и знаками; Free — 500 000 в месяц). Ответ 456
+  «Quota exceeded» или `used ≥ limit` в `/v2/usage` ставят флаг «исчерпано» до начала следующего месяца
+  (снимается раньше, если счётчик DeepL обнулился), и переводит `I18n/LibreTranslate` (свой сервер,
+  `libretranslate_url`, по умолчанию `http://127.0.0.1:5000`). Оба недоступны — прежняя ошибка. Кнопка
+  «Перекласти» (`site.translate`) видна, если работает хоть один. Состояние — Адмінка → Мови.
+- Проверка орфографии текстов админов и модераторов — `Spellcheck/Spellchecker`, `POST /admin/spellcheck`
+  (Hunspell `uk_UA`/`en_US` всегда + LanguageTool `languagetool_url` для грамматики, если задан; словарь
+  исключений — `resources/dictionaries/gamecon.dic` + `spellcheck_words` из Адмінки → Інтеграції).
+  На сайте — `components/gc/spellcheck.tsx` (`SpellcheckTextarea`, `useSpellcheck` + `SpellcheckHints`).
 - Константы с текстом делать функциями (`_questTitles()`), а не значениями модуля — чтобы менялся язык.
 
 ---
@@ -318,7 +343,19 @@ CI запускает то же самое; сборка приложения и
 ## 8. Деплой
 
 - Код на сервере: `/var/www/gamecon`. Скрипт `deploy/server-deploy.sh` (запускается на сервере из свежего
-  клона ветки) делает бэкап БД, переносит код и вызывает `deploy/remote.sh`: composer, npm build,
+  клона ветки) делает бэкап БД, **собирает новую версию в клоне, пока сайт открыт** (composer, npm build), сохраняет
+  прошлую версию в `/root/gamecon-prev`, закрывает сайт на секунды, меняет код и вызывает `deploy/remote.sh`:
   `migrate --force`, `optimize`, перезапуск `gamecon-queue`, `gamecon-reverb`, `gamecon-scheduler`.
+- Сбой миграции или проверки в браузере — прошлая версия возвращается сама; вручную — `bash deploy/rollback.sh`.
+  База при этом не откатывается (миграции только добавляют).
 - `.env`, `storage/`, загруженные файлы на сервере деплой не трогает.
+- Node.js для сборки ставит `deploy/node.sh` в `/opt/gamecon-node` (версия и контрольные суммы — в самом файле);
+  системный Node не трогает. Не вышло и системный старее 22.18 — деплой останавливается до закрытия сайта.
+- `remote.sh` сам ставит ffmpeg, `fpcalc` и Hunspell (`hunspell hunspell-uk hunspell-en-us`); не вышло — только
+  предупреждение.
+- LibreTranslate (запасной переводчик) — **по желанию**: `INSTALL_LIBRETRANSLATE=1 bash deploy/server-deploy.sh`
+  (или `INSTALL_LIBRETRANSLATE=1 ./deploy/deploy.sh`). `deploy/libretranslate.sh` создаёт venv в
+  `/opt/libretranslate`, пользователя `libretranslate` и службу `libretranslate` (`deploy/systemd/libretranslate.service`,
+  `127.0.0.1:5000`, языки `uk,en,pl,de`). Нужно ~2–4 ГБ RAM и несколько ГБ диска. Повторный запуск безопасен;
+  ошибка установки деплой не останавливает. Без флага деплой LibreTranslate не трогает.
 - Приложение: артефакт `gamecon-<версия>` из Actions (APK для теста, AAB для Google Play).

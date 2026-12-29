@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Lock, Search, Settings2, Trash2, Wand2 } from 'lucide-react';
 import { useState } from 'react';
@@ -47,7 +48,7 @@ type Props = {
     search: string;
 };
 
-const card = 'glass mb-5 rounded-2xl p-4';
+const card = 'gc-solid mb-3.5 rounded-2xl p-4';
 
 /**
  * Адмінка → Номери: коди мереж (+777 куплені, +555 випадкові), шанси рідкісного номера, знижка GameCon+,
@@ -104,22 +105,22 @@ export default function AdminPhones({
                 )}
             />
 
-            <section className="mb-5 grid gap-3 sm:grid-cols-3">
-                <div className="glass rounded-2xl p-4">
+            <section className="mb-3.5 grid gap-3 sm:grid-cols-3">
+                <div className="gc-solid rounded-2xl p-4">
                     <p className="text-xs text-white/45">
                         {tr('Номерів видано')}
                     </p>
-                    <p className="font-display text-2xl font-bold text-white">
+                    <p className="font-display text-xl font-bold text-white sm:text-2xl">
                         {stats.total}
                     </p>
                 </div>
-                <div className="glass rounded-2xl p-4">
+                <div className="gc-solid rounded-2xl p-4">
                     <p className="text-xs text-white/45">{tr('Куплено')}</p>
-                    <p className="font-display text-2xl font-bold text-white">
+                    <p className="font-display text-xl font-bold text-white sm:text-2xl">
                         {stats.purchased}
                     </p>
                 </div>
-                <div className="glass flex flex-wrap gap-x-3 gap-y-1 rounded-2xl p-4">
+                <div className="gc-solid flex flex-wrap gap-x-3 gap-y-1 rounded-2xl p-4">
                     {PHONE_TIERS.map((t) => (
                         <span
                             key={t}
@@ -304,9 +305,10 @@ export default function AdminPhones({
                         <InputError message={rule.errors.number} />
                     </div>
                     <select
+                        aria-label={tr('Рівень номера')}
                         value={rule.data.tier}
                         onChange={(e) => rule.setData('tier', e.target.value)}
-                        className="h-9 rounded-md border border-white/10 bg-white/[0.04] px-2 text-sm text-white"
+                        className="gc-solid-2 h-9 rounded-md px-2 text-sm text-white"
                     >
                         <option value="">{tr('Рівень — автоматично')}</option>
                         {PHONE_TIERS.map((t) => (
@@ -368,7 +370,7 @@ export default function AdminPhones({
                                 )}
                                 {r.note && (
                                     <span className="text-xs text-white/45">
-                                        {r.note}
+                                        {formatText(r.note)}
                                     </span>
                                 )}
                                 <button
@@ -380,7 +382,7 @@ export default function AdminPhones({
                                         )
                                     }
                                     aria-label={tr('Прибрати')}
-                                    className="ml-auto flex size-8 items-center justify-center rounded-lg text-white/45 hover:bg-white/[0.06] hover:text-red-300"
+                                    className="ml-auto flex size-8 items-center justify-center rounded-lg text-white/45 hover:bg-[var(--gc-l3)] hover:text-red-400"
                                 >
                                     <Trash2 className="size-4" />
                                 </button>
@@ -475,9 +477,9 @@ export default function AdminPhones({
                                             );
                                         }
                                     }}
-                                    className="ml-auto text-xs text-white/45 hover:text-red-300"
+                                    className="ml-auto min-h-9 px-2 text-xs text-white/45 hover:text-red-400"
                                 >
-                                    {tr('Вилучити')}
+                                    {tr('Видалити')}
                                 </button>
                             </li>
                         ))}

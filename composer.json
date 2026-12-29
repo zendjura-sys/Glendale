@@ -10,9 +10,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "chillerlan/php-qrcode": "^5.0",
+        "chillerlan/php-qrcode": "^6.0",
         "inertiajs/inertia-laravel": "^3.0",
-        "intervention/image": "^3",
+        "intervention/image": "^4.4",
+        "james-heinrich/getid3": "^1.9",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
@@ -67,7 +68,10 @@
             "Composer\\Config::disableProcessTimeout",
             "npm run check",
             "npm run types:check",
+            "npm run a11y:check",
             "npm run i18n:check",
+            "npm run sdk:check",
+            "npm run size:check",
             "@test"
         ],
         "types:check": [
@@ -77,7 +81,12 @@
             "@php artisan config:clear --ansi",
             "@lint:check",
             "@types:check",
-            "@php artisan test"
+            "@test:fast"
+        ],
+        "test:fast": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi",
+            "scripts/test-parallel.sh"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

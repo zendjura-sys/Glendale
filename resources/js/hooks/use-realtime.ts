@@ -1,6 +1,6 @@
 import '@/lib/echo';
-import { useChannel } from '@laravel/echo-react';
-import { useEffect, useEffectEvent } from 'react';
+import { useChannel, useConnectionStatus } from '@laravel/echo-react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 type Handler = (payload: never) => void;
 
@@ -56,4 +56,40 @@ export function useRealtime(
         const ch = channel() as WhisperChannel | null;
         ch?.whisper?.(event, data);
     };
+}
+
+/** Вкладка спала довше — події за цей час могли не дійти, навіть якщо з’єднання «живе». */
+const SLEEP_MS = 60_000;
+
+/**
+ * Викликає `resync`, коли події могли загубитись: з’єднання відновилось або вкладка прокинулась.
+ * Сокет не повторює пропущене — сторінка має сама забрати свіже.
+ */
+export function useResync(resync: () => void) {
+    const status = useConnectionStatus();
+    const wasConnected = useRef(false);
+    const lost = useRef(false);
+    const run = useEffectEvent(resync);
+
+    useEffect(() => {
+        if (status === 'connected') {
+            if (lost.current) run();
+            wasConnected.current = true;
+            lost.current = false;
+        } else if (wasConnected.current) {
+            lost.current = true;
+        }
+    }, [status]);
+
+    useEffect(() => {
+        let hiddenAt = 0;
+        const onVisibility = () => {
+            if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+            else if (hiddenAt && Date.now() - hiddenAt > SLEEP_MS) run();
+        };
+        document.addEventListener('visibilitychange', onVisibility);
+
+        return () =>
+            document.removeEventListener('visibilitychange', onVisibility);
+    }, []);
 }

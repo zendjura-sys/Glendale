@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
-use App\Jobs\RelayToBots;
 use App\Models\Clan;
 use App\Models\ClanEvent;
 use App\Models\ClanMember;
+use App\Models\Community;
+use App\Models\CommunityEvent;
+use App\Models\CommunityMember;
 use App\Models\Family;
 use App\Models\FamilyEvent;
 use App\Models\FamilyEventAttendance;
@@ -14,27 +16,39 @@ use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\GameEventRsvp;
 use App\Models\GtaServer;
+use App\Models\PartyPost;
+use App\Models\PartyTraining;
 use App\Models\ServerEvent;
 use App\Models\ServerEventRsvp;
 use App\Models\User;
 use App\Notifications\EventReminder;
+use App\Services\Events\PersonalPlans;
 use App\Services\Families\FamilyGate;
+use App\Services\Moderation\ContentFilter;
+use App\Services\Party\Trainings;
+use App\Services\Servers\ServerPartnerships;
+use App\Support\NetworkModes;
+use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
+use App\Support\UserTime;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Календар подій: сім’ї, клани, сервери GTA й ігри в одній стрічці, «піду / не піду»,
+ * Календар подій: сім’ї, клани, сервери GTA, ігри, паті й кіновечори в одній стрічці, «піду / не піду»,
  * нагадування за пів години до початку. Події сімей і кланів живуть у своїх розділах —
  * тут лише збираємо їх разом і додаємо події серверів.
  */
 class EventCalendar
 {
+    /** Розділ кожного джерела подій. */
+    public const SOURCES = ['family' => 'families', 'clan' => 'clans', 'community' => 'communities', 'server' => 'servers', 'game' => 'games', 'party' => 'party', 'cinema' => 'cinema'];
+
     /** За скільки хвилин до початку нагадуємо. */
     public const REMIND_MINUTES = 30;
 
@@ -44,7 +58,10 @@ class EventCalendar
     /** Скільки днів уперед показуємо. */
     public const DAYS = 60;
 
-    public function __construct(private readonly FamilyGate $gate, private readonly SiteSettings $settings) {}
+    /** Організатор «адміністрація сервера» у формі події (доступний власнику сервера-партнера). */
+    public const SERVER_HOST = 0;
+
+    public function __construct(private readonly FamilyGate $gate, private readonly SiteSettings $settings, private readonly PersonalPlans $plans, private readonly Trainings $trainings) {}
 
     /**
      * Найближчі події для людини, від найранішої.
@@ -56,8 +73,11 @@ class EventCalendar
         $from = now()->subHours(3);
         $to = now()->addDays(self::DAYS);
         $items = collect();
+        // Лише джерела з розділів режиму людини (у «Класиці» без серверів та ігор).
+        $modules = app(NetworkModes::class)->modulesFor($user);
+        $has = fn (string $source) => in_array(self::SOURCES[$source], $modules, true);
 
-        if ($kind === null || $kind === 'family') {
+        if (($kind === null || $kind === 'family') && $has('family')) {
             $members = FamilyMember::query()->with('family')->where('user_id', $user->id)->where('status', FamilyMember::STATUS_ACTIVE)->get()->keyBy('family_id');
             FamilyEvent::query()->with('attendance')
                 ->whereIn('family_id', $members->keys()->all() ?: [0])
@@ -85,7 +105,7 @@ class EventCalendar
                 });
         }
 
-        if ($kind === null || $kind === 'clan') {
+        if (($kind === null || $kind === 'clan') && $has('clan')) {
             $clans = Clan::query()->whereIn('id', ClanMember::query()->where('user_id', $user->id)->where('status', ClanMember::STATUS_ACTIVE)->select('clan_id'))->get()
                 ->filter(fn (Clan $c) => $c->hasFeature('events'))->keyBy('id');
             ClanEvent::query()->withCount('going')
@@ -105,7 +125,25 @@ class EventCalendar
                 });
         }
 
-        if ($kind === null || $kind === 'server') {
+        if (($kind === null || $kind === 'community') && $has('community') && app(Plugins::class)->on('community_calendar')) {
+            $communities = Community::query()->whereIn('id', CommunityMember::query()->where('user_id', $user->id)->where('status', CommunityMember::STATUS_ACTIVE)->select('community_id'))->get()->keyBy('id');
+            $mine = DB::table('community_event_rsvps')->where('user_id', $user->id)->pluck('status', 'event_id');
+            CommunityEvent::query()->whereIn('community_id', $communities->keys()->all() ?: [0])
+                ->whereBetween('starts_at', [$from, $to])
+                ->get()
+                ->each(function (CommunityEvent $e) use ($items, $communities, $mine) {
+                    $community = $communities->get($e->community_id);
+                    if (! $community instanceof Community) {
+                        return;
+                    }
+                    $items->push([...$this->item('community', $e->id, $e->title, $e->kind === CommunityEvent::MEETUP ? 'Зустріч' : 'Спільнота', $e->description, $e->starts_at, [
+                        'name' => $community->name,
+                        'url' => '/c/'.$community->slug,
+                    ], ($mine[$e->id] ?? null) === 'going' ? 'going' : null, $e->going_count, '/c/'.$community->slug.'/events/'.$e->id.'/rsvp'), 'ends_at' => $e->ends_at?->toIso8601String(), 'capacity' => $e->capacity, 'ticket_price' => $e->ticket_price, 'ticket_url' => $e->ticket_price > 0 ? '/c/'.$community->slug.'/calendar?month='.$e->starts_at->format('Y-m').'&event='.$e->id : null]);
+                });
+        }
+
+        if (($kind === null || $kind === 'server') && $has('server')) {
             $servers = $this->serversOf($user);
             ServerEvent::query()->with(['server', 'family'])
                 ->withCount(['rsvps as going_count' => fn ($q) => $q->where('status', ServerEventRsvp::GOING)])
@@ -116,7 +154,7 @@ class EventCalendar
                 ->each(fn (ServerEvent $e) => $items->push($this->serverItem($e, $user)));
         }
 
-        if ($kind === null || $kind === 'game') {
+        if (($kind === null || $kind === 'game') && $has('game')) {
             $query = $this->gameEvents($user)->whereBetween('starts_at', [$from, $to]);
             if ($kind === null) {
                 // У загальній стрічці — великі шоукейси й події моїх ігор (клани, «Граю в…», записався).
@@ -128,7 +166,9 @@ class EventCalendar
             $query->limit(200)->get()->each(fn (GameEvent $e) => $items->push($this->gameItem($e, $user)));
         }
 
-        return array_values($items->sortBy('starts_at')->values()->all());
+        $kinds = array_values(array_filter($kind === null ? array_keys(self::SOURCES) : [$kind], $has));
+
+        return array_values($items->merge($this->plans->between($user, $kinds, $from, $to))->sortBy('starts_at')->values()->all());
     }
 
     /**
@@ -223,9 +263,13 @@ class EventCalendar
     {
         $hosts = $user->isStaff() ? [['id' => null, 'name' => 'GameCon (офіційна подія)']] : [];
         $members = FamilyMember::query()->with('family')->where('user_id', $user->id)->where('status', FamilyMember::STATUS_ACTIVE)->get();
+        if (app(ServerPartnerships::class)->speaksFor($server, $user)) {
+            $hosts[] = ['id' => self::SERVER_HOST, 'name' => "Адміністрація сервера «{$server->name}»"];
+        }
         foreach ($members as $member) {
             $family = $member->family;
-            if ($family->server_id === $server->id && $this->gate->can($member, $family, 'events.manage')) {
+            // Членство могло лишитися від видаленої сім’ї — таку пропускаємо.
+            if ($family !== null && $family->server_id === $server->id && $this->gate->can($member, $family, 'events.manage')) {
                 $hosts[] = ['id' => $family->id, 'name' => "[{$family->tag}] {$family->name}"];
             }
         }
@@ -241,15 +285,25 @@ class EventCalendar
         $allowed = collect($this->hosts($server, $user))->pluck('id')->all();
         abort_unless(in_array($data['family_id'], $allowed, true), 403, 'Створювати події сервера можуть керівники сімей цього сервера.');
 
+        // Подія партнера показана лише тим, хто стежить за сервером чи грає на ньому: `is_official` розсилає її всьому сайту.
+        $partner = $data['family_id'] === self::SERVER_HOST;
+        if ($partner) {
+            $filter = app(ContentFilter::class);
+            $filter->ensureCanPost($user);
+            $data['title'] = (string) $filter->clean($data['title']);
+            $data['description'] = $filter->clean($data['description']);
+        }
+
         $event = ServerEvent::query()->create([
             'gta_server_id' => $server->id,
             'user_id' => $user->id,
-            'family_id' => $data['family_id'],
+            'family_id' => $partner ? null : $data['family_id'],
             'title' => $data['title'],
             'type' => $data['type'],
             'description' => $data['description'],
             'starts_at' => $data['starts_at'],
             'is_official' => $data['family_id'] === null,
+            'source' => $partner ? ServerEvent::SOURCE_PARTNER : 'manual',
             'repeat' => ($data['repeat'] ?? null) === 'weekly' ? 'weekly' : null,
         ]);
         ServerEventRsvp::query()->create(['server_event_id' => $event->id, 'user_id' => $user->id, 'status' => ServerEventRsvp::GOING]);
@@ -293,8 +347,7 @@ class EventCalendar
                 $declined = $e->attendance->where('status', FamilyEventAttendance::STATUS_DECLINED)->pluck('member_id')->all();
                 $count += $this->remindEach($e, 'family',
                     fn () => User::query()->whereIn('id', $family->activeMembers()->whereNotIn('id', $declined ?: [0])->select('user_id'))->get(),
-                    fn (string $left) => "⏰ {$left}: «{$e->title}»", '/f/'.$family->slug.'/events', $family->id);
-                $this->remindBots('family', $family->id, $e->id, $e->starts_at);
+                    fn (string $left) => "⏰ {$left}: «{$e->title}»", '/f/'.$family->slug.'/events', $family->id, '/f/'.$family->slug.'/events/'.$e->id.'/rsvp');
             });
 
         ClanEvent::query()->whereBetween('starts_at', $horizon)->get()
@@ -303,9 +356,22 @@ class EventCalendar
                 if ($clan instanceof Clan) {
                     $count += $this->remindEach($e, 'clan', fn () => $e->going()->get(),
                         fn (string $left) => "⏰ {$clan->display_name}: {$left} «{$e->title}»", '/clans/'.$clan->slug);
-                    $this->remindBots('clan', $clan->id, $e->id, $e->starts_at);
                 }
             });
+
+        // Спільноти — тим, хто відмітив «Буду» чи «Можливо».
+        if (app(Plugins::class)->on('community_calendar')) {
+            CommunityEvent::query()->whereBetween('starts_at', $horizon)->get()
+                ->each(function (CommunityEvent $e) use (&$count) {
+                    $community = Community::query()->find($e->community_id);
+                    if ($community instanceof Community) {
+                        $count += $this->remindEach($e, 'community',
+                            fn () => User::query()->whereIn('id', DB::table('community_event_rsvps')->where('event_id', $e->id)->whereIn('status', ['going', 'maybe'])->select('user_id'))
+                                ->whereIn('id', CommunityMember::query()->where('community_id', $community->id)->where('status', CommunityMember::STATUS_ACTIVE)->select('user_id'))->get(),
+                            fn (string $left) => "⏰ {$community->name}: {$left} «{$e->title}»", '/c/'.$community->slug);
+                    }
+                });
+        }
 
         ServerEvent::query()->with('server')->whereBetween('starts_at', $horizon)->get()
             ->each(function (ServerEvent $e) use (&$count) {
@@ -313,6 +379,27 @@ class EventCalendar
                     fn () => User::query()->whereIn('id', $e->rsvps()->where('status', ServerEventRsvp::GOING)->select('user_id'))->get(),
                     fn (string $left) => "⏰ {$e->server?->name}: {$left} «{$e->title}»", '/events');
             });
+
+        // Паті з призначеним часом — автору й усім, хто приєднався (ігровий вечір теж має своє паті).
+        PartyPost::query()->with(['user', 'members.user'])->whereNull('closed_at')->whereBetween('starts_at', $horizon)->limit(500)->get()
+            ->each(function (PartyPost $p) use (&$count) {
+                if ($p->starts_at !== null) {
+                    $count += $this->remindAt('party', $p->id, $p->starts_at,
+                        fn () => $p->members->pluck('user')->push($p->user)->filter()->unique('id')->values(),
+                        fn (string $left) => "⏰ {$left}: паті «{$p->title}»", '/party/'.$p->id);
+                }
+            });
+
+        if (app(Plugins::class)->on('party_trainings')) {
+            PartyTraining::query()->with('members')->limit(1000)->get()->each(function (PartyTraining $t) use (&$count, $horizon) {
+                $at = $this->trainings->nextStart($t);
+                if ($at->between(...$horizon)) {
+                    // Тренування щотижневе: у журналі — свій запис на кожну дату (вид — до 10 знаків).
+                    $count += $this->remindAt('tr'.$at->format('ymd'), $t->id, $at, fn () => $t->members,
+                        fn (string $left) => "⏰ {$left}: тренування «{$t->title}»", '/party/hub#trainings');
+                }
+            });
+        }
 
         // Шоукейси, трансляції й турніри — тим, хто записався.
         GameEvent::query()->where('all_day', false)->whereBetween('starts_at', $horizon)->get()
@@ -434,12 +521,12 @@ class EventCalendar
 
         return [
             ...$item,
-            'host' => $e->source === 'discord' ? 'Discord сервера' : ($e->is_official ? 'GameCon' : ($e->family ? "[{$e->family->tag}] {$e->family->name}" : null)),
+            'host' => $e->source === ServerEvent::SOURCE_PARTNER ? 'Адміністрація сервера' : ($e->source === 'discord' ? 'Discord сервера' : ($e->is_official ? 'GameCon' : ($e->family ? "[{$e->family->tag}] {$e->family->name}" : null))),
             'is_official' => $e->is_official,
             'source' => $e->source,
             'ends_at' => $e->ends_at?->toIso8601String(),
             'url' => $e->url,
-            'can_delete' => $e->source === 'manual' ? ($e->user_id === $user->id || $user->isStaff()) : false,
+            'can_delete' => in_array($e->source, ['manual', ServerEvent::SOURCE_PARTNER], true) ? ($e->user_id === $user->id || $user->isStaff()) : false,
             'delete_url' => '/events/server/'.$e->id,
         ];
     }
@@ -463,8 +550,8 @@ class EventCalendar
             'where' => $where,
             'status' => $status,
             'going_count' => $goingCount,
-            // Клани приймають лише перемикач «піду», сім’ї й сервери — «піду / не піду».
-            'can_decline' => $kind !== 'clan',
+            // Клани й спільноти приймають лише перемикач «піду», сім’ї й сервери — «піду / не піду».
+            'can_decline' => ! in_array($kind, ['clan', 'community'], true),
             'rsvp_url' => $rsvpUrl,
             'ics_url' => '/events/'.$kind.'/'.$id.'.ics',
             'all_day' => false,
@@ -500,6 +587,14 @@ class EventCalendar
                 }
 
                 return ['uid' => "clan-{$e->id}", 'title' => "{$clan->display_name}: {$e->title}", 'description' => $e->description, 'starts_at' => $e->starts_at, 'ends_at' => null, 'all_day' => false, 'url' => $base.'/clans/'.$clan->slug];
+            case 'community':
+                $e = CommunityEvent::query()->find($id);
+                $community = $e ? Community::query()->find($e->community_id) : null;
+                if (! $e || ! $community || ! CommunityMember::query()->where('community_id', $community->id)->where('user_id', $user->id)->where('status', CommunityMember::STATUS_ACTIVE)->exists()) {
+                    return null;
+                }
+
+                return ['uid' => "community-{$e->id}", 'title' => "{$community->name}: {$e->title}", 'description' => $e->description, 'starts_at' => $e->starts_at, 'ends_at' => $e->ends_at, 'all_day' => false, 'url' => $base.'/c/'.$community->slug];
             case 'server':
                 $e = ServerEvent::query()->with('server')->find($id);
 
@@ -508,6 +603,15 @@ class EventCalendar
                 $e = GameEvent::query()->find($id);
 
                 return $e ? ['uid' => "game-{$e->id}", 'title' => $e->title, 'description' => $e->description, 'starts_at' => $e->starts_at, 'ends_at' => $e->ends_at, 'all_day' => $e->all_day, 'url' => $e->url ?? $base.'/events?kind=game'] : null;
+        }
+
+        // Паті, вечори, рейди, зміни…: лише те, що людина бачить у своєму календарі.
+        $tab = PersonalPlans::KINDS[$kind] ?? null;
+        foreach ($tab === null ? [] : $this->plans->between($user, [$tab], now()->subHours(3), now()->addDays(self::DAYS)) as $item) {
+            if ($item['key'] === $kind.':'.$id) {
+                return ['uid' => "{$kind}-{$id}", 'title' => $item['type_label'].': '.$item['title'], 'description' => $item['where']['name'], 'starts_at' => CarbonImmutable::parse($item['starts_at']),
+                    'ends_at' => $item['ends_at'] === null ? null : CarbonImmutable::parse($item['ends_at']), 'all_day' => false, 'url' => $base.$item['where']['url']];
+            }
         }
 
         return null;
@@ -520,31 +624,45 @@ class EventCalendar
      */
     public static function ics(array $entry): string
     {
+        return self::icsMany([$entry]);
+    }
+
+    /**
+     * Кілька подій в одному файлі — для підписки «Мій календар» у Google чи Apple Календарі.
+     *
+     * @param  list<array{uid: string, title: string, description: string|null, starts_at: CarbonInterface, ends_at: CarbonInterface|null, all_day: bool, url: string}>  $entries
+     */
+    public static function icsMany(array $entries, ?string $name = null): string
+    {
         $escape = fn (string $text): string => str_replace(['\\', ';', ',', "\r\n", "\n"], ['\\\\', '\\;', '\\,', '\\n', '\\n'], $text);
-        $start = $entry['starts_at']->copy()->utc();
-        $end = $entry['ends_at']?->copy()->utc() ?? $start->copy()->addHours(2);
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
             'PRODID:-//GameCon//Events//UK',
             'CALSCALE:GREGORIAN',
-            'BEGIN:VEVENT',
-            'UID:'.$entry['uid'].'@gamecon.online',
-            'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z'),
-            $entry['all_day'] ? 'DTSTART;VALUE=DATE:'.$entry['starts_at']->copy()->setTimezone('Europe/Kyiv')->format('Ymd') : 'DTSTART:'.$start->format('Ymd\THis\Z'),
-            $entry['all_day'] ? 'DTEND;VALUE=DATE:'.$entry['starts_at']->copy()->setTimezone('Europe/Kyiv')->addDay()->format('Ymd') : 'DTEND:'.$end->format('Ymd\THis\Z'),
-            'SUMMARY:'.$escape($entry['title']),
-            'URL:'.$entry['url'],
         ];
-        if ($entry['description'] !== null && $entry['description'] !== '') {
-            $lines[] = 'DESCRIPTION:'.$escape($entry['description']);
+        if ($name !== null) {
+            $lines[] = 'X-WR-CALNAME:'.$escape($name);
+            $lines[] = 'X-WR-TIMEZONE:Europe/Kyiv';
+            $lines[] = 'REFRESH-INTERVAL;VALUE=DURATION:PT3H';
         }
-        $lines[] = 'BEGIN:VALARM';
-        $lines[] = 'TRIGGER:-PT30M';
-        $lines[] = 'ACTION:DISPLAY';
-        $lines[] = 'DESCRIPTION:'.$escape($entry['title']);
-        $lines[] = 'END:VALARM';
-        $lines[] = 'END:VEVENT';
+        foreach ($entries as $entry) {
+            $start = $entry['starts_at']->copy()->utc();
+            $end = $entry['ends_at']?->copy()->utc() ?? $start->copy()->addHours(2);
+            array_push($lines,
+                'BEGIN:VEVENT',
+                'UID:'.$entry['uid'].'@gamecon.online',
+                'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z'),
+                $entry['all_day'] ? 'DTSTART;VALUE=DATE:'.$entry['starts_at']->copy()->setTimezone('Europe/Kyiv')->format('Ymd') : 'DTSTART:'.$start->format('Ymd\THis\Z'),
+                $entry['all_day'] ? 'DTEND;VALUE=DATE:'.$entry['starts_at']->copy()->setTimezone('Europe/Kyiv')->addDay()->format('Ymd') : 'DTEND:'.$end->format('Ymd\THis\Z'),
+                'SUMMARY:'.$escape($entry['title']),
+                'URL:'.$entry['url'],
+            );
+            if ($entry['description'] !== null && $entry['description'] !== '') {
+                $lines[] = 'DESCRIPTION:'.$escape($entry['description']);
+            }
+            array_push($lines, 'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:'.$escape($entry['title']), 'END:VALARM', 'END:VEVENT');
+        }
         $lines[] = 'END:VCALENDAR';
 
         // Рядки довші за 75 байтів переносимо з пробілом на початку (складання рядків RFC 5545).
@@ -579,21 +697,35 @@ class EventCalendar
      * @param  callable(): Collection<int, User>  $recipients
      * @param  callable(string): string  $text
      */
-    private function remindEach(FamilyEvent|ClanEvent|ServerEvent|GameEvent $event, string $kind, callable $recipients, callable $text, string $url, ?int $familyId = null): int
+    private function remindEach(FamilyEvent|ClanEvent|CommunityEvent|ServerEvent|GameEvent $event, string $kind, callable $recipients, callable $text, string $url, ?int $familyId = null, ?string $rsvp = null): int
     {
-        $minutes = now()->diffInMinutes($event->starts_at, false);
+        $sent = $this->remindAt($kind, $event->id, $event->starts_at, $recipients, $text, $url, $familyId, $rsvp);
+        if ($sent > 0 && ! $event instanceof CommunityEvent && $event->reminded_at === null) {
+            $event->update(['reminded_at' => now()]);
+        }
+
+        return $sent;
+    }
+
+    /**
+     * @param  callable(): Collection<int, User>  $recipients
+     * @param  callable(string): string  $text
+     */
+    private function remindAt(string $kind, int $id, CarbonInterface $startsAt, callable $recipients, callable $text, string $url, ?int $familyId = null, ?string $rsvp = null): int
+    {
+        $minutes = now()->diffInMinutes($startsAt, false);
         $due = array_values(array_filter(self::REMIND_LEADS, fn (int $lead) => $minutes <= $lead));
         if ($minutes < 0 || $due === []) {
             return 0;
         }
-        $sent = DB::table('event_reminder_log')->where('kind', $kind)->where('event_id', $event->id)->pluck('lead_minutes')
+        $sent = DB::table('event_reminder_log')->where('kind', $kind)->where('event_id', $id)->pluck('lead_minutes')
             ->map(fn ($lead) => (int) $lead)->all();
         $fresh = array_values(array_diff($due, $sent));
         if ($fresh === []) {
             return 0;
         }
         DB::table('event_reminder_log')->insertOrIgnore(array_map(
-            fn (int $lead) => ['kind' => $kind, 'event_id' => $event->id, 'lead_minutes' => $lead, 'created_at' => now()],
+            fn (int $lead) => ['kind' => $kind, 'event_id' => $id, 'lead_minutes' => $lead, 'created_at' => now()],
             $fresh,
         ));
 
@@ -601,16 +733,13 @@ class EventCalendar
         if ($users->isEmpty()) {
             return 0;
         }
-        $this->send($users, $text($this->leftLabel($event->starts_at)), $url, $familyId);
-        if ($event->reminded_at === null) {
-            $event->update(['reminded_at' => now()]);
-        }
+        UserTime::notify($users, fn (string $zone) => new EventReminder($text($this->leftLabel($startsAt, $zone)), $url, $familyId, $rsvp));
 
         return 1;
     }
 
-    /** «За 25 хв», «За 2 год» чи «Завтра о 19:00» (за Києвом). */
-    private function leftLabel(CarbonInterface $startsAt): string
+    /** «За 25 хв», «За 2 год» чи «Завтра о 19:00» — за годинником людини. */
+    private function leftLabel(CarbonInterface $startsAt, string $zone): string
     {
         $minutes = $this->minutesLeft($startsAt);
         if ($minutes < 90) {
@@ -620,18 +749,18 @@ class EventCalendar
             return 'За '.(int) round($minutes / 60).' год';
         }
 
-        $local = $startsAt->copy()->setTimezone('Europe/Kyiv');
+        $local = $startsAt->copy()->setTimezone($zone);
 
-        return ($local->isSameDay(now('Europe/Kyiv')) ? 'Сьогодні о ' : 'Завтра о ').$local->format('H:i');
+        return ($local->isSameDay(now($zone)) ? 'Сьогодні о ' : 'Завтра о ').$local->format('H:i');
     }
 
     /**
      * @param  Collection<int, User>  $users
      */
-    private function send(Collection $users, string $text, string $url, ?int $familyId = null): void
+    private function send(Collection $users, string $text, string $url, ?int $familyId = null, ?string $rsvp = null): void
     {
         if ($users->isNotEmpty()) {
-            Notification::send($users, new EventReminder($text, $url, $familyId));
+            Notification::send($users, new EventReminder($text, $url, $familyId, $rsvp));
         }
     }
 
@@ -643,14 +772,5 @@ class EventCalendar
     private function minutesLeft(CarbonInterface $startsAt): int
     {
         return max(1, (int) ceil(now()->diffInMinutes($startsAt, true)));
-    }
-
-    /** Нагадування в чати групи — один раз, за пів години до старту. */
-    private function remindBots(string $type, int $ownerId, int $eventId, CarbonInterface $startsAt): void
-    {
-        if ($startsAt->gt(now()->addMinutes(30)) || ! Cache::add("bots-remind:{$type}:{$eventId}", 1, now()->addHours(6))) {
-            return;
-        }
-        RelayToBots::maybe($type, $ownerId, $type.'_reminder', $eventId);
     }
 }

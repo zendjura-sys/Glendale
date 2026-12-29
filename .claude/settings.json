@@ -1,0 +1,27 @@
+{
+    "$schema": "https://json.schemastore.org/claude-code-settings.json",
+    "extraKnownMarketplaces": {
+        "claude-plugins-official": {
+            "source": {
+                "source": "github",
+                "repo": "anthropics/claude-plugins-official"
+            }
+        },
+        "thedotmack": {
+            "source": {
+                "source": "github",
+                "repo": "thedotmack/claude-mem",
+                "ref": "v17.19.0"
+            }
+        }
+    },
+    "enabledPlugins": {
+        "security-guidance@claude-plugins-official": true,
+        "claude-mem@thedotmack": true
+    },
+    "env": {
+        "CLAUDE_MEM_TELEMETRY": "0",
+        "CLAUDE_MEM_AUTO_UPDATE": "false",
+        "ENABLE_CODE_SECURITY_REVIEW": "0"
+    }
+}

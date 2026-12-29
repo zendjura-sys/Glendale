@@ -30,7 +30,7 @@ class GroupInvite extends Notification
         return [
             'kind' => 'group_invite',
             'actor_id' => $this->actor->id,
-            'text' => 'запрошує в '.$this->name,
+            'text' => $this->actor->genderForm('запросив до ', 'запросила до ', 'запрошує до ').$this->name,
             'excerpt' => null,
             'url' => $this->url,
         ];

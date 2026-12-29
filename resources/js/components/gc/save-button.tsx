@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
+import { toastUndo } from '@/lib/undo';
 
 type Kind = 'post' | 'movie' | 'game' | 'server';
 
@@ -21,15 +22,22 @@ export function SaveButton({
 }) {
     const [on, setOn] = useState(saved);
 
+    const send = async () => {
+        const response = await api<{ saved: boolean }>('POST', '/saved', {
+            kind,
+            id,
+        });
+        setOn(response.saved);
+
+        return response.saved;
+    };
+
     const toggle = async () => {
         const previous = on;
         setOn(!previous);
         try {
-            const response = await api<{ saved: boolean }>('POST', '/saved', {
-                kind,
-                id,
-            });
-            setOn(response.saved);
+            if (!(await send()))
+                toastUndo(tr('Прибрано зі збереженого.'), send);
         } catch {
             setOn(previous);
         }
@@ -43,9 +51,9 @@ export function SaveButton({
             aria-label={on ? tr('Збережено') : tr('Зберегти')}
             className={cn(
                 compact
-                    ? 'inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.045] px-3.5 text-sm font-medium text-white/65 transition hover:bg-white/[0.08] hover:text-white'
-                    : 'inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.08] px-4 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15',
-                on && 'text-gc-lilac-200',
+                    ? 'gc-vk-pill'
+                    : 'inline-flex h-11 items-center gap-2 rounded-xl bg-white/[0.08] px-4 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15',
+                on && 'text-sky-400',
                 className,
             )}
         >
