@@ -36,6 +36,8 @@
 - `4-people/merchant.md` — Торговец на тракте
 - `4-people/healer.md` — Лекарь из аптеки Ливио
 - `4-people/guard.md` — Стражник у ворот
+- `4-people/cook.md` — Повар гостиницы (глава 1)
+- `4-people/smith.md` — Кузнец Ливио (глава 1)
 
 ## Монстры
 
@@ -68,6 +70,11 @@
 - `7-places/pharmacy.md` — Интерьер: аптека
 - `7-places/guild.md` — Интерьер: гильдия авантюристов
 - `7-places/dungeon.md` — Интерьер: подземелье
+- `7-places/market.md` — Рынок Ливио (глава 1)
+- `7-places/temple_gate.md` — Белый Храм снаружи (глава 1)
+- `7-places/temple_hall.md` — Зал Священного меча (глава 1)
+- `7-places/luntatta.md` — Город авантюристов Лунтатта (глава 1)
+- `7-places/mansion.md` — Богатый особняк Сэйна (глава 1)
 
 ## Значки
 
@@ -75,6 +82,7 @@
 - `8-icons/skills_sss.md` — Значки навыков SSS (12 штук)
 - `8-icons/items.md` — Значки вещей (9 штук)
 - `8-icons/battle.md` — Значки боя (4 штуки)
+- `8-icons/items_chapter1.md` — Значки вещей главы 1 (5 штук)
 
 ## Обложка и значок игры
 

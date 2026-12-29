@@ -1,199 +1,203 @@
 
 translate english strings:
 
-    # game/system.rpy:49
+    # game/system.rpy:54
     old "Лише шість. Торкнися обраної, щоб прибрати."
     new "Only six. Tap a chosen one to remove it."
 
-    # game/system.rpy:477
+    # game/system.rpy:99
+    old "Довіра зростає: %s"
+    new "Trust grows: %s"
+
+    # game/system.rpy:586
     old "Система"
     new "System"
 
-    # game/system.rpy:484
+    # game/system.rpy:593
     old "Рівень [level()]"
     new "Level [level()]"
 
-    # game/system.rpy:507
+    # game/system.rpy:616
     old "Нове завдання"
     new "New quest"
 
-    # game/system.rpy:524
+    # game/system.rpy:633
     old "Завдання виконано"
     new "Quest complete"
 
-    # game/system.rpy:540
-    old "[money] монет"
-    new "[money] coins"
+    # game/system.rpy:649
+    old "[thousands(money)] монет"
+    new "[thousands(money)] coins"
 
-    # game/system.rpy:546
+    # game/system.rpy:655
     old "[gained] досвіду"
     new "[gained] experience"
 
-    # game/system.rpy:547
+    # game/system.rpy:656
     old "Забрати"
     new "Collect"
 
-    # game/system.rpy:559
+    # game/system.rpy:668
     old "Сховище богині"
     new "The Goddess's Vault"
 
-    # game/system.rpy:560
+    # game/system.rpy:669
     old "Випало 12 із 18. Обери від однієї до шести."
     new "12 of 18 appeared. Choose from one to six."
 
-    # game/system.rpy:589
+    # game/system.rpy:698
     old "Якщо не взяти, пробудиться так:"
     new "If you skip it, it awakens like this:"
 
-    # game/system.rpy:600
+    # game/system.rpy:709
     old "Підписати"
     new "Sign"
 
-    # game/system.rpy:622
+    # game/system.rpy:731
     old "Дракон склав тобі клятву"
     new "The dragon has sworn an oath to you"
 
-    # game/system.rpy:622
+    # game/system.rpy:731
     old "Навичка пробудилася сама"
     new "A skill has awakened by itself"
 
-    # game/system.rpy:630
+    # game/system.rpy:739
     old "Чужа Оцінка її поки не бачить."
     new "Appraisal can't see it yet."
 
-    # game/system.rpy:631
+    # game/system.rpy:740
     old "Прийняти"
     new "Accept"
 
-    # game/system.rpy:649
+    # game/system.rpy:758
     old "Стан"
     new "Status"
 
-    # game/system.rpy:649
+    # game/system.rpy:758
     old "Навички"
     new "Skills"
 
-    # game/system.rpy:649
+    # game/system.rpy:758
     old "Сумка"
     new "Bag"
 
-    # game/system.rpy:649
+    # game/system.rpy:758
     old "Завдання"
     new "Quests"
 
-    # game/system.rpy:658
+    # game/system.rpy:767
     old "Рівень [level()] · Людина · Гість з іншого світу"
     new "Level [level()] · Human · Guest from another world"
 
-    # game/system.rpy:659
+    # game/system.rpy:768
     old "Здоров’я [health] / 100"
     new "Health [health] / 100"
 
-    # game/system.rpy:661
+    # game/system.rpy:770
     old "Досвід [xp % 60] / 60"
     new "Experience [xp % 60] / 60"
 
-    # game/system.rpy:663
-    old "Монети: [coins]"
-    new "Coins: [coins]"
+    # game/system.rpy:772
+    old "Монети: [thousands(coins)]"
+    new "Coins: [thousands(coins)]"
 
-    # game/system.rpy:666
+    # game/system.rpy:775
     old "Споряджено"
     new "Equipped"
 
-    # game/system.rpy:674
+    # game/system.rpy:783
     old "Поки що нічого."
     new "Nothing yet."
 
-    # game/system.rpy:720
+    # game/system.rpy:829
     old "Випити"
     new "Drink"
 
-    # game/system.rpy:722
+    # game/system.rpy:831
     old "У руках"
     new "In hand"
 
-    # game/system.rpy:722
+    # game/system.rpy:831
     old "Узяти в руки"
     new "Equip"
 
-    # game/system.rpy:724
+    # game/system.rpy:833
     old "Торкнися меча й візьми його в руки. Зілля поверне здоров’я."
     new "Tap the sword and equip it. A potion restores health."
 
-    # game/system.rpy:726
+    # game/system.rpy:835
     old "Торкнися речі, щоб роздивитися."
     new "Tap an item to look at it."
 
-    # game/system.rpy:738
+    # game/system.rpy:852
     old "У дорогу"
     new "Set off"
 
-    # game/system.rpy:738
+    # game/system.rpy:852
     old "Закрити"
     new "Close"
 
-    # game/system.rpy:764
+    # game/system.rpy:878
     old "Сумка новачка"
     new "Beginner's Bag"
 
-    # game/system.rpy:772
+    # game/system.rpy:886
     old "Знайди три речі, що блищать: [len(found)] / 3"
     new "Find three shiny things: [len(found)] / 3"
 
-    # game/system.rpy:797
+    # game/system.rpy:911
     old "Рівень [lv]"
     new "Level [lv]"
 
-    # game/system.rpy:814
+    # game/system.rpy:946
     old "Системний Огляд"
     new "System Inspection"
 
-    # game/system.rpy:815
+    # game/system.rpy:947
     old "Помилка. Ціль має власну Систему."
     new "Error. The target has its own System."
 
-    # game/system.rpy:824
+    # game/system.rpy:956
     old "ВИЯВЛЕНО СТОРОННЮ СИСТЕМУ"
     new "FOREIGN SYSTEM DETECTED"
 
-    # game/system.rpy:930
+    # game/system.rpy:1062
     old "Здоров’я [health]"
     new "Health [health]"
 
-    # game/system.rpy:951
+    # game/system.rpy:1083
     old "Удар"
     new "Strike"
 
-    # game/system.rpy:963
+    # game/system.rpy:1095
     old "Ухил"
     new "Dodge"
 
-    # game/system.rpy:1070
+    # game/system.rpy:1207
     old "Детектор: ліворуч пастка."
     new "Detector: there's a trap on the left."
 
-    # game/system.rpy:1070
+    # game/system.rpy:1207
     old "Детектор: праворуч нікого."
     new "Detector: nobody on the right."
 
-    # game/system.rpy:1074
+    # game/system.rpy:1211
     old "Ліворуч"
     new "Left"
 
-    # game/system.rpy:1075
+    # game/system.rpy:1212
     old "Праворуч"
     new "Right"
 
-    # game/system.rpy:1077
+    # game/system.rpy:1214
     old "Не туди. Гоблін виграв трохи часу."
     new "Wrong way. The goblin has gained some time."
 
-    # game/system.rpy:1091
+    # game/system.rpy:1217
     old "Перехопи, коли мішок буде в золотому полі!"
     new "Grab it when the sack is in the golden zone!"
 
-    # game/system.rpy:1098
+    # game/system.rpy:1217
     old "Хапай!"
     new "Grab!"
 

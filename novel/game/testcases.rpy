@@ -1,4 +1,4 @@
-# Проходить пролог усіма шляхами трьома мовами: ./renpy.sh <тека novel> test
+# Проходить пролог і розділ 1 усіма шляхами трьома мовами: ./renpy.sh <тека novel> test
 testsuite routes:
     testcase route:
         parameter lang = [None, "russian", "english"]
@@ -111,11 +111,44 @@ testsuite routes:
         assert eval "ring" not in bag and "pass" in bag
         assert eval ("oath" in awakened) == (way == 2 and lang != "english") and dragon_spark == (way == 2 and lang == "english")
         assert eval _preferences.language == lang
+        # У горах шанс вирішує мова: англійською друга спроба вдається, російською ні.
+        $ before_oath = owns("oath")
         pause 0.5
         click id "go"
-        # Перехід до першого розділу, далі пролог повертає в головне меню.
         pause until screen "chapter_title" timeout 20
         assert eval all(renpy.loadable("gui/turn/%s.png" % kind) for kind in TURNS)
+        skip until screen "choice" timeout 30
+        click id ("choice_%d" % min(way, 1))
+        if eval way == 0:
+            skip until screen "awaken_window" or screen "battle" timeout 20
+            if eval renpy.get_screen("awaken_window"):
+                pause 0.5
+                click id "go"
+        skip until screen "battle" timeout 20
+        assert eval len(fight.pack) == 1 and fight.team == ["toru angry"]
+        while eval renpy.get_screen("battle"):
+            if eval not fight.busy:
+                click id ("act_dodge" if fight.intent == "leap" and not fight.pack[0].open else "act_strike")
+            pause 0.1
+        # Далі однаково: вибір, вікна пробудження, стейк, нагороди — аж до підсумку розділу.
+        while eval not renpy.get_screen("chapter_card"):
+            skip until screen "choice" or screen "awaken_window" or screen "quest_done" or screen "alien_note" or screen "grab" or screen "chapter_card" timeout 40
+            if eval renpy.get_screen("choice"):
+                $ chance = 100 if lang == "english" else 0
+                click id ("choice_%d" % min(1 if way == 2 else way, len(renpy.get_screen("choice").scope["items"]) - 1))
+                pause 0.2
+            elif eval not renpy.get_screen("chapter_card"):
+                pause 0.5
+                click id "go"
+                pause 0.2
+        assert eval quest == 8 and "card" in bag and "scale" in bag and "fan" in bag and "meat" not in bag
+        assert eval coins > 25000000 and trust and bonds()
+        assert eval owns("oath") == (before_oath or (way > 0 and lang == "english"))
+        assert eval ("amulet" in worn) == (way == 0) and (way > 0 or all(owns(k) for k in ("dragon", "storage", "chef", "charm", "detector", "double")))
+        assert eval way == 0 or all(owns(k) for k in ("sync", "luck"))
+        pause 0.5
+        click id "go"
+        pause until screen "chapter_title" timeout 20
         skip until screen "main_menu" timeout 30
 
     testcase names:
@@ -175,6 +208,28 @@ testsuite routes:
         $ fight.act("dodge"); fight.answer(False)
         assert eval health == 85 and [h.life for h in fight.pack] == [30, 30, 30] and fight.pack[1].open == False
         assert eval not any("oath" in deal() for n in range(40))
+        # Дуель: вдих збиває навичка, оглушеного б'ють удвох, далі пазурі. Амулет вкорочує перезарядку.
+        $ skills = ["blade"]; awakened = []; health = 100; worn = []; fight = Duel(["toru calm"])
+        $ fight.act("blade")
+        assert eval not fight.answer(False) and fight.pack[0].open and fight.pack[0].life == 136 and fight.wait["blade"] == 3 and health == 100
+        $ fight.prepare(); fight.act("strike")
+        assert eval fight.word == DUEL["both"] and len(fight.hits) == 1 and fight.pack[0].life <= 78
+        $ fight.answer(False); fight.prepare()
+        assert eval fight.intent == "bite" and health == 100
+        $ fight.act("strike"); fight.answer(False)
+        assert eval health == 86
+        $ fight.prepare(); fight.act("strike"); fight.answer(False)
+        assert eval health == 56 and fight.word == DUEL["hurt"]
+        $ worn = ["amulet"]
+        $ fight = Duel(); fight.act("blade")
+        assert eval fight.wait["blade"] == 2
+        $ worn = []
+        # Каеде 16: магніт на неї не діє.
+        $ skills = ["magnet"]; trust = {}
+        $ bond("kaede"); bond("mia")
+        assert eval trust == {"kaede": 1, "mia": 3}
+        $ trust = {}
+        assert eval all(renpy.loadable(item_icon(k)) for k in ITEMS)
         $ awakened = []; dragon_spark = False
         $ skills = ["double", "charm"]; xp = 0; coins = 0; bag = {}
         assert eval finish_quest(3) == (110, 104) and "pass" in bag

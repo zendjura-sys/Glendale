@@ -73,6 +73,14 @@ define QUESTS = [
         [("map", _("Мапа Армана¦Карта Армана¦Map of Arman")), ("pass", _("Перепустка в Лівіо¦Пропуск в Ливио¦Pass to Livio"))], 55, 80),
     (_("Двоє із зайвим нулем¦Двое с лишним нулём¦Two People, One Zero Too Many"), _("Ворота Лівіо¦Ворота Ливио¦The gates of Livio"),
         [], 70, 0),
+    (_("Десять метрів луски¦Десять метров чешуи¦Ten Metres of Scales"), _("Ліс і скелі біля Лівіо¦Лес и скалы у Ливио¦The forest and cliffs near Livio"),
+        [("scale", _("Луска Червоного дракона¦Чешуя Красного дракона¦Red dragon scale"))], 120, 30000000),
+    (_("Сніданок, що лякає кухаря¦Завтрак, который пугает повара¦The Breakfast That Scares the Cook"), _("Готель і ринок Лівіо¦Гостиница и рынок Ливио¦The inn and market of Livio"),
+        [("fan", _("Бойове віяло Каеде¦Боевой веер Каэдэ¦Kaede's battle fan"))], 80, 0),
+    (_("Надто міцний воїн¦Слишком крепкий воин¦A Warrior Too Strong"), _("Білий Храм Священної Зброї¦Белый Храм Священного Оружия¦The White Temple of the Sacred Weapon"),
+        [], 110, 0),
+    (_("Ласкаво просимо до Лунтатти¦Добро пожаловать в Лунтатту¦Welcome to Luntatta"), _("Гільдія авантюристів¦Гильдия авантюристов¦The Adventurers' Guild"),
+        [("card", _("Карта авантюриста, ранг D¦Карта авантюриста, ранг D¦Adventurer card, rank D"))], 90, 0),
 ]
 
 define ITEMS = {
@@ -82,6 +90,11 @@ define ITEMS = {
     "fang": (_("Ікло демонічного пса¦Клык демонического пса¦Demon hound fang"), _("Ще теплий. Торговці таке люблять.¦Ещё тёплый. Торговцы такое любят.¦Still warm. Merchants love these.")),
     "map": (_("Мапа Армана¦Карта Армана¦Map of Arman"), _("Лівіо обведено тричі. Там найкраще м’ясо.¦Ливио обведён трижды. Там лучшее мясо.¦Livio is circled three times. Best meat around.")),
     "pass": (_("Перепустка в Лівіо¦Пропуск в Ливио¦Pass to Livio"), _("Печатка справжня. Майже.¦Печать настоящая. Почти.¦The seal is real. Mostly.")),
+    "scale": (_("Луска Червоного дракона¦Чешуя Красного дракона¦Red dragon scale"), _("Тепла навіть на морозі. Аптекарка дивиться на неї з любов’ю.¦Тёплая даже на морозе. Аптекарша смотрит на неё с любовью.¦Warm even in the frost. The apothecary gazes at it with love.")),
+    "meat": (_("Драконяча вирізка¦Драконья вырезка¦Dragon tenderloin"), _("Мармурова. Кухар ще не знає, що на нього чекає.¦Мраморная. Повар ещё не знает, что его ждёт.¦Finely marbled. The cook has no idea what is coming.")),
+    "fan": (_("Бойове віяло Каеде¦Боевой веер Каэдэ¦Kaede's battle fan"), _("Темний сплав, легкий, як пір’їна. Несеш, доки вона не зміцніє.¦Тёмный сплав, лёгкий, как перо. Несёшь, пока она не окрепнет.¦A dark alloy, light as a feather. You carry it until she gets stronger.")),
+    "amulet": (_("Амулет Покликання¦Амулет Призвания¦Amulet of Calling"), _("Навички в бою готові на хід раніше.¦Навыки в бою готовы на ход раньше.¦Battle skills are ready one turn sooner.")),
+    "card": (_("Карта авантюриста, ранг D¦Карта авантюриста, ранг D¦Adventurer card, rank D"), _("Металева. На портреті ти кліпнув.¦Металлическая. На портрете ты моргнул.¦Made of metal. You blinked in the portrait.")),
 }
 
 # Слова бою.
@@ -117,6 +130,38 @@ define GRUMBLES = [
     _("Дух: «Лівий кульгає. Правий дурний. Середній — обидва разом».¦Дух: «Левый хромает. Правый глупый. Средний — и то и другое».¦Spirit: “Left one limps. Right one's dim. Middle one's both.”"),
     _("Дух: «Бий уже, я на обід запізнююся».¦Дух: «Бей уже, я на обед опаздываю».¦Spirit: “Hit it already, I'm late for lunch.”"),
 ]
+
+# Бій із драконом: чого тут немає, береться з BATTLE.
+define DUEL = {
+    "start": _("Дракон втягує повітря! Збий вдих навичкою або відволічи ухилом.¦Дракон втягивает воздух! Сбей вдох навыком или отвлеки уклоном.¦The dragon draws a breath! Break it with a skill or distract it with a dodge."),
+    "leap": _("Вітер тягне листя йому в пащу: зараз дихне вогнем. Збий вдих!¦Ветер тянет листья ему в пасть: сейчас дохнёт огнём. Сбей вдох!¦The wind drags leaves into its jaws: fire is coming. Break its breath!"),
+    "bite": _("Дракон заносить лапу. Бий першим!¦Дракон заносит лапу. Бей первым!¦The dragon raises a claw. Strike first!"),
+    "open": _("Дракон закашлявся димом. Бий, Тору вже поруч!¦Дракон закашлялся дымом. Бей, Тору уже рядом!¦The dragon chokes on its smoke. Strike, Toru is right there!"),
+    "crash": _("Дракон крутить головою за тобою й видихає в скелю!¦Дракон вертит головой за тобой и выдыхает в скалу!¦The dragon twists after you and breathes into the cliff!"),
+    "broken": _("Вдих збито! Дракон гикає димом.¦Вдох сбит! Дракон икает дымом.¦Breath broken! The dragon hiccups smoke."),
+    "both": _("Спільний удар! Ти знизу, Тору згори.¦Совместный удар! Ты снизу, Тору сверху.¦A joint strike! You from below, Toru from above."),
+    "strike": _("Удар! Луска дзвенить, як дзвін.¦Удар! Чешуя звенит, как колокол.¦A hit! The scales ring like a bell."),
+    "graze": _("Лапа зачепила краєм.¦Лапа задела краем.¦The claw grazed you."),
+    "hurt": _("Гаряче й боляче! Тримайся.¦Горячо и больно! Держись.¦Hot and painful! Hang on."),
+    "truck": _("БІ-БІП! Невидима вантажівка буцає дракона в бік.¦БИ-БИП! Невидимый грузовик бодает дракона в бок.¦BEEP-BEEP! An invisible truck rams the dragon's side."),
+    "luck": _("Дракон послизнувся на власній лусці. Удача переписана!¦Дракон поскользнулся на собственной чешуе. Удача переписана!¦The dragon slips on its own scales. Luck rewritten!"),
+    "magnet": _("Магніт спрацював не на того: дракон чепуриться й забув напасти.¦Магнит сработал не на того: дракон прихорашивается и забыл напасть.¦The magnet hit the wrong target: the dragon preens and forgets to attack."),
+    "tea": _("Чашка чаю під крилом дракона. Тору вражений.¦Чашка чая под крылом дракона. Тору впечатлён.¦A cup of tea under a dragon's wing. Toru is impressed."),
+    "oath": _("Фламіра дає братові щигля хвостом. По-сімейному.¦Фламира даёт брату щелбан хвостом. По-семейному.¦Flamira flicks her brother with her tail. Family style."),
+}
+define ROARS = [
+    _("«Хто гупає? Я щойно задрімав!»¦«Кто топает? Я только задремал!»¦“Who's stomping? I'd just dozed off!”"),
+    _("«Не лоскочи мене мечем!»¦«Не щекочи меня мечом!»¦“Don't tickle me with that sword!”"),
+    _("«Нечесно, їх двоє!»¦«Нечестно, их двое!»¦“No fair, there are two of them!”"),
+]
+define MUTTERS = [
+    _("Дух: «Великий. А розуму на одну голову».¦Дух: «Большой. А ума на одну голову».¦Spirit: “Big. But only one head's worth of brains.”"),
+    _("Дух: «Як дихне — я тебе не знаю».¦Дух: «Если дохнёт — я тебя не знаю».¦Spirit: “If it breathes fire, I don't know you.”"),
+    _("Дух: «Твій друг б’є, ти стрибаєш. Працює».¦Дух: «Твой друг бьёт, ты прыгаешь. Работает».¦Spirit: “Your friend hits, you hop about. It works.”"),
+]
+
+# Кому герой до вподоби. Порядок — як у підсумку розділу.
+define FRIENDS = {"toru": _("Тору¦Тору¦Toru"), "kaede": _("Каеде¦Каэдэ¦Kaede"), "flamira": _("Фламіра¦Фламира¦Flamira"), "mia": _("Мія¦Мия¦Mia")}
 
 # Погоня: підказка, ліворуч, праворуч, правильний бік.
 define TRACKS = [

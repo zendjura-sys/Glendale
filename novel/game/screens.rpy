@@ -375,7 +375,6 @@ screen main_menu():
         xpos 120
         ypos 96
         text __(config.name).replace(", ", ",\n") style "main_menu_title" line_spacing -6 textalign 0.0
-        text _("Пролог") style "main_menu_version"
 
     use language_row
 
@@ -407,7 +406,6 @@ style language_button_text:
 
 style main_menu_text is gui_text
 style main_menu_title is main_menu_text
-style main_menu_version is main_menu_text
 
 style main_menu_text:
     properties gui.text_properties("main_menu", accent=True)
@@ -416,11 +414,6 @@ style main_menu_title:
     font gui.name_text_font
     size 96
     color gui.accent_color
-    xalign 0.0
-
-style main_menu_version:
-    size gui.interface_text_size
-    color gui.idle_color
     xalign 0.0
 
 

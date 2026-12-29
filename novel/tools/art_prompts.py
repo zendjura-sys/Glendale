@@ -291,6 +291,31 @@ Warm morning sun from the upper right, blue sky with big soft clouds, golden spa
 - Everyone fully dressed.
 - No text, letters, logo or watermark.""")
 
+# Розділ 1: чого ще бракує. tools/art_prompts.py складає ці запити ще й одним файлом chapter1.md.
+FIRST = len(index)
+sprite(P, "cook", "Повар гостиницы (глава 1)",
+       "Adult man, 50, big kind-hearted inn cook. Round face, curly dark-brown beard, tall white hat, white apron over a burgundy shirt with rolled-up sleeves, a towel on the shoulder.",
+       "Holds a large frying pan with both hands.", "friendly and proud of his kitchen", ["shock", "cry", "laugh", "love"])
+sprite(P, "smith", "Кузнец Ливио (глава 1)",
+       "Adult man, 45, broad grumpy blacksmith. Bald, big ash-grey beard in two braids, leather apron over a dark shirt, thick gloves, a hammer on the belt, soot on the cheeks.",
+       "Arms crossed.", "grumpy, looking from under the eyebrows", ["rage", "shock", "sad", "laugh"])
+scene("7-places", "market", "Рынок Ливио (глава 1)", "The market square of a medieval fantasy town: rows of stalls with colourful striped awnings, clothes and hats on one side, a weapon stall with swords, shields and fans on the other, a small bakery with a big window of sweet buns, a wooden bench under a tree.", "Bright warm noon, lively and friendly.")
+scene("7-places", "temple_gate", "Белый Храм снаружи (глава 1)", "An ancient white marble temple grown into a mountain cliff. Tall closed double doors with a golden sun-clock ornament without hands, wide steps, white columns covered with ivy, a quiet mountain meadow in front.", "Clear cool morning, solemn silence, a soft glow around the doors.")
+scene("7-places", "temple_hall", "Зал Священного меча (глава 1)", "A long white marble hall inside the temple. Golden columns and large golden clocks without hands on the walls, as in a goddess's palace, but older and cracked. Lit torches along the walls, wide steps in the depth and an EMPTY stone pedestal with a narrow slot for a sword on top of them. A thin glowing outline of a secret niche in the wall behind the pedestal.", "Warm torchlight, golden dust in the air, mystery.")
+scene("7-places", "luntatta", "Город авантюристов Лунтатта (глава 1)", "A busy square of an adventurers' city on hills: tall towers with bells, taverns with balconies, bridges between houses, banners, a big guild building with a crossed-swords emblem, a deep dark dungeon entrance fenced off in the distance.", "Golden late afternoon, joyful bustle, promise of adventure.")
+scene("7-places", "mansion", "Богатый особняк Сэйна (глава 1)", "A luxurious private room in an expensive mansion: red velvet curtains, a gilded armchair like a throne, a table with a goblet and fruit, a huge mirror, a fireplace, a tall window with a night view.", "Evening, rich dark red and gold, a slightly sinister mood.")
+icons("items_chapter1", "Значки вещей главы 1 (5 штук)", GOLD, [
+    ("scale", "a large glossy ruby-red dragon scale with a golden edge"), ("meat", "a raw marbled steak with a sprig of rosemary"), ("fan", "an open battle fan made of thin dark metal blades with a violet tassel"),
+    ("amulet", "a round golden amulet on a chain: a clock face without hands and a small blue star in the middle"), ("card", "a metal adventurer card with a crossed-swords emblem and one small star, no text")])
+chapter = "\n\n---\n\n".join((out / f / f"{k}.md").read_text("utf-8").replace("# ", "# Файл: ", 1) for f, k, _ in index[FIRST:])
+(out / "chapter1.md").write_text("""# Картинки для главы 1
+
+Каждый раздел ниже — отдельный запрос для рисующей ИИ: копируйте от заголовка «Файл» до черты. Чтобы стиль совпал, приложите любую нашу готовую картинку и допишите: `Same art style as this image, but a different subject`.
+
+---
+
+""" + chapter, "utf-8")
+
 names = {"1-gods": "Боги", "2-heroes": "Герои", "3-girls": "Девушки", "4-people": "Жители", "5-monsters": "Монстры", "6-familiars": "Фамильяры", "7-places": "Пейзажи и интерьеры", "8-icons": "Значки", "9-cover": "Обложка и значок игры"}
 rows = []
 for folder, name in names.items():

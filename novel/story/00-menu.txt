@@ -3,7 +3,6 @@
 Мова¦Язык¦Language
 Комедійна фентезі-новела від студії GCDEV Studio. Це проба: сюжет ще пишемо.¦Комедийная фэнтези-новелла от студии GCDEV Studio. Это проба: сюжет ещё пишем.¦A comedic fantasy visual novel by GCDEV Studio. This is a preview: the story is still being written.
 Продовжити¦Продолжить¦Continue
-Пролог¦Пролог¦Prologue
 Швидко зберегти¦Быстро сохранить¦Quick save
 Швидко завантажити¦Быстро загрузить¦Quick load
 Авто¦Авто¦Auto
@@ -12,7 +11,7 @@
 Рівень [level()]¦Уровень [level()]¦Level [level()]
 Нове завдання¦Новое задание¦New quest
 Завдання виконано¦Задание выполнено¦Quest complete
-[money] монет¦[money] монет¦[money] coins
+[thousands(money)] монет¦[thousands(money)] монет¦[thousands(money)] coins
 [gained] досвіду¦[gained] опыта¦[gained] experience
 Забрати¦Забрать¦Collect
 Сховище богині¦Хранилище богини¦The Goddess's Vault
@@ -31,7 +30,8 @@
 Здоров’я [health] / 100¦Здоровье [health] / 100¦Health [health] / 100
 Здоров’я [health]¦Здоровье [health]¦Health [health]
 Досвід [xp % 60] / 60¦Опыт [xp % 60] / 60¦Experience [xp % 60] / 60
-Монети: [coins]¦Монеты: [coins]¦Coins: [coins]
+Монети: [thousands(coins)]¦Монеты: [thousands(coins)]¦Coins: [thousands(coins)]
+Довіра зростає: %s¦Доверие растёт: %s¦Trust grows: %s
 Споряджено¦Снаряжено¦Equipped
 Поки що нічого.¦Пока ничего.¦Nothing yet.
 Випити¦Выпить¦Drink

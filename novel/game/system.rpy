@@ -15,11 +15,16 @@ default fight = None
 define MAX_HEALTH = 100
 define PICK = 6
 # Поки відкрите одне з цих вікон, швидке меню й куток героя ховаються.
-define WINDOWS = ("skill_select", "awaken_window", "quest_done", "sys_menu", "search", "inspect", "conflict", "battle", "chase", "grab", "chapter_card", "chapter_title", "input")
+define WINDOWS = ("skill_select", "awaken_window", "quest_done", "sys_menu", "search", "inspect", "conflict", "battle", "chase", "grab", "chapter_card", "chapter_title", "input", "alien_note")
 define OFFER = 12
 define EARNED = ("oath",)   # у богині не випадає, лише здобувається
 default dragon_spark = False  # дракон запам’ятав героя з першої спроби
 default chance = 0
+default trust = {}  # хто й наскільки довіряє героєві: toru, kaede, flamira, mia
+default straw = False  # соломинка, яку герой подарував Сейнові
+
+# Поки речі немає власного значка, показуємо схожий. Поклади images/item/<річ>.png — і він стане сам.
+define STAND_IN = {"scale": "skill/dragon", "meat": "skill/chef", "fan": "skill/flurry", "amulet": "skill/luck", "card": "item/pass"}
 
 init python:
     import math
@@ -76,12 +81,33 @@ init python:
             store.worn.append(key)
             renpy.play("audio/chisel.ogg", "sound")
 
+    def item_icon(key):
+        path = "images/item/%s.png" % key
+        return path if renpy.loadable(path) else "images/%s.png" % STAND_IN[key]
+
+    def thousands(number):
+        return "{:,}".format(number).replace(",", "\u202f")
+
+    def pay(price):
+        store.coins = max(0, store.coins - price)
+
+    def bond(who, count=1):
+        """Довіра. Магніт Гарему діє лише на дорослих супутниць, Каеде серед них немає."""
+        if who in ("flamira", "mia") and owns("magnet"):
+            count *= 3
+        store.trust[who] = store.trust.get(who, 0) + count
+        renpy.notify(__("Довіра зростає: %s") % __(FRIENDS[who]))
+
+    def bonds():
+        return "  ·  ".join("%s %d" % (__(FRIENDS[who]), store.trust[who]) for who in FRIENDS if store.trust.get(who))
+
     def finish_quest(number):
         """Зараховує нагороду й повертає (досвід, монети) з урахуванням навичок."""
         gained, money = QUESTS[number][3], QUESTS[number][4]
-        if number == 3 and owns("double"):
+        if number in (3, 8) and owns("double"):
             gained *= 2
-        if owns("charm"):
+        # Тридцять мільйонів за дракона — тверда ціна, про неї говорять у сюжеті.
+        if owns("charm") and number != 5:
             money = money * 13 // 10
         store.xp += gained
         store.coins += money
@@ -91,8 +117,10 @@ init python:
         return gained, money
 
     class Hound(object):
-        def __init__(self):
-            self.life = 40
+        full = 40
+
+        def __init__(self, life=40):
+            self.life = self.full = life
             self.open = False
             self.shaken = 0
 
@@ -104,6 +132,25 @@ init python:
 
     class Fight(object):
         """Бій із трьома псами. Щоходу один готується: стрибок треба пропустити повз себе, укус — випередити."""
+        # Вигляд ворога: пози, розмір малюнка, значки намірів, ширина смужки життя.
+        looks = {"idle": "images/pose/dog/indifferent.webp", "leap": "images/pose/dog/rage.webp", "bite": "images/dog.webp", "hurt": "images/pose/dog/scared.webp"}
+        size = (800, 612)
+        icons = {"leap": "images/item/leap.png", "bite": "images/item/bite.png"}
+        wide = 260
+
+        def say(self, key):
+            return BATTLE.get(key, "")
+
+        def growls(self):
+            return GROWLS
+
+        def grumbles(self):
+            return GRUMBLES
+
+        def cool(self, turns):
+            """Амулет Покликання: навички готові на хід раніше."""
+            return turns - 1 if "amulet" in store.worn else turns
+
         def __init__(self, team=()):
             self.pack = [Hound(), Hound(), Hound()]
             # Соратники (назви малюнків): стають ліворуч, пси — праворуч мордою до них. Без них дивимося очима героя.
@@ -114,7 +161,7 @@ init python:
             self.wait = {}
             self.spent = set()
             self.turn = 0
-            self.word = BATTLE["start"]
+            self.word = self.say("start")
             self.aside = ""  # буркотіння духа або переклад гарчання
             self.hits = []
             self.busy = False
@@ -165,29 +212,29 @@ init python:
             self.wait = {k: v - 1 for k, v in self.wait.items() if v > 1}
             if self.pack[self.target].life <= 0:
                 self.target = self.alive()[0]
-            self.word = BATTLE.get(move, "")
+            self.word = self.say(move)
             if move == "strike":
                 if self.harm(self.target, renpy.random.randint(14, 18)):
-                    self.word = BATTLE["crit"]
+                    self.word = self.say("crit")
             elif move == "blade":
                 self.harm(self.target, 34)
-                self.wait[move] = 3
+                self.wait[move] = self.cool(3)
             elif move == "dash":
                 self.pack[self.target].open = True
                 self.harm(self.target, 14)
-                self.wait[move] = 2
+                self.wait[move] = self.cool(2)
             elif move == "flurry":
                 for i in self.alive():
                     self.harm(i, 18)
-                self.wait[move] = 4
+                self.wait[move] = self.cool(4)
             elif move == "tea":
                 store.health = min(MAX_HEALTH, store.health + 45)
-                self.wait[move] = 4
+                self.wait[move] = self.cool(4)
             elif move == "potion":
                 drink()
             if owns("oath") and self.turn % 2 == 0:
                 # Вогонь Фламіри не витрачає оглушення: критичний удар лишається героєві.
-                self.aside = BATTLE["oath"]
+                self.aside = self.say("oath")
                 for i in self.alive():
                     self.pack[i].life = max(0, self.pack[i].life - 10)
                     self.hits.append((i, 10, False))
@@ -200,15 +247,15 @@ init python:
             if hound.life <= 0:
                 return False
             if self.once("magnet"):
-                self.word = BATTLE["magnet"]
+                self.word = self.say("magnet")
                 return False
             if dodged and self.intent == "leap":
                 hound.open = True
                 hound.shaken += 1
-                self.word = BATTLE["crash"]
+                self.word = self.say("crash")
                 return False
             if self.once("luck"):
-                self.word = BATTLE["luck"]
+                self.word = self.say("luck")
                 self.harm(self.attacker, 15)
                 return False
             damage = 30 if self.intent == "leap" else 14
@@ -219,11 +266,11 @@ init python:
             if owns("oath"):
                 damage //= 2
             if damage >= store.health and self.once("truck"):
-                self.word = BATTLE["truck"]
+                self.word = self.say("truck")
                 self.harm(self.attacker, 40)
                 return False
             store.health = max(0, store.health - damage)
-            self.word = BATTLE["graze" if dodged else "hurt"]
+            self.word = self.say("graze" if dodged else "hurt")
             return store.health == 0
 
         def once(self, key):
@@ -244,11 +291,73 @@ init python:
             stunned = [i for i in self.alive() if self.pack[i].open]
             if stunned:
                 self.target = stunned[0]
-                self.word = BATTLE["open"]
+                self.word = self.say("open")
             else:
-                self.word = BATTLE[self.intent]
+                self.word = self.say(self.intent)
             if self.pack[self.target].life <= 0:
                 self.target = self.attacker
+
+    class Duel(Fight):
+        """Бій із драконом разом із Тору. Вдих збиває навичка або ухил; оглушеного добивають удвох; після цього — пазурі."""
+        looks = {"idle": "images/pose/dragon/indifferent.webp", "leap": "images/pose/dragon/rage.webp", "bite": "images/dragon.webp", "hurt": "images/pose/dragon/scared.webp"}
+        size = (1280, 720)
+        icons = {"leap": "images/skill/dragon.png", "bite": "images/item/bite.png"}
+        wide = 420
+
+        def say(self, key):
+            return DUEL.get(key) or BATTLE.get(key, "")
+
+        def growls(self):
+            return ROARS
+
+        def grumbles(self):
+            return MUTTERS
+
+        def __init__(self, team=()):
+            super(Duel, self).__init__(team)
+            self.pack = [Hound(170)]
+            self.target = self.attacker = 0
+            self.last = "leap"
+            self.broken = False
+
+        def places(self):
+            return [(1400, 722, 0.78)]
+
+        def act(self, move):
+            hound = self.pack[0]
+            stunned = hound.open
+            self.broken = self.intent == "leap" and move in ("blade", "dash", "flurry")
+            super(Duel, self).act(move)
+            if self.slash and (stunned or owns("sync")):
+                # Спільний удар: Тору добиває оглушеного, а із Синхронізацією б'є щоразу.
+                extra = 30 * stunned + 10 * owns("sync")
+                hound.life = max(0, hound.life - extra)
+                self.hits.append((0, extra, stunned))
+                if stunned:
+                    self.word = self.say("both")
+            if self.hits:
+                self.hits = [(0, sum(h[1] for h in self.hits), any(h[2] for h in self.hits))]
+
+        def answer(self, dodged):
+            hound = self.pack[0]
+            if hound.life > 0 and (self.broken or self.intent == "rest"):
+                self.hits = []
+                self.slash = False
+                hound.open = self.broken
+                if self.broken:
+                    hound.shaken += 1
+                    self.word = self.say("broken")
+                self.broken = False
+                return False
+            return super(Duel, self).answer(dodged)
+
+        def prepare(self):
+            super(Duel, self).prepare()
+            if self.pack[0].open:
+                self.intent = "rest"
+            else:
+                self.intent = self.last = "bite" if self.last == "leap" else "leap"
+                self.word = self.say(self.intent)
 
     def sway(started, slow):
         """Де зараз бігунок перехоплення, 0…1."""
@@ -259,10 +368,10 @@ init python:
         return abs(sway(started, slow) - 0.5) <= wide
 
     class Runner(renpy.Displayable):
-        def __init__(self, started, slow, **kwargs):
+        def __init__(self, started, slow, mark, **kwargs):
             super(Runner, self).__init__(**kwargs)
             self.started, self.slow = started, slow
-            self.mark = renpy.easy.displayable("images/item/bag.png")
+            self.mark = Transform(mark, xysize=(160, 160))
 
         def render(self, width, height, st, at):
             out = renpy.Render(1200, 160)
@@ -530,14 +639,14 @@ screen quest_done(number, gained, money):
                     vbox at rising(0.15 + n * 0.12):
                         spacing 10
                         xsize 300
-                        add Transform("images/item/%s.png" % key, xysize=(160, 160)) xalign 0.5
+                        add Transform(item_icon(key), xysize=(160, 160)) xalign 0.5
                         text name style "sys_small" xalign 0.5 textalign 0.5
                 if money:
                     vbox at rising(0.35):
                         spacing 10
                         xsize 220
                         add Transform("images/item/coin.png", xysize=(160, 160)) xalign 0.5
-                        text _("[money] монет") style "sys_small" xalign 0.5
+                        text _("[thousands(money)] монет") style "sys_small" xalign 0.5 textalign 0.5
                 if gained:
                     vbox at rising(0.45):
                         spacing 10
@@ -660,7 +769,7 @@ screen sys_menu(tab="state", lesson=False):
                         use sys_bar(health, MAX_HEALTH, "#ff6b81", 640, 18)
                         text _("Досвід [xp % 60] / 60") style "sys_text"
                         use sys_bar(xp % 60, 60, "#6fd0ff", 640, 18)
-                        text _("Монети: [coins]") style "sys_text"
+                        text _("Монети: [thousands(coins)]") style "sys_text"
                     vbox:
                         spacing 18
                         text _("Споряджено") style "sys_head"
@@ -668,7 +777,7 @@ screen sys_menu(tab="state", lesson=False):
                             for key in worn:
                                 hbox:
                                     spacing 20
-                                    add Transform("images/item/%s.png" % key, xysize=(100, 100))
+                                    add Transform(item_icon(key), xysize=(100, 100))
                                     text ITEMS[key][0] style "sys_text" yalign 0.5
                         else:
                             text _("Поки що нічого.") style "sys_small"
@@ -705,7 +814,7 @@ screen sys_menu(tab="state", lesson=False):
                                 padding (0, 0)
                                 background None
                                 action SetScreenVariable("seen", key)
-                                add Transform("images/item/%s.png" % key, xysize=(150, 150)) align (0.5, 0.5)
+                                add Transform(item_icon(key), xysize=(150, 150)) align (0.5, 0.5)
                                 if seen == key:
                                     add Transform("images/spark.png", xysize=(60, 60)) align (1.0, 0.0)
                                 if bag[key] > 1:
@@ -725,10 +834,15 @@ screen sys_menu(tab="state", lesson=False):
                         else:
                             text _("Торкнися речі, щоб роздивитися.") style "sys_small"
             else:
-                vbox:
-                    spacing 16
-                    for n, q in enumerate(QUESTS):
-                        if n <= quest:
+                viewport:
+                    mousewheel True
+                    draggable True
+                    scrollbars "vertical"
+                    yinitial 1.0
+                    ysize 560
+                    vbox:
+                        spacing 16
+                        for n, q in enumerate(QUESTS[:quest + 1]):
                             hbox:
                                 spacing 24
                                 add Transform("images/item/%s.png" % ("coin" if n < quest else "map"), xysize=(72, 72))
@@ -800,6 +914,24 @@ screen inspect(rows):
     textbutton _("Закрити") style "sys_button" text_style "sys_button_text" align (0.5, 0.9) id "go" action Return()
 
 
+# Чужа Система сповіщає про себе, а ми підглядаємо.
+screen alien_note(head, lines):
+    modal True
+    zorder 80
+    add "#1a0408a0"
+    frame at torn:
+        background Frame("gui/sys/panel_alien.png", 100, 100)
+        align (0.5, 0.36)
+        xsize 1300
+        padding (80, 64, 70, 60)
+        vbox:
+            spacing 20
+            text head style "alien_text" size 38 color "#ff8a6b"
+            for line in lines:
+                text line style "alien_text" size 30 line_spacing 4
+    textbutton _("Закрити") style "sys_button" text_style "sys_button_text" align (0.5, 0.86) id "go" action Return()
+
+
 # Чужа Система: інший колір, інший шрифт, і вона рве наше вікно.
 screen conflict(rows, talents):
     modal True
@@ -863,40 +995,40 @@ screen battle():
                 id "hound_%d" % i
                 pos (x, y)
                 anchor (0.5, 1.0)
-                xysize (int(800 * zoom), int(612 * zoom))
+                xysize (int(f.size[0] * zoom), int(f.size[1] * zoom))
                 background None
                 padding (0, 0)
                 action Function(f.aim, i)
                 sensitive not f.busy
                 # Поза підказує хід: притиснувся — стрибне, вишкірився — вкусить, злякався — оглушений.
                 if [h for h in f.hits if h[0] == i]:
-                    add Transform("images/pose/dog/scared.webp", zoom=zoom, xzoom=side) at hound_hit:
+                    add Transform(f.looks["hurt"], zoom=zoom, xzoom=side) at hound_hit:
                         align (0.5, 1.0)
                 elif hound.open:
-                    add Transform("images/pose/dog/scared.webp", zoom=zoom, xzoom=side) at hound_idle(0):
+                    add Transform(f.looks["hurt"], zoom=zoom, xzoom=side) at hound_idle(0):
                         align (0.5, 1.0)
                 elif i == f.attacker and f.intent == "leap" and not f.busy:
-                    add Transform("images/pose/dog/rage.webp", zoom=zoom, xzoom=side) at hound_crouch:
+                    add Transform(f.looks["leap"], zoom=zoom, xzoom=side) at hound_crouch:
                         align (0.5, 1.0)
                 elif i == f.attacker and not f.busy:
-                    add Transform("images/dog.webp", zoom=zoom, xzoom=side) at hound_idle(0):
+                    add Transform(f.looks["bite"], zoom=zoom, xzoom=side) at hound_idle(0):
                         align (0.5, 1.0)
                 else:
-                    add Transform("images/pose/dog/indifferent.webp", zoom=zoom, xzoom=side) at hound_idle(i * 0.3):
+                    add Transform(f.looks["idle"], zoom=zoom, xzoom=side) at hound_idle(i * 0.3):
                         align (0.5, 1.0)
-            $ wide = min(260, int(440 * zoom))
+            $ wide = min(f.wide, int(f.size[0] * 0.55 * zoom))
             vbox:
-                pos (x, y - int(610 * zoom))
+                pos (x, y - int((f.size[1] - 2) * zoom))
                 anchor (0.5, 1.0)
                 spacing 8
                 if i == f.attacker and not f.busy and not hound.open:
-                    add Transform("images/item/%s.png" % f.intent, xysize=(wide // 3, wide // 3)) xalign 0.5
+                    add Transform(f.icons[f.intent], xysize=(wide // 3, wide // 3)) xalign 0.5
                 elif hound.open:
                     add Transform("images/item/stun.png", xysize=(wide // 3, wide // 3)) xalign 0.5
                 fixed:
                     xysize (wide, 20)
                     xalign 0.5
-                    use sys_bar(hound.life, 40, "#ffe3a0" if i == f.target else "#c0596b", wide, 20)
+                    use sys_bar(hound.life, hound.full, "#ffe3a0" if i == f.target else "#c0596b", wide, 20)
     for i, amount, crit in f.hits:
         $ x, y, zoom = places[i]
         text ("%d!" % amount if crit else "%d" % amount) at fly_number:
@@ -989,12 +1121,17 @@ screen battle():
 
 # Бій: показує хід, відповідь пса й готує наступний. Поразка перемотує бій: на смерть богиня вже не має бланків.
 label battle_hounds(team=()):
+    call battle("Fight", team, "battle_rewind")
+    return
+
+# kind — "Fight" (зграя) чи "Duel" (дракон), rewind — мітка, куди богиня перемотує після поразки.
+label battle(kind, team, rewind):
     $ quick_menu = False
     window hide
     camera at battle_view
     $ before = dict(bag)
     label .again:
-        $ fight = Fight(team)
+        $ fight = getattr(store, kind)(team)
         $ health = MAX_HEALTH
         show screen battle
     label .turn:
@@ -1014,7 +1151,7 @@ label battle_hounds(team=()):
         if health < wounded:
             play sound wood
             with hpunch
-        elif fight.word == BATTLE["crash"] or fight.hits:
+        elif fight.word in (fight.say("crash"), fight.say("broken")) or fight.hits:
             play sound hit
         $ renpy.pause(0.8, modal=False)
         if fell:
@@ -1024,13 +1161,13 @@ label battle_hounds(team=()):
         $ fight.prepare()
         $ fight.busy = False
         if owns("spirit") and fight.turn in (1, 3, 5):
-            $ fight.aside = GRUMBLES[fight.turn // 2]
+            $ fight.aside = fight.grumbles()[fight.turn // 2]
         elif owns("language") and fight.turn in (1, 2, 4):
-            $ fight.aside = GROWLS[fight.turn // 2]
+            $ fight.aside = fight.growls()[fight.turn // 2]
         jump .turn
     label .lost:
         hide screen battle
-        call battle_rewind
+        call expression rewind
         $ bag = dict(before)
         jump .again
     label .won:
@@ -1077,7 +1214,7 @@ screen chase(step, lost):
                 text _("Не туди. Гоблін виграв трохи часу.") style "sys_small" xalign 0.5
 
 
-screen grab(slow, wide):
+screen grab(slow, wide, mark="images/item/bag.png", hint=_("Перехопи, коли мішок буде в золотому полі!"), act=_("Хапай!")):
     modal True
     zorder 50
     default started = time.time()
@@ -1088,14 +1225,14 @@ screen grab(slow, wide):
         vbox:
             xfill True
             spacing 20
-            text _("Перехопи, коли мішок буде в золотому полі!") style "sys_text" size 38 xalign 0.5
+            text hint style "sys_text" size 38 xalign 0.5
             fixed:
                 xysize (1200, 160)
                 xalign 0.5
                 add Solid("#00000077") pos (0, 60) xysize (1200, 40)
                 add Solid("#e7c06acc") pos (int(80 + 1040 * (0.5 - wide)), 40) xysize (int(2080 * wide), 80)
-                add Runner(started, slow)
-            textbutton _("Хапай!") style "sys_button" text_style "sys_button_text" xalign 0.5 xsize 460 id "go" action Function(caught, started, slow, wide)
+                add Runner(started, slow, mark)
+            textbutton act style "sys_button" text_style "sys_button_text" xalign 0.5 xsize 460 id "go" action Function(caught, started, slow, wide)
 
 
 label chase_goblin:

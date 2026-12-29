@@ -201,6 +201,7 @@ label fangs:
             show sein gloomy
             lisa shock "З-звідки ти… Сейне! Він хамить нареченій Героя!"
         "Мовчки витягти соломинку з волосся й подарувати Сейну":
+            $ straw = True
             sein confused "Це… що?"
             me joy "Автограф. Продаси, коли я стану відомим."
             lisa angry "Та він знущається з нареченого… тобто з Героя!"
@@ -459,11 +460,8 @@ label prologue_end:
     $ hud_on = False
     window hide
     stop music fadeout 3.0
-    call screen chapter_card
-    call chapter(_("Розділ 1"), _("Серце червоного дракона"), "bg mountains", "flame", _("Далі буде"))
-    pause 1.5
-    $ quick_menu = True
-    return
+    call screen chapter_card(_("Кінець прологу"))
+    jump chapter_one
 
 
 # Наїзд на фари вантажівки: точка фар стоїть на місці, усе інше росте.
@@ -484,7 +482,7 @@ transform overhead:
         ease 1.4 yoffset 0
         repeat
 
-screen chapter_card():
+screen chapter_card(head):
     modal True
     use sys_shade
     frame at opening:
@@ -494,12 +492,14 @@ screen chapter_card():
         vbox:
             xfill True
             spacing 22
-            text _("Кінець прологу") style "sys_title" size 76 xalign 0.5
-            text _("[hero] · рівень [level()] · монет: [coins]") style "sys_text" xalign 0.5
+            text head style "sys_title" size 76 xalign 0.5
+            text _("[hero] · рівень [level()] · монет: [thousands(coins)]") style "sys_text" xalign 0.5
             hbox:
                 xalign 0.5
                 spacing 14
                 for key in skills + awakened:
                     add Transform("images/skill/%s.png" % key, xysize=(96, 96))
             text _("Пробудилося в дорозі: [len(awakened)]") style "sys_text" xalign 0.5
+            if bonds():
+                text _("Довіра: [bonds()]") style "sys_text" xalign 0.5
             textbutton _("Далі") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()

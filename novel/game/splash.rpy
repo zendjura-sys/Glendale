@@ -36,9 +36,9 @@ screen studio(still=False):
         spacing 6
         text "GCDEV" style "main_menu_title" size 128 xalign 0.5
         add "gui/turn/line.png" xalign 0.5 zoom 0.5
-        text "STUDIO" style "main_menu_version" size 46 kerning 18 xalign 0.5
+        text "STUDIO" style "studio_small" size 46 kerning 18 xalign 0.5
     if not still:
-        text _("представляє") style "main_menu_version" pos (365, 690) anchor (0.5, 0.0) at studio_word
+        text _("представляє") style "studio_small" pos (365, 690) anchor (0.5, 0.0) at studio_word
 
 label splashscreen:
     show screen studio
@@ -46,3 +46,7 @@ label splashscreen:
     # Без цього заставка лишиться поверх гри: меню живе в окремому контексті.
     hide screen studio
     return
+
+style studio_small is main_menu_text:
+    size gui.interface_text_size
+    color gui.idle_color

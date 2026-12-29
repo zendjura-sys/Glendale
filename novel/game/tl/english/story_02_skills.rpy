@@ -293,139 +293,299 @@ translate english strings:
     old "Ворота Лівіо"
     new "The gates of Livio"
 
-    # game/story_02_skills.rpy:80
+    # game/story_02_skills.rpy:67
+    old "Десять метрів луски"
+    new "Ten Metres of Scales"
+
+    # game/story_02_skills.rpy:67
+    old "Ліс і скелі біля Лівіо"
+    new "The forest and cliffs near Livio"
+
+    # game/story_02_skills.rpy:67
+    old "Луска Червоного дракона"
+    new "Red dragon scale"
+
+    # game/story_02_skills.rpy:67
+    old "Сніданок, що лякає кухаря"
+    new "The Breakfast That Scares the Cook"
+
+    # game/story_02_skills.rpy:67
+    old "Готель і ринок Лівіо"
+    new "The inn and market of Livio"
+
+    # game/story_02_skills.rpy:67
+    old "Бойове віяло Каеде"
+    new "Kaede's battle fan"
+
+    # game/story_02_skills.rpy:67
+    old "Надто міцний воїн"
+    new "A Warrior Too Strong"
+
+    # game/story_02_skills.rpy:67
+    old "Білий Храм Священної Зброї"
+    new "The White Temple of the Sacred Weapon"
+
+    # game/story_02_skills.rpy:67
+    old "Ласкаво просимо до Лунтатти"
+    new "Welcome to Luntatta"
+
+    # game/story_02_skills.rpy:67
+    old "Гільдія авантюристів"
+    new "The Adventurers' Guild"
+
+    # game/story_02_skills.rpy:67
+    old "Карта авантюриста, ранг D"
+    new "Adventurer card, rank D"
+
+    # game/story_02_skills.rpy:88
     old "Червоне зілля"
     new "Red potion"
 
-    # game/story_02_skills.rpy:80
+    # game/story_02_skills.rpy:88
     old "Повертає 40 здоров’я. На смак як вишня."
     new "Restores 40 health. Tastes like cherry."
 
-    # game/story_02_skills.rpy:80
+    # game/story_02_skills.rpy:88
     old "Трохи тупий, зате твій."
     new "A bit dull, but it's yours."
 
-    # game/story_02_skills.rpy:80
+    # game/story_02_skills.rpy:88
     old "Чужа. На ній слід мани. Хтось викинув її з люттю."
     new "Someone else's. It holds a trace of mana. It was thrown away in rage."
 
-    # game/story_02_skills.rpy:80
+    # game/story_02_skills.rpy:88
     old "Ще теплий. Торговці таке люблять."
     new "Still warm. Merchants love these."
 
-    # game/story_02_skills.rpy:80
+    # game/story_02_skills.rpy:88
     old "Лівіо обведено тричі. Там найкраще м’ясо."
     new "Livio is circled three times. Best meat around."
 
-    # game/story_02_skills.rpy:80
+    # game/story_02_skills.rpy:88
     old "Печатка справжня. Майже."
     new "The seal is real. Mostly."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:88
+    old "Тепла навіть на морозі. Аптекарка дивиться на неї з любов’ю."
+    new "Warm even in the frost. The apothecary gazes at it with love."
+
+    # game/story_02_skills.rpy:88
+    old "Драконяча вирізка"
+    new "Dragon tenderloin"
+
+    # game/story_02_skills.rpy:88
+    old "Мармурова. Кухар ще не знає, що на нього чекає."
+    new "Finely marbled. The cook has no idea what is coming."
+
+    # game/story_02_skills.rpy:88
+    old "Темний сплав, легкий, як пір’їна. Несеш, доки вона не зміцніє."
+    new "A dark alloy, light as a feather. You carry it until she gets stronger."
+
+    # game/story_02_skills.rpy:88
+    old "Амулет Покликання"
+    new "Amulet of Calling"
+
+    # game/story_02_skills.rpy:88
+    old "Навички в бою готові на хід раніше."
+    new "Battle skills are ready one turn sooner."
+
+    # game/story_02_skills.rpy:88
+    old "Металева. На портреті ти кліпнув."
+    new "Made of metal. You blinked in the portrait."
+
+    # game/story_02_skills.rpy:103
     old "Пси кружляють. Стеж за тим, хто готується."
     new "The hounds are circling. Watch the one getting ready."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Пес присів і гарчить: зараз стрибне. Ухиляйся!"
     new "A hound crouches and growls: it's about to leap. Dodge!"
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Пес вишкірився: буде кусати. Бий першим!"
     new "A hound bares its teeth: it will bite. Strike first!"
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Пес оглушений. Наступний удар буде критичним!"
     new "A hound is stunned. The next strike will be critical!"
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Пес пролітає повз і врізається мордою в землю!"
     new "The hound flies past and ploughs into the dirt!"
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Ухилитися вдалося лише наполовину."
     new "You only half dodged that."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Боляче! Тримайся."
     new "Ouch! Hang on."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "БІ-БІП! Невидима вантажівка збиває пса замість тебе."
     new "HONK! An invisible truck hits the hound instead of you."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Пес спотикається об власний хвіст. Удача переписана!"
     new "The hound trips over its own tail. Luck rewritten!"
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Магніт спрацював не на того: пес виляє хвостом і забув напасти."
     new "The Magnet hit the wrong target: the hound wags its tail and forgets to attack."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Чашка чаю посеред бою. Пси чемно чекають."
     new "A cup of tea mid-battle. The hounds wait politely."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Вишнева! Здоров’я повертається."
     new "Cherry! Your health returns."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Клинок Небесної Помилки спалахує!"
     new "The Blade of Heaven's Error blazes!"
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Ривок! Ти вже в нього за спиною."
     new "Dash! You're already behind it."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Шквал! П’ять ударів зливаються в один."
     new "Flurry! Five strikes blur into one."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Удар! Непогано для першого бою."
     new "A hit! Not bad for a first fight."
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Фламіра видихає вогонь: дістається всім!"
     new "Flamira breathes fire: everyone gets some!"
 
-    # game/story_02_skills.rpy:90
+    # game/story_02_skills.rpy:103
     old "Критичний удар!"
     new "Critical hit!"
 
-    # game/story_02_skills.rpy:111
+    # game/story_02_skills.rpy:124
     old "«Я сьогодні не снідав!»"
     new "“I skipped breakfast!”"
 
-    # game/story_02_skills.rpy:111
+    # game/story_02_skills.rpy:124
     old "«Усі дивляться? Стрибаю красиво!»"
     new "“Everyone watching? I'll leap in style!”"
 
-    # game/story_02_skills.rpy:111
+    # game/story_02_skills.rpy:124
     old "«Чому завжди я перший…»"
     new "“Why do I always go first…”"
 
-    # game/story_02_skills.rpy:117
+    # game/story_02_skills.rpy:130
     old "Дух: «Оце стійка? Моя бабуся-привид страшніша»."
     new "Spirit: “Call that a stance? My ghost granny is scarier.”"
 
-    # game/story_02_skills.rpy:117
+    # game/story_02_skills.rpy:130
     old "Дух: «Лівий кульгає. Правий дурний. Середній — обидва разом»."
     new "Spirit: “Left one limps. Right one's dim. Middle one's both.”"
 
-    # game/story_02_skills.rpy:117
+    # game/story_02_skills.rpy:130
     old "Дух: «Бий уже, я на обід запізнююся»."
     new "Spirit: “Hit it already, I'm late for lunch.”"
 
-    # game/story_02_skills.rpy:124
+    # game/story_02_skills.rpy:137
+    old "Дракон втягує повітря! Збий вдих навичкою або відволічи ухилом."
+    new "The dragon draws a breath! Break it with a skill or distract it with a dodge."
+
+    # game/story_02_skills.rpy:137
+    old "Вітер тягне листя йому в пащу: зараз дихне вогнем. Збий вдих!"
+    new "The wind drags leaves into its jaws: fire is coming. Break its breath!"
+
+    # game/story_02_skills.rpy:137
+    old "Дракон заносить лапу. Бий першим!"
+    new "The dragon raises a claw. Strike first!"
+
+    # game/story_02_skills.rpy:137
+    old "Дракон закашлявся димом. Бий, Тору вже поруч!"
+    new "The dragon chokes on its smoke. Strike, Toru is right there!"
+
+    # game/story_02_skills.rpy:137
+    old "Дракон крутить головою за тобою й видихає в скелю!"
+    new "The dragon twists after you and breathes into the cliff!"
+
+    # game/story_02_skills.rpy:137
+    old "Вдих збито! Дракон гикає димом."
+    new "Breath broken! The dragon hiccups smoke."
+
+    # game/story_02_skills.rpy:137
+    old "Спільний удар! Ти знизу, Тору згори."
+    new "A joint strike! You from below, Toru from above."
+
+    # game/story_02_skills.rpy:137
+    old "Удар! Луска дзвенить, як дзвін."
+    new "A hit! The scales ring like a bell."
+
+    # game/story_02_skills.rpy:137
+    old "Лапа зачепила краєм."
+    new "The claw grazed you."
+
+    # game/story_02_skills.rpy:137
+    old "Гаряче й боляче! Тримайся."
+    new "Hot and painful! Hang on."
+
+    # game/story_02_skills.rpy:137
+    old "БІ-БІП! Невидима вантажівка буцає дракона в бік."
+    new "BEEP-BEEP! An invisible truck rams the dragon's side."
+
+    # game/story_02_skills.rpy:137
+    old "Дракон послизнувся на власній лусці. Удача переписана!"
+    new "The dragon slips on its own scales. Luck rewritten!"
+
+    # game/story_02_skills.rpy:137
+    old "Магніт спрацював не на того: дракон чепуриться й забув напасти."
+    new "The magnet hit the wrong target: the dragon preens and forgets to attack."
+
+    # game/story_02_skills.rpy:137
+    old "Чашка чаю під крилом дракона. Тору вражений."
+    new "A cup of tea under a dragon's wing. Toru is impressed."
+
+    # game/story_02_skills.rpy:137
+    old "Фламіра дає братові щигля хвостом. По-сімейному."
+    new "Flamira flicks her brother with her tail. Family style."
+
+    # game/story_02_skills.rpy:154
+    old "«Хто гупає? Я щойно задрімав!»"
+    new "“Who's stomping? I'd just dozed off!”"
+
+    # game/story_02_skills.rpy:154
+    old "«Не лоскочи мене мечем!»"
+    new "“Don't tickle me with that sword!”"
+
+    # game/story_02_skills.rpy:154
+    old "«Нечесно, їх двоє!»"
+    new "“No fair, there are two of them!”"
+
+    # game/story_02_skills.rpy:159
+    old "Дух: «Великий. А розуму на одну голову»."
+    new "Spirit: “Big. But only one head's worth of brains.”"
+
+    # game/story_02_skills.rpy:159
+    old "Дух: «Як дихне — я тебе не знаю»."
+    new "Spirit: “If it breathes fire, I don't know you.”"
+
+    # game/story_02_skills.rpy:159
+    old "Дух: «Твій друг б’є, ти стрибаєш. Працює»."
+    new "Spirit: “Your friend hits, you hop about. It works.”"
+
+    # game/story_02_skills.rpy:166
+    old "Мія"
+    new "Mia"
+
+    # game/story_02_skills.rpy:169
     old "Стежка роздвоюється. Ліворуч зламана гілка й пучок трав. Праворуч тихо."
     new "The path forks. A broken branch and a bunch of herbs to the left. Silence to the right."
 
-    # game/story_02_skills.rpy:124
+    # game/story_02_skills.rpy:169
     old "Струмок. Ліворуч сухе каміння. Праворуч мокрі сліди маленьких ніг."
     new "A stream. Dry stones to the left. Small wet footprints to the right."
 
-    # game/story_02_skills.rpy:124
+    # game/story_02_skills.rpy:169
     old "Галявина. Праворуч дзвякнуло відро, а ліворуч лежить надто охайна купка листя."
     new "A clearing. A bucket clanks on the right, and there's a suspiciously tidy pile of leaves on the left."
 

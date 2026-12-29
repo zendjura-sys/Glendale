@@ -199,6 +199,7 @@ label fangs:
             show sein gloomy
             lisa shock "З-звідки ти… Сейне! Він хамить нареченій Героя!¦О-откуда ты… Сэйн! Он хамит невесте Героя!¦H-how do you… Sein! He's insulting the Hero's fiancée!"
         "Мовчки витягти соломинку з волосся й подарувати Сейну¦Молча вытащить соломинку из волос и подарить Сэйну¦Silently pull a straw from your hair and present it to Sein":
+            $ straw = True
             sein confused "Це… що?¦Это… что?¦What… is this?"
             me joy "Автограф. Продаси, коли я стану відомим.¦Автограф. Продашь, когда я стану известным.¦My autograph. You can sell it when I'm famous."
             lisa angry "Та він знущається з нареченого… тобто з Героя!¦Да он издевается над женихом… то есть над Героем!¦He's mocking my fiancé… I mean, the Hero!"
@@ -457,11 +458,8 @@ label prologue_end:
     $ hud_on = False
     window hide
     stop music fadeout 3.0
-    call screen chapter_card
-    call chapter(_("Розділ 1¦Глава 1¦Chapter 1"), _("Серце червоного дракона¦Сердце красного дракона¦Heart of the Red Dragon"), "bg mountains", "flame", _("Далі буде¦Продолжение следует¦To be continued"))
-    pause 1.5
-    $ quick_menu = True
-    return
+    call screen chapter_card(_("Кінець прологу¦Конец пролога¦End of the prologue"))
+    jump chapter_one
 
 
 # Наїзд на фари вантажівки: точка фар стоїть на місці, усе інше росте.
@@ -482,7 +480,7 @@ transform overhead:
         ease 1.4 yoffset 0
         repeat
 
-screen chapter_card():
+screen chapter_card(head):
     modal True
     use sys_shade
     frame at opening:
@@ -492,12 +490,14 @@ screen chapter_card():
         vbox:
             xfill True
             spacing 22
-            text _("Кінець прологу¦Конец пролога¦End of the prologue") style "sys_title" size 76 xalign 0.5
-            text _("[hero] · рівень [level()] · монет: [coins]¦[hero] · уровень [level()] · монет: [coins]¦[hero] · level [level()] · coins: [coins]") style "sys_text" xalign 0.5
+            text head style "sys_title" size 76 xalign 0.5
+            text _("[hero] · рівень [level()] · монет: [thousands(coins)]¦[hero] · уровень [level()] · монет: [thousands(coins)]¦[hero] · level [level()] · coins: [thousands(coins)]") style "sys_text" xalign 0.5
             hbox:
                 xalign 0.5
                 spacing 14
                 for key in skills + awakened:
                     add Transform("images/skill/%s.png" % key, xysize=(96, 96))
             text _("Пробудилося в дорозі: [len(awakened)]¦Пробудилось в пути: [len(awakened)]¦Awakened on the way: [len(awakened)]") style "sys_text" xalign 0.5
+            if bonds():
+                text _("Довіра: [bonds()]¦Доверие: [bonds()]¦Trust: [bonds()]") style "sys_text" xalign 0.5
             textbutton _("Далі¦Дальше¦Continue") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()
