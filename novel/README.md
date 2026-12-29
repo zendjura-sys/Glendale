@@ -17,7 +17,8 @@ Ren'Py 8.6.2, комедійне фентезі. Готовий пролог: ч
   indifferent, joy, laugh, love, rage, sad, scared, smug, sorrow, thoughtful. Архіваріус: stern, angry, confused, gloomy,
   indifferent, joy, laugh, love, rage, sad, scared, shock, sorrow, thoughtful, tired. Доля (`fate`): proud, angry, confused, gloomy,
   indifferent, joy, laugh, love, rage, sad, scared, shock, smile, sorrow, thoughtful. Мірель (`mirel`): smile, angry, confused, gloomy,
-  indifferent, joy, laugh, love, rage, sad, scared, shock, shy, sorrow, thoughtful. Головний герой (`me joy "…"`) на сцені не стоїть, його видно в портреті
+  indifferent, joy, laugh, love, rage, sad, scared, shock, shy, sorrow, thoughtful. Сільві (`sylvie`): stern, angry, confused, gloomy,
+  indifferent, joy, laugh, love, rage, sad, scared, shy, smile, sorrow, thoughtful. Головний герой (`me joy "…"`) на сцені не стоїть, його видно в портреті
   біля репліки: smile, angry, confused, gloomy, indifferent, joy, laugh, love, proud, rage, sad, scared, shock, shy, sorrow, thoughtful
   (місце голови — `HERO_AT` у `game/look.rpy`). Нового героя
   додає `tools/faces.py`: тіло одне, у грі лежать лише обличчя; місце обличчя — рядки у `FACES_AT` і `CALM` (`game/look.rpy`). Жест чи поворот голови той самий
