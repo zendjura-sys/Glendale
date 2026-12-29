@@ -175,8 +175,8 @@ label fangs:
     "Попереду красунчик із мечем у золотих піхвах. Руда відьма тримає його під руку й поправляє нову каблучку на пальці.¦Впереди смазливый парень с мечом в золотых ножнах. Рыжая ведьма держит его под руку и поправляет новое кольцо на пальце.¦In front, a pretty boy with a sword in a golden scabbard. A red-haired witch holds his arm and adjusts the new ring on her finger."
     lisa laugh "Нарешті позбулися цього тягаря! Уявляєш, Сейне, він справді думав, що піде з нами в похід героїв зі своїм двадцятим рівнем!¦Наконец-то избавились от этой обузы! Представляешь, Сэйн, он правда думал, что пойдёт с нами в поход героев со своим двадцатым уровнем!¦Finally rid of that dead weight! Imagine, Sein, he truly thought he'd join our heroes' quest at level twenty!"
     sein "Тихіше, Лізо. Тору все ж був нашим другом дитинства. Хай повернеться в село й милується нашими перемогами здалеку.¦Тише, Лиза. Тору всё-таки был нашим другом детства. Пусть вернётся в деревню и любуется нашими победами издалека.¦Hush, Lisa. Toru was our childhood friend, after all. Let him go back to the village and admire our victories from afar."
-    show nei at left with dissolve
-    nei "Та годі, Сейне, ти й так надто м’який. Він сам винен, що застряг на місці.¦Да ладно, Сэйн, ты и так слишком мягкий. Он сам виноват, что застрял на месте.¦Come on, Sein, you're too soft as it is. It's his own fault he got stuck."
+    show nei smile at left with dissolve
+    nei laugh "Та годі, Сейне, ти й так надто м’який. Він сам винен, що застряг на місці.¦Да ладно, Сэйн, ты и так слишком мягкий. Он сам виноват, что застрял на месте.¦Come on, Sein, you're too soft as it is. It's his own fault he got stuck."
     hide nei
     show soara at left
     with dissolve

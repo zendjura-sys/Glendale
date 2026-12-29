@@ -318,10 +318,10 @@ translate english fangs_84fcdf84:
     sein "Hush, Lisa. Toru was our childhood friend, after all. Let him go back to the village and admire our victories from afar."
 
 # game/story_01_prologue.rpy:181
-translate english fangs_099e75ea:
+translate english fangs_ca709754:
 
-    # nei "Та годі, Сейне, ти й так надто м’який. Він сам винен, що застряг на місці."
-    nei "Come on, Sein, you're too soft as it is. It's his own fault he got stuck."
+    # nei laugh "Та годі, Сейне, ти й так надто м’який. Він сам винен, що застряг на місці."
+    nei laugh "Come on, Sein, you're too soft as it is. It's his own fault he got stuck."
 
 # game/story_01_prologue.rpy:185
 translate english fangs_16db33e3:
