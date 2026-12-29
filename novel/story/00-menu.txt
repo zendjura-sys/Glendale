@@ -1,7 +1,7 @@
 # Тексти меню й Системи, яких немає в стандартному перекладі Ren'Py: українська¦російська¦англійська
 Не той призов, не та Система¦Не тот призыв, не та Система¦Wrong Summon, Wrong System
 Мова¦Язык¦Language
-Комедійна фентезі-новела. Це проба: сюжет ще пишемо.¦Комедийная фэнтези-новелла. Это проба: сюжет ещё пишем.¦A comedic fantasy visual novel. This is a preview: the story is still being written.
+Комедійна фентезі-новела від студії GCDEV Studio. Це проба: сюжет ще пишемо.¦Комедийная фэнтези-новелла от студии GCDEV Studio. Это проба: сюжет ещё пишем.¦A comedic fantasy visual novel by GCDEV Studio. This is a preview: the story is still being written.
 Продовжити¦Продолжить¦Continue
 Пролог¦Пролог¦Prologue
 Швидко зберегти¦Быстро сохранить¦Quick save
@@ -110,3 +110,4 @@ add додає лише число¦add прибавляет только чис
 герой з’являється так: show anna joy left¦герой появляется так: show anna joy left¦show a hero like this: show anna joy left
 сценарій ходить по колу.¦сценарий ходит по кругу.¦the script goes round in circles.
 рядок %d¦строка %d¦line %d
+представляє¦представляет¦presents

@@ -7,6 +7,9 @@ testsuite routes:
         $ _preferences.transitions = 0
         $ _preferences.skip_unseen = True
         run Language(lang)
+        # Спершу грає заставка студії й сама переходить у меню.
+        pause until screen "main_menu" timeout 20
+        assert eval renpy.has_label("splashscreen") and not renpy.get_screen("studio")
         run Start()
         for step in range(2):
             skip until screen "choice" timeout 20
@@ -115,6 +118,7 @@ testsuite routes:
         skip until screen "main_menu" timeout 30
 
     testcase names:
+        pause until screen "main_menu" timeout 20
         assert eval clean_name("  Мар’яна-Ко 7 ") == "Мар’яна-Ко"
         assert eval clean_name("123 !?") == ""
         assert eval len(clean_name("ї" * 40)) == 16
