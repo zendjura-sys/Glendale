@@ -78,8 +78,6 @@ const circle = () => {
     return [1000, 1000, `<g transform="translate(500 500)" fill="none" stroke="url(#gold)" stroke-width="3"><circle r="484" stroke-width="5"/><circle r="468"/><circle r="398"/><circle r="386" stroke-width="1.5"/><path d="${star(8, 3, 386)}"/><path d="${star(3, 1, 250)}"/><path d="${star(3, 1, 250)}" transform="rotate(180)"/><circle r="252"/><circle r="150"/><circle r="138" stroke-width="1.5"/>${at(24, 433, (i, a, r) => `<path d="${rune(i * 5 + (i % 3))}" transform="rotate(${a}) translate(0 ${-r}) scale(1.35)" stroke-linecap="round"/>`)}${at(72, 460, (i, a, r) => `<path d="M0 ${-r}V${-r + (i % 6 ? 6 : 14)}" transform="rotate(${a})" stroke-width="2"/>`)}${at(8, 318, (i, a, r) => `<circle cx="0" cy="${-r}" r="20" transform="rotate(${a})" fill="#120e2c"/>`)}</g>`];
 };
 
-// Гоблін тимчасовий, поки не намальовано справжнього.
-const goblin = `<ellipse cx="260" cy="430" rx="120" ry="130" fill="#7a5a35"/><path d="M150 330Q40 270 20 200Q130 200 190 270Z M370 330Q480 270 500 200Q390 200 330 270Z" fill="#6f9440"/><ellipse cx="260" cy="290" rx="112" ry="96" fill="#7fa84a"/><circle cx="216" cy="286" r="20" fill="#fff2a0"/><circle cx="304" cy="286" r="20" fill="#fff2a0"/><circle cx="222" cy="288" r="8"/><circle cx="298" cy="288" r="8"/><path d="M212 340Q260 366 312 336" stroke="#33441c" stroke-width="8" fill="none"/><path d="M160 226L180 90H340L360 226Q260 252 160 226Z" fill="#9aa3ad"/><path d="M176 122Q260 142 344 122" stroke="#6c747e" stroke-width="8" fill="none"/><path d="M350 200Q420 120 340 92" stroke="#6c747e" stroke-width="8" fill="none"/><path d="M360 380Q500 330 520 470Q520 590 400 580Q320 540 360 380Z" fill="#b89a62"/><path d="M372 388Q430 400 470 372" stroke="#6b5230" stroke-width="10" fill="none"/>`;
 const W = 1920;
 
 (async () => {
@@ -123,7 +121,6 @@ const W = 1920;
     // Значок застосунку: вікно Системи з кривим німбом.
     add('../android-icon_foreground.png', [432, 432, '<g transform="translate(216 226)"><path d="M-74 -70H74L92 -52V62L74 80H-74L-92 62V-52Z" fill="url(#glass)" stroke="url(#gold)" stroke-width="10"/><path d="M-74 -52H74V62H-74Z" fill="none" stroke="#6fd0ff" stroke-width="3" opacity=".7"/><path d="M0 -44L13 -8L50 5L13 18L0 54L-13 18L-50 5L-13 -8Z" fill="#8fe0ff"/><ellipse cx="34" cy="-92" rx="62" ry="17" transform="rotate(14 34 -92)" fill="none" stroke="url(#gold)" stroke-width="13"/></g>']);
     add('../android-icon_background.png', [432, 432, '<radialGradient id="i"><stop offset="0" stop-color="#5a3fb0"/><stop offset="1" stop-color="#150f36"/></radialGradient><rect width="432" height="432" fill="url(#i)"/><g fill="#ffe9b0">' + Array.from({ length: 26 }, (_, n) => `<circle cx="${(n * 137) % 432}" cy="${(n * 211 + 40) % 432}" r="${2 + (n % 3)}" opacity=".7"/>`).join('') + '</g>']);
-    add('images/goblin.png', [540, 600, goblin]);
     await Promise.all(Array.from({ length: 4 }, async () => {
         const page = await context.newPage();
         for (let job; (job = jobs.shift()); ) {

@@ -1,4 +1,4 @@
-# Вигляд: герої, чудовиська, мови. Гоблін поки тимчасовий: справжнього вріжемо за запитом art/5-monsters/goblin.md.
+# Вигляд: герої, чудовиська, мови.
 
 define LANGUAGES = [(None, "Українська"), ("russian", "Русский"), ("english", "English")]
 
@@ -70,7 +70,7 @@ init python:
     for mood, corner in HERO_AT.items():
         round_portrait("hero", mood, "images/hero.webp" if mood == "smile" else "images/pose/hero/%s.webp" % mood, *corner)
 
-image goblin = At("images/goblin.png", breathe)
+image goblin = At("images/goblin.webp", breathe)
 
 # Низенькі стоять вище, інакше їх ховає поле тексту.
 transform short:
