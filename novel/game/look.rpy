@@ -58,6 +58,11 @@ init python:
         for mood, body in {**faces(name), **moods(name, "pose")}.items():
             renpy.image("%s %s" % (name, mood), At(body, breathe))
 
+    # Чудовиська: images/<хто>.webp — злий, решта поз у images/pose/<хто>/. У сценарії: show slime scared.
+    for name in ("dog", "dragon", "mimic", "slime"):
+        for mood, body in {"angry": "images/%s.webp" % name, **moods(name, "pose")}.items():
+            renpy.image("%s %s" % (name, mood), At(body, breathe))
+
     def round_portrait(tag, mood, body, left, top):
         head = Transform(body, crop=(left, top, 400, 400), xysize=(236, 236))
         renpy.image("side %s %s" % (tag, mood), Fixed(AlphaMask(head, "gui/sys/medal_mask.png"), "gui/sys/medal.png", xysize=(236, 236)))

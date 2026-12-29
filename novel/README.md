@@ -23,7 +23,8 @@ Ren'Py 8.6.2, комедійне фентезі. Готовий пролог: ч
   angry, confused, gloomy, indifferent, joy, laugh, love, rage, sad, scared, shock, sorrow, thoughtful. Цілителька (`healer`):
   stern, angry, confused, gloomy, indifferent, joy, laugh, love, rage, sad, scared, smile, sorrow, thoughtful. Головний герой (`me joy "…"`) на сцені не стоїть, його видно в портреті
   біля репліки: smile, angry, confused, gloomy, indifferent, joy, laugh, love, proud, rage, sad, scared, shock, shy, sorrow, thoughtful
-  (місце голови — `HERO_AT` у `game/look.rpy`). Нового героя
+  (місце голови — `HERO_AT` у `game/look.rpy`). Чудовиська (`dog`, `dragon`, `mimic`, `slime`):
+  angry, indifferent, rage, scared. Нового героя
   додає `tools/faces.py`: тіло одне, у грі лежать лише обличчя; місце обличчя — рядки у `FACES_AT` і `CALM` (`game/look.rpy`). Жест чи поворот голови той самий
   скрипт кладе цілим малюнком у `images/pose/<герой>/`, у сценарії різниці немає.
 - **Перехід між розділами** — `game/chapters.rpy`, у сценарії один рядок:

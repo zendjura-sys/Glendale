@@ -791,19 +791,24 @@ screen battle():
                 padding (0, 0)
                 action Function(f.aim, i)
                 sensitive not f.busy
+                # Поза підказує хід: притиснувся — стрибне, вишкірився — вкусить, злякався — оглушений.
                 if [h for h in f.hits if h[0] == i]:
-                    add Transform("images/dog.webp", zoom=0.74) at hound_hit:
+                    add Transform("images/pose/dog/scared.webp", zoom=0.74) at hound_hit:
                         align (0.5, 1.0)
                 elif hound.open:
-                    add Transform("images/dog_leap.webp", zoom=0.74, rotate=14) align (0.5, 1.0) yoffset 60
+                    add Transform("images/pose/dog/scared.webp", zoom=0.74) at hound_idle(0):
+                        align (0.5, 1.0)
                 elif i == f.attacker and f.intent == "leap" and not f.busy:
-                    add Transform("images/dog_leap.webp", zoom=0.74) at hound_crouch:
+                    add Transform("images/pose/dog/rage.webp", zoom=0.74) at hound_crouch:
+                        align (0.5, 1.0)
+                elif i == f.attacker and not f.busy:
+                    add Transform("images/dog.webp", zoom=0.74) at hound_idle(0):
                         align (0.5, 1.0)
                 else:
-                    add Transform("images/dog.webp", zoom=0.74) at hound_idle(i * 0.3):
+                    add Transform("images/pose/dog/indifferent.webp", zoom=0.74) at hound_idle(i * 0.3):
                         align (0.5, 1.0)
             vbox:
-                pos (x, y - 250)
+                pos (x, y - 316)
                 xanchor 0.5
                 spacing 8
                 if i == f.attacker and not f.busy and not hound.open:
