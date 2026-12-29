@@ -509,7 +509,7 @@ screen quest_done(number, gained, money):
     frame at opening:
         style "sys_panel"
         align (0.5, 0.46)
-        xsize 1100
+        xsize 1320
         vbox:
             xfill True
             spacing 22
@@ -522,19 +522,19 @@ screen quest_done(number, gained, money):
                     vbox at rising(0.15 + n * 0.12):
                         spacing 10
                         xsize 300
-                        add "images/item/[key].png" xalign 0.5
+                        add Transform("images/item/%s.png" % key, xysize=(160, 160)) xalign 0.5
                         text name style "sys_small" xalign 0.5 textalign 0.5
                 if money:
                     vbox at rising(0.35):
                         spacing 10
                         xsize 220
-                        add "images/item/coin.png" xalign 0.5
+                        add Transform("images/item/coin.png", xysize=(160, 160)) xalign 0.5
                         text _("[money] монет") style "sys_small" xalign 0.5
                 if gained:
                     vbox at rising(0.45):
                         spacing 10
                         xsize 220
-                        add "images/skill/double.png" xalign 0.5
+                        add Transform("images/skill/double.png", xysize=(160, 160)) xalign 0.5
                         text _("[gained] досвіду") style "sys_small" xalign 0.5
             textbutton _("Забрати") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()
 
@@ -615,7 +615,7 @@ screen awaken_window(key):
             fixed:
                 xysize (190, 190)
                 xalign 0.5
-                add "images/skill/[key].png" at beating:
+                add Transform("images/skill/%s.png" % key, xysize=(170, 170)) at beating:
                     pos (95, 95)
             text name style "sys_title" xalign 0.5 textalign 0.5
             text about style "sys_text" xalign 0.5 textalign 0.5

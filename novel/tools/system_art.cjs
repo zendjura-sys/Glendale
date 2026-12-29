@@ -100,7 +100,7 @@ const W = 1920;
     }
     add('gui/frame.png', panel('url(#gold)', 'glass', '#6fd0ff'));
     // Ці значки вже намальовані, їх вирізає tools/cutout.py … icon.
-    const drawn = ['truck', 'dash', 'bag', 'bite'];
+    const drawn = ['truck', 'blade', 'luck', 'magnet', 'storage', 'sync', 'bag', 'bite', 'charm', 'chef', 'dash', 'detector', 'double', 'dragon', 'flurry', 'hidden', 'language', 'shield', 'spirit', 'tea'];
     for (const [key, [rank, glyph]] of Object.entries(skills)) if (!drawn.includes(key)) add(`images/skill/${key}.png`, orb(glyph, rank));
     for (const [key, glyph] of Object.entries(items)) if (!drawn.includes(key)) add(`images/item/${key}.png`, orb(glyph, 'gold'));
     add('images/magic_circle.png', circle());
