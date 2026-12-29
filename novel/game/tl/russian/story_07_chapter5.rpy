@@ -6,10 +6,10 @@ translate russian chapter_five_cd27057f:
     "У ворот ждёт экипаж. Себас уже в третий раз перевязывает ту же верёвку, чтобы вы уехали на минуту позже."
 
 # game/story_07_chapter5.rpy:29
-translate russian chapter_five_a32304a0:
+translate russian chapter_five_f5d63051:
 
-    # marianna gloomy "Я потрібна місту: полагодити площу, поставити прадіда на місце. Я це знаю. Просто… за фонтаном так цікаво."
-    marianna gloomy "Я нужна городу: починить площадь, поставить прадеда на место. Я это знаю. Просто… за фонтаном так интересно."
+    # marianna sad "Я потрібна місту: полагодити площу, поставити прадіда на місце. Я це знаю. Просто… за фонтаном так цікаво."
+    marianna sad "Я нужна городу: починить площадь, поставить прадеда на место. Я это знаю. Просто… за фонтаном так интересно."
 
 # game/story_07_chapter5.rpy:35
 translate russian chapter_five_f6a72fd4:
@@ -132,10 +132,10 @@ translate russian purple_soup_62ad1643:
     "[panta_name!t] приносит котелок, одеяла, палатку и половину соседней ели. Седло ей идёт. Она об этом знает."
 
 # game/story_07_chapter5.rpy:116
-translate russian purple_soup_e3c90dbe:
+translate russian purple_soup_60b1ebed:
 
-    # kaede joy "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!"
-    kaede joy "Сегодня готовлю Я! Никто не помогает! Все сидят!"
+    # kaede cook "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!"
+    kaede cook "Сегодня готовлю Я! Никто не помогает! Все сидят!"
 
 # game/story_07_chapter5.rpy:117
 translate russian purple_soup_401ea81b:

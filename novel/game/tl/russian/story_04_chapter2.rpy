@@ -390,10 +390,10 @@ translate russian deeper_salt_f7bd827a:
     "Очень долгое молчание."
 
 # game/story_04_chapter2.rpy:244
-translate russian deeper_salt_f9df8a79:
+translate russian deeper_salt_f18c1956:
 
-    # kaede joy "Яка… гарна погода."
-    kaede joy "Какая… хорошая погода."
+    # kaede shy "Яка… гарна погода."
+    kaede shy "Какая… хорошая погода."
 
 # game/story_04_chapter2.rpy:247
 translate russian deeper_salt_546b30a6:
@@ -522,10 +522,10 @@ translate russian darkness_fb298aae:
     "Из сундука ты достаёшь красное зелье. Дух требует десять процентов."
 
 # game/story_04_chapter2.rpy:308
-translate russian darkness_7e8b70d6:
+translate russian darkness_b058cd2b:
 
-    # kaede smile "Я вчора прочитала, як це робиться! Одну сторінку!"
-    kaede smile "Я вчера прочитала, как это делается! Одну страницу!"
+    # kaede proud "Я вчора прочитала, як це робиться! Одну сторінку!"
+    kaede proud "Я вчера прочитала, как это делается! Одну страницу!"
 
 # game/story_04_chapter2.rpy:311
 translate russian darkness_7adf2c3a:

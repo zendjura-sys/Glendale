@@ -37,6 +37,7 @@ label chapter_four:
             show roan joy
             roan joy "Лише політика. Вона вибухає пізніше.¦Только политика. Она взрывается позже.¦Only politics. That explodes later."
             $ coins += 500
+    $ trousers = True
     show marianna joy at center behind roan
     hide urara
     with dissolve
@@ -44,7 +45,6 @@ label chapter_four:
     show roan shock
     "Граф дивиться на штани. На доньку. На портрет прадіда з ліхтарем.¦Граф смотрит на штаны. На дочь. На портрет прадеда с фонарём.¦The count looks at the trousers. At his daughter. At the portrait of the great-grandfather with the lantern."
     roan tired "…З Урарою. І з бутербродами. І щоб до вечері.¦…С Урарой. И с бутербродами. И чтобы к ужину.¦…With Urara. And sandwiches. And back by supper."
-    $ trousers = True
     $ bond("marianna")
     call quest_close(17)
     jump mushrooms
@@ -109,11 +109,11 @@ label lessons:
     play music stone_theme fadein 2.0
     scene bg ruins with turn("page")
     call quest_open(19)
-    show marianna determined at left
+    show marianna shy at left
     show urara thoughtful at center behind marianna
     show toru calm at right
     with dissolve
-    marianna determined "Я хочу навчитися по-справжньому. Не «красиво тримати». По-справжньому.¦Я хочу научиться по-настоящему. Не «красиво держать». По-настоящему.¦I want to learn properly. Not “hold it prettily”. Properly."
+    marianna shy "Я хочу навчитися по-справжньому. Не «красиво тримати». По-справжньому.¦Я хочу научиться по-настоящему. Не «красиво держать». По-настоящему.¦I want to learn properly. Not “hold it prettily”. Properly."
     urara indifferent "Рівень шість. Меч легкий. Стійка — для портрета.¦Уровень шесть. Меч лёгкий. Стойка — для портрета.¦Level six. A light sword. A stance made for portraits."
     menu:
         "Маріанна дивиться на тебе.¦Марианна смотрит на тебя.¦Marianna looks at you."
@@ -134,13 +134,13 @@ label lessons:
     with vpunch
     show marianna shock
     "Статуї біля стіни повертають голови. Блакитні лінії на них спалахують.¦Статуи у стены поворачивают головы. Голубые линии на них вспыхивают.¦The statues by the wall turn their heads. The blue lines on them flare up."
-    marianna determined "Не допомагайте! Тобто… допомагайте, але трошки!¦Не помогайте! То есть… помогайте, но чуть-чуть!¦Don't help me! I mean… do help, but only a bit!"
+    marianna angry "Не допомагайте! Тобто… допомагайте, але трошки!¦Не помогайте! То есть… помогайте, но чуть-чуть!¦Don't help me! I mean… do help, but only a bit!"
     label .golems:
         play music battle_theme fadein 0.6
         hide marianna
         hide urara
         hide toru
-        call battle("golems", ["marianna determined", "toru calm"], "again_golems")
+        call battle("golems", ["marianna angry", "toru calm"], "again_golems")
     play music stone_theme fadein 2.0
     show marianna joy at left
     show toru smile at right
@@ -220,7 +220,7 @@ label sale:
     show toru scared
     "Тору сідає на вазу. На щастя, на нашу.¦Тору садится на вазу. К счастью, на нашу.¦Toru sits down on a vase. Luckily, one of ours."
     call quiet_night
-
+    $ trousers = False
     play music chase_theme fadein 0.6
     play sound splash
     scene bg guest_room with turn("clock")

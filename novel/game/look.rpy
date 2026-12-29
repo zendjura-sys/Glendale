@@ -111,11 +111,11 @@ init python:
                     picture = Transform(picture, zoom=zoom)
             renpy.image("%s %s" % (name, mood), At(picture, breathe))
 
-    # Похідний одяг: коли його намалюють, з розділу 2 Каеде вдягнеться сама (travel), а Маріанна — у руїнах (trousers).
+    # Каеде змінює одяг у кравчині, Маріанна — перед руїнами та на проводах.
     for name, new, flag in (("kaede", "kaede_travel", "travel"), ("marianna", "marianna_travel", "trousers")):
         if renpy.loadable("images/%s.webp" % new):
             poses = moods(new, "pose")
-            for mood in {*NEW_MOODS, *moods(name, "pose"), *poses}:
+            for mood in {*NEW_MOODS, *moods(name, "pose"), *poses, CALM.get(name, "smile")}:
                 old = moods(name, "pose").get(mood, "images/%s.webp" % name)
                 renpy.image("%s %s" % (name, mood), At(ConditionSwitch(flag, poses.get(mood, "images/%s.webp" % new), "True", old), breathe))
 

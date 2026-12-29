@@ -384,10 +384,10 @@ translate russian collapse_9b1fe2fe:
     "Веер раскрывается. Канал встаёт на дыбы и замерзает двумя стенами. Демоны замерзают вместе с ним, по пояс. Кое-кто даже удобно опёрся."
 
 # game/story_05_chapter3.rpy:255
-translate russian collapse_3708ef09:
+translate russian collapse_628ef4bb:
 
-    # kaede scared "Ой. Вибачте. Я хотіла просто підлогу зробити слизькою."
-    kaede scared "Ой. Извините. Я хотела просто пол сделать скользким."
+    # kaede sad "Ой. Вибачте. Я хотіла просто підлогу зробити слизькою."
+    kaede sad "Ой. Извините. Я хотела просто пол сделать скользким."
 
 # game/story_05_chapter3.rpy:256
 translate russian collapse_784048df:

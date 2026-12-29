@@ -390,10 +390,10 @@ translate english deeper_salt_f7bd827a:
     "A very long silence."
 
 # game/story_04_chapter2.rpy:244
-translate english deeper_salt_f9df8a79:
+translate english deeper_salt_f18c1956:
 
-    # kaede joy "Яка… гарна погода."
-    kaede joy "What… lovely weather."
+    # kaede shy "Яка… гарна погода."
+    kaede shy "What… lovely weather."
 
 # game/story_04_chapter2.rpy:247
 translate english deeper_salt_546b30a6:
@@ -522,10 +522,10 @@ translate english darkness_fb298aae:
     "You take a red potion from the chest. The spirit demands ten per cent."
 
 # game/story_04_chapter2.rpy:308
-translate english darkness_7e8b70d6:
+translate english darkness_b058cd2b:
 
-    # kaede smile "Я вчора прочитала, як це робиться! Одну сторінку!"
-    kaede smile "I read how to do it yesterday! One whole page!"
+    # kaede proud "Я вчора прочитала, як це робиться! Одну сторінку!"
+    kaede proud "I read how to do it yesterday! One whole page!"
 
 # game/story_04_chapter2.rpy:311
 translate english darkness_7adf2c3a:

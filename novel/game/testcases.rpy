@@ -328,7 +328,10 @@ testsuite routes:
         assert eval not fight.answer(False) and health == 5 and fight.word == BRAWL["rozuke"]
         $ rozuke = False
         $ trust = {}
-        assert eval all(renpy.loadable(item_icon(k)) for k in ITEMS)
+        assert eval all(item_icon(k) == "images/item/%s.png" % k and renpy.loadable(item_icon(k)) for k in ITEMS)
+        assert eval all(renpy.loadable("images/%s.webp" % who) for who in ("kaede_travel", "marianna_travel"))
+        assert eval {"cook", "proud", "shy", "sad"} <= set(moods("kaede_travel", "pose"))
+        assert eval {"angry", "shy", "sad", "love"} <= set(moods("marianna_travel", "pose"))
         $ awakened = []; dragon_spark = False
         $ skills = ["double", "charm"]; xp = 0; coins = 0; bag = {}
         assert eval finish_quest(3) == (110, 104) and "pass" in bag

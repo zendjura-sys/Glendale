@@ -12,7 +12,7 @@ default promise = False  # Маріанні обіцяли місце в заг�
 
 label chapter_five:
     $ hud_on = False
-    $ trousers = False
+    $ trousers = True
     play music einark_theme fadein 2.0
     call chapter(_("Розділ 5¦Глава 5¦Chapter 5"), _("Фіолетовий суп і Королева мурах¦Фиолетовый суп и Королева муравьёв¦Purple Soup and the Ant Queen"), "bg roan_house", "page")
     $ hud_on = True
@@ -24,7 +24,7 @@ label chapter_five:
     show toru calm at right
     with dissolve
     "Біля воріт чекає екіпаж. Себас уже втретє перев’язує той самий мотузок, аби ви поїхали на хвилину пізніше.¦У ворот ждёт экипаж. Себас уже в третий раз перевязывает ту же верёвку, чтобы вы уехали на минуту позже.¦A coach waits at the gate. Sebas is retying the same rope for the third time, so you'll leave a minute later."
-    marianna gloomy "Я потрібна місту: полагодити площу, поставити прадіда на місце. Я це знаю. Просто… за фонтаном так цікаво.¦Я нужна городу: починить площадь, поставить прадеда на место. Я это знаю. Просто… за фонтаном так интересно.¦The city needs me: to mend the square, to put great-grandfather back. I know that. It's just… it's so interesting beyond the fountain."
+    marianna sad "Я потрібна місту: полагодити площу, поставити прадіда на місце. Я це знаю. Просто… за фонтаном так цікаво.¦Я нужна городу: починить площадь, поставить прадеда на место. Я это знаю. Просто… за фонтаном так интересно.¦The city needs me: to mend the square, to put great-grandfather back. I know that. It's just… it's so interesting beyond the fountain."
     menu:
         "Вона не плаче. Просто дуже уважно дивиться на колесо.¦Она не плачет. Просто очень внимательно смотрит на колесо.¦She isn't crying. She's just studying the wheel very carefully."
         "«Коли захочеш — поклич. Місце в загоні твоє»¦«Когда захочешь — позови. Место в отряде твоё»¦“Whenever you want to, call us. You have a place in the party”":
@@ -63,9 +63,9 @@ label chapter_five:
     call quest_close(21)
     jump eye_fails
 
-
 # Тим часом: око Сейна вперше дає збій.
 label eye_fails:
+    $ trousers = False
     $ hud_on = False
     window hide
     play music villain_theme fadein 1.0
@@ -111,7 +111,7 @@ label purple_soup:
     hide panta with dissolve
     if owns("oath"):
         show flamira smile at left behind kaede with dissolve
-    kaede joy "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!¦Сегодня готовлю Я! Никто не помогает! Все сидят!¦Today I'M cooking! No one helps! Everybody sit!"
+    kaede cook "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!¦Сегодня готовлю Я! Никто не помогает! Все сидят!¦Today I'M cooking! No one helps! Everybody sit!"
     "Казанок булькає. Суп фіолетовий. З нього піднімається бульбашка у формі маленького здивованого обличчя.¦Котелок булькает. Суп фиолетовый. Из него поднимается пузырь в форме маленького удивлённого лица.¦The pot bubbles. The soup is purple. A bubble shaped like a tiny surprised face rises from it."
     if owns("detector"):
         "Детектор довго думає. «Не отрута. Мабуть».¦Детектор долго думает. «Не яд. Наверное».¦The Detector thinks for a long time. “Not poison. Probably.”"

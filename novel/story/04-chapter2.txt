@@ -239,7 +239,7 @@ label deeper:
     "Тиша. Згори падає один камінчик. Потім стає світло.¦Тишина. Сверху падает один камешек. Потом становится светло.¦Silence. One pebble falls from above. Then it gets bright."
     "У стелі ідеально кругла діра. Крізь дев’ятнадцять поверхів видно зорі. Зорі, здається, теж здивовані.¦В потолке идеально круглая дыра. Сквозь девятнадцать этажей видны звёзды. Звёзды, кажется, тоже удивлены.¦There's a perfectly round hole in the ceiling. Through nineteen floors you can see the stars. The stars look surprised too."
     "Дуже довга мовчанка.¦Очень долгое молчание.¦A very long silence."
-    kaede joy "Яка… гарна погода.¦Какая… хорошая погода.¦What… lovely weather."
+    kaede shy "Яка… гарна погода.¦Какая… хорошая погода.¦What… lovely weather."
     if owns("oath"):
         show flamira smug
         flamira smug "Нічого не бачила. Але якби бачила — вісім із десяти. Край трохи нерівний.¦Ничего не видела. Но если бы видела — восемь из десяти. Край немного неровный.¦I saw nothing. But if I had: eight out of ten. The edge is a bit rough."
@@ -303,7 +303,7 @@ label darkness:
             hide spirit with dissolve
         "Попросити Каеде запалити кулю світла¦Попросить Каэдэ зажечь шар света¦Ask Kaede to light a ball of light":
             show kaede joy
-            kaede smile "Я вчора прочитала, як це робиться! Одну сторінку!¦Я вчера прочитала, как это делается! Одну страницу!¦I read how to do it yesterday! One whole page!"
+            kaede proud "Я вчора прочитала, як це робиться! Одну сторінку!¦Я вчера прочитала, как это делается! Одну страницу!¦I read how to do it yesterday! One whole page!"
             play sound chime
             with Fade(0.1, 0.1, 0.5, color="#fff8e0")
             "Над віялом злітає біла куля. У її світлі видно пастку, скриню й кажана, який закрив очі крилом.¦Над веером взлетает белый шар. В его свете видны ловушка, сундук и летучая мышь, закрывшая глаза крылом.¦A white ball rises above the fan. Its light shows a trap, a chest and a bat covering its eyes with a wing."

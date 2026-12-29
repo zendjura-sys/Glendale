@@ -53,19 +53,19 @@ translate russian chapter_four_5c1c5109:
     # roan joy "Лише політика. Вона вибухає пізніше."
     roan joy "Только политика. Она взрывается позже."
 
-# game/story_06_chapter4.rpy:45
+# game/story_06_chapter4.rpy:46
 translate russian chapter_four_327aa695:
 
     # marianna joy "Тату! Я йду з ними в руїни! Я вже вдягла штани!"
     marianna joy "Папа! Я иду с ними в руины! Я уже надела штаны!"
 
-# game/story_06_chapter4.rpy:47
+# game/story_06_chapter4.rpy:48
 translate russian chapter_four_264dd9a2:
 
     # "Граф дивиться на штани. На доньку. На портрет прадіда з ліхтарем."
     "Граф смотрит на штаны. На дочь. На портрет прадеда с фонарём."
 
-# game/story_06_chapter4.rpy:48
+# game/story_06_chapter4.rpy:49
 translate russian chapter_four_23d957bf:
 
     # roan tired "…З Урарою. І з бутербродами. І щоб до вечері."
@@ -156,10 +156,10 @@ translate russian mushrooms_85299b61:
     mind thoughtful "«Великий Вор»… Кто-то там, наверху, с чувством юмора. И я, кажется, знаю только одну такую…"
 
 # game/story_06_chapter4.rpy:118
-translate russian lessons_77411cb2:
+translate russian lessons_a544ac92:
 
-    # marianna determined "Я хочу навчитися по-справжньому. Не «красиво тримати». По-справжньому."
-    marianna determined "Я хочу научиться по-настоящему. Не «красиво держать». По-настоящему."
+    # marianna shy "Я хочу навчитися по-справжньому. Не «красиво тримати». По-справжньому."
+    marianna shy "Я хочу научиться по-настоящему. Не «красиво держать». По-настоящему."
 
 # game/story_06_chapter4.rpy:119
 translate russian lessons_d483e977:
@@ -198,10 +198,10 @@ translate russian lessons_c239fadb:
     "Статуи у стены поворачивают головы. Голубые линии на них вспыхивают."
 
 # game/story_06_chapter4.rpy:139
-translate russian lessons_4f5a8692:
+translate russian lessons_a2accbf8:
 
-    # marianna determined "Не допомагайте! Тобто… допомагайте, але трошки!"
-    marianna determined "Не помогайте! То есть… помогайте, но чуть-чуть!"
+    # marianna angry "Не допомагайте! Тобто… допомагайте, але трошки!"
+    marianna angry "Не помогайте! То есть… помогайте, но чуть-чуть!"
 
 # game/story_06_chapter4.rpy:152
 translate russian lessons_golems_9df9e1b7:

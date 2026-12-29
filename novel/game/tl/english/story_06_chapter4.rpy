@@ -53,19 +53,19 @@ translate english chapter_four_5c1c5109:
     # roan joy "Лише політика. Вона вибухає пізніше."
     roan joy "Only politics. That explodes later."
 
-# game/story_06_chapter4.rpy:45
+# game/story_06_chapter4.rpy:46
 translate english chapter_four_327aa695:
 
     # marianna joy "Тату! Я йду з ними в руїни! Я вже вдягла штани!"
     marianna joy "Father! I'm going to the ruins with them! I've already put on trousers!"
 
-# game/story_06_chapter4.rpy:47
+# game/story_06_chapter4.rpy:48
 translate english chapter_four_264dd9a2:
 
     # "Граф дивиться на штани. На доньку. На портрет прадіда з ліхтарем."
     "The count looks at the trousers. At his daughter. At the portrait of the great-grandfather with the lantern."
 
-# game/story_06_chapter4.rpy:48
+# game/story_06_chapter4.rpy:49
 translate english chapter_four_23d957bf:
 
     # roan tired "…З Урарою. І з бутербродами. І щоб до вечері."
@@ -156,10 +156,10 @@ translate english mushrooms_85299b61:
     mind thoughtful "“Grand Thief”… Someone up there has a sense of humour. And I think I know only one like that…"
 
 # game/story_06_chapter4.rpy:118
-translate english lessons_77411cb2:
+translate english lessons_a544ac92:
 
-    # marianna determined "Я хочу навчитися по-справжньому. Не «красиво тримати». По-справжньому."
-    marianna determined "I want to learn properly. Not “hold it prettily”. Properly."
+    # marianna shy "Я хочу навчитися по-справжньому. Не «красиво тримати». По-справжньому."
+    marianna shy "I want to learn properly. Not “hold it prettily”. Properly."
 
 # game/story_06_chapter4.rpy:119
 translate english lessons_d483e977:
@@ -198,10 +198,10 @@ translate english lessons_c239fadb:
     "The statues by the wall turn their heads. The blue lines on them flare up."
 
 # game/story_06_chapter4.rpy:139
-translate english lessons_4f5a8692:
+translate english lessons_a2accbf8:
 
-    # marianna determined "Не допомагайте! Тобто… допомагайте, але трошки!"
-    marianna determined "Don't help me! I mean… do help, but only a bit!"
+    # marianna angry "Не допомагайте! Тобто… допомагайте, але трошки!"
+    marianna angry "Don't help me! I mean… do help, but only a bit!"
 
 # game/story_06_chapter4.rpy:152
 translate english lessons_golems_9df9e1b7:

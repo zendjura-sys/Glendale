@@ -384,10 +384,10 @@ translate english collapse_9b1fe2fe:
     "The fan snaps open. The canal rears up and freezes into two walls. The demons freeze with it, up to the waist. A few even lean on it comfortably."
 
 # game/story_05_chapter3.rpy:255
-translate english collapse_3708ef09:
+translate english collapse_628ef4bb:
 
-    # kaede scared "Ой. Вибачте. Я хотіла просто підлогу зробити слизькою."
-    kaede scared "Oops. Sorry. I only meant to make the floor slippery."
+    # kaede sad "Ой. Вибачте. Я хотіла просто підлогу зробити слизькою."
+    kaede sad "Oops. Sorry. I only meant to make the floor slippery."
 
 # game/story_05_chapter3.rpy:256
 translate english collapse_784048df:

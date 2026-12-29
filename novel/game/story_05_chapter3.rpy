@@ -252,7 +252,7 @@ label collapse:
     show urara smile at left
     show kaede scared
     with dissolve
-    kaede scared "Ой. Вибачте. Я хотіла просто підлогу зробити слизькою."
+    kaede sad "Ой. Вибачте. Я хотіла просто підлогу зробити слизькою."
     toru calm "Слизька підлога. Наше все."
     $ bond("kaede")
     call quest_close(15)

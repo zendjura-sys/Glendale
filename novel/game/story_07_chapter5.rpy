@@ -14,7 +14,7 @@ default promise = False  # Маріанні обіцяли місце в заг�
 
 label chapter_five:
     $ hud_on = False
-    $ trousers = False
+    $ trousers = True
     play music einark_theme fadein 2.0
     call chapter(_("Розділ 5"), _("Фіолетовий суп і Королева мурах"), "bg roan_house", "page")
     $ hud_on = True
@@ -26,7 +26,7 @@ label chapter_five:
     show toru calm at right
     with dissolve
     "Біля воріт чекає екіпаж. Себас уже втретє перев’язує той самий мотузок, аби ви поїхали на хвилину пізніше."
-    marianna gloomy "Я потрібна місту: полагодити площу, поставити прадіда на місце. Я це знаю. Просто… за фонтаном так цікаво."
+    marianna sad "Я потрібна місту: полагодити площу, поставити прадіда на місце. Я це знаю. Просто… за фонтаном так цікаво."
     menu:
         "Вона не плаче. Просто дуже уважно дивиться на колесо."
         "«Коли захочеш — поклич. Місце в загоні твоє»":
@@ -65,9 +65,9 @@ label chapter_five:
     call quest_close(21)
     jump eye_fails
 
-
 # Тим часом: око Сейна вперше дає збій.
 label eye_fails:
+    $ trousers = False
     $ hud_on = False
     window hide
     play music villain_theme fadein 1.0
@@ -113,7 +113,7 @@ label purple_soup:
     hide panta with dissolve
     if owns("oath"):
         show flamira smile at left behind kaede with dissolve
-    kaede joy "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!"
+    kaede cook "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!"
     "Казанок булькає. Суп фіолетовий. З нього піднімається бульбашка у формі маленького здивованого обличчя."
     if owns("detector"):
         "Детектор довго думає. «Не отрута. Мабуть»."

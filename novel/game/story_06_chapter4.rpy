@@ -39,6 +39,7 @@ label chapter_four:
             show roan joy
             roan joy "Лише політика. Вона вибухає пізніше."
             $ coins += 500
+    $ trousers = True
     show marianna joy at center behind roan
     hide urara
     with dissolve
@@ -46,7 +47,6 @@ label chapter_four:
     show roan shock
     "Граф дивиться на штани. На доньку. На портрет прадіда з ліхтарем."
     roan tired "…З Урарою. І з бутербродами. І щоб до вечері."
-    $ trousers = True
     $ bond("marianna")
     call quest_close(17)
     jump mushrooms
@@ -111,11 +111,11 @@ label lessons:
     play music stone_theme fadein 2.0
     scene bg ruins with turn("page")
     call quest_open(19)
-    show marianna determined at left
+    show marianna shy at left
     show urara thoughtful at center behind marianna
     show toru calm at right
     with dissolve
-    marianna determined "Я хочу навчитися по-справжньому. Не «красиво тримати». По-справжньому."
+    marianna shy "Я хочу навчитися по-справжньому. Не «красиво тримати». По-справжньому."
     urara indifferent "Рівень шість. Меч легкий. Стійка — для портрета."
     menu:
         "Маріанна дивиться на тебе."
@@ -136,13 +136,13 @@ label lessons:
     with vpunch
     show marianna shock
     "Статуї біля стіни повертають голови. Блакитні лінії на них спалахують."
-    marianna determined "Не допомагайте! Тобто… допомагайте, але трошки!"
+    marianna angry "Не допомагайте! Тобто… допомагайте, але трошки!"
     label .golems:
         play music battle_theme fadein 0.6
         hide marianna
         hide urara
         hide toru
-        call battle("golems", ["marianna determined", "toru calm"], "again_golems")
+        call battle("golems", ["marianna angry", "toru calm"], "again_golems")
     play music stone_theme fadein 2.0
     show marianna joy at left
     show toru smile at right
@@ -222,7 +222,7 @@ label sale:
     show toru scared
     "Тору сідає на вазу. На щастя, на нашу."
     call quiet_night
-
+    $ trousers = False
     play music chase_theme fadein 0.6
     play sound splash
     scene bg guest_room with turn("clock")

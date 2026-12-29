@@ -6,10 +6,10 @@ translate english chapter_five_cd27057f:
     "A coach waits at the gate. Sebas is retying the same rope for the third time, so you'll leave a minute later."
 
 # game/story_07_chapter5.rpy:29
-translate english chapter_five_a32304a0:
+translate english chapter_five_f5d63051:
 
-    # marianna gloomy "Я потрібна місту: полагодити площу, поставити прадіда на місце. Я це знаю. Просто… за фонтаном так цікаво."
-    marianna gloomy "The city needs me: to mend the square, to put great-grandfather back. I know that. It's just… it's so interesting beyond the fountain."
+    # marianna sad "Я потрібна місту: полагодити площу, поставити прадіда на місце. Я це знаю. Просто… за фонтаном так цікаво."
+    marianna sad "The city needs me: to mend the square, to put great-grandfather back. I know that. It's just… it's so interesting beyond the fountain."
 
 # game/story_07_chapter5.rpy:35
 translate english chapter_five_f6a72fd4:
@@ -132,10 +132,10 @@ translate english purple_soup_62ad1643:
     "[panta_name!t] brings the pot, the blankets, the tent and half of a nearby fir. The saddle suits her. She knows it."
 
 # game/story_07_chapter5.rpy:116
-translate english purple_soup_e3c90dbe:
+translate english purple_soup_60b1ebed:
 
-    # kaede joy "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!"
-    kaede joy "Today I'M cooking! No one helps! Everybody sit!"
+    # kaede cook "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!"
+    kaede cook "Today I'M cooking! No one helps! Everybody sit!"
 
 # game/story_07_chapter5.rpy:117
 translate english purple_soup_401ea81b:
