@@ -816,10 +816,10 @@ translate english livio_7a3d5c15:
     toru gloomy "I have to be honest. Only a potion from a true dragon's heart can cure Kaede."
 
 # game/story_01_prologue.rpy:411
-translate english livio_4351fc7f:
+translate english livio_8d292e13:
 
-    # flamira "Серце лишиться при мені. А краплю його живого полум’я віддам сама. Вона дозріває в моєму лігві, у горах."
-    flamira "The heart stays with me. But I'll gladly give a drop of its living flame. It ripens in my lair, up in the mountains."
+    # flamira smug "Серце лишиться при мені. А краплю його живого полум’я віддам сама. Вона дозріває в моєму лігві, у горах."
+    flamira smug "The heart stays with me. But I'll gladly give a drop of its living flame. It ripens in my lair, up in the mountains."
 
 # game/story_01_prologue.rpy:412
 translate english livio_77b0bef1:
@@ -827,107 +827,107 @@ translate english livio_77b0bef1:
     # mind joy "[hero], нікого не треба вбивати! Просто сходити в гості до дракона! Це найкраща моя помилка за весь день!"
     mind joy "[hero], nobody has to die! We just visit a dragon at home! This is my best mistake all day!"
 
-# game/story_01_prologue.rpy:413
+# game/story_01_prologue.rpy:414
 translate english livio_c7ae4acd:
 
     # me joy "Отже, обід переноситься, ідемо в гості до Фламіри? Я в ділі, Тору."
     me joy "So lunch is postponed and we're visiting Flamira? I'm in, Toru."
 
-# game/story_01_prologue.rpy:416
+# game/story_01_prologue.rpy:417
 translate english livio_fee3a450:
 
     # toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася."
     toru thoughtful "The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
 
-# game/story_01_prologue.rpy:417
+# game/story_01_prologue.rpy:418
 translate english livio_d0656ef3:
 
     # mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!"
     mind joy "[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
 
-# game/story_01_prologue.rpy:418
+# game/story_01_prologue.rpy:419
 translate english livio_758284c9:
 
     # me joy "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно."
     me joy "So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
 
-# game/story_01_prologue.rpy:421
+# game/story_01_prologue.rpy:422
 translate english livio_4b653914:
 
     # "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається."
     "Party Sync glows softly. A golden thread stretches between you and Toru and hides at once."
 
-# game/story_01_prologue.rpy:422
+# game/story_01_prologue.rpy:423
 translate english livio_ddbd61f4:
 
     # toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!"
     toru smile "Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
 
-# game/story_01_prologue.rpy:423
+# game/story_01_prologue.rpy:424
 translate english livio_f0943806:
 
     # kaede smile "Бережіть себе, господарю… і ви теж, [hero]!"
     kaede smile "Be careful, master… and you too, [hero]!"
 
-# game/story_01_prologue.rpy:431
+# game/story_01_prologue.rpy:432
 translate english tame_dragon_cd143bc4:
 
     # "Ти простягаєш порожню долоню. Червона тінь робить коло над брамою й каменем падає вниз."
     "You hold out an empty palm. The crimson shadow circles the gate and drops like a stone."
 
-# game/story_01_prologue.rpy:436
+# game/story_01_prologue.rpy:437
 translate english tame_dragon_9398e915:
 
     # "Дракон чмихає димом просто тобі в обличчя. На долоні спалахує золота іскра… і гасне."
     "The dragon snorts smoke right in your face. A golden spark flares on your palm… and goes out."
 
-# game/story_01_prologue.rpy:437
+# game/story_01_prologue.rpy:438
 translate english tame_dragon_3c86bfd6:
 
     # mind laugh "Брови майже цілі! Не засмучуйся: він тебе запам’ятав. Наступного разу шанс буде більший."
     mind laugh "Your eyebrows are almost intact! Don't worry, it remembers you now. Next time the chance will be better."
 
-# game/story_01_prologue.rpy:440
+# game/story_01_prologue.rpy:441
 translate english tame_dragon_efa448a8:
 
     # "Гаряче дихання торкається пальців. Дракон схиляє голову до твоєї долоні, і на ній загоряється золотий знак."
     "Hot breath touches your fingers. The dragon bows its head to your palm, and a golden mark lights up on it."
 
-# game/story_01_prologue.rpy:445
+# game/story_01_prologue.rpy:446
 translate english tame_dragon_170d07ab:
 
     # "Спалах. Там, де щойно були крила, стоїть висока жінка з рубіновим волоссям і золотими рогами."
     "A flash. Where the wings were a moment ago stands a tall woman with ruby hair and golden horns."
 
-# game/story_01_prologue.rpy:446
+# game/story_01_prologue.rpy:447
 translate english tame_dragon_fccf6f2a:
 
     # kaede shock "Дракон… став людиною?!"
     kaede shock "The dragon… became a person?!"
 
-# game/story_01_prologue.rpy:447
+# game/story_01_prologue.rpy:448
 translate english tame_dragon_f144b17f:
 
     # toru confused "Дивно. У мене вийшло навпаки."
     toru confused "Strange. For me it went the other way round."
 
-# game/story_01_prologue.rpy:448
-translate english tame_dragon_09b104ad:
-
-    # flamira "Триста років мені показували лише списи. А ти показав порожню руку. Я Фламіра з роду Червоних драконів."
-    flamira "For three hundred years they showed me only spears. You showed me an empty hand. I am Flamira of the Red Dragons."
-
 # game/story_01_prologue.rpy:449
+translate english tame_dragon_1a0c14f4:
+
+    # flamira thoughtful "Триста років мені показували лише списи. А ти показав порожню руку. Я Фламіра з роду Червоних драконів."
+    flamira thoughtful "For three hundred years they showed me only spears. You showed me an empty hand. I am Flamira of the Red Dragons."
+
+# game/story_01_prologue.rpy:450
 translate english tame_dragon_5d9f540e:
 
     # me shy "Чесно? Я просто хотів показати, що руки порожні."
     me shy "Honestly? I just wanted to show my hands were empty."
 
-# game/story_01_prologue.rpy:450
-translate english tame_dragon_920cf387:
+# game/story_01_prologue.rpy:452
+translate english tame_dragon_7daca6c6:
 
-    # flamira "Цього досить. Відтепер мій вогонь — твій вогонь."
-    flamira "That is enough. From now on, my fire is your fire."
+    # flamira smile "Цього досить. Відтепер мій вогонь — твій вогонь."
+    flamira smile "That is enough. From now on, my fire is your fire."
 
 translate english strings:
 
@@ -1155,31 +1155,31 @@ translate english strings:
     old "Простягти дракону руку. Шанс приручити: [chance] зі 100"
     new "Hold out your hand to the dragon. Chance to tame: [chance] in 100"
 
-    # game/story_01_prologue.rpy:461
+    # game/story_01_prologue.rpy:463
     old "Розділ 1"
     new "Chapter 1"
 
-    # game/story_01_prologue.rpy:461
+    # game/story_01_prologue.rpy:463
     old "Серце червоного дракона"
     new "Heart of the Red Dragon"
 
-    # game/story_01_prologue.rpy:461
+    # game/story_01_prologue.rpy:463
     old "Далі буде"
     new "To be continued"
 
-    # game/story_01_prologue.rpy:495
+    # game/story_01_prologue.rpy:497
     old "Кінець прологу"
     new "End of the prologue"
 
-    # game/story_01_prologue.rpy:496
+    # game/story_01_prologue.rpy:498
     old "[hero] · рівень [level()] · монет: [coins]"
     new "[hero] · level [level()] · coins: [coins]"
 
-    # game/story_01_prologue.rpy:502
+    # game/story_01_prologue.rpy:504
     old "Пробудилося в дорозі: [len(awakened)]"
     new "Awakened on the way: [len(awakened)]"
 
-    # game/story_01_prologue.rpy:503
+    # game/story_01_prologue.rpy:505
     old "Далі"
     new "Continue"
 

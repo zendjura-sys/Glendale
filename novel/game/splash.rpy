@@ -43,4 +43,6 @@ screen studio(still=False):
 label splashscreen:
     show screen studio
     $ renpy.pause(3.0)
+    # Без цього заставка лишиться поверх гри: меню живе в окремому контексті.
+    hide screen studio
     return

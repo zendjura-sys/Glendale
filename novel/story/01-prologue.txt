@@ -406,8 +406,9 @@ label livio:
 
     if owns("oath"):
         toru gloomy "Мушу сказати прямо. Каеде вилікує лише зілля із серця справжнього дракона.¦Должен сказать прямо. Каэдэ вылечит только зелье из сердца настоящего дракона.¦I have to be honest. Only a potion from a true dragon's heart can cure Kaede."
-        flamira "Серце лишиться при мені. А краплю його живого полум’я віддам сама. Вона дозріває в моєму лігві, у горах.¦Сердце останется при мне. А каплю его живого пламени отдам сама. Она зреет в моём логове, в горах.¦The heart stays with me. But I'll gladly give a drop of its living flame. It ripens in my lair, up in the mountains."
+        flamira smug "Серце лишиться при мені. А краплю його живого полум’я віддам сама. Вона дозріває в моєму лігві, у горах.¦Сердце останется при мне. А каплю его живого пламени отдам сама. Она зреет в моём логове, в горах.¦The heart stays with me. But I'll gladly give a drop of its living flame. It ripens in my lair, up in the mountains."
         mind joy "[hero], нікого не треба вбивати! Просто сходити в гості до дракона! Це найкраща моя помилка за весь день!¦[hero], никого не надо убивать! Просто сходить в гости к дракону! Это лучшая моя ошибка за весь день!¦[hero], nobody has to die! We just visit a dragon at home! This is my best mistake all day!"
+        show flamira joy
         me joy "Отже, обід переноситься, ідемо в гості до Фламіри? Я в ділі, Тору.¦Значит, обед переносится, идём в гости к Фламире? Я в деле, Тору.¦So lunch is postponed and we're visiting Flamira? I'm in, Toru."
     else:
         hide dragon with moveoutright
@@ -438,14 +439,15 @@ label tame_dragon:
     "Гаряче дихання торкається пальців. Дракон схиляє голову до твоєї долоні, і на ній загоряється золотий знак.¦Горячее дыхание касается пальцев. Дракон склоняет голову к твоей ладони, и на ней загорается золотой знак.¦Hot breath touches your fingers. The dragon bows its head to your palm, and a golden mark lights up on it."
     play sound name_glow
     hide dragon
-    show flamira at left
+    show flamira smug at left behind toru, kaede
     with Fade(0.2, 0.3, 0.9, color="#fff4d6")
     "Спалах. Там, де щойно були крила, стоїть висока жінка з рубіновим волоссям і золотими рогами.¦Вспышка. Там, где только что были крылья, стоит высокая женщина с рубиновыми волосами и золотыми рогами.¦A flash. Where the wings were a moment ago stands a tall woman with ruby hair and golden horns."
     kaede shock "Дракон… став людиною?!¦Дракон… стал человеком?!¦The dragon… became a person?!"
     toru confused "Дивно. У мене вийшло навпаки.¦Странно. У меня вышло наоборот.¦Strange. For me it went the other way round."
-    flamira "Триста років мені показували лише списи. А ти показав порожню руку. Я Фламіра з роду Червоних драконів.¦Триста лет мне показывали только копья. А ты показал пустую руку. Я Фламира из рода Красных драконов.¦For three hundred years they showed me only spears. You showed me an empty hand. I am Flamira of the Red Dragons."
+    flamira thoughtful "Триста років мені показували лише списи. А ти показав порожню руку. Я Фламіра з роду Червоних драконів.¦Триста лет мне показывали только копья. А ты показал пустую руку. Я Фламира из рода Красных драконов.¦For three hundred years they showed me only spears. You showed me an empty hand. I am Flamira of the Red Dragons."
     me shy "Чесно? Я просто хотів показати, що руки порожні.¦Честно? Я просто хотел показать, что руки пустые.¦Honestly? I just wanted to show my hands were empty."
-    flamira "Цього досить. Відтепер мій вогонь — твій вогонь.¦Этого достаточно. Отныне мой огонь — твой огонь.¦That is enough. From now on, my fire is your fire."
+    show flamira laugh
+    flamira smile "Цього досить. Відтепер мій вогонь — твій вогонь.¦Этого достаточно. Отныне мой огонь — твой огонь.¦That is enough. From now on, my fire is your fire."
     call awaken("oath")
     return
 
