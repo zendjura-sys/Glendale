@@ -227,6 +227,8 @@ testsuite routes:
         # Кожна мелодія й звук зі сценарію є у грі.
         assert eval len(played()) > 25 and not [n for n in played() if not renpy.loadable("audio/%s.ogg" % n)]
         assert eval renpy.loadable(config.main_menu_music)
+        # Підсумок розділу: хоч би скільки навичок, ряд уміщується в рамку, жодна не губиться.
+        assert eval all(sum(in_rows(list(range(n)), 10), []) == list(range(n)) and max([len(r) for r in in_rows(list(range(n)), 10)] or [0]) <= 10 for n in range(40)) and [len(r) for r in in_rows(list(range(12)), 10)] == [6, 6]
         # Каеде 16: магніт на неї не діє.
         $ skills = ["magnet"]; trust = {}
         $ bond("kaede"); bond("mia")

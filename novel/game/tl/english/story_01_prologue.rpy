@@ -1163,19 +1163,19 @@ translate english strings:
     old "Кінець прологу"
     new "End of the prologue"
 
-    # game/story_01_prologue.rpy:500
+    # game/story_01_prologue.rpy:512
     old "[hero] · рівень [level()] · монет: [thousands(coins)]"
     new "[hero] · level [level()] · coins: [thousands(coins)]"
 
-    # game/story_01_prologue.rpy:506
+    # game/story_01_prologue.rpy:515
     old "Пробудилося в дорозі: [len(awakened)]"
     new "Awakened on the way: [len(awakened)]"
 
-    # game/story_01_prologue.rpy:508
+    # game/story_01_prologue.rpy:518
     old "Довіра: [bonds()]"
     new "Trust: [bonds()]"
 
-    # game/story_01_prologue.rpy:509
+    # game/story_01_prologue.rpy:519
     old "Далі"
     new "Continue"
 

@@ -98,6 +98,11 @@ init python:
         store.trust[who] = store.trust.get(who, 0) + count
         renpy.notify(__("Довіра зростає: %s") % __(FRIENDS[who]))
 
+    def in_rows(keys, most):
+        """Ділить список на рівні ряди, не довші за most: 12 → 6 + 6, а не 10 + 2."""
+        rows = -(-len(keys) // most)
+        return [keys[len(keys) * i // rows:len(keys) * (i + 1) // rows] for i in range(rows)]
+
     def bonds():
         return "  ·  ".join("%s %d" % (__(FRIENDS[who]), store.trust[who]) for who in FRIENDS if store.trust.get(who))
 
@@ -778,11 +783,11 @@ screen sys_menu(tab="state", lesson=False):
                                 hbox:
                                     spacing 20
                                     add Transform(item_icon(key), xysize=(100, 100))
-                                    text ITEMS[key][0] style "sys_text" yalign 0.5
+                                    text ITEMS[key][0] style "sys_text" yalign 0.5 xsize 230
                         else:
                             text _("Поки що нічого.") style "sys_small"
-                        null width 330
-                    add Crop((72, 0, 830, 1040), "images/hero.webp") zoom 0.57 yoffset 36
+                        null width 370
+                    add Crop((72, 0, 830, 1040), "images/hero.webp") zoom 0.54 xoffset -58 yoffset 65
             elif page == "skills":
                 viewport:
                     mousewheel True
@@ -805,8 +810,11 @@ screen sys_menu(tab="state", lesson=False):
                     vpgrid:
                         cols 4
                         spacing 18
-                        xsize 760
-                        ysize 400
+                        xsize 780
+                        ysize 560
+                        mousewheel True
+                        draggable True
+                        scrollbars ("vertical" if len(bag) > 12 else None)
                         for key in bag:
                             button:
                                 id "item_%s" % key

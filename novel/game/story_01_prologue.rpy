@@ -486,6 +486,18 @@ transform overhead:
         ease 1.4 yoffset 0
         repeat
 
+# Значки навичок рівними рядами: скільки б їх не було, за рамку не вийдуть.
+screen skill_rows(keys):
+    vbox:
+        xalign 0.5
+        spacing 10
+        for row in in_rows(keys, 10):
+            hbox:
+                xalign 0.5
+                spacing 14
+                for key in row:
+                    add Transform("images/skill/%s.png" % key, xysize=(96, 96))
+
 screen chapter_card(head):
     modal True
     use sys_shade
@@ -498,12 +510,10 @@ screen chapter_card(head):
             spacing 22
             text head style "sys_title" size 76 xalign 0.5
             text _("[hero] · рівень [level()] · монет: [thousands(coins)]") style "sys_text" xalign 0.5
-            hbox:
-                xalign 0.5
-                spacing 14
-                for key in skills + awakened:
-                    add Transform("images/skill/%s.png" % key, xysize=(96, 96))
-            text _("Пробудилося в дорозі: [len(awakened)]") style "sys_text" xalign 0.5
+            use skill_rows(skills)
+            if awakened:
+                text _("Пробудилося в дорозі: [len(awakened)]") style "sys_text" xalign 0.5
+                use skill_rows(awakened)
             if bonds():
-                text _("Довіра: [bonds()]") style "sys_text" xalign 0.5
+                text _("Довіра: [bonds()]") style "sys_text" xalign 0.5 textalign 0.5
             textbutton _("Далі") style "sys_button" text_style "sys_button_text" xalign 0.5 id "go" action Return()
