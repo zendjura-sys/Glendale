@@ -52,6 +52,8 @@ label chapter_five:
     rozuke_voice sneeze "Апчхи! Три тисячі років, а пил той самий. Ти не за адресою?¦Апчхи! Три тысячи лет, а пыль та же. Ты не по адресу?¦Achoo! Three thousand years and it's the same dust. Are you here by the wrong address?"
     me shock "Усі так кажуть.¦Все так говорят.¦Everyone says so."
     rozuke_voice proud "Тоді ти правильний. Я Розуке. Буду жити тут, на руці. Рукавички не носи, мені душно.¦Тогда ты правильный. Я Розуке. Буду жить тут, на руке. Перчатки не носи, мне душно.¦Then you're the right one. I'm Rozuke. I'll be living here, on your hand. Don't wear gloves, I get stuffy."
+    show rozuke sleep with dissolve
+    "Він згортається бубликом, кладе носа на хвіст і тане. Просто в руці.¦Он сворачивается бубликом, кладёт нос на хвост и тает. Прямо в руке.¦He curls up like a bagel, lays his nose on his tail and melts away. Right into your hand."
     hide rozuke with dissolve
     $ rozuke = True
     "Дим лягає на праву руку срібною спіраллю. Вона тепла й тихенько хропе.¦Дым ложится на правую руку серебряной спиралью. Она тёплая и тихонько храпит.¦The smoke settles on your right hand as a silver spiral. It's warm, and it snores softly."
@@ -102,6 +104,13 @@ label purple_soup:
     if owns("oath"):
         show flamira smile at left behind kaede
     with dissolve
+    hide flamira
+    show panta carry at floating(0.2, 0.36)
+    with dissolve
+    "[panta_name!t] приносить казанок, ковдри, намет і половину сусідньої ялини. Сідло їй личить. Вона про це знає.¦[panta_name!t] приносит котелок, одеяла, палатку и половину соседней ели. Седло ей идёт. Она об этом знает.¦[panta_name!t] brings the pot, the blankets, the tent and half of a nearby fir. The saddle suits her. She knows it."
+    hide panta with dissolve
+    if owns("oath"):
+        show flamira smile at left behind kaede with dissolve
     kaede joy "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!¦Сегодня готовлю Я! Никто не помогает! Все сидят!¦Today I'M cooking! No one helps! Everybody sit!"
     "Казанок булькає. Суп фіолетовий. З нього піднімається бульбашка у формі маленького здивованого обличчя.¦Котелок булькает. Суп фиолетовый. Из него поднимается пузырь в форме маленького удивлённого лица.¦The pot bubbles. The soup is purple. A bubble shaped like a tiny surprised face rises from it."
     if owns("detector"):
@@ -133,6 +142,7 @@ label purple_soup:
     with vpunch
     play music chase_theme fadein 0.4
     show kaede shock
+    hide flamira
     show ceratops scared at floating(0.2, 0.42) with moveinleft
     "Дорогою мчить трирогий ящір завбільшки з хату. За ним на одному колесі скаче фургон, а за фургоном — дядечко в капелюсі.¦По дороге мчит трёхрогий ящер размером с избу. За ним на одном колесе скачет фургон, а за фургоном — дядечка в шляпе.¦A three-horned lizard the size of a cottage thunders down the road. Behind it a wagon bounces on one wheel, and behind the wagon runs a man in a hat."
     "Просто на дорозі стоїш ти. З мискою.¦Прямо на дороге стоишь ты. С миской.¦Right in the middle of the road stand you. With a bowl."
@@ -402,11 +412,13 @@ label throne_room:
     if beloved():
         "На зап’ясті раптом теплішає. Десь далеко хтось думає про тебе в цю саму мить: [__(FRIENDS[beloved()[0]])].¦На запястье вдруг теплеет. Где-то далеко кто-то думает о тебе в эту самую минуту: [__(FRIENDS[beloved()[0]])].¦Your wrist grows warm. Somewhere, someone is thinking of you this very minute: [__(FRIENDS[beloved()[0]])]."
     show kaede laugh
+    show panta joy at floating(0.24, 0.24) with dissolve
     "Каеде показує всім медаль. Варті. Килиму. Подушці на голові в Тору. Подушка каже «Кюї» й намагається її з’їсти.¦Каэдэ показывает всем медаль. Страже. Ковру. Подушке на голове у Тору. Подушка говорит «Кюи» и пытается её съесть.¦Kaede shows everyone her medal. The guards. The carpet. The pillow on Toru's head. The pillow says “Kyui” and tries to eat it."
 
     stop music fadeout 1.5
     play sound chime
     hide king
+    hide panta
     show elia_mini shock at floating(0.2, 0.3)
     with dissolve
     play music menu_theme fadein 2.0

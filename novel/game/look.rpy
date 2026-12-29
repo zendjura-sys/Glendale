@@ -88,7 +88,7 @@ define NEWCOMERS = {
     "roan": ("merchant", "#b8d8b0", 1.0), "sebas": ("archivist", "#d5d8e0", 1.0), "tailor": ("healer", "#f0c4a4", 1.0), "jonathan": ("soara", "#ffb08a", 1.0),
     "king": ("archivist", "#ffe3a0", 1.0), "bandit": ("guard", "#d9b48a", 1.0), "elia_mini": ("elia", None, 0.36),
     "ant_queen": ("dragon", "#ff8a9a", 0.8), "panta": ("foxfire", "#ffffff", 0.8), "rozuke": ("dragonling", "#dfe8ff", 0.8), "ceratops": ("dragon", "#ffcf9a", 0.9)}
-define NEW_MOODS = ("smile", "calm", "joy", "laugh", "angry", "rage", "shock", "scared", "sad", "sorrow", "shy", "love", "proud", "thoughtful", "confused", "determined", "gloomy", "tired", "cry", "smug", "sorry", "indifferent", "soap", "sneeze", "sleep", "sweet")
+define NEW_MOODS = ("smile", "calm", "joy", "laugh", "angry", "rage", "shock", "scared", "sad", "sorrow", "shy", "love", "proud", "thoughtful", "confused", "determined", "gloomy", "tired", "cry", "smug", "sorry", "indifferent", "soap", "sneeze", "sleep", "sweet", "carry")
 define PLACES = {
     "dungeon_upper": ("dungeon", "#ffd9b0"), "dungeon_camp": ("dungeon", "#ffc59a"), "dungeon_core": ("dungeon", "#b8ddff"), "crater": ("road", "#4a5a96"), "crater_day": ("gate", "#ffffff"), "atelier": ("pharmacy", "#ffd9d0"),
     "mountain_road": ("road", "#ffffff"), "roan_house": ("meadow", "#ffe9c8"), "guest_room": ("mansion", "#d8ddff"), "einark": ("market", "#ffe8c8"), "einark_pit": ("market", "#a89a94"),

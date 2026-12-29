@@ -494,7 +494,7 @@ body, plan = "", ""
 # Готові місця й герої з емоціями зникають зі списку самі; у кухаря й коваля є перший малюнок, лишилися емоції.
 images = pathlib.Path(__file__).parent.parent / "game/images"
 for title, keys in GROUPS:
-    keys = [k for k in keys if not (images / f"bg {k}.jpg").exists() and len(list((images / "pose" / k).glob("*.webp"))) < 8]
+    keys = [k for k in keys if not (images / f"bg {k}.jpg").exists() and len(list((images / "pose" / k).glob("*.webp"))) < 6]
     plan += f"\n**{title}**\n" + "".join(f"- [ ] {where[k][1]} — `{k}`\n" for k in keys)
     body += f"\n\n# {title}\n" + "".join("\n---\n\n" + (out / where[k][0] / f"{k}.md").read_text("utf-8").replace("# ", "## Файл: ", 1).replace("\n## ", "\n### ") for k in keys)
 (out / "chapters-1-5.md").write_text(f"""# Чего не хватает для глав 1–5

@@ -54,6 +54,8 @@ label chapter_five:
     rozuke_voice sneeze "Апчхи! Три тисячі років, а пил той самий. Ти не за адресою?"
     me shock "Усі так кажуть."
     rozuke_voice proud "Тоді ти правильний. Я Розуке. Буду жити тут, на руці. Рукавички не носи, мені душно."
+    show rozuke sleep with dissolve
+    "Він згортається бубликом, кладе носа на хвіст і тане. Просто в руці."
     hide rozuke with dissolve
     $ rozuke = True
     "Дим лягає на праву руку срібною спіраллю. Вона тепла й тихенько хропе."
@@ -104,6 +106,13 @@ label purple_soup:
     if owns("oath"):
         show flamira smile at left behind kaede
     with dissolve
+    hide flamira
+    show panta carry at floating(0.2, 0.36)
+    with dissolve
+    "[panta_name!t] приносить казанок, ковдри, намет і половину сусідньої ялини. Сідло їй личить. Вона про це знає."
+    hide panta with dissolve
+    if owns("oath"):
+        show flamira smile at left behind kaede with dissolve
     kaede joy "Сьогодні готую Я! Ніхто не допомагає! Усі сидять!"
     "Казанок булькає. Суп фіолетовий. З нього піднімається бульбашка у формі маленького здивованого обличчя."
     if owns("detector"):
@@ -135,6 +144,7 @@ label purple_soup:
     with vpunch
     play music chase_theme fadein 0.4
     show kaede shock
+    hide flamira
     show ceratops scared at floating(0.2, 0.42) with moveinleft
     "Дорогою мчить трирогий ящір завбільшки з хату. За ним на одному колесі скаче фургон, а за фургоном — дядечко в капелюсі."
     "Просто на дорозі стоїш ти. З мискою."
@@ -404,11 +414,13 @@ label throne_room:
     if beloved():
         "На зап’ясті раптом теплішає. Десь далеко хтось думає про тебе в цю саму мить: [__(FRIENDS[beloved()[0]])]."
     show kaede laugh
+    show panta joy at floating(0.24, 0.24) with dissolve
     "Каеде показує всім медаль. Варті. Килиму. Подушці на голові в Тору. Подушка каже «Кюї» й намагається її з’їсти."
 
     stop music fadeout 1.5
     play sound chime
     hide king
+    hide panta
     show elia_mini shock at floating(0.2, 0.3)
     with dissolve
     play music menu_theme fadein 2.0
