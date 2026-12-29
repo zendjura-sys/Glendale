@@ -234,10 +234,10 @@ translate russian big_tail_0a4b1bb6:
     tailor love "Двадцать лет! Двадцать лет никто не замечал, что она ВЫШИТА! Заходите. Чаю?"
 
 # game/story_04_chapter2.rpy:152
-translate russian big_tail_37c60f24:
+translate russian big_tail_284abf77:
 
-    # tailor thoughtful "За такі гроші я прокинулася. Де ваш хвіст?"
-    tailor thoughtful "За такие деньги я проснулась. Где ваш хвост?"
+    # tailor shock "За такі гроші я прокинулася. Де ваш хвіст?"
+    tailor shock "За такие деньги я проснулась. Где ваш хвост?"
 
 # game/story_04_chapter2.rpy:153
 translate russian big_tail_d7ba4d27:
@@ -245,517 +245,529 @@ translate russian big_tail_d7ba4d27:
     # toru calm "На вулиці. Решта хвоста ще йде."
     toru calm "На улице. Остаток хвоста ещё идёт."
 
-# game/story_04_chapter2.rpy:154
+# game/story_04_chapter2.rpy:155
 translate russian big_tail_c1ed6efe:
 
     # "Ширма, шпильки, крейда. Кравчиня бурчить, що такий виріз для хвоста шила лише раз, і то для намету."
     "Ширма, булавки, мел. Портниха ворчит, что такой вырез для хвоста шила лишь раз, и то для палатки."
 
+# game/story_04_chapter2.rpy:156
+translate russian big_tail_a47e5633:
+
+    # tailor proud "Червоне! Генеральське!"
+    tailor proud "Красное! Генеральское!"
+
 # game/story_04_chapter2.rpy:157
+translate russian big_tail_80d6912b:
+
+    # "Каеде ввічливо хитає головою. Хвіст хитає теж, але рішучіше."
+    "Каэдэ вежливо качает головой. Хвост тоже, но решительнее."
+
+# game/story_04_chapter2.rpy:161
 translate russian big_tail_abdc801f:
 
     # kaede joy "Лілове пальто! З кишенями! І хвіст дихає! Дякую!"
     kaede joy "Лиловое пальто! С карманами! И хвост дышит! Спасибо!"
 
-# game/story_04_chapter2.rpy:159
+# game/story_04_chapter2.rpy:163
 translate russian big_tail_2f042e76:
 
     # "Каеде крутиться перед дзеркалом. Хвіст трохи відстає й збиває два манекени."
     "Каэдэ крутится перед зеркалом. Хвост немного отстаёт и сбивает два манекена."
 
-# game/story_04_chapter2.rpy:160
+# game/story_04_chapter2.rpy:164
 translate russian big_tail_d4762552:
 
     # me laugh "Тепер у нас у загоні є власний диван. Пухнастий і з характером."
     me laugh "Теперь у нас в отряде есть собственный диван. Пушистый и с характером."
 
-# game/story_04_chapter2.rpy:161
+# game/story_04_chapter2.rpy:165
 translate russian big_tail_3973fb64:
 
     # kaede smile "Я не диван… Але якщо комусь холодно, можна притулитися спиною. Хазяїнові й тобі — безплатно."
     kaede smile "Я не диван… Но если кому-то холодно, можно прислониться спиной. Хозяину и тебе — бесплатно."
 
-# game/story_04_chapter2.rpy:176
+# game/story_04_chapter2.rpy:180
 translate russian deeper_aa3a6549:
 
     # "Десятий поверх. Назустріч вилітає десяток гоблінів верхи на вовках: списи, каструлі на головах, бойовий клич."
     "Десятый этаж. Навстречу вылетает десяток гоблинов верхом на волках: копья, кастрюли на головах, боевой клич."
 
-# game/story_04_chapter2.rpy:179
+# game/story_04_chapter2.rpy:183
 translate russian deeper_ce6b48ad:
 
     # "Каеде розкриває віяло. Один помах — і десяток гоблінів летить назад тією самою дорогою, але вже без вовків."
     "Каэдэ раскрывает веер. Один взмах — и десяток гоблинов летит назад той же дорогой, но уже без волков."
 
-# game/story_04_chapter2.rpy:183
+# game/story_04_chapter2.rpy:187
 translate russian deeper_dd38cd86:
 
     # "Вовки обнюхують хвіст, радяться й сідають поруч. Чекають, коли їх почухають."
     "Волки обнюхивают хвост, советуются и садятся рядом. Ждут, когда их почешут."
 
-# game/story_04_chapter2.rpy:185
+# game/story_04_chapter2.rpy:189
 translate russian deeper_6d3aa846:
 
     # me confused "Перепрошую, а ви Бубу не знаєте? З відром?"
     me confused "Простите, а вы Бубу не знаете? С ведром?"
 
-# game/story_04_chapter2.rpy:186
+# game/story_04_chapter2.rpy:190
 translate russian deeper_3e4cd21a:
 
     # "З темряви тремтливо: «Буба КАЗАВ не лізти до того, хто любить відра! Чому ми не слухали Бубу?!»"
     "Из темноты дрожащим голосом: «Буба ГОВОРИЛ не лезть к тому, кто любит вёдра! Почему мы не слушали Бубу?!»"
 
-# game/story_04_chapter2.rpy:195
+# game/story_04_chapter2.rpy:199
 translate russian deeper_7a44fa79:
 
     # "Двадцятий поверх. Привал. Під ногами тепла скеля, над головою дев’ятнадцять поверхів каменю."
     "Двадцатый этаж. Привал. Под ногами тёплая скала, над головой девятнадцать этажей камня."
 
-# game/story_04_chapter2.rpy:206
+# game/story_04_chapter2.rpy:210
 translate russian deeper_salt_b54e41c8:
 
     # "Повз. Сіль отримав Тору. Він каже, що теж непогано."
     "Мимо. Соль получил Тору. Он говорит, что тоже неплохо."
 
-# game/story_04_chapter2.rpy:210
+# game/story_04_chapter2.rpy:214
 translate russian deeper_salt_e4f7e624:
 
     # kaede joy "Смачно! Хвіст сам виляє, я ні до чого!"
     kaede joy "Вкусно! Хвост сам виляет, я ни при чём!"
 
-# game/story_04_chapter2.rpy:217
+# game/story_04_chapter2.rpy:221
 translate russian deeper_salt_eb15f405:
 
     # "Тору варить мовчки, наче готується до страти. Суп виходить ідеальний. Настільки ідеальний, що трохи світиться."
     "Тору варит молча, будто готовится к казни. Суп выходит идеальный. Настолько идеальный, что немного светится."
 
-# game/story_04_chapter2.rpy:218
+# game/story_04_chapter2.rpy:222
 translate russian deeper_salt_f93ef8d0:
 
     # toru smile "Я десять років готував для загону. Вони казали, що їжа береться сама."
     toru smile "Я десять лет готовил для отряда. Они говорили, что еда берётся сама."
 
-# game/story_04_chapter2.rpy:219
+# game/story_04_chapter2.rpy:223
 translate russian deeper_salt_695454e6:
 
     # me smile "Вона не береться сама. Дякую, що варив."
     me smile "Она не берётся сама. Спасибо, что готовил."
 
-# game/story_04_chapter2.rpy:222
+# game/story_04_chapter2.rpy:226
 translate russian deeper_salt_9228f702:
 
     # kaede thoughtful "Хазяїне, вогнище згасає. Можна маленький вогник? Манюсінький?"
     kaede thoughtful "Хозяин, костёр гаснет. Можно маленький огонёк? Крошечный?"
 
-# game/story_04_chapter2.rpy:224
+# game/story_04_chapter2.rpy:228
 translate russian deeper_salt_37c7f3b1:
 
     # toru calm "Маленький. Звісно. Я контролюю."
     toru calm "Маленький. Конечно. Я контролирую."
 
-# game/story_04_chapter2.rpy:229
+# game/story_04_chapter2.rpy:233
 translate russian deeper_salt_b282ce52:
 
     # "БА-БАХ."
     "БА-БАХ."
 
-# game/story_04_chapter2.rpy:233
+# game/story_04_chapter2.rpy:237
 translate russian deeper_salt_ac654474:
 
     # "Тиша. Згори падає один камінчик. Потім стає світло."
     "Тишина. Сверху падает один камешек. Потом становится светло."
 
-# game/story_04_chapter2.rpy:234
+# game/story_04_chapter2.rpy:238
 translate russian deeper_salt_ba19e4ce:
 
     # "У стелі ідеально кругла діра. Крізь дев’ятнадцять поверхів видно зорі. Зорі, здається, теж здивовані."
     "В потолке идеально круглая дыра. Сквозь девятнадцать этажей видны звёзды. Звёзды, кажется, тоже удивлены."
 
-# game/story_04_chapter2.rpy:235
+# game/story_04_chapter2.rpy:239
 translate russian deeper_salt_f7bd827a:
 
     # "Дуже довга мовчанка."
     "Очень долгое молчание."
 
-# game/story_04_chapter2.rpy:236
+# game/story_04_chapter2.rpy:240
 translate russian deeper_salt_f9df8a79:
 
     # kaede joy "Яка… гарна погода."
     kaede joy "Какая… хорошая погода."
 
-# game/story_04_chapter2.rpy:239
+# game/story_04_chapter2.rpy:243
 translate russian deeper_salt_546b30a6:
 
     # flamira smug "Нічого не бачила. Але якби бачила — вісім із десяти. Край трохи нерівний."
     flamira smug "Ничего не видела. Но если бы видела — восемь из десяти. Край немного неровный."
 
-# game/story_04_chapter2.rpy:240
+# game/story_04_chapter2.rpy:244
 translate russian deeper_salt_0eefd13e:
 
     # me smile "Протяг. У старих підземеллях завжди протяги."
     me smile "Сквозняк. В старых подземельях всегда сквозняки."
 
-# game/story_04_chapter2.rpy:241
+# game/story_04_chapter2.rpy:245
 translate russian deeper_salt_e8ad77a8:
 
     # toru sorrow "…Так. Протяг."
     toru sorrow "…Да. Сквозняк."
 
-# game/story_04_chapter2.rpy:242
+# game/story_04_chapter2.rpy:246
 translate russian deeper_salt_df51bffb:
 
     # mind laugh "Я теж нічого не бачила! І астрономи нагорі теж нічого не бачили, вони зараз під столами!"
     mind laugh "Я тоже ничего не видела! И астрономы наверху тоже ничего не видели, они сейчас под столами!"
 
-# game/story_04_chapter2.rpy:254
+# game/story_04_chapter2.rpy:258
 translate russian night_talk_a423e207:
 
     # toru thoughtful "Колись я рахував зорі, щоб не думати. Нас тоді було четверо. Ліза казала, що кожна — чиясь мрія."
     toru thoughtful "Когда-то я считал звёзды, чтобы не думать. Нас тогда было четверо. Лиза говорила, что каждая — чья-то мечта."
 
-# game/story_04_chapter2.rpy:255
+# game/story_04_chapter2.rpy:259
 translate russian night_talk_a923c517:
 
     # me thoughtful "А тепер ти зробив для них вікно. Дев’ятнадцять поверхів завдовжки."
     me thoughtful "А теперь ты сделал для них окно. Длиной в девятнадцать этажей."
 
-# game/story_04_chapter2.rpy:257
+# game/story_04_chapter2.rpy:261
 translate russian night_talk_c43007ce:
 
     # "Тору сміється. Уперше на повний голос. Десь угорі відвалюється ще шматок стелі."
     "Тору смеётся. Впервые в полный голос. Где-то наверху отваливается ещё кусок потолка."
 
-# game/story_04_chapter2.rpy:261
+# game/story_04_chapter2.rpy:265
 translate russian night_talk_8ee33798:
 
     # flamira thoughtful "Дракони не гріються біля вогню. Ми біля нього згадуємо."
     flamira thoughtful "Драконы не греются у огня. Мы у него вспоминаем."
 
-# game/story_04_chapter2.rpy:262
+# game/story_04_chapter2.rpy:266
 translate russian night_talk_101dcd46:
 
     # me thoughtful "І що ти згадуєш?"
     me thoughtful "И что ты вспоминаешь?"
 
-# game/story_04_chapter2.rpy:263
+# game/story_04_chapter2.rpy:267
 translate russian night_talk_12364cfe:
 
     # flamira shy "Одного нахабу, який простягнув долоню замість меча. Триста років ніхто так не робив."
     flamira shy "Одного нахала, который протянул ладонь вместо меча. Триста лет никто так не делал."
 
-# game/story_04_chapter2.rpy:264
+# game/story_04_chapter2.rpy:268
 translate russian night_talk_9dfee492:
 
     # "Вона кладе голову тобі на плече. Плече трохи димиться. Ти вирішуєш про це не казати."
     "Она кладёт голову тебе на плечо. Плечо немного дымится. Ты решаешь об этом не говорить."
 
-# game/story_04_chapter2.rpy:267
+# game/story_04_chapter2.rpy:271
 translate russian night_talk_70d7d2a9:
 
     # mind shock "Ти… питаєш, як Я? Мене ніхто не питав із минулого тисячоліття!"
     mind shock "Ты… спрашиваешь, как Я? Меня никто не спрашивал с прошлого тысячелетия!"
 
-# game/story_04_chapter2.rpy:268
+# game/story_04_chapter2.rpy:272
 translate russian night_talk_602dc6cd:
 
     # mind shy "Я втомилася. Бланків гора. Але коли ти смієшся, у залі світлішає. Це, мабуть, збіг."
     mind shy "Я устала. Бланков гора. Но когда ты смеёшься, в зале светлеет. Это, наверное, совпадение."
 
-# game/story_04_chapter2.rpy:269
+# game/story_04_chapter2.rpy:273
 translate russian night_talk_e0eca17c:
 
     # me smile "Тоді я сміятимуся частіше."
     me smile "Тогда я буду смеяться чаще."
 
-# game/story_04_chapter2.rpy:270
+# game/story_04_chapter2.rpy:274
 translate russian night_talk_1025ce19:
 
     # mind love "…Збіг повторився. Записую в журнал спостережень."
     mind love "…Совпадение повторилось. Записываю в журнал наблюдений."
 
-# game/story_04_chapter2.rpy:283
+# game/story_04_chapter2.rpy:287
 translate russian darkness_e6767b53:
 
     # "Двадцять п’ятий поверх. Смолоскипи тут не горять: темрява їх з’їдає. Чутно, як вона жує."
     "Двадцать пятый этаж. Факелы тут не горят: темнота их съедает. Слышно, как она жуёт."
 
-# game/story_04_chapter2.rpy:287
+# game/story_04_chapter2.rpy:291
 translate russian darkness_63a51b3b:
 
     # me smile "Ідіть за моїм голосом. Якщо я скажу «ой» — обходьте."
     me smile "Идите на мой голос. Если я скажу «ой» — обходите."
 
-# game/story_04_chapter2.rpy:289
+# game/story_04_chapter2.rpy:293
 translate russian darkness_65ee6105:
 
     # me shock "Ой."
     me shock "Ой."
 
-# game/story_04_chapter2.rpy:291
+# game/story_04_chapter2.rpy:295
 translate russian darkness_ac24eb1a:
 
     # "Над вухом хтось дуже втомлено зітхає. Спалахує маленьке світло. У світла є обличчя, і воно тобою незадоволене."
     "Над ухом кто-то очень устало вздыхает. Вспыхивает маленький свет. У света есть лицо, и оно тобой недовольно."
 
-# game/story_04_chapter2.rpy:294
+# game/story_04_chapter2.rpy:298
 translate russian darkness_c46b36f6:
 
     # "Дух: «Стіна. Стіна. Скриня. Знову стіна. Боги, хто вас випустив без няньки?»"
     "Дух: «Стена. Стена. Сундук. Опять стена. Боги, кто вас выпустил без няньки?»"
 
-# game/story_04_chapter2.rpy:296
+# game/story_04_chapter2.rpy:300
 translate russian darkness_fb298aae:
 
     # "Зі скрині ти дістаєш червоне зілля. Дух вимагає десять відсотків."
     "Из сундука ты достаёшь красное зелье. Дух требует десять процентов."
 
-# game/story_04_chapter2.rpy:300
+# game/story_04_chapter2.rpy:304
 translate russian darkness_7e8b70d6:
 
     # kaede smile "Я вчора прочитала, як це робиться! Одну сторінку!"
     kaede smile "Я вчера прочитала, как это делается! Одну страницу!"
 
-# game/story_04_chapter2.rpy:303
+# game/story_04_chapter2.rpy:307
 translate russian darkness_7adf2c3a:
 
     # "Над віялом злітає біла куля. У її світлі видно пастку, скриню й кажана, який закрив очі крилом."
     "Над веером взлетает белый шар. В его свете видны ловушка, сундук и летучая мышь, закрывшая глаза крылом."
 
-# game/story_04_chapter2.rpy:305
+# game/story_04_chapter2.rpy:309
 translate russian darkness_17461862:
 
     # toru smile "Одна сторінка. А я три роки вчився її гасити."
     toru smile "Одна страница. А я три года учился его гасить."
 
-# game/story_04_chapter2.rpy:310
+# game/story_04_chapter2.rpy:314
 translate russian darkness_4d102e63:
 
     # "Двадцять дев’ятий поверх. Скелети в іржавих обладунках. За ними здіймаються роги. Дуже високо здіймаються."
     "Двадцать девятый этаж. Скелеты в ржавых доспехах. За ними поднимаются рога. Очень высоко поднимаются."
 
-# game/story_04_chapter2.rpy:311
+# game/story_04_chapter2.rpy:315
 translate russian darkness_d225405d:
 
     # toru angry "Я беру лівий коридор, там їх сорок. Цих трьох залишаю тобі."
     toru angry "Я беру левый коридор, там их сорок. Этих троих оставляю тебе."
 
-# game/story_04_chapter2.rpy:312
+# game/story_04_chapter2.rpy:316
 translate russian darkness_6cf7a255:
 
     # me shock "Чекай, а домовлятися?.."
     me shock "Стой, а договориться?.."
 
-# game/story_04_chapter2.rpy:319
+# game/story_04_chapter2.rpy:323
 translate russian darkness_elite_d1cddb44:
 
     # toru smile "У мене все. О, ти теж? Добре впорався. Тобто… чудово."
     toru smile "У меня всё. О, ты тоже? Хорошая работа. То есть… отличная."
 
-# game/story_04_chapter2.rpy:328
+# game/story_04_chapter2.rpy:332
 translate russian again_elite_4f93d16a:
 
     # elia scared "Це був МІНОТАВР. Роги в нього ось такі! Навіщо ти стояв ПРОСТО перед ними?!"
     elia scared "Это был МИНОТАВР. Рога у него вот такие! Зачем ты стоял ПРЯМО перед ними?!"
 
-# game/story_04_chapter2.rpy:329
+# game/story_04_chapter2.rpy:333
 translate russian again_elite_54595939:
 
     # elia sorry "Гаразд. Глибокий вдих. Перемотую. Пий зілля, я для кого їх смакувала вишнею?"
     elia sorry "Ладно. Глубокий вдох. Перематываю. Пей зелья, я для кого их делала вишнёвыми?"
 
-# game/story_04_chapter2.rpy:342
+# game/story_04_chapter2.rpy:346
 translate russian core_hall_81492744:
 
     # "Тридцятий поверх. Кругла зала, гладкий чорний камінь, а в повітрі висить блакитний кристал заввишки з дім."
     "Тридцатый этаж. Круглый зал, гладкий чёрный камень, а в воздухе висит голубой кристалл высотой с дом."
 
-# game/story_04_chapter2.rpy:344
+# game/story_04_chapter2.rpy:348
 translate russian core_hall_27276af8:
 
     # "Детектор мовчить. Потім пише: «Пасток немає. Мені тут страшно»…"
     "Детектор молчит. Потом пишет: «Ловушек нет. Мне тут страшно»…"
 
-# game/story_04_chapter2.rpy:345
+# game/story_04_chapter2.rpy:349
 translate russian core_hall_5f9c6b80:
 
     # core "ВІТАЮ ПЕРЕМОЖЦІВ. ДОТОРКНІТЬСЯ РАЗОМ. ТРИ ДОЛОНІ."
     core "ПРИВЕТСТВУЮ ПОБЕДИТЕЛЕЙ. КОСНИТЕСЬ ВМЕСТЕ. ТРИ ЛАДОНИ."
 
-# game/story_04_chapter2.rpy:346
+# game/story_04_chapter2.rpy:350
 translate russian core_hall_2c7b3875:
 
     # kaede thoughtful "На рахунок «три»! Чи після «три»?"
     kaede thoughtful "На счёт «три»! Или после «трёх»?"
 
-# game/story_04_chapter2.rpy:354
+# game/story_04_chapter2.rpy:358
 translate russian core_hall_touch_e0885804:
 
     # "Зарано. Кристал терпляче кашляє й чекає ще раз."
     "Рано. Кристалл терпеливо кашляет и ждёт ещё раз."
 
-# game/story_04_chapter2.rpy:358
+# game/story_04_chapter2.rpy:362
 translate russian core_hall_touch_b3781eea:
 
     # core "ПІДЗЕМЕЛЛЯ ПРОЙДЕНО. НАГОРОДА: ТРИ ПЕРСНІ. ОСОБЛИВА НАГОРОДА: УСЕ ПІДЗЕМЕЛЛЯ."
     core "ПОДЗЕМЕЛЬЕ ПРОЙДЕНО. НАГРАДА: ТРИ КОЛЬЦА. ОСОБАЯ НАГРАДА: ВСЁ ПОДЗЕМЕЛЬЕ."
 
-# game/story_04_chapter2.rpy:360
+# game/story_04_chapter2.rpy:364
 translate russian core_hall_touch_2f303cde:
 
     # toru confused "У якому сенсі «усе»?"
     toru confused "В каком смысле «всё»?"
 
-# game/story_04_chapter2.rpy:362
+# game/story_04_chapter2.rpy:366
 translate russian core_hall_touch_47276766:
 
     # "По гладкому каменю біжать світні лінії. Ти впізнаєш малюнок: такі самі були на годинниках без стрілок."
     "По гладкому камню бегут светящиеся линии. Ты узнаёшь рисунок: такие же были на часах без стрелок."
 
-# game/story_04_chapter2.rpy:363
+# game/story_04_chapter2.rpy:367
 translate russian core_hall_touch_ce56eef6:
 
     # "Лінії складаються в рядок. «ДЛЯ ТОГО, ХТО ПРИЙДЕ НЕ ЗА АДРЕСОЮ. ДРУГИЙ КЛЮЧ — ПІД МІСТОМ, ДЕ КАМІНЬ МАЄ ОБЛИЧЧЯ»."
     "Линии складываются в строку. «ДЛЯ ТОГО, КТО ПРИДЁТ НЕ ПО АДРЕСУ. ВТОРОЙ КЛЮЧ — ПОД ГОРОДОМ, ГДЕ У КАМНЯ ЕСТЬ ЛИЦО»."
 
-# game/story_04_chapter2.rpy:364
+# game/story_04_chapter2.rpy:368
 translate russian core_hall_touch_c6fca84a:
 
     # me shock "Знову я. Мене тут чекають більше, ніж удома."
     me shock "Опять я. Меня тут ждут больше, чем дома."
 
-# game/story_04_chapter2.rpy:365
+# game/story_04_chapter2.rpy:369
 translate russian core_hall_touch_301ac0f1:
 
     # mind scared "Це почерк бога! Кругленький, із завитком на «Д»! Я його десь бачила… на якійсь вітальній листівці…"
     mind scared "Это почерк бога! Кругленький, с завитком на «Д»! Я его где-то видела… на какой-то открытке…"
 
-# game/story_04_chapter2.rpy:367
+# game/story_04_chapter2.rpy:371
 translate russian core_hall_touch_3781766d:
 
     # kaede thoughtful "Місто, де камінь має обличчя… Це Ейнарк! Там у старих стінах кам’яні обличчя, мені бабуся розповідала."
     kaede thoughtful "Город, где у камня есть лицо… Это Эйнарк! Там в старых стенах каменные лица, мне бабушка рассказывала."
 
-# game/story_04_chapter2.rpy:377
+# game/story_04_chapter2.rpy:381
 translate russian core_hall_touch_a8747694:
 
     # "Стіни зникають. Поверхи зникають. Скелети з мінотавром зникають, помахавши на прощання."
     "Стены исчезают. Этажи исчезают. Скелеты с минотавром исчезают, помахав на прощание."
 
-# game/story_04_chapter2.rpy:378
+# game/story_04_chapter2.rpy:382
 translate russian core_hall_touch_28c789da:
 
     # "Ви стоїте на дні велетенської круглої ями. Згори, з висоти тридцяти поверхів, визирає місяць. І один кіт."
     "Вы стоите на дне гигантской круглой ямы. Сверху, с высоты тридцати этажей, выглядывает луна. И один кот."
 
-# game/story_04_chapter2.rpy:379
+# game/story_04_chapter2.rpy:383
 translate russian core_hall_touch_a6aa4923:
 
     # toru sorrow "Ми… з’їли підземелля."
     toru sorrow "Мы… съели подземелье."
 
-# game/story_04_chapter2.rpy:380
+# game/story_04_chapter2.rpy:384
 translate russian core_hall_touch_de771e49:
 
     # kaede scared "Хазяїне, а нас за це посадять?"
     kaede scared "Хозяин, а нас за это посадят?"
 
-# game/story_04_chapter2.rpy:381
+# game/story_04_chapter2.rpy:385
 translate russian core_hall_touch_52bb4469:
 
     # me confused "За крадіжку в особливо глибоких розмірах? Можливо. Пропоную піти. Швидко, красиво і ввічливо."
     me confused "За кражу в особо глубоких размерах? Возможно. Предлагаю уйти. Быстро, красиво и вежливо."
 
-# game/story_04_chapter2.rpy:383
+# game/story_04_chapter2.rpy:387
 translate russian core_hall_touch_110cc724:
 
     # flamira joy "Нарешті! Сідайте на спину. І тримайтеся за луску, а не за вуха."
     flamira joy "Наконец-то! Садитесь на спину. И держитесь за чешую, а не за уши."
 
-# game/story_04_chapter2.rpy:385
+# game/story_04_chapter2.rpy:389
 translate russian core_hall_touch_51fb3461:
 
     # "Тору бере вас обох під пахви й стрибає. Один раз. Цього вистачає."
     "Тору берёт вас обоих под мышки и прыгает. Один раз. Этого хватает."
 
-# game/story_04_chapter2.rpy:392
+# game/story_04_chapter2.rpy:396
 translate russian core_hall_touch_a6351369:
 
     # "Північ. Біля міських воріт стоїть Мія. У руках кошик, на плечах накинутий плащ."
     "Полночь. У городских ворот стоит Мия. В руках корзина, на плечах накинутый плащ."
 
-# game/story_04_chapter2.rpy:393
+# game/story_04_chapter2.rpy:397
 translate russian core_hall_touch_6c2853c2:
 
     # mia smile "Я щойно відчула, як підскочила чорнильниця. І подумала: треба скласти комусь бутерброди в дорогу."
     mia smile "Я только что почувствовала, как подпрыгнула чернильница. И подумала: надо сложить кому-то бутерброды в дорогу."
 
-# game/story_04_chapter2.rpy:395
+# game/story_04_chapter2.rpy:399
 translate russian core_hall_touch_f7c3671a:
 
     # toru sorrow "Ми можемо пояснити."
     toru sorrow "Мы можем объяснить."
 
-# game/story_04_chapter2.rpy:396
+# game/story_04_chapter2.rpy:400
 translate russian core_hall_touch_5c662478:
 
     # mia laugh "Не можете. Тому я й не питаю. Ось ваші картки: ранг B. Причина підвищення — «слизька підлога»."
     mia laugh "Не можете. Поэтому я и не спрашиваю. Вот ваши карты: ранг B. Причина повышения — «скользкий пол»."
 
-# game/story_04_chapter2.rpy:401
+# game/story_04_chapter2.rpy:405
 translate russian core_hall_touch_82167215:
 
     # mia love "Тоді я навчуся чекати на пошту. Досі я її тільки сортувала."
     mia love "Тогда я научусь ждать почту. До сих пор я её только сортировала."
 
-# game/story_04_chapter2.rpy:405
+# game/story_04_chapter2.rpy:409
 translate russian core_hall_touch_b67c5998:
 
     # mia laugh "Протяг! Я поставлю це окремим рядком у звіті. Їдь уже, поки я серйозна!"
     mia laugh "Сквозняк! Я поставлю это отдельной строкой в отчёте. Уезжай уже, пока я серьёзная!"
 
-# game/story_04_chapter2.rpy:420
+# game/story_04_chapter2.rpy:424
 translate russian who_ate_it_4573c1a7:
 
     # "Наступного ранку до Лунтатти в’їжджають «Білі ікла». Сурми, квіти, білий кінь."
     "На следующее утро в Лунтатту въезжают «Белые клыки». Трубы, цветы, белый конь."
 
-# game/story_04_chapter2.rpy:425
+# game/story_04_chapter2.rpy:429
 translate russian who_ate_it_32a9b040:
 
     # sein laugh "Де тут підземелля, яке досі ніхто не здолав? Герой уже…"
     sein laugh "Где тут подземелье, которое до сих пор никто не одолел? Герой уже…"
 
-# game/story_04_chapter2.rpy:427
+# game/story_04_chapter2.rpy:431
 translate russian who_ate_it_13e1f522:
 
     # "Герой дивиться вниз. Унизу діра. У дірі нічого. Довкола вже стоїть парканчик і продають пиріжки."
     "Герой смотрит вниз. Внизу дыра. В дыре ничего. Вокруг уже стоит заборчик и продают пирожки."
 
-# game/story_04_chapter2.rpy:428
+# game/story_04_chapter2.rpy:432
 translate russian who_ate_it_9b685413:
 
     # sein rage "ХТО З’ЇВ МОЄ ПІДЗЕМЕЛЛЯ?!"
     sein rage "КТО СЪЕЛ МОЁ ПОДЗЕМЕЛЬЕ?!"
 
-# game/story_04_chapter2.rpy:430
+# game/story_04_chapter2.rpy:434
 translate russian who_ate_it_6c98e549:
 
     # "Ліза піднімає з землі білу шерстинку завдовжки з лікоть. Довго дивиться на рівний край діри."
     "Лиза поднимает с земли белую шерстинку длиной с локоть. Долго смотрит на ровный край дыры."
 
-# game/story_04_chapter2.rpy:431
+# game/story_04_chapter2.rpy:435
 translate russian who_ate_it_b53a449d:
 
     # lisa thoughtful "Такий рівний край… Так пробивав скелі лише… лише… Забула. Чому я забула?"
     lisa thoughtful "Такой ровный край… Так пробивал скалы только… только… Забыла. Почему я забыла?"
 
-# game/story_04_chapter2.rpy:434
+# game/story_04_chapter2.rpy:438
 translate russian who_ate_it_c74a4035:
 
     # sein smug "Не думай, Лізо. Тобі не личить. Дивися на мене."
     sein smug "Не думай, Лиза. Тебе не идёт. Смотри на меня."
 
-# game/story_04_chapter2.rpy:436
+# game/story_04_chapter2.rpy:440
 translate russian who_ate_it_6a273c8b:
 
     # "Лілове світло. Шерстинка падає. Але цього разу Ліза встигає наступити на неї черевиком, щоб не здуло вітром."
@@ -835,75 +847,75 @@ translate russian strings:
     old "Просто заплатити подвійну ціну"
     new "Просто заплатить двойную цену"
 
-    # game/story_04_chapter2.rpy:196
+    # game/story_04_chapter2.rpy:200
     old "Хто варить суп?"
     new "Кто варит суп?"
 
-    # game/story_04_chapter2.rpy:198
+    # game/story_04_chapter2.rpy:202
     old "«Дайте мені казанок і відійдіть»"
     new "«Дайте мне котелок и отойдите»"
 
-    # game/story_04_chapter2.rpy:202
+    # game/story_04_chapter2.rpy:206
     old "Сіль! Кинь, коли пляшечка буде в золотому полі!"
     new "Соль! Брось, когда бутылочка будет в золотом поле!"
 
-    # game/story_04_chapter2.rpy:202
+    # game/story_04_chapter2.rpy:206
     old "Сип!"
     new "Сыпь!"
 
-    # game/story_04_chapter2.rpy:214
+    # game/story_04_chapter2.rpy:218
     old "«Тору, ти ж п’ятдесятого рівня в усьому…»"
     new "«Тору, ты же пятидесятого уровня во всём…»"
 
-    # game/story_04_chapter2.rpy:250
+    # game/story_04_chapter2.rpy:254
     old "Каеде засинає, обійнявши хвіст. Можна посидіти ще трохи."
     new "Каэдэ засыпает, обняв хвост. Можно посидеть ещё немного."
 
-    # game/story_04_chapter2.rpy:252
+    # game/story_04_chapter2.rpy:256
     old "Сісти поруч із Тору"
     new "Сесть рядом с Тору"
 
-    # game/story_04_chapter2.rpy:259
+    # game/story_04_chapter2.rpy:263
     old "Підкинути дров там, де сидить Фламіра"
     new "Подбросить дров там, где сидит Фламира"
 
-    # game/story_04_chapter2.rpy:266
+    # game/story_04_chapter2.rpy:270
     old "Подумки гукнути Елію: як ти там?"
     new "Мысленно окликнуть Элию: как ты там?"
 
-    # game/story_04_chapter2.rpy:284
+    # game/story_04_chapter2.rpy:288
     old "Попереду коридор, якого не видно."
     new "Впереди коридор, которого не видно."
 
-    # game/story_04_chapter2.rpy:286
+    # game/story_04_chapter2.rpy:290
     old "Іти наосліп: Система якось виведе"
     new "Идти вслепую: Система как-нибудь выведет"
 
-    # game/story_04_chapter2.rpy:298
+    # game/story_04_chapter2.rpy:302
     old "Попросити Каеде запалити кулю світла"
     new "Попросить Каэдэ зажечь шар света"
 
-    # game/story_04_chapter2.rpy:350
+    # game/story_04_chapter2.rpy:354
     old "Три долоні водночас! Торкнись, коли каблучка буде в золотому полі!"
     new "Три ладони одновременно! Коснись, когда кольцо будет в золотом поле!"
 
-    # game/story_04_chapter2.rpy:350
+    # game/story_04_chapter2.rpy:354
     old "Три!"
     new "Три!"
 
-    # game/story_04_chapter2.rpy:397
+    # game/story_04_chapter2.rpy:401
     old "Мія простягає кошик і чомусь не відпускає ручку."
     new "Мия протягивает корзину и почему-то не отпускает ручку."
 
-    # game/story_04_chapter2.rpy:399
+    # game/story_04_chapter2.rpy:403
     old "«Я напишу тобі з Ейнарка»"
     new "«Я напишу тебе из Эйнарка»"
 
-    # game/story_04_chapter2.rpy:403
+    # game/story_04_chapter2.rpy:407
     old "«Якщо питатимуть про діру — це був протяг»"
     new "«Если спросят про дыру — это был сквозняк»"
 
-    # game/story_04_chapter2.rpy:441
+    # game/story_04_chapter2.rpy:445
     old "Кінець розділу 2"
     new "Конец главы 2"
 

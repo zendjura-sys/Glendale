@@ -306,10 +306,10 @@ translate english capital_2a82f7d4:
     jonathan angry "Now, seriously. Three days from here is a nest of Death Ants. The army has tried three times. The roads are closed, the villages empty."
 
 # game/story_07_chapter5.rpy:215
-translate english capital_6c07289c:
+translate english capital_67458573:
 
-    # jonathan thoughtful "І ще. Вони риють не навмання. Вони копають до ЧОГОСЬ. Рівно під столицю."
-    jonathan thoughtful "One more thing. They don't dig at random. They're digging towards SOMETHING. Straight for the capital."
+    # jonathan scared "І ще. Вони риють не навмання. Вони копають до ЧОГОСЬ. Рівно під столицю."
+    jonathan scared "One more thing. They don't dig at random. They're digging towards SOMETHING. Straight for the capital."
 
 # game/story_07_chapter5.rpy:217
 translate english capital_a88b152b:
@@ -570,10 +570,10 @@ translate english throne_room_4b4f7819:
     "The throne room. A blue carpet. Toru tiptoes along it so as not to crumple the kingdom."
 
 # game/story_07_chapter5.rpy:391
-translate english throne_room_f8797dc8:
+translate english throne_room_5eb3c1ea:
 
-    # king thoughtful "До мене щомісяця приходять люди з титулами й без жодного подряпаного чобота. Ви прийшли без титулу. І чоботи в кислоті."
-    king thoughtful "Every month people come to me with titles and not one scratch on their boots. You come without a title. And your boots are full of acid holes."
+    # king angry "До мене щомісяця приходять люди з титулами й без жодного подряпаного чобота. Ви прийшли без титулу. І чоботи в кислоті."
+    king angry "Every month people come to me with titles and not one scratch on their boots. You come without a title. And your boots are full of acid holes."
 
 # game/story_07_chapter5.rpy:392
 translate english throne_room_701d938c:

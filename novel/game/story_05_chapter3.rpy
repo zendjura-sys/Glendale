@@ -57,6 +57,7 @@ label chapter_three:
     play sound swing
     with hpunch
     show toru angry
+    show bandit shock
     "Тору робить крок. Восьмеро розбійників чомусь уже висять на соснах за коміри. Акуратно, за зростом."
     show bandit scared
     bandit scared "Відступаємо! Я відступаю! Ви висіть!"
@@ -118,7 +119,9 @@ label mattress:
     toru calm "Один раз."
     play sound swing
     show kaede laugh at floating(0.5, 0.3)
+    show sebas proud at left behind kaede with dissolve
     "Каеде стрибає. Хвіст розкривається, як парашут, і вона дуже повільно спускається. Себас мовчки ставить їй оцінку: дев’ять."
+    hide sebas with dissolve
     menu:
         "Тору дивиться на ліжко. Він ніколи не стрибав на ліжку."
         "«Твоя черга, триста рівнів»":

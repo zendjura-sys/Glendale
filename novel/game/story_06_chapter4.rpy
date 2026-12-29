@@ -16,11 +16,11 @@ label chapter_four:
     $ quick_menu = True
     $ health = MAX_HEALTH
     call quest_open(17)
-    show roan thoughtful at left
+    show roan sad at left
     show urara indifferent at center behind roan
     show toru calm at right
     with dissolve
-    roan thoughtful "Ваш підривник заговорив. Точніше, він і не замовкав. Він — найслабший із людей Шостого Генерала."
+    roan sad "Ваш підривник заговорив. Точніше, він і не замовкав. Він — найслабший із людей Шостого Генерала."
     toru confused "Найслабший? Він так гарно розповідав."
     roan smile "Генералів шестеро. І всі шукають у руїнах якийсь «другий ключ». Мої вчені не знають, що це."
     "Граф підсуває тобі лист із зеленим сургучем. «Рекомендація. У столиці з нею відчиняються двері». Він і Урара перезираються. На мить."
@@ -226,7 +226,7 @@ label sale:
     play music chase_theme fadein 0.6
     play sound splash
     scene bg guest_room with turn("clock")
-    show roan thoughtful at left
+    show roan smug at left
     show toru calm at right
     with dissolve
     "Ранок. Граф саме каже: «Моя донька — взірець спокою й гідності»…"
@@ -244,14 +244,14 @@ label sale:
         "Треба щось сказати. Швидко."
         "«Навчальна тривога! Відпрацьовуємо втікачів!»":
             me proud "Рівень тридцять шість, пане графе. Противник слизький, видимість нуль. Подивіться на стійку!"
-            show roan proud
+            show roan tired
             "Граф дивиться на стійку. Очі в нього вологі, і це не піна."
             roan smile "Точнісінько як у прадіда на портреті. Тільки в нього був ліхтар."
             $ bond("marianna", 10)
         "Мовчки накрити намилену подушку капелюхом":
             play sound wood
             "Капелюх летить через кімнату сам, підстрибує й сідає просто на вазу за два мільйони. Замість вази дзвенить лише Тору."
-            show roan laugh
+            show roan joy
             roan joy "Я нічого не бачив. Себасе, ми нічого не бачили!"
             $ bond("marianna")
             $ bond("toru")

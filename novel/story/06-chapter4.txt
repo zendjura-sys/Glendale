@@ -14,11 +14,11 @@ label chapter_four:
     $ quick_menu = True
     $ health = MAX_HEALTH
     call quest_open(17)
-    show roan thoughtful at left
+    show roan sad at left
     show urara indifferent at center behind roan
     show toru calm at right
     with dissolve
-    roan thoughtful "Ваш підривник заговорив. Точніше, він і не замовкав. Він — найслабший із людей Шостого Генерала.¦Ваш подрывник заговорил. Точнее, он и не замолкал. Он — самый слабый из людей Шестого Генерала.¦Your bomber has started talking. Or rather, he never stopped. He is the weakest of the Sixth General's men."
+    roan sad "Ваш підривник заговорив. Точніше, він і не замовкав. Він — найслабший із людей Шостого Генерала.¦Ваш подрывник заговорил. Точнее, он и не замолкал. Он — самый слабый из людей Шестого Генерала.¦Your bomber has started talking. Or rather, he never stopped. He is the weakest of the Sixth General's men."
     toru confused "Найслабший? Він так гарно розповідав.¦Самый слабый? Он так красиво рассказывал.¦The weakest? He spoke so beautifully."
     roan smile "Генералів шестеро. І всі шукають у руїнах якийсь «другий ключ». Мої вчені не знають, що це.¦Генералов шестеро. И все ищут в руинах какой-то «второй ключ». Мои учёные не знают, что это.¦There are six Generals. All of them are searching the ruins for some “second key”. My scholars don't know what it is."
     "Граф підсуває тобі лист із зеленим сургучем. «Рекомендація. У столиці з нею відчиняються двері». Він і Урара перезираються. На мить.¦Граф придвигает тебе письмо с зелёным сургучом. «Рекомендация. В столице с ней открываются двери». Они с Урарой переглядываются. На миг.¦The count slides over a letter with a green seal. “A recommendation. It opens doors in the capital.” He and Urara exchange a glance. Just for a moment."
@@ -224,7 +224,7 @@ label sale:
     play music chase_theme fadein 0.6
     play sound splash
     scene bg guest_room with turn("clock")
-    show roan thoughtful at left
+    show roan smug at left
     show toru calm at right
     with dissolve
     "Ранок. Граф саме каже: «Моя донька — взірець спокою й гідності»…¦Утро. Граф как раз говорит: «Моя дочь — образец спокойствия и достоинства»…¦Morning. The count is just saying: “My daughter is a model of calm and dignity”…"
@@ -242,14 +242,14 @@ label sale:
         "Треба щось сказати. Швидко.¦Надо что-то сказать. Быстро.¦You need to say something. Fast."
         "«Навчальна тривога! Відпрацьовуємо втікачів!»¦«Учебная тревога! Отрабатываем беглецов!»¦“It's a drill! We're practising runaways!”":
             me proud "Рівень тридцять шість, пане графе. Противник слизький, видимість нуль. Подивіться на стійку!¦Уровень тридцать шесть, господин граф. Противник скользкий, видимость ноль. Посмотрите на стойку!¦Level thirty-six, my lord. Slippery opponent, zero visibility. Just look at that stance!"
-            show roan proud
+            show roan tired
             "Граф дивиться на стійку. Очі в нього вологі, і це не піна.¦Граф смотрит на стойку. Глаза у него влажные, и это не пена.¦The count looks at the stance. His eyes are wet, and it isn't the foam."
             roan smile "Точнісінько як у прадіда на портреті. Тільки в нього був ліхтар.¦Точно как у прадеда на портрете. Только у него был фонарь.¦Exactly like great-grandfather in the portrait. Only he had a lantern."
             $ bond("marianna", 10)
         "Мовчки накрити намилену подушку капелюхом¦Молча накрыть намыленную подушку шляпой¦Silently cover the soapy pillow with a hat":
             play sound wood
             "Капелюх летить через кімнату сам, підстрибує й сідає просто на вазу за два мільйони. Замість вази дзвенить лише Тору.¦Шляпа летит через комнату сама, подпрыгивает и садится прямо на вазу за два миллиона. Вместо вазы звенит только Тору.¦The hat flies across the room by itself, bounces and lands on a two-million vase. The only thing that rattles is Toru."
-            show roan laugh
+            show roan joy
             roan joy "Я нічого не бачив. Себасе, ми нічого не бачили!¦Я ничего не видел. Себас, мы ничего не видели!¦I saw nothing. Sebas, we saw nothing!"
             $ bond("marianna")
             $ bond("toru")

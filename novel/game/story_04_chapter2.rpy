@@ -132,7 +132,7 @@ label big_tail:
 
     play sound door
     scene bg atelier with turn("page")
-    show tailor angry at left
+    show tailor tired at left
     show toru sorrow at right
     with dissolve
     tailor angry "Шоста. Ранку. Хто помер?"
@@ -148,10 +148,14 @@ label big_tail:
         "Просто заплатити подвійну ціну":
             $ pay(18000)
             play sound coins
-            show tailor thoughtful
-            tailor thoughtful "За такі гроші я прокинулася. Де ваш хвіст?"
+            show tailor shock
+            tailor shock "За такі гроші я прокинулася. Де ваш хвіст?"
             toru calm "На вулиці. Решта хвоста ще йде."
+    show tailor proud
     "Ширма, шпильки, крейда. Кравчиня бурчить, що такий виріз для хвоста шила лише раз, і то для намету."
+    tailor proud "Червоне! Генеральське!"
+    "Каеде ввічливо хитає головою. Хвіст хитає теж, але рішучіше."
+    show tailor love
     $ travel = True
     show kaede joy at center behind toru with dissolve
     kaede joy "Лілове пальто! З кишенями! І хвіст дихає! Дякую!"

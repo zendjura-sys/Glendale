@@ -210,7 +210,7 @@ label capital:
             call awaken("charm")
     show jonathan angry
     jonathan angry "Тепер серйозно. Три дні шляху звідси — гніздо Мурах Смерті. Армія пробувала тричі. Дороги закриті, села порожні.¦Теперь серьёзно. Три дня пути отсюда — гнездо Муравьёв Смерти. Армия пробовала трижды. Дороги закрыты, деревни пусты.¦Now, seriously. Three days from here is a nest of Death Ants. The army has tried three times. The roads are closed, the villages empty."
-    jonathan thoughtful "І ще. Вони риють не навмання. Вони копають до ЧОГОСЬ. Рівно під столицю.¦И ещё. Они роют не наугад. Они копают к ЧЕМУ-ТО. Ровно под столицу.¦One more thing. They don't dig at random. They're digging towards SOMETHING. Straight for the capital."
+    jonathan scared "І ще. Вони риють не навмання. Вони копають до ЧОГОСЬ. Рівно під столицю.¦И ещё. Они роют не наугад. Они копают к ЧЕМУ-ТО. Ровно под столицу.¦One more thing. They don't dig at random. They're digging towards SOMETHING. Straight for the capital."
     show toru angry
     toru calm "Села порожні. Цього досить. Ми йдемо.¦Деревни пусты. Этого достаточно. Мы идём.¦The villages are empty. That's enough. We're going."
     call quest_close(23)
@@ -386,7 +386,7 @@ label throne_room:
     show kaede joy at center behind toru
     with dissolve
     "Тронна зала. Синій килим. Тору йде по ньому навшпиньки, щоб не потоптати королівство.¦Тронный зал. Синий ковёр. Тору идёт по нему на цыпочках, чтобы не помять королевство.¦The throne room. A blue carpet. Toru tiptoes along it so as not to crumple the kingdom."
-    king thoughtful "До мене щомісяця приходять люди з титулами й без жодного подряпаного чобота. Ви прийшли без титулу. І чоботи в кислоті.¦Ко мне каждый месяц приходят люди с титулами и без единой царапины на сапоге. Вы пришли без титула. И сапоги в кислоте.¦Every month people come to me with titles and not one scratch on their boots. You come without a title. And your boots are full of acid holes."
+    king angry "До мене щомісяця приходять люди з титулами й без жодного подряпаного чобота. Ви прийшли без титулу. І чоботи в кислоті.¦Ко мне каждый месяц приходят люди с титулами и без единой царапины на сапоге. Вы пришли без титула. И сапоги в кислоте.¦Every month people come to me with titles and not one scratch on their boots. You come without a title. And your boots are full of acid holes."
     king smile "Сімсот мільйонів — за дороги, села й тишу. І ще дещо, чого не купиш. Підійдіть.¦Семьсот миллионов — за дороги, деревни и тишину. И ещё кое-что, чего не купишь. Подойдите.¦Seven hundred million for the roads, the villages and the peace. And something money can't buy. Step forward."
     show king proud
     play sound name_glow

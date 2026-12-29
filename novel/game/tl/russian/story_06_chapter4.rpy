@@ -1,9 +1,9 @@
 
 # game/story_06_chapter4.rpy:23
-translate russian chapter_four_4202dd8f:
+translate russian chapter_four_1ec68f11:
 
-    # roan thoughtful "Ваш підривник заговорив. Точніше, він і не замовкав. Він — найслабший із людей Шостого Генерала."
-    roan thoughtful "Ваш подрывник заговорил. Точнее, он и не замолкал. Он — самый слабый из людей Шестого Генерала."
+    # roan sad "Ваш підривник заговорив. Точніше, він і не замовкав. Він — найслабший із людей Шостого Генерала."
+    roan sad "Ваш подрывник заговорил. Точнее, он и не замолкал. Он — самый слабый из людей Шестого Генерала."
 
 # game/story_06_chapter4.rpy:24
 translate russian chapter_four_28a9cb7e:

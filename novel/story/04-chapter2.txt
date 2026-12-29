@@ -130,7 +130,7 @@ label big_tail:
 
     play sound door
     scene bg atelier with turn("page")
-    show tailor angry at left
+    show tailor tired at left
     show toru sorrow at right
     with dissolve
     tailor angry "Шоста. Ранку. Хто помер?¦Шесть. Утра. Кто умер?¦Six. In the morning. Who died?"
@@ -146,10 +146,14 @@ label big_tail:
         "Просто заплатити подвійну ціну¦Просто заплатить двойную цену¦Just pay double":
             $ pay(18000)
             play sound coins
-            show tailor thoughtful
-            tailor thoughtful "За такі гроші я прокинулася. Де ваш хвіст?¦За такие деньги я проснулась. Где ваш хвост?¦For that money I'm awake. Where's this tail of yours?"
+            show tailor shock
+            tailor shock "За такі гроші я прокинулася. Де ваш хвіст?¦За такие деньги я проснулась. Где ваш хвост?¦For that money I'm awake. Where's this tail of yours?"
             toru calm "На вулиці. Решта хвоста ще йде.¦На улице. Остаток хвоста ещё идёт.¦Outside. The rest of it is still arriving."
+    show tailor proud
     "Ширма, шпильки, крейда. Кравчиня бурчить, що такий виріз для хвоста шила лише раз, і то для намету.¦Ширма, булавки, мел. Портниха ворчит, что такой вырез для хвоста шила лишь раз, и то для палатки.¦A screen, pins, chalk. The tailor grumbles that she has cut a tail opening this size only once, and that was for a tent."
+    tailor proud "Червоне! Генеральське!¦Красное! Генеральское!¦Red! Fit for a general!"
+    "Каеде ввічливо хитає головою. Хвіст хитає теж, але рішучіше.¦Каэдэ вежливо качает головой. Хвост тоже, но решительнее.¦Kaede politely shakes her head. Her tail does the same, more firmly."
+    show tailor love
     $ travel = True
     show kaede joy at center behind toru with dissolve
     kaede joy "Лілове пальто! З кишенями! І хвіст дихає! Дякую!¦Лиловое пальто! С карманами! И хвост дышит! Спасибо!¦A lilac coat! With pockets! And the tail can breathe! Thank you!"

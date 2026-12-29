@@ -1,9 +1,9 @@
 
 # game/story_06_chapter4.rpy:23
-translate english chapter_four_4202dd8f:
+translate english chapter_four_1ec68f11:
 
-    # roan thoughtful "Ваш підривник заговорив. Точніше, він і не замовкав. Він — найслабший із людей Шостого Генерала."
-    roan thoughtful "Your bomber has started talking. Or rather, he never stopped. He is the weakest of the Sixth General's men."
+    # roan sad "Ваш підривник заговорив. Точніше, він і не замовкав. Він — найслабший із людей Шостого Генерала."
+    roan sad "Your bomber has started talking. Or rather, he never stopped. He is the weakest of the Sixth General's men."
 
 # game/story_06_chapter4.rpy:24
 translate english chapter_four_28a9cb7e:
