@@ -8,7 +8,8 @@ Ren'Py 8.6.2, комедійне фентезі. Готовий пролог: ч
 - **Система** — `game/system.rpy`: навички, бій, погоня, усі вікна. Нова навичка: рядок у `SKILLS`, значок у
   `tools/system_art.cjs`, дія через `owns("ключ")`, пробудження через `call awaken("ключ")`.
 - **Емоції** — перед реплікою: `elia sad "…"`, у думках так само: `mind laugh "…"` (портрет біля тексту). Елія має: worried, angry,
-  confused, cry, gloomy, indifferent, joy, laugh, love, proud, rage, sad, scared, shock, shy, sorrow, sorry, thoughtful. Каеде: worried, angry, confused, gloomy,
+  confused, cry, gloomy, indifferent, joy, laugh, love, proud, rage, sad, scared, shock, shy, sorrow, sorry, thoughtful. Ліза: proud, angry, confused, gloomy,
+  indifferent, joy, laugh, love, rage, sad, scared, shock, shy, sorrow, thoughtful. Каеде: worried, angry, confused, gloomy,
   grateful, indifferent, joy, laugh, rage, sad, scared, shock, smile, sorrow, thoughtful, tired. Тору: calm, angry, confused, gloomy,
   indifferent, joy, laugh, love, rage, sad, scared, shock, smile, sorrow, thoughtful. Нового героя
   додає `tools/faces.py`: тіло одне, у грі лежать лише обличчя; місце обличчя — рядки у `FACES_AT` і `CALM` (`game/look.rpy`). Жест чи поворот голови той самий
