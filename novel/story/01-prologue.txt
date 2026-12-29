@@ -18,6 +18,8 @@ define soara = Character(_("Соара¦Соара¦Soara"), image="soara", colo
 define merchant = Character(_("Торговець¦Торговец¦Merchant"), image="merchant", color="#e8c48a")
 define goblin = Character(_("Гоблін¦Гоблин¦Goblin"), image="goblin", color="#b5e07a")
 
+define flamira = Character(_("Фламіра¦Фламира¦Flamira"), image="flamira", color="#ff8f6b")
+
 default hero = ""
 default goblin_way = ""
 
@@ -273,28 +275,30 @@ label road:
         "Блискавичний Ривок — і ти вже стоїш у гобліна на дорозі. Він в’їжджає відром тобі в груди.¦Молниеносный Рывок — и ты уже стоишь у гоблина на пути. Он въезжает ведром тебе в грудь.¦Lightning Dash, and you're already in the goblin's way. He rams his bucket into your chest."
     else:
         "Ти хапаєш мішок. Гоблін ще кілька кроків біжить на місці й лише тоді помічає.¦Ты хватаешь мешок. Гоблин ещё несколько шагов бежит на месте и только потом замечает.¦You grab the sack. The goblin runs on the spot for a few steps before he notices."
-    goblin "Ґик! Не їж Бубу! Буба невинний! Відро саме наділося!¦Гык! Не ешь Бубу! Буба невиновен! Ведро само наделось!¦Eek! No eat Buba! Buba innocent! Bucket put itself on!"
+    goblin scared "Ґик! Не їж Бубу! Буба невинний! Відро саме наділося!¦Гык! Не ешь Бубу! Буба невиновен! Ведро само наделось!¦Eek! No eat Buba! Buba innocent! Bucket put itself on!"
 
     menu:
         "Гоблін тремтить так, що відро дзвенить.¦Гоблин дрожит так, что ведро звенит.¦The goblin shakes so hard that his bucket rings."
         "Присісти поруч і спитати, навіщо йому трави¦Присесть рядом и спросить, зачем ему травы¦Crouch down and ask why he needs the herbs":
             $ goblin_way = "talk"
             if owns("language"):
-                goblin "Мала захворіла… Кашляє. Буба бачив: люди п’ють зелене й не кашляють.¦Мелкая заболела… Кашляет. Буба видел: люди пьют зелёное и не кашляют.¦Little one is sick… Coughs. Buba saw: humans drink green, no cough."
+                goblin sad "Мала захворіла… Кашляє. Буба бачив: люди п’ють зелене й не кашляють.¦Мелкая заболела… Кашляет. Буба видел: люди пьют зелёное и не кашляют.¦Little one is sick… Coughs. Buba saw: humans drink green, no cough."
             else:
-                goblin "Мала. Кхе-кхе. Зелене — не кхе-кхе!¦Мелкая. Кхе-кхе. Зелёное — не кхе-кхе!¦Little one. Cough-cough. Green, no cough-cough!"
+                goblin sorrow "Мала. Кхе-кхе. Зелене — не кхе-кхе!¦Мелкая. Кхе-кхе. Зелёное — не кхе-кхе!¦Little one. Cough-cough. Green, no cough-cough!"
+            show goblin love
             "Ти відсипаєш йому жменю трав. Гоблін довго думає, а тоді віддає тобі найкоштовніше: блискучий ґудзик.¦Ты отсыпаешь ему горсть трав. Гоблин долго думает, а потом отдаёт тебе самое дорогое: блестящую пуговицу.¦You pour him a handful of herbs. The goblin thinks for a long time, then gives you his greatest treasure: a shiny button."
             hide goblin with dissolve
             call awaken("language")
         "Грізно постукати по відру¦Грозно постучать по ведру¦Knock on the bucket menacingly":
             $ goblin_way = "knock"
             play sound bell
+            show goblin confused
             with hpunch
             "Бо-о-ом. Гоблін робить три кола на місці, віддає мішок, свій обід і зникає в кущах.¦Бо-о-ом. Гоблин делает три круга на месте, отдаёт мешок, свой обед и исчезает в кустах.¦Bo-o-ong. The goblin spins around three times, hands over the sack and his own lunch, and vanishes into the bushes."
             hide goblin with moveoutleft
         "«Гарне відро. Де брав?»¦«Хорошее ведро. Где брал?»¦“Nice bucket. Where'd you get it?”":
             $ goblin_way = "bucket"
-            goblin "Правда?! Усі сміються, а ти… Тримай мішок! Буба запам’ятає доброго!¦Правда?! Все смеются, а ты… Держи мешок! Буба запомнит доброго!¦Really?! Everyone laughs, but you… Take the sack! Buba will remember the kind one!"
+            goblin joy "Правда?! Усі сміються, а ти… Тримай мішок! Буба запам’ятає доброго!¦Правда?! Все смеются, а ты… Держи мешок! Буба запомнит доброго!¦Really?! Everyone laughs, but you… Take the sack! Buba will remember the kind one!"
             hide goblin with moveoutleft
     call awaken("dash")
 
@@ -387,6 +391,7 @@ label livio:
     show dragon rage behind toru, kaede at overhead
     "Із гір долинає громовий рев. У вікнах аптеки деренчать шибки, небом проноситься величезна червона тінь. Варта б’є на сполох.¦Со стороны гор раздаётся громовой рёв. В окнах аптеки дребезжат стёкла, по небу проносится огромная алая тень. Стража бьёт в набат.¦A thunderous roar comes from the mountains. The pharmacy windows rattle, a huge crimson shadow sweeps across the sky. The guards sound the alarm."
 
+    $ chance = taming()
     menu:
         "Аура давить на плечі, ноги хочуть бігти.¦Аура давит на плечи, ноги хотят бежать.¦The aura presses on your shoulders. Your legs want to run."
         "Стояти й дивитися дракону просто в очі¦Стоять и смотреть дракону прямо в глаза¦Stand still and look the dragon in the eye":
@@ -396,17 +401,54 @@ label livio:
         "Сховатися за того, хто сам дракон¦Спрятаться за того, кто сам дракон¦Hide behind someone who is a dragon himself":
             toru indifferent "…Ти серйозно?¦…Ты серьёзно?¦…Seriously?"
             me proud "Це називається тактика.¦Это называется тактика.¦It's called tactics."
+        "Простягти дракону руку. Шанс приручити: [chance] зі 100¦Протянуть дракону руку. Шанс приручить: [chance] из 100¦Hold out your hand to the dragon. Chance to tame: [chance] in 100":
+            call tame_dragon
 
-    hide dragon with moveoutright
-    toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася.¦Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась.¦The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
-    mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!¦[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!¦[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
-    me joy "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно.¦Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно.¦So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
+    if owns("oath"):
+        toru gloomy "Мушу сказати прямо. Каеде вилікує лише зілля із серця справжнього дракона.¦Должен сказать прямо. Каэдэ вылечит только зелье из сердца настоящего дракона.¦I have to be honest. Only a potion from a true dragon's heart can cure Kaede."
+        flamira "Серце лишиться при мені. А краплю його живого полум’я віддам сама. Вона дозріває в моєму лігві, у горах.¦Сердце останется при мне. А каплю его живого пламени отдам сама. Она зреет в моём логове, в горах.¦The heart stays with me. But I'll gladly give a drop of its living flame. It ripens in my lair, up in the mountains."
+        mind joy "[hero], нікого не треба вбивати! Просто сходити в гості до дракона! Це найкраща моя помилка за весь день!¦[hero], никого не надо убивать! Просто сходить в гости к дракону! Это лучшая моя ошибка за весь день!¦[hero], nobody has to die! We just visit a dragon at home! This is my best mistake all day!"
+        me joy "Отже, обід переноситься, ідемо в гості до Фламіри? Я в ділі, Тору.¦Значит, обед переносится, идём в гости к Фламире? Я в деле, Тору.¦So lunch is postponed and we're visiting Flamira? I'm in, Toru."
+    else:
+        hide dragon with moveoutright
+        toru thoughtful "Лікар сказав: Каеде вилікує лише зілля із серця справжнього дракона. Схоже, наша ціль щойно прокинулася.¦Лекарь сказал: Каэдэ вылечит только зелье из сердца настоящего дракона. Похоже, наша цель как раз проснулась.¦The healer said only a potion from a true dragon's heart can cure Kaede. Looks like our target just woke up."
+        mind joy "[hero], двоє з різними Системами й червоний дракон на вечерю! Погоджуйся! Заодно з’ясуємо, звідки в нього друга Система!¦[hero], двое с разными Системами и красный дракон на ужин! Соглашайся! Заодно выясним, откуда у него вторая Система!¦[hero], two people with different Systems and a red dragon for dinner! Say yes! And we'll find out where that second System came from!"
+        me joy "Отже, обід переноситься, ідемо на дракона? Я в ділі, Тору. Самому в незнайомому світі все одно нудно.¦Значит, обед переносится, идём на дракона? Я в деле, Тору. Одному в незнакомом мире всё равно скучно.¦So lunch is postponed and we're off to fight a dragon? I'm in, Toru. It's dull being alone in a strange world anyway."
     if owns("sync"):
         play sound name_glow
         "Синхронізація Загону тихо спалахує. Між тобою й Тору простягається золота нитка й одразу ховається.¦Синхронизация Отряда тихо вспыхивает. Между тобой и Тору протягивается золотая нить и сразу прячется.¦Party Sync glows softly. A golden thread stretches between you and Toru and hides at once."
     toru smile "Домовилися, [hero]. Каеде, чекай на нас у готелі й прийми ліки. Ми швидко!¦Договорились, [hero]. Каэдэ, жди нас в гостинице и прими лекарство. Мы быстро!¦Deal, [hero]. Kaede, wait for us at the inn and take your medicine. We won't be long!"
     kaede smile "Бережіть себе, господарю… і ви теж, [hero]!¦Будьте осторожны, хозяин… и вы тоже, [hero]!¦Be careful, master… and you too, [hero]!"
     call quest_close(4)
+    jump prologue_end
+
+
+# Приручення: невеликий шанс. Невдача нічого не забирає, а іскра на долоні додає шансу наступного разу.
+label tame_dragon:
+    $ tamed = renpy.random.randint(1, 100) <= chance
+    "Ти простягаєш порожню долоню. Червона тінь робить коло над брамою й каменем падає вниз.¦Ты протягиваешь пустую ладонь. Алая тень делает круг над воротами и камнем падает вниз.¦You hold out an empty palm. The crimson shadow circles the gate and drops like a stone."
+    if not tamed:
+        $ dragon_spark = True
+        play sound hit
+        with hpunch
+        "Дракон чмихає димом просто тобі в обличчя. На долоні спалахує золота іскра… і гасне.¦Дракон фыркает дымом прямо тебе в лицо. На ладони вспыхивает золотая искра… и гаснет.¦The dragon snorts smoke right in your face. A golden spark flares on your palm… and goes out."
+        mind laugh "Брови майже цілі! Не засмучуйся: він тебе запам’ятав. Наступного разу шанс буде більший.¦Брови почти целы! Не расстраивайся: он тебя запомнил. В следующий раз шанс будет больше.¦Your eyebrows are almost intact! Don't worry, it remembers you now. Next time the chance will be better."
+        return
+    show dragon indifferent behind toru, kaede
+    "Гаряче дихання торкається пальців. Дракон схиляє голову до твоєї долоні, і на ній загоряється золотий знак.¦Горячее дыхание касается пальцев. Дракон склоняет голову к твоей ладони, и на ней загорается золотой знак.¦Hot breath touches your fingers. The dragon bows its head to your palm, and a golden mark lights up on it."
+    play sound name_glow
+    hide dragon
+    show flamira at left
+    with Fade(0.2, 0.3, 0.9, color="#fff4d6")
+    "Спалах. Там, де щойно були крила, стоїть висока жінка з рубіновим волоссям і золотими рогами.¦Вспышка. Там, где только что были крылья, стоит высокая женщина с рубиновыми волосами и золотыми рогами.¦A flash. Where the wings were a moment ago stands a tall woman with ruby hair and golden horns."
+    kaede shock "Дракон… став людиною?!¦Дракон… стал человеком?!¦The dragon… became a person?!"
+    toru confused "Дивно. У мене вийшло навпаки.¦Странно. У меня вышло наоборот.¦Strange. For me it went the other way round."
+    flamira "Триста років мені показували лише списи. А ти показав порожню руку. Я Фламіра з роду Червоних драконів.¦Триста лет мне показывали только копья. А ты показал пустую руку. Я Фламира из рода Красных драконов.¦For three hundred years they showed me only spears. You showed me an empty hand. I am Flamira of the Red Dragons."
+    me shy "Чесно? Я просто хотів показати, що руки порожні.¦Честно? Я просто хотел показать, что руки пустые.¦Honestly? I just wanted to show my hands were empty."
+    flamira "Цього досить. Відтепер мій вогонь — твій вогонь.¦Этого достаточно. Отныне мой огонь — твой огонь.¦That is enough. From now on, my fire is your fire."
+    call awaken("oath")
+    return
+
 
 label prologue_end:
     $ quick_menu = False

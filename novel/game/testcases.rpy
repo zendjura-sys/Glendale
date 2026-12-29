@@ -23,7 +23,7 @@ testsuite routes:
         click id "skill_0"
         assert eval skills == offer[1:6]
         # Три збірки: лише EX, лише SSS, обидва ранги.
-        run SetVariable("skills", {0: [k for k in SKILLS if SKILLS[k][0] == "ex"], 1: [k for k in SKILLS if SKILLS[k][0] == "sss"][:6], 2: ["truck", "dash", "language", "detector", "charm", "spirit"]}[way])
+        run SetVariable("skills", {0: [k for k in SKILLS if SKILLS[k][0] == "ex" and k not in EARNED], 1: [k for k in SKILLS if SKILLS[k][0] == "sss"][:6], 2: ["truck", "dash", "language", "detector", "charm", "spirit"]}[way])
         assert eval len(offer) == 12 and len({SKILLS[k][0] for k in offer}) == 2
         assert eval loadout() == ["ex", "sss", "both"][way]
         pause 0.5
@@ -96,13 +96,16 @@ testsuite routes:
                 pause 0.5
                 click id "go"
             elif eval renpy.get_screen("choice"):
-                click id ("choice_%d" % min(way, 1))
+                # Третій шлях приручає дракона; англійською — невдала спроба.
+                $ chance = 0 if lang == "english" else 100
+                click id ("choice_%d" % way)
         pause 0.5
         click id "go"
         skip until screen "chapter_card" timeout 20
         assert eval hero == "Olena"
         assert eval level() >= 4
         assert eval "ring" not in bag and "pass" in bag
+        assert eval ("oath" in awakened) == (way == 2 and lang != "english") and dragon_spark == (way == 2 and lang == "english")
         assert eval _preferences.language == lang
         pause 0.5
         click id "go"
@@ -150,6 +153,16 @@ testsuite routes:
         assert eval health == 100 and fight.word == BATTLE["crit"] and fight.pack[1].life <= 12
         # Двоє груп у бою не налазять одна на одну, скільки б соратників не було.
         assert eval all(max(x + 320 * z for x, y, z in ranks(n, 30, 930, 830, 0.58)) < min(x - 400 * z for x, y, z in Fight(["toru calm"] * n).places()) for n in (1, 2, 3, 4))
+        # Дракон: шанс росте від навичок, клятва слабить удари й палить усіх через хід, у богині не випадає.
+        $ skills = []; awakened = []; dragon_spark = False
+        assert eval taming() == 10
+        $ skills = ["dragon", "language"]; dragon_spark = True
+        assert eval taming() == 35
+        $ skills = []; awakened = ["oath"]; health = 100; fight = Fight()
+        $ fight.act("dodge"); fight.answer(False)
+        assert eval health == 85 and [h.life for h in fight.pack] == [30, 30, 30] and fight.pack[1].open == False
+        assert eval not any("oath" in deal() for n in range(40))
+        $ awakened = []; dragon_spark = False
         $ skills = ["double", "charm"]; xp = 0; coins = 0; bag = {}
         assert eval finish_quest(3) == (110, 104) and "pass" in bag
 

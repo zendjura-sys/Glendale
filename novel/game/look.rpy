@@ -59,7 +59,7 @@ init python:
             renpy.image("%s %s" % (name, mood), At(body, breathe))
 
     # Чудовиська: images/<хто>.webp — злий, решта поз у images/pose/<хто>/. У сценарії: show slime scared.
-    for name in ("dog", "dragon", "mimic", "slime"):
+    for name in ("dog", "dragon", "mimic", "slime", "goblin"):
         for mood, body in {"angry": "images/%s.webp" % name, **moods(name, "pose")}.items():
             renpy.image("%s %s" % (name, mood), At(body, breathe))
 
@@ -75,7 +75,10 @@ init python:
     for mood, corner in HERO_AT.items():
         round_portrait("hero", mood, "images/hero.webp" if mood == "smile" else "images/pose/hero/%s.webp" % mood, *corner)
 
-image goblin = At("images/goblin.webp", breathe)
+# Фламіра: поки немає малюнків, на сцені золотий силует.
+init python:
+    if not renpy.loadable("images/flamira.webp"):
+        renpy.image("flamira", At(AlphaMask(Solid("#ffe2a6", xysize=(975, 1066)), "images/fate.webp"), breathe))
 
 # Низенькі стоять вище, інакше їх ховає поле тексту.
 transform short:

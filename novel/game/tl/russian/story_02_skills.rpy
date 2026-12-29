@@ -217,199 +217,215 @@ translate russian strings:
     old "Не здригнутися від реву Червоного дракона."
     new "Не дрогнуть перед рёвом Красного дракона."
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:6
+    old "Клятва Червоного дракона"
+    new "Клятва Красного дракона"
+
+    # game/story_02_skills.rpy:6
+    old "Фламіра поруч у бою: удари по тобі вдвічі слабші, а через хід її вогонь дістає всіх ворогів."
+    new "Фламира рядом в бою: удары по тебе вдвое слабее, а через ход её огонь достаёт всех врагов."
+
+    # game/story_02_skills.rpy:6
+    old "Приручити Червоного дракона."
+    new "Приручить Красного дракона."
+
+    # game/story_02_skills.rpy:67
     old "Помилка небесної канцелярії"
     new "Ошибка небесной канцелярии"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Чертог Богині"
     new "Чертог Богини"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Навички й Сумка новачка"
     new "Навыки и Сумка новичка"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "М’яка посадка в Бальсеї"
     new "Мягкая посадка в Бальсее"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Луг за містом Бальсей"
     new "Луг за городом Бальсей"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Срібна каблучка"
     new "Серебряное кольцо"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Меч новачка"
     new "Меч новичка"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Знайомство з іклами"
     new "Знакомство с клыками"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Дорога біля таверни"
     new "Дорога у таверны"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Ікло демонічного пса"
     new "Клык демонического пса"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Гоблін із чужим мішком"
     new "Гоблин с чужим мешком"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Тракт Бальсей — Арман"
     new "Тракт Бальсей — Арман"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Мапа Армана"
     new "Карта Армана"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Перепустка в Лівіо"
     new "Пропуск в Ливио"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Двоє із зайвим нулем"
     new "Двое с лишним нулём"
 
-    # game/story_02_skills.rpy:63
+    # game/story_02_skills.rpy:67
     old "Ворота Лівіо"
     new "Ворота Ливио"
 
-    # game/story_02_skills.rpy:76
+    # game/story_02_skills.rpy:80
     old "Червоне зілля"
     new "Красное зелье"
 
-    # game/story_02_skills.rpy:76
+    # game/story_02_skills.rpy:80
     old "Повертає 40 здоров’я. На смак як вишня."
     new "Возвращает 40 здоровья. На вкус как вишня."
 
-    # game/story_02_skills.rpy:76
+    # game/story_02_skills.rpy:80
     old "Трохи тупий, зате твій."
     new "Немного тупой, зато твой."
 
-    # game/story_02_skills.rpy:76
+    # game/story_02_skills.rpy:80
     old "Чужа. На ній слід мани. Хтось викинув її з люттю."
     new "Чужое. На нём след маны. Кто-то выбросил его в ярости."
 
-    # game/story_02_skills.rpy:76
+    # game/story_02_skills.rpy:80
     old "Ще теплий. Торговці таке люблять."
     new "Ещё тёплый. Торговцы такое любят."
 
-    # game/story_02_skills.rpy:76
+    # game/story_02_skills.rpy:80
     old "Лівіо обведено тричі. Там найкраще м’ясо."
     new "Ливио обведён трижды. Там лучшее мясо."
 
-    # game/story_02_skills.rpy:76
+    # game/story_02_skills.rpy:80
     old "Печатка справжня. Майже."
     new "Печать настоящая. Почти."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Пси кружляють. Стеж за тим, хто готується."
     new "Псы кружат. Следи за тем, кто готовится."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Пес присів і гарчить: зараз стрибне. Ухиляйся!"
     new "Пёс присел и рычит: сейчас прыгнет. Уклоняйся!"
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Пес вишкірився: буде кусати. Бий першим!"
     new "Пёс оскалился: будет кусать. Бей первым!"
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Пес оглушений. Наступний удар буде критичним!"
     new "Пёс оглушён. Следующий удар будет критическим!"
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Пес пролітає повз і врізається мордою в землю!"
     new "Пёс пролетает мимо и врезается мордой в землю!"
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Ухилитися вдалося лише наполовину."
     new "Уклониться удалось лишь наполовину."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Боляче! Тримайся."
     new "Больно! Держись."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "БІ-БІП! Невидима вантажівка збиває пса замість тебе."
     new "БИ-БИП! Невидимый грузовик сбивает пса вместо тебя."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Пес спотикається об власний хвіст. Удача переписана!"
     new "Пёс спотыкается о собственный хвост. Удача переписана!"
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Магніт спрацював не на того: пес виляє хвостом і забув напасти."
     new "Магнит сработал не на того: пёс виляет хвостом и забыл напасть."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Чашка чаю посеред бою. Пси чемно чекають."
     new "Чашка чая посреди боя. Псы вежливо ждут."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Вишнева! Здоров’я повертається."
     new "Вишнёвое! Здоровье возвращается."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Клинок Небесної Помилки спалахує!"
     new "Клинок Небесной Ошибки вспыхивает!"
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Ривок! Ти вже в нього за спиною."
     new "Рывок! Ты уже у него за спиной."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Шквал! П’ять ударів зливаються в один."
     new "Шквал! Пять ударов сливаются в один."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
     old "Удар! Непогано для першого бою."
     new "Удар! Неплохо для первого боя."
 
-    # game/story_02_skills.rpy:86
+    # game/story_02_skills.rpy:90
+    old "Фламіра видихає вогонь: дістається всім!"
+    new "Фламира выдыхает огонь: достаётся всем!"
+
+    # game/story_02_skills.rpy:90
     old "Критичний удар!"
     new "Критический удар!"
 
-    # game/story_02_skills.rpy:106
+    # game/story_02_skills.rpy:111
     old "«Я сьогодні не снідав!»"
     new "«Я сегодня не завтракал!»"
 
-    # game/story_02_skills.rpy:106
+    # game/story_02_skills.rpy:111
     old "«Усі дивляться? Стрибаю красиво!»"
     new "«Все смотрят? Прыгаю красиво!»"
 
-    # game/story_02_skills.rpy:106
+    # game/story_02_skills.rpy:111
     old "«Чому завжди я перший…»"
     new "«Почему всегда я первый…»"
 
-    # game/story_02_skills.rpy:112
+    # game/story_02_skills.rpy:117
     old "Дух: «Оце стійка? Моя бабуся-привид страшніша»."
     new "Дух: «И это стойка? Моя бабушка-призрак страшнее»."
 
-    # game/story_02_skills.rpy:112
+    # game/story_02_skills.rpy:117
     old "Дух: «Лівий кульгає. Правий дурний. Середній — обидва разом»."
     new "Дух: «Левый хромает. Правый глупый. Средний — и то и другое»."
 
-    # game/story_02_skills.rpy:112
+    # game/story_02_skills.rpy:117
     old "Дух: «Бий уже, я на обід запізнююся»."
     new "Дух: «Бей уже, я на обед опаздываю»."
 
-    # game/story_02_skills.rpy:119
+    # game/story_02_skills.rpy:124
     old "Стежка роздвоюється. Ліворуч зламана гілка й пучок трав. Праворуч тихо."
     new "Тропа раздваивается. Слева сломанная ветка и пучок трав. Справа тихо."
 
-    # game/story_02_skills.rpy:119
+    # game/story_02_skills.rpy:124
     old "Струмок. Ліворуч сухе каміння. Праворуч мокрі сліди маленьких ніг."
     new "Ручей. Слева сухие камни. Справа мокрые следы маленьких ног."
 
-    # game/story_02_skills.rpy:119
+    # game/story_02_skills.rpy:124
     old "Галявина. Праворуч дзвякнуло відро, а ліворуч лежить надто охайна купка листя."
     new "Поляна. Справа звякнуло ведро, а слева лежит слишком аккуратная кучка листьев."
 

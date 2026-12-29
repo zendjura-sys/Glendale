@@ -131,6 +131,51 @@ sprite(L, "sylvie", "Сильви, лучница (запас для главы 
 sprite(L, "rhea", "Рея, капитан стражи Ливио (запас для главы 1)",
        "Adult woman, 27, captain of the city guard. Short dark hair, tanned skin, confident brown eyes, practical steel breastplate over a dark-red uniform coat, trousers, gloves, sword and a captain's cloak.",
        "One hand on the sword, the other holds a town pass with a wax seal.", "strict and attentive", ["smile", "laugh", "angry", "shy", "love", "sad"])
+GESTURES = [
+    ("angry", "frowns, small fangs show, hands on the hips, the tail lashes to the side"),
+    ("confused", "head tilted, one eyebrow up, palms open: human customs make no sense to her"),
+    ("gloomy", "dark offended look from under the brows, arms wrapped around herself, the tail curls around her boots"),
+    ("indifferent", "bored half-closed eyes, looks at her own claws"),
+    ("joy", "bright open smile with tiny fangs, both fists raised to the chest, the tail lifted"),
+    ("laugh", "laughs loudly with closed eyes, one hand on the stomach"),
+    ("love", "tender smile, light blush, holds the golden mark on the back of her hand close to the heart, looks at the viewer"),
+    ("rage", "shouts, eyes glow amber, small flames around one clenched fist, hair lifted by the heat"),
+    ("sad", "lowered eyes, hands folded in front, horns tilted down, the tail hangs"),
+    ("scared", "eyes wide, steps back, both hands in front of her, the scales on the cheekbones stand up"),
+    ("smug", "chin up, one eyebrow raised, a hand on the chest: a proud old race"),
+    ("sorrow", "tears on the cheeks, one hand covers the mouth"),
+    ("shock", "comic shock, mouth open, a small puff of smoke from the mouth"),
+    ("thoughtful", "finger at the chin, looks aside and up"),
+    ("shy", "looks away, red cheeks, hides behind the end of her own tail, comic"),
+]
+write(L, "flamira", "Фламира, девушка-дракон (Красный дракон после приручения)", f"""{ONE}
+Attach the picture of the red dragon as a colour reference: she is the same dragon in human form.
+
+## Character
+Adult woman of the dragon race, looks 25: tall, strong, noble bearing, an adult face and adult proportions. She was the Red Dragon of the mountains and has just learned to be a human.
+- Long wavy ruby-red hair to the waist, a few strands with golden ends.
+- Amber eyes with vertical pupils, tiny fangs in the smile, pointed ears.
+- Two curved golden horns, the same shape as the dragon's. A few small ruby scales on the cheekbones and on the backs of the hands. Short golden claws instead of nails.
+- One long red scaly tail with golden edges, seen behind her at one side. No wings.
+- Clothes, fully covering and majestic: a long crimson and dark-brown travelling coat dress with a high closed collar and long sleeves, scale pattern on the shoulders, golden trim; a wide leather belt; dark trousers and high boots. A short cape shaped like folded dragon wings.
+- The dragon's jewellery: a heavy golden chain with a big ruby on the chest, golden bracelets on both wrists.
+- A small glowing golden mark on the back of the right hand: the sign of the bond with the hero.
+
+## Pose
+Stands straight, one hand on the ruby pendant, the other relaxed at her side.
+First image, `flamira.png`: calm, proud and a little curious look at the viewer.
+
+{STYLE}
+
+{rules("green", HUMAN + " The horns, the tail and the cape stay inside the picture too.")}
+- No green colour on her at all. No fire or smoke touching the edges of the picture.
+
+## Next images
+After the first image, stop and wait. Each time I write "next", draw the next line from this list, again as ONE separate image:
+
+""" + "\n".join(f"{n}. `flamira_{key}.png`: {what}." for n, (key, what) in enumerate(GESTURES, 2)) + """
+
+Use the first image as the reference every time. Keep the same face, age, hair, horns, tail, outfit, jewellery, scale, light and background. Change the facial expression and the gesture: arms, hands, turn of the head and shoulders. The head stays at about the same height and size in every picture. Hands have five fingers. She is always fully dressed.""")
 sprite(P, "merchant", "Торговец на тракте",
        "Adult man, 50, round cheerful travelling merchant. Grey moustache, red cap, brown coat with many pockets, a huge backpack with pots and herbs.",
        "Spreads his arms.", "worried", ["joy", "smug", "cry"], back="pink")
@@ -197,7 +242,8 @@ icons("skills_sss", "Значки навыков SSS (12 штук)", "a ring tha
     ("dash", "a lightning bolt with speed lines"), ("language", "two speech bubbles, one with a human mouth, one with an animal paw"), ("shield", "a comic shield that reflects a magic spark"),
     ("chef", "a chef hat above a steaming pot"), ("hidden", "a carnival mask"), ("flurry", "five crossing sword slashes"), ("tea", "a steaming cup of tea with a tiny halo"),
     ("detector", "an eye with a golden pupil that looks through a keyhole"), ("double", "two stars, one above the other, with an arrow up"), ("spirit", "a small grumpy ghost with a lantern"),
-    ("charm", "a coin with a shy smiling face"), ("dragon", "a flame in the shape of a dragon head inside a shield")])
+    ("charm", "a coin with a shy smiling face"), ("dragon", "a flame in the shape of a dragon head inside a shield"),
+    ("oath", "a golden dragon and a human hand reaching for each other, a small flame between them")])
 icons("items", "Значки вещей (9 штук)", GOLD, [
     ("bag", "a beginner's travelling bag"), ("sword", "a simple short sword"), ("ring", "a thin silver ring with a small stone"), ("potion", "a round bottle with a red potion"),
     ("fang", "a large black and white hound fang on a cord"), ("map", "a rolled map with a red dotted path"), ("pass", "a paper pass with a red wax seal, no readable text"), ("coin", "a gold coin with a star"),

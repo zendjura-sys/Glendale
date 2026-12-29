@@ -20,6 +20,7 @@
 Якщо не взяти, пробудиться так:¦Если не взять, пробудится так:¦If you skip it, it awakens like this:
 Підписати¦Подписать¦Sign
 Навичка пробудилася сама¦Навык пробудился сам¦A skill has awakened by itself
+Дракон склав тобі клятву¦Дракон дал тебе клятву¦The dragon has sworn an oath to you
 Чужа Оцінка її поки не бачить.¦Чужая Оценка его пока не видит.¦Appraisal can't see it yet.
 Прийняти¦Принять¦Accept
 Стан¦Состояние¦Status

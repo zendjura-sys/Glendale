@@ -17,6 +17,9 @@ define PICK = 6
 # Поки відкрите одне з цих вікон, швидке меню й куток героя ховаються.
 define WINDOWS = ("skill_select", "awaken_window", "quest_done", "sys_menu", "search", "inspect", "conflict", "battle", "chase", "grab", "chapter_card", "chapter_title", "input")
 define OFFER = 12
+define EARNED = ("oath",)   # у богині не випадає, лише здобувається
+default dragon_spark = False  # дракон запам’ятав героя з першої спроби
+default chance = 0
 
 init python:
     import math
@@ -31,7 +34,7 @@ init python:
 
     def deal():
         """Дванадцять випадкових із вісімнадцяти; серед них завжди є обидва ранги."""
-        keys = list(SKILLS)
+        keys = [k for k in SKILLS if k not in EARNED]
         while True:
             hand = renpy.random.sample(keys, OFFER)
             if len({SKILLS[k][0] for k in hand}) == 2:
@@ -44,6 +47,10 @@ init python:
             store.skills.append(key)
         else:
             renpy.notify(_("Лише шість. Торкнися обраної, щоб прибрати."))
+
+    def taming():
+        """Шанс приручити дракона у відсотках: невеликий, але навички й перша спроба додають."""
+        return 10 + 10 * owns("dragon") + 5 * owns("language") + 5 * owns("charm") + 10 * store.dragon_spark
 
     def loadout():
         """Що бачить чужа Оцінка: обране в богині. Пробуджене вона ще не помічає."""
@@ -168,6 +175,12 @@ init python:
                 self.wait[move] = 4
             elif move == "potion":
                 drink()
+            if owns("oath") and self.turn % 2 == 0:
+                # Вогонь Фламіри не витрачає оглушення: критичний удар лишається героєві.
+                self.aside = BATTLE["oath"]
+                for i in self.alive():
+                    self.pack[i].life = max(0, self.pack[i].life - 10)
+                    self.hits.append((i, 10, False))
 
         def answer(self, dodged):
             """Відповідь пса. Повертає True, якщо герой упав."""
@@ -193,6 +206,8 @@ init python:
                 damage //= 2
             if owns("dragon"):
                 damage = damage * 6 // 10
+            if owns("oath"):
+                damage //= 2
             if damage >= store.health and self.once("truck"):
                 self.word = BATTLE["truck"]
                 self.harm(self.attacker, 40)
@@ -586,7 +601,7 @@ screen awaken_window(key):
         vbox:
             xfill True
             spacing 20
-            text _("Навичка пробудилася сама") style "sys_small" xalign 0.5
+            text (_("Дракон склав тобі клятву") if key in EARNED else _("Навичка пробудилася сама")) style "sys_small" xalign 0.5
             fixed:
                 xysize (190, 190)
                 xalign 0.5

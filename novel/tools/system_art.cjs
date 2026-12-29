@@ -55,6 +55,7 @@ const skills = {
     spirit: ['sss', line('M24 82V44Q26 14 50 14Q74 14 76 44V82L66 72L58 82L50 72L42 82L34 72Z') + solid('M40 40a5 6 0 1 0 .1 0Z M60 40a5 6 0 1 0 .1 0Z') + line('M42 60Q50 54 58 60', 4)],
     charm: ['sss', ring(50, 50, 34) + solid('M38 40a4 5 0 1 0 .1 0Z M62 40a4 5 0 1 0 .1 0Z') + line('M34 58Q50 74 66 58') + `<path d="M22 60q6 -4 10 0 M68 60q6 -4 10 0" stroke="#ff9db8" stroke-width="5" fill="none"/>`],
     dragon: ['sss', solid('M50 10Q74 34 72 60Q70 86 50 88Q30 86 28 62Q28 48 38 40Q38 52 46 52Q54 36 50 10Z', 0.9) + `<path d="M50 56Q62 66 58 76Q54 84 50 84Q42 82 42 74Q42 66 50 56Z" fill="#5a2b7a"/>`],
+    oath: ['ex', solid('M50 10Q74 34 72 60Q70 86 50 88Q30 86 28 62Q28 48 38 40Q38 52 46 52Q54 36 50 10Z', 0.9) + `<path d="M50 56Q62 66 58 76Q54 84 50 84Q42 82 42 74Q42 66 50 56Z" fill="#ff7a4d"/>`],
 };
 const items = {
     bag: line('M36 30V22a14 14 0 0 1 28 0V30 M22 34H78L84 82H16Z M22 50H78') + ring(50, 58, 6),
